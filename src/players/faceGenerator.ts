@@ -6,6 +6,7 @@
 // o nome não muda a cara). `faceNationality` é a nacionalidade de criação, guardada à parte da nacionalidade actual:
 // uma mudança de nacionalidade (naturalização) não regenera o rosto. `faceVersion` fixa a versão do algoritmo.
 // A idade muda a cara (rugas, grisalho; mais redonda e sem barba nos mais novos). A posição não muda o rosto.
+import { escolherRosto, coresRosto, svgRostoIlustrado } from './rostosIlustrados.ts';
 import type { Acessorios, ClubKit, Ctx, EyeColorId, FaceShapeId, FaceTraits, HairColorId } from './faceParts/contexto.ts';
 import { clamp, entre, hashSeed, mulberry32, ponderado, type Rand } from './faceParts/shared.ts';
 import { paletaPele, desenharPescoco } from './faceParts/Skin.tsx';
@@ -42,9 +43,10 @@ export interface Player {
 
 /** Versões do algoritmo. Uma versão publicada nunca muda: um algoritmo novo entra como "v2" e os jogadores antigos
  *  continuam com a versão que têm guardada. */
-export type FaceVersion = 'v1' | 'v2';
-export const FACE_VERSAO_ATUAL: FaceVersion = 'v2';
-export const FACE_VERSOES: readonly FaceVersion[] = ['v1', 'v2'];
+export type FaceVersion = 'v1' | 'v2' | 'v3';
+/** v3: rostos ilustrados dos pacotes do utilizador (src/players/rostosIlustrados.ts). */
+export const FACE_VERSAO_ATUAL: FaceVersion = 'v3';
+export const FACE_VERSOES: readonly FaceVersion[] = ['v1', 'v2', 'v3'];
 
 /** Nacionalidade de criação do rosto (a guardada; senão a actual). */
 export const nacionalidadeRosto = (p: Pick<Player, 'nacionalidade' | 'faceNationality'>) => (p.faceNationality || p.nacionalidade || '').toUpperCase();
@@ -187,6 +189,16 @@ export interface OpcoesRosto {
 }
 
 /** Algoritmo v2 (o actual): traços + camadas → SVG. */
+/** Índice do rosto ilustrado (v3) do jogador: tom de pele e cor do cabelo dos traços gerados pela nacionalidade; os
+ *  rostos de veterano só a partir dos 33 anos. */
+export function rostoDoJogador(p: Player): number {
+  const t = gerarTracos(p);
+  return escolherRosto(`${sementeJogador(p)}`, t.pele, t.corCabelo, t.idade >= 33);
+}
+
+/** Cores da pele e do cabelo do jogador (as do rosto ilustrado), para os jogadores no campo 3D. */
+export const aparenciaJogador = (p: Player) => coresRosto(rostoDoJogador(p));
+
 function rostoV2(player: Player, kit: ClubKit, largura?: number): string {
   const t = gerarTracos(player);
   const c = contextoRosto(t, `f${t.seed.toString(36)}${hashSeed(kit.primaryColor + kit.secondaryColor + kit.pattern + (kit.collar ?? '')).toString(36).slice(0, 4)}`);
@@ -198,6 +210,7 @@ const ALGORITMOS: Record<FaceVersion, (p: Player, kit: ClubKit, largura?: number
   // v1: cópia congelada em ./rostosV1 (não muda nunca).
   v1: (p, kit, largura) => rostoV1Congelado({ ...p, faceVersion: 'v1' }, { kit, largura }),
   v2: rostoV2,
+  v3: (p, _kit, largura) => { const i = rostoDoJogador(p); return svgRostoIlustrado(i, `ri${i}`, largura); },
 };
 
 /** Memoização por jogador (id), com o que muda o desenho: versão, nacionalidade de criação, idade e equipamento.

@@ -14,7 +14,8 @@ import { TIPOS_BARBA } from '../src/players/faceParts/Beard.tsx';
 import { presetDe, PRESET_GLOBAL } from '../src/players/nationalityPresets.ts';
 import { PlayerCard } from '../src/players/PlayerCard.tsx';
 
-const jog = (i: number, nac: string, idade = 25, extra: Partial<Player> = {}): Player => ({ id: `j${i}`, nome: `Nome ${i}`, nacionalidade: nac, idade, posicao: 'MC', clubeId: 'c1', ...extra });
+// Estes testes são do desenho gerado (v2); os rostos ilustrados (v3, a versão actual) estão em tests/rostos-ilustrados.test.ts.
+const jog = (i: number, nac: string, idade = 25, extra: Partial<Player> = {}): Player => ({ id: `j${i}`, nome: `Nome ${i}`, nacionalidade: nac, idade, posicao: 'MC', clubeId: 'c1', faceVersion: 'v2', ...extra });
 const muitos = (nac: string, k = 500, idade?: number) => Array.from({ length: k }, (_, i) => gerarTracos(jog(i, nac, idade ?? 19 + (i % 15))));
 const frac = <T>(xs: T[], f: (x: T) => boolean) => xs.filter(f).length / xs.length;
 

@@ -7,6 +7,7 @@
 // Os modificadores do modo rápido (moral, forma, treinador, forma da época, correcção da deriva) e a vantagem de jogar
 // em casa entram como um factor sobre os atributos: a força relativa das equipas é a mesma nos dois modos.
 import { ctTreinador } from '../coaches/ct.ts';
+import { aparenciaJogador } from '../players/faceGenerator.ts';
 import { ATRIBUTOS } from '../config/atributos.ts';
 import { PAPEIS } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
@@ -66,8 +67,11 @@ export function equipa2D(w: World, lado: Lado, factor: number, dia: number): Jog
       const id = ATRIBUTOS[a].id, f = factor * (JOGO_2D.atributos_finalizacao.includes(id) ? JOGO_2D.finalizacao : 1);
       attrs[id] = Math.max(1, Math.min(JOGO_2D.atributo_max, st.atr[j * N_ATR + a] * f));
     }
+    const c = st.clube[j];
     return { id: `j${j}`, nome: st.nomes[j], numero: k + 1, pos: onze.formacao.lugares[k].pos, papel: PAPEIS[onze.papeis[k]].id,
-      attrs, condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)) };
+      attrs, condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)),
+      // A pele e o cabelo do rosto do jogador (o mesmo avatar dos ecrãs), para o desenho no campo 3D.
+      aparencia: aparenciaJogador({ id: st.ids[j], nome: st.nomes[j], nacionalidade: st.paises[st.pais[j]] ?? '', idade: Math.floor(st.idade(j, dia)), posicao: onze.formacao.lugares[k].pos, clubeId: c >= 0 ? w.clubes[c].id : '' }) };
   });
 }
 

@@ -1077,7 +1077,7 @@ export class Motor2D {
       golos: [...s.estat.golos],
       // Eventos deste tick (para as animações dos jogadores no ecrã: remate, passe, cabeceamento, desarme, defesa…).
       ev: this.eventosDoTick(),
-      jogadores: s.jogadores.map((j) => ({ id: j.id, equipa: j.equipa, numero: j.numero, nome: j.nome, gr: j.pos === 'GR', x: j.p.x, y: j.p.y, corpo: j.corpo, ax: j.ancora.x, ay: j.ancora.y, accao: j.accao, tarefa: j.tarefaBola, intensidade: j.intensidade, alvo: j.alvoAccao ? { ...j.alvoAccao } : null, ultrapassado: s.tick < j.ultrapassadoAte })),
+      jogadores: s.jogadores.map((j) => ({ id: j.id, equipa: j.equipa, numero: j.numero, nome: j.nome, gr: j.pos === 'GR', aparencia: j.aparencia, x: j.p.x, y: j.p.y, corpo: j.corpo, ax: j.ancora.x, ay: j.ancora.y, accao: j.accao, tarefa: j.tarefaBola, intensidade: j.intensidade, alvo: j.alvoAccao ? { ...j.alvoAccao } : null, ultrapassado: s.tick < j.ultrapassadoAte })),
       equipas: s.equipas.map((e) => ({ fase: e.fase, faseDesde: e.faseDesde, bloco: { ...e.bloco }, alvo: { ...e.alvo }, mistura: e.mistura, estilo: e.estilo, formacao: e.formacao, nome: e.nome })) };
   }
 }

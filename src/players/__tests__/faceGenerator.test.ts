@@ -23,7 +23,8 @@ describe('determinismo', () => {
 
   it('1000 playerIds diferentes → nenhum SVG exactamente igual', () => {
     const vistos = new Set<string>();
-    for (let i = 0; i < 1000; i++) vistos.add(generatePlayerFaceSemCache(jog(`p${i}`, { nacionalidade: NACS[i % NACS.length], idade: 16 + (i % 22) })));
+    // (o desenho gerado, v2; a v3 escolhe entre 804 rostos ilustrados — ver tests/rostos-ilustrados.test.ts)
+    for (let i = 0; i < 1000; i++) vistos.add(generatePlayerFaceSemCache(jog(`p${i}`, { nacionalidade: NACS[i % NACS.length], idade: 16 + (i % 22), faceVersion: 'v2' })));
     expect(vistos.size).toBe(1000);
   });
 
@@ -83,7 +84,7 @@ describe('versão do algoritmo (faceVersion)', () => {
   it('a v1 congelada continua igual depois de a v2 passar a ser a actual; v1 e v2 desenham caras diferentes', () => {
     const p = jog('dupla', { nacionalidade: 'NG', idade: 24 });
     expect(generatePlayerFaceSemCache({ ...p, faceVersion: 'v1' })).not.toBe(generatePlayerFaceSemCache({ ...p, faceVersion: 'v2' }));
-    expect(FACE_VERSAO_ATUAL).toBe('v2');
+    expect(FACE_VERSAO_ATUAL).toBe('v3'); // v3: rostos ilustrados dos pacotes do utilizador
   });
 });
 

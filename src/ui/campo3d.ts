@@ -36,7 +36,8 @@ interface Bancada { a: P3; l: P3; s: P3; d: [number, number, string][] }
 const PALETA_ADEPTOS = ['#d7263d', '#2457c5', '#f4f1de', '#f2c94c', '#6d597a', '#2a9d8f', '#f28482', '#1d3557'];
 const CORES_PAINEIS = ['#e63946', '#f1c40f', '#2a9d8f', '#f4f1de', '#1d3557', '#ff7f11'];
 
-export interface Equipamento { cor: string; escuro: string; gr: string; grEscuro: string }
+/** Camisola (cor e o tom escuro), calções, e as cores do guarda-redes. */
+export interface Equipamento { cor: string; escuro: string; calcao: string; gr: string; grEscuro: string }
 
 export class Campo3D {
   private g: CanvasRenderingContext2D;
@@ -181,22 +182,26 @@ export class Campo3D {
   }
   /** Jogador articulado (tronco, calções, braços, pernas e cabeça em cápsulas) na pose da animação; cresce com o zoom
    *  como as bolinhas (C1). Pose: 19 articulações no referencial do jogador (x = esquerda, y = cima, z = frente). */
-  private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string) {
+  private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string, calcao: string, ap?: { pele: string; cabelo: string | null }) {
     const g = this.g, S = clamp(16 / this.pr(x, y, 0)[3], 1, 3) * 0.95;
     const P = (i: number): Proj => { const X = pose[3 * i], Y = pose[3 * i + 1], Z = pose[3 * i + 2]; return this.pr(x + (fx * Z - fy * X) * S, y + (fy * Z + fx * X) * S, Y * S); };
     const p = Array.from({ length: 19 }, (_, i) => P(i));
     const meio = (a: Proj, b: Proj): Proj => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (a[3] + b[3]) / 2];
+    const meioT = (a: Proj, b: Proj, t: number): Proj => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
     // Sombra no chão, debaixo da anca.
     const sh = this.pr(x + (fx * pose[2] - fy * pose[0]) * S, y + (fy * pose[2] + fx * pose[0]) * S, 0);
     g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(sh[0], sh[1], 0.45 * S * sh[3], 0.2 * S * sh[3], 0, 0, TAU); g.fill();
-    const PELE = '#d9d4cc', BOTA = '#1b1b1b';
+    // Pele e cabelo do rosto do jogador (o avatar dos ecrãs); sem aparência, o cinzento de manequim.
+    const PELE = ap?.pele ?? '#d9d4cc', BOTA = '#1b1b1b', MEIA = escuro;
     const anca = meio(p[J.ancaE], p[J.ancaD]);
     // [ponta, ponta, raio (m), cor]
     const seg: [Proj, Proj, number, string][] = [
-      [p[J.joelhoE], p[J.peE], 0.06, escuro], [p[J.joelhoD], p[J.peD], 0.06, escuro],
+      [p[J.joelhoE], p[J.peE], 0.06, MEIA], [p[J.joelhoD], p[J.peD], 0.06, MEIA],
       [p[J.peE], p[J.dedoE], 0.055, BOTA], [p[J.peD], p[J.dedoD], 0.055, BOTA],
-      [p[J.ancaE], p[J.joelhoE], 0.085, escuro], [p[J.ancaD], p[J.joelhoD], 0.085, escuro],
-      [p[J.ancaE], p[J.ancaD], 0.12, escuro],
+      [p[J.ancaE], p[J.joelhoE], 0.085, PELE], [p[J.ancaD], p[J.joelhoD], 0.085, PELE],
+      // Calções: a anca e o terço de cima das coxas.
+      [p[J.ancaE], meioT(p[J.ancaE], p[J.joelhoE], 0.45), 0.1, calcao], [p[J.ancaD], meioT(p[J.ancaD], p[J.joelhoD], 0.45), 0.1, calcao],
+      [p[J.ancaE], p[J.ancaD], 0.13, calcao],
       [anca, p[J.peito], 0.17, cor], [p[J.peito], p[J.pescoco], 0.16, cor],
       [p[J.ombroE], p[J.cotoveloE], 0.055, cor], [p[J.ombroD], p[J.cotoveloD], 0.055, cor],
       [p[J.cotoveloE], p[J.maoE], 0.045, PELE], [p[J.cotoveloD], p[J.maoD], 0.045, PELE],
@@ -204,7 +209,8 @@ export class Campo3D {
     ];
     const cab = meio(p[J.cabeca], p[J.topo]);
     // Do mais longe para o mais perto (profundidade do meio do segmento); a cabeça entra como um segmento de comprimento 0.
-    const itens = seg.map((s) => ({ s, z: (s[0][2] + s[1][2]) / 2 }));
+    // Os calções ficam sempre por cima da coxa (um pouco mais perto na ordenação).
+    const itens = seg.map((s) => ({ s, z: (s[0][2] + s[1][2]) / 2 - (s[3] === calcao && s[2] >= 0.1 ? 0.05 : 0) }));
     itens.push({ s: [cab, cab, 0.12, PELE], z: cab[2] });
     itens.sort((a, b) => b.z - a.z);
     g.lineCap = 'round';
@@ -212,6 +218,11 @@ export class Campo3D {
       const w = Math.max(1.4, 2.6 * r * S * (a[3] + b[3]) / 2);
       g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = w + 1.6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
       g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
+      // Cabelo: a calote de cima da cabeça, para o lado do topo (inclina com a cabeça).
+      if (a === cab && ap?.cabelo) {
+        const raio = w / 2, ang = Math.atan2(p[J.topo][1] - p[J.cabeca][1], p[J.topo][0] - p[J.cabeca][0]);
+        g.fillStyle = ap.cabelo; g.beginPath(); g.arc(cab[0], cab[1], raio * 1.02, ang - Math.PI * 0.62, ang + Math.PI * 0.62); g.closePath(); g.fill();
+      }
     }
     g.lineCap = 'butt';
     // Número no peito.
@@ -282,7 +293,7 @@ export class Campo3D {
       for (const p of jogs) {
         const v = vel.get(p.j.id)!, k = this.kit[p.j.equipa], gr = p.j.gr;
         const pose = an.pose(p.j.id, dtJogo, v.vx * p.fx + v.vy * p.fy, -v.vx * p.fy + v.vy * p.fx, gr).slice();
-        itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro)]);
+        itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia)]);
       }
     } else for (const p of jogs) {
       const k = this.kit[p.j.equipa], gr = p.j.gr;
@@ -312,8 +323,8 @@ export class Campo3D {
 }
 
 /** Equipamento a partir da cor do clube: tom escuro para a "parede" da bolinha; guarda-redes com cor própria. */
-export function equipamento(cor: string, grCor: string): Equipamento {
-  return { cor, escuro: escurecer(cor, 0.62), gr: grCor, grEscuro: escurecer(grCor, 0.6) };
+export function equipamento(cor: string, grCor: string, calcao?: string): Equipamento {
+  return { cor, escuro: escurecer(cor, 0.62), calcao: calcao ?? escurecer(cor, 0.62), gr: grCor, grEscuro: escurecer(grCor, 0.6) };
 }
 function escurecer(hex: string, f: number) {
   const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);

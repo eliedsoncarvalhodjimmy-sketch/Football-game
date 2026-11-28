@@ -100,7 +100,9 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
   const px = (x: number) => (x + 3) * ESC, py = (y: number) => (y + 3) * ESC;
   const cores = [[c0, textoSobre(c0)], [c1, textoSobre(c1)]];
   // Guarda-redes com cor própria (amarelo / laranja do protótipo), diferente das duas equipas.
-  const campo = new Campo3D(cv, [equipamento(c0, '#e8c21a'), equipamento(c1, '#ef8a17')]);
+  // Calções: a outra cor do clube (a equipa de fora troca de camisola quando as cores principais coincidem).
+  const s0 = v.cores[0][1] ?? c0, s1 = c1 === v.cores[1][0] ? (v.cores[1][1] ?? c1) : v.cores[1][0];
+  const campo = new Campo3D(cv, [equipamento(c0, '#e8c21a', s0), equipamento(c1, '#ef8a17', s1)]);
   // Cilindros articulados com as animações do pacote do utilizador (se o ficheiro não carregar, ficam os cilindros simples).
   void carregarAnimacoes(import.meta.env.BASE_URL).then((b) => campo.usarAnimacoes(b));
   let dtUltimo = 0;
