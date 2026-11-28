@@ -1,163 +1,7 @@
 {
- "arezzo": {
-  "pais": "italy",
-  "original": "italy_arezzo_512x512.football-logos.cc.png"
- },
- "ascoli": {
-  "pais": "italy",
-  "original": "italy_ascoli_512x512.football-logos.cc.png"
- },
- "atalanta": {
-  "pais": "italy",
-  "original": "italy_atalanta_512x512.football-logos.cc.png"
- },
- "benevento": {
-  "pais": "italy",
-  "original": "italy_benevento_512x512.football-logos.cc.png"
- },
- "bologna": {
-  "pais": "italy",
-  "original": "italy_bologna_512x512.football-logos.cc.png"
- },
- "cagliari": {
-  "pais": "italy",
-  "original": "italy_cagliari_512x512.football-logos.cc.png"
- },
- "carrarese": {
-  "pais": "italy",
-  "original": "italy_carrarese_512x512.football-logos.cc.png"
- },
- "catanzaro": {
-  "pais": "italy",
-  "original": "italy_catanzaro_512x512.football-logos.cc.png"
- },
- "cesena": {
-  "pais": "italy",
-  "original": "italy_cesena_512x512.football-logos.cc.png"
- },
- "como-1907": {
-  "pais": "italy",
-  "original": "italy_como-1907_512x512.football-logos.cc.png"
- },
- "cremonese": {
-  "pais": "italy",
-  "original": "italy_cremonese_512x512.football-logos.cc.png"
- },
- "empoli": {
-  "pais": "italy",
-  "original": "italy_empoli_512x512.football-logos.cc.png"
- },
- "fiorentina": {
-  "pais": "italy",
-  "original": "italy_fiorentina_512x512.football-logos.cc.png"
- },
- "frosinone": {
-  "pais": "italy",
-  "original": "italy_frosinone_512x512.football-logos.cc.png"
- },
- "genoa": {
-  "pais": "italy",
-  "original": "italy_genoa_512x512.football-logos.cc.png"
- },
- "inter": {
-  "pais": "italy",
-  "original": "italy_inter_512x512.football-logos.cc.png"
- },
- "juve-stabia": {
-  "pais": "italy",
-  "original": "italy_juve-stabia_512x512.football-logos.cc.png"
- },
- "juventus": {
-  "pais": "italy",
-  "original": "italy_juventus_512x512.football-logos.cc.png"
- },
- "lazio": {
-  "pais": "italy",
-  "original": "italy_lazio_512x512.football-logos.cc.png"
- },
- "lecce": {
-  "pais": "italy",
-  "original": "italy_lecce_512x512.football-logos.cc.png"
- },
- "mantova-1911": {
-  "pais": "italy",
-  "original": "italy_mantova-1911_512x512.football-logos.cc.png"
- },
- "milan": {
-  "pais": "italy",
-  "original": "italy_milan_512x512.football-logos.cc.png"
- },
- "modena": {
-  "pais": "italy",
-  "original": "italy_modena_512x512.football-logos.cc.png"
- },
- "monza": {
-  "pais": "italy",
-  "original": "italy_monza_512x512.football-logos.cc.png"
- },
- "napoli": {
-  "pais": "italy",
-  "original": "italy_napoli_512x512.football-logos.cc.png"
- },
- "padova": {
-  "pais": "italy",
-  "original": "italy_padova_512x512.football-logos.cc.png"
- },
- "palermo": {
-  "pais": "italy",
-  "original": "italy_palermo_512x512.football-logos.cc.png"
- },
- "parma": {
-  "pais": "italy",
-  "original": "italy_parma_512x512.football-logos.cc.png"
- },
- "pisa": {
-  "pais": "italy",
-  "original": "italy_pisa_512x512.football-logos.cc.png"
- },
- "roma": {
-  "pais": "italy",
-  "original": "italy_roma_512x512.football-logos.cc.png"
- },
- "sampdoria": {
-  "pais": "italy",
-  "original": "italy_sampdoria_512x512.football-logos.cc.png"
- },
- "sassuolo": {
-  "pais": "italy",
-  "original": "italy_sassuolo_512x512.football-logos.cc.png"
- },
- "suditrol": {
-  "pais": "italy",
-  "original": "italy_suditrol_512x512.football-logos.cc.png"
- },
- "torino": {
-  "pais": "italy",
-  "original": "italy_torino_512x512.football-logos.cc.png"
- },
- "udinese": {
-  "pais": "italy",
-  "original": "italy_udinese_512x512.football-logos.cc.png"
- },
- "us-avellino-1912": {
-  "pais": "italy",
-  "original": "italy_us-avellino-1912_512x512.football-logos.cc.png"
- },
- "venezia": {
-  "pais": "italy",
-  "original": "italy_venezia_512x512.football-logos.cc.png"
- },
- "verona": {
-  "pais": "italy",
-  "original": "italy_verona_512x512.football-logos.cc.png"
- },
- "vicenza": {
-  "pais": "italy",
-  "original": "italy_vicenza_512x512.football-logos.cc.png"
- },
- "virtus-entella": {
-  "pais": "italy",
-  "original": "italy_virtus-entella_512x512.football-logos.cc.png"
+ "1-fc-magdeburg": {
+  "pais": "germany",
+  "original": "germany_1-fc-magdeburg_512x512.football-logos.cc.png"
  },
  "academica-de-coimbra": {
   "pais": "portugal",
@@ -167,6 +11,18 @@
   "pais": "portugal",
   "original": "portugal_academico-de-viseu_512x512.football-logos.cc.png"
  },
+ "albacete": {
+  "pais": "spain",
+  "original": "spain_albacete_512x512.football-logos.cc.png"
+ },
+ "alemannia-aachen": {
+  "pais": "germany",
+  "original": "germany_alemannia-aachen_512x512.football-logos.cc.png"
+ },
+ "almeria": {
+  "pais": "spain",
+  "original": "spain_almeria_512x512.football-logos.cc.png"
+ },
  "alverca": {
   "pais": "portugal",
   "original": "portugal_alverca_512x512.football-logos.cc.png"
@@ -175,25 +31,181 @@
   "pais": "portugal",
   "original": "portugal_amarante_512x512.football-logos.cc.png"
  },
+ "arezzo": {
+  "pais": "italy",
+  "original": "italy_arezzo_512x512.football-logos.cc.png"
+ },
+ "arminia-bielefeld": {
+  "pais": "germany",
+  "original": "germany_arminia-bielefeld_512x512.football-logos.cc.png"
+ },
  "arouca": {
   "pais": "portugal",
   "original": "portugal_arouca_512x512.football-logos.cc.png"
+ },
+ "ascoli": {
+  "pais": "italy",
+  "original": "italy_ascoli_512x512.football-logos.cc.png"
+ },
+ "atalanta": {
+  "pais": "italy",
+  "original": "italy_atalanta_512x512.football-logos.cc.png"
+ },
+ "athletic-club": {
+  "pais": "spain",
+  "original": "spain_athletic-club_512x512.football-logos.cc.png"
+ },
+ "atletico-madrid": {
+  "pais": "spain",
+  "original": "spain_atletico-madrid_512x512.football-logos.cc.png"
+ },
+ "augsburg": {
+  "pais": "germany",
+  "original": "germany_augsburg_512x512.football-logos.cc.png"
  },
  "avs-futebol-sad": {
   "pais": "portugal",
   "original": "portugal_avs-futebol-sad_512x512.football-logos.cc.png"
  },
+ "barcelona": {
+  "pais": "spain",
+  "original": "spain_barcelona_512x512.football-logos.cc.png"
+ },
+ "bayer-leverkusen": {
+  "pais": "germany",
+  "original": "germany_bayer-leverkusen_512x512.football-logos.cc.png"
+ },
+ "bayern-munchen": {
+  "pais": "germany",
+  "original": "germany_bayern-munchen_512x512.football-logos.cc.png"
+ },
+ "benevento": {
+  "pais": "italy",
+  "original": "italy_benevento_512x512.football-logos.cc.png"
+ },
  "benfica": {
   "pais": "portugal",
   "original": "portugal_benfica_512x512.football-logos.cc.png"
+ },
+ "bologna": {
+  "pais": "italy",
+  "original": "italy_bologna_512x512.football-logos.cc.png"
+ },
+ "borussia-dortmund": {
+  "pais": "germany",
+  "original": "germany_borussia-dortmund_512x512.football-logos.cc.png"
+ },
+ "borussia-monchengladbach": {
+  "pais": "germany",
+  "original": "germany_borussia-monchengladbach_512x512.football-logos.cc.png"
+ },
+ "burgos": {
+  "pais": "spain",
+  "original": "spain_burgos_512x512.football-logos.cc.png"
+ },
+ "cadiz": {
+  "pais": "spain",
+  "original": "spain_cadiz_512x512.football-logos.cc.png"
+ },
+ "cagliari": {
+  "pais": "italy",
+  "original": "italy_cagliari_512x512.football-logos.cc.png"
+ },
+ "carrarese": {
+  "pais": "italy",
+  "original": "italy_carrarese_512x512.football-logos.cc.png"
  },
  "casa-pia-ac": {
   "pais": "portugal",
   "original": "portugal_casa-pia-ac_512x512.football-logos.cc.png"
  },
+ "castellon": {
+  "pais": "spain",
+  "original": "spain_castellon_512x512.football-logos.cc.png"
+ },
+ "catanzaro": {
+  "pais": "italy",
+  "original": "italy_catanzaro_512x512.football-logos.cc.png"
+ },
+ "celta": {
+  "pais": "spain",
+  "original": "spain_celta_512x512.football-logos.cc.png"
+ },
+ "cesena": {
+  "pais": "italy",
+  "original": "italy_cesena_512x512.football-logos.cc.png"
+ },
+ "ceuta": {
+  "pais": "spain",
+  "original": "spain_ceuta_512x512.football-logos.cc.png"
+ },
  "chaves": {
   "pais": "portugal",
   "original": "portugal_chaves_512x512.football-logos.cc.png"
+ },
+ "como-1907": {
+  "pais": "italy",
+  "original": "italy_como-1907_512x512.football-logos.cc.png"
+ },
+ "cordoba": {
+  "pais": "spain",
+  "original": "spain_cordoba_512x512.football-logos.cc.png"
+ },
+ "cremonese": {
+  "pais": "italy",
+  "original": "italy_cremonese_512x512.football-logos.cc.png"
+ },
+ "darmstadt": {
+  "pais": "germany",
+  "original": "germany_darmstadt_512x512.football-logos.cc.png"
+ },
+ "deportivo": {
+  "pais": "spain",
+  "original": "spain_deportivo_512x512.football-logos.cc.png"
+ },
+ "deportivo-la-coruna": {
+  "pais": "spain",
+  "original": "spain_deportivo-la-coruna_512x512.football-logos.cc.png"
+ },
+ "dynamo-dresden": {
+  "pais": "germany",
+  "original": "germany_dynamo-dresden_512x512.football-logos.cc.png"
+ },
+ "eibar": {
+  "pais": "spain",
+  "original": "spain_eibar_512x512.football-logos.cc.png"
+ },
+ "eintracht-braunschweig": {
+  "pais": "germany",
+  "original": "germany_eintracht-braunschweig_512x512.football-logos.cc.png"
+ },
+ "eintracht-frankfurt": {
+  "pais": "germany",
+  "original": "germany_eintracht-frankfurt_512x512.football-logos.cc.png"
+ },
+ "elche": {
+  "pais": "spain",
+  "original": "spain_elche_512x512.football-logos.cc.png"
+ },
+ "eldense": {
+  "pais": "spain",
+  "original": "spain_eldense_512x512.football-logos.cc.png"
+ },
+ "empoli": {
+  "pais": "italy",
+  "original": "italy_empoli_512x512.football-logos.cc.png"
+ },
+ "energie-cottbus": {
+  "pais": "germany",
+  "original": "germany_energie-cottbus_512x512.football-logos.cc.png"
+ },
+ "espanyol": {
+  "pais": "spain",
+  "original": "spain_espanyol_512x512.football-logos.cc.png"
+ },
+ "essen": {
+  "pais": "germany",
+  "original": "germany_essen_512x512.football-logos.cc.png"
  },
  "estoril": {
   "pais": "portugal",
@@ -211,9 +223,29 @@
   "pais": "portugal",
   "original": "portugal_farense_512x512.football-logos.cc.png"
  },
+ "fc-andorra": {
+  "pais": "spain",
+  "original": "spain_fc-andorra_512x512.football-logos.cc.png"
+ },
+ "fc-heidenheim": {
+  "pais": "germany",
+  "original": "germany_fc-heidenheim_512x512.football-logos.cc.png"
+ },
+ "fc-kaiserslautern": {
+  "pais": "germany",
+  "original": "germany_fc-kaiserslautern_512x512.football-logos.cc.png"
+ },
+ "fc-nurnberg": {
+  "pais": "germany",
+  "original": "germany_fc-nurnberg_512x512.football-logos.cc.png"
+ },
  "fc-porto": {
   "pais": "portugal",
   "original": "portugal_fc-porto_512x512.football-logos.cc.png"
+ },
+ "fc-viktoria-koln": {
+  "pais": "germany",
+  "original": "germany_fc-viktoria-koln_512x512.football-logos.cc.png"
  },
  "feirense": {
   "pais": "portugal",
@@ -223,169 +255,37 @@
   "pais": "portugal",
   "original": "portugal_felgueiras_512x512.football-logos.cc.png"
  },
- "gil-vicente": {
-  "pais": "portugal",
-  "original": "portugal_gil-vicente_512x512.football-logos.cc.png"
+ "fiorentina": {
+  "pais": "italy",
+  "original": "italy_fiorentina_512x512.football-logos.cc.png"
  },
- "leiria": {
-  "pais": "portugal",
-  "original": "portugal_leiria_512x512.football-logos.cc.png"
+ "fortuna-dusseldorf": {
+  "pais": "germany",
+  "original": "germany_fortuna-dusseldorf_512x512.football-logos.cc.png"
  },
- "leixoes": {
-  "pais": "portugal",
-  "original": "portugal_leixoes_512x512.football-logos.cc.png"
+ "fortuna-koln": {
+  "pais": "germany",
+  "original": "germany_fortuna-koln_512x512.football-logos.cc.png"
  },
- "lusitania": {
-  "pais": "portugal",
-  "original": "portugal_lusitania_512x512.football-logos.cc.png"
+ "freiburg": {
+  "pais": "germany",
+  "original": "germany_freiburg_512x512.football-logos.cc.png"
  },
- "mafra": {
-  "pais": "portugal",
-  "original": "portugal_mafra_512x512.football-logos.cc.png"
+ "frosinone": {
+  "pais": "italy",
+  "original": "italy_frosinone_512x512.football-logos.cc.png"
  },
- "maritimo": {
-  "pais": "portugal",
-  "original": "portugal_maritimo_512x512.football-logos.cc.png"
- },
- "moreirense": {
-  "pais": "portugal",
-  "original": "portugal_moreirense_512x512.football-logos.cc.png"
- },
- "nacional-da-madeira": {
-  "pais": "portugal",
-  "original": "portugal_nacional-da-madeira_512x512.football-logos.cc.png"
- },
- "os-belenenses": {
-  "pais": "portugal",
-  "original": "portugal_os-belenenses_512x512.football-logos.cc.png"
- },
- "pacos-ferreira": {
-  "pais": "portugal",
-  "original": "portugal_pacos-ferreira_512x512.football-logos.cc.png"
- },
- "penafiel": {
-  "pais": "portugal",
-  "original": "portugal_penafiel_512x512.football-logos.cc.png"
- },
- "portimonense": {
-  "pais": "portugal",
-  "original": "portugal_portimonense_512x512.football-logos.cc.png"
- },
- "rio-ave": {
-  "pais": "portugal",
-  "original": "portugal_rio-ave_512x512.football-logos.cc.png"
- },
- "santa-clara": {
-  "pais": "portugal",
-  "original": "portugal_santa-clara_512x512.football-logos.cc.png"
- },
- "sc-braga": {
-  "pais": "portugal",
-  "original": "portugal_sc-braga_512x512.football-logos.cc.png"
- },
- "sporting-cp": {
-  "pais": "portugal",
-  "original": "portugal_sporting-cp_512x512.football-logos.cc.png"
- },
- "tondela": {
-  "pais": "portugal",
-  "original": "portugal_tondela_512x512.football-logos.cc.png"
- },
- "torreense": {
-  "pais": "portugal",
-  "original": "portugal_torreense_512x512.football-logos.cc.png"
- },
- "trofense": {
-  "pais": "portugal",
-  "original": "portugal_trofense_512x512.football-logos.cc.png"
- },
- "varzim": {
-  "pais": "portugal",
-  "original": "portugal_varzim_512x512.football-logos.cc.png"
- },
- "vitoria-de-guimaraes": {
-  "pais": "portugal",
-  "original": "portugal_vitoria-de-guimaraes_512x512.football-logos.cc.png"
- },
- "vizela": {
-  "pais": "portugal",
-  "original": "portugal_vizela_512x512.football-logos.cc.png"
- },
- "albacete": {
-  "pais": "spain",
-  "original": "spain_albacete_512x512.football-logos.cc.png"
- },
- "almeria": {
-  "pais": "spain",
-  "original": "spain_almeria_512x512.football-logos.cc.png"
- },
- "athletic-club": {
-  "pais": "spain",
-  "original": "spain_athletic-club_512x512.football-logos.cc.png"
- },
- "atletico-madrid": {
-  "pais": "spain",
-  "original": "spain_atletico-madrid_512x512.football-logos.cc.png"
- },
- "barcelona": {
-  "pais": "spain",
-  "original": "spain_barcelona_512x512.football-logos.cc.png"
- },
- "burgos": {
-  "pais": "spain",
-  "original": "spain_burgos_512x512.football-logos.cc.png"
- },
- "cadiz": {
-  "pais": "spain",
-  "original": "spain_cadiz_512x512.football-logos.cc.png"
- },
- "castellon": {
-  "pais": "spain",
-  "original": "spain_castellon_512x512.football-logos.cc.png"
- },
- "celta": {
-  "pais": "spain",
-  "original": "spain_celta_512x512.football-logos.cc.png"
- },
- "ceuta": {
-  "pais": "spain",
-  "original": "spain_ceuta_512x512.football-logos.cc.png"
- },
- "cordoba": {
-  "pais": "spain",
-  "original": "spain_cordoba_512x512.football-logos.cc.png"
- },
- "deportivo-la-coruna": {
-  "pais": "spain",
-  "original": "spain_deportivo-la-coruna_512x512.football-logos.cc.png"
- },
- "deportivo": {
-  "pais": "spain",
-  "original": "spain_deportivo_512x512.football-logos.cc.png"
- },
- "eibar": {
-  "pais": "spain",
-  "original": "spain_eibar_512x512.football-logos.cc.png"
- },
- "elche": {
-  "pais": "spain",
-  "original": "spain_elche_512x512.football-logos.cc.png"
- },
- "eldense": {
-  "pais": "spain",
-  "original": "spain_eldense_512x512.football-logos.cc.png"
- },
- "espanyol": {
-  "pais": "spain",
-  "original": "spain_espanyol_512x512.football-logos.cc.png"
- },
- "fc-andorra": {
-  "pais": "spain",
-  "original": "spain_fc-andorra_512x512.football-logos.cc.png"
+ "genoa": {
+  "pais": "italy",
+  "original": "italy_genoa_512x512.football-logos.cc.png"
  },
  "getafe": {
   "pais": "spain",
   "original": "spain_getafe_512x512.football-logos.cc.png"
+ },
+ "gil-vicente": {
+  "pais": "portugal",
+  "original": "portugal_gil-vicente_512x512.football-logos.cc.png"
  },
  "girona": {
   "pais": "spain",
@@ -395,17 +295,97 @@
   "pais": "spain",
   "original": "spain_granada_512x512.football-logos.cc.png"
  },
+ "hamburger-sv": {
+  "pais": "germany",
+  "original": "germany_hamburger-sv_512x512.football-logos.cc.png"
+ },
+ "hannover-96": {
+  "pais": "germany",
+  "original": "germany_hannover-96_512x512.football-logos.cc.png"
+ },
+ "hansa-rostock": {
+  "pais": "germany",
+  "original": "germany_hansa-rostock_512x512.football-logos.cc.png"
+ },
+ "hertha-bsc": {
+  "pais": "germany",
+  "original": "germany_hertha-bsc_512x512.football-logos.cc.png"
+ },
+ "hoffenheim": {
+  "pais": "germany",
+  "original": "germany_hoffenheim_512x512.football-logos.cc.png"
+ },
+ "holstein-kiel": {
+  "pais": "germany",
+  "original": "germany_holstein-kiel_512x512.football-logos.cc.png"
+ },
+ "ingolstadt": {
+  "pais": "germany",
+  "original": "germany_ingolstadt_512x512.football-logos.cc.png"
+ },
+ "inter": {
+  "pais": "italy",
+  "original": "italy_inter_512x512.football-logos.cc.png"
+ },
+ "jahn": {
+  "pais": "germany",
+  "original": "germany_jahn_512x512.football-logos.cc.png"
+ },
+ "juve-stabia": {
+  "pais": "italy",
+  "original": "italy_juve-stabia_512x512.football-logos.cc.png"
+ },
+ "juventus": {
+  "pais": "italy",
+  "original": "italy_juventus_512x512.football-logos.cc.png"
+ },
+ "karlsruher": {
+  "pais": "germany",
+  "original": "germany_karlsruher_512x512.football-logos.cc.png"
+ },
+ "koln": {
+  "pais": "germany",
+  "original": "germany_koln_512x512.football-logos.cc.png"
+ },
  "las-palmas": {
   "pais": "spain",
   "original": "spain_las-palmas_512x512.football-logos.cc.png"
+ },
+ "lazio": {
+  "pais": "italy",
+  "original": "italy_lazio_512x512.football-logos.cc.png"
+ },
+ "lecce": {
+  "pais": "italy",
+  "original": "italy_lecce_512x512.football-logos.cc.png"
  },
  "leganes": {
   "pais": "spain",
   "original": "spain_leganes_512x512.football-logos.cc.png"
  },
+ "leiria": {
+  "pais": "portugal",
+  "original": "portugal_leiria_512x512.football-logos.cc.png"
+ },
+ "leixoes": {
+  "pais": "portugal",
+  "original": "portugal_leixoes_512x512.football-logos.cc.png"
+ },
  "levante": {
   "pais": "spain",
   "original": "spain_levante_512x512.football-logos.cc.png"
+ },
+ "lusitania": {
+  "pais": "portugal",
+  "original": "portugal_lusitania_512x512.football-logos.cc.png"
+ },
+ "mafra": {
+  "pais": "portugal",
+  "original": "portugal_mafra_512x512.football-logos.cc.png"
+ },
+ "mainz-05": {
+  "pais": "germany",
+  "original": "germany_mainz-05_512x512.football-logos.cc.png"
  },
  "malaga": {
   "pais": "spain",
@@ -415,13 +395,97 @@
   "pais": "spain",
   "original": "spain_mallorca_512x512.football-logos.cc.png"
  },
+ "mantova-1911": {
+  "pais": "italy",
+  "original": "italy_mantova-1911_512x512.football-logos.cc.png"
+ },
+ "maritimo": {
+  "pais": "portugal",
+  "original": "portugal_maritimo_512x512.football-logos.cc.png"
+ },
+ "meppen": {
+  "pais": "germany",
+  "original": "germany_meppen_512x512.football-logos.cc.png"
+ },
+ "milan": {
+  "pais": "italy",
+  "original": "italy_milan_512x512.football-logos.cc.png"
+ },
+ "modena": {
+  "pais": "italy",
+  "original": "italy_modena_512x512.football-logos.cc.png"
+ },
+ "monza": {
+  "pais": "italy",
+  "original": "italy_monza_512x512.football-logos.cc.png"
+ },
+ "moreirense": {
+  "pais": "portugal",
+  "original": "portugal_moreirense_512x512.football-logos.cc.png"
+ },
+ "msv-duisburg": {
+  "pais": "germany",
+  "original": "germany_msv-duisburg_512x512.football-logos.cc.png"
+ },
+ "nacional-da-madeira": {
+  "pais": "portugal",
+  "original": "portugal_nacional-da-madeira_512x512.football-logos.cc.png"
+ },
+ "napoli": {
+  "pais": "italy",
+  "original": "italy_napoli_512x512.football-logos.cc.png"
+ },
+ "os-belenenses": {
+  "pais": "portugal",
+  "original": "portugal_os-belenenses_512x512.football-logos.cc.png"
+ },
  "osasuna": {
   "pais": "spain",
   "original": "spain_osasuna_512x512.football-logos.cc.png"
  },
+ "osnabruck": {
+  "pais": "germany",
+  "original": "germany_osnabruck_512x512.football-logos.cc.png"
+ },
  "oviedo": {
   "pais": "spain",
   "original": "spain_oviedo_512x512.football-logos.cc.png"
+ },
+ "pacos-ferreira": {
+  "pais": "portugal",
+  "original": "portugal_pacos-ferreira_512x512.football-logos.cc.png"
+ },
+ "paderborn": {
+  "pais": "germany",
+  "original": "germany_paderborn_512x512.football-logos.cc.png"
+ },
+ "padova": {
+  "pais": "italy",
+  "original": "italy_padova_512x512.football-logos.cc.png"
+ },
+ "palermo": {
+  "pais": "italy",
+  "original": "italy_palermo_512x512.football-logos.cc.png"
+ },
+ "parma": {
+  "pais": "italy",
+  "original": "italy_parma_512x512.football-logos.cc.png"
+ },
+ "penafiel": {
+  "pais": "portugal",
+  "original": "portugal_penafiel_512x512.football-logos.cc.png"
+ },
+ "pisa": {
+  "pais": "italy",
+  "original": "italy_pisa_512x512.football-logos.cc.png"
+ },
+ "portimonense": {
+  "pais": "portugal",
+  "original": "portugal_portimonense_512x512.football-logos.cc.png"
+ },
+ "preussen-munster": {
+  "pais": "germany",
+  "original": "germany_preussen-munster_512x512.football-logos.cc.png"
  },
  "racing": {
   "pais": "spain",
@@ -430,6 +494,10 @@
  "rayo-vallecano": {
   "pais": "spain",
   "original": "spain_rayo-vallecano_512x512.football-logos.cc.png"
+ },
+ "rb-leipzig": {
+  "pais": "germany",
+  "original": "germany_rb-leipzig_512x512.football-logos.cc.png"
  },
  "real-betis": {
   "pais": "spain",
@@ -443,21 +511,117 @@
   "pais": "spain",
   "original": "spain_real-sociedad_512x512.football-logos.cc.png"
  },
+ "rio-ave": {
+  "pais": "portugal",
+  "original": "portugal_rio-ave_512x512.football-logos.cc.png"
+ },
+ "roma": {
+  "pais": "italy",
+  "original": "italy_roma_512x512.football-logos.cc.png"
+ },
+ "saarbrucken": {
+  "pais": "germany",
+  "original": "germany_saarbrucken_512x512.football-logos.cc.png"
+ },
  "sabadell": {
   "pais": "spain",
   "original": "spain_sabadell_512x512.football-logos.cc.png"
+ },
+ "sampdoria": {
+  "pais": "italy",
+  "original": "italy_sampdoria_512x512.football-logos.cc.png"
+ },
+ "santa-clara": {
+  "pais": "portugal",
+  "original": "portugal_santa-clara_512x512.football-logos.cc.png"
+ },
+ "sassuolo": {
+  "pais": "italy",
+  "original": "italy_sassuolo_512x512.football-logos.cc.png"
+ },
+ "sc-braga": {
+  "pais": "portugal",
+  "original": "portugal_sc-braga_512x512.football-logos.cc.png"
+ },
+ "sc-verl": {
+  "pais": "germany",
+  "original": "germany_sc-verl_512x512.football-logos.cc.png"
+ },
+ "schalke-04": {
+  "pais": "germany",
+  "original": "germany_schalke-04_512x512.football-logos.cc.png"
  },
  "sevilla": {
   "pais": "spain",
   "original": "spain_sevilla_512x512.football-logos.cc.png"
  },
+ "sg-sonnenhof-grossaspach": {
+  "pais": "germany",
+  "original": "germany_sg-sonnenhof-grossaspach_512x512.football-logos.cc.png"
+ },
+ "sporting-cp": {
+  "pais": "portugal",
+  "original": "portugal_sporting-cp_512x512.football-logos.cc.png"
+ },
  "sporting-gijon": {
   "pais": "spain",
   "original": "spain_sporting-gijon_512x512.football-logos.cc.png"
  },
+ "spvgg-greuther-furth": {
+  "pais": "germany",
+  "original": "germany_spvgg-greuther-furth_512x512.football-logos.cc.png"
+ },
+ "st-pauli": {
+  "pais": "germany",
+  "original": "germany_st-pauli_512x512.football-logos.cc.png"
+ },
+ "suditrol": {
+  "pais": "italy",
+  "original": "italy_suditrol_512x512.football-logos.cc.png"
+ },
+ "sv-elversberg": {
+  "pais": "germany",
+  "original": "germany_sv-elversberg_512x512.football-logos.cc.png"
+ },
+ "sv-waldhof-mannheim": {
+  "pais": "germany",
+  "original": "germany_sv-waldhof-mannheim_512x512.football-logos.cc.png"
+ },
  "tenerife": {
   "pais": "spain",
   "original": "spain_tenerife_512x512.football-logos.cc.png"
+ },
+ "tondela": {
+  "pais": "portugal",
+  "original": "portugal_tondela_512x512.football-logos.cc.png"
+ },
+ "torino": {
+  "pais": "italy",
+  "original": "italy_torino_512x512.football-logos.cc.png"
+ },
+ "torreense": {
+  "pais": "portugal",
+  "original": "portugal_torreense_512x512.football-logos.cc.png"
+ },
+ "trofense": {
+  "pais": "portugal",
+  "original": "portugal_trofense_512x512.football-logos.cc.png"
+ },
+ "tsv-havelse": {
+  "pais": "germany",
+  "original": "germany_tsv-havelse_512x512.football-logos.cc.png"
+ },
+ "udinese": {
+  "pais": "italy",
+  "original": "italy_udinese_512x512.football-logos.cc.png"
+ },
+ "union-berlin": {
+  "pais": "germany",
+  "original": "germany_union-berlin_512x512.football-logos.cc.png"
+ },
+ "us-avellino-1912": {
+  "pais": "italy",
+  "original": "italy_us-avellino-1912_512x512.football-logos.cc.png"
  },
  "valencia": {
   "pais": "spain",
@@ -467,8 +631,60 @@
   "pais": "spain",
   "original": "spain_valladolid_512x512.football-logos.cc.png"
  },
+ "varzim": {
+  "pais": "portugal",
+  "original": "portugal_varzim_512x512.football-logos.cc.png"
+ },
+ "venezia": {
+  "pais": "italy",
+  "original": "italy_venezia_512x512.football-logos.cc.png"
+ },
+ "verona": {
+  "pais": "italy",
+  "original": "italy_verona_512x512.football-logos.cc.png"
+ },
+ "vfb-stuttgart": {
+  "pais": "germany",
+  "original": "germany_vfb-stuttgart_512x512.football-logos.cc.png"
+ },
+ "vfl-bochum": {
+  "pais": "germany",
+  "original": "germany_vfl-bochum_512x512.football-logos.cc.png"
+ },
+ "vicenza": {
+  "pais": "italy",
+  "original": "italy_vicenza_512x512.football-logos.cc.png"
+ },
  "villarreal": {
   "pais": "spain",
   "original": "spain_villarreal_512x512.football-logos.cc.png"
+ },
+ "virtus-entella": {
+  "pais": "italy",
+  "original": "italy_virtus-entella_512x512.football-logos.cc.png"
+ },
+ "vitoria-de-guimaraes": {
+  "pais": "portugal",
+  "original": "portugal_vitoria-de-guimaraes_512x512.football-logos.cc.png"
+ },
+ "vizela": {
+  "pais": "portugal",
+  "original": "portugal_vizela_512x512.football-logos.cc.png"
+ },
+ "werder-bremen": {
+  "pais": "germany",
+  "original": "germany_werder-bremen_512x512.football-logos.cc.png"
+ },
+ "wiesbaden": {
+  "pais": "germany",
+  "original": "germany_wiesbaden_512x512.football-logos.cc.png"
+ },
+ "wolfsburg": {
+  "pais": "germany",
+  "original": "germany_wolfsburg_512x512.football-logos.cc.png"
+ },
+ "wurzburger-kickers": {
+  "pais": "germany",
+  "original": "germany_wurzburger-kickers_512x512.football-logos.cc.png"
  }
 }

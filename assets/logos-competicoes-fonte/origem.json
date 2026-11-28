@@ -1,11 +1,23 @@
 {
- "serie-a": {
-  "ambito": "italy",
-  "original": "italy_serie-a_512x512.football-logos.cc.png"
+ "2-bundesliga": {
+  "ambito": "germany",
+  "original": "germany_2-bundesliga_512x512.football-logos.cc.png"
  },
- "serie-b": {
-  "ambito": "italy",
-  "original": "italy_serie-b_512x512.football-logos.cc.png"
+ "3-liga": {
+  "ambito": "germany",
+  "original": "germany_3-liga_512x512.football-logos.cc.png"
+ },
+ "bundesliga": {
+  "ambito": "germany",
+  "original": "germany_bundesliga_512x512.football-logos.cc.png"
+ },
+ "la-liga": {
+  "ambito": "spain",
+  "original": "spain_la-liga_512x512.football-logos.cc.png"
+ },
+ "la-liga-2": {
+  "ambito": "spain",
+  "original": "spain_la-liga-2_512x512.football-logos.cc.png"
  },
  "liga-portugal-2": {
   "ambito": "portugal",
@@ -15,28 +27,28 @@
   "ambito": "portugal",
   "original": "portugal_primeira-liga_512x512.football-logos.cc.png"
  },
- "la-liga-2": {
-  "ambito": "spain",
-  "original": "spain_la-liga-2_512x512.football-logos.cc.png"
+ "serie-a": {
+  "ambito": "italy",
+  "original": "italy_serie-a_512x512.football-logos.cc.png"
  },
- "la-liga": {
-  "ambito": "spain",
-  "original": "spain_la-liga_512x512.football-logos.cc.png"
- },
- "uefa-champions-league--no-text": {
-  "ambito": "uefa",
-  "original": "tournaments_uefa-champions-league--no-text_512x512.football-logos.cc.png"
+ "serie-b": {
+  "ambito": "italy",
+  "original": "italy_serie-b_512x512.football-logos.cc.png"
  },
  "uefa-champions-league": {
   "ambito": "uefa",
   "original": "tournaments_uefa-champions-league_512x512.football-logos.cc.png"
  },
- "uefa-europa-league--no-text": {
+ "uefa-champions-league--no-text": {
   "ambito": "uefa",
-  "original": "tournaments_uefa-europa-league--no-text_512x512.football-logos.cc.png"
+  "original": "tournaments_uefa-champions-league--no-text_512x512.football-logos.cc.png"
  },
  "uefa-europa-league": {
   "ambito": "uefa",
   "original": "tournaments_uefa-europa-league_512x512.football-logos.cc.png"
+ },
+ "uefa-europa-league--no-text": {
+  "ambito": "uefa",
+  "original": "tournaments_uefa-europa-league--no-text_512x512.football-logos.cc.png"
  }
 }
