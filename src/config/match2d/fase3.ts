@@ -157,6 +157,8 @@ export const SEM_BOLA = {
   marcar_area_bola_x: 45, marcar_area_raio_m: 10, marcar_lado_bola: 0.6,
   /** Ocupar a área: as 5 zonas (no referencial da equipa) e o máximo de jogadores. */
   zonas_area: [[99, 30.5], [98, 39], [94, 34], [86, 34], [90, 26]] as [number, number][], area_max: 4,
+  /** Utilidade de ocupar a área (antes 1,3: com a bola no flanco ficavam 1–2 na área; a referência é 3 ou mais). */
+  area_util: 1.7,
   /** Largura: a x m da linha lateral. */
   largura_m: 4,
   /** Equilíbrio defensivo: fica pelo menos x m atrás da bola. */

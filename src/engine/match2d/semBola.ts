@@ -158,7 +158,9 @@ export function candidatas(s: Estado2D, j: Jogador2D, cx: ContextoEquipa, outros
       }
     }
     // Largura: os jogadores das alas encostam à linha, à altura da âncora.
-    if (largo(j)) add('DAR_LARGURA', 0.9 + (Math.abs(cx.bola.y - anc.y) > 25 ? 0.3 : 0), paraAbsoluto(e, { x: anc.x, y: anc.y < C.largura / 2 ? SB.largura_m : C.largura - SB.largura_m }));
+    // (Com a bola na zona de cruzamento o extremo do lado contrário deixa a linha: vai ao segundo poste.)
+    if (largo(j) && !(cx.bolaCruzamento && /^(ED|EE|ME|MD)$/.test(j.chave) && Math.abs(cx.bola.y - anc.y) > 25))
+      add('DAR_LARGURA', 0.9 + (Math.abs(cx.bola.y - anc.y) > 25 && !cx.bolaCruzamento ? 0.3 : 0), paraAbsoluto(e, { x: anc.x, y: anc.y < C.largura / 2 ? SB.largura_m : C.largura - SB.largura_m }));
     // Profundidade: nas costas da linha (com o portador pronto); senão, em linha com o último defensor.
     const espacoAtras = C.comprimento - 6 - cx.foraDeJogo;
     // No máximo 2 a atacar a profundidade ao mesmo tempo (secção 6.2); na transição com "atacar já" sobem 3–4 em sprint;
@@ -191,12 +193,12 @@ export function candidatas(s: Estado2D, j: Jogador2D, cx: ContextoEquipa, outros
     // Ocupar a área: bola larga no último terço — as 5 zonas, pela ordem dos melhores no ar.
     if (cx.bolaCruzamento && anc.x > 55) {
       const lado = cx.bola.y < C.largura / 2 ? 1 : -1; // espelha as zonas para o lado da bola
-      const cand = s.jogadores.filter((o) => o.equipa === e && o.chave !== 'GR' && !/^(DC|DD|DE|AD|AE)/.test(o.chave) && paraEquipa(e, o.ancora).x > 55)
+      const cand = s.jogadores.filter((o) => o.equipa === e && o.chave !== 'GR' && o !== cx.ref && !/^(DC|DD|DE|AD|AE)/.test(o.chave) && paraEquipa(e, o.ancora).x > 55)
         .sort((a, c) => at(c, 'cab') + at(c, 'imp') - at(a, 'cab') - at(a, 'imp'));
       const k = cand.indexOf(j);
       if (k >= 0 && k < SB.area_max) {
         const z = SB.zonas_area[k];
-        add('OCUPAR_AREA', 1.3, paraAbsoluto(e, { x: z[0], y: C.largura / 2 + (z[1] - C.largura / 2) * -lado }));
+        add('OCUPAR_AREA', SB.area_util, paraAbsoluto(e, { x: z[0], y: C.largura / 2 + (z[1] - C.largura / 2) * -lado }));
       }
     }
     // Equilíbrio defensivo: os mais recuados ficam atrás da bola.

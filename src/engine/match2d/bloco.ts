@@ -121,7 +121,9 @@ export function ancora(s: Estado2D, j: Jogador2D, papeis: string[], medidas?: Re
     const frente = b.linhaDefX + comp, alvo = Math.max(BLOCO.comprimento_min, limite - b.linhaDefX);
     if (frente > limite) comp = comp + (alvo - comp) * eq.mistura;
   }
-  let x = b.linhaDefX + ((q.x - m.xDef) * comp) / Math.max(0.05, m.xMax - m.xDef);
+  // Sem bola a linha de 4 defende em linha: laterais e centrais à mesma altura (a forma tinha os laterais 1 m à frente).
+  const qx = eq.mistura < 0.5 && /^(DD|DE|DC)/.test(j.chave) ? q.x + (m.xDef - q.x) * (1 - 2 * eq.mistura) : q.x;
+  let x = b.linhaDefX + ((qx - m.xDef) * comp) / Math.max(0.05, m.xMax - m.xDef);
   let y = b.centroY + ((q.y - (m.yMin + m.yMax) / 2) * b.largura) / Math.max(0.05, m.yMax - m.yMin);
   // Marcas dos estilos (secção 8.2): saída a 3 do Tiki-Taka (o trinco baixa entre os centrais, que abrem) e o líbero do
   // Catenaccio um pouco atrás da linha.
