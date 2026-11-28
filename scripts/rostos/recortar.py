@@ -3,7 +3,8 @@
 # Grelhas (colunas × linhas de cada folha) em scripts/rostos/grelhas.json — revistas à vista (as detectadas
 # automaticamente falhavam nas folhas 6×3 de 1920×1280 e nas 4×4 sem espaço entre rostos). Saída:
 #   public/rostos/r<NNN>.webp (120×144, retrato), src/players/rostosIlustrados.json (índice para o jogo) e
-#   scripts/rostos/rostos-detalhe.json (o índice com a folha de origem de cada rosto, para rever).
+#   scripts/rostos/rostos-detalhe.json (o índice com a folha de origem de cada rosto, para rever) e
+#   assets/rostos-sementes/s<NNN>.webp (o rosto na resolução da folha: as sementes para variações e new gens).
 import sys, json, glob, os
 import numpy as np
 from PIL import Image
@@ -15,6 +16,7 @@ VETERANOS = {194, 198, 205, 208, 252, 254, 258, 310, 316, 530, 536, 539, 553, 57
 TONS = ['#f7dfcf', '#f0c9ad', '#e4b48d', '#d29c70', '#b98055', '#93603c', '#6d4229', '#4b2c1b']  # TONS_PELE do jogo
 tons = np.array([[int(h[i:i+2], 16) for i in (1, 3, 5)] for h in TONS], dtype=float)
 dest = f'{repo}/public/rostos'; os.makedirs(dest, exist_ok=True)
+sem_dir = f'{repo}/assets/rostos-sementes'; os.makedirs(sem_dir, exist_ok=True)
 for f in glob.glob(f'{dest}/r*.webp'): os.remove(f)
 ficheiros = {os.path.basename(p): p for p in glob.glob(f'{origem}/*/*.jpg')}
 W_OUT, H_OUT = 120, 144
@@ -58,7 +60,11 @@ for g in grelhas:
             # Retrato 5:6: altura = min(alto da célula, 1,2 × largura); começa um pouco abaixo do topo da célula.
             hh = min(ch, cw * 1.2) * 0.97; ww = hh / 1.2
             cx = x0 + cw / 2; top = y0 + (ch - hh) * 0.25 + ch * 0.015
-            cel = im.crop((int(cx - ww / 2), int(top), int(cx + ww / 2), int(top + hh))).resize((W_OUT, H_OUT), Image.LANCZOS)
+            caixa = (int(cx - ww / 2), int(top), int(cx + ww / 2), int(top + hh))
+            # Semente: o rosto na resolução da folha (até 400×480), guardado para as variações e os new gens futuros.
+            semente = im.crop(caixa); semente.thumbnail((400, 480), Image.LANCZOS)
+            semente.save(f'{sem_dir}/s{k:03d}.webp', 'WEBP', quality=90, method=6)
+            cel = im.crop(caixa).resize((W_OUT, H_OUT), Image.LANCZOS)
             pele, pi, cabelo, frac = medir(cel)
             nome = f'r{k:03d}.webp'; cel.save(f'{dest}/{nome}', 'WEBP', quality=78, method=6)
             hexc = lambda c: '#%02x%02x%02x' % tuple(int(round(v)) for v in c)
