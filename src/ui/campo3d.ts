@@ -28,6 +28,9 @@ const CAMARAS = [
   { D: 18, th: 0.42 },
 ];
 const SUAVIZAR_S = 0.5;
+/** De longe os jogadores e a bola desenham-se maiores do que o real (até 3×), para se verem: escala = ESCALA_LONGE ÷ px por metro
+ *  (a 24 px/m ou mais, tamanho real). */
+const ESCALA_LONGE = 24;
 /** Raio real da bola (m). */
 const R_BOLA = 0.11;
 /** 12 manchas da bola (os pentágonos da bola clássica: vértices de um icosaedro). */
@@ -217,7 +220,7 @@ export class Campo3D {
   // ---------------------------------------------------------------- jogadores e bola
   /** Bolinha 3D (cilindro baixo) na cor do clube, número no topo e seta de orientação; cresce com o zoom (C1). */
   private desenharJogador(x: number, y: number, fx: number, fy: number, numero: number, cor: string, escuro: string) {
-    const k0 = this.pr(x, y, 0)[3], S = clamp(16 / k0, 1, 3), R = 0.5 * S, h = 1.05 * Math.sqrt(S), n = 14, g = this.g;
+    const k0 = this.pr(x, y, 0)[3], S = clamp(ESCALA_LONGE / k0, 1, 3), R = 0.5 * S, h = 1.05 * Math.sqrt(S), n = 14, g = this.g;
     this.poly(this.arco(x, y, R * 1.2, 0, TAU, n).map((q) => this.pr(q[0], q[1], 0)), 'rgba(0,0,0,.3)');
     const cx = this.C.px - x, cy = this.C.py - y;
     for (let i = 0; i < n; i++) {
@@ -240,7 +243,7 @@ export class Campo3D {
    * curto, volumoso, rastas, comprido, moicano). De costas para a câmara o cabelo cobre mais a cabeça.
    */
   private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string, calcao: string, ap?: { pele: string; cabelo: string | null; tipoCabelo?: string }) {
-    const g = this.g, S = clamp(16 / this.pr(x, y, 0)[3], 1, 3) * 0.95;
+    const g = this.g, S = clamp(ESCALA_LONGE / this.pr(x, y, 0)[3], 1, 3) * 0.95;
     const W3 = (i: number): P3 => { const X = pose[3 * i], Y = pose[3 * i + 1], Z = pose[3 * i + 2]; return [x + (fx * Z - fy * X) * S, y + (fy * Z + fx * X) * S, Y * S]; };
     const w3 = Array.from({ length: 19 }, (_, i) => W3(i));
     const p = w3.map((q) => this.pr(q[0], q[1], q[2]));
@@ -471,7 +474,7 @@ export class Campo3D {
   /** Bola: sombra que encolhe e esbate com a altura, esfera com luz e as 12 manchas a rodar, rasto rápido e tufos. */
   private desenharBola(x: number, y: number, z: number) {
     // A bola cresce com o zoom como os jogadores (de perto, tamanho real; de longe, até 3×, para se ver).
-    const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, R_BOLA * q[3] * clamp(16 / s[3], 1, 3) * 1.15);
+    const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, R_BOLA * q[3] * clamp(ESCALA_LONGE / s[3], 1, 3) * 1.15);
     this.rasto.forEach((t, i) => { const p = this.pr(t[0], t[1], t[2]); g.fillStyle = `rgba(255,255,255,${(((i + 1) / this.rasto.length) * 0.35).toFixed(3)})`; g.beginPath(); g.arc(p[0], p[1], r * 0.7, 0, TAU); g.fill(); });
     const alt = Math.max(0, z - BR), es = 1 / (1 + alt * 0.35);
     g.fillStyle = `rgba(0,0,0,${(0.38 * es).toFixed(3)})`; g.beginPath(); g.ellipse(s[0], s[1], r * 1.05 * es + r * 0.15, (r * 1.05 * es + r * 0.15) * 0.5, 0, 0, TAU); g.fill();
@@ -616,7 +619,7 @@ export class Campo3D {
   private desenharNomes(jogs: { j: Foto['jogadores'][number]; x: number; y: number }[], dono: string | null) {
     const g = this.g, escala = this.W / 984;
     for (const p of jogs) {
-      const S = clamp(16 / this.pr(p.x, p.y, 0)[3], 1, 3), q = this.pr(p.x, p.y, this.anim ? 2.05 * S : 1.5 + 0.5 * S);
+      const S = clamp(ESCALA_LONGE / this.pr(p.x, p.y, 0)[3], 1, 3), q = this.pr(p.x, p.y, this.anim ? 2.05 * S : 1.5 + 0.5 * S);
       if (q[2] < 1) continue;
       const fs = clamp(0.42 * q[3] * Math.min(S, 1.8), 7.5 * escala, 12 * escala);
       g.font = `600 ${fs}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
