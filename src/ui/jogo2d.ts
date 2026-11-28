@@ -88,7 +88,7 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
     vel = Number(b.dataset.v);
     el.querySelectorAll('#jg-vel button').forEach((x) => x.classList.toggle('on', x === b));
   });
-  el.querySelector('#jg-cam')!.addEventListener('click', (ev) => { campo.modo = ((campo.modo + 1) % 3) as ModoCamara; (ev.currentTarget as HTMLElement).textContent = `Câmara: ${NOMES_CAMARA[campo.modo]}`; });
+  el.querySelector('#jg-cam')!.addEventListener('click', (ev) => { campo.modo = ((campo.modo + 1) % NOMES_CAMARA.length) as ModoCamara; (ev.currentTarget as HTMLElement).textContent = `Câmara: ${NOMES_CAMARA[campo.modo]}`; });
   el.querySelector('#jg-nomes')!.addEventListener('click', (ev) => { campo.nomes = !campo.nomes; const b = ev.currentTarget as HTMLElement; b.setAttribute('aria-pressed', String(campo.nomes)); b.textContent = campo.nomes ? 'Nomes: ligados' : 'Nomes: desligados'; });
   el.querySelector('#jg-pausa')!.addEventListener('click', (ev) => { pausa = !pausa; (ev.target as HTMLElement).textContent = pausa ? 'Retomar' : 'Pausa'; });
   el.querySelector('#jg-fim')!.addEventListener('click', final);

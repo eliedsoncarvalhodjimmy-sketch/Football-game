@@ -7,8 +7,8 @@ import { TICK_S } from '../config/match2d/fisica.ts';
 import { Animador, J, type BancoAnimacoes } from './animacoes.ts';
 
 type Foto = ReturnType<Motor2D['fotografia']>;
-export type ModoCamara = 0 | 1 | 2;
-export const NOMES_CAMARA = ['lateral', 'baliza', 'campo todo'] as const;
+export type ModoCamara = 0 | 1 | 2 | 3;
+export const NOMES_CAMARA = ['lateral', 'baliza', 'campo todo', 'perto'] as const;
 
 /** Segundos em que a bola fica na rede depois de um golo (o lance mostra ~4 s depois do golo). */
 const APOS_GOLO_S = 4;
@@ -24,6 +24,8 @@ const CAMARAS = [
   { D: 74, th: 0.92 },
   { D: 38, th: 0.55 },
   { D: 142, th: 1.1 },
+  // Perto: segue a bola de lado, a ~18 m (vê-se o corpo e os movimentos dos jogadores).
+  { D: 18, th: 0.42 },
 ];
 const SUAVIZAR_S = 0.5;
 /** Rasto da bola a partir de 9 m/s (C1). */
@@ -57,6 +59,8 @@ export class Campo3D {
   /** Cilindros articulados com as animações do pacote do utilizador (sem elas, os cilindros simples). */
   private anim: Animador | null = null;
   private tJogoAnt = -1;
+  /** Orientação de cada jogador suavizada (o motor roda o corpo de repente; ~0,12 s de constante de tempo). */
+  private angSuave = new Map<string, number>();
   /** Modo simples automático: se o desenho levar em média mais de 12 ms por quadro, os jogadores ficam sem gradientes
    *  nem brilhos (telemóveis mais lentos). */
   private msMedio = 0;
@@ -102,6 +106,7 @@ export class Campo3D {
     let tp: number, tfx: number, tfy: number;
     if (this.modo === 0) { tp = Math.PI / 2; tfx = lerp(bx, gx, 0.35); tfy = 34 + (by - 34) * 0.3; }
     else if (this.modo === 1) { tp = gx > PW / 2 ? 0 : Math.PI; tfx = lerp(bx, gx, 0.5); tfy = 34 + (by - 34) * 0.5; }
+    else if (this.modo === 3) { tp = Math.PI / 2; tfx = bx; tfy = by; }
     else { tp = Math.PI / 2; tfx = 52.5; tfy = 34; }
     let dp = tp - cam.psi; dp = Math.atan2(Math.sin(dp), Math.cos(dp));
     cam.psi += dp * a; cam.D += (c.D - cam.D) * a; cam.th += (c.th - cam.th) * a; cam.fx += (tfx - cam.fx) * a; cam.fy += (tfy - cam.fy) * a;
@@ -211,6 +216,27 @@ export class Campo3D {
       g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
       if (w > 3 && !this.simples) { const o = w * 0.22; g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = w * 0.3; g.beginPath(); g.moveTo(a[0] - o, a[1] - o); g.lineTo(b[0] - o + 0.01, b[1] - o); g.stroke(); }
     };
+    // Membro cónico (raio ra na ponta a, rb na ponta b, em metros): contorno, cor, pontas redondas e brilho do lado da luz.
+    const membro = (a: Proj, b: Proj, ra: number, rb: number, c: string) => {
+      const pa = Math.max(0.7, 1.1 * ra * kpx(a)), pb = Math.max(0.6, 1.1 * rb * kpx(b));
+      let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; // eslint-disable-line prefer-const
+      let nx = -dy, ny = dx; if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; } // normal para cima (luz)
+      // Trapézio entre as duas pontas e um círculo em cada ponta (articulações arredondadas).
+      const forma = (e: number) => {
+        g.beginPath();
+        g.moveTo(a[0] + nx * (pa + e), a[1] + ny * (pa + e)); g.lineTo(b[0] + nx * (pb + e), b[1] + ny * (pb + e));
+        g.lineTo(b[0] - nx * (pb + e), b[1] - ny * (pb + e)); g.lineTo(a[0] - nx * (pa + e), a[1] - ny * (pa + e)); g.closePath();
+        g.moveTo(a[0] + pa + e, a[1]); g.arc(a[0], a[1], pa + e, 0, TAU);
+        g.moveTo(b[0] + pb + e, b[1]); g.arc(b[0], b[1], pb + e, 0, TAU);
+      };
+      g.fillStyle = 'rgba(0,0,0,.5)'; forma(0.8); g.fill();
+      g.fillStyle = c; forma(0); g.fill();
+      if (!this.simples && pa > 1.6) {
+        g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineCap = 'round'; g.lineWidth = Math.max(0.6, (pa + pb) * 0.28);
+        g.beginPath(); g.moveTo(a[0] + nx * pa * 0.45, a[1] + ny * pa * 0.45); g.lineTo(b[0] + nx * pb * 0.45, b[1] + ny * pb * 0.45); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.moveTo(a[0] - nx * pa * 0.55, a[1] - ny * pa * 0.55); g.lineTo(b[0] - nx * pb * 0.55, b[1] - ny * pb * 0.55); g.stroke();
+      }
+    };
     // Polígono cheio com contorno arredondado (tronco, calções), com sombreado de cilindro entre dois pontos.
     const corpo = (pts: Proj[], c: string, esq: Proj, dir: Proj, grossura: number) => {
       g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath();
@@ -225,11 +251,18 @@ export class Campo3D {
     // Pernas: coxa (pele, por baixo dos calções), meia com barra, chuteira.
     for (const [an, jo, pe, de] of [[J.ancaE, J.joelhoE, J.peE, J.dedoE], [J.ancaD, J.joelhoD, J.peD, J.dedoD]] as const) {
       parte((p[jo][2] + p[pe][2]) / 2, () => {
-        capsula(p[an], p[jo], 0.072, PELE);
-        const topoMeia = lerpP(p[jo], p[pe], 0.18);
-        capsula(topoMeia, p[pe], 0.065, MEIA);
-        capsula(topoMeia, lerpP(topoMeia, p[pe], 0.1), 0.068, sombrear(MEIA, -0.35));
-        capsula(p[pe], p[de], 0.06, BOTA);
+        // Medidas de um jogador (raio, m): coxa 8,5 → 6 cm, gémeo 6 cm, tornozelo 3,5 cm; meia até abaixo do joelho.
+        membro(p[an], p[jo], 0.085, 0.058, PELE);
+        const topoMeia = lerpP(p[jo], p[pe], 0.16), gemeo = lerpP(p[jo], p[pe], 0.4);
+        membro(p[jo], topoMeia, 0.057, 0.06, PELE);
+        membro(topoMeia, gemeo, 0.062, 0.058, MEIA);
+        membro(gemeo, p[pe], 0.058, 0.037, MEIA);
+        // Barra da meia: uma risca fina à volta, não uma bola.
+        const kb = kpx(topoMeia), bx = p[pe][0] - p[jo][0], by = p[pe][1] - p[jo][1], bl = Math.hypot(bx, by) || 1;
+        g.strokeStyle = sombrear(MEIA, -0.4); g.lineWidth = Math.max(0.8, 0.025 * kb); g.lineCap = 'butt';
+        const lx = -by / bl * 0.068 * kb, ly = bx / bl * 0.068 * kb, b0 = lerpP(topoMeia, gemeo, 0.15);
+        g.beginPath(); g.moveTo(b0[0] - lx, b0[1] - ly); g.lineTo(b0[0] + lx, b0[1] + ly); g.stroke();
+        membro(p[pe], p[de], 0.045, 0.04, BOTA);
       });
     }
     // Calções: a anca e o terço de cima das coxas.
@@ -261,18 +294,19 @@ export class Campo3D {
     // Braços: manga (cor da camisola) e antebraço/mão (pele).
     for (const [om, co, ma] of [[J.ombroE, J.cotoveloE, J.maoE], [J.ombroD, J.cotoveloD, J.maoD]] as const) {
       parte((p[om][2] + p[ma][2]) / 2 + (deCostas ? 0.03 : -0.03), () => {
-        const manga = lerpP(p[om], p[co], 0.62);
-        capsula(p[co], p[ma], 0.042, PELE);
-        capsula(lerpP(p[om], p[co], 0.55), p[co], 0.048, PELE);
-        capsula(p[om], manga, 0.068, cor);
+        // Braço 5 → 4 cm de raio, antebraço 4 → 3 cm; manga curta até meio do braço (um pouco folgada).
+        const manga = lerpP(p[om], p[co], 0.5);
+        membro(p[co], p[ma], 0.04, 0.03, PELE);
+        membro(manga, p[co], 0.046, 0.04, PELE);
+        membro(p[om], manga, 0.064, 0.06, cor);
         const mao = p[ma], km = kpx(mao);
-        g.fillStyle = PELE; g.beginPath(); g.arc(mao[0], mao[1], Math.max(1, 0.05 * km), 0, TAU); g.fill();
+        g.fillStyle = PELE; g.beginPath(); g.arc(mao[0], mao[1], Math.max(0.8, 0.045 * km), 0, TAU); g.fill();
       });
     }
     // Pescoço, cabeça e cabelo.
     const cab = lerpP(p[J.cabeca], p[J.topo], 0.45);
     parte(cab[2] - 0.04, () => {
-      capsula(pesc, p[J.cabeca], 0.055, sombrear(PELE, -0.12));
+      membro(pesc, p[J.cabeca], 0.06, 0.05, sombrear(PELE, -0.12));
       this.desenharCabeca(cab, p[J.cabeca], p[J.topo], kpx(cab), PELE, ap?.cabelo ?? null, ap?.tipoCabelo ?? 'curto', deCostas);
     });
     partes.sort((a, b) => b.z - a.z);
@@ -367,7 +401,8 @@ export class Campo3D {
   }
 
   private desenharBola(x: number, y: number, z: number) {
-    const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, 0.11 * q[3] * 2.1);
+    // A bola cresce com o zoom como os jogadores (de perto, tamanho real; de longe, até 3×, para se ver).
+    const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, 0.11 * q[3] * clamp(16 / s[3], 1, 3) * 1.15);
     this.rasto.forEach((t, i) => { const p = this.pr(t[0], t[1], t[2]); g.fillStyle = `rgba(255,255,255,${(((i + 1) / this.rasto.length) * 0.35).toFixed(3)})`; g.beginPath(); g.arc(p[0], p[1], r * 0.7, 0, TAU); g.fill(); });
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(s[0], s[1], r * 1.1, r * 0.55, 0, 0, TAU); g.fill();
     g.fillStyle = '#fafafa'; g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 1; g.stroke();
@@ -425,7 +460,13 @@ export class Campo3D {
     const an = this.anim, tJogo = (ant.tick + (act.tick - ant.tick) * alfa) * TICK_S;
     let dtJogo = 0;
     if (an) {
-      if (this.tJogoAnt < 0 || tJogo < this.tJogoAnt - 0.05 || tJogo > this.tJogoAnt + 1) an.reiniciar(); else dtJogo = Math.max(0, tJogo - this.tJogoAnt);
+      if (this.tJogoAnt < 0 || tJogo < this.tJogoAnt - 0.05 || tJogo > this.tJogoAnt + 1) { an.reiniciar(); this.angSuave.clear(); } else dtJogo = Math.max(0, tJogo - this.tJogoAnt);
+      const aAng = 1 - Math.exp(-dtJogo / 0.12);
+      for (const p of jogs) {
+        const alvo = Math.atan2(p.fy, p.fx), ant = this.angSuave.get(p.j.id);
+        const ang = ant === undefined ? alvo : ant + Math.atan2(Math.sin(alvo - ant), Math.cos(alvo - ant)) * aAng;
+        this.angSuave.set(p.j.id, ang); p.fx = Math.cos(ang); p.fy = Math.sin(ang);
+      }
       this.tJogoAnt = tJogo;
       const passo = Math.max(1, act.tick - ant.tick) * TICK_S;
       const vel = new Map(jogs.map((p) => { const a = antes.get(p.j.id) ?? p.j; return [p.j.id, { vx: (p.j.x - a.x) / passo, vy: (p.j.y - a.y) / passo }]; }));

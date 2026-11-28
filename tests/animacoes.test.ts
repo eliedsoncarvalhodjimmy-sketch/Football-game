@@ -49,3 +49,30 @@ describe('animações dos jogadores (pacote do utilizador)', () => {
     expect(p[3 * J.topo + 1]).toBeGreaterThan(1.6);
   });
 });
+
+describe('movimento natural: sem trocas bruscas de animação', () => {
+  it('velocidade a oscilar à volta do limiar (0,4–1,0 m/s) não troca entre parado e corrida a cada tick', async () => {
+    const a = new Animador(banco);
+    let trocas = 0, ant = -1;
+    for (let k = 0; k < 200; k++) {
+      const v = k % 2 ? 0.4 : 1.0;
+      const p = a.pose('o', 0.05, v, 0, false);
+      const z = p[3 * J.peE + 2] > 0.1 ? 1 : 0;
+      if (ant >= 0 && z !== ant) trocas++;
+      ant = z;
+    }
+    expect(trocas).toBeLessThan(20);
+  });
+
+  it('mudar de direcção não faz saltar as pernas: na troca, a pose não muda mais do que na corrida normal', () => {
+    const a = new Animador(banco);
+    let normal = 0, troca = 0, prev: Float32Array | null = null;
+    for (let k = 0; k < 160; k++) {
+      const [vf, vl] = k < 80 ? [4, 0] : [0, 4]; // frente → lado esquerdo aos 80
+      const p = a.pose('d', 1 / 60, vf, vl, false).slice();
+      if (prev) { let d = 0; for (let i = 0; i < p.length; i++) d = Math.max(d, Math.abs(p[i] - prev[i])); if (k >= 20 && k < 80) normal = Math.max(normal, d); else if (k >= 80 && k < 130) troca = Math.max(troca, d); }
+      prev = p;
+    }
+    expect(troca).toBeLessThan(normal * 1.3);
+  });
+});

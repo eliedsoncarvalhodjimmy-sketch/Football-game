@@ -75,13 +75,18 @@ const VEL_CLIP: Record<string, number> = {
 };
 const PARADO_MS = 0.6, MISTURA_S = 0.18;
 
-interface Estado { base: string; tBase: number; acc: Accao | null; tAcc: number; ant: Float32Array; tMistura: number }
+/** Estado de animação de um jogador. `vf`/`vl`: velocidade suavizada; `cand`/`tCand`: corrida candidata e há quanto
+ *  tempo se mantém (só se troca quando é estável); `misturaS`: duração da transição em curso. */
+interface Estado { base: string; tBase: number; acc: Accao | null; tAcc: number; ant: Float32Array; tMistura: number; misturaS: number; vf: number; vl: number; cand: string; tCand: number }
+/** Suavização da velocidade (s), tempo mínimo de uma corrida candidata antes de trocar (s) e transições (s). */
+const SUAVE_V_S = 0.3, ESTAVEL_S = 0.22, MISTURA_CORRIDA_S = 0.3;
 
 /** Animações de todos os jogadores: escolhe e avança a animação de cada um e devolve a pose (no referencial do jogador). */
 export class Animador {
   private est = new Map<string, Estado>();
   private tmp = new Float32Array(NJ * 3);
   private tmp2 = new Float32Array(NJ * 3);
+  private tmp3 = new Float32Array(NJ * 3);
   private ultimoTick = -1;
   constructor(private b: BancoAnimacoes) {}
 
@@ -110,12 +115,16 @@ export class Animador {
 
   private iniciar(id: string, a: Accao) {
     const s = this.est.get(id);
-    if (!s) { this.est.set(id, { base: 'offensive_idle', tBase: 0, acc: a, tAcc: 0, ant: new Float32Array(NJ * 3), tMistura: 0 }); return; }
-    this.congelar(s);
+    if (!s) { this.est.set(id, novoEstado('offensive_idle', a)); return; }
+    this.congelar(s, MISTURA_S);
     s.acc = a; s.tAcc = 0;
   }
-  /** Guarda a pose actual para misturar com a seguinte (transição de MISTURA_S). */
-  private congelar(s: Estado) { this.poseBruta(s, s.ant); s.tMistura = MISTURA_S; }
+  /** Guarda a pose actual (já misturada, se houver uma transição a meio) para misturar com a seguinte. */
+  private congelar(s: Estado, dur: number) {
+    this.poseBruta(s, this.tmp3);
+    if (s.tMistura > 0) { const w = s.tMistura / s.misturaS; for (let k = 0; k < this.tmp3.length; k++) this.tmp3[k] = this.tmp3[k] * (1 - w) + s.ant[k] * w; }
+    s.ant.set(this.tmp3); s.tMistura = dur; s.misturaS = dur;
+  }
 
   private poseBruta(s: Estado, out: Float32Array) {
     if (s.acc) amostrar(this.b, s.acc.clip, s.acc.inicio + s.tAcc, false, out);
@@ -128,18 +137,30 @@ export class Animador {
    */
   pose(id: string, dt: number, vf: number, vl: number, gr: boolean): Float32Array {
     let s = this.est.get(id);
-    const v = Math.hypot(vf, vl);
-    const base = escolherBase(vf, vl, v, gr);
-    if (!s) { s = { base, tBase: 0, acc: null, tAcc: 0, ant: new Float32Array(NJ * 3), tMistura: 0 }; this.est.set(id, s); }
-    if (s.acc && s.tAcc >= s.acc.dur) { this.congelar(s); s.acc = null; }
-    if (!s.acc && base !== s.base) { this.congelar(s); s.base = base; }
-    const ritmo = VEL_CLIP[base] ? Math.max(0.5, Math.min(3.2, v / VEL_CLIP[base])) : 1;
+    if (!s) { s = novoEstado(escolherBase(vf, vl, Math.hypot(vf, vl), gr, null), null); s.vf = vf; s.vl = vl; this.est.set(id, s); }
+    // Velocidade suavizada: a posição do motor muda a 10 Hz e oscila; sem isto a corrida trocava aos solavancos.
+    const a = 1 - Math.exp(-dt / SUAVE_V_S);
+    s.vf += (vf - s.vf) * a; s.vl += (vl - s.vl) * a;
+    const v = Math.hypot(s.vf, s.vl);
+    // Corrida candidata (com histerese entre parado e a correr); só se troca quando se mantém ESTAVEL_S.
+    const cand = escolherBase(s.vf, s.vl, v, gr, s.base);
+    if (cand !== s.cand) { s.cand = cand; s.tCand = 0; } else s.tCand += dt;
+    if (s.acc && s.tAcc >= s.acc.dur) { this.congelar(s, MISTURA_S); s.acc = null; }
+    if (!s.acc && s.cand !== s.base && s.tCand >= ESTAVEL_S) {
+      this.congelar(s, MISTURA_CORRIDA_S);
+      // Mantém a fase da passada (as pernas não saltam de posição ao mudar de direcção).
+      const dA = this.b.clips.get(s.base)?.dur ?? 1, dN = this.b.clips.get(s.cand)?.dur ?? 1;
+      if (VEL_CLIP[s.base] && VEL_CLIP[s.cand]) s.tBase = ((s.tBase / dA) % 1) * dN;
+      s.base = s.cand;
+    }
+    const ritmo = VEL_CLIP[s.base] ? Math.max(0.5, Math.min(3.2, v / VEL_CLIP[s.base])) : 1;
     s.tBase += dt * ritmo;
     if (s.acc) s.tAcc += dt;
     this.poseBruta(s, this.tmp);
     if (s.tMistura > 0) {
       s.tMistura = Math.max(0, s.tMistura - dt);
-      const w = s.tMistura / MISTURA_S;
+      // Transição suave (ease in-out) entre a pose guardada e a actual.
+      const u = 1 - s.tMistura / s.misturaS, w = 1 - u * u * (3 - 2 * u);
       for (let k = 0; k < this.tmp.length; k++) this.tmp2[k] = this.tmp[k] * (1 - w) + s.ant[k] * w;
       return this.tmp2;
     }
@@ -147,9 +168,15 @@ export class Animador {
   }
 }
 
+function novoEstado(base: string, acc: Accao | null): Estado {
+  return { base, tBase: 0, acc, tAcc: 0, ant: new Float32Array(NJ * 3), tMistura: 0, misturaS: MISTURA_S, vf: 0, vl: 0, cand: base, tCand: 0 };
+}
+
 /** Corrida/parado pela velocidade e direcção em relação ao corpo (8 direcções, como no pacote). */
-function escolherBase(vf: number, vl: number, v: number, gr: boolean): string {
-  if (v < PARADO_MS) return gr ? 'goalkeeper_idle' : 'offensive_idle';
+function escolherBase(vf: number, vl: number, v: number, gr: boolean, actual: string | null): string {
+  // Histerese: parado começa a correr acima de 0,9 m/s e quem corre só pára abaixo de 0,45 m/s.
+  const parado = actual !== null && !VEL_CLIP[actual];
+  if (v < (parado ? 0.9 : actual === null ? PARADO_MS : 0.45)) return gr ? 'goalkeeper_idle' : 'offensive_idle';
   if (gr && v < 3 && Math.abs(vl) > Math.abs(vf)) return vl > 0 ? 'goalkeeper_sidestep' : 'goalkeeper_sidestep_2';
   // Direcções medidas nos clips: "diagonal" = frente-direita, "diagonal_2" = frente-esquerda; atrás, ao contrário.
   const a = Math.atan2(vl, vf) * (180 / Math.PI); // 0 = frente, 90 = esquerda
