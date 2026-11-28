@@ -1159,3 +1159,20 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
 239. **Vídeos de avaliação (jogadas e jogo corrido) e jogadores maiores nas câmaras afastadas.**
     - Pedido do utilizador: exemplos das jogadas e de um jogo corrido em vídeo, para avaliar como tudo está. Um jogo Sol FC (Tiki-Taka, CT 16 em todas as fases) × Mar SC (Gegenpressen, CT 12), com rostos e cores: `futceo_jogadas.mp4` (1 min 54 s) — cada jogada ensaiada que disparou (a primeira vez que acaba em remate, senão a primeira vez: GEGEN-01/02/03/04, TIKI-01/02/03), a bola no ferro e um golo, com legenda (jogada, equipa, minuto, se acaba em remate, CT mínimo) na câmara perto (jogadas) ou baliza (lances); `futceo_corrido.mp4` (3 min, 20'–23', tempo real, câmara lateral com nomes). O jogo simula-se duas vezes (a primeira para escolher os momentos; a segunda, igual por ser determinista, guarda só as fotografias desses trechos — o jogo inteiro não cabe na memória do navegador).
     - Com os corpos articulados, na câmara lateral os jogadores ficavam com ~15 px de altura num vídeo de 720p. O exagero de tamanho de longe passa de 16 ÷ px/m para 24 ÷ px/m (`ESCALA_LONGE`; tamanho real a partir de 24 px por metro, até 3× de longe), para os jogadores e a bola.
+
+240. **Motor 2D: senso posicional das linhas defensiva, média e ofensiva.**
+    - **Pedido do utilizador:** caprichar no posicionamento dos jogadores e no senso posicional das linhas.
+    - **Medição** (`scripts/posicional-motor2d.ts [jogos] [estiloA] [estiloB] [saida.json]`): por fase, amostras a cada 1 s, contra referências do futebol real. Mede o desvio e a largura da linha defensiva, as distâncias defesa–médios e médios–ataque, o comprimento e a largura do bloco, o deslize para o lado da bola, os pares a menos de 3 m, os corredores ocupados, os jogadores alinhados sem escalonamento e quantos estão na área com a bola no flanco do último terço. Guarda também a forma média de cada lugar por fase.
+    - **Linha de 4 sem bola alinhada:** laterais e centrais com a mesma âncora em x. A forma tinha os laterais 1 m à frente, e a linha ficava em dente de serra.
+    - **4-3-3 a defender:** os extremos baixam (x 0,44 → 0,41) e ficam mais perto dos médios, perto de um 4-1-4-1. Os interiores também baixam (0,36 → 0,345). No 4-4-2 a linha de médios baixa 0,01.
+    - **Ataque à área:**
+      - O portador já não ocupa uma das 4 zonas da área.
+      - A utilidade de ocupar a área passa de 1,3 para 1,7 (`SB.area_util`).
+      - Com a bola na zona de cruzamento, o extremo do lado contrário deixa a linha lateral e vai ao segundo poste: perde o "dar largura" e o bónus de lado contrário.
+    - **Resultados** (6 jogos, neutro 4-3-3 × neutro 4-4-2), antes → depois:
+      - Desvio da linha defensiva em DEF: 1,76 → 1,52 m.
+      - Médios–ataque em DEF: 13,4 → 13,3 m.
+      - Defesa–médios: 11,8 → 11,6 m.
+      - Na área com a bola no flanco, em finalização: 1,7 → 2,2 (construção/criação 3,4/0,8 → 2,7/1,1).
+      - Largura com bola (53–55 m) e corredores (3,9–4,3) praticamente iguais. Já estavam perto da referência; os laterais dão a largura quando os extremos são invertidos.
+    - Testes: `tests/motor2d-posicional.test.ts` (âncoras da linha de 4 à mesma altura; em jogo, desvio < 2 m e ≥ 1,5 na área com a bola no flanco).
