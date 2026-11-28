@@ -4,6 +4,7 @@
 // marcas), balizas com rede, jogadores como bolinhas 3D com número e seta de orientação, bola com sombra e rasto.
 import type { Motor2D } from '../engine/match2d/Motor2D.ts';
 import { TICK_S } from '../config/match2d/fisica.ts';
+import { Animador, J, type BancoAnimacoes } from './animacoes.ts';
 
 type Foto = ReturnType<Motor2D['fotografia']>;
 export type ModoCamara = 0 | 1 | 2;
@@ -52,6 +53,10 @@ export class Campo3D {
   private aposGolo = { t: 0, gx: 0, y: 34 };
   modo: ModoCamara = 0;
   nomes = true;
+  /** Cilindros articulados com as animações do pacote do utilizador (sem elas, os cilindros simples). */
+  private anim: Animador | null = null;
+  private tJogoAnt = -1;
+  usarAnimacoes(b: BancoAnimacoes | null) { this.anim = b ? new Animador(b) : null; this.tJogoAnt = -1; }
 
   constructor(private cv: HTMLCanvasElement, private kit: [Equipamento, Equipamento]) {
     this.g = cv.getContext('2d')!;
@@ -174,6 +179,46 @@ export class Campo3D {
     g.font = `700 ${Math.max(7, 0.62 * k * S)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
     g.fillText(String(numero), c[0] - fx * 0.05 * k * S, c[1]);
   }
+  /** Jogador articulado (tronco, calções, braços, pernas e cabeça em cápsulas) na pose da animação; cresce com o zoom
+   *  como as bolinhas (C1). Pose: 19 articulações no referencial do jogador (x = esquerda, y = cima, z = frente). */
+  private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string) {
+    const g = this.g, S = clamp(16 / this.pr(x, y, 0)[3], 1, 3) * 0.95;
+    const P = (i: number): Proj => { const X = pose[3 * i], Y = pose[3 * i + 1], Z = pose[3 * i + 2]; return this.pr(x + (fx * Z - fy * X) * S, y + (fy * Z + fx * X) * S, Y * S); };
+    const p = Array.from({ length: 19 }, (_, i) => P(i));
+    const meio = (a: Proj, b: Proj): Proj => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (a[3] + b[3]) / 2];
+    // Sombra no chão, debaixo da anca.
+    const sh = this.pr(x + (fx * pose[2] - fy * pose[0]) * S, y + (fy * pose[2] + fx * pose[0]) * S, 0);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(sh[0], sh[1], 0.45 * S * sh[3], 0.2 * S * sh[3], 0, 0, TAU); g.fill();
+    const PELE = '#d9d4cc', BOTA = '#1b1b1b';
+    const anca = meio(p[J.ancaE], p[J.ancaD]);
+    // [ponta, ponta, raio (m), cor]
+    const seg: [Proj, Proj, number, string][] = [
+      [p[J.joelhoE], p[J.peE], 0.06, escuro], [p[J.joelhoD], p[J.peD], 0.06, escuro],
+      [p[J.peE], p[J.dedoE], 0.055, BOTA], [p[J.peD], p[J.dedoD], 0.055, BOTA],
+      [p[J.ancaE], p[J.joelhoE], 0.085, escuro], [p[J.ancaD], p[J.joelhoD], 0.085, escuro],
+      [p[J.ancaE], p[J.ancaD], 0.12, escuro],
+      [anca, p[J.peito], 0.17, cor], [p[J.peito], p[J.pescoco], 0.16, cor],
+      [p[J.ombroE], p[J.cotoveloE], 0.055, cor], [p[J.ombroD], p[J.cotoveloD], 0.055, cor],
+      [p[J.cotoveloE], p[J.maoE], 0.045, PELE], [p[J.cotoveloD], p[J.maoD], 0.045, PELE],
+      [p[J.pescoco], p[J.cabeca], 0.05, PELE],
+    ];
+    const cab = meio(p[J.cabeca], p[J.topo]);
+    // Do mais longe para o mais perto (profundidade do meio do segmento); a cabeça entra como um segmento de comprimento 0.
+    const itens = seg.map((s) => ({ s, z: (s[0][2] + s[1][2]) / 2 }));
+    itens.push({ s: [cab, cab, 0.12, PELE], z: cab[2] });
+    itens.sort((a, b) => b.z - a.z);
+    g.lineCap = 'round';
+    for (const { s: [a, b, r, c] } of itens) {
+      const w = Math.max(1.4, 2.6 * r * S * (a[3] + b[3]) / 2);
+      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = w + 1.6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
+      g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
+    }
+    g.lineCap = 'butt';
+    // Número no peito.
+    const pe = meio(anca, p[J.pescoco]), k = pe[3] * S;
+    if (k > 4) { g.font = `700 ${Math.max(6, 0.3 * k)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(String(numero), pe[0], pe[1]); }
+  }
+
   private desenharBola(x: number, y: number, z: number) {
     const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, 0.11 * q[3] * 2.1);
     this.rasto.forEach((t, i) => { const p = this.pr(t[0], t[1], t[2]); g.fillStyle = `rgba(255,255,255,${(((i + 1) / this.rasto.length) * 0.35).toFixed(3)})`; g.beginPath(); g.arc(p[0], p[1], r * 0.7, 0, TAU); g.fill(); });
@@ -222,7 +267,24 @@ export class Campo3D {
       const ang = a.corpo + dc * alfa;
       return { j, x, y, fx: Math.cos(ang), fy: Math.sin(ang) };
     });
-    for (const p of jogs) {
+    // Animações: o tempo de jogo deste quadro (um salto para trás ou grande = corte ou replay → recomeça).
+    const an = this.anim, tJogo = (ant.tick + (act.tick - ant.tick) * alfa) * TICK_S;
+    let dtJogo = 0;
+    if (an) {
+      if (this.tJogoAnt < 0 || tJogo < this.tJogoAnt - 0.05 || tJogo > this.tJogoAnt + 1) an.reiniciar(); else dtJogo = Math.max(0, tJogo - this.tJogoAnt);
+      this.tJogoAnt = tJogo;
+      const passo = Math.max(1, act.tick - ant.tick) * TICK_S;
+      const vel = new Map(jogs.map((p) => { const a = antes.get(p.j.id) ?? p.j; return [p.j.id, { vx: (p.j.x - a.x) / passo, vy: (p.j.y - a.y) / passo }]; }));
+      const grs = new Set(act.jogadores.filter((j) => j.gr).map((j) => j.id));
+      const posJ = new Map(act.jogadores.map((j) => [j.id, j]));
+      an.eventos(act.tick, act.ev ?? [], grs, ant.reposicao, (id) => { const v = vel.get(id); return v ? hyp(v.vx, v.vy) : 0; },
+        (id) => { const j = posJ.get(id); return !!j && hyp(j.x - act.bola.x, j.y - act.bola.y) > 1.2; });
+      for (const p of jogs) {
+        const v = vel.get(p.j.id)!, k = this.kit[p.j.equipa], gr = p.j.gr;
+        const pose = an.pose(p.j.id, dtJogo, v.vx * p.fx + v.vy * p.fy, -v.vx * p.fy + v.vy * p.fx, gr).slice();
+        itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro)]);
+      }
+    } else for (const p of jogs) {
       const k = this.kit[p.j.equipa], gr = p.j.gr;
       itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharJogador(p.x, p.y, p.fx, p.fy, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro)]);
     }
@@ -238,7 +300,7 @@ export class Campo3D {
   private desenharNomes(jogs: { j: Foto['jogadores'][number]; x: number; y: number }[], dono: string | null) {
     const g = this.g, escala = this.W / 984;
     for (const p of jogs) {
-      const S = clamp(16 / this.pr(p.x, p.y, 0)[3], 1, 3), q = this.pr(p.x, p.y, 1.5 + 0.5 * S);
+      const S = clamp(16 / this.pr(p.x, p.y, 0)[3], 1, 3), q = this.pr(p.x, p.y, this.anim ? 2.05 * S : 1.5 + 0.5 * S);
       if (q[2] < 1) continue;
       const fs = clamp(0.42 * q[3] * Math.min(S, 1.8), 7.5 * escala, 12 * escala);
       g.font = `600 ${fs}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';

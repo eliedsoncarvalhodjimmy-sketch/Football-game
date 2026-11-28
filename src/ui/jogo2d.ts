@@ -9,6 +9,7 @@ import type { VistaJogo2D } from '../jogo/sessao.ts';
 import type { Evento2D } from '../engine/match2d/tipos.ts';
 import type { AudioManager } from '../audio/AudioManager.ts';
 import { AUDIO } from '../config/audio.ts';
+import { carregarAnimacoes } from './animacoes.ts';
 import { Campo3D, equipamento, NOMES_CAMARA, type ModoCamara } from './campo3d.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -100,6 +101,8 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
   const cores = [[c0, textoSobre(c0)], [c1, textoSobre(c1)]];
   // Guarda-redes com cor própria (amarelo / laranja do protótipo), diferente das duas equipas.
   const campo = new Campo3D(cv, [equipamento(c0, '#e8c21a'), equipamento(c1, '#ef8a17')]);
+  // Cilindros articulados com as animações do pacote do utilizador (se o ficheiro não carregar, ficam os cilindros simples).
+  void carregarAnimacoes(import.meta.env.BASE_URL).then((b) => campo.usarAnimacoes(b));
   let dtUltimo = 0;
   function desenhar() {
     const f = apres.fotosEcra();
