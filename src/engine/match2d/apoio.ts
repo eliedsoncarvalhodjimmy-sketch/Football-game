@@ -13,7 +13,7 @@ const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | unde
 export function desvioMaximo(s: Estado2D, j: Jogador2D): number {
   const c = j.chave;
   const tipo = /^DC/.test(c) ? 'central' : /^(DD|DE|AD|AE)$/.test(c) ? 'lateral' : /^(ED|EE|ME|MD)$/.test(c) ? 'extremo' : /^PL/.test(c) ? 'avancado' : 'medio';
-  return APOIO.desvio[tipo] * (1 + 0.5 * ESTILOS_2D[s.equipas[j.equipa].estilo].liberdade);
+  return APOIO.desvio[tipo] * (1 + 0.5 * s.equipas[j.equipa].param.liberdade);
 }
 
 /** Distância de um ponto a um segmento (sem raízes até ao fim). */

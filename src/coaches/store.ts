@@ -15,6 +15,8 @@ export interface Treinador {
   /** Papéis preferidos por lugar da formação preferida (substituem os da formação). */
   papeis: Record<number, string>;
   origem: 'gerado' | 'real' | 'manual';
+  /** Conhecimento táctico por fase (1–20), quando guardado; senão deriva-se de `atributos.tactica` (src/coaches/ct.ts). */
+  ct?: Partial<Record<import('../engine/match2d/tipos.ts').Fase, number>>;
   // ---- Mercado de treinadores (Prompt 3, Bloco C) ----
   idade?: number;
   /** Reputação 1–100 (evolui com os resultados). */

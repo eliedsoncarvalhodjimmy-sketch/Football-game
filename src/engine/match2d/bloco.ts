@@ -42,7 +42,7 @@ export function medidasForma(formacao: string, papeis: string[], mistura: number
  * entre a bola e a baliza, com bola no máximo 10 m à frente da bola (saída de bola com os centrais abertos).
  */
 export function alvoBloco(s: Estado2D, e: Equipa, papeis: string[]): Bloco {
-  const eq = s.equipas[e], P = ESTILOS_2D[eq.estilo];
+  const eq = s.equipas[e], P = eq.param;
   const b = paraEquipa(e, s.bola.p);
   const comBola = eq.mistura >= 0.5;
   const base = comBola ? P.linhaComBola : P.linhaSemBola;

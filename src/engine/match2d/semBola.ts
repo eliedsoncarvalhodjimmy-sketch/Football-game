@@ -43,7 +43,7 @@ export interface ContextoEquipa {
 }
 
 export function contextoEquipa(s: Estado2D, e: Equipa, gatilhosExtra: { passeAtras: boolean; mauToque: boolean }): ContextoEquipa {
-  const eq = s.equipas[e], P = ESTILOS_2D[eq.estilo], b = s.bola;
+  const eq = s.equipas[e], P = eq.param, b = s.bola;
   let ref: Jogador2D | null = b.dono ? s.jogadores.find((o) => o.id === b.dono) ?? null : null, refP = ref?.p ?? null;
   if (!ref && b.passe) { ref = s.jogadores.find((o) => o.id === b.passe!.para) ?? null; refP = b.passe.destino; }
   const comPosse = s.posse === e;
@@ -131,7 +131,7 @@ export interface Candidata { a: AccaoSemBola; u: number; alvo: V2 | null; marcad
 
 /** Pontuação de todas as acções permitidas a j agora (sem a coordenação de limites, que se aplica por ordem). */
 export function candidatas(s: Estado2D, j: Jogador2D, cx: ContextoEquipa, outrosApoio: V2[]): Candidata[] {
-  const out: Candidata[] = [], e = j.equipa, eq = s.equipas[e], P = ESTILOS_2D[eq.estilo];
+  const out: Candidata[] = [], e = j.equipa, eq = s.equipas[e], P = eq.param;
   const anc = paraEquipa(e, j.ancora), pos = paraEquipa(e, j.p);
   const add = (a: AccaoSemBola, util: number, alvo: V2 | null, marcado?: string | null) => {
     const w = peso(s, j, a);

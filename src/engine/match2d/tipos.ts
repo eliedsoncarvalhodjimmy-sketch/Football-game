@@ -1,6 +1,6 @@
 // Motor 2D táctico (docs/tactics/MOTOR_2D.md): tipos. Lógica pura, sem DOM.
 import type { IdAtributo } from '../../config/atributos.ts';
-import type { Estilo2D } from '../../config/match2d/estilos.ts';
+import type { Estilo2D, ParametrosEstilo } from '../../config/match2d/estilos.ts';
 
 export type Equipa = 0 | 1;
 export interface V2 { x: number; y: number }
@@ -17,6 +17,8 @@ export type Intensidade = 'andar' | 'trote' | 'corrida' | 'sprint';
 export interface JogadorBase2D { id: string; nome: string; numero: number; pos: string; papel: string; attrs: Partial<Record<IdAtributo, number>>; /** Condição física à entrada (0–1; por defeito 1). */ condicao?: number }
 
 export interface Jogador2D extends JogadorBase2D {
+  /** Atributos de base (os `attrs` descem nas fases em que falta CT ao treinador: src/engine/match2d/ct.ts). */
+  attrsBase?: JogadorBase2D['attrs'];
   equipa: Equipa;
   /** Índice do lugar na formação e o nome do lugar (chave do documento). */
   lugar: number;
@@ -125,6 +127,9 @@ export interface EstadoEquipa {
   subirAte: number;
   /** Mentalidade pelo estado do jogo (−1 fechar … +1 arriscar). */
   mentalidade: number;
+  /** CT do treinador por fase; défice da fase actual (0–1) e os parâmetros efectivos do estilo nessa fase (o estilo
+   *  misturado com o neutro pelo défice). `faseAlvo`: fase nova à espera de ser reconhecida (atraso por falta de CT). */
+  ct?: Partial<Record<Fase, number>>; defice: number; param: ParametrosEstilo; faseAlvo: Fase | null; faseAlvoDesde: number;
   /** x (no referencial da equipa) onde recuperou a bola (a transição acaba se não avançar). */
   xRecuperacao: number;
   /** Jogada-padrão activa (secção 11): qual, até que tick e desde quando. */

@@ -8,6 +8,8 @@ import { POSICOES } from '../config/papeis.ts';
 import { NOME_CARGO, CARGOS, type Cargo } from '../config/staff.ts';
 import { ATRIBUTOS_STAFF, CARGO_POR_ID, NOME_DEPARTAMENTO, type Departamento } from '../config/cargos.ts';
 import { NOME_ATRIBUTO_TREINADOR, ATRIBUTOS_TREINADOR } from '../config/treinadores.ts';
+import { CT_MINIMO, FASES_CT, NOME_FASE_CT, QUEDA_CT } from '../config/match2d/ct.ts';
+import { ctTreinador } from '../coaches/ct.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { RUBRICAS, RECEITAS, N_INFRA } from '../club/store.ts';
@@ -31,7 +33,9 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 export interface MembroVista { id: string; cargo: string; cargoId: string; nome: string; idade: number; nivel: number; atributos: [string, number][]; salario: number; fim: number; extra: string; indemnizacao: number }
 export interface VistaStaff {
   departamentos: { nome: string; sub: string; membros: MembroVista[] }[];
-  treinador: { nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; atributos: [string, number][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number };
+  treinador: { nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; atributos: [string, number][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number;
+    /** Conhecimento táctico por fase, com o mínimo do estilo do treinador e o que se perde abaixo dele. */
+    ct: { fase: string; valor: number; min: number | null; queda: string }[] };
   custo: number; orcamento: number;
   livres: (MembroVista & { salarioPedido: number })[];
   treinadoresLivres: { id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; atributos: [string, number][]; salario: number; aceita: number }[];
@@ -65,7 +69,8 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
   return {
     departamentos: deps,
     treinador: { nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), formacoes: t.formacoes, atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
-      confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)) },
+      confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)),
+      ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
     custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas,
   };
 }

@@ -106,7 +106,7 @@ export const forcaDrible = (a: Jogador2D) => 0.5 * at(a, 'dri') + 0.25 * at(a, '
 
 /** Todas as opções do portador, com a pontuação (melhor primeiro). */
 export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Escolha[] {
-  const e = j.equipa, P = ESTILOS_2D[s.equipas[e].estilo], K = PORTADOR.escala;
+  const e = j.equipa, P = s.equipas[e].param, K = PORTADOR.escala;
   const origem = paraEquipa(e, j.p), vOrig = ameaca(origem);
   const eqE = s.equipas[e], m = eqE.mentalidade, EJ = ESTADO_JOGO;
   // Mentalidade: a ganhar mais aversão ao risco e mais paciência; a perder o contrário.

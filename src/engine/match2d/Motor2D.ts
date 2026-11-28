@@ -25,11 +25,14 @@ import { tempoDecisao, normal } from './passe.ts';
 import { avaliarPortador, escolher, executarBola, executarRemate, xgEstimado, pDefensorGanha, forcaDefesa, forcaDrible, distSeg, type Escolha } from './portador.ts';
 import { contextoEquipa, candidatas, alvoPressao, alvoCobertura, alvoMarcacao, type ContextoEquipa } from './semBola.ts';
 import { aleatorio } from '../decision/rng.ts';
+import { aplicarCt, aplicarMentais, deficeCt, desvioPosicao } from './ct.ts';
+import { CT } from '../../config/match2d/ct.ts';
 import { paraAbsoluto, paraEquipa, dist, anguloAbsoluto, hyp } from './referencial.ts';
 import type { Estilo2D } from '../../config/match2d/estilos.ts';
 import type { Equipa, Estado2D, EstadoEquipa, Fase, Jogador2D, JogadorBase2D, V2, Evento2D, Intensidade, Reposicao2D, PlanoBolaParada, Posse2D } from './tipos.ts';
 
-export interface ConfigEquipa2D { nome: string; formacao: string; estilo: Estilo2D; jogadores: JogadorBase2D[] }
+/** `ct`: Conhecimento Táctico do treinador por fase (sem ele, a equipa aplica o estilo por inteiro). */
+export interface ConfigEquipa2D { nome: string; formacao: string; estilo: Estilo2D; jogadores: JogadorBase2D[]; ct?: Partial<Record<Fase, number>> }
 export interface Config2D { equipas: [ConfigEquipa2D, ConfigEquipa2D]; posse?: Equipa; bola?: V2; semente?: string }
 
 const C = CAMPO_2D;
@@ -73,7 +76,11 @@ export class Motor2D {
     this.semente = cfg.semente ?? 'motor2d';
     const eq = (e: Equipa): EstadoEquipa => {
       const c = cfg.equipas[e], b = { linhaDefX: 30, comprimento: 30, largura: 40, centroY: 34 };
-      return { nome: c.nome, estilo: c.estilo, formacao: c.formacao, fase: posse === e ? 'ATQ_CONSTRUCAO' : 'DEF_ORGANIZADA', faseDesde: 0, bloco: b, alvo: b, mistura: posse === e ? 1 : 0, subirAte: 0, mentalidade: 0, xRecuperacao: 0 };
+      const fase: Fase = posse === e ? 'ATQ_CONSTRUCAO' : 'DEF_ORGANIZADA';
+      const q: EstadoEquipa = { nome: c.nome, estilo: c.estilo, formacao: c.formacao, fase, faseDesde: 0, bloco: b, alvo: b, mistura: posse === e ? 1 : 0, subirAte: 0, mentalidade: 0, xRecuperacao: 0,
+        ct: c.ct, defice: 0, param: ESTILOS_2D[c.estilo], faseAlvo: null, faseAlvoDesde: 0 };
+      aplicarCt(q);
+      return q;
     };
     const centro = { x: C.comprimento / 2, y: C.largura / 2 };
     const par = (): [number, number] => [0, 0];
@@ -95,6 +102,7 @@ export class Motor2D {
       });
     }
     this.papeis = [this.papeisDe(0), this.papeisDe(1)];
+    for (const e of [0, 1] as Equipa[]) { const q = this.estado.equipas[e]; if (q.ct) aplicarMentais(this.estado.jogadores.filter((j) => j.equipa === e), q.defice); }
     for (const e of [0, 1] as Equipa[]) { const q = this.estado.equipas[e]; q.alvo = alvoBloco(this.estado, e, this.papeis[e]); q.bloco = { ...q.alvo }; }
     for (const j of this.estado.jogadores) { j.ancora = paraAbsoluto(j.equipa, ancora(this.estado, j, this.papeis[j.equipa])); j.ancoraAntes = { ...j.ancora }; j.p = { ...j.ancora }; }
     // Sem bola dada: começa com o central da equipa com a posse (saída de bola pela defesa).
@@ -172,7 +180,7 @@ export class Motor2D {
   private atribuirMarcacoes(e: Equipa) {
     const s = this.estado;
     for (const j of s.jogadores) if (j.equipa === e) j.marcado = null;
-    if (ESTILOS_2D[s.equipas[e].estilo].marcacao !== 'individual') return;
+    if (s.equipas[e].param.marcacao !== 'individual') return;
     // Só a linha defensiva marca ao homem, e só os atacantes mais adiantados; o meio-campo defende à zona (sem buracos
     // no bloco quando um marcador é arrastado para fora).
     const livres = s.jogadores.filter((o) => o.equipa !== e && o.chave !== 'GR' && paraEquipa(e, o.p).x < MARCAS.individual_x);
@@ -205,13 +213,27 @@ export class Motor2D {
     this.estado.jogadores.filter((j) => j.equipa === e).forEach((j) => { j.chave = f.lugares[j.lugar].chave; if (papeis?.[j.lugar]) j.papel = papeis[j.lugar]; });
     this.papeis[e] = this.papeisDe(e);
   }
-  mudarEstilo(e: Equipa, estilo: Estilo2D) { this.estado.equipas[e].estilo = estilo; }
+  mudarEstilo(e: Equipa, estilo: Estilo2D) { const eq = this.estado.equipas[e]; eq.estilo = estilo; aplicarCt(eq); if (eq.ct) aplicarMentais(this.estado.jogadores.filter((j) => j.equipa === e), eq.defice); }
 
-  private mudarFase(e: Equipa, f: Fase) { const eq = this.estado.equipas[e]; if (eq.fase !== f) { eq.fase = f; eq.faseDesde = this.estado.tick; } }
+  private mudarFase(e: Equipa, f: Fase) {
+    const s = this.estado, eq = s.equipas[e];
+    if (eq.fase === f) { eq.faseAlvo = null; return; }
+    // CT abaixo do mínimo da nova fase: a equipa demora a reconhecê-la (as bolas paradas são sempre imediatas).
+    if (f !== 'BOLA_PARADA' && eq.fase !== 'BOLA_PARADA') {
+      const atraso = deficeCt(eq.estilo, eq.ct, f) * CT.atraso_s;
+      if (atraso > 0) {
+        if (eq.faseAlvo !== f) { eq.faseAlvo = f; eq.faseAlvoDesde = s.tick; }
+        if ((s.tick - eq.faseAlvoDesde) * TICK_S < atraso) return;
+      }
+    }
+    eq.fase = f; eq.faseDesde = s.tick; eq.faseAlvo = null;
+    aplicarCt(eq);
+    if (eq.ct) aplicarMentais(s.jogadores.filter((j) => j.equipa === e), eq.defice);
+  }
 
   /** Camada 1: fase da equipa (por evento, pela zona da bola e pela posse estabilizada). */
   private actualizarFase(e: Equipa) {
-    const s = this.estado, eq = s.equipas[e], P = ESTILOS_2D[eq.estilo];
+    const s = this.estado, eq = s.equipas[e], P = eq.param;
     if (s.reposicao) { this.mudarFase(e, 'BOLA_PARADA'); return; }
     const t = (s.tick - eq.faseDesde) * TICK_S;
     const b = paraEquipa(e, s.bola.p);
@@ -263,7 +285,14 @@ export class Motor2D {
     const med = [0, 1].map((e) => medidasForma(s.equipas[e].formacao, this.papeis[e], s.equipas[e].mistura));
     const fj = [linhaForaDeJogo(s, 0), linhaForaDeJogo(s, 1)];
     const posBP = s.reposicao?.plano?.posicoes;
-    for (const j of s.jogadores) { j.ancoraAntes = j.ancora; j.ancora = posBP?.[j.id] ?? paraAbsoluto(j.equipa, ancora(s, j, this.papeis[j.equipa], med[j.equipa], fj[j.equipa])); }
+    for (const j of s.jogadores) {
+      j.ancoraAntes = j.ancora;
+      if (posBP?.[j.id]) { j.ancora = posBP[j.id]; continue; }
+      const a = paraAbsoluto(j.equipa, ancora(s, j, this.papeis[j.equipa], med[j.equipa], fj[j.equipa]));
+      // Falta de CT na fase: o jogador fica fora do sítio (a linha perde sincronia).
+      const dv = desvioPosicao(this.semente, s.tick, j, s.equipas[j.equipa].defice);
+      j.ancora = { x: Math.max(0.5, Math.min(C.comprimento - 0.5, a.x + dv.x)), y: Math.max(0.5, Math.min(C.largura - 0.5, a.y + dv.y)) };
+    }
     const portador = this.jog(s.bola.dono);
     if (portador) s.estat.posse[portador.equipa]++;
     const pa = this.posses[this.posses.length - 1];
@@ -293,7 +322,7 @@ export class Motor2D {
    */
   private proxTroca: [number, number] = [0, 0];
   private reatribuir(e: Equipa) {
-    const s = this.estado, eq = s.equipas[e], P = ESTILOS_2D[eq.estilo];
+    const s = this.estado, eq = s.equipas[e], P = eq.param;
     if (P.liberdade < 0.5 || s.tick < this.proxTroca[e]) return;
     const meus = s.jogadores.filter((j) => j.equipa === e && j.chave !== 'GR');
     const media = meus.reduce((a, j) => a + (at(j, 'dec') + at(j, 'pos')) / 2, 0) / meus.length;

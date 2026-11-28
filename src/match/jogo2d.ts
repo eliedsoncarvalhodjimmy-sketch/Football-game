@@ -6,6 +6,7 @@
 //     estatísticas da época (registarLado) usa em vez do sorteio do modo rápido.
 // Os modificadores do modo rápido (moral, forma, treinador, forma da época, correcção da deriva) e a vantagem de jogar
 // em casa entram como um factor sobre os atributos: a força relativa das equipas é a mesma nos dois modos.
+import { ctTreinador } from '../coaches/ct.ts';
 import { ATRIBUTOS } from '../config/atributos.ts';
 import { PAPEIS } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
@@ -50,6 +51,12 @@ export function estilo2D(w: World, c: number): Estilo2D {
   return p && p in ESTILOS_2D && p !== 'neutro' ? (p as Estilo2D) : 'neutro';
 }
 
+/** CT do treinador do clube por fase (src/coaches/ct.ts); sem treinador, a equipa aplica o estilo por inteiro. */
+export function ct2D(w: World, c: number) {
+  const t = w.motor!.treinadores[c];
+  return t ? ctTreinador(t) : undefined;
+}
+
 /** Equipa do Motor2D a partir de um lado preparado. */
 export function equipa2D(w: World, lado: Lado, factor: number, dia: number): JogadorBase2D[] {
   const st = w.jogadores!, onze = lado.escolha.onze;
@@ -70,8 +77,8 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
   return {
     semente,
     equipas: [
-      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), jogadores: equipa2D(w, casa, factorForca(casa, fora, true, neutro), dia) },
-      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), jogadores: equipa2D(w, fora, factorForca(fora, casa, false, neutro), dia) },
+      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, factorForca(casa, fora, true, neutro), dia) },
+      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, factorForca(fora, casa, false, neutro), dia) },
     ],
   };
 }

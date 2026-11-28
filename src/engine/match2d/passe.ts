@@ -30,7 +30,7 @@ export const pressionado = (s: Estado2D, j: Jogador2D, m = DECISAO_PORTADOR.pres
 
 /** Tempo de decisão do portador (s): tempoBaseEstilo × (1,3 − 0,02 × Decisões) × pressão. */
 export function tempoDecisao(s: Estado2D, j: Jogador2D): number {
-  return ESTILOS_2D[s.equipas[j.equipa].estilo].tempoBaseBola * (1.3 - 0.02 * at(j, 'dec')) * (pressionado(s, j) ? DECISAO_PORTADOR.pressao_factor : 1);
+  return s.equipas[j.equipa].param.tempoBaseBola * (1.3 - 0.02 * at(j, 'dec')) * (pressionado(s, j) ? DECISAO_PORTADOR.pressao_factor : 1);
 }
 
 export interface OpcaoPasse { receptor: Jogador2D; destino: V2; v0: number; sucesso: number; pontuacao: number; folga: number }
@@ -52,7 +52,7 @@ export function folgaPasse(s: Estado2D, de: V2, destino: V2, v0: number, equipa:
 
 /** Avalia os passes curtos possíveis (melhor primeiro). */
 export function avaliarPasses(s: Estado2D, j: Jogador2D): OpcaoPasse[] {
-  const P = ESTILOS_2D[s.equipas[j.equipa].estilo];
+  const P = s.equipas[j.equipa].param;
   const meus = s.jogadores.filter((o) => o.equipa === j.equipa && o !== j);
   const perto = (max: number) => meus.filter((o) => { const d = dist(o.p, j.p); return d >= PASSE.min && d <= max; });
   let cands = perto(PASSE.curto_max);
