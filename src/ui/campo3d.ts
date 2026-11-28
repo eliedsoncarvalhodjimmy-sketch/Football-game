@@ -28,6 +28,12 @@ const CAMARAS = [
   { D: 18, th: 0.42 },
 ];
 const SUAVIZAR_S = 0.5;
+/** Raio real da bola (m). */
+const R_BOLA = 0.11;
+/** 12 manchas da bola (os pentágonos da bola clássica: vértices de um icosaedro). */
+const MANCHAS: P3[] = (() => { const f = (1 + Math.sqrt(5)) / 2, v: P3[] = [];
+  for (const a of [-1, 1]) for (const b of [-f, f]) v.push([0, a, b], [a, b, 0], [b, 0, a]);
+  return v.map(([x, y, z]) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l] as P3; }); })();
 /** Rasto da bola a partir de 9 m/s (C1). */
 const RASTO_V = 9;
 
@@ -48,6 +54,16 @@ export class Campo3D {
   private C = { px: 0, py: 0, pz: 0, rx: 0, ry: 0, ux: 0, uy: 0, uz: 0, fx: 0, fy: 0, fz: 0, F: 1 };
   private bancadas: Bancada[];
   private rasto: P3[] = [];
+  /** Bola: orientação (matriz 3×3, por linhas), rotação no ar (eixo e rad/s), posição anterior e o desvio dos toques na
+   *  condução em relação à posição do motor. */
+  private bolaRot = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  private bolaEixo: P3 = [1, 0, 0];
+  private bolaW = 0;
+  private bolaAnt: P3 | null = null;
+  private desvio = { x: 0, y: 0 };
+  private toque = new Map<string, number>(); // fase do toque (0–1) por portador
+  /** Tufos de relva levantados nos ressaltos: posição, velocidade, vida (s). */
+  private tufos: { p: P3; v: P3; t: number }[] = [];
   private ultimoRastoT = -1;
   private abanar = 0;
   private golosVistos = -1;
@@ -64,7 +80,10 @@ export class Campo3D {
   /** Modo simples automático: se o desenho levar em média mais de 12 ms por quadro, os jogadores ficam sem gradientes
    *  nem brilhos (telemóveis mais lentos). */
   private msMedio = 0;
+  private nQuadros = 0;
   simples = false;
+  /** Liga o modo simples sozinho quando o desenho é lento (desligável para gravações de referência). */
+  autoSimples = true;
   usarAnimacoes(b: BancoAnimacoes | null) { this.anim = b ? new Animador(b) : null; this.tJogoAnt = -1; }
 
   constructor(private cv: HTMLCanvasElement, private kit: [Equipamento, Equipamento]) {
@@ -144,6 +163,31 @@ export class Campo3D {
     this.paineis(true);
     this.quad([-4, -4, 0], [109, -4, 0], [109, 72, 0], [-4, 72, 0], '#3a8a33');
     for (let i = 0; i < 20; i++) this.quad([i * 5.25, 0, 0], [(i + 1) * 5.25, 0, 0], [(i + 1) * 5.25, PH, 0], [i * 5.25, PH, 0], i % 2 ? '#47a73f' : '#4fb045');
+    // Textura da relva: tufos numa grelha de 0,5 m à volta do foco da câmara, com posição e forma fixas por célula
+    // (não tremem com a câmara); só onde se vêem (≥ 12 px por metro). Projecção feita aqui, sem criar objectos.
+    const k0 = this.pr(this.cam.fx, this.cam.fy, 0)[3];
+    if (!this.simples && k0 >= 12) {
+      const C = this.C, W2 = this.W / 2, H2 = this.H / 2, claro = new Path2D(), escuro = new Path2D(), PASSO = 0.5;
+      const R = Math.min(18, this.cam.D * (k0 / 12 - 1) * 0.6 + 4);
+      const x0 = Math.floor((this.cam.fx - R) / PASSO), x1 = Math.ceil((this.cam.fx + R) / PASSO), y0 = Math.floor((this.cam.fy - R) / PASSO), y1 = Math.ceil((this.cam.fy + R) / PASSO);
+      for (let ix = x0; ix <= x1; ix++) for (let iy = y0; iy <= y1; iy++) {
+        let h = (ix * 73856093) ^ (iy * 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); const u = ((h >>> 0) % 1000) / 1000, w = (((h >>> 10) >>> 0) % 1000) / 1000;
+        const x = ix * PASSO + u * PASSO, y = iy * PASSO + w * PASSO;
+        if (x < -3 || x > PW + 3 || y < -3 || y > PH + 3) continue;
+        const dx = x - C.px, dy = y - C.py, dz = -C.pz, zc = dx * C.fx + dy * C.fy + dz * C.fz;
+        if (zc < 0.5) continue;
+        const k = C.F / zc; if (k < 12) continue;
+        const sx = W2 + (dx * C.rx + dy * C.ry) * k, sy = H2 - (dx * C.ux + dy * C.uy + dz * C.uz) * k;
+        if (sx < -4 || sx > this.W + 4 || sy < -4 || sy > this.H + 4) continue;
+        const alt = (0.05 + 0.04 * u) * k, inc = (w - 0.5) * 0.04 * k, pth = u > 0.5 ? claro : escuro;
+        pth.moveTo(sx, sy); pth.lineTo(sx + inc, sy - alt);
+        pth.moveTo(sx + 0.02 * k, sy); pth.lineTo(sx + 0.02 * k - inc * 0.6, sy - alt * 0.75);
+      }
+      g.lineWidth = 1; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(140,215,100,.34)'; g.stroke(claro);
+      g.strokeStyle = 'rgba(25,80,25,.32)'; g.stroke(escuro);
+      g.lineCap = 'butt';
+    }
     const lw = Math.max(1.3, (0.13 * this.C.F) / zf), L = 'rgba(244,247,238,.92)';
     const ret = (x1: number, y1: number, x2: number, y2: number) => this.path3([[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]], L, lw);
     ret(0, 0, PW, PH); this.path3([[52.5, 0], [52.5, PH]], L, lw);
@@ -400,14 +444,70 @@ export class Campo3D {
     }
   }
 
+  /** Roda a bola pelo deslocamento: a rolar, ângulo = distância ÷ raio, à volta do eixo (cima × direcção); no ar mantém
+   *  a rotação que trazia. Ressaltos levantam tufos de relva. */
+  private rodarBola(x: number, y: number, z: number, dt: number) {
+    const a = this.bolaAnt;
+    this.bolaAnt = [x, y, z];
+    if (!a || dt <= 0) return;
+    const dx = x - a[0], dy = y - a[1], d = hyp(dx, dy);
+    if (d > 4) { this.bolaW = 0; return; } // corte ou replay: salto, não rotação
+    // Ressalto: vinha a descer e chegou ao chão.
+    if (a[2] > BR + 0.25 && z <= BR + 0.05 && !this.simples) {
+      for (let i = 0; i < 7; i++) { const ang = (i / 7) * TAU + d; this.tufos.push({ p: [x, y, 0.02], v: [Math.cos(ang) * 0.8 + dx / dt * 0.15, Math.sin(ang) * 0.8 + dy / dt * 0.15, 1.2 + (i % 3) * 0.4], t: 0.45 }); }
+    }
+    let eixo: P3, ang: number;
+    if (z <= BR + 0.08 && d > 1e-4) { eixo = [-dy / d, dx / d, 0]; ang = d / R_BOLA; this.bolaEixo = eixo; this.bolaW = ang / dt; }
+    else { eixo = this.bolaEixo; this.bolaW *= Math.exp(-dt * 0.3); ang = this.bolaW * dt; }
+    if (ang < 1e-5) return;
+    // Rodrigues: R ← Rot(eixo, ang) · R.
+    const [ex, ey, ez] = eixo, c = Math.cos(ang), s = Math.sin(ang), t = 1 - c;
+    const Q = [t * ex * ex + c, t * ex * ey - s * ez, t * ex * ez + s * ey, t * ex * ey + s * ez, t * ey * ey + c, t * ey * ez - s * ex, t * ex * ez - s * ey, t * ey * ez + s * ex, t * ez * ez + c];
+    const R = this.bolaRot, N = new Array(9);
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) N[r * 3 + k] = Q[r * 3] * R[k] + Q[r * 3 + 1] * R[3 + k] + Q[r * 3 + 2] * R[6 + k];
+    this.bolaRot = N;
+  }
+
+  /** Bola: sombra que encolhe e esbate com a altura, esfera com luz e as 12 manchas a rodar, rasto rápido e tufos. */
   private desenharBola(x: number, y: number, z: number) {
     // A bola cresce com o zoom como os jogadores (de perto, tamanho real; de longe, até 3×, para se ver).
-    const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, 0.11 * q[3] * clamp(16 / s[3], 1, 3) * 1.15);
+    const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, R_BOLA * q[3] * clamp(16 / s[3], 1, 3) * 1.15);
     this.rasto.forEach((t, i) => { const p = this.pr(t[0], t[1], t[2]); g.fillStyle = `rgba(255,255,255,${(((i + 1) / this.rasto.length) * 0.35).toFixed(3)})`; g.beginPath(); g.arc(p[0], p[1], r * 0.7, 0, TAU); g.fill(); });
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(s[0], s[1], r * 1.1, r * 0.55, 0, 0, TAU); g.fill();
-    g.fillStyle = '#fafafa'; g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 1; g.stroke();
-    g.fillStyle = '#222'; g.beginPath(); g.arc(q[0] - r * 0.2, q[1] - r * 0.1, r * 0.35, 0, TAU); g.fill();
+    const alt = Math.max(0, z - BR), es = 1 / (1 + alt * 0.35);
+    g.fillStyle = `rgba(0,0,0,${(0.38 * es).toFixed(3)})`; g.beginPath(); g.ellipse(s[0], s[1], r * 1.05 * es + r * 0.15, (r * 1.05 * es + r * 0.15) * 0.5, 0, 0, TAU); g.fill();
+    let corpo: string | CanvasGradient = '#f4f4f4';
+    if (!this.simples) { const rg = g.createRadialGradient(q[0] - r * 0.35, q[1] - r * 0.4, r * 0.1, q[0], q[1], r); rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.7, '#e9eaec'); rg.addColorStop(1, '#a9adb3'); corpo = rg; }
+    g.fillStyle = corpo; g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.fill();
+    // Manchas: direcção no mundo = R · n; vê-se se aponta para a câmara; projecta-se no disco com o encurtamento.
+    const C = this.C, R = this.bolaRot;
+    g.save(); g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.clip();
+    for (const n of MANCHAS) {
+      const wx = R[0] * n[0] + R[1] * n[1] + R[2] * n[2], wy = R[3] * n[0] + R[4] * n[1] + R[5] * n[2], wz = R[6] * n[0] + R[7] * n[1] + R[8] * n[2];
+      const vis = -(wx * C.fx + wy * C.fy + wz * C.fz);
+      if (vis <= -0.15) continue;
+      const ox = (wx * C.rx + wy * C.ry) * r, oy = -(wx * C.ux + wy * C.uy + wz * C.uz) * r;
+      const rad = Math.atan2(oy, ox), a = r * 0.3, b = r * 0.3 * Math.max(0.12, vis);
+      g.fillStyle = vis > 0 ? '#1c1e22' : 'rgba(28,30,34,.5)';
+      g.beginPath(); g.ellipse(q[0] + ox * 0.96, q[1] + oy * 0.96, b, a, rad, 0, TAU); g.fill();
+    }
+    g.restore();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.stroke();
   }
+
+  /** Tufos de relva levantados pelos ressaltos (sobem, caem e somem em ~0,45 s). */
+  private desenharTufos(dt: number) {
+    if (!this.tufos.length) return;
+    const g = this.g; g.lineCap = 'round';
+    for (const t of this.tufos) {
+      t.t -= dt; t.v[2] -= 9.8 * dt; t.p = [t.p[0] + t.v[0] * dt, t.p[1] + t.v[1] * dt, Math.max(0, t.p[2] + t.v[2] * dt)];
+      const p = this.pr(t.p[0], t.p[1], t.p[2]), l = Math.max(1, 0.05 * p[3]);
+      g.strokeStyle = `rgba(70,140,50,${Math.max(0, t.t / 0.45).toFixed(2)})`; g.lineWidth = Math.max(1, 0.015 * p[3]);
+      g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + l * 0.4, p[1] - l); g.stroke();
+    }
+    this.tufos = this.tufos.filter((t) => t.t > 0);
+    g.lineCap = 'butt';
+  }
+
 
   /**
    * Desenha um instante, interpolado entre duas fotografias do motor. `dt` (s reais) suaviza a câmara; `dono` é o id
@@ -416,8 +516,10 @@ export class Campo3D {
   desenhar(ant: Foto, act: Foto, alfa: number, dt: number) {
     const t0 = performance.now();
     this.desenharQuadro(ant, act, alfa, dt);
-    this.msMedio = this.msMedio ? this.msMedio * 0.95 + (performance.now() - t0) * 0.05 : performance.now() - t0;
-    if (!this.simples && this.msMedio > 12) this.simples = true;
+    // Os primeiros quadros são lentos (o navegador ainda está a optimizar o código): não contam.
+    const ms = performance.now() - t0, n = ++this.nQuadros;
+    if (n > 40) this.msMedio = n === 41 ? ms : this.msMedio * 0.95 + ms * 0.05;
+    if (this.autoSimples && !this.simples && n > 100 && this.msMedio > 12) this.simples = true;
   }
 
   private desenharQuadro(ant: Foto, act: Foto, alfa: number, dt: number) {
@@ -432,6 +534,25 @@ export class Campo3D {
     this.aposGolo.t = Math.max(0, this.aposGolo.t - dt);
     const ag = this.aposGolo.t > 0 ? this.aposGolo : null;
     if (ag) { bx = ag.gx + (ag.gx > 0 ? 1 : -1) * (GD - 0.5); by = ag.y; bz = BR; }
+    // Condução com toques: o motor mantém a bola colada à frente do pé; no desenho, o portador empurra-a com toques
+    // (a bola afasta-se e ele apanha-a), mais longos quanto mais depressa corre. Ao passar/rematar o desvio desaparece.
+    const passo = Math.max(1, act.tick - ant.tick) * TICK_S;
+    const dono = act.dono ? act.jogadores.find((j) => j.id === act.dono) : undefined, donoA = dono ? ant.jogadores.find((j) => j.id === dono.id) : undefined;
+    let alvoDx = 0, alvoDy = 0;
+    if (dono && donoA && !ag && bz < 0.4) {
+      const jx = lerp(donoA.x, dono.x, alfa), jy = lerp(donoA.y, dono.y, alfa), vx = (dono.x - donoA.x) / passo, vy = (dono.y - donoA.y) / passo, v = hyp(vx, vy);
+      if (v > 1.2 && hyp(bx - jx, by - jy) < 1.8) {
+        const T = 0.5 + 0.06 * v, f = ((this.toque.get(dono.id) ?? 0) + dt / T) % 1;
+        this.toque.set(dono.id, f);
+        const dmin = 0.35, dmax = 0.5 + 0.22 * v, dist = dmin + (dmax - dmin) * Math.sin(Math.PI * f);
+        const ux = vx / v, uy = vy / v;
+        alvoDx = jx + ux * dist - uy * 0.1 - bx; alvoDy = jy + uy * dist + ux * 0.1 - by;
+      }
+    }
+    const aD = 1 - Math.exp(-dt / (alvoDx || alvoDy ? 0.05 : 0.15));
+    this.desvio.x += (alvoDx - this.desvio.x) * aD; this.desvio.y += (alvoDy - this.desvio.y) * aD;
+    bx += this.desvio.x; by += this.desvio.y;
+    this.rodarBola(bx, by, bz, dt);
     // Baliza atacada: a de quem tem a posse (a equipa 0 ataca sempre para x = 105); depois de um golo, a do golo.
     const gx = ag ? ag.gx : act.posse === 1 ? 0 : PW;
     this.seguir(dt, bx, by, gx);
@@ -483,7 +604,7 @@ export class Campo3D {
       const k = this.kit[p.j.equipa], gr = p.j.gr;
       itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharJogador(p.x, p.y, p.fx, p.fy, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro)]);
     }
-    itens.push([this.pr(bx, by, 0)[2], () => this.desenharBola(bx, by, bz)]);
+    itens.push([this.pr(bx, by, 0)[2], () => { this.desenharBola(bx, by, bz); this.desenharTufos(dt); }]);
     for (const g of [0, PW]) itens.push([this.pr(g, 34, 1)[2], () => this.desenharPostes(g)]);
     itens.sort((a, b) => b[0] - a[0]);
     for (const it of itens) it[1]();
