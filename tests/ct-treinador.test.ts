@@ -59,10 +59,13 @@ describe('CT no motor 2D: abaixo do mínimo a fase degrada (proporcional), não 
     expect(sem.estado.equipas[0].param).toBe(ESTILOS_2D.tiki_taka);
   });
 
-  it('sem CT o motor é o mesmo de antes (mesmos eventos que com CT acima dos mínimos)', () => {
+  it('sem CT os atributos nunca mudam (nem pela fase nem pelas jogadas); com CT 20 não há défice em nenhuma fase', () => {
     const a = motor(), b = motor(20);
-    for (let k = 0; k < 3000; k++) { a.passo(); b.passo(); }
-    expect(b.registo.map((e) => e.tipo + e.tick)).toEqual(a.registo.map((e) => e.tipo + e.tick));
+    for (let k = 0; k < 6000; k++) {
+      a.passo(); b.passo();
+      if (k % 50 === 0) for (const j of a.estado.jogadores) expect(j.attrsBase === undefined || j.attrs === j.attrsBase).toBe(true);
+      expect(b.estado.equipas[0].defice).toBe(0);
+    }
   });
 
   it('com CT baixo a equipa demora a reconhecer a fase nova', () => {
@@ -70,5 +73,43 @@ describe('CT no motor 2D: abaixo do mínimo a fase degrada (proporcional), não 
     let atrasos = 0;
     for (let k = 0; k < 6000; k++) { m.passo(); if (m.estado.equipas[0].faseAlvo) atrasos++; }
     expect(atrasos).toBeGreaterThan(20);
+  });
+});
+
+describe('jogadas ensaiadas e CT: disparam pela situação; o CT decide a eficiência e a eficácia', () => {
+  const jogoGegen = (ct: number) => {
+    const m = new Motor2D({ semente: 'jg', equipas: [
+      { nome: 'A', formacao: '4-3-3', estilo: 'gegenpressen', ct: Object.fromEntries(FASES_CT.map((f) => [f, ct])), jogadores: gerarEquipa2D('a', 70, '4-3-3') },
+      { nome: 'B', formacao: '4-3-3', estilo: 'neutro', jogadores: gerarEquipa2D('b', 70, '4-3-3') }] });
+    return m;
+  };
+
+  it('qualidade: (CT − mínimo) ÷ 6 entre −1 e 1; sem CT, 0', async () => {
+    const { qualidadeJogada } = await import('../src/engine/match2d/jogadas.ts');
+    const { JOGADAS } = await import('../src/config/match2d/fase5.ts');
+    const jg = JOGADAS.find((j) => j.id === 'GEGEN-01')!; // mínimo 15, defesa organizada
+    const eq = (v?: number) => ({ ct: v === undefined ? undefined : { DEF_ORGANIZADA: v } }) as never;
+    expect(qualidadeJogada(eq(15), jg)).toBe(0);
+    expect(qualidadeJogada(eq(18), jg)).toBeCloseTo(0.5);
+    expect(qualidadeJogada(eq(1), jg)).toBe(-1);
+    expect(qualidadeJogada(eq(), jg)).toBe(0);
+  });
+
+  it('com CT alto ou baixo, as jogadas do estilo disparam (o CT não as desliga); durante a jogada os atributos-chave sobem ou descem', () => {
+    for (const [ct, sinal] of [[20, 1], [5, -1]] as const) {
+      const m = jogoGegen(ct);
+      let visto = false;
+      for (let k = 0; k < 18000; k++) {
+        m.passo();
+        const a = m.estado.equipas[0].jogada;
+        if (!visto && a?.id === 'GEGEN-01' && m.estado.tick < a.ate) {
+          const ext = m.estado.jogadores.find((j) => j.equipa === 0 && /^(ED|EE)$/.test(j.chave))!;
+          expect(Math.sign(ext.attrs.res! - ext.attrsBase!.res!)).toBe(sinal);
+          visto = true;
+        }
+      }
+      expect(visto, `GEGEN-01 com CT ${ct}`).toBe(true);
+      expect(m.registo.filter((x) => x.tipo === 'jogada' && x.equipa === 0).length).toBeGreaterThan(10);
+    }
   });
 });

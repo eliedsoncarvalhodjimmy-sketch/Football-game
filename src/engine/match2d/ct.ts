@@ -5,6 +5,7 @@ import { CT, CT_MINIMO } from '../../config/match2d/ct.ts';
 import { ESTILOS_2D, type Estilo2D, type ParametrosEstilo } from '../../config/match2d/estilos.ts';
 import { aleatorio } from '../decision/rng.ts';
 import type { EstadoEquipa, Fase, Jogador2D, V2 } from './tipos.ts';
+import { grupo } from './jogadas.ts';
 import { TICK_S } from '../../config/match2d/fisica.ts';
 
 /** Défice (0–1) de CT na fase: 0 sem CT dado, no neutro ou com CT ≥ mínimo. */
@@ -29,13 +30,18 @@ export function aplicarCt(eq: EstadoEquipa) {
   eq.param = out as unknown as ParametrosEstilo;
 }
 
-/** Atributos mentais efectivos dos jogadores da equipa na fase actual (guarda os de base na primeira vez). */
-export function aplicarMentais(jogadores: Jogador2D[], defice: number) {
+/** Atributos efectivos dos jogadores da equipa (guarda os de base na primeira vez): os mentais descem com o défice de
+ *  CT da fase; durante uma jogada ensaiada, os atributos-chave dos executantes mudam `delta` pontos (eficácia). */
+export function aplicarAtributos(jogadores: Jogador2D[], defice: number, jogada: { atributos: Partial<Record<string, string[]>>; delta: number } | null = null) {
   for (const j of jogadores) {
     const base = (j.attrsBase ??= j.attrs);
-    if (defice <= 0) { j.attrs = base; continue; }
+    if (defice <= 0 && !jogada) { j.attrs = base; continue; }
     const a = { ...base } as Record<string, number | undefined>;
-    for (const k of CT.mentais) a[k] = Math.max(1, (a[k] ?? 10) - defice * CT.penal_mental);
+    if (defice > 0) for (const k of CT.mentais) a[k] = Math.max(1, (a[k] ?? 10) - defice * CT.penal_mental);
+    if (jogada) {
+      const g = grupo(j.chave), ks = new Set([...(jogada.atributos.TODOS && j.chave !== 'GR' ? jogada.atributos.TODOS : []), ...((g && jogada.atributos[g]) || [])]);
+      for (const k of ks) a[k] = Math.max(1, Math.min(20, (a[k] ?? 10) + jogada.delta));
+    }
     j.attrs = a as typeof j.attrs;
   }
 }

@@ -88,11 +88,14 @@ describe('motor 2D — Fase 5: bolas paradas, penáltis e cartões', () => {
   });
 });
 
-describe('motor 2D — Fase 5: jogadas-padrão (secção 11)', () => {
-  it('há jogadas para os 8 estilos e cada uma tem efeito', () => {
-    const estilos = new Set(JOGADAS.flatMap((j) => j.estilos));
-    for (const e of ['tiki_taka', 'gegenpressen', 'contra_ataque', 'catenaccio', 'jogo_direto', 'pelas_alas', 'futebol_total', 'bloco_medio_baixo']) expect(estilos.has(e), e).toBe(true);
-    for (const j of JOGADAS) expect(!!(j.accoes || j.opcoes || j.receptores || j.linha_m), j.id).toBe(true);
+describe('motor 2D — jogadas ensaiadas do guia (32, quatro por estilo)', () => {
+  it('as 32 do guia: IDs, CT mínimo e fase; cada uma tem efeito nos movimentos ou nos atributos', () => {
+    expect(JOGADAS).toHaveLength(32);
+    for (const e of ['tiki_taka', 'gegenpressen', 'contra_ataque', 'catenaccio', 'jogo_direto', 'pelas_alas', 'futebol_total', 'bloco_medio_baixo'])
+      expect(JOGADAS.filter((j) => j.estilos.includes(e)), e).toHaveLength(4);
+    expect(JOGADAS.find((j) => j.id === 'TOTAL-01')!.ct_min).toBe(17);
+    expect(JOGADAS.find((j) => j.id === 'TIKI-04')!.fase).toBe('BOLA_PARADA');
+    for (const j of JOGADAS) expect(!!(j.accoes || j.opcoes || j.receptores || j.linha_m || j.variante || Object.keys(j.atributos).length), j.id).toBe(true);
   });
 
   it('num jogo, as jogadas do estilo activam-se (e só as do estilo)', () => {

@@ -25,13 +25,14 @@ function escolherVariante(chave: string): string {
 }
 
 /** Planeia a bola parada (ou devolve null para uma reposição normal). */
-export function planear(s: Estado2D, r: Reposicao2D, semente: string): PlanoBolaParada | null {
+/** `variante`: a de uma jogada ensaiada de canto (TIKI-04 canto curto, BLOCO-04 primeiro poste); senão sorteia-se. */
+export function planear(s: Estado2D, r: Reposicao2D, semente: string, variante?: string): PlanoBolaParada | null {
   const a = r.equipa, d = outra(a);
   const loc = paraEquipa(a, r.local);
   const campo = (e: Equipa) => s.jogadores.filter((j) => j.equipa === e && j.chave !== 'GR');
   const chave = `${semente}|bp|${s.tick}`;
   if (r.tipo === 'penalti') return planoPenalti(s, a, chave);
-  if (r.tipo === 'canto') return planoCruzamento(s, a, d, r.local, loc.y > MEIO ? 1 : -1, escolherVariante(chave + '|var'), campo, 'canto');
+  if (r.tipo === 'canto') return planoCruzamento(s, a, d, r.local, loc.y > MEIO ? 1 : -1, variante ?? escolherVariante(chave + '|var'), campo, 'canto');
   if (r.tipo === 'livre') {
     const dGolo = Math.hypot(C.comprimento - loc.x, MEIO - loc.y);
     if (dGolo < BP.livre_directo_m && Math.abs(loc.y - MEIO) < BP.livre_directo_largura) return planoLivreDirecto(s, a, d, r.local, dGolo, campo);

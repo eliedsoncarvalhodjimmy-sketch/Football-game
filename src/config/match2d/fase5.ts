@@ -3,6 +3,7 @@
 
 /** Bolas paradas (secção 11, "Bolas paradas (todos os estilos)"). Coordenadas no referencial de quem ataca (baliza
  *  adversária em x = 105, centro y = 34). */
+import type { Fase } from '../../engine/match2d/tipos.ts';
 export const BOLA_PARADA = {
   /** Variantes de canto e o seu peso (o melhor cabeceador vai à zona da variante escolhida). */
   variantes_canto: { primeiro_poste: 0.35, segundo_poste: 0.45, curto: 0.07, entrada_area: 0.13 },
@@ -67,54 +68,71 @@ export const CARTOES = {
  *  bloqueado saem muitas vezes pela linha de fundo. */
 export const CANTOS = { corte_cruzamento: 0.9, corte_rasteiro: 0.35, cabeca_defensiva: 0.7, bloqueio: 0.75 };
 
-/** Grupos de lugares usados nas jogadas-padrão. */
-export type GrupoLugar = 'DC' | 'LAT' | 'MDC' | 'MC' | 'MO' | 'EXT' | 'PL';
+/** Grupos de lugares usados nas jogadas ensaiadas ('TODOS': todos os jogadores de campo). */
+export type GrupoLugar = 'GR' | 'DC' | 'LAT' | 'MDC' | 'MC' | 'MO' | 'EXT' | 'PL';
 
-/** Jogadas-padrão (secção 11): intenções, não guiões. Quando o gatilho existe (ver src/engine/match2d/jogadas.ts) e o
- *  sorteio (`prob`) o permite, durante `duracao_s` sobem os pesos: `accoes` (acções sem bola por grupo de lugar),
- *  `opcoes` (opções do portador), `receptores` (passes para esse grupo) e `linha_m` (altura da linha). Abandona-se se a
- *  equipa perder a bola (jogadas com bola) ou a recuperar (jogadas sem bola). */
+/** Jogadas ensaiadas por estilo (docs/tactics/estilos/futceo-estilos-taticos-detalhe.md, secções x.4; IDs do guia).
+ *  São intenções, não guiões: quando o gatilho existe (src/engine/match2d/jogadas.ts) e o sorteio (`prob`) o permite,
+ *  durante `duracao_s` sobem os pesos das `accoes` (acções sem bola por grupo de lugar), das `opcoes` do portador, dos
+ *  passes para os `receptores` e a altura da linha (`linha_m`). Disparam sempre que a situação o pede — o CT do treinador
+ *  na `fase` da jogada não as liga nem desliga (decisão do utilizador): decide a eficiência (quanto a equipa se
+ *  compromete com os movimentos) e a eficácia (os `atributos` dos executantes sobem ou descem, ver JOGADA_CT).
+ *  `variante`: nas bolas paradas, a variante do canto. */
 export interface Jogada {
-  id: string; nome: string; estilos: string[]; prob: number; duracao_s: number; comBola: boolean;
+  id: string; nome: string; estilos: string[]; fase: Fase; ct_min: number; prob: number; duracao_s: number; comBola: boolean;
   accoes?: Partial<Record<GrupoLugar, Record<string, number>>>;
   opcoes?: Record<string, number>; receptores?: Partial<Record<GrupoLugar, number>>; linha_m?: number;
+  atributos: Partial<Record<GrupoLugar | 'TODOS', string[]>>; variante?: string;
 }
-const J = (id: string, nome: string, estilos: string[], prob: number, duracao_s: number, comBola: boolean, r: Omit<Jogada, 'id' | 'nome' | 'estilos' | 'prob' | 'duracao_s' | 'comBola'>): Jogada => ({ id, nome, estilos, prob, duracao_s, comBola, ...r });
+type R = Omit<Jogada, 'id' | 'nome' | 'estilos' | 'fase' | 'ct_min' | 'prob' | 'duracao_s' | 'comBola'>;
+const J = (id: string, nome: string, estilo: string, fase: Fase, ct_min: number, prob: number, duracao_s: number, comBola: boolean, r: R): Jogada =>
+  ({ id, nome, estilos: [estilo], fase, ct_min, prob, duracao_s, comBola, ...r });
+
+/** CT e jogadas: q = (CT − mínimo) ÷ `escala`, entre −1 e 1 (sem CT, q = 0). Eficiência: o reforço dos pesos fica
+ *  × (1 + `eficiencia` × q). Eficácia: os atributos da jogada mudam `atributo` × q pontos enquanto dura. */
+export const JOGADA_CT = { escala: 6, eficiencia: 0.6, atributo: 3 };
 
 export const JOGADAS: Jogada[] = [
   // Tiki-Taka
-  J('saida_3', 'Saída a 3', ['tiki_taka'], 0.8, 8, true, { accoes: { MDC: { OFERECER_APOIO: 2 }, LAT: { DAR_LARGURA: 2 } }, opcoes: { PASSE_CURTO: 1.4, PASSE_LONGO: 0.4 }, receptores: { DC: 1.3, MC: 1.4 } }),
-  J('terceiro_homem', 'Terceiro homem', ['tiki_taka', 'futebol_total'], 0.5, 4, true, { accoes: { MC: { OFERECER_APOIO: 2, APOIO_FRONTAL: 1.5 }, EXT: { ATACAR_PROFUNDIDADE: 1.8 }, LAT: { ATACAR_PROFUNDIDADE: 1.4 } }, opcoes: { PASSE_PROGRESSIVO: 1.5 }, receptores: { PL: 1.6 } }),
-  J('atrair_mudar', 'Atrair e mudar', ['tiki_taka', 'pelas_alas'], 0.5, 10, true, { accoes: { EXT: { DAR_LARGURA: 2 }, LAT: { DAR_LARGURA: 1.5 } }, opcoes: { PASSE_CURTO: 1.2, MUDANCA_FLANCO: 2.2 } }),
-  J('tabela_area', 'Tabela à entrada da área', ['tiki_taka', 'futebol_total'], 0.5, 3, true, { accoes: { PL: { APOIO_FRONTAL: 2.2 }, MO: { ATACAR_PROFUNDIDADE: 2 }, EXT: { ATACAR_PROFUNDIDADE: 1.6 } }, opcoes: { PASSE_CURTO: 1.4, REMATAR: 1.3 }, receptores: { PL: 1.5 } }),
+  J('TIKI-01', 'Saída com o GR', 'tiki_taka', 'ATQ_CONSTRUCAO', 14, 0.8, 8, true, { accoes: { MDC: { OFERECER_APOIO: 2.2 }, LAT: { DAR_LARGURA: 2 }, MC: { OFERECER_APOIO: 1.5 } }, opcoes: { PASSE_CURTO: 1.5, PASSE_LONGO: 0.4 }, receptores: { DC: 1.3, MDC: 1.6, MC: 1.4 }, atributos: { GR: ['pas', 'tec', 'jpe'], MDC: ['dec', 'pos'], LAT: ['pas'] } }),
+  J('TIKI-02', 'Terceiro homem', 'tiki_taka', 'ATQ_CRIACAO', 15, 0.55, 4, true, { accoes: { PL: { OFERECER_APOIO: 2 }, MC: { ATACAR_PROFUNDIDADE: 2 }, EXT: { ATACAR_PROFUNDIDADE: 1.4 } }, opcoes: { PASSE_PROGRESSIVO: 1.6, PASSE_CURTO: 1.2 }, receptores: { PL: 1.6, MC: 1.4 }, atributos: { PL: ['ptq', 'pas'], MC: ['msb', 'ant'] } }),
+  J('TIKI-03', 'Sobreposição e recuo', 'tiki_taka', 'ATQ_FINALIZACAO', 13, 0.6, 5, true, { accoes: { LAT: { SOBREPOSICAO: 2.6 }, MC: { OCUPAR_AREA: 1.8 }, PL: { OCUPAR_AREA: 1.5 } }, opcoes: { CONDUZIR: 1.3, CRUZAMENTO: 1.3, PASSE_CURTO: 1.2 }, receptores: { LAT: 1.8 }, atributos: { LAT: ['cru', 'msb'], MC: ['msb', 'rld'] } }),
+  J('TIKI-04', 'Canto curto', 'tiki_taka', 'BOLA_PARADA', 10, 0.5, 40, true, { variante: 'curto', opcoes: { PASSE_CURTO: 1.3, CRUZAMENTO: 1.2 }, atributos: { EXT: ['cru', 'bpa', 'ptq'], MC: ['cru', 'bpa', 'ptq'], LAT: ['cru', 'ptq'] } }),
   // Gegenpressen
-  J('recuperar_atacar', 'Recuperar e atacar', ['gegenpressen'], 0.85, 6, true, { accoes: { PL: { ATACAR_PROFUNDIDADE: 2, OCUPAR_AREA: 2 }, EXT: { ATACAR_PROFUNDIDADE: 2, OCUPAR_AREA: 1.6 }, MO: { OCUPAR_AREA: 1.6 } }, opcoes: { PASSE_PROGRESSIVO: 1.8, REMATAR: 1.4, PASSE_CURTO: 0.7 } }),
-  J('armadilha_linha', 'Armadilha na linha', ['gegenpressen'], 0.7, 5, false, { accoes: { EXT: { PRESSIONAR: 2.2 }, MC: { FECHAR_LINHA_PASSE: 2 }, LAT: { FECHAR_LINHA_PASSE: 1.8, PRESSIONAR: 1.4 } } }),
-  J('pressao_passe_atras', 'Pressão ao passe para trás', ['gegenpressen'], 0.7, 5, false, { accoes: { PL: { PRESSIONAR: 2.5 }, MO: { PRESSIONAR: 1.8, MARCAR: 1.5 }, MC: { MARCAR: 1.6, FECHAR_LINHA_PASSE: 1.5 } }, linha_m: 4 }),
+  J('GEGEN-01', 'Armadilha no lateral', 'gegenpressen', 'DEF_ORGANIZADA', 15, 0.75, 5, false, { accoes: { EXT: { PRESSIONAR: 2.2 }, MC: { FECHAR_LINHA_PASSE: 2 }, MDC: { FECHAR_LINHA_PASSE: 1.8 }, LAT: { PRESSIONAR: 1.4 } }, atributos: { EXT: ['ant', 'res'], MC: ['teq'], MDC: ['teq'] } }),
+  J('GEGEN-02', 'Pressão em pinça', 'gegenpressen', 'DEF_ORGANIZADA', 14, 0.75, 5, false, { accoes: { PL: { PRESSIONAR: 2.5 }, MO: { PRESSIONAR: 1.8 }, EXT: { PRESSIONAR: 1.6, MARCAR: 1.4 } }, linha_m: 4, atributos: { PL: ['ace', 'vel'], MO: ['ace', 'vel'], EXT: ['teq'] } }),
+  J('GEGEN-03', 'Roubo e remate imediato', 'gegenpressen', 'TRANS_DEF_ATQ', 13, 0.85, 6, true, { accoes: { PL: { ATACAR_PROFUNDIDADE: 2, OCUPAR_AREA: 2 }, EXT: { ATACAR_PROFUNDIDADE: 1.8, OCUPAR_AREA: 1.6 }, MO: { OCUPAR_AREA: 1.6 } }, opcoes: { PASSE_PROGRESSIVO: 1.8, REMATAR: 1.4, PASSE_CURTO: 0.7 }, atributos: { MC: ['ptq', 'dec'], MO: ['ptq', 'dec'], PL: ['fin'] } }),
+  J('GEGEN-04', 'Cruzamento e segunda bola', 'gegenpressen', 'ATQ_FINALIZACAO', 12, 0.7, 5, true, { accoes: { PL: { OCUPAR_AREA: 2.2 }, EXT: { OCUPAR_AREA: 1.6 }, MC: { OFERECER_APOIO: 1.8 } }, opcoes: { CRUZAMENTO: 1.8 }, atributos: { EXT: ['cru'], LAT: ['cru'], MC: ['res', 'rld'] } }),
   // Contra-ataque
-  J('profundidade_imediata', 'Profundidade imediata', ['contra_ataque', 'bloco_medio_baixo'], 0.8, 8, true, { accoes: { PL: { ATACAR_PROFUNDIDADE: 2.5 }, EXT: { ATACAR_PROFUNDIDADE: 2 } }, opcoes: { PASSE_LONGO: 1.8, PASSE_PROGRESSIVO: 1.5, CONDUZIR: 1.5 } }),
-  J('saida_extremo', 'Saída pelo extremo', ['contra_ataque', 'pelas_alas'], 0.7, 8, true, { accoes: { PL: { OCUPAR_AREA: 2 }, MC: { OCUPAR_AREA: 1.4 }, EXT: { DAR_LARGURA: 1.8 } }, opcoes: { CONDUZIR: 1.4, CRUZAMENTO: 1.6 }, receptores: { EXT: 2 } }),
-  J('isca_explosao', 'Isca e explosão', ['contra_ataque'], 0.6, 10, false, { linha_m: -4, accoes: { PL: { MANTER_POSICAO: 1.5 } } }),
+  J('CONTRA-01', 'Passe vertical ao avançado em corrida', 'contra_ataque', 'TRANS_DEF_ATQ', 15, 0.8, 7, true, { accoes: { PL: { ATACAR_PROFUNDIDADE: 2.6 }, EXT: { ATACAR_PROFUNDIDADE: 1.8 } }, opcoes: { PASSE_LONGO: 1.8, PASSE_PROGRESSIVO: 1.6 }, receptores: { PL: 2 }, atributos: { MC: ['vis', 'plo'], MDC: ['vis', 'plo'], DC: ['plo'], PL: ['vel', 'msb'] } }),
+  J('CONTRA-02', 'Dupla de avançados em V', 'contra_ataque', 'ATQ_FINALIZACAO', 13, 0.6, 5, true, { accoes: { PL: { ATACAR_PROFUNDIDADE: 2.2, OCUPAR_AREA: 1.8 } }, opcoes: { PASSE_PROGRESSIVO: 1.6, REMATAR: 1.2 }, receptores: { PL: 1.8 }, atributos: { PL: ['msb', 'fin', 'cmp'] } }),
+  J('CONTRA-03', 'Condução do médio', 'contra_ataque', 'TRANS_DEF_ATQ', 14, 0.6, 7, true, { accoes: { EXT: { DAR_LARGURA: 2, ATACAR_PROFUNDIDADE: 1.5 } }, opcoes: { CONDUZIR: 2.2, PASSE_PROGRESSIVO: 1.3 }, receptores: { EXT: 1.6 }, atributos: { MC: ['dri', 'ace', 'dec'], MDC: ['dri', 'ace', 'dec'] } }),
+  J('CONTRA-04', 'Bola longa para o corredor', 'contra_ataque', 'ATQ_CONSTRUCAO', 10, 0.7, 6, true, { accoes: { EXT: { ATACAR_PROFUNDIDADE: 2.4 } }, opcoes: { PASSE_LONGO: 2 }, receptores: { EXT: 2 }, atributos: { GR: ['pon', 'pas'], DC: ['plo'], EXT: ['vel'] } }),
   // Catenaccio
-  J('alivio_orientado', 'Alívio orientado', ['catenaccio'], 0.85, 6, true, { accoes: { PL: { APOIO_FRONTAL: 2, ATACAR_PROFUNDIDADE: 1.5 } }, opcoes: { PASSE_LONGO: 1.8, ALIVIAR: 1.5 }, receptores: { PL: 2 } }),
-  J('marcar_libertar', 'Marcar e libertar', ['catenaccio'], 0.9, 4, false, { accoes: { DC: { MARCAR: 2 }, LAT: { MARCAR: 1.8 } }, opcoes: { ALIVIAR: 2 } }),
+  J('CATEN-01', 'Líbero a varrer', 'catenaccio', 'DEF_ORGANIZADA', 14, 0.85, 5, false, { accoes: { DC: { COBRIR: 2.2, MARCAR: 1.4 } }, linha_m: -2, atributos: { DC: ['ant', 'pos', 'cmp', 'con'] } }),
+  J('CATEN-02', 'Troca de marcação', 'catenaccio', 'DEF_ORGANIZADA', 13, 0.8, 5, false, { accoes: { DC: { MARCAR: 2 }, LAT: { MARCAR: 1.8 }, MDC: { COBRIR: 1.5 } }, atributos: { DC: ['teq', 'con', 'lid'], LAT: ['teq', 'con'] } }),
+  J('CATEN-03', 'Contra-golpe a três', 'catenaccio', 'TRANS_DEF_ATQ', 11, 0.85, 6, true, { accoes: { PL: { APOIO_FRONTAL: 2, ATACAR_PROFUNDIDADE: 1.5 }, MO: { ATACAR_PROFUNDIDADE: 1.6 }, LAT: { ATACAR_PROFUNDIDADE: 1.3 } }, opcoes: { PASSE_LONGO: 1.8, ALIVIAR: 1.3 }, receptores: { PL: 2 }, atributos: { PL: ['for', 'cab', 'vel'] } }),
+  J('CATEN-04', 'Bola parada defensiva em bloco', 'catenaccio', 'BOLA_PARADA', 11, 0.9, 40, false, { atributos: { DC: ['mar', 'imp', 'for', 'cab', 'pos'], LAT: ['mar', 'imp'], MDC: ['mar', 'imp'] } }),
   // Jogo Directo
-  J('bola_pivo', 'Bola no pivô', ['jogo_direto'], 0.85, 6, true, { accoes: { PL: { APOIO_FRONTAL: 2.2 }, MC: { APOIO_FRONTAL: 1.5, OFERECER_APOIO: 1.4 } }, opcoes: { PASSE_LONGO: 1.6 }, receptores: { PL: 2 } }),
-  J('segunda_bola', 'Segunda bola', ['jogo_direto'], 0.9, 4, true, { accoes: { MC: { OCUPAR_AREA: 1.5, OFERECER_APOIO: 1.6 }, MO: { OFERECER_APOIO: 1.6 } }, opcoes: { REMATAR: 1.5, PASSE_PROGRESSIVO: 1.4 } }),
-  J('costas_linha', 'Nas costas da linha', ['jogo_direto', 'contra_ataque'], 0.7, 6, true, { accoes: { PL: { ATACAR_PROFUNDIDADE: 2.8 } }, opcoes: { PASSE_LONGO: 2 }, receptores: { PL: 2 } }),
+  J('DIRETO-01', 'Alvo e queda', 'jogo_direto', 'ATQ_CRIACAO', 9, 0.85, 6, true, { accoes: { PL: { APOIO_FRONTAL: 2.2 }, MC: { APOIO_FRONTAL: 1.5, OFERECER_APOIO: 1.4 }, MO: { OFERECER_APOIO: 1.6 } }, opcoes: { PASSE_LONGO: 1.6 }, receptores: { PL: 2 }, atributos: { PL: ['cab', 'for'], MC: ['msb', 'res'] } }),
+  J('DIRETO-02', 'Cruzamento ao segundo poste', 'jogo_direto', 'ATQ_FINALIZACAO', 10, 0.8, 4, true, { accoes: { PL: { OCUPAR_AREA: 2.2 }, EXT: { OCUPAR_AREA: 2 }, MC: { OCUPAR_AREA: 1.4 } }, opcoes: { CRUZAMENTO: 2 }, atributos: { EXT: ['cru'], LAT: ['cru'], PL: ['cab', 'msb'] } }),
+  J('DIRETO-03', 'Arremesso longo na área', 'jogo_direto', 'BOLA_PARADA', 8, 0.8, 25, true, { accoes: { PL: { OCUPAR_AREA: 2.5 }, DC: { OCUPAR_AREA: 1.6 } }, opcoes: { CRUZAMENTO: 3, PASSE_CURTO: 0.5 }, atributos: { LAT: ['for'], PL: ['cab', 'imp'], DC: ['cab', 'imp'] } }),
+  J('DIRETO-04', 'Bola nas costas do lateral', 'jogo_direto', 'ATQ_CRIACAO', 9, 0.7, 6, true, { accoes: { EXT: { ATACAR_PROFUNDIDADE: 2.6 } }, opcoes: { PASSE_LONGO: 2 }, receptores: { EXT: 2 }, atributos: { EXT: ['vel'], DC: ['plo'], MC: ['plo'], LAT: ['plo'] } }),
   // Pelas Alas
-  J('sobreposicao', 'Sobreposição', ['pelas_alas'], 0.85, 6, true, { accoes: { LAT: { SOBREPOSICAO: 3 }, PL: { OCUPAR_AREA: 1.6 } }, opcoes: { CONDUZIR: 1.3, CRUZAMENTO: 1.4 }, receptores: { LAT: 2 } }),
-  J('segundo_poste', 'Cruzamento ao segundo poste', ['pelas_alas', 'jogo_direto'], 0.8, 4, true, { accoes: { PL: { OCUPAR_AREA: 2.2 }, EXT: { OCUPAR_AREA: 2 }, MC: { OCUPAR_AREA: 1.4 } }, opcoes: { CRUZAMENTO: 2 } }),
-  J('linha_fundo', 'Linha de fundo e atrasar', ['pelas_alas'], 0.6, 4, true, { accoes: { MC: { OCUPAR_AREA: 1.8 }, MO: { OCUPAR_AREA: 1.8 } }, opcoes: { CONDUZIR: 1.6, DRIBLAR: 1.4, PASSE_CURTO: 1.3 } }),
-  J('mudanca_flanco', 'Mudança de flanco', ['pelas_alas', 'futebol_total'], 0.6, 6, true, { accoes: { EXT: { DAR_LARGURA: 2 } }, opcoes: { MUDANCA_FLANCO: 2.5 } }),
+  J('ALAS-01', 'Sobreposição clássica', 'pelas_alas', 'ATQ_CRIACAO', 12, 0.85, 6, true, { accoes: { LAT: { SOBREPOSICAO: 3 }, PL: { OCUPAR_AREA: 1.6 } }, opcoes: { CONDUZIR: 1.3, CRUZAMENTO: 1.4 }, receptores: { LAT: 2 }, atributos: { LAT: ['msb', 'res', 'cru'], EXT: ['cru'] } }),
+  J('ALAS-02', 'Extremo corta para dentro', 'pelas_alas', 'ATQ_FINALIZACAO', 12, 0.6, 4, true, { accoes: { LAT: { SOBREPOSICAO: 2 }, PL: { OCUPAR_AREA: 1.6 } }, opcoes: { CONDUZIR: 1.6, DRIBLAR: 1.4, REMATAR: 1.4 }, atributos: { EXT: ['dri', 'rld', 'fin'] } }),
+  J('ALAS-03', 'Mudança de flanco', 'pelas_alas', 'ATQ_CRIACAO', 13, 0.6, 6, true, { accoes: { EXT: { DAR_LARGURA: 2 } }, opcoes: { MUDANCA_FLANCO: 2.5 }, atributos: { MC: ['vis', 'plo'], DC: ['vis', 'plo'], EXT: ['dri'] } }),
+  J('ALAS-04', 'Recuo à entrada da área', 'pelas_alas', 'ATQ_FINALIZACAO', 13, 0.6, 4, true, { accoes: { MC: { OCUPAR_AREA: 1.8 }, MO: { OCUPAR_AREA: 1.8 } }, opcoes: { CONDUZIR: 1.5, PASSE_CURTO: 1.4 }, receptores: { MC: 1.6, MO: 1.6 }, atributos: { EXT: ['cru'], MC: ['msb', 'rld'], MO: ['msb', 'rld'] } }),
   // Futebol Total
-  J('central_sobe', 'Central que sobe', ['futebol_total'], 0.6, 10, true, { accoes: { MDC: { EQUILIBRIO_DEFENSIVO: 2 }, MC: { OFERECER_APOIO: 1.4 } }, opcoes: { CONDUZIR: 2.5 } }),
-  J('rotacao_ala', 'Rotação na ala', ['futebol_total'], 0.6, 6, true, { accoes: { LAT: { DAR_LARGURA: 2, SOBREPOSICAO: 1.6 }, MC: { ATACAR_PROFUNDIDADE: 1.6 } }, opcoes: { PASSE_CURTO: 1.3, CONDUZIR: 1.2 } }),
-  J('falso9_invasao', 'Falso 9 e invasão', ['futebol_total', 'tiki_taka'], 0.6, 5, true, { accoes: { PL: { APOIO_FRONTAL: 2 }, EXT: { ATACAR_PROFUNDIDADE: 2.4 } }, opcoes: { PASSE_PROGRESSIVO: 1.8 }, receptores: { EXT: 1.6 } }),
+  J('TOTAL-01', 'Troca de posições', 'futebol_total', 'ATQ_CRIACAO', 17, 0.6, 6, true, { accoes: { LAT: { OFERECER_APOIO: 1.8 }, MC: { DAR_LARGURA: 1.8 }, EXT: { APOIO_FRONTAL: 1.6 }, MO: { OCUPAR_AREA: 1.6 } }, opcoes: { PASSE_CURTO: 1.3, CONDUZIR: 1.2 }, atributos: { TODOS: ['dec', 'msb', 'teq', 'ant'] } }),
+  J('TOTAL-02', 'Central avança ao meio', 'futebol_total', 'ATQ_CONSTRUCAO', 15, 0.6, 10, true, { accoes: { MDC: { EQUILIBRIO_DEFENSIVO: 2 }, MC: { OFERECER_APOIO: 1.4 } }, opcoes: { CONDUZIR: 2.5 }, atributos: { DC: ['tec', 'ptq', 'cmp'], MDC: ['pos'], MC: ['pos'] } }),
+  J('TOTAL-03', 'Avançado recua, interior ataca', 'futebol_total', 'ATQ_FINALIZACAO', 15, 0.6, 5, true, { accoes: { PL: { APOIO_FRONTAL: 2 }, MC: { ATACAR_PROFUNDIDADE: 2.2 }, EXT: { ATACAR_PROFUNDIDADE: 1.6 } }, opcoes: { PASSE_PROGRESSIVO: 1.8 }, receptores: { MC: 1.6, EXT: 1.4 }, atributos: { PL: ['vis', 'pas'], MC: ['msb'] } }),
+  J('TOTAL-04', 'Pressão de bloco alto com cobertura', 'futebol_total', 'DEF_ORGANIZADA', 15, 0.7, 5, false, { accoes: { PL: { PRESSIONAR: 2.4 }, EXT: { PRESSIONAR: 1.8 }, MC: { PRESSIONAR: 1.5, MARCAR: 1.5 }, MDC: { COBRIR: 1.6 } }, linha_m: 5, atributos: { TODOS: ['ant', 'teq', 'res'] } }),
   // Bloco Médio-Baixo
-  J('fechar_saltar', 'Fechar o meio e saltar', ['bloco_medio_baixo'], 0.8, 5, false, { accoes: { MC: { PRESSIONAR: 2, FECHAR_LINHA_PASSE: 1.6 }, MDC: { PRESSIONAR: 1.6, COBRIR: 1.6 } } }),
-  J('saida_3_passes', 'Saída em 3 passes', ['bloco_medio_baixo'], 0.8, 8, true, { accoes: { EXT: { DAR_LARGURA: 2, ATACAR_PROFUNDIDADE: 1.5 } }, opcoes: { PASSE_PROGRESSIVO: 1.4, CONDUZIR: 1.3, PASSE_LONGO: 0.7 }, receptores: { EXT: 1.8, MC: 1.3 } }),
-  J('empurrar_fora', 'Empurrar para fora', ['bloco_medio_baixo', 'catenaccio'], 0.7, 6, false, { accoes: { MC: { FECHAR_LINHA_PASSE: 2 }, EXT: { PRESSIONAR: 1.4 } } }),
+  J('BLOCO-01', 'Deslizar em bloco', 'bloco_medio_baixo', 'DEF_ORGANIZADA', 13, 0.8, 6, false, { accoes: { MC: { FECHAR_LINHA_PASSE: 2 }, EXT: { COBRIR: 1.5 }, MDC: { COBRIR: 1.4 } }, atributos: { TODOS: ['con', 'teq', 'pos'] } }),
+  J('BLOCO-02', 'Armadilha de fora-de-jogo', 'bloco_medio_baixo', 'DEF_ORGANIZADA', 14, 0.6, 2, false, { linha_m: 5, atributos: { DC: ['lid', 'con'], LAT: ['con'] } }),
+  J('BLOCO-03', 'Passe vertical de saída', 'bloco_medio_baixo', 'TRANS_DEF_ATQ', 10, 0.8, 7, true, { accoes: { PL: { APOIO_FRONTAL: 2 }, EXT: { ATACAR_PROFUNDIDADE: 1.8 } }, opcoes: { PASSE_PROGRESSIVO: 1.5, CONDUZIR: 1.2, PASSE_LONGO: 0.8 }, receptores: { PL: 1.8, EXT: 1.4 }, atributos: { MC: ['pas'], MDC: ['pas'], PL: ['vel', 'for'] } }),
+  J('BLOCO-04', 'Bola parada ofensiva de cabeça', 'bloco_medio_baixo', 'BOLA_PARADA', 10, 0.6, 40, true, { variante: 'primeiro_poste', atributos: { EXT: ['cru'], LAT: ['cru'], MC: ['cru'], DC: ['cab', 'imp'], PL: ['cab', 'imp', 'fin'] } }),
 ];
 
 /** Apresentação por lances (secção 2.2, modelo FM). Tempos em s de jogo. */

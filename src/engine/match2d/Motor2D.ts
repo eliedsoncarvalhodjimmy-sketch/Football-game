@@ -25,7 +25,8 @@ import { tempoDecisao, normal } from './passe.ts';
 import { avaliarPortador, escolher, executarBola, executarRemate, xgEstimado, pDefensorGanha, forcaDefesa, forcaDrible, distSeg, type Escolha } from './portador.ts';
 import { contextoEquipa, candidatas, alvoPressao, alvoCobertura, alvoMarcacao, type ContextoEquipa } from './semBola.ts';
 import { aleatorio } from '../decision/rng.ts';
-import { aplicarCt, aplicarMentais, deficeCt, desvioPosicao } from './ct.ts';
+import { aplicarCt, aplicarAtributos, deficeCt, desvioPosicao } from './ct.ts';
+import { atributosJogada, jogadasBolaParada } from './jogadas.ts';
 import { CT } from '../../config/match2d/ct.ts';
 import { paraAbsoluto, paraEquipa, dist, anguloAbsoluto, hyp } from './referencial.ts';
 import type { Estilo2D } from '../../config/match2d/estilos.ts';
@@ -102,7 +103,7 @@ export class Motor2D {
       });
     }
     this.papeis = [this.papeisDe(0), this.papeisDe(1)];
-    for (const e of [0, 1] as Equipa[]) { const q = this.estado.equipas[e]; if (q.ct) aplicarMentais(this.estado.jogadores.filter((j) => j.equipa === e), q.defice); }
+    for (const e of [0, 1] as Equipa[]) this.actualizarAtributos(e);
     for (const e of [0, 1] as Equipa[]) { const q = this.estado.equipas[e]; q.alvo = alvoBloco(this.estado, e, this.papeis[e]); q.bloco = { ...q.alvo }; }
     for (const j of this.estado.jogadores) { j.ancora = paraAbsoluto(j.equipa, ancora(this.estado, j, this.papeis[j.equipa])); j.ancoraAntes = { ...j.ancora }; j.p = { ...j.ancora }; }
     // Sem bola dada: começa com o central da equipa com a posse (saída de bola pela defesa).
@@ -213,10 +214,14 @@ export class Motor2D {
     this.estado.jogadores.filter((j) => j.equipa === e).forEach((j) => { j.chave = f.lugares[j.lugar].chave; if (papeis?.[j.lugar]) j.papel = papeis[j.lugar]; });
     this.papeis[e] = this.papeisDe(e);
   }
-  mudarEstilo(e: Equipa, estilo: Estilo2D) { const eq = this.estado.equipas[e]; eq.estilo = estilo; aplicarCt(eq); if (eq.ct) aplicarMentais(this.estado.jogadores.filter((j) => j.equipa === e), eq.defice); }
+  mudarEstilo(e: Equipa, estilo: Estilo2D) { const eq = this.estado.equipas[e]; eq.estilo = estilo; aplicarCt(eq); this.actualizarAtributos(e); }
 
   private mudarFase(e: Equipa, f: Fase) {
     const s = this.estado, eq = s.equipas[e];
+    // Uma fase à espera de ser reconhecida não é substituída por outra do mesmo lado (com/sem bola): a transição atrasa-se,
+    // não se salta (senão, com CT baixo, a equipa nunca chegava a fazer a recuperação ou a perda da bola).
+    const comBola = (x: Fase) => x.startsWith('ATQ') || x === 'TRANS_DEF_ATQ';
+    if (eq.faseAlvo && f !== 'BOLA_PARADA' && comBola(eq.faseAlvo) === comBola(f)) f = eq.faseAlvo;
     if (eq.fase === f) { eq.faseAlvo = null; return; }
     // CT abaixo do mínimo da nova fase: a equipa demora a reconhecê-la (as bolas paradas são sempre imediatas).
     if (f !== 'BOLA_PARADA' && eq.fase !== 'BOLA_PARADA') {
@@ -228,7 +233,16 @@ export class Motor2D {
     }
     eq.fase = f; eq.faseDesde = s.tick; eq.faseAlvo = null;
     aplicarCt(eq);
-    if (eq.ct) aplicarMentais(s.jogadores.filter((j) => j.equipa === e), eq.defice);
+  }
+
+  /** Atributos efectivos da equipa: défice de CT da fase e eficácia da jogada ensaiada activa (só quando mudam). */
+  private chaveAtr: [string, string] = ['', ''];
+  private actualizarAtributos(e: Equipa) {
+    const s = this.estado, eq = s.equipas[e], jg = atributosJogada(s, e);
+    const chave = `${eq.defice}|${jg ? `${eq.jogada!.id}${jg.delta}` : ''}`;
+    if (chave === this.chaveAtr[e]) return;
+    this.chaveAtr[e] = chave;
+    aplicarAtributos(s.jogadores.filter((j) => j.equipa === e), eq.defice, jg);
   }
 
   /** Camada 1: fase da equipa (por evento, pela zona da bola e pela posse estabilizada). */
@@ -268,6 +282,7 @@ export class Motor2D {
         if (nova) this.ev('jogada', e, null, null, undefined, nova.id);
       }
     }
+    for (const e of [0, 1] as Equipa[]) this.actualizarAtributos(e);
     // Estado do jogo: a mentalidade de cada equipa pelo resultado e pelo tempo (a cada minuto).
     if (s.tick % Math.round(ESTADO_JOGO.periodo_s / TICK_S) === 0) this.actualizarMentalidade();
     // Camadas 1 e 2: fase, forma (mistura gradual) e bloco.
@@ -584,7 +599,11 @@ export class Motor2D {
     b.dono = null; b.v = { x: 0, y: 0 }; b.z = 0; b.vz = 0; b.passe = null; b.remate = null; s.conducao = null;
     s.reposicao = { tipo, equipa, local, marcador: marcador.id, desde: s.tick };
     // Fase 5: cantos, livres perigosos e penáltis têm um plano (quem marca, variante, posições de todos).
-    const plano = planear(s, s.reposicao, this.semente);
+    // Jogadas ensaiadas de bola parada (canto curto, cabeça ao 1.º poste, arremesso longo, bloco defensivo).
+    const jbp = jogadasBolaParada(s, s.reposicao, this.semente);
+    for (const x of jbp) this.ev('jogada', x.e, null, null, undefined, x.jg.id);
+    const variante = jbp.find((x) => x.e === equipa)?.jg.variante;
+    const plano = planear(s, s.reposicao, this.semente, variante);
     if (plano) { s.reposicao.plano = plano; s.reposicao.marcador = plano.executor; }
     this.versaoBola++;
     if (s.posse !== equipa) { this.novaPosse(equipa, false); s.estat.sequencias.push(s.passesSeguidos); s.posse = equipa; s.passesSeguidos = 0; s.posseDesde = s.tick; this.atribuirMarcacoes(outra(equipa)); }
