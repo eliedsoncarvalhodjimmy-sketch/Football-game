@@ -1167,12 +1167,15 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - **4-3-3 a defender:** os extremos baixam (x 0,44 → 0,41) e ficam mais perto dos médios, perto de um 4-1-4-1. Os interiores também baixam (0,36 → 0,345). No 4-4-2 a linha de médios baixa 0,01.
     - **Ataque à área:**
       - O portador já não ocupa uma das 4 zonas da área.
-      - A utilidade de ocupar a área passa de 1,3 para 1,7 (`SB.area_util`).
+      - A utilidade de ocupar a área passa de 1,3 para 1,5 (`SB.area_util`). Com 1,7 os cruzamentos passavam a faixa (22,4) e os cantos caíam para 3,8.
       - Com a bola na zona de cruzamento, o extremo do lado contrário deixa a linha lateral e vai ao segundo poste: perde o "dar largura" e o bónus de lado contrário.
     - **Resultados** (6 jogos, neutro 4-3-3 × neutro 4-4-2), antes → depois:
       - Desvio da linha defensiva em DEF: 1,76 → 1,52 m.
       - Médios–ataque em DEF: 13,4 → 13,3 m.
       - Defesa–médios: 11,8 → 11,6 m.
-      - Na área com a bola no flanco, em finalização: 1,7 → 2,2 (construção/criação 3,4/0,8 → 2,7/1,1).
+      - Na área com a bola no flanco, em finalização: 1,7 → 2,1.
+      - Validação (100 jogos neutro × neutro): tudo na faixa. Golos 2,87, remates 13,8, cruzamentos 21,9, cantos 4,4.
+      - Estilos: todos na faixa excepto passes do Jogo Directo (422 para 300–420; antes 453).
+      - Motor 2D × modo rápido (600 jogos): 2,80 vs 2,73 golos; vitórias em casa 45% vs 48%.
       - Largura com bola (53–55 m) e corredores (3,9–4,3) praticamente iguais. Já estavam perto da referência; os laterais dão a largura quando os extremos são invertidos.
     - Testes: `tests/motor2d-posicional.test.ts` (âncoras da linha de 4 à mesma altura; em jogo, desvio < 2 m e ≥ 1,5 na área com a bola no flanco).
