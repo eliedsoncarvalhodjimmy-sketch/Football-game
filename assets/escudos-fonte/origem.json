@@ -1,0 +1,474 @@
+{
+ "arezzo": {
+  "pais": "italy",
+  "original": "italy_arezzo_512x512.football-logos.cc.png"
+ },
+ "ascoli": {
+  "pais": "italy",
+  "original": "italy_ascoli_512x512.football-logos.cc.png"
+ },
+ "atalanta": {
+  "pais": "italy",
+  "original": "italy_atalanta_512x512.football-logos.cc.png"
+ },
+ "benevento": {
+  "pais": "italy",
+  "original": "italy_benevento_512x512.football-logos.cc.png"
+ },
+ "bologna": {
+  "pais": "italy",
+  "original": "italy_bologna_512x512.football-logos.cc.png"
+ },
+ "cagliari": {
+  "pais": "italy",
+  "original": "italy_cagliari_512x512.football-logos.cc.png"
+ },
+ "carrarese": {
+  "pais": "italy",
+  "original": "italy_carrarese_512x512.football-logos.cc.png"
+ },
+ "catanzaro": {
+  "pais": "italy",
+  "original": "italy_catanzaro_512x512.football-logos.cc.png"
+ },
+ "cesena": {
+  "pais": "italy",
+  "original": "italy_cesena_512x512.football-logos.cc.png"
+ },
+ "como-1907": {
+  "pais": "italy",
+  "original": "italy_como-1907_512x512.football-logos.cc.png"
+ },
+ "cremonese": {
+  "pais": "italy",
+  "original": "italy_cremonese_512x512.football-logos.cc.png"
+ },
+ "empoli": {
+  "pais": "italy",
+  "original": "italy_empoli_512x512.football-logos.cc.png"
+ },
+ "fiorentina": {
+  "pais": "italy",
+  "original": "italy_fiorentina_512x512.football-logos.cc.png"
+ },
+ "frosinone": {
+  "pais": "italy",
+  "original": "italy_frosinone_512x512.football-logos.cc.png"
+ },
+ "genoa": {
+  "pais": "italy",
+  "original": "italy_genoa_512x512.football-logos.cc.png"
+ },
+ "inter": {
+  "pais": "italy",
+  "original": "italy_inter_512x512.football-logos.cc.png"
+ },
+ "juve-stabia": {
+  "pais": "italy",
+  "original": "italy_juve-stabia_512x512.football-logos.cc.png"
+ },
+ "juventus": {
+  "pais": "italy",
+  "original": "italy_juventus_512x512.football-logos.cc.png"
+ },
+ "lazio": {
+  "pais": "italy",
+  "original": "italy_lazio_512x512.football-logos.cc.png"
+ },
+ "lecce": {
+  "pais": "italy",
+  "original": "italy_lecce_512x512.football-logos.cc.png"
+ },
+ "mantova-1911": {
+  "pais": "italy",
+  "original": "italy_mantova-1911_512x512.football-logos.cc.png"
+ },
+ "milan": {
+  "pais": "italy",
+  "original": "italy_milan_512x512.football-logos.cc.png"
+ },
+ "modena": {
+  "pais": "italy",
+  "original": "italy_modena_512x512.football-logos.cc.png"
+ },
+ "monza": {
+  "pais": "italy",
+  "original": "italy_monza_512x512.football-logos.cc.png"
+ },
+ "napoli": {
+  "pais": "italy",
+  "original": "italy_napoli_512x512.football-logos.cc.png"
+ },
+ "padova": {
+  "pais": "italy",
+  "original": "italy_padova_512x512.football-logos.cc.png"
+ },
+ "palermo": {
+  "pais": "italy",
+  "original": "italy_palermo_512x512.football-logos.cc.png"
+ },
+ "parma": {
+  "pais": "italy",
+  "original": "italy_parma_512x512.football-logos.cc.png"
+ },
+ "pisa": {
+  "pais": "italy",
+  "original": "italy_pisa_512x512.football-logos.cc.png"
+ },
+ "roma": {
+  "pais": "italy",
+  "original": "italy_roma_512x512.football-logos.cc.png"
+ },
+ "sampdoria": {
+  "pais": "italy",
+  "original": "italy_sampdoria_512x512.football-logos.cc.png"
+ },
+ "sassuolo": {
+  "pais": "italy",
+  "original": "italy_sassuolo_512x512.football-logos.cc.png"
+ },
+ "suditrol": {
+  "pais": "italy",
+  "original": "italy_suditrol_512x512.football-logos.cc.png"
+ },
+ "torino": {
+  "pais": "italy",
+  "original": "italy_torino_512x512.football-logos.cc.png"
+ },
+ "udinese": {
+  "pais": "italy",
+  "original": "italy_udinese_512x512.football-logos.cc.png"
+ },
+ "us-avellino-1912": {
+  "pais": "italy",
+  "original": "italy_us-avellino-1912_512x512.football-logos.cc.png"
+ },
+ "venezia": {
+  "pais": "italy",
+  "original": "italy_venezia_512x512.football-logos.cc.png"
+ },
+ "verona": {
+  "pais": "italy",
+  "original": "italy_verona_512x512.football-logos.cc.png"
+ },
+ "vicenza": {
+  "pais": "italy",
+  "original": "italy_vicenza_512x512.football-logos.cc.png"
+ },
+ "virtus-entella": {
+  "pais": "italy",
+  "original": "italy_virtus-entella_512x512.football-logos.cc.png"
+ },
+ "academica-de-coimbra": {
+  "pais": "portugal",
+  "original": "portugal_academica-de-coimbra_512x512.football-logos.cc.png"
+ },
+ "academico-de-viseu": {
+  "pais": "portugal",
+  "original": "portugal_academico-de-viseu_512x512.football-logos.cc.png"
+ },
+ "alverca": {
+  "pais": "portugal",
+  "original": "portugal_alverca_512x512.football-logos.cc.png"
+ },
+ "amarante": {
+  "pais": "portugal",
+  "original": "portugal_amarante_512x512.football-logos.cc.png"
+ },
+ "arouca": {
+  "pais": "portugal",
+  "original": "portugal_arouca_512x512.football-logos.cc.png"
+ },
+ "avs-futebol-sad": {
+  "pais": "portugal",
+  "original": "portugal_avs-futebol-sad_512x512.football-logos.cc.png"
+ },
+ "benfica": {
+  "pais": "portugal",
+  "original": "portugal_benfica_512x512.football-logos.cc.png"
+ },
+ "casa-pia-ac": {
+  "pais": "portugal",
+  "original": "portugal_casa-pia-ac_512x512.football-logos.cc.png"
+ },
+ "chaves": {
+  "pais": "portugal",
+  "original": "portugal_chaves_512x512.football-logos.cc.png"
+ },
+ "estoril": {
+  "pais": "portugal",
+  "original": "portugal_estoril_512x512.football-logos.cc.png"
+ },
+ "estrela-da-amadora": {
+  "pais": "portugal",
+  "original": "portugal_estrela-da-amadora_512x512.football-logos.cc.png"
+ },
+ "famalicao": {
+  "pais": "portugal",
+  "original": "portugal_famalicao_512x512.football-logos.cc.png"
+ },
+ "farense": {
+  "pais": "portugal",
+  "original": "portugal_farense_512x512.football-logos.cc.png"
+ },
+ "fc-porto": {
+  "pais": "portugal",
+  "original": "portugal_fc-porto_512x512.football-logos.cc.png"
+ },
+ "feirense": {
+  "pais": "portugal",
+  "original": "portugal_feirense_512x512.football-logos.cc.png"
+ },
+ "felgueiras": {
+  "pais": "portugal",
+  "original": "portugal_felgueiras_512x512.football-logos.cc.png"
+ },
+ "gil-vicente": {
+  "pais": "portugal",
+  "original": "portugal_gil-vicente_512x512.football-logos.cc.png"
+ },
+ "leiria": {
+  "pais": "portugal",
+  "original": "portugal_leiria_512x512.football-logos.cc.png"
+ },
+ "leixoes": {
+  "pais": "portugal",
+  "original": "portugal_leixoes_512x512.football-logos.cc.png"
+ },
+ "lusitania": {
+  "pais": "portugal",
+  "original": "portugal_lusitania_512x512.football-logos.cc.png"
+ },
+ "mafra": {
+  "pais": "portugal",
+  "original": "portugal_mafra_512x512.football-logos.cc.png"
+ },
+ "maritimo": {
+  "pais": "portugal",
+  "original": "portugal_maritimo_512x512.football-logos.cc.png"
+ },
+ "moreirense": {
+  "pais": "portugal",
+  "original": "portugal_moreirense_512x512.football-logos.cc.png"
+ },
+ "nacional-da-madeira": {
+  "pais": "portugal",
+  "original": "portugal_nacional-da-madeira_512x512.football-logos.cc.png"
+ },
+ "os-belenenses": {
+  "pais": "portugal",
+  "original": "portugal_os-belenenses_512x512.football-logos.cc.png"
+ },
+ "pacos-ferreira": {
+  "pais": "portugal",
+  "original": "portugal_pacos-ferreira_512x512.football-logos.cc.png"
+ },
+ "penafiel": {
+  "pais": "portugal",
+  "original": "portugal_penafiel_512x512.football-logos.cc.png"
+ },
+ "portimonense": {
+  "pais": "portugal",
+  "original": "portugal_portimonense_512x512.football-logos.cc.png"
+ },
+ "rio-ave": {
+  "pais": "portugal",
+  "original": "portugal_rio-ave_512x512.football-logos.cc.png"
+ },
+ "santa-clara": {
+  "pais": "portugal",
+  "original": "portugal_santa-clara_512x512.football-logos.cc.png"
+ },
+ "sc-braga": {
+  "pais": "portugal",
+  "original": "portugal_sc-braga_512x512.football-logos.cc.png"
+ },
+ "sporting-cp": {
+  "pais": "portugal",
+  "original": "portugal_sporting-cp_512x512.football-logos.cc.png"
+ },
+ "tondela": {
+  "pais": "portugal",
+  "original": "portugal_tondela_512x512.football-logos.cc.png"
+ },
+ "torreense": {
+  "pais": "portugal",
+  "original": "portugal_torreense_512x512.football-logos.cc.png"
+ },
+ "trofense": {
+  "pais": "portugal",
+  "original": "portugal_trofense_512x512.football-logos.cc.png"
+ },
+ "varzim": {
+  "pais": "portugal",
+  "original": "portugal_varzim_512x512.football-logos.cc.png"
+ },
+ "vitoria-de-guimaraes": {
+  "pais": "portugal",
+  "original": "portugal_vitoria-de-guimaraes_512x512.football-logos.cc.png"
+ },
+ "vizela": {
+  "pais": "portugal",
+  "original": "portugal_vizela_512x512.football-logos.cc.png"
+ },
+ "albacete": {
+  "pais": "spain",
+  "original": "spain_albacete_512x512.football-logos.cc.png"
+ },
+ "almeria": {
+  "pais": "spain",
+  "original": "spain_almeria_512x512.football-logos.cc.png"
+ },
+ "athletic-club": {
+  "pais": "spain",
+  "original": "spain_athletic-club_512x512.football-logos.cc.png"
+ },
+ "atletico-madrid": {
+  "pais": "spain",
+  "original": "spain_atletico-madrid_512x512.football-logos.cc.png"
+ },
+ "barcelona": {
+  "pais": "spain",
+  "original": "spain_barcelona_512x512.football-logos.cc.png"
+ },
+ "burgos": {
+  "pais": "spain",
+  "original": "spain_burgos_512x512.football-logos.cc.png"
+ },
+ "cadiz": {
+  "pais": "spain",
+  "original": "spain_cadiz_512x512.football-logos.cc.png"
+ },
+ "castellon": {
+  "pais": "spain",
+  "original": "spain_castellon_512x512.football-logos.cc.png"
+ },
+ "celta": {
+  "pais": "spain",
+  "original": "spain_celta_512x512.football-logos.cc.png"
+ },
+ "ceuta": {
+  "pais": "spain",
+  "original": "spain_ceuta_512x512.football-logos.cc.png"
+ },
+ "cordoba": {
+  "pais": "spain",
+  "original": "spain_cordoba_512x512.football-logos.cc.png"
+ },
+ "deportivo-la-coruna": {
+  "pais": "spain",
+  "original": "spain_deportivo-la-coruna_512x512.football-logos.cc.png"
+ },
+ "deportivo": {
+  "pais": "spain",
+  "original": "spain_deportivo_512x512.football-logos.cc.png"
+ },
+ "eibar": {
+  "pais": "spain",
+  "original": "spain_eibar_512x512.football-logos.cc.png"
+ },
+ "elche": {
+  "pais": "spain",
+  "original": "spain_elche_512x512.football-logos.cc.png"
+ },
+ "eldense": {
+  "pais": "spain",
+  "original": "spain_eldense_512x512.football-logos.cc.png"
+ },
+ "espanyol": {
+  "pais": "spain",
+  "original": "spain_espanyol_512x512.football-logos.cc.png"
+ },
+ "fc-andorra": {
+  "pais": "spain",
+  "original": "spain_fc-andorra_512x512.football-logos.cc.png"
+ },
+ "getafe": {
+  "pais": "spain",
+  "original": "spain_getafe_512x512.football-logos.cc.png"
+ },
+ "girona": {
+  "pais": "spain",
+  "original": "spain_girona_512x512.football-logos.cc.png"
+ },
+ "granada": {
+  "pais": "spain",
+  "original": "spain_granada_512x512.football-logos.cc.png"
+ },
+ "las-palmas": {
+  "pais": "spain",
+  "original": "spain_las-palmas_512x512.football-logos.cc.png"
+ },
+ "leganes": {
+  "pais": "spain",
+  "original": "spain_leganes_512x512.football-logos.cc.png"
+ },
+ "levante": {
+  "pais": "spain",
+  "original": "spain_levante_512x512.football-logos.cc.png"
+ },
+ "malaga": {
+  "pais": "spain",
+  "original": "spain_malaga_512x512.football-logos.cc.png"
+ },
+ "mallorca": {
+  "pais": "spain",
+  "original": "spain_mallorca_512x512.football-logos.cc.png"
+ },
+ "osasuna": {
+  "pais": "spain",
+  "original": "spain_osasuna_512x512.football-logos.cc.png"
+ },
+ "oviedo": {
+  "pais": "spain",
+  "original": "spain_oviedo_512x512.football-logos.cc.png"
+ },
+ "racing": {
+  "pais": "spain",
+  "original": "spain_racing_512x512.football-logos.cc.png"
+ },
+ "rayo-vallecano": {
+  "pais": "spain",
+  "original": "spain_rayo-vallecano_512x512.football-logos.cc.png"
+ },
+ "real-betis": {
+  "pais": "spain",
+  "original": "spain_real-betis_512x512.football-logos.cc.png"
+ },
+ "real-madrid": {
+  "pais": "spain",
+  "original": "spain_real-madrid_512x512.football-logos.cc.png"
+ },
+ "real-sociedad": {
+  "pais": "spain",
+  "original": "spain_real-sociedad_512x512.football-logos.cc.png"
+ },
+ "sabadell": {
+  "pais": "spain",
+  "original": "spain_sabadell_512x512.football-logos.cc.png"
+ },
+ "sevilla": {
+  "pais": "spain",
+  "original": "spain_sevilla_512x512.football-logos.cc.png"
+ },
+ "sporting-gijon": {
+  "pais": "spain",
+  "original": "spain_sporting-gijon_512x512.football-logos.cc.png"
+ },
+ "tenerife": {
+  "pais": "spain",
+  "original": "spain_tenerife_512x512.football-logos.cc.png"
+ },
+ "valencia": {
+  "pais": "spain",
+  "original": "spain_valencia_512x512.football-logos.cc.png"
+ },
+ "valladolid": {
+  "pais": "spain",
+  "original": "spain_valladolid_512x512.football-logos.cc.png"
+ },
+ "villarreal": {
+  "pais": "spain",
+  "original": "spain_villarreal_512x512.football-logos.cc.png"
+ }
+}
