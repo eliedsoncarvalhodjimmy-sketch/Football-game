@@ -90,7 +90,12 @@ const J = (id: string, nome: string, estilo: string, fase: Fase, ct_min: number,
 
 /** CT e jogadas: q = (CT − mínimo) ÷ `escala`, entre −1 e 1 (sem CT, q = 0). Eficiência: o reforço dos pesos fica
  *  × (1 + `eficiencia` × q). Eficácia: os atributos da jogada mudam `atributo` × q pontos enquanto dura. */
-export const JOGADA_CT = { escala: 6, eficiencia: 0.6, atributo: 3 };
+export const JOGADA_CT = {
+  escala: 6, eficiencia: 0.6, atributo: 3,
+  /** Além dos do guia, a execução mexe nos atributos que o motor usa de facto (todos os jogadores de campo): muitos dos
+   *  do guia (Resistência, Trabalho de equipa) quase não entram nas mecânicas, e a eficácia não se notava. */
+  nucleo: { comBola: ['pas', 'tec', 'dec', 'ptq', 'fin', 'cru'], semBola: ['des', 'mar', 'pos', 'dec'] },
+};
 
 export const JOGADAS: Jogada[] = [
   // Tiki-Taka

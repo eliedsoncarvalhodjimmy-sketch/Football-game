@@ -63,7 +63,9 @@ export function atributosJogada(s: Estado2D, e: Equipa): { atributos: Jogada['at
   const jg = jogadaActiva(s, e);
   if (!jg) return null;
   const delta = qualidadeJogada(s.equipas[e], jg) * JOGADA_CT.atributo;
-  return delta ? { atributos: jg.atributos, delta } : null;
+  if (!delta) return null;
+  const nucleo = jg.comBola ? JOGADA_CT.nucleo.comBola : JOGADA_CT.nucleo.semBola;
+  return { atributos: { ...jg.atributos, TODOS: [...(jg.atributos.TODOS ?? []), ...nucleo] }, delta };
 }
 
 /** Contexto para os gatilhos. */
