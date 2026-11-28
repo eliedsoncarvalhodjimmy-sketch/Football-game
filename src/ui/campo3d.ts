@@ -57,6 +57,10 @@ export class Campo3D {
   /** Cilindros articulados com as animações do pacote do utilizador (sem elas, os cilindros simples). */
   private anim: Animador | null = null;
   private tJogoAnt = -1;
+  /** Modo simples automático: se o desenho levar em média mais de 12 ms por quadro, os jogadores ficam sem gradientes
+   *  nem brilhos (telemóveis mais lentos). */
+  private msMedio = 0;
+  simples = false;
   usarAnimacoes(b: BancoAnimacoes | null) { this.anim = b ? new Animador(b) : null; this.tJogoAnt = -1; }
 
   constructor(private cv: HTMLCanvasElement, private kit: [Equipamento, Equipamento]) {
@@ -180,54 +184,186 @@ export class Campo3D {
     g.font = `700 ${Math.max(7, 0.62 * k * S)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
     g.fillText(String(numero), c[0] - fx * 0.05 * k * S, c[1]);
   }
-  /** Jogador articulado (tronco, calções, braços, pernas e cabeça em cápsulas) na pose da animação; cresce com o zoom
-   *  como as bolinhas (C1). Pose: 19 articulações no referencial do jogador (x = esquerda, y = cima, z = frente). */
-  private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string, calcao: string, ap?: { pele: string; cabelo: string | null }) {
+  /**
+   * Jogador articulado na pose da animação (19 articulações no referencial do jogador: x = esquerda, y = cima, z = frente);
+   * cresce com o zoom como as bolinhas (C1). Tronco com forma (ombros e cintura) e sombreado de cilindro, mangas,
+   * calções, meias com barra, chuteiras, cabeça oval com orelhas e o cabelo do rosto do jogador pelo tipo (careca, rapado,
+   * curto, volumoso, rastas, comprido, moicano). De costas para a câmara o cabelo cobre mais a cabeça.
+   */
+  private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string, calcao: string, ap?: { pele: string; cabelo: string | null; tipoCabelo?: string }) {
     const g = this.g, S = clamp(16 / this.pr(x, y, 0)[3], 1, 3) * 0.95;
-    const P = (i: number): Proj => { const X = pose[3 * i], Y = pose[3 * i + 1], Z = pose[3 * i + 2]; return this.pr(x + (fx * Z - fy * X) * S, y + (fy * Z + fx * X) * S, Y * S); };
-    const p = Array.from({ length: 19 }, (_, i) => P(i));
-    const meio = (a: Proj, b: Proj): Proj => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (a[3] + b[3]) / 2];
-    const meioT = (a: Proj, b: Proj, t: number): Proj => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+    const W3 = (i: number): P3 => { const X = pose[3 * i], Y = pose[3 * i + 1], Z = pose[3 * i + 2]; return [x + (fx * Z - fy * X) * S, y + (fy * Z + fx * X) * S, Y * S]; };
+    const w3 = Array.from({ length: 19 }, (_, i) => W3(i));
+    const p = w3.map((q) => this.pr(q[0], q[1], q[2]));
+    const lerpP = (a: Proj, b: Proj, t: number): Proj => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+    const kpx = (q: Proj) => q[3] * S; // píxeis por metro (do boneco) nesse ponto
     // Sombra no chão, debaixo da anca.
-    const sh = this.pr(x + (fx * pose[2] - fy * pose[0]) * S, y + (fy * pose[2] + fx * pose[0]) * S, 0);
+    const sh = this.pr(w3[J.anca][0], w3[J.anca][1], 0);
     g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(sh[0], sh[1], 0.45 * S * sh[3], 0.2 * S * sh[3], 0, 0, TAU); g.fill();
-    // Pele e cabelo do rosto do jogador (o avatar dos ecrãs); sem aparência, o cinzento de manequim.
-    const PELE = ap?.pele ?? '#d9d4cc', BOTA = '#1b1b1b', MEIA = escuro;
-    const anca = meio(p[J.ancaE], p[J.ancaD]);
-    // [ponta, ponta, raio (m), cor]
-    const seg: [Proj, Proj, number, string][] = [
-      [p[J.joelhoE], p[J.peE], 0.06, MEIA], [p[J.joelhoD], p[J.peD], 0.06, MEIA],
-      [p[J.peE], p[J.dedoE], 0.055, BOTA], [p[J.peD], p[J.dedoD], 0.055, BOTA],
-      [p[J.ancaE], p[J.joelhoE], 0.085, PELE], [p[J.ancaD], p[J.joelhoD], 0.085, PELE],
-      // Calções: a anca e o terço de cima das coxas.
-      [p[J.ancaE], meioT(p[J.ancaE], p[J.joelhoE], 0.45), 0.1, calcao], [p[J.ancaD], meioT(p[J.ancaD], p[J.joelhoD], 0.45), 0.1, calcao],
-      [p[J.ancaE], p[J.ancaD], 0.13, calcao],
-      [anca, p[J.peito], 0.17, cor], [p[J.peito], p[J.pescoco], 0.16, cor],
-      [p[J.ombroE], p[J.cotoveloE], 0.055, cor], [p[J.ombroD], p[J.cotoveloD], 0.055, cor],
-      [p[J.cotoveloE], p[J.maoE], 0.045, PELE], [p[J.cotoveloD], p[J.maoD], 0.045, PELE],
-      [p[J.pescoco], p[J.cabeca], 0.05, PELE],
-    ];
-    const cab = meio(p[J.cabeca], p[J.topo]);
-    // Do mais longe para o mais perto (profundidade do meio do segmento); a cabeça entra como um segmento de comprimento 0.
-    // Os calções ficam sempre por cima da coxa (um pouco mais perto na ordenação).
-    const itens = seg.map((s) => ({ s, z: (s[0][2] + s[1][2]) / 2 - (s[3] === calcao && s[2] >= 0.1 ? 0.05 : 0) }));
-    itens.push({ s: [cab, cab, 0.12, PELE], z: cab[2] });
-    itens.sort((a, b) => b.z - a.z);
-    g.lineCap = 'round';
-    for (const { s: [a, b, r, c] } of itens) {
-      const w = Math.max(1.4, 2.6 * r * S * (a[3] + b[3]) / 2);
-      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = w + 1.6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
+    const PELE = ap?.pele ?? '#d9d4cc', BOTA = '#161616', MEIA = escuro;
+    // De frente ou de costas para a câmara (para o cabelo e para a ordem dos braços).
+    const deCostas = (this.C.px - x) * fx + (this.C.py - y) * fy < 0;
+    // Cápsula com contorno, cor e um brilho do lado da luz (em cima, à esquerda).
+    const capsula = (a: Proj, b: Proj, r: number, c: string) => {
+      const w = Math.max(1.3, 2.4 * r * (kpx(a) + kpx(b)) / 2);
+      g.lineCap = 'round';
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = w + 1.4; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
       g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] + 0.01, b[1]); g.stroke();
-      // Cabelo: a calote de cima da cabeça, para o lado do topo (inclina com a cabeça).
-      if (a === cab && ap?.cabelo) {
-        const raio = w / 2, ang = Math.atan2(p[J.topo][1] - p[J.cabeca][1], p[J.topo][0] - p[J.cabeca][0]);
-        g.fillStyle = ap.cabelo; g.beginPath(); g.arc(cab[0], cab[1], raio * 1.02, ang - Math.PI * 0.62, ang + Math.PI * 0.62); g.closePath(); g.fill();
+      if (w > 3 && !this.simples) { const o = w * 0.22; g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = w * 0.3; g.beginPath(); g.moveTo(a[0] - o, a[1] - o); g.lineTo(b[0] - o + 0.01, b[1] - o); g.stroke(); }
+    };
+    // Polígono cheio com contorno arredondado (tronco, calções), com sombreado de cilindro entre dois pontos.
+    const corpo = (pts: Proj[], c: string, esq: Proj, dir: Proj, grossura: number) => {
+      g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath();
+      g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = grossura + 1.4; g.stroke();
+      let gr: string | CanvasGradient = c;
+      if (!this.simples) { gr = g.createLinearGradient(esq[0], esq[1], dir[0], dir[1]); gr.addColorStop(0, sombrear(c, -0.28)); gr.addColorStop(0.42, sombrear(c, 0.12)); gr.addColorStop(1, sombrear(c, -0.32)); }
+      g.fillStyle = gr; g.strokeStyle = gr; g.lineWidth = grossura; g.stroke(); g.fill();
+    };
+    // Partes do corpo, cada uma com a sua profundidade (desenha-se do mais longe para o mais perto).
+    const partes: { z: number; f: () => void }[] = [];
+    const parte = (z: number, f: () => void) => partes.push({ z, f });
+    // Pernas: coxa (pele, por baixo dos calções), meia com barra, chuteira.
+    for (const [an, jo, pe, de] of [[J.ancaE, J.joelhoE, J.peE, J.dedoE], [J.ancaD, J.joelhoD, J.peD, J.dedoD]] as const) {
+      parte((p[jo][2] + p[pe][2]) / 2, () => {
+        capsula(p[an], p[jo], 0.072, PELE);
+        const topoMeia = lerpP(p[jo], p[pe], 0.18);
+        capsula(topoMeia, p[pe], 0.065, MEIA);
+        capsula(topoMeia, lerpP(topoMeia, p[pe], 0.1), 0.068, sombrear(MEIA, -0.35));
+        capsula(p[pe], p[de], 0.06, BOTA);
+      });
+    }
+    // Calções: a anca e o terço de cima das coxas.
+    const anca = lerpP(p[J.ancaE], p[J.ancaD], 0.5);
+    parte(anca[2] - 0.05, () => {
+      const cE = lerpP(p[J.ancaE], p[J.joelhoE], 0.55), cD = lerpP(p[J.ancaD], p[J.joelhoD], 0.55);
+      const cint = lerpP(anca, p[J.peito], 0.18);
+      corpo([lerpP(cint, p[J.ancaE], 1.35), lerpP(cint, p[J.ancaD], 1.35), cD, lerpP(cE, cD, 0.5), cE], calcao, p[J.ancaE], p[J.ancaD], 0.16 * kpx(anca));
+    });
+    // Tronco: dos ombros à cintura (os ombros mais largos), com o número.
+    const oE = p[J.ombroE], oD = p[J.ombroD], pesc = p[J.pescoco];
+    parte(p[J.peito][2] - 0.02, () => {
+      const cint = lerpP(anca, p[J.peito], 0.18);
+      const ombroE = lerpP(pesc, oE, 1.22), ombroD = lerpP(pesc, oD, 1.22);
+      const cinE = lerpP(cint, p[J.ancaE], 1.3), cinD = lerpP(cint, p[J.ancaD], 1.3);
+      corpo([lerpP(pesc, ombroE, 0.35), ombroE, lerpP(ombroE, cinE, 0.45), cinE, cinD, lerpP(ombroD, cinD, 0.45), ombroD, lerpP(pesc, ombroD, 0.35)], cor, ombroE, ombroD, 0.17 * kpx(p[J.peito]));
+      // Gola em V e número (no peito de frente, nas costas de costas).
+      const k = kpx(p[J.peito]);
+      if (k > 5) {
+        g.strokeStyle = sombrear(cor, -0.45); g.lineWidth = Math.max(1, 0.025 * k);
+        const gola = lerpP(pesc, p[J.peito], 0.45);
+        g.beginPath(); g.moveTo(lerpP(pesc, oE, 0.3)[0], lerpP(pesc, oE, 0.3)[1]); g.lineTo(gola[0], gola[1]); g.lineTo(lerpP(pesc, oD, 0.3)[0], lerpP(pesc, oD, 0.3)[1]); g.stroke();
+        const c = lerpP(p[J.peito], cint, 0.35);
+        g.font = `800 ${Math.max(6, 0.28 * k)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = Math.max(1, 0.03 * k); g.strokeStyle = 'rgba(0,0,0,.45)'; g.strokeText(String(numero), c[0], c[1]);
+        g.fillStyle = '#fff'; g.fillText(String(numero), c[0], c[1]);
+      }
+    });
+    // Braços: manga (cor da camisola) e antebraço/mão (pele).
+    for (const [om, co, ma] of [[J.ombroE, J.cotoveloE, J.maoE], [J.ombroD, J.cotoveloD, J.maoD]] as const) {
+      parte((p[om][2] + p[ma][2]) / 2 + (deCostas ? 0.03 : -0.03), () => {
+        const manga = lerpP(p[om], p[co], 0.62);
+        capsula(p[co], p[ma], 0.042, PELE);
+        capsula(lerpP(p[om], p[co], 0.55), p[co], 0.048, PELE);
+        capsula(p[om], manga, 0.068, cor);
+        const mao = p[ma], km = kpx(mao);
+        g.fillStyle = PELE; g.beginPath(); g.arc(mao[0], mao[1], Math.max(1, 0.05 * km), 0, TAU); g.fill();
+      });
+    }
+    // Pescoço, cabeça e cabelo.
+    const cab = lerpP(p[J.cabeca], p[J.topo], 0.45);
+    parte(cab[2] - 0.04, () => {
+      capsula(pesc, p[J.cabeca], 0.055, sombrear(PELE, -0.12));
+      this.desenharCabeca(cab, p[J.cabeca], p[J.topo], kpx(cab), PELE, ap?.cabelo ?? null, ap?.tipoCabelo ?? 'curto', deCostas);
+    });
+    partes.sort((a, b) => b.z - a.z);
+    for (const q of partes) q.f();
+    g.lineCap = 'butt'; g.lineJoin = 'miter';
+  }
+
+  /** Cabeça oval com orelhas e luz, e o cabelo pelo tipo. `k`: píxeis por metro na cabeça. */
+  private desenharCabeca(c: Proj, base: Proj, topo: Proj, k: number, pele: string, cabelo: string | null, tipo: string, deCostas: boolean) {
+    const g = this.g, r = Math.max(1.6, 0.115 * k);
+    const ang = Math.atan2(topo[1] - base[1], topo[0] - base[0]); // "para cima" da cabeça no ecrã
+    const rot = ang + Math.PI / 2;
+    const hc = cabelo ?? pele, hEsc = sombrear(hc, -0.35), hClaro = sombrear(hc, 0.3);
+    // Cabelo atrás da cabeça (comprido e rastas): cai até aos ombros.
+    if (cabelo && (tipo === 'comprido' || tipo === 'rastas')) {
+      const dx = -Math.cos(ang), dy = -Math.sin(ang); // para baixo
+      const comp = (tipo === 'comprido' ? 2.6 : 2.3) * r, larg = (tipo === 'comprido' ? 1.05 : 1.1) * r;
+      // De costas vê-se a massa toda a cair pelas costas; de frente só as madeixas dos lados da cara (senão parecia barba).
+      if (tipo === 'comprido' && deCostas) {
+        g.fillStyle = hEsc; g.beginPath();
+        g.ellipse(c[0] + dx * comp * 0.45, c[1] + dy * comp * 0.45, larg, comp * 0.62, rot, 0, TAU); g.fill();
+      } else if (tipo === 'comprido') {
+        g.fillStyle = hEsc;
+        for (const s of [-1, 1]) {
+          const ox = Math.cos(rot) * s * r * 0.95, oy = Math.sin(rot) * s * r * 0.95;
+          g.beginPath(); g.ellipse(c[0] + ox + dx * comp * 0.32, c[1] + oy + dy * comp * 0.32, r * 0.34, comp * 0.42, rot, 0, TAU); g.fill();
+        }
+      } else {
+        g.strokeStyle = hc; g.lineCap = 'round'; g.lineWidth = Math.max(1, r * 0.22);
+        for (let i = -4; i <= 4; i++) {
+          if (!deCostas && Math.abs(i) < 3) continue; // de frente: só as rastas dos lados
+          const ox = Math.cos(rot) * i * larg * 0.24, oy = Math.sin(rot) * i * larg * 0.24, l = comp * (0.75 + 0.25 * Math.cos(i));
+          g.beginPath(); g.moveTo(c[0] + ox, c[1] + oy); g.lineTo(c[0] + ox * 1.25 + dx * l, c[1] + oy * 1.25 + dy * l); g.stroke();
+        }
       }
     }
-    g.lineCap = 'butt';
-    // Número no peito.
-    const pe = meio(anca, p[J.pescoco]), k = pe[3] * S;
-    if (k > 4) { g.font = `700 ${Math.max(6, 0.3 * k)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(String(numero), pe[0], pe[1]); }
+    // Orelhas (de lado), cabeça oval com luz em cima, à esquerda.
+    g.fillStyle = sombrear(pele, -0.1);
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(c[0] + Math.cos(rot) * s * r * 0.98, c[1] + Math.sin(rot) * s * r * 0.98, r * 0.22, r * 0.3, rot, 0, TAU); g.fill(); }
+    let rg: string | CanvasGradient = pele;
+    if (!this.simples) { rg = g.createRadialGradient(c[0] - r * 0.35, c[1] - r * 0.4, r * 0.1, c[0], c[1], r * 1.15); rg.addColorStop(0, sombrear(pele, 0.22)); rg.addColorStop(1, sombrear(pele, -0.22)); }
+    g.fillStyle = rg; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(c[0], c[1], r * 0.92, r * 1.08, rot, 0, TAU); g.fill(); g.stroke();
+    if (!cabelo || tipo === 'careca') {
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(c[0] - r * 0.3, c[1] - r * 0.45, r * 0.3, r * 0.18, rot, 0, TAU); g.fill();
+      return;
+    }
+    // Calote: de frente cobre o alto da cabeça; de costas cobre quase tudo (vê-se a nuca).
+    const meia = deCostas ? Math.PI * 0.88 : Math.PI * 0.55;
+    const calote = (raio: number, cor2: string | CanvasGradient, abertura = meia) => {
+      g.fillStyle = cor2; g.beginPath();
+      g.ellipse(c[0], c[1], raio * 0.94, raio * 1.1, rot, -Math.PI / 2 - abertura, -Math.PI / 2 + abertura); g.closePath(); g.fill();
+    };
+    const rg2 = (raio: number): string | CanvasGradient => { if (this.simples) return hc; const q = g.createRadialGradient(c[0] - raio * 0.3, c[1] - raio * 0.5, raio * 0.1, c[0], c[1], raio * 1.2); q.addColorStop(0, hClaro); q.addColorStop(0.55, hc); q.addColorStop(1, hEsc); return q; };
+    // ellipse com rotação `rot`: o ângulo −π/2 no referencial da elipse é o "cima" da cabeça.
+    if (tipo === 'rapado') {
+      g.globalAlpha = 0.6; calote(r * 1.01, hc); g.globalAlpha = 1;
+    } else if (tipo === 'volumoso') {
+      // Nuvem de caracóis: um volume maior em cima, contorno com bolhas e textura de pontos.
+      const up = { x: Math.cos(ang), y: Math.sin(ang) };
+      const cx = c[0] + up.x * r * 0.32, cy = c[1] + up.y * r * 0.32, R = r * 1.32;
+      g.fillStyle = rg2(R); g.beginPath();
+      for (let i = 0; i <= 14; i++) {
+        const a = rot - Math.PI - (deCostas ? 0.35 : -0.05) + (i / 14) * (Math.PI + (deCostas ? 0.7 : -0.1));
+        const rr = R * (0.92 + 0.1 * Math.cos(i * 2.7));
+        const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+        g.arc(px, py, R * 0.26, 0, TAU);
+      }
+      g.fill();
+      g.beginPath(); g.ellipse(cx, cy, R * 0.9, R * 0.75, rot, Math.PI, TAU); g.fill();
+      g.fillStyle = hClaro;
+      for (let i = 0; i < 9; i++) { const a = rot - Math.PI * (0.15 + 0.08 * i), d = R * (0.35 + 0.08 * (i % 4)); g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, Math.max(0.6, R * 0.07), 0, TAU); g.fill(); }
+    } else if (tipo === 'moicano') {
+      g.globalAlpha = 0.5; calote(r * 1.0, hc); g.globalAlpha = 1;
+      // Crista: faixa estreita e alta ao longo do meio da cabeça.
+      g.fillStyle = rg2(r); g.beginPath();
+      g.ellipse(c[0] + Math.cos(ang) * r * 0.55, c[1] + Math.sin(ang) * r * 0.55, r * 0.26, r * 0.75, rot, 0, TAU); g.fill();
+    } else if (tipo === 'rastas') {
+      calote(r * 1.06, rg2(r));
+      // Raízes das rastas: riscas da testa para trás.
+      g.strokeStyle = hEsc; g.lineWidth = Math.max(0.6, r * 0.08);
+      for (let i = -3; i <= 3; i++) { const a = -Math.PI / 2 + i * 0.22; g.beginPath(); g.moveTo(c[0] + Math.cos(rot + a) * r * 0.2, c[1] + Math.sin(rot + a) * r * 0.2); g.lineTo(c[0] + Math.cos(rot + a) * r * 1.0, c[1] + Math.sin(rot + a) * r * 1.0); g.stroke(); }
+    } else {
+      // Curto e comprido: calote com um pouco de volume e franja.
+      const vol = tipo === 'comprido' ? 1.12 : 1.08;
+      calote(r * vol, rg2(r));
+      if (!deCostas) {
+        g.fillStyle = hc;
+        for (let i = -2; i <= 2; i++) { const a = rot - Math.PI / 2 + i * 0.32; g.beginPath(); g.arc(c[0] + Math.cos(a) * r * 0.78, c[1] + Math.sin(a) * r * 0.78, r * 0.2, 0, TAU); g.fill(); }
+      }
+    }
   }
 
   private desenharBola(x: number, y: number, z: number) {
@@ -243,6 +379,13 @@ export class Campo3D {
    * do portador da bola (nome a dourado). Devolve nada: o resto do ecrã (cartões, etiquetas) desenha-se por cima.
    */
   desenhar(ant: Foto, act: Foto, alfa: number, dt: number) {
+    const t0 = performance.now();
+    this.desenharQuadro(ant, act, alfa, dt);
+    this.msMedio = this.msMedio ? this.msMedio * 0.95 + (performance.now() - t0) * 0.05 : performance.now() - t0;
+    if (!this.simples && this.msMedio > 12) this.simples = true;
+  }
+
+  private desenharQuadro(ant: Foto, act: Foto, alfa: number, dt: number) {
     const W = this.cv.width, H = this.cv.height; this.W = W; this.H = H;
     let bx = lerp(ant.bola.x, act.bola.x, alfa), by = lerp(ant.bola.y, act.bola.y, alfa), bz = Math.max(BR, lerp(ant.z ?? 0, act.z ?? 0, alfa) + BR);
     // Golo: a bancada abana e a rede faz "barriga" onde a bola entrou (C2). Durante APOS_GOLO_S a bola fica no fundo da
@@ -325,6 +468,12 @@ export class Campo3D {
 /** Equipamento a partir da cor do clube: tom escuro para a "parede" da bolinha; guarda-redes com cor própria. */
 export function equipamento(cor: string, grCor: string, calcao?: string): Equipamento {
   return { cor, escuro: escurecer(cor, 0.62), calcao: calcao ?? escurecer(cor, 0.62), gr: grCor, grEscuro: escurecer(grCor, 0.6) };
+}
+/** Clareia (f > 0) ou escurece (f < 0) uma cor hex. */
+function sombrear(hex: string, f: number) {
+  const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  const c = (sft: number) => { const v = (n >> sft) & 255, w = f >= 0 ? v + (255 - v) * f : v * (1 + f); return Math.round(Math.max(0, Math.min(255, w))).toString(16).padStart(2, '0'); };
+  return `#${c(16)}${c(8)}${c(0)}`;
 }
 function escurecer(hex: string, f: number) {
   const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);

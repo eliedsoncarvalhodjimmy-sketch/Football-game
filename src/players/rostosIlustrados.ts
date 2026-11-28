@@ -7,7 +7,10 @@ import dados from './rostosIlustrados.json';
 import { hashSeed } from './faceParts/shared.ts';
 import type { HairColorId } from './faceParts/contexto.ts';
 
-type Linha = [number, string, string, number, number];
+type Linha = [number, string, string, number, number, number];
+/** Tipos de cabelo (índice 5 do índice), marcados à vista nos 804 rostos (scripts/rostos/recortar.py). */
+export const TIPOS_CABELO = ['careca', 'rapado', 'curto', 'volumoso', 'rastas', 'comprido', 'moicano'] as const;
+export type TipoCabelo = (typeof TIPOS_CABELO)[number];
 const ROSTOS = dados.rostos as Linha[];
 export const N_ROSTOS = ROSTOS.length;
 
@@ -44,10 +47,10 @@ export function escolherRosto(semente: string, pele: number, cabelo: HairColorId
   return lista[hashSeed(semente) % lista.length];
 }
 
-/** Cores da pele e do cabelo do rosto (para os jogadores no campo 3D); cabelo null = careca. */
-export function coresRosto(i: number): { pele: string; cabelo: string | null } {
+/** Aparência do rosto para os jogadores no campo 3D: cor da pele, cor do cabelo (null = careca) e o tipo de cabelo. */
+export function coresRosto(i: number): { pele: string; cabelo: string | null; tipoCabelo: TipoCabelo } {
   const r = ROSTOS[i];
-  return { pele: r[1], cabelo: r[2] || null };
+  return { pele: r[1], cabelo: r[2] || null, tipoCabelo: TIPOS_CABELO[r[5]] ?? 'curto' };
 }
 
 /** Caminho da imagem do rosto (relativo à base do sítio). */

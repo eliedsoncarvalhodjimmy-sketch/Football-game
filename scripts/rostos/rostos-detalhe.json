@@ -9,8 +9,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 6,
 "corPele": "#6f4c41",
-"cabelo": "#19191a",
+"cabelo": "#1b1b1c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -20,8 +21,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#8e5e48",
-"cabelo": "#372822",
+"cabelo": "#46312a",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -31,8 +33,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#8e5e49",
-"cabelo": "#1f1d1f",
+"cabelo": "#2c292a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -42,8 +45,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 6,
 "corPele": "#724f3f",
-"cabelo": "#181819",
+"cabelo": "#242425",
 "veterano": false,
+"tipoCabelo": "moicano",
 "careca": false
 },
 {
@@ -53,8 +57,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#855843",
-"cabelo": "#2a2420",
+"cabelo": "#3e322d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -64,8 +69,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#865844",
-"cabelo": "#1e1616",
+"cabelo": "#2a1d1e",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -75,8 +81,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#825643",
-"cabelo": "#201e1d",
+"cabelo": "#2b2624",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -86,8 +93,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#885944",
-"cabelo": "#181717",
+"cabelo": "#222121",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -97,8 +105,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 4,
 "corPele": "#a46d54",
-"cabelo": "#131211",
+"cabelo": "#1d1c1c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -108,8 +117,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 6,
 "corPele": "#754e3e",
-"cabelo": "#261e1c",
+"cabelo": "#372a26",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -119,8 +129,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#98644d",
-"cabelo": "#1e1b1a",
+"cabelo": "#342c28",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -130,8 +141,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#7f5441",
-"cabelo": "#1c1b1b",
+"cabelo": "#322f2e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -141,8 +153,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#7c5342",
-"cabelo": "#1f1917",
+"cabelo": "#322724",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -152,8 +165,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#7c513f",
-"cabelo": "#161414",
+"cabelo": "#201e1f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -163,8 +177,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#8c5d48",
-"cabelo": "#1a1815",
+"cabelo": "#2a2523",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -174,8 +189,9 @@
 "folha": "IMG-20261128-WA0022.jpg",
 "pele": 5,
 "corPele": "#7d5240",
-"cabelo": "#171516",
+"cabelo": "#1d1a19",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -185,8 +201,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6c493b",
-"cabelo": "#151413",
+"cabelo": "#1e1d1c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -196,8 +213,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#674538",
-"cabelo": "#151514",
+"cabelo": "#1f1f1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -207,8 +225,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 5,
 "corPele": "#7c5443",
-"cabelo": "#1e1b18",
+"cabelo": "#2c2623",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -218,8 +237,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#69483d",
-"cabelo": "#181614",
+"cabelo": "#211e1e",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -229,8 +249,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6b493b",
-"cabelo": "#1e1a15",
+"cabelo": "#29241f",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -240,8 +261,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#68483d",
-"cabelo": "#10100f",
+"cabelo": "#171716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -251,8 +273,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#69483c",
-"cabelo": "#171512",
+"cabelo": "#221f1b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -262,8 +285,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6c4b3e",
-"cabelo": "#1d1c1b",
+"cabelo": "#2b2927",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -273,8 +297,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#67473a",
-"cabelo": "#171614",
+"cabelo": "#2a2825",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -284,8 +309,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6c4c3e",
-"cabelo": "#1a1714",
+"cabelo": "#26221e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -295,8 +321,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 5,
 "corPele": "#7b5645",
-"cabelo": "#1c1815",
+"cabelo": "#28231f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -306,8 +333,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6a4a3f",
-"cabelo": "#111211",
+"cabelo": "#1e1e1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -317,8 +345,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6d4c3e",
-"cabelo": "#1d1e1d",
+"cabelo": "#2b2928",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -328,8 +357,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6b4a3c",
-"cabelo": "#1a1815",
+"cabelo": "#25221f",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -339,8 +369,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 5,
 "corPele": "#785445",
-"cabelo": "#131311",
+"cabelo": "#1e1d1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -350,8 +381,9 @@
 "folha": "IMG-20261128-WA0980.jpg",
 "pele": 6,
 "corPele": "#6f4d40",
-"cabelo": "#131312",
+"cabelo": "#1b1a19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -361,8 +393,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#654232",
-"cabelo": "#171616",
+"cabelo": "#191818",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -372,8 +405,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#88573f",
-"cabelo": "#171311",
+"cabelo": "#2d2621",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -383,8 +417,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#6a4534",
-"cabelo": "#100f0f",
+"cabelo": "#1a1818",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -394,8 +429,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#794d38",
-"cabelo": "#0f0e0e",
+"cabelo": "#1e1d1d",
 "veterano": false,
+"tipoCabelo": "moicano",
 "careca": false
 },
 {
@@ -405,8 +441,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#7e503a",
-"cabelo": "#191615",
+"cabelo": "#2c2724",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -416,8 +453,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#835238",
-"cabelo": "#1b1714",
+"cabelo": "#211b19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -427,8 +465,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#684332",
-"cabelo": "#1a1616",
+"cabelo": "#1e1919",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -438,8 +477,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#6f4633",
-"cabelo": "#181514",
+"cabelo": "#221b19",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -449,8 +489,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#885940",
-"cabelo": "#1d1815",
+"cabelo": "#32221d",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -460,8 +501,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#85553d",
-"cabelo": "#1d1c1b",
+"cabelo": "#2f2a27",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -471,8 +513,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#744a37",
-"cabelo": "#1a1918",
+"cabelo": "#2a2524",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -482,8 +525,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#89563b",
-"cabelo": "#181311",
+"cabelo": "#221a17",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -493,8 +537,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#704837",
-"cabelo": "#110e0c",
+"cabelo": "#241f1c",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -504,8 +549,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#764c3a",
-"cabelo": "#141313",
+"cabelo": "#1d1c1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -515,8 +561,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#6a4434",
-"cabelo": "#161515",
+"cabelo": "#1b1a1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -526,8 +573,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#674332",
-"cabelo": "#0f0c0b",
+"cabelo": "#221d1b",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -537,8 +585,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#80523c",
-"cabelo": "#181513",
+"cabelo": "#2f2723",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -548,8 +597,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#724936",
-"cabelo": "#1b1817",
+"cabelo": "#2a2522",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -559,8 +609,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#714735",
-"cabelo": "#1b1614",
+"cabelo": "#211917",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -570,8 +621,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#774b37",
-"cabelo": "#141211",
+"cabelo": "#292421",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -581,8 +633,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 6,
 "corPele": "#6b4534",
-"cabelo": "#161514",
+"cabelo": "#272422",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -592,8 +645,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#805037",
-"cabelo": "#161616",
+"cabelo": "#181818",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -603,8 +657,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#84543c",
-"cabelo": "#131313",
+"cabelo": "#161515",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -614,8 +669,9 @@
 "folha": "IMG-20261128-WA1380.jpg",
 "pele": 5,
 "corPele": "#935d40",
-"cabelo": "#1d1a18",
+"cabelo": "#352d29",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -625,8 +681,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#48332c",
-"cabelo": "#121213",
+"cabelo": "#141415",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -636,8 +693,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#5b4036",
-"cabelo": "#0e0c0b",
+"cabelo": "#211c1a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -647,8 +705,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#4a352e",
-"cabelo": "#0e0e0e",
+"cabelo": "#161616",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -658,8 +717,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#513931",
-"cabelo": "#0c0b0b",
+"cabelo": "#181717",
 "veterano": false,
+"tipoCabelo": "moicano",
 "careca": false
 },
 {
@@ -669,8 +729,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#573c31",
-"cabelo": "#141212",
+"cabelo": "#201e1d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -680,8 +741,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#604031",
-"cabelo": "#141211",
+"cabelo": "#1a1715",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -691,8 +753,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#4f362f",
-"cabelo": "#111111",
+"cabelo": "#1d1b1b",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -702,8 +765,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#4e372f",
-"cabelo": "#141312",
+"cabelo": "#1b1918",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -713,8 +777,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#553b32",
-"cabelo": "#0d0d0d",
+"cabelo": "#171716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -724,8 +789,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#593e34",
-"cabelo": "#151516",
+"cabelo": "#22201f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -735,8 +801,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#553c32",
-"cabelo": "#141314",
+"cabelo": "#201e1e",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -746,8 +813,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#5e3f33",
-"cabelo": "#151210",
+"cabelo": "#1c1715",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -757,8 +825,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#5a3e33",
-"cabelo": "#0d0b0b",
+"cabelo": "#1d1a19",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -768,8 +837,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#553b32",
-"cabelo": "#131313",
+"cabelo": "#1a1a1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -779,8 +849,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#553b32",
-"cabelo": "#161414",
+"cabelo": "#1d1918",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -790,8 +861,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#533a31",
-"cabelo": "#0a0908",
+"cabelo": "#1a1715",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -801,8 +873,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#5b4035",
-"cabelo": "#151412",
+"cabelo": "#241f1e",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -812,8 +885,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#593c32",
-"cabelo": "#121111",
+"cabelo": "#141414",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -823,8 +897,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#51382f",
-"cabelo": "#151313",
+"cabelo": "#211d1c",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -834,8 +909,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#50372f",
-"cabelo": "#0f0e0d",
+"cabelo": "#1b1918",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -845,8 +921,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#4d372f",
-"cabelo": "#100f0f",
+"cabelo": "#1c1b1a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -856,8 +933,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#583c31",
-"cabelo": "#121212",
+"cabelo": "#151515",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -867,8 +945,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 6,
 "corPele": "#5a3e34",
-"cabelo": "#131110",
+"cabelo": "#201c1b",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -878,8 +957,9 @@
 "folha": "IMG-20261128-WA1697.jpg",
 "pele": 7,
 "corPele": "#4d352e",
-"cabelo": "#111111",
+"cabelo": "#171716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -889,8 +969,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 6,
 "corPele": "#5e3628",
-"cabelo": "#120f0d",
+"cabelo": "#1d1916",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -900,8 +981,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 5,
 "corPele": "#8c543a",
-"cabelo": "#15100e",
+"cabelo": "#241b17",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -911,8 +993,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 6,
 "corPele": "#764732",
-"cabelo": "#131211",
+"cabelo": "#1b1b1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -922,8 +1005,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 6,
 "corPele": "#784834",
-"cabelo": "#171512",
+"cabelo": "#231e1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -933,8 +1017,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 7,
 "corPele": "#4a2f28",
-"cabelo": "#0e0d0d",
+"cabelo": "#181816",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -944,8 +1029,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 5,
 "corPele": "#8a4e35",
-"cabelo": "#161410",
+"cabelo": "#211c17",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -955,8 +1041,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 6,
 "corPele": "#7d4a34",
-"cabelo": "#161310",
+"cabelo": "#211e1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -966,8 +1053,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 6,
 "corPele": "#6b3f2e",
-"cabelo": "#12100e",
+"cabelo": "#1f1a17",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -977,8 +1065,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 7,
 "corPele": "#503026",
-"cabelo": "#0b0a08",
+"cabelo": "#181714",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -988,8 +1077,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 5,
 "corPele": "#8e553b",
-"cabelo": "#161310",
+"cabelo": "#211c18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -999,8 +1089,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 5,
 "corPele": "#8d5439",
-"cabelo": "#1d140e",
+"cabelo": "#2b1d15",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1010,8 +1101,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 7,
 "corPele": "#523228",
-"cabelo": "#0d0d0c",
+"cabelo": "#181716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1021,8 +1113,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 7,
 "corPele": "#4c3028",
-"cabelo": "#0c0b0a",
+"cabelo": "#151514",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1032,8 +1125,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 6,
 "corPele": "#824b33",
-"cabelo": "#110f0d",
+"cabelo": "#1a1814",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1043,8 +1137,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 5,
 "corPele": "#90563b",
-"cabelo": "#15100b",
+"cabelo": "#241a14",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1054,8 +1149,9 @@
 "folha": "IMG-20261128-WA2011.jpg",
 "pele": 6,
 "corPele": "#814c34",
-"cabelo": "#100f0d",
+"cabelo": "#1b1917",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1065,8 +1161,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#673b2b",
-"cabelo": "#15100d",
+"cabelo": "#211916",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1076,8 +1173,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 5,
 "corPele": "#955a3e",
-"cabelo": "#1e1713",
+"cabelo": "#291f1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1087,8 +1185,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#653d2c",
-"cabelo": "#141413",
+"cabelo": "#1c1c1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1098,8 +1197,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#724432",
-"cabelo": "#1b1512",
+"cabelo": "#271f1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1109,8 +1209,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 7,
 "corPele": "#543329",
-"cabelo": "#121110",
+"cabelo": "#1b1a19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1120,8 +1221,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#7e4a33",
-"cabelo": "#1b140f",
+"cabelo": "#271c16",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1131,8 +1233,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#663c2c",
-"cabelo": "#130f0c",
+"cabelo": "#201917",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1142,8 +1245,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#724330",
-"cabelo": "#1b1410",
+"cabelo": "#291f1a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1153,8 +1257,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 7,
 "corPele": "#583427",
-"cabelo": "#100d0b",
+"cabelo": "#1d1917",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1164,8 +1269,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#7e4c35",
-"cabelo": "#19130f",
+"cabelo": "#251e1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1175,8 +1281,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 5,
 "corPele": "#865037",
-"cabelo": "#24160f",
+"cabelo": "#322018",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1186,8 +1293,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 7,
 "corPele": "#52342b",
-"cabelo": "#0e0e0e",
+"cabelo": "#191819",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1197,8 +1305,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#5a3629",
-"cabelo": "#0f0a09",
+"cabelo": "#1f1613",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1208,8 +1317,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#6c3e2b",
-"cabelo": "#13110f",
+"cabelo": "#201d1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1219,8 +1329,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 5,
 "corPele": "#834f38",
-"cabelo": "#160d0a",
+"cabelo": "#271b16",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1230,8 +1341,9 @@
 "folha": "IMG-20261128-WA2664.jpg",
 "pele": 6,
 "corPele": "#7c4c38",
-"cabelo": "#0b0a08",
+"cabelo": "#181512",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1241,8 +1353,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 4,
 "corPele": "#a86a4f",
-"cabelo": "#23201d",
+"cabelo": "#292523",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1252,8 +1365,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#835241",
-"cabelo": "#2a221c",
+"cabelo": "#3a2e28",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1263,8 +1377,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#935c48",
-"cabelo": "#221e1c",
+"cabelo": "#292422",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1274,8 +1389,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 6,
 "corPele": "#7c4e3e",
-"cabelo": "#31231d",
+"cabelo": "#3b2820",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -1285,8 +1401,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 4,
 "corPele": "#b7785a",
-"cabelo": "#221b19",
+"cabelo": "#29211e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1296,8 +1413,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#8c5743",
-"cabelo": "#251f1b",
+"cabelo": "#2e2724",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1307,8 +1425,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 6,
 "corPele": "#7c4d3e",
-"cabelo": "#201c19",
+"cabelo": "#272220",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1318,8 +1437,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#915b46",
-"cabelo": "#28231e",
+"cabelo": "#38302a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1329,8 +1449,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#955f4a",
-"cabelo": "#1e1a18",
+"cabelo": "#26211f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1340,8 +1461,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#7f503e",
-"cabelo": "#171412",
+"cabelo": "#231e1a",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -1351,8 +1473,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#a6694d",
-"cabelo": "#231816",
+"cabelo": "#291d1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1362,8 +1485,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#905842",
-"cabelo": "#221c19",
+"cabelo": "#28211f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1373,8 +1497,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#7f503e",
-"cabelo": "#231f1b",
+"cabelo": "#362b26",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1384,8 +1509,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#956049",
-"cabelo": "#241916",
+"cabelo": "#2a1c1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1395,8 +1521,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#7e4f3f",
-"cabelo": "#1f1c19",
+"cabelo": "#2a2724",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1406,8 +1533,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 4,
 "corPele": "#c48663",
-"cabelo": "#1b1a17",
+"cabelo": "#231f1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1417,8 +1545,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 5,
 "corPele": "#8a5441",
-"cabelo": "#1d1917",
+"cabelo": "#241f1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1428,8 +1557,9 @@
 "folha": "IMG-20261128-WA3009.jpg",
 "pele": 6,
 "corPele": "#7b4d3d",
-"cabelo": "#221c1a",
+"cabelo": "#27211f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1439,8 +1569,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#a86948",
-"cabelo": "#121011",
+"cabelo": "#211d1e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1450,8 +1581,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#9e6244",
-"cabelo": "#1f1612",
+"cabelo": "#2e201c",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -1461,8 +1593,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#91583a",
-"cabelo": "#17120f",
+"cabelo": "#2b221f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1472,8 +1605,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 4,
 "corPele": "#c9855e",
-"cabelo": "#181312",
+"cabelo": "#29211f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1483,8 +1617,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#8f583e",
-"cabelo": "#131111",
+"cabelo": "#221d1d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -1494,8 +1629,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 4,
 "corPele": "#b4744f",
-"cabelo": "#1a1411",
+"cabelo": "#2c201d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -1505,8 +1641,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 6,
 "corPele": "#764939",
-"cabelo": "#0d0c0b",
+"cabelo": "#1b1818",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1516,8 +1653,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 4,
 "corPele": "#bc7851",
-"cabelo": "#1f1715",
+"cabelo": "#322724",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1527,8 +1665,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#8c563e",
-"cabelo": "#171210",
+"cabelo": "#261d1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1538,8 +1677,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 3,
 "corPele": "#d28f68",
-"cabelo": "#0e0d0d",
+"cabelo": "#1e1c1c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1549,8 +1689,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#92593c",
-"cabelo": "#120e0c",
+"cabelo": "#221a19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1560,8 +1701,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#965b3d",
-"cabelo": "#100f0e",
+"cabelo": "#1f1c1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1571,8 +1713,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#995e41",
-"cabelo": "#13100f",
+"cabelo": "#1f1b19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1582,8 +1725,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 5,
 "corPele": "#9b6041",
-"cabelo": "#191411",
+"cabelo": "#251e1c",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -1593,8 +1737,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 6,
 "corPele": "#754939",
-"cabelo": "#1e1613",
+"cabelo": "#2c1e19",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -1604,8 +1749,9 @@
 "folha": "IMG-20261128-WA3010.jpg",
 "pele": 4,
 "corPele": "#b5744f",
-"cabelo": "#1a130e",
+"cabelo": "#2c201c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1615,8 +1761,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6f4c3d",
-"cabelo": "#121110",
+"cabelo": "#191716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1626,8 +1773,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6b4b3c",
-"cabelo": "#121211",
+"cabelo": "#171717",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1637,8 +1785,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 5,
 "corPele": "#7d5443",
-"cabelo": "#151311",
+"cabelo": "#221e1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1648,8 +1797,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6a4a3d",
-"cabelo": "#0f0f0f",
+"cabelo": "#171718",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1659,8 +1809,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6f4c3c",
-"cabelo": "#121110",
+"cabelo": "#1a1917",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1670,8 +1821,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6c4a3c",
-"cabelo": "#111111",
+"cabelo": "#1a1919",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1681,8 +1833,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#704d3e",
-"cabelo": "#141411",
+"cabelo": "#1b1a17",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1692,8 +1845,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#724e3f",
-"cabelo": "#171716",
+"cabelo": "#262322",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -1703,8 +1857,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6e4c3d",
-"cabelo": "#121110",
+"cabelo": "#1b1918",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1714,8 +1869,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6e4c3d",
-"cabelo": "#100f0f",
+"cabelo": "#1f1d1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1725,8 +1881,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#765240",
-"cabelo": "#0d0d0d",
+"cabelo": "#1f1e1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1736,8 +1893,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6d4c40",
-"cabelo": "#131312",
+"cabelo": "#1a1919",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1747,8 +1905,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6e4c3d",
-"cabelo": "#0f0e0d",
+"cabelo": "#1b1918",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1758,8 +1917,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6e4b3c",
-"cabelo": "#100f0e",
+"cabelo": "#171616",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1769,8 +1929,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 6,
 "corPele": "#6e4c3d",
-"cabelo": "#111210",
+"cabelo": "#161616",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1780,8 +1941,9 @@
 "folha": "IMG-20261128-WA3109.jpg",
 "pele": 5,
 "corPele": "#795241",
-"cabelo": "#111110",
+"cabelo": "#171716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1791,8 +1953,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 6,
 "corPele": "#5f382a",
-"cabelo": "#110e0c",
+"cabelo": "#1d1916",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1802,8 +1965,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 5,
 "corPele": "#8b553b",
-"cabelo": "#17110e",
+"cabelo": "#251c18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1813,8 +1977,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 6,
 "corPele": "#764733",
-"cabelo": "#131211",
+"cabelo": "#1b1b1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1824,8 +1989,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 6,
 "corPele": "#774835",
-"cabelo": "#161411",
+"cabelo": "#221d1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1835,8 +2001,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 7,
 "corPele": "#4e322b",
-"cabelo": "#11100f",
+"cabelo": "#181817",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1846,8 +2013,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 5,
 "corPele": "#864e34",
-"cabelo": "#161310",
+"cabelo": "#211c18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1857,8 +2025,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 6,
 "corPele": "#7b4934",
-"cabelo": "#161310",
+"cabelo": "#221e1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1868,8 +2037,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 6,
 "corPele": "#6d4231",
-"cabelo": "#12100d",
+"cabelo": "#1e1a16",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1879,8 +2049,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 7,
 "corPele": "#523228",
-"cabelo": "#0d0b09",
+"cabelo": "#191715",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1890,8 +2061,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 5,
 "corPele": "#8d553c",
-"cabelo": "#15120f",
+"cabelo": "#201b18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1901,8 +2073,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 5,
 "corPele": "#8f553c",
-"cabelo": "#1d140e",
+"cabelo": "#2a1c16",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1912,8 +2085,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 7,
 "corPele": "#55352b",
-"cabelo": "#0e0e0d",
+"cabelo": "#181716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1923,8 +2097,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 7,
 "corPele": "#4e3129",
-"cabelo": "#0d0c0c",
+"cabelo": "#161514",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1934,8 +2109,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 6,
 "corPele": "#804c34",
-"cabelo": "#110f0d",
+"cabelo": "#1a1815",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1945,8 +2121,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 5,
 "corPele": "#92583d",
-"cabelo": "#15100c",
+"cabelo": "#241a14",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1956,8 +2133,9 @@
 "folha": "IMG-20261128-WA3979.jpg",
 "pele": 5,
 "corPele": "#844e36",
-"cabelo": "#100f0d",
+"cabelo": "#1a1918",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1967,8 +2145,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 6,
 "corPele": "#5f3629",
-"cabelo": "#0f0e0c",
+"cabelo": "#191816",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1978,8 +2157,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#90563c",
-"cabelo": "#13100d",
+"cabelo": "#201a15",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -1989,8 +2169,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#844e36",
-"cabelo": "#11100f",
+"cabelo": "#191917",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2000,8 +2181,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 6,
 "corPele": "#7f4c35",
-"cabelo": "#161513",
+"cabelo": "#26221d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2011,8 +2193,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 6,
 "corPele": "#643c2d",
-"cabelo": "#131211",
+"cabelo": "#1a1918",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2022,8 +2205,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 6,
 "corPele": "#72422f",
-"cabelo": "#141210",
+"cabelo": "#1c1916",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2033,8 +2217,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#8e5439",
-"cabelo": "#14120f",
+"cabelo": "#1f1c18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2044,8 +2229,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#834f38",
-"cabelo": "#13110e",
+"cabelo": "#211b18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2055,8 +2241,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 6,
 "corPele": "#61392b",
-"cabelo": "#0f0e0c",
+"cabelo": "#1b1816",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2066,8 +2253,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#8c5339",
-"cabelo": "#12110f",
+"cabelo": "#1c1916",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2077,8 +2265,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#94583c",
-"cabelo": "#1c130e",
+"cabelo": "#271b14",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2088,8 +2277,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 6,
 "corPele": "#5b3628",
-"cabelo": "#0e0e0c",
+"cabelo": "#181716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2099,8 +2289,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 6,
 "corPele": "#7a4a35",
-"cabelo": "#0e0e0d",
+"cabelo": "#161513",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2110,8 +2301,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#844d35",
-"cabelo": "#100f0d",
+"cabelo": "#181714",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2121,8 +2313,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#955a3f",
-"cabelo": "#120f0b",
+"cabelo": "#1f1813",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2132,8 +2325,9 @@
 "folha": "IMG-20261128-WA4610.jpg",
 "pele": 5,
 "corPele": "#8a5138",
-"cabelo": "#100f0d",
+"cabelo": "#1a1715",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2143,8 +2337,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 4,
 "corPele": "#aa7b60",
-"cabelo": "#55463a",
+"cabelo": "#795b4a",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2154,8 +2349,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 2,
 "corPele": "#e2b796",
-"cabelo": "#181819",
+"cabelo": "#292928",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -2167,6 +2363,7 @@
 "corPele": "#b58164",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -2176,8 +2373,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 3,
 "corPele": "#c89777",
-"cabelo": "#13120f",
+"cabelo": "#1c1916",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2187,8 +2385,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 4,
 "corPele": "#a47354",
-"cabelo": "#1b1b1a",
+"cabelo": "#35312d",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2198,8 +2397,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 2,
 "corPele": "#dfb392",
-"cabelo": "#24201c",
+"cabelo": "#342f2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2209,8 +2409,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 4,
 "corPele": "#a77459",
-"cabelo": "#201e1d",
+"cabelo": "#36322e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2220,8 +2421,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 2,
 "corPele": "#d9ae93",
-"cabelo": "#211a14",
+"cabelo": "#2f261e",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2231,8 +2433,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 3,
 "corPele": "#c89270",
-"cabelo": "#211a12",
+"cabelo": "#2c251d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2242,8 +2445,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 4,
 "corPele": "#a4785c",
-"cabelo": "#1d1916",
+"cabelo": "#3e332a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2253,8 +2457,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 2,
 "corPele": "#dcac8a",
-"cabelo": "#201d1a",
+"cabelo": "#322f2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2264,9 +2469,10 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 5,
 "corPele": "#99664b",
-"cabelo": null,
+"cabelo": "#a67356",
 "veterano": true,
-"careca": true
+"tipoCabelo": "curto",
+"careca": false
 },
 {
 "id": 206,
@@ -2275,8 +2481,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 5,
 "corPele": "#835842",
-"cabelo": "#0b0a08",
+"cabelo": "#1b1916",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2286,8 +2493,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 3,
 "corPele": "#d1a07e",
-"cabelo": "#26221e",
+"cabelo": "#3d3a34",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2297,8 +2505,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 5,
 "corPele": "#9a6a50",
-"cabelo": "#48403b",
+"cabelo": "#665a54",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2308,8 +2517,9 @@
 "folha": "IMG-20261128-WA4982.jpg",
 "pele": 4,
 "corPele": "#ac7859",
-"cabelo": "#0c0b09",
+"cabelo": "#1b1916",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2319,8 +2529,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#432f25",
-"cabelo": "#101010",
+"cabelo": "#111010",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2330,8 +2541,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#503529",
-"cabelo": "#0f0e0e",
+"cabelo": "#171715",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2341,9 +2553,10 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#50352a",
-"cabelo": "#271d19",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 213,
@@ -2352,8 +2565,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#51362a",
-"cabelo": "#121110",
+"cabelo": "#151313",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2363,8 +2577,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#4d3227",
-"cabelo": "#151312",
+"cabelo": "#1c1a19",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2374,8 +2589,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#503429",
-"cabelo": "#100f0e",
+"cabelo": "#181715",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2385,8 +2601,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#503529",
-"cabelo": "#13110f",
+"cabelo": "#1b1917",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2396,8 +2613,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#4f3326",
-"cabelo": "#121110",
+"cabelo": "#151412",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2407,8 +2625,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 6,
 "corPele": "#563a2c",
-"cabelo": "#1b1916",
+"cabelo": "#231f1d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2420,6 +2639,7 @@
 "corPele": "#4b3227",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -2429,8 +2649,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#51362b",
-"cabelo": "#13110f",
+"cabelo": "#1c1917",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2440,8 +2661,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#503529",
-"cabelo": "#0f0e0d",
+"cabelo": "#121110",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2451,8 +2673,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#54372c",
-"cabelo": "#191714",
+"cabelo": "#221d1a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2462,8 +2685,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#463126",
-"cabelo": "#0e0e0d",
+"cabelo": "#0f0f0f",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2473,8 +2697,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#4c3328",
-"cabelo": "#11100f",
+"cabelo": "#191715",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2484,8 +2709,9 @@
 "folha": "IMG-20261128-WA5115.jpg",
 "pele": 7,
 "corPele": "#4e3329",
-"cabelo": "#0c0c0b",
+"cabelo": "#131211",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2495,8 +2721,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 6,
 "corPele": "#784a34",
-"cabelo": "#1b1514",
+"cabelo": "#221a19",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2506,8 +2733,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#945a3b",
-"cabelo": "#1f1a16",
+"cabelo": "#3c2b24",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2517,8 +2745,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 6,
 "corPele": "#623d2c",
-"cabelo": "#1b1817",
+"cabelo": "#29211f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2528,8 +2757,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#86543a",
-"cabelo": "#30211a",
+"cabelo": "#402b21",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -2539,8 +2769,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 6,
 "corPele": "#774935",
-"cabelo": "#1e1c19",
+"cabelo": "#2f2924",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2550,8 +2781,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 6,
 "corPele": "#6f422f",
-"cabelo": "#1a1412",
+"cabelo": "#231b18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2561,8 +2793,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#a16443",
-"cabelo": "#111110",
+"cabelo": "#1d1d1c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2572,8 +2805,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#9a5c3c",
-"cabelo": "#18120f",
+"cabelo": "#2d231d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2583,8 +2817,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 6,
 "corPele": "#754834",
-"cabelo": "#1d1a18",
+"cabelo": "#2f2825",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2594,8 +2829,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#965e41",
-"cabelo": "#1c1412",
+"cabelo": "#241b18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2605,8 +2841,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#8a563b",
-"cabelo": "#151211",
+"cabelo": "#201815",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2616,8 +2853,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#975b3b",
-"cabelo": "#1a1614",
+"cabelo": "#2e2622",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2627,8 +2865,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#7f5039",
-"cabelo": "#11100f",
+"cabelo": "#1c1b1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2638,8 +2877,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 6,
 "corPele": "#744833",
-"cabelo": "#1b1917",
+"cabelo": "#2d2622",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2649,8 +2889,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 5,
 "corPele": "#8d5536",
-"cabelo": "#121111",
+"cabelo": "#1a1a18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2660,8 +2901,9 @@
 "folha": "IMG-20261128-WA5812.jpg",
 "pele": 6,
 "corPele": "#764934",
-"cabelo": "#14110f",
+"cabelo": "#2a231f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2671,8 +2913,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 6,
 "corPele": "#6d4638",
-"cabelo": "#1b1613",
+"cabelo": "#211a18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2682,8 +2925,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 4,
 "corPele": "#a56d53",
-"cabelo": "#1a1614",
+"cabelo": "#241e1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2693,8 +2937,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#8d5c46",
-"cabelo": "#1f1916",
+"cabelo": "#2f2622",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2704,9 +2949,10 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 6,
 "corPele": "#704e40",
-"cabelo": "#917666",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 246,
@@ -2715,8 +2961,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#a36b50",
-"cabelo": "#181310",
+"cabelo": "#241d1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2726,8 +2973,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#7f513d",
-"cabelo": "#322921",
+"cabelo": "#4a352c",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2737,9 +2985,10 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 6,
 "corPele": "#714a3c",
-"cabelo": "#3f2c24",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 249,
@@ -2748,8 +2997,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#9c644b",
-"cabelo": "#251c18",
+"cabelo": "#372a25",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2759,8 +3009,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#7d513f",
-"cabelo": "#1f1d1b",
+"cabelo": "#302a26",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2770,8 +3021,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 4,
 "corPele": "#b78164",
-"cabelo": "#1a1614",
+"cabelo": "#2c2521",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2781,9 +3033,10 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#7f5341",
-"cabelo": "#8e766a",
+"cabelo": null,
 "veterano": true,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 253,
@@ -2792,8 +3045,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 4,
 "corPele": "#a96d52",
-"cabelo": "#2a201d",
+"cabelo": "#392c27",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2803,8 +3057,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 6,
 "corPele": "#744a3a",
-"cabelo": "#28211d",
+"cabelo": "#382f2a",
 "veterano": true,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2814,8 +3069,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 4,
 "corPele": "#ac7257",
-"cabelo": "#291c15",
+"cabelo": "#2f1f18",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2825,9 +3081,10 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 6,
 "corPele": "#614940",
-"cabelo": "#1d1a19",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 257,
@@ -2836,8 +3093,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#98654d",
-"cabelo": "#312a25",
+"cabelo": "#4a3c34",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -2847,8 +3105,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#7e5644",
-"cabelo": "#232221",
+"cabelo": "#373431",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2858,8 +3117,9 @@
 "folha": "IMG-20261128-WA6199.jpg",
 "pele": 5,
 "corPele": "#81523f",
-"cabelo": "#1e1612",
+"cabelo": "#231a17",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2869,8 +3129,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 3,
 "corPele": "#bb916e",
-"cabelo": "#211c17",
+"cabelo": "#28201c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2880,8 +3141,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 5,
 "corPele": "#8f6346",
-"cabelo": "#121211",
+"cabelo": "#181715",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2891,8 +3153,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 4,
 "corPele": "#b88c69",
-"cabelo": "#73563f",
+"cabelo": "#816048",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -2902,8 +3165,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 5,
 "corPele": "#95684b",
-"cabelo": "#1e1814",
+"cabelo": "#29201b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2913,8 +3177,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 6,
 "corPele": "#795039",
-"cabelo": "#121210",
+"cabelo": "#161614",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -2924,8 +3189,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 4,
 "corPele": "#b18563",
-"cabelo": "#141311",
+"cabelo": "#201e1b",
 "veterano": false,
+"tipoCabelo": "moicano",
 "careca": false
 },
 {
@@ -2935,8 +3201,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 6,
 "corPele": "#77533c",
-"cabelo": "#171614",
+"cabelo": "#21201d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2946,8 +3213,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 4,
 "corPele": "#a77a59",
-"cabelo": "#1a1510",
+"cabelo": "#211a15",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2957,8 +3225,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 3,
 "corPele": "#c19573",
-"cabelo": "#181613",
+"cabelo": "#1e1b18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2968,8 +3237,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 6,
 "corPele": "#79523c",
-"cabelo": "#181613",
+"cabelo": "#211e1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2979,8 +3249,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 5,
 "corPele": "#94694d",
-"cabelo": "#131311",
+"cabelo": "#1d1c1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -2990,8 +3261,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 3,
 "corPele": "#cfa17f",
-"cabelo": "#1f1712",
+"cabelo": "#261d18",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3001,8 +3273,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 5,
 "corPele": "#7e5942",
-"cabelo": "#131312",
+"cabelo": "#171716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3012,8 +3285,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 4,
 "corPele": "#a27354",
-"cabelo": "#1d1713",
+"cabelo": "#281f1a",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -3023,8 +3297,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 5,
 "corPele": "#815740",
-"cabelo": "#0e0d0c",
+"cabelo": "#161614",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3034,8 +3309,9 @@
 "folha": "IMG-20261128-WA7746.jpg",
 "pele": 4,
 "corPele": "#a67a5a",
-"cabelo": "#191410",
+"cabelo": "#27201a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3045,8 +3321,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 4,
 "corPele": "#a47858",
-"cabelo": "#1e1915",
+"cabelo": "#28201d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3056,8 +3333,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#74523b",
-"cabelo": "#121110",
+"cabelo": "#171615",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3067,9 +3345,10 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#724a35",
-"cabelo": "#492f24",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 279,
@@ -3078,8 +3357,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 4,
 "corPele": "#b38663",
-"cabelo": "#211a16",
+"cabelo": "#2a221d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3089,8 +3369,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#704c36",
-"cabelo": "#191510",
+"cabelo": "#1f1a15",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3100,8 +3381,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#77553d",
-"cabelo": "#121211",
+"cabelo": "#1c1b1a",
 "veterano": false,
+"tipoCabelo": "moicano",
 "careca": false
 },
 {
@@ -3111,8 +3393,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 5,
 "corPele": "#9c6e50",
-"cabelo": "#1a1815",
+"cabelo": "#282421",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3122,8 +3405,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#614331",
-"cabelo": "#111111",
+"cabelo": "#151514",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3133,8 +3417,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 5,
 "corPele": "#876346",
-"cabelo": "#131312",
+"cabelo": "#181716",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3144,8 +3429,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 5,
 "corPele": "#815b43",
-"cabelo": "#261c15",
+"cabelo": "#2e221b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3155,8 +3441,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#624432",
-"cabelo": "#100f0e",
+"cabelo": "#181714",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3166,8 +3453,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 3,
 "corPele": "#cb9b78",
-"cabelo": "#251b17",
+"cabelo": "#2a1f1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3177,8 +3465,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#6e4d37",
-"cabelo": "#121211",
+"cabelo": "#151514",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3188,8 +3477,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 4,
 "corPele": "#9f7152",
-"cabelo": "#201915",
+"cabelo": "#2a201c",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -3199,8 +3489,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#5f4130",
-"cabelo": "#151413",
+"cabelo": "#1c1a19",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -3210,8 +3501,9 @@
 "folha": "IMG-20261128-WA9192.jpg",
 "pele": 6,
 "corPele": "#5c3e2f",
-"cabelo": "#110f0c",
+"cabelo": "#1c1714",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -3221,8 +3513,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 7,
 "corPele": "#4c3933",
-"cabelo": "#0e0d0c",
+"cabelo": "#161413",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -3232,8 +3525,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 4,
 "corPele": "#a86d53",
-"cabelo": "#14120f",
+"cabelo": "#2a241d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3243,8 +3537,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 5,
 "corPele": "#7f523e",
-"cabelo": "#1d1712",
+"cabelo": "#30261f",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -3254,8 +3549,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 5,
 "corPele": "#7b523f",
-"cabelo": "#1a1713",
+"cabelo": "#231c18",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3265,8 +3561,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 6,
 "corPele": "#523d36",
-"cabelo": "#0e0d0c",
+"cabelo": "#1a1919",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3276,8 +3573,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 5,
 "corPele": "#855642",
-"cabelo": "#110f0e",
+"cabelo": "#231f1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3287,8 +3585,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 5,
 "corPele": "#956047",
-"cabelo": "#1d1712",
+"cabelo": "#231b16",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3298,8 +3597,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 5,
 "corPele": "#946048",
-"cabelo": "#1c1916",
+"cabelo": "#322c29",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -3309,8 +3609,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 6,
 "corPele": "#67473a",
-"cabelo": "#11100f",
+"cabelo": "#1d1a19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3320,8 +3621,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 5,
 "corPele": "#966248",
-"cabelo": "#2c2623",
+"cabelo": "#4d443f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -3331,8 +3633,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 6,
 "corPele": "#5e4439",
-"cabelo": "#151210",
+"cabelo": "#211c19",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -3342,8 +3645,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 6,
 "corPele": "#74503e",
-"cabelo": "#121110",
+"cabelo": "#211d1b",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -3353,8 +3657,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 6,
 "corPele": "#6b4939",
-"cabelo": "#141210",
+"cabelo": "#1e1c1a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -3364,8 +3669,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 5,
 "corPele": "#9e674c",
-"cabelo": "#161310",
+"cabelo": "#261e1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3375,8 +3681,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 6,
 "corPele": "#6e4b3a",
-"cabelo": "#141413",
+"cabelo": "#1c1b1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3386,8 +3693,9 @@
 "folha": "IMG-20261128-WA9451.jpg",
 "pele": 6,
 "corPele": "#694a3c",
-"cabelo": "#121111",
+"cabelo": "#1e1c1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3397,8 +3705,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 2,
 "corPele": "#e6b991",
-"cabelo": "#242424",
+"cabelo": "#2b2b2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3408,8 +3717,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 3,
 "corPele": "#dfa57c",
-"cabelo": "#23201d",
+"cabelo": "#25221f",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -3421,6 +3731,7 @@
 "corPele": "#eac4ae",
 "cabelo": null,
 "veterano": true,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -3430,8 +3741,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 0,
 "corPele": "#f6d5c1",
-"cabelo": "#d6944c",
+"cabelo": "#d99851",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3441,8 +3753,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 1,
 "corPele": "#f8d2bc",
-"cabelo": "#312924",
+"cabelo": "#372f2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3452,8 +3765,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 3,
 "corPele": "#e0a67d",
-"cabelo": "#21201f",
+"cabelo": "#302f2d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3463,8 +3777,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 2,
 "corPele": "#e4a87e",
-"cabelo": "#1e1e1e",
+"cabelo": "#2e2e2e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3474,8 +3789,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 2,
 "corPele": "#f3bf98",
-"cabelo": "#6f4424",
+"cabelo": "#784927",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3485,8 +3801,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 3,
 "corPele": "#c79676",
-"cabelo": "#787168",
+"cabelo": "#8f847d",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3496,8 +3813,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 2,
 "corPele": "#e6ab7e",
-"cabelo": "#171717",
+"cabelo": "#2b2a2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3507,8 +3825,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 2,
 "corPele": "#eaad81",
-"cabelo": "#171513",
+"cabelo": "#242220",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3518,8 +3837,9 @@
 "folha": "IMG-20261120-WA3545.jpg",
 "pele": 1,
 "corPele": "#f3c5a4",
-"cabelo": "#1e1e1e",
+"cabelo": "#282727",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -3529,8 +3849,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#efb097",
-"cabelo": "#945334",
+"cabelo": "#aa6645",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3540,8 +3861,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#efb398",
-"cabelo": "#b18561",
+"cabelo": "#c1976e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3551,8 +3873,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#ecad92",
-"cabelo": "#301e16",
+"cabelo": "#462e22",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3562,8 +3885,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#f0b498",
-"cabelo": "#613e2a",
+"cabelo": "#764f38",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3573,8 +3897,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#e3a48a",
-"cabelo": "#65321b",
+"cabelo": "#7e4328",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3584,8 +3909,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#efb498",
-"cabelo": "#744c35",
+"cabelo": "#976a4b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3595,8 +3921,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#efb296",
-"cabelo": "#a37a5b",
+"cabelo": "#b68b69",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3606,8 +3933,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#f0b398",
-"cabelo": "#462c20",
+"cabelo": "#563a2a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3617,8 +3945,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#eaad92",
-"cabelo": "#9d7050",
+"cabelo": "#b68863",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3628,8 +3957,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#ebae90",
-"cabelo": "#553321",
+"cabelo": "#734c35",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3639,8 +3969,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#eeb396",
-"cabelo": "#69462f",
+"cabelo": "#8e6648",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3650,8 +3981,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#ecb195",
-"cabelo": "#331f18",
+"cabelo": "#4a3226",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3661,8 +3993,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#edb499",
-"cabelo": "#a47b5e",
+"cabelo": "#bc9473",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3672,8 +4005,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#e6aa8d",
-"cabelo": "#452b1e",
+"cabelo": "#624332",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3683,8 +4017,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#e6ac8f",
-"cabelo": "#151312",
+"cabelo": "#292523",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3694,8 +4029,9 @@
 "folha": "IMG-20261128-WA0275.jpg",
 "pele": 2,
 "corPele": "#eaae91",
-"cabelo": "#643d27",
+"cabelo": "#7a4f36",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3705,8 +4041,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#edcab7",
-"cabelo": "#8d735c",
+"cabelo": "#af987d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3716,8 +4053,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#efcdba",
-"cabelo": "#a58a70",
+"cabelo": "#bca387",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3727,8 +4065,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#ecc3b0",
-"cabelo": "#a98e74",
+"cabelo": "#c0a588",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3738,8 +4077,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#eecfbd",
-"cabelo": "#a78a6f",
+"cabelo": "#b89c80",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3749,8 +4089,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#e5c2af",
-"cabelo": "#a18a71",
+"cabelo": "#b9a086",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3760,8 +4101,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 0,
 "corPele": "#f2d3c0",
-"cabelo": "#957a61",
+"cabelo": "#ae9379",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3771,8 +4113,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#f0cdb9",
-"cabelo": "#b69a7e",
+"cabelo": "#c4aa8d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3782,8 +4125,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#efcebb",
-"cabelo": "#907a61",
+"cabelo": "#b79f87",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3793,8 +4137,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#eac9b5",
-"cabelo": "#8c735c",
+"cabelo": "#b1977c",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -3804,8 +4149,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#efcfbc",
-"cabelo": "#a3896f",
+"cabelo": "#c1a88d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3815,8 +4161,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#efc8b4",
-"cabelo": "#a3886d",
+"cabelo": "#bda386",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3826,8 +4173,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#efd0be",
-"cabelo": "#9e856b",
+"cabelo": "#bfa68a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3837,8 +4185,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#efcfbc",
-"cabelo": "#ab9375",
+"cabelo": "#c0a78a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3848,8 +4197,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#edcbb7",
-"cabelo": "#a3876b",
+"cabelo": "#bfa386",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3859,8 +4209,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#edcdba",
-"cabelo": "#a68a6d",
+"cabelo": "#c0a488",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -3870,8 +4221,9 @@
 "folha": "IMG-20261128-WA1567.jpg",
 "pele": 1,
 "corPele": "#f0cfbb",
-"cabelo": "#9c8166",
+"cabelo": "#bfa588",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3881,8 +4233,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f1c6b4",
-"cabelo": "#b5a08c",
+"cabelo": "#c5b29c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3892,8 +4245,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f1c2af",
-"cabelo": "#ab8b72",
+"cabelo": "#c3a086",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3903,8 +4257,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#efbba6",
-"cabelo": "#a58068",
+"cabelo": "#bc9b81",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3914,8 +4269,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f2c3af",
-"cabelo": "#b48e6d",
+"cabelo": "#c8a17d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3925,8 +4281,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 2,
 "corPele": "#e8b3a0",
-"cabelo": "#ab8b6d",
+"cabelo": "#bd9e80",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3936,8 +4293,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f0c2ae",
-"cabelo": "#bca38b",
+"cabelo": "#c6ae96",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3947,8 +4305,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#efbda9",
-"cabelo": "#a2836b",
+"cabelo": "#b99d82",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3958,8 +4317,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f0c0ac",
-"cabelo": "#977256",
+"cabelo": "#ac8667",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3969,8 +4329,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#eebfab",
-"cabelo": "#bfa58e",
+"cabelo": "#efe2ce",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3980,8 +4341,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#eebba6",
-"cabelo": "#99775a",
+"cabelo": "#bb9776",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -3991,8 +4353,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f0c0aa",
-"cabelo": "#997d67",
+"cabelo": "#b39a84",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4002,8 +4365,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f0c0ac",
-"cabelo": "#98785f",
+"cabelo": "#b59579",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4013,8 +4377,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#f1c4af",
-"cabelo": "#af957c",
+"cabelo": "#c4ab92",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4024,8 +4389,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#ecbba6",
-"cabelo": "#a58367",
+"cabelo": "#b99677",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4035,8 +4401,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#ebbba6",
-"cabelo": "#8a6953",
+"cabelo": "#a6856b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4046,8 +4413,9 @@
 "folha": "IMG-20261128-WA1765.jpg",
 "pele": 1,
 "corPele": "#eebea9",
-"cabelo": "#9e7e61",
+"cabelo": "#bd9c7b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4057,8 +4425,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f1cdba",
-"cabelo": "#232322",
+"cabelo": "#2a2a29",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4068,8 +4437,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f2cdba",
-"cabelo": "#252424",
+"cabelo": "#2d2d2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4079,8 +4449,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f1c4b0",
-"cabelo": "#222222",
+"cabelo": "#2d2d2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4090,8 +4461,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#eec0ac",
-"cabelo": "#1e1e20",
+"cabelo": "#28292b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4101,8 +4473,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f2c3ad",
-"cabelo": "#1d1d1c",
+"cabelo": "#262625",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4112,8 +4485,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f1c3b0",
-"cabelo": "#1e1e1e",
+"cabelo": "#272727",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4123,8 +4497,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f2cbb9",
-"cabelo": "#232323",
+"cabelo": "#2f2f2f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4134,8 +4509,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#efc5b3",
-"cabelo": "#202020",
+"cabelo": "#2d2d2d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4145,8 +4521,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f0c2ac",
-"cabelo": "#232322",
+"cabelo": "#2c2c2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4156,8 +4533,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#efc3b1",
-"cabelo": "#1d1f23",
+"cabelo": "#292a2e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4167,8 +4545,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#eec4b0",
-"cabelo": "#242422",
+"cabelo": "#31312f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4178,8 +4557,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#edb9a4",
-"cabelo": "#1b1b1a",
+"cabelo": "#272727",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4189,8 +4569,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f2cdba",
-"cabelo": "#1c1c1c",
+"cabelo": "#222223",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4200,8 +4581,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f2c4ad",
-"cabelo": "#1f1e1e",
+"cabelo": "#2c2b2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4211,8 +4593,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#eebaa6",
-"cabelo": "#1d1d1a",
+"cabelo": "#292827",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4222,8 +4605,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#efc6b3",
-"cabelo": "#1b1c1b",
+"cabelo": "#242525",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4233,8 +4617,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f2c6b0",
-"cabelo": "#222220",
+"cabelo": "#2c2c2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4244,8 +4629,9 @@
 "folha": "IMG-20261128-WA2132.jpg",
 "pele": 1,
 "corPele": "#f0bca7",
-"cabelo": "#22211f",
+"cabelo": "#292825",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4255,8 +4641,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 1,
 "corPele": "#facdb5",
-"cabelo": "#e0bb89",
+"cabelo": "#e2be8c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4266,8 +4653,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 5,
 "corPele": "#9f6042",
-"cabelo": "#1b1815",
+"cabelo": "#1d1a17",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4277,8 +4665,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 4,
 "corPele": "#b67654",
-"cabelo": "#52311d",
+"cabelo": "#5f3a25",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4288,8 +4677,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 5,
 "corPele": "#975a3e",
-"cabelo": "#1a1411",
+"cabelo": "#241c19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4299,8 +4689,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 6,
 "corPele": "#7d4d37",
-"cabelo": "#1c1714",
+"cabelo": "#1f1916",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4310,8 +4701,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 1,
 "corPele": "#f4bfa5",
-"cabelo": "#bc5421",
+"cabelo": "#c45b27",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4321,8 +4713,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 4,
 "corPele": "#ad6d4f",
-"cabelo": "#573320",
+"cabelo": "#5c3825",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4332,8 +4725,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 4,
 "corPele": "#b07352",
-"cabelo": "#1f1a17",
+"cabelo": "#27201d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4343,8 +4737,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 3,
 "corPele": "#cd906c",
-"cabelo": "#deb680",
+"cabelo": "#e6c08a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4354,8 +4749,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 6,
 "corPele": "#784a37",
-"cabelo": "#171512",
+"cabelo": "#1d1916",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4365,8 +4761,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 1,
 "corPele": "#facdb8",
-"cabelo": "#2b2928",
+"cabelo": "#373533",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4376,8 +4773,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 3,
 "corPele": "#cc8f6b",
-"cabelo": "#4b2d1c",
+"cabelo": "#543422",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4387,8 +4785,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 1,
 "corPele": "#f9cfb7",
-"cabelo": "#c99e74",
+"cabelo": "#dbb183",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4398,8 +4797,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 5,
 "corPele": "#9d6145",
-"cabelo": "#291a11",
+"cabelo": "#311f16",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4411,6 +4811,7 @@
 "corPele": "#7c4e37",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -4420,8 +4821,9 @@
 "folha": "IMG-20261128-WA4036.jpg",
 "pele": 1,
 "corPele": "#f6c7af",
-"cabelo": "#b15325",
+"cabelo": "#ba5b2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4431,8 +4833,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#efcdb9",
-"cabelo": "#8d735a",
+"cabelo": "#af957c",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -4442,8 +4845,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f1cdb9",
-"cabelo": "#a98d71",
+"cabelo": "#c0a588",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4453,8 +4857,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#eec4b0",
-"cabelo": "#aa8e73",
+"cabelo": "#c0a486",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4464,8 +4869,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f2d1be",
-"cabelo": "#a88a6d",
+"cabelo": "#b99c7f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4475,8 +4881,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#e5c1ae",
-"cabelo": "#a08a6f",
+"cabelo": "#baa084",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4486,8 +4893,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 0,
 "corPele": "#f3d4c1",
-"cabelo": "#96785d",
+"cabelo": "#af9175",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4497,8 +4905,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f1cdb9",
-"cabelo": "#b4997b",
+"cabelo": "#c3a98b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4508,8 +4917,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f1cebc",
-"cabelo": "#977d65",
+"cabelo": "#baa488",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4519,8 +4929,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#ecc9b7",
-"cabelo": "#8e755b",
+"cabelo": "#b39a7e",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -4530,8 +4941,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#eeccb9",
-"cabelo": "#a28a6e",
+"cabelo": "#bfa58a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4541,8 +4953,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f0cab7",
-"cabelo": "#a68b71",
+"cabelo": "#bea688",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4552,8 +4965,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f1d2bf",
-"cabelo": "#a28a6e",
+"cabelo": "#c3aa8c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4563,8 +4977,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f3d1bd",
-"cabelo": "#b2997b",
+"cabelo": "#c7af90",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4574,8 +4989,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#efcdb9",
-"cabelo": "#a88b6d",
+"cabelo": "#c0a384",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4585,8 +5001,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#efcfbb",
-"cabelo": "#a98d6f",
+"cabelo": "#c3a889",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4596,8 +5013,9 @@
 "folha": "IMG-20261128-WA4156.jpg",
 "pele": 1,
 "corPele": "#f2d1be",
-"cabelo": "#a2866b",
+"cabelo": "#c2a789",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4607,8 +5025,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f0ccba",
-"cabelo": "#2a2824",
+"cabelo": "#433e37",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4618,8 +5037,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#efc9b7",
-"cabelo": "#2e2c27",
+"cabelo": "#443d36",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4629,8 +5049,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#ecc0ac",
-"cabelo": "#302c26",
+"cabelo": "#443a32",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4640,8 +5061,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#ecbfac",
-"cabelo": "#302d28",
+"cabelo": "#3f3832",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4651,8 +5073,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f1c2ac",
-"cabelo": "#302924",
+"cabelo": "#453a31",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4662,8 +5085,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f0c0ab",
-"cabelo": "#322c27",
+"cabelo": "#413830",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4673,8 +5097,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f2ccba",
-"cabelo": "#191916",
+"cabelo": "#282824",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4684,8 +5109,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f1c8b5",
-"cabelo": "#1c1b17",
+"cabelo": "#262523",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4695,8 +5121,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f0c2ad",
-"cabelo": "#1b1a16",
+"cabelo": "#262724",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4706,9 +5133,10 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#e8c0ae",
-"cabelo": null,
+"cabelo": "#23221f",
 "veterano": false,
-"careca": true
+"tipoCabelo": "rapado",
+"careca": false
 },
 {
 "id": 428,
@@ -4717,8 +5145,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f3c7b0",
-"cabelo": "#1d1c17",
+"cabelo": "#2f2d28",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4728,8 +5157,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#eebca8",
-"cabelo": "#1b1915",
+"cabelo": "#2c2a27",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4739,8 +5169,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f1ccb8",
-"cabelo": "#1b1b18",
+"cabelo": "#353431",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4750,8 +5181,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f0c2ac",
-"cabelo": "#1d1b18",
+"cabelo": "#8d8d8c",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4761,8 +5193,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#edb9a6",
-"cabelo": "#201f1c",
+"cabelo": "#bbbdba",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4772,8 +5205,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#eac3b0",
-"cabelo": "#1b1a17",
+"cabelo": "#2b2a26",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4783,8 +5217,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#f2c5ae",
-"cabelo": "#201c18",
+"cabelo": "#4a4848",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4794,8 +5229,9 @@
 "folha": "IMG-20261128-WA6550.jpg",
 "pele": 1,
 "corPele": "#eebca8",
-"cabelo": "#1f1c18",
+"cabelo": "#4d4c4a",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -4805,8 +5241,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#eac9b7",
-"cabelo": "#947452",
+"cabelo": "#bb9c76",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -4816,8 +5253,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#edccba",
-"cabelo": "#b4a288",
+"cabelo": "#c2b099",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4827,8 +5265,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#eec7b3",
-"cabelo": "#785b42",
+"cabelo": "#907155",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4838,8 +5277,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#eecfbd",
-"cabelo": "#322720",
+"cabelo": "#3f3129",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4849,8 +5289,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#eccab7",
-"cabelo": "#a6845d",
+"cabelo": "#c09f75",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4860,8 +5301,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#f1d1bf",
-"cabelo": "#b9a68d",
+"cabelo": "#c5b39c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4871,8 +5313,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#ecc7b4",
-"cabelo": "#241e18",
+"cabelo": "#332b24",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4882,8 +5325,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#f1d1bf",
-"cabelo": "#5c4635",
+"cabelo": "#7b614e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4893,8 +5337,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#e9c5b3",
-"cabelo": "#302720",
+"cabelo": "#4a3e35",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -4904,8 +5349,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#eeceba",
-"cabelo": "#a8865d",
+"cabelo": "#c4a378",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4915,8 +5361,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#efcab6",
-"cabelo": "#b4a48c",
+"cabelo": "#bfb19b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4926,8 +5373,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#edcdba",
-"cabelo": "#7e5f45",
+"cabelo": "#9e7d61",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4937,8 +5385,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#f1d0bd",
-"cabelo": "#b5a894",
+"cabelo": "#c3b5a1",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4948,8 +5397,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#edcbb8",
-"cabelo": "#785a41",
+"cabelo": "#937256",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4959,8 +5409,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#ecc5b3",
-"cabelo": "#b18b5c",
+"cabelo": "#caa674",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -4970,8 +5421,9 @@
 "folha": "IMG-20261128-WA8264.jpg",
 "pele": 1,
 "corPele": "#f0cfbc",
-"cabelo": "#312721",
+"cabelo": "#463a32",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4981,8 +5433,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f0ccba",
-"cabelo": "#795a40",
+"cabelo": "#88684d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -4992,8 +5445,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f1ccb9",
-"cabelo": "#9c7858",
+"cabelo": "#a78363",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5003,8 +5457,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#e9bcaa",
-"cabelo": "#926e4f",
+"cabelo": "#9c7657",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5014,8 +5469,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#eabdab",
-"cabelo": "#8c6a4d",
+"cabelo": "#9c785a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5025,8 +5481,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f2c2ac",
-"cabelo": "#856346",
+"cabelo": "#977455",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5036,8 +5493,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f1c1ad",
-"cabelo": "#866247",
+"cabelo": "#906b4f",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5047,8 +5505,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f2ccb9",
-"cabelo": "#907254",
+"cabelo": "#a68162",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5058,8 +5517,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#e5beab",
-"cabelo": "#8b6d51",
+"cabelo": "#a07d5f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5069,8 +5529,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 2,
 "corPele": "#d1a691",
-"cabelo": "#937153",
+"cabelo": "#a17c5d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5080,8 +5541,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 4,
 "corPele": "#9f816d",
-"cabelo": "#73593f",
+"cabelo": "#896857",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5091,8 +5553,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 4,
 "corPele": "#ad8971",
-"cabelo": "#7f6247",
+"cabelo": "#96766e",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5102,8 +5565,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 2,
 "corPele": "#e5b6a0",
-"cabelo": "#836245",
+"cabelo": "#967355",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5113,8 +5577,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f1ccb9",
-"cabelo": "#684d35",
+"cabelo": "#816954",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5124,8 +5589,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f0c3ac",
-"cabelo": "#997557",
+"cabelo": "#a9886d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5135,8 +5601,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 2,
 "corPele": "#dcaf9b",
-"cabelo": "#87684d",
+"cabelo": "#9d7e60",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5146,8 +5613,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 2,
 "corPele": "#d2ac9b",
-"cabelo": "#7e6348",
+"cabelo": "#967558",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5157,8 +5625,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#f1c4ad",
-"cabelo": "#9c7a5b",
+"cabelo": "#ad8d6c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5168,8 +5637,9 @@
 "folha": "IMG-20261128-WA9533.jpg",
 "pele": 1,
 "corPele": "#eebca7",
-"cabelo": "#7d5f46",
+"cabelo": "#9a795d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5179,8 +5649,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f1ccba",
-"cabelo": "#c7aa86",
+"cabelo": "#d3b590",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5190,8 +5661,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f1ccba",
-"cabelo": "#bea481",
+"cabelo": "#d0b490",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5201,8 +5673,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f0c3af",
-"cabelo": "#9e8364",
+"cabelo": "#c1a785",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5212,8 +5685,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#ecbeaa",
-"cabelo": "#9c8364",
+"cabelo": "#bda27f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5223,8 +5697,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f1c2ac",
-"cabelo": "#b0926b",
+"cabelo": "#c8a981",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5234,8 +5709,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f0c2ae",
-"cabelo": "#a78966",
+"cabelo": "#c6a885",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5245,8 +5721,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f2cbb9",
-"cabelo": "#a89275",
+"cabelo": "#c6ae8e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5256,8 +5733,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#edc3b1",
-"cabelo": "#a48b6e",
+"cabelo": "#c4a988",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5267,8 +5745,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#eec1ab",
-"cabelo": "#b49878",
+"cabelo": "#c7a984",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5278,8 +5757,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#e6bdab",
-"cabelo": "#aa9171",
+"cabelo": "#c2a680",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5289,8 +5769,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 2,
 "corPele": "#d4b192",
-"cabelo": "#9b8260",
+"cabelo": "#b09574",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5300,8 +5781,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#ecb8a4",
-"cabelo": "#ac8e6b",
+"cabelo": "#c1a27c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5311,8 +5793,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f1ccb9",
-"cabelo": "#bc9f7d",
+"cabelo": "#cbac87",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5322,8 +5805,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f1c4ad",
-"cabelo": "#ac9476",
+"cabelo": "#c8ac89",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5333,8 +5817,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#eab7a4",
-"cabelo": "#a68867",
+"cabelo": "#c0a07c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5344,8 +5829,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 2,
 "corPele": "#dab8a4",
-"cabelo": "#967e62",
+"cabelo": "#b09978",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5355,8 +5841,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#f1c4af",
-"cabelo": "#b8a07d",
+"cabelo": "#cdb089",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5366,8 +5853,9 @@
 "folha": "IMG-20261128-WA9804.jpg",
 "pele": 1,
 "corPele": "#efbaa7",
-"cabelo": "#b69977",
+"cabelo": "#caa981",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5377,8 +5865,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 6,
 "corPele": "#7b4c3d",
-"cabelo": "#1f1d1b",
+"cabelo": "#252220",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5388,8 +5877,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 6,
 "corPele": "#7b4d3d",
-"cabelo": "#251a18",
+"cabelo": "#2a1d1c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5399,8 +5889,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 3,
 "corPele": "#b09e96",
-"cabelo": "#2b2321",
+"cabelo": "#372d2c",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -5410,8 +5901,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 0,
 "corPele": "#f0d1c1",
-"cabelo": "#252324",
+"cabelo": "#2c2a2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5421,8 +5913,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 5,
 "corPele": "#875743",
-"cabelo": "#261b19",
+"cabelo": "#291e1d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5432,8 +5925,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 5,
 "corPele": "#7e4f3e",
-"cabelo": "#281c1a",
+"cabelo": "#2b1f1d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5443,8 +5937,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 1,
 "corPele": "#f2cfbc",
-"cabelo": "#312c27",
+"cabelo": "#36312d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5454,8 +5949,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 5,
 "corPele": "#7e4f3e",
-"cabelo": "#251a17",
+"cabelo": "#2a1d1b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5465,8 +5961,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 3,
 "corPele": "#d29c7d",
-"cabelo": "#292623",
+"cabelo": "#322f2c",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -5476,8 +5973,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 5,
 "corPele": "#7e4f3f",
-"cabelo": "#241c1a",
+"cabelo": "#28201e",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5487,8 +5985,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 1,
 "corPele": "#eec0a1",
-"cabelo": "#805939",
+"cabelo": "#88603e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5498,8 +5997,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 6,
 "corPele": "#7a4d3c",
-"cabelo": "#271b19",
+"cabelo": "#2b1e1d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5509,8 +6009,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 6,
 "corPele": "#754838",
-"cabelo": "#241a17",
+"cabelo": "#291d1a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5520,8 +6021,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 2,
 "corPele": "#e5b498",
-"cabelo": "#392b24",
+"cabelo": "#42332d",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -5531,8 +6033,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 5,
 "corPele": "#7e503f",
-"cabelo": "#241b18",
+"cabelo": "#281f1c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5542,8 +6045,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 5,
 "corPele": "#7c4f3e",
-"cabelo": "#221b19",
+"cabelo": "#261f1d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5553,8 +6057,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 1,
 "corPele": "#f3cab7",
-"cabelo": "#453428",
+"cabelo": "#4c3b2f",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -5564,8 +6069,9 @@
 "folha": "IMG-20261120-WA1423.jpg",
 "pele": 6,
 "corPele": "#794b3b",
-"cabelo": "#251917",
+"cabelo": "#291d1a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5575,8 +6081,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 1,
 "corPele": "#e3c8bd",
-"cabelo": "#8a857c",
+"cabelo": "#aca496",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5586,8 +6093,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 0,
 "corPele": "#f3d7c8",
-"cabelo": "#a4927a",
+"cabelo": "#c3b399",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5597,8 +6105,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 5,
 "corPele": "#825341",
-"cabelo": "#201f1d",
+"cabelo": "#252322",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -5610,6 +6119,7 @@
 "corPele": "#8e5c45",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -5619,8 +6129,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 2,
 "corPele": "#e4aa81",
-"cabelo": "#262626",
+"cabelo": "#2e2e2e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5630,8 +6141,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 2,
 "corPele": "#edab84",
-"cabelo": "#3c2a22",
+"cabelo": "#46322a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5641,8 +6153,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 6,
 "corPele": "#7b4d3d",
-"cabelo": "#201c1b",
+"cabelo": "#25211f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5652,8 +6165,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 0,
 "corPele": "#f4d3bf",
-"cabelo": "#9b8a73",
+"cabelo": "#bbaa93",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5663,8 +6177,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 5,
 "corPele": "#7e503f",
-"cabelo": "#1f1d1b",
+"cabelo": "#252220",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -5674,8 +6189,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 1,
 "corPele": "#f1bf9d",
-"cabelo": "#0d0c0c",
+"cabelo": "#1f1d1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5687,6 +6203,7 @@
 "corPele": "#9b634c",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -5696,8 +6213,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 2,
 "corPele": "#eaaf86",
-"cabelo": "#4d3023",
+"cabelo": "#583b2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5707,8 +6225,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 1,
 "corPele": "#f1c1a4",
-"cabelo": "#b4965f",
+"cabelo": "#bfa36f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5718,8 +6237,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 6,
 "corPele": "#7a4c3c",
-"cabelo": "#241917",
+"cabelo": "#291d1b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5729,8 +6249,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 1,
 "corPele": "#f1c4ac",
-"cabelo": "#a99270",
+"cabelo": "#c3ac87",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5740,8 +6261,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 1,
 "corPele": "#f7ceb8",
-"cabelo": "#8f7a55",
+"cabelo": "#c0a97c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5751,8 +6273,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 5,
 "corPele": "#915844",
-"cabelo": "#442f25",
+"cabelo": "#4d3429",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5762,8 +6285,9 @@
 "folha": "IMG-20261120-WA4662.jpg",
 "pele": 2,
 "corPele": "#e7ab83",
-"cabelo": "#222121",
+"cabelo": "#262626",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5773,9 +6297,10 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#f8c6a3",
-"cabelo": "#38302a",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 525,
@@ -5784,9 +6309,10 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 6,
 "corPele": "#6b4c3b",
-"cabelo": "#2d2a28",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 526,
@@ -5795,8 +6321,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#f9c6a4",
-"cabelo": "#5e412c",
+"cabelo": "#60412d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5806,8 +6333,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 5,
 "corPele": "#7f523d",
-"cabelo": "#1e1e1e",
+"cabelo": "#242424",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5817,8 +6345,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#fac5a4",
-"cabelo": "#c79e6d",
+"cabelo": "#e1af7a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5828,8 +6357,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#f5c09c",
-"cabelo": "#1f1f1e",
+"cabelo": "#252525",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -5839,8 +6369,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 2,
 "corPele": "#e5b99d",
-"cabelo": "#a49d97",
+"cabelo": "#a9a39c",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5850,8 +6381,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 2,
 "corPele": "#e3a780",
-"cabelo": "#4f3321",
+"cabelo": "#523624",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5861,8 +6393,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#f7bea4",
-"cabelo": "#be5630",
+"cabelo": "#c05632",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5872,8 +6405,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 2,
 "corPele": "#e8b498",
-"cabelo": "#856654",
+"cabelo": "#876755",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -5883,8 +6417,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 6,
 "corPele": "#6e4b39",
-"cabelo": "#231c17",
+"cabelo": "#27201b",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -5894,8 +6429,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#f7c29f",
-"cabelo": "#242524",
+"cabelo": "#262626",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5907,6 +6443,7 @@
 "corPele": "#f6c3a3",
 "cabelo": null,
 "veterano": true,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -5916,8 +6453,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#f6c2a2",
-"cabelo": "#5e412d",
+"cabelo": "#634631",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5927,8 +6465,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 6,
 "corPele": "#694a36",
-"cabelo": "#0f0f0e",
+"cabelo": "#201d1a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -5938,8 +6477,9 @@
 "folha": "IMG-20261120-WA5143.jpg",
 "pele": 1,
 "corPele": "#f7c4a3",
-"cabelo": "#a5a5a5",
+"cabelo": "#a8a8a8",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5949,8 +6489,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 1,
 "corPele": "#eebea8",
-"cabelo": "#443126",
+"cabelo": "#533d33",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -5960,8 +6501,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 2,
 "corPele": "#e4b299",
-"cabelo": "#3f2d25",
+"cabelo": "#4f3a31",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5971,8 +6513,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 5,
 "corPele": "#7f513d",
-"cabelo": "#251e1b",
+"cabelo": "#29211e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -5982,8 +6525,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 1,
 "corPele": "#efbea4",
-"cabelo": "#50392d",
+"cabelo": "#5d4539",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -5993,8 +6537,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 5,
 "corPele": "#80523d",
-"cabelo": "#261d1a",
+"cabelo": "#2c2220",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6004,8 +6549,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 2,
 "corPele": "#ecb69a",
-"cabelo": "#493228",
+"cabelo": "#543b31",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6015,8 +6561,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 2,
 "corPele": "#edb89d",
-"cabelo": "#2a2624",
+"cabelo": "#3a3230",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6026,8 +6573,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 1,
 "corPele": "#f1bda2",
-"cabelo": "#292828",
+"cabelo": "#353433",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -6037,8 +6585,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 1,
 "corPele": "#f3c3a8",
-"cabelo": "#282625",
+"cabelo": "#302e2c",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -6048,8 +6597,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 2,
 "corPele": "#ebb59a",
-"cabelo": "#292522",
+"cabelo": "#362f2d",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -6059,8 +6609,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 5,
 "corPele": "#a0664b",
-"cabelo": "#2e1f19",
+"cabelo": "#2f201b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6070,8 +6621,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 1,
 "corPele": "#f1bb9e",
-"cabelo": "#433128",
+"cabelo": "#503b33",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -6081,8 +6633,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 1,
 "corPele": "#f9cbb3",
-"cabelo": "#252424",
+"cabelo": "#2f2c2b",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -6092,8 +6645,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 3,
 "corPele": "#cc987f",
-"cabelo": "#6e6b69",
+"cabelo": "#73706e",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6103,8 +6657,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 6,
 "corPele": "#754938",
-"cabelo": "#231a17",
+"cabelo": "#281e1c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6114,8 +6669,9 @@
 "folha": "IMG-20261120-WA6564.jpg",
 "pele": 3,
 "corPele": "#d59c7d",
-"cabelo": "#201c18",
+"cabelo": "#2a211d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6125,8 +6681,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 4,
 "corPele": "#c1794f",
-"cabelo": "#151111",
+"cabelo": "#251f1e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6136,8 +6693,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 4,
 "corPele": "#c2794f",
-"cabelo": "#1b1514",
+"cabelo": "#271f1e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6147,8 +6705,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 5,
 "corPele": "#975939",
-"cabelo": "#12100f",
+"cabelo": "#1f1b1b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6158,8 +6717,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 3,
 "corPele": "#dc956c",
-"cabelo": "#3a271e",
+"cabelo": "#543d30",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6169,8 +6729,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 3,
 "corPele": "#de9e7a",
-"cabelo": "#593826",
+"cabelo": "#81563c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6180,8 +6741,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 4,
 "corPele": "#b77349",
-"cabelo": "#1c110c",
+"cabelo": "#3c291c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6191,8 +6753,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 6,
 "corPele": "#784a3a",
-"cabelo": "#161111",
+"cabelo": "#171312",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6202,8 +6765,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 2,
 "corPele": "#e9b294",
-"cabelo": "#2f2e2e",
+"cabelo": "#353535",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6213,8 +6777,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 4,
 "corPele": "#b57047",
-"cabelo": "#1e1816",
+"cabelo": "#28201d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6224,8 +6789,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 3,
 "corPele": "#e9a074",
-"cabelo": "#583c26",
+"cabelo": "#855e3c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6235,8 +6801,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 4,
 "corPele": "#c47c52",
-"cabelo": "#14100f",
+"cabelo": "#231e1c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6246,8 +6813,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 4,
 "corPele": "#bc8a6a",
-"cabelo": "#4a2d1d",
+"cabelo": "#6c442e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6257,8 +6825,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 3,
 "corPele": "#d09675",
-"cabelo": "#936c48",
+"cabelo": "#f0c390",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6268,8 +6837,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 5,
 "corPele": "#9e613d",
-"cabelo": "#190f0a",
+"cabelo": "#241610",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6279,8 +6849,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 6,
 "corPele": "#744636",
-"cabelo": "#18120f",
+"cabelo": "#19120f",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -6290,8 +6861,9 @@
 "folha": "IMG-20261120-WA6774.jpg",
 "pele": 4,
 "corPele": "#be896c",
-"cabelo": "#2b1e18",
+"cabelo": "#3d2f28",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6301,8 +6873,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 1,
 "corPele": "#f0c19d",
-"cabelo": "#543c2b",
+"cabelo": "#674e3c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6312,8 +6885,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 1,
 "corPele": "#efc5a0",
-"cabelo": "#242322",
+"cabelo": "#343230",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6323,8 +6897,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 2,
 "corPele": "#ecb890",
-"cabelo": "#202020",
+"cabelo": "#242424",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6334,8 +6909,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 1,
 "corPele": "#f4c6ad",
-"cabelo": "#3b2b22",
+"cabelo": "#4c3c30",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6345,9 +6921,10 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 3,
 "corPele": "#da9975",
-"cabelo": "#776864",
+"cabelo": null,
 "veterano": true,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 577,
@@ -6356,8 +6933,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 1,
 "corPele": "#edc1a9",
-"cabelo": "#2a2422",
+"cabelo": "#423c3a",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -6367,8 +6945,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 2,
 "corPele": "#e4ae88",
-"cabelo": "#21201f",
+"cabelo": "#343331",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6378,8 +6957,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 2,
 "corPele": "#eebb95",
-"cabelo": "#2e221b",
+"cabelo": "#3f3128",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6389,8 +6969,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 5,
 "corPele": "#86543c",
-"cabelo": "#191918",
+"cabelo": "#1e1e1c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6400,8 +6981,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 6,
 "corPele": "#774b35",
-"cabelo": "#1a1917",
+"cabelo": "#1d1d1b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6411,8 +6993,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 5,
 "corPele": "#7f503a",
-"cabelo": "#161513",
+"cabelo": "#1f1f1d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6422,8 +7005,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 6,
 "corPele": "#784b34",
-"cabelo": "#1e1a16",
+"cabelo": "#221d1a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6433,8 +7017,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 6,
 "corPele": "#7b4d34",
-"cabelo": "#201b18",
+"cabelo": "#211c19",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6444,8 +7029,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 6,
 "corPele": "#774835",
-"cabelo": "#11100f",
+"cabelo": "#201d1c",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6455,8 +7041,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 5,
 "corPele": "#89543a",
-"cabelo": "#1b1815",
+"cabelo": "#201c19",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6466,8 +7053,9 @@
 "folha": "IMG-20261120-WA6899.jpg",
 "pele": 6,
 "corPele": "#774933",
-"cabelo": "#1a1916",
+"cabelo": "#1d1b19",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6477,8 +7065,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 4,
 "corPele": "#b47a66",
-"cabelo": "#624532",
+"cabelo": "#785741",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6488,8 +7077,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 2,
 "corPele": "#d3a48c",
-"cabelo": "#989491",
+"cabelo": "#b8b4aa",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6501,6 +7091,7 @@
 "corPele": "#edc4a2",
 "cabelo": null,
 "veterano": true,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -6510,9 +7101,10 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 2,
 "corPele": "#d8a88e",
-"cabelo": "#fdcbab",
+"cabelo": null,
 "veterano": true,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 592,
@@ -6521,9 +7113,10 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 2,
 "corPele": "#dbab93",
-"cabelo": "#fbc9a9",
+"cabelo": null,
 "veterano": true,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 593,
@@ -6532,8 +7125,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 2,
 "corPele": "#e7b99f",
-"cabelo": "#8e8b84",
+"cabelo": "#a9a29e",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6543,8 +7137,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 2,
 "corPele": "#dfaa90",
-"cabelo": "#948d86",
+"cabelo": "#b1aba4",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6554,9 +7149,10 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 5,
 "corPele": "#9a5b3b",
-"cabelo": "#66564c",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 596,
@@ -6565,8 +7161,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 5,
 "corPele": "#926042",
-"cabelo": "#1a1917",
+"cabelo": "#1c1c1a",
 "veterano": true,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6576,8 +7173,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 1,
 "corPele": "#f8c5a6",
-"cabelo": "#232322",
+"cabelo": "#a48563",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -6587,8 +7185,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 5,
 "corPele": "#9a5b39",
-"cabelo": "#201b19",
+"cabelo": "#211d1a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6598,8 +7197,9 @@
 "folha": "IMG-20261120-WA7364.jpg",
 "pele": 2,
 "corPele": "#d8a68c",
-"cabelo": "#3c291f",
+"cabelo": "#4e362a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6609,8 +7209,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 1,
 "corPele": "#f2ccbb",
-"cabelo": "#b6a58b",
+"cabelo": "#c9b598",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6620,8 +7221,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 0,
 "corPele": "#f4d3c1",
-"cabelo": "#a28f78",
+"cabelo": "#bfae96",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6631,8 +7233,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 5,
 "corPele": "#7f5140",
-"cabelo": "#22201f",
+"cabelo": "#2b2826",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6644,6 +7247,7 @@
 "corPele": "#8d5a45",
 "cabelo": null,
 "veterano": true,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -6653,8 +7257,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 2,
 "corPele": "#e6aa82",
-"cabelo": "#2b2b2b",
+"cabelo": "#404141",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6664,8 +7269,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 2,
 "corPele": "#ebab83",
-"cabelo": "#442e25",
+"cabelo": "#4e372f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6675,8 +7281,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 6,
 "corPele": "#7b4d3d",
-"cabelo": "#201c1b",
+"cabelo": "#272221",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6686,8 +7293,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 1,
 "corPele": "#f4d1be",
-"cabelo": "#9c8b76",
+"cabelo": "#bdac93",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6697,8 +7305,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 5,
 "corPele": "#7e4f3e",
-"cabelo": "#1f1e1d",
+"cabelo": "#262424",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6708,8 +7317,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 1,
 "corPele": "#f1be9e",
-"cabelo": "#121313",
+"cabelo": "#262525",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -6721,6 +7331,7 @@
 "corPele": "#9a624b",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -6730,8 +7341,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 2,
 "corPele": "#eaaf89",
-"cabelo": "#503326",
+"cabelo": "#593c30",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6741,8 +7353,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 1,
 "corPele": "#f1c3a8",
-"cabelo": "#b69760",
+"cabelo": "#c2a671",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6752,8 +7365,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 6,
 "corPele": "#794b3b",
-"cabelo": "#251a17",
+"cabelo": "#2a1e1b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6763,8 +7377,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 1,
 "corPele": "#f0c4ad",
-"cabelo": "#a68e6f",
+"cabelo": "#c1ab87",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6774,8 +7389,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 1,
 "corPele": "#f7ceb8",
-"cabelo": "#917c5a",
+"cabelo": "#c2a87d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6785,8 +7401,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 5,
 "corPele": "#905843",
-"cabelo": "#422f26",
+"cabelo": "#4c352a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6796,8 +7413,9 @@
 "folha": "IMG-20261120-WA8578.jpg",
 "pele": 2,
 "corPele": "#e5aa84",
-"cabelo": "#222121",
+"cabelo": "#292828",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6807,8 +7425,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 3,
 "corPele": "#cf9568",
-"cabelo": "#1d1d1d",
+"cabelo": "#232222",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6818,8 +7437,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 3,
 "corPele": "#c78d68",
-"cabelo": "#272625",
+"cabelo": "#36312f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6829,8 +7449,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 3,
 "corPele": "#e8a278",
-"cabelo": "#2c2927",
+"cabelo": "#4c403b",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6840,8 +7461,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 4,
 "corPele": "#c58b66",
-"cabelo": "#211913",
+"cabelo": "#44392d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6851,8 +7473,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 4,
 "corPele": "#c48b67",
-"cabelo": "#231a14",
+"cabelo": "#45382d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6862,8 +7485,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 5,
 "corPele": "#895035",
-"cabelo": "#111010",
+"cabelo": "#111111",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6873,8 +7497,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 1,
 "corPele": "#f2c1a2",
-"cabelo": "#a18865",
+"cabelo": "#bc9f7b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6884,8 +7509,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 2,
 "corPele": "#e4b791",
-"cabelo": "#242424",
+"cabelo": "#2a2a2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6895,8 +7521,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 4,
 "corPele": "#b27552",
-"cabelo": "#272422",
+"cabelo": "#3a302c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6906,8 +7533,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 3,
 "corPele": "#d39973",
-"cabelo": "#272625",
+"cabelo": "#423835",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6917,8 +7545,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 4,
 "corPele": "#bf825f",
-"cabelo": "#272625",
+"cabelo": "#37302f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6928,8 +7557,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 4,
 "corPele": "#c58b63",
-"cabelo": "#231913",
+"cabelo": "#483c31",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6939,8 +7569,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 2,
 "corPele": "#e6b291",
-"cabelo": "#68422a",
+"cabelo": "#6d4730",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6950,8 +7581,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 6,
 "corPele": "#784830",
-"cabelo": "#1d1917",
+"cabelo": "#1e1a17",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -6961,8 +7593,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 2,
 "corPele": "#e9b89b",
-"cabelo": "#6b4932",
+"cabelo": "#73513a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6972,8 +7605,9 @@
 "folha": "IMG-20261120-WA9837.jpg",
 "pele": 3,
 "corPele": "#d39a72",
-"cabelo": "#3b2e27",
+"cabelo": "#44352d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -6983,8 +7617,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 3,
 "corPele": "#c78a6c",
-"cabelo": "#221d19",
+"cabelo": "#2c231f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -6994,8 +7629,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#845440",
-"cabelo": "#241e1b",
+"cabelo": "#382f2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7005,8 +7641,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#865643",
-"cabelo": "#3e2c25",
+"cabelo": "#4b342c",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -7018,6 +7655,7 @@
 "corPele": "#915c47",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -7027,8 +7665,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 4,
 "corPele": "#b97a5a",
-"cabelo": "#221914",
+"cabelo": "#2c211d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -7038,8 +7677,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#7d4f3c",
-"cabelo": "#251e15",
+"cabelo": "#41382c",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -7049,8 +7689,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 6,
 "corPele": "#784b3a",
-"cabelo": "#1d1c1a",
+"cabelo": "#25211f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7060,8 +7701,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#a46b4f",
-"cabelo": "#292421",
+"cabelo": "#3c3530",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -7071,8 +7713,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#7f503e",
-"cabelo": "#201c19",
+"cabelo": "#28231f",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -7082,8 +7725,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 4,
 "corPele": "#ad6f52",
-"cabelo": "#27201b",
+"cabelo": "#2d2521",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7093,8 +7737,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#925b43",
-"cabelo": "#2d261f",
+"cabelo": "#9a8a70",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -7104,8 +7749,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 4,
 "corPele": "#af7153",
-"cabelo": "#201c18",
+"cabelo": "#24201d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7115,8 +7761,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 6,
 "corPele": "#714938",
-"cabelo": "#221e1b",
+"cabelo": "#2c2623",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7126,8 +7773,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 4,
 "corPele": "#ab7155",
-"cabelo": "#281c18",
+"cabelo": "#2d201b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -7137,8 +7785,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#995f46",
-"cabelo": "#201d1a",
+"cabelo": "#342e2a",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -7148,8 +7797,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 2,
 "corPele": "#ecb696",
-"cabelo": "#38281f",
+"cabelo": "#47342a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7159,9 +7809,10 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 6,
 "corPele": "#724b3a",
-"cabelo": "#402e26",
+"cabelo": null,
 "veterano": false,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 651,
@@ -7170,8 +7821,9 @@
 "folha": "IMG-20261128-WA0097.jpg",
 "pele": 5,
 "corPele": "#a06448",
-"cabelo": "#211a17",
+"cabelo": "#261e1a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7181,8 +7833,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f0c5b3",
-"cabelo": "#b86e44",
+"cabelo": "#bf764b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7192,8 +7845,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f1d0be",
-"cabelo": "#433226",
+"cabelo": "#4c3a2e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7203,8 +7857,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f2c5ae",
-"cabelo": "#bd986f",
+"cabelo": "#c8a177",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7214,8 +7869,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#efbca5",
-"cabelo": "#523424",
+"cabelo": "#58392a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -7225,8 +7881,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f4ccb9",
-"cabelo": "#282725",
+"cabelo": "#302f2d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7236,8 +7893,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f0c1a8",
-"cabelo": "#8e6d4c",
+"cabelo": "#957353",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7247,8 +7905,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f3c9b5",
-"cabelo": "#ae8c69",
+"cabelo": "#c7a47e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7258,8 +7917,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 2,
 "corPele": "#e6b199",
-"cabelo": "#5e422d",
+"cabelo": "#664934",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7269,8 +7929,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f4d0bd",
-"cabelo": "#8a5436",
+"cabelo": "#955e40",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7280,8 +7941,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#ecbba5",
-"cabelo": "#30221c",
+"cabelo": "#372821",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7291,8 +7953,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f4c6aa",
-"cabelo": "#a68763",
+"cabelo": "#c7a87d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7302,8 +7965,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f4c6b2",
-"cabelo": "#5b4833",
+"cabelo": "#7d6a53",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -7313,8 +7977,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f0cab8",
-"cabelo": "#664732",
+"cabelo": "#6e4c37",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7324,8 +7989,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#edbfa6",
-"cabelo": "#2d2622",
+"cabelo": "#38302c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7335,8 +8001,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#eec0a8",
-"cabelo": "#987555",
+"cabelo": "#b4936f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7346,8 +8013,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f2cbb8",
-"cabelo": "#31231c",
+"cabelo": "#392a23",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7357,8 +8025,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#efbda4",
-"cabelo": "#5d422e",
+"cabelo": "#654833",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7368,8 +8037,9 @@
 "folha": "IMG-20261128-WA0937.jpg",
 "pele": 1,
 "corPele": "#f1c4b0",
-"cabelo": "#b76d41",
+"cabelo": "#ba7045",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -7379,8 +8049,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#efccb9",
-"cabelo": "#242525",
+"cabelo": "#2c2d2d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7390,8 +8061,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#f0ccb9",
-"cabelo": "#242524",
+"cabelo": "#2c2d2d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7401,8 +8073,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#f0c4b1",
-"cabelo": "#242424",
+"cabelo": "#2e2e2e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7412,8 +8085,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#ecbeac",
-"cabelo": "#202122",
+"cabelo": "#292a2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7423,8 +8097,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#efc1ac",
-"cabelo": "#1e1e1e",
+"cabelo": "#272727",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7434,8 +8109,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#efc1ae",
-"cabelo": "#1e1e1e",
+"cabelo": "#292929",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7445,8 +8121,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#f1cbb8",
-"cabelo": "#262627",
+"cabelo": "#343435",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7456,8 +8133,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#eec5b4",
-"cabelo": "#202121",
+"cabelo": "#313132",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7467,8 +8145,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#eec2ac",
-"cabelo": "#242423",
+"cabelo": "#30302f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7478,8 +8157,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#ecc3b2",
-"cabelo": "#1e2023",
+"cabelo": "#2a2b2f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7489,8 +8169,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#e4bbaa",
-"cabelo": "#252523",
+"cabelo": "#3a3937",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7500,8 +8181,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 2,
 "corPele": "#ebb4a2",
-"cabelo": "#1e1e1e",
+"cabelo": "#2b2b2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7511,8 +8193,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#efccb8",
-"cabelo": "#202021",
+"cabelo": "#28282a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7522,8 +8205,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#f0c3ae",
-"cabelo": "#20201f",
+"cabelo": "#30302f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7533,8 +8217,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#ebb9a6",
-"cabelo": "#1e1e1c",
+"cabelo": "#2b2b2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7544,8 +8229,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#ecc3b3",
-"cabelo": "#1c1d1d",
+"cabelo": "#282829",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7555,8 +8241,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#efc3b0",
-"cabelo": "#232421",
+"cabelo": "#333432",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7566,8 +8253,9 @@
 "folha": "IMG-20261128-WA0955.jpg",
 "pele": 1,
 "corPele": "#edbaa7",
-"cabelo": "#272421",
+"cabelo": "#322d2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7577,8 +8265,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 2,
 "corPele": "#dda684",
-"cabelo": "#3a2a23",
+"cabelo": "#503d33",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7588,8 +8277,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 4,
 "corPele": "#b5714a",
-"cabelo": "#211c19",
+"cabelo": "#2a2220",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7599,8 +8289,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 3,
 "corPele": "#d69d7e",
-"cabelo": "#987350",
+"cabelo": "#f1c797",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7610,8 +8301,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 4,
 "corPele": "#b16e48",
-"cabelo": "#50301f",
+"cabelo": "#69422a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7621,8 +8313,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 3,
 "corPele": "#d49d7f",
-"cabelo": "#61432d",
+"cabelo": "#896245",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7632,8 +8325,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 4,
 "corPele": "#b8744d",
-"cabelo": "#2b1e18",
+"cabelo": "#372720",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7643,8 +8337,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 1,
 "corPele": "#f6bfa0",
-"cabelo": "#191615",
+"cabelo": "#252120",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7654,8 +8349,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 4,
 "corPele": "#b2734f",
-"cabelo": "#3b291d",
+"cabelo": "#473327",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7665,8 +8361,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 2,
 "corPele": "#ebb697",
-"cabelo": "#926c49",
+"cabelo": "#b78e65",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7676,8 +8373,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 2,
 "corPele": "#ebac84",
-"cabelo": "#6d492c",
+"cabelo": "#7d5638",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7687,8 +8385,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 3,
 "corPele": "#ca9376",
-"cabelo": "#3f2517",
+"cabelo": "#5d3b28",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7698,8 +8397,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 2,
 "corPele": "#e0ab8f",
-"cabelo": "#22211f",
+"cabelo": "#31302d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7709,8 +8409,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 4,
 "corPele": "#b7744c",
-"cabelo": "#3f291c",
+"cabelo": "#553828",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -7720,8 +8421,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 2,
 "corPele": "#eeb695",
-"cabelo": "#61442f",
+"cabelo": "#896446",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7731,8 +8433,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 5,
 "corPele": "#a26341",
-"cabelo": "#1a1715",
+"cabelo": "#25201e",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -7742,8 +8445,9 @@
 "folha": "IMG-20261128-WA1688.jpg",
 "pele": 2,
 "corPele": "#d9a186",
-"cabelo": "#936e4f",
+"cabelo": "#f3c99e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7753,8 +8457,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 2,
 "corPele": "#dea487",
-"cabelo": "#181716",
+"cabelo": "#212020",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7764,8 +8469,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 3,
 "corPele": "#daa080",
-"cabelo": "#2d211a",
+"cabelo": "#3f342d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7775,8 +8481,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 2,
 "corPele": "#e0ac8e",
-"cabelo": "#191717",
+"cabelo": "#2e2b29",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7786,8 +8493,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 3,
 "corPele": "#ca967b",
-"cabelo": "#302d2b",
+"cabelo": "#4f4845",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7797,8 +8505,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 3,
 "corPele": "#cb8e6c",
-"cabelo": "#1b1916",
+"cabelo": "#2c2623",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7808,8 +8517,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 3,
 "corPele": "#ca8f6f",
-"cabelo": "#1d1a17",
+"cabelo": "#2e2824",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7819,8 +8529,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 4,
 "corPele": "#a86b4d",
-"cabelo": "#121211",
+"cabelo": "#1d1c1c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7830,8 +8541,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 3,
 "corPele": "#d19574",
-"cabelo": "#1c1815",
+"cabelo": "#2a2421",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7841,8 +8553,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 1,
 "corPele": "#e9c3ac",
-"cabelo": "#191919",
+"cabelo": "#282828",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7852,8 +8565,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 3,
 "corPele": "#cf9878",
-"cabelo": "#241e19",
+"cabelo": "#43342a",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -7863,8 +8577,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 4,
 "corPele": "#b57e62",
-"cabelo": "#665b53",
+"cabelo": "#81736f",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7874,8 +8589,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 2,
 "corPele": "#e6ac91",
-"cabelo": "#30241d",
+"cabelo": "#42342c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7885,8 +8601,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 4,
 "corPele": "#c28665",
-"cabelo": "#1c1a18",
+"cabelo": "#272525",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7896,8 +8613,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 1,
 "corPele": "#dfb9a5",
-"cabelo": "#181717",
+"cabelo": "#232323",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7907,8 +8625,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 4,
 "corPele": "#b47a5c",
-"cabelo": "#131313",
+"cabelo": "#1d1d1c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7918,8 +8637,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 4,
 "corPele": "#be815f",
-"cabelo": "#1a1714",
+"cabelo": "#26201d",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -7929,8 +8649,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 3,
 "corPele": "#c59177",
-"cabelo": "#5b5451",
+"cabelo": "#7c726f",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7940,8 +8661,9 @@
 "folha": "IMG-20261128-WA2210.jpg",
 "pele": 5,
 "corPele": "#905d48",
-"cabelo": "#1f1612",
+"cabelo": "#2b211b",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -7951,8 +8673,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#a86e4c",
-"cabelo": "#261c17",
+"cabelo": "#392a23",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7962,8 +8685,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 1,
 "corPele": "#f8c2a0",
-"cabelo": "#3e2b1f",
+"cabelo": "#483328",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -7973,8 +8697,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#b06d47",
-"cabelo": "#1e1a18",
+"cabelo": "#28211f",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -7984,8 +8709,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 1,
 "corPele": "#f8c19e",
-"cabelo": "#96704e",
+"cabelo": "#be936a",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -7995,8 +8721,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#b2714e",
-"cabelo": "#191613",
+"cabelo": "#251f1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8006,8 +8733,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 1,
 "corPele": "#f5be9d",
-"cabelo": "#3f2a1d",
+"cabelo": "#5a3f2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8017,8 +8745,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#b1714e",
-"cabelo": "#12100f",
+"cabelo": "#1c1818",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -8028,8 +8757,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#b77f59",
-"cabelo": "#33251c",
+"cabelo": "#47352b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8039,8 +8769,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 1,
 "corPele": "#f7c1a1",
-"cabelo": "#1f1e1d",
+"cabelo": "#2d2c2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8050,8 +8781,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#b67652",
-"cabelo": "#39251a",
+"cabelo": "#4c3124",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8061,8 +8793,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#c7865f",
-"cabelo": "#392014",
+"cabelo": "#503120",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8072,8 +8805,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#c88762",
-"cabelo": "#141311",
+"cabelo": "#23201d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8083,8 +8817,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 1,
 "corPele": "#f7bf9e",
-"cabelo": "#98714e",
+"cabelo": "#bd9268",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8094,8 +8829,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#ad6e49",
-"cabelo": "#37251a",
+"cabelo": "#4c3124",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8105,8 +8841,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#b87855",
-"cabelo": "#3a2619",
+"cabelo": "#4b3223",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8116,8 +8853,9 @@
 "folha": "IMG-20261128-WA2518.jpg",
 "pele": 4,
 "corPele": "#ba7956",
-"cabelo": "#1e1b19",
+"cabelo": "#2e2926",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8127,8 +8865,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f5c2a4",
-"cabelo": "#3d2a20",
+"cabelo": "#52392d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8138,8 +8877,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f6c2a3",
-"cabelo": "#3d2b20",
+"cabelo": "#463227",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8149,8 +8889,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 3,
 "corPele": "#c48d6a",
-"cabelo": "#1e1c1a",
+"cabelo": "#272321",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8160,8 +8901,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f7c3a4",
-"cabelo": "#9a744f",
+"cabelo": "#c0966d",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8171,8 +8913,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f5ba9e",
-"cabelo": "#34241a",
+"cabelo": "#483328",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8182,8 +8925,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f5be9f",
-"cabelo": "#412d1e",
+"cabelo": "#5e4330",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8193,8 +8937,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 4,
 "corPele": "#b2724f",
-"cabelo": "#121010",
+"cabelo": "#1e1b19",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8204,8 +8949,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f5c2a3",
-"cabelo": "#927052",
+"cabelo": "#bb926d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8215,8 +8961,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f7c3a4",
-"cabelo": "#212120",
+"cabelo": "#302f2f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8226,8 +8973,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f5c1a2",
-"cabelo": "#412a1e",
+"cabelo": "#533628",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8237,8 +8985,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 3,
 "corPele": "#ca8b65",
-"cabelo": "#3b2315",
+"cabelo": "#533423",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8248,8 +8997,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f8c3a5",
-"cabelo": "#a77d57",
+"cabelo": "#c4986e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8259,8 +9009,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f6c1a1",
-"cabelo": "#9a7352",
+"cabelo": "#bc946c",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8270,8 +9021,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 2,
 "corPele": "#f0b799",
-"cabelo": "#24211c",
+"cabelo": "#312b26",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8281,8 +9033,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 3,
 "corPele": "#daa07d",
-"cabelo": "#3e291d",
+"cabelo": "#4e3528",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8292,8 +9045,9 @@
 "folha": "IMG-20261128-WA2651.jpg",
 "pele": 1,
 "corPele": "#f6c2a3",
-"cabelo": "#906d4d",
+"cabelo": "#c19971",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8303,8 +9057,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#edc9b7",
-"cabelo": "#1b1b1b",
+"cabelo": "#323131",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -8314,8 +9069,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#efcdba",
-"cabelo": "#1a1918",
+"cabelo": "#272524",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8325,8 +9081,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#ebc3b1",
-"cabelo": "#1f1d1b",
+"cabelo": "#2d2a28",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8336,8 +9093,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#efcfbc",
-"cabelo": "#141414",
+"cabelo": "#20201f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8347,8 +9105,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#eccab7",
-"cabelo": "#1f1e1c",
+"cabelo": "#2d2c29",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8358,8 +9117,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 0,
 "corPele": "#f3d3c0",
-"cabelo": "#0c0c0c",
+"cabelo": "#1d1d1d",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8369,8 +9129,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#efcbb8",
-"cabelo": "#1a1916",
+"cabelo": "#252220",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8380,8 +9141,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#f2d1bf",
-"cabelo": "#232222",
+"cabelo": "#353331",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8391,8 +9153,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#edcab7",
-"cabelo": "#1d1d1b",
+"cabelo": "#31302e",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -8402,8 +9165,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#f0d0bd",
-"cabelo": "#191918",
+"cabelo": "#282826",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8413,8 +9177,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#eec8b4",
-"cabelo": "#1c1c1a",
+"cabelo": "#292826",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8424,8 +9189,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#f0d1bf",
-"cabelo": "#131312",
+"cabelo": "#21211f",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8435,8 +9201,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#f0cebc",
-"cabelo": "#222221",
+"cabelo": "#31302f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8446,8 +9213,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#eeccba",
-"cabelo": "#1c1a19",
+"cabelo": "#282624",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8457,8 +9225,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#efcfbd",
-"cabelo": "#151514",
+"cabelo": "#242321",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8468,8 +9237,9 @@
 "folha": "IMG-20261128-WA3078.jpg",
 "pele": 1,
 "corPele": "#f1cfbd",
-"cabelo": "#222221",
+"cabelo": "#32312f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8479,8 +9249,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 1,
 "corPele": "#f4c4a4",
-"cabelo": "#212121",
+"cabelo": "#2b2b2b",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8490,8 +9261,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 6,
 "corPele": "#6a4532",
-"cabelo": "#130d09",
+"cabelo": "#201712",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8501,8 +9273,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 4,
 "corPele": "#bd8361",
-"cabelo": "#2b2a2a",
+"cabelo": "#454241",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8512,8 +9285,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 1,
 "corPele": "#f0c1a7",
-"cabelo": "#9b542b",
+"cabelo": "#ac6236",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8523,8 +9297,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 3,
 "corPele": "#d58e65",
-"cabelo": "#23201d",
+"cabelo": "#33302e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8534,8 +9309,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 3,
 "corPele": "#d59a78",
-"cabelo": "#171717",
+"cabelo": "#232323",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8545,8 +9321,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 5,
 "corPele": "#8c5a41",
-"cabelo": "#181513",
+"cabelo": "#2d2520",
 "veterano": false,
+"tipoCabelo": "rastas",
 "careca": false
 },
 {
@@ -8556,8 +9333,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 3,
 "corPele": "#d39977",
-"cabelo": "#1b1a1a",
+"cabelo": "#222221",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8567,9 +9345,10 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 2,
 "corPele": "#e1b3a1",
-"cabelo": "#f4ceba",
+"cabelo": null,
 "veterano": true,
-"careca": false
+"tipoCabelo": "careca",
+"careca": true
 },
 {
 "id": 779,
@@ -8578,8 +9357,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 4,
 "corPele": "#b57856",
-"cabelo": "#181716",
+"cabelo": "#2a2825",
 "veterano": false,
+"tipoCabelo": "comprido",
 "careca": false
 },
 {
@@ -8589,8 +9369,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 2,
 "corPele": "#e8af91",
-"cabelo": "#a17c57",
+"cabelo": "#b7936b",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8602,6 +9383,7 @@
 "corPele": "#674232",
 "cabelo": null,
 "veterano": false,
+"tipoCabelo": "careca",
 "careca": true
 },
 {
@@ -8611,8 +9393,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 3,
 "corPele": "#cc9373",
-"cabelo": "#1c1a18",
+"cabelo": "#2c2827",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8622,8 +9405,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 2,
 "corPele": "#ecb799",
-"cabelo": "#2e2721",
+"cabelo": "#463931",
 "veterano": false,
+"tipoCabelo": "rapado",
 "careca": false
 },
 {
@@ -8633,8 +9417,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 3,
 "corPele": "#d09d88",
-"cabelo": "#60534b",
+"cabelo": "#796a62",
 "veterano": true,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8644,8 +9429,9 @@
 "folha": "IMG-20261128-WA3624.jpg",
 "pele": 5,
 "corPele": "#a5694b",
-"cabelo": "#16110e",
+"cabelo": "#201816",
 "veterano": false,
+"tipoCabelo": "volumoso",
 "careca": false
 },
 {
@@ -8655,8 +9441,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c58765",
-"cabelo": "#212120",
+"cabelo": "#292928",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8666,8 +9453,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c58764",
-"cabelo": "#212221",
+"cabelo": "#2a2a2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8677,8 +9465,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c38561",
-"cabelo": "#20201f",
+"cabelo": "#2a2a2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8688,8 +9477,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c38462",
-"cabelo": "#1d1e1e",
+"cabelo": "#272829",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8699,8 +9489,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c48461",
-"cabelo": "#1c1d1c",
+"cabelo": "#252525",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8710,8 +9501,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c48462",
-"cabelo": "#1b1b1b",
+"cabelo": "#242525",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8721,8 +9513,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c68665",
-"cabelo": "#222221",
+"cabelo": "#2f2f2f",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8732,8 +9525,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c58564",
-"cabelo": "#1e1e1e",
+"cabelo": "#2b2b2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8743,8 +9537,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c58664",
-"cabelo": "#212221",
+"cabelo": "#2c2d2c",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8754,8 +9549,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c58664",
-"cabelo": "#1c1f23",
+"cabelo": "#26292e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8765,8 +9561,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c18463",
-"cabelo": "#222220",
+"cabelo": "#2f2f2e",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8776,8 +9573,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c38361",
-"cabelo": "#1a1b1a",
+"cabelo": "#282828",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8787,8 +9585,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c58764",
-"cabelo": "#1f1f20",
+"cabelo": "#272728",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8798,8 +9597,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c48662",
-"cabelo": "#1d1d1c",
+"cabelo": "#2a2a2a",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8809,8 +9609,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c48463",
-"cabelo": "#1c1c1a",
+"cabelo": "#262625",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8820,8 +9621,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c48664",
-"cabelo": "#1a1b1a",
+"cabelo": "#272827",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8831,8 +9633,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c48664",
-"cabelo": "#21221f",
+"cabelo": "#2a2a29",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 },
 {
@@ -8842,8 +9645,9 @@
 "folha": "IMG-20261128-WA3856.jpg",
 "pele": 4,
 "corPele": "#c48462",
-"cabelo": "#23201d",
+"cabelo": "#2b2927",
 "veterano": false,
+"tipoCabelo": "curto",
 "careca": false
 }
 ]
