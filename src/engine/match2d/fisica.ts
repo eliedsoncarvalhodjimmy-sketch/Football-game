@@ -12,7 +12,8 @@ const K_INTENCAO = 1 - Math.exp(-0.1 / F.intencao_s);
 
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 
-interface Limites { velMax: number; acel: number; desacel: number; viragem0: number }
+/** `acel`: aceleração no arranque (parado), m/s²; `tau`: constante de tempo da arrancada (a = (velMax − v) ÷ tau). */
+interface Limites { velMax: number; acel: number; desacel: number; viragem0: number; tau: number }
 /** Os atributos não mudam durante o jogo: os limites calculam-se uma vez por jogador (o cansaço, na Fase 5, aplica um
  *  factor por cima). */
 const CACHE = new WeakMap<object, Limites>();
@@ -22,11 +23,17 @@ export function limitesFisicos(j: Jogador2D): Limites {
 function limitesBase(j: Jogador2D): Limites {
   let L = CACHE.get(j.attrs);
   if (!L) {
-    const acel = F.acel_base + F.acel_por_ponto * at(j, 'ace');
-    L = { velMax: F.vel_base + F.vel_por_ponto * at(j, 'vel'), acel, desacel: acel * F.desacel_factor, viragem0: F.viragem_base + F.viragem_agi * at(j, 'agi') + F.viragem_equ * at(j, 'equ') };
+    const velMax = F.vel_base + F.vel_por_ponto * at(j, 'vel');
+    const tau = Math.max(F.tau_base - F.tau_ace * at(j, 'ace'), velMax / F.acel_inicial_max), acel = velMax / tau;
+    L = { velMax, acel, desacel: acel, viragem0: F.viragem_base + F.viragem_agi * at(j, 'agi') + F.viragem_equ * at(j, 'equ'), tau };
     CACHE.set(j.attrs, L);
   }
   return L;
+}
+
+/** Aceleração disponível à velocidade v (m/s²): explosiva parado, zero na velocidade máxima (com um mínimo). */
+export function acelEm(L: Limites, v: number) {
+  return Math.min(L.acel, Math.max(F.acel_min, (L.velMax - v) / L.tau));
 }
 
 /** Velocidade angular máxima (rad/s) à velocidade v: parado roda quase no sítio; em sprint, devagar. */
@@ -80,7 +87,7 @@ export function moverJogador(j: Jogador2D, alvo: V2, vAlvo: V2, intensidade: Int
     // (a perder). Para inverter o sentido tem de parar primeiro — nunca passa de um sentido ao oposto num instante.
     if (sd > 0.05) { const lim = Math.min(sd, limCorpo(Math.atan2(dy, dx))); dx *= lim / sd; dy *= lim / sd; }
     const ax = dx - j.v.x, ay = dy - j.v.y, a = hyp(ax, ay);
-    const max = (ax * j.v.x + ay * j.v.y < 0 ? L.desacel : L.acel) * dt;
+    const max = (ax * j.v.x + ay * j.v.y < 0 ? L.desacel : acelEm(L, s)) * dt;
     const k = a > max ? max / a : 1;
     const vx = j.v.x + ax * k, vy = j.v.y + ay * k;
     ns = hyp(vx, vy); th = ns > 1e-6 ? Math.atan2(vy, vx) : Math.atan2(dy, dx);
@@ -94,7 +101,9 @@ export function moverJogador(j: Jogador2D, alvo: V2, vAlvo: V2, intensidade: Int
       th = rodar(th, thd, viragemMax(j, s) * dt);
       alvoS = Math.min(sd * Math.max(0, Math.cos(difAngulo(thd, th))), limCorpo(th));
     }
-    ns = Math.max(0, s + Math.max(-L.desacel * dt, Math.min(L.acel * dt, alvoS - s)));
+    // Ganho exacto da arrancada em dt: (vMax − v)(1 − e^(−dt/τ)), com o mínimo.
+    const ganho = Math.min(L.acel * dt, Math.max(F.acel_min * dt, (L.velMax - s) * (1 - Math.exp(-dt / L.tau))));
+    ns = Math.max(0, s + Math.max(-L.desacel * dt, Math.min(ganho, alvoS - s)));
   }
   j.v = { x: Math.cos(th) * ns, y: Math.sin(th) * ns };
   j.p = { x: Math.max(-1, Math.min(COMP + 1, j.p.x + j.v.x * dt)), y: Math.max(-1, Math.min(LARG + 1, j.p.y + j.v.y * dt)) };
@@ -125,7 +134,7 @@ export function actualizarQuebra(j: Jogador2D) {
   const actual = j.limCansado ? 1 - j.limCansado.velMax / limitesBase(j).velMax : 0;
   if (Math.abs(q - actual) < 0.005) return;
   const B = limitesBase(j), f = 1 - q;
-  j.limCansado = { velMax: B.velMax * f, acel: B.acel * f, desacel: B.desacel * f, viragem0: B.viragem0 };
+  j.limCansado = { velMax: B.velMax * f, acel: B.acel * f, desacel: B.desacel * f, viragem0: B.viragem0, tau: B.tau };
 }
 
 /** Reacção mais lenta com o cansaço (s). */

@@ -103,9 +103,11 @@ export function tempoChegada(j: Jogador2D, alvo: V2, reaccao = true, alcance = B
   const ant = (j.attrs as Record<string, number | undefined>).ant ?? 10;
   const tr = reaccao ? R.reaccao_base - R.reaccao_ant * ant + reaccaoCansaco(j) : 0;
   if (d <= 0) return tr;
-  const v0 = dd > 1e-6 ? Math.max(0, Math.min(L.velMax, (j.v.x * dx + j.v.y * dy) / dd)) : 0, a = L.acel, vm = L.velMax;
-  const dAcel = (vm * vm - v0 * v0) / (2 * a); // distância até chegar à velocidade máxima
-  const t = d <= dAcel ? (-v0 + Math.sqrt(v0 * v0 + 2 * a * d)) / a : (vm - v0) / a + (d - dAcel) / vm;
+  // Arrancada exponencial (DECISIONS 243): v(t) = vm − (vm − v0)·e^(−t/τ) ⇒ x(t) = vm·t − (vm − v0)·τ·(1 − e^(−t/τ)).
+  // Resolve-se x(t) = d com Newton a partir da aproximação de velocidade constante.
+  const v0 = dd > 1e-6 ? Math.max(0, Math.min(L.velMax, (j.v.x * dx + j.v.y * dy) / dd)) : 0, vm = L.velMax, tau = L.tau, w = vm - v0;
+  let t = d / vm + (w / vm) * tau;
+  for (let k = 0; k < 4; k++) { const e = Math.exp(-t / tau), x = vm * t - w * tau * (1 - e), v = vm - w * e; t -= (x - d) / Math.max(0.5, v); if (t < 0) t = 1e-3; }
   return tr + t;
 }
 

@@ -242,9 +242,9 @@ export class Campo3D {
    * calções, meias com barra, chuteiras, cabeça oval com orelhas e o cabelo do rosto do jogador pelo tipo (careca, rapado,
    * curto, volumoso, rastas, comprido, moicano). De costas para a câmara o cabelo cobre mais a cabeça.
    */
-  private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string, calcao: string, ap?: { pele: string; cabelo: string | null; tipoCabelo?: string }) {
+  private desenharBoneco(x: number, y: number, fx: number, fy: number, pose: Float32Array, numero: number, cor: string, escuro: string, calcao: string, ap?: { pele: string; cabelo: string | null; tipoCabelo?: string }, salto = 0) {
     const g = this.g, S = clamp(ESCALA_LONGE / this.pr(x, y, 0)[3], 1, 3) * 0.95;
-    const W3 = (i: number): P3 => { const X = pose[3 * i], Y = pose[3 * i + 1], Z = pose[3 * i + 2]; return [x + (fx * Z - fy * X) * S, y + (fy * Z + fx * X) * S, Y * S]; };
+    const W3 = (i: number): P3 => { const X = pose[3 * i], Y = pose[3 * i + 1], Z = pose[3 * i + 2]; return [x + (fx * Z - fy * X) * S, y + (fy * Z + fx * X) * S, Y * S + salto * S]; };
     const w3 = Array.from({ length: 19 }, (_, i) => W3(i));
     const p = w3.map((q) => this.pr(q[0], q[1], q[2]));
     const lerpP = (a: Proj, b: Proj, t: number): Proj => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
@@ -577,9 +577,10 @@ export class Campo3D {
     const itens: [number, () => void][] = [];
     const jogs = act.jogadores.map((j) => {
       const a = antes.get(j.id) ?? j, x = lerp(a.x, j.x, alfa), y = lerp(a.y, j.y, alfa);
+      const salto = lerp((a as { salto?: number }).salto ?? 0, (j as { salto?: number }).salto ?? 0, alfa);
       let dc = j.corpo - a.corpo; while (dc > Math.PI) dc -= TAU; while (dc < -Math.PI) dc += TAU;
       const ang = a.corpo + dc * alfa;
-      return { j, x, y, fx: Math.cos(ang), fy: Math.sin(ang) };
+      return { j, x, y, salto, fx: Math.cos(ang), fy: Math.sin(ang) };
     });
     // Animações: o tempo de jogo deste quadro (um salto para trás ou grande = corte ou replay → recomeça).
     const an = this.anim, tJogo = (ant.tick + (act.tick - ant.tick) * alfa) * TICK_S;
@@ -602,7 +603,7 @@ export class Campo3D {
       for (const p of jogs) {
         const v = vel.get(p.j.id)!, k = this.kit[p.j.equipa], gr = p.j.gr;
         const pose = an.pose(p.j.id, dtJogo, v.vx * p.fx + v.vy * p.fy, -v.vx * p.fy + v.vy * p.fx, gr).slice();
-        itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia)]);
+        itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia, p.salto)]);
       }
     } else for (const p of jogs) {
       const k = this.kit[p.j.equipa], gr = p.j.gr;

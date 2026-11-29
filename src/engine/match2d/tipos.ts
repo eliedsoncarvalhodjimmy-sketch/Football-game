@@ -50,6 +50,8 @@ export interface Jogador2D extends JogadorBase2D {
   alvoBola: V2 | null;
   /** Ultrapassado (falhou um desarme ou foi driblado): até este tick não desarma e mexe-se mais devagar. */
   ultrapassadoAte: number;
+  /** Salto em curso (DECISIONS 243): tick de partida e altura (m). */
+  salto?: { desde: number; h: number } | null;
   /** Próximo tick em que pode tentar desarmar. */
   proxDesarme: number;
   /** Marcação individual (Catenaccio): o adversário que lhe foi atribuído. */
@@ -57,7 +59,7 @@ export interface Jogador2D extends JogadorBase2D {
   /** Cansaço (secção 10.2): condição física 0–1 e os limites físicos já com a quebra (null = sem quebra). */
   condicao: number;
   amarelos?: number;
-  limCansado?: { velMax: number; acel: number; desacel: number; viragem0: number } | null;
+  limCansado?: { velMax: number; acel: number; desacel: number; viragem0: number; tau: number } | null;
 }
 
 export type TarefaBola = 'receber' | 'interceptar' | 'bola_solta' | 'repor';
@@ -81,7 +83,7 @@ export interface Bola2D {
 }
 
 export interface Evento2D { tick: number; tipo: 'passe' | 'recepcao' | 'intercepcao' | 'mau_toque' | 'bola_solta' | 'fora' | 'reposicao'
-  | 'remate' | 'golo' | 'poste' | 'defesa' | 'desarme' | 'falta' | 'fora_de_jogo' | 'cabeceamento' | 'cruzamento' | 'drible' | 'alivio' | 'bloqueio' | 'mentalidade' | 'troca' | 'intervalo' | 'cartao' | 'penalti' | 'expulsao' | 'jogada'; equipa: Equipa; jogador?: string; outro?: string; x: number; y: number; /** Passe: destino pretendido. */ alvo?: V2; /** Tipo do passe (PASSE_CURTO, CRUZAMENTO, ...). */ subtipo?: string; /** Sucesso previsto pelo portador. */ previsto?: number }
+  | 'remate' | 'golo' | 'poste' | 'defesa' | 'desarme' | 'falta' | 'fora_de_jogo' | 'cabeceamento' | 'cruzamento' | 'drible' | 'alivio' | 'bloqueio' | 'mentalidade' | 'troca' | 'intervalo' | 'cartao' | 'penalti' | 'expulsao' | 'jogada' | 'preparacao'; equipa: Equipa; jogador?: string; outro?: string; x: number; y: number; /** Passe: destino pretendido. */ alvo?: V2; /** Tipo do passe (PASSE_CURTO, CRUZAMENTO, ...). */ subtipo?: string; /** Sucesso previsto pelo portador. */ previsto?: number }
 
 export interface Estatisticas2D {
   passes: [number, number]; certos: [number, number]; intercepcoes: [number, number]; mausToques: [number, number];
@@ -156,6 +158,8 @@ export interface Estado2D {
   jogadores: Jogador2D[];
   /** O portador a conduzir, driblar ou proteger (null quando só segura a bola para decidir). */
   conducao: Conducao | null;
+  /** Remate a ser armado (DECISIONS 243): o portador, a escolha e o tick em que a bola parte. */
+  preparacao?: { id: string; escolha: unknown; ate: number } | null;
 }
 
 /** Uma posse (sequência de uma equipa com a bola): para a selecção de lances (secção 2.2). `recuperacao`: ganhou a bola

@@ -74,6 +74,25 @@ export const AEREO = {
   alcance: 1.2, v: [10, 15] as [number, number], vz: [1, 2.5], ruido_duelo: 2,
   /** Recepção de bola alta (abaixo de 1 m, com o pé/peito): a qualidade desce x por m/s acima de 10. */
   ar_penalidade: 0.05,
+  /**
+   * Salto (DECISIONS 243): altura do salto = base + Impulsão × k (m; Impulsão 10 → 0,55 m, 20 → 0,8 m); a cabeça chega a
+   * `cabeca_em_pe` + salto (Impulsão 10: 2,5 m, como antes para todos). O jogador salta quando a bola vai passar ao alcance
+   * à altura da cabeça e o tempo até lá é o da subida do salto (√(2h/g)); no ecrã sobe e cai.
+   */
+  salto_base: 0.3, salto_imp: 0.025, cabeca_em_pe: 1.95,
+};
+
+/**
+ * Recepção orientada e preparação do remate (DECISIONS 243).
+ * Recepção: quem recebe um passe quer ficar virado para a baliza adversária. Com um bom primeiro toque (qualidade acima de
+ * `orientada_q0`), o toque já o vira (orientado); o que falta virar leva tempo — ângulo ÷ viragem parado × k — antes de
+ * poder decidir (de costas e mal recebido, quase meio segundo).
+ * Remate: armar o remate leva base + (20 − Técnica) × k + ângulo entre o corpo e o remate ÷ π × a (s); durante a
+ * preparação o portador abranda e os adversários podem chegar (desarme, bloqueio).
+ */
+export const GESTO = {
+  orientada_q0: 0.35, orientada_q1: 0.85, virar_k: 0.7, virar_max_s: 0.6,
+  prep_base: 0.15, prep_tec: 0.008, prep_angulo: 0.25, prep_vel: 0.5,
 };
 
 /** Remate (base; afinação na Fase 5) e guarda-redes. */

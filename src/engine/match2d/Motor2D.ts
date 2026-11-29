@@ -10,7 +10,7 @@ import { BLOCO, FASES } from '../../config/match2d/bloco.ts';
 import { ESTILOS_2D } from '../../config/match2d/estilos.ts';
 import { TRANSICAO_FORMA_S } from '../../config/match2d/formacoes.ts';
 import { BOLA, RECEPCAO, COMPROMISSO_2D, REPOSICAO, CONTACTO } from '../../config/match2d/bola.ts';
-import { PORTADOR, DUELO, AEREO, GR, REMATE, LINHA, ESTADO_JOGO, MARCAS, TRANSICAO as TRANSICAO_JOGO } from '../../config/match2d/fase3.ts';
+import { PORTADOR, DUELO, AEREO, GR, REMATE, LINHA, ESTADO_JOGO, MARCAS, TRANSICAO as TRANSICAO_JOGO, GESTO } from '../../config/match2d/fase3.ts';
 import { lugaresApp } from './equipas.ts';
 import { alvoBloco, ancora, filtrarBloco, forma, medidasForma, linhaForaDeJogo } from './bloco.ts';
 import { planear, cartao, naGrandeArea } from './bolaParada.ts';
@@ -47,6 +47,15 @@ const TICKS_INTERVALO = Math.round(45 * 60 / TICK_S);
 const TICKS_ACCAO = Math.round(COMPROMISSO_2D.acao_min_s / TICK_S);
 const outra = (e: Equipa): Equipa => (e === 0 ? 1 : 0);
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
+/** Altura do salto (m) e até onde chega a cabeça a saltar (DECISIONS 243). */
+const alturaSalto = (j: Jogador2D) => AEREO.salto_base + AEREO.salto_imp * at(j, 'imp');
+const zCabeca = (j: Jogador2D) => AEREO.cabeca_em_pe + alturaSalto(j);
+/** Altura do salto agora (m; 0 se não está a saltar). */
+const alturaAgora = (j: Jogador2D, tick: number) => {
+  if (!j.salto) return 0;
+  const t = (tick - j.salto.desde) * TICK_S, v0 = Math.sqrt(2 * BOLA.g * j.salto.h);
+  return Math.max(0, v0 * t - 0.5 * BOLA.g * t * t);
+};
 /** Dentro da própria grande área (absoluto)? */
 const naPropriaArea = (j: Jogador2D, p = j.p) => { const q = paraEquipa(j.equipa, p); return q.x < 16.5 && Math.abs(q.y - C.largura / 2) < 20.15; };
 const naAreaAdversaria = (j: Jogador2D, p = j.p) => { const q = paraEquipa(j.equipa, p); return q.x > C.comprimento - 16.5 && Math.abs(q.y - C.largura / 2) < 20.15; };
@@ -198,14 +207,24 @@ export class Motor2D {
   }
 
   /** A bola fica aos pés de j (recepção controlada). */
-  private darBola(j: Jogador2D, dePasse: boolean) {
+  private darBola(j: Jogador2D, dePasse: boolean, qualidade?: number) {
     const s = this.estado, b = s.bola;
     const equipaAntes = s.posse;
     this.versaoBola++;
     b.dono = j.id; b.v = { x: 0, y: 0 }; b.z = 0; b.vz = 0; b.ultimo = j.id; b.equipaUltima = j.equipa; b.tickUltimo = s.tick;
     if (b.passe && dePasse && j.equipa === equipaAntes) s.passesSeguidos++;
-    b.passe = null; b.remate = null; s.conducao = null;
+    b.passe = null; b.remate = null; s.conducao = null; s.preparacao = null;
     this.recebeu = s.tick;
+    // Recepção orientada (DECISIONS 243): com bom primeiro toque, o toque já o vira para a baliza adversária; o que falta
+    // virar leva tempo antes de poder decidir (de costas e mal recebido, até ~0,6 s).
+    if (qualidade !== undefined && j.chave !== 'GR') {
+      const gx = j.equipa === 0 ? C.comprimento : 0, dir = Math.atan2(C.largura / 2 - j.p.y, gx - j.p.x);
+      let dAng = Math.atan2(Math.sin(dir - j.corpo), Math.cos(dir - j.corpo));
+      const f = Math.max(0, Math.min(1, (qualidade - GESTO.orientada_q0) / (GESTO.orientada_q1 - GESTO.orientada_q0)));
+      j.corpo += dAng * f; dAng *= 1 - f;
+      const extra = Math.min(GESTO.virar_max_s, (Math.abs(dAng) / limitesFisicos(j).viragem0) * GESTO.virar_k);
+      this.recebeu = s.tick + Math.round(extra / TICK_S);
+    }
     for (const o of s.jogadores) { o.tarefaBola = null; o.alvoBola = null; }
     if (j.equipa !== equipaAntes && paraEquipa(j.equipa, j.p).x > C.comprimento * 2 / 3) s.estat.recuperacoesAltas[j.equipa]++;
     this.ganharPosse(j.equipa);
@@ -319,14 +338,18 @@ export class Motor2D {
     if (portador) s.estat.posse[portador.equipa]++;
     const pa = this.posses[this.posses.length - 1];
     if (pa) { const x = paraEquipa(pa.equipa, s.bola.p).x; if (x > pa.xMax) pa.xMax = x; pa.fim = s.tick; pa.passes = s.posse === pa.equipa ? s.passesSeguidos : pa.passes; }
-    if (!s.bolaExterna && portador && !s.reposicao) {
+    // Remate armado: quando acaba a preparação e ainda tem a bola, a bola parte.
+    const prep = s.preparacao;
+    if (prep && (!portador || portador.id !== prep.id || s.reposicao)) s.preparacao = null;
+    else if (prep && portador && s.tick >= prep.ate) { s.preparacao = null; this.executarEscolha(portador, prep.escolha as Escolha); }
+    if (!s.bolaExterna && portador && !s.reposicao && !s.preparacao && s.bola.dono === portador.id) {
       // Camada 5: o portador decide ao fim do tempo de decisão; a conduzir/driblar/proteger, revê a cada 0,5 s.
       const cd = s.conducao;
       const rever = cd ? (s.tick - cd.desde) * dt >= PORTADOR.revisao_s || dist(portador.p, cd.alvo) < 1.2 : (s.tick - this.recebeu) * dt >= tempoDecisao(s, portador);
       if (rever) this.decidirPortador(portador);
-      // Duelos: drible em curso e desarmes.
-      if (s.bola.dono === portador.id) this.duelos(portador);
     }
+    // Duelos: drible em curso e desarmes (também enquanto arma o remate).
+    if (!s.bolaExterna && portador && !s.reposicao && s.bola.dono === portador.id) this.duelos(portador);
     // Camada 7: quem vai à bola (receber, interceptar, bola solta, repor).
     if (!s.bolaExterna) this.tarefasBola();
     // Camada 4: acções sem bola.
@@ -390,6 +413,17 @@ export class Motor2D {
       s.conducao = { tipo: o.tipo, alvo: o.destino ?? { ...j.p }, desde: s.tick, defensor: o.defensor?.id ?? null };
       return;
     }
+    if (o.tipo === 'REMATAR') {
+      // Armar o remate (DECISIONS 243): leva tempo — a Técnica e o ângulo entre o corpo e a baliza.
+      const gx = e === 0 ? C.comprimento : 0, dir = Math.atan2(C.largura / 2 - j.p.y, gx - j.p.x);
+      const ang = Math.abs(Math.atan2(Math.sin(dir - j.corpo), Math.cos(dir - j.corpo)));
+      const t = GESTO.prep_base + GESTO.prep_tec * Math.max(0, 20 - at(j, 'tec')) + (GESTO.prep_angulo * ang) / Math.PI;
+      const n = Math.max(1, Math.round(t / TICK_S));
+      s.conducao = null;
+      s.preparacao = { id: j.id, escolha: o, ate: s.tick + n };
+      this.ev('preparacao', e, j, null, undefined, `REMATAR:${(n * TICK_S).toFixed(1)}`);
+      return;
+    }
     this.executarEscolha(j, o);
   }
 
@@ -400,12 +434,14 @@ export class Motor2D {
     this.versaoBola++;
     b.dono = null; b.ultimo = j.id; b.equipaUltima = e; b.tickUltimo = s.tick;
     if (o.tipo === 'REMATAR') {
+      // O xG é o do momento em que a bola parte (depois da preparação, a posição e a pressão já são outras).
+      const xg = xgEstimado(s, j);
       const r = executarRemate(s, j, this.semente);
       b.v = r.v; b.vz = r.vz; b.z = 0.2; b.passe = null;
-      b.remate = { de: j.id, xg: o.xg ?? 0, tick: s.tick };
-      s.estat.remates[e]++; s.estat.xg[e] += o.xg ?? 0;
+      b.remate = { de: j.id, xg, tick: s.tick };
+      s.estat.remates[e]++; s.estat.xg[e] += xg;
       j.corpo = Math.atan2(b.v.y, b.v.x);
-      this.ev('remate', e, j, null, undefined, undefined, o.xg ?? 0);
+      this.ev('remate', e, j, null, undefined, undefined, xg);
       return;
     }
     const r = executarBola(s, j, o, this.semente);
@@ -642,8 +678,8 @@ export class Motor2D {
         if (j.equipa !== e || bloqueado(j)) continue;
         const gr = j.chave === 'GR' && naPropriaArea(j);
         // Quem recebe um passe da sua equipa vai onde a bola já vem baixa (pé ou peito); o adversário disputa de cabeça.
-        const zMax = emPasse && e === b.equipaUltima ? BOLA.z_pe : BOLA.z_cabeca;
-        const q = gr ? pontoIntercepcao(j, traj, 0, GR.z_max, GR.alcance_base + GR.alcance_agi * at(j, 'agi')) : pontoIntercepcao(j, zMax === BOLA.z_pe ? trajDescida : traj, 0, zMax);
+        const pe = emPasse && e === b.equipaUltima, zMax = pe ? BOLA.z_pe : zCabeca(j);
+        const q = gr ? pontoIntercepcao(j, traj, 0, GR.z_max, GR.alcance_base + GR.alcance_agi * at(j, 'agi')) : pontoIntercepcao(j, pe ? trajDescida : traj, 0, zMax);
         if (q && (!melhor || q.t < melhor.t)) melhor = { j, t: q.t, p: q.p };
       }
       if (melhor) {
@@ -709,13 +745,29 @@ export class Motor2D {
     const colegas = [s.jogadores.filter((o) => o.equipa === 0), s.jogadores.filter((o) => o.equipa === 1)];
     const portador = this.jog(b.dono);
     for (const j of s.jogadores) {
+      // Salto (DECISIONS 243): a bola vai passar ao alcance à altura da cabeça daqui a tanto como a subida do salto.
+      if (j.salto && (s.tick - j.salto.desde) * dt > 2 * Math.sqrt((2 * j.salto.h) / BOLA.g)) j.salto = null;
+      if (!j.salto && j.chave !== 'GR' && !b.dono && b.z > 1.2 && (j.tarefaBola || dist(j.p, b.p) < 6)) {
+        const vh2 = b.v.x * b.v.x + b.v.y * b.v.y, t = vh2 > 0.01 ? ((j.p.x - b.p.x) * b.v.x + (j.p.y - b.p.y) * b.v.y) / vh2 : 0;
+        if (t > 0 && t < 0.45) {
+          const q = { x: b.p.x + b.v.x * t, y: b.p.y + b.v.y * t }, zt = b.z + b.vz * t - 0.5 * BOLA.g * t * t;
+          if (dist(j.p, q) < AEREO.alcance + 0.3 && zt > AEREO.cabeca_em_pe - 0.1 && zt < zCabeca(j) + 0.2) {
+            const h = Math.max(0.15, Math.min(alturaSalto(j), zt - AEREO.cabeca_em_pe + 0.1));
+            if (t <= Math.sqrt((2 * h) / BOLA.g) + 0.05) j.salto = { desde: s.tick, h };
+          }
+        }
+      }
       let alvo = j.ancora, vA = { x: (j.ancora.x - j.ancoraAntes.x) / dt, y: (j.ancora.y - j.ancoraAntes.y) / dt };
       let int: Intensidade, olhar = b.p, fraccao = 1;
       const d0 = () => dist(j.p, alvo);
       if (b.dono === j.id) {
         const cd = s.conducao;
         vA = { x: 0, y: 0 };
-        if (cd?.tipo === 'CONDUZIR' || cd?.tipo === 'DRIBLAR') {
+        if (s.preparacao?.id === j.id) {
+          // A armar o remate: abranda (passada de ajuste), vira-se para a baliza.
+          const gx = j.equipa === 0 ? C.comprimento : 0;
+          alvo = { x: j.p.x + j.v.x * 0.3, y: j.p.y + j.v.y * 0.3 }; int = 'trote'; fraccao = GESTO.prep_vel; olhar = { x: gx, y: C.largura / 2 };
+        } else if (cd?.tipo === 'CONDUZIR' || cd?.tipo === 'DRIBLAR') {
           alvo = cd.alvo; int = 'sprint'; fraccao = cd.tipo === 'CONDUZIR' ? PORTADOR.conduzir_vel : 0.85; olhar = cd.alvo;
         } else if (cd?.tipo === 'PROTEGER') {
           // Protege: fica, de costas para o adversário mais perto.
@@ -864,10 +916,10 @@ export class Motor2D {
       // À altura da cabeça, um cabeceamento de bola parada só é travado por quem tem o corpo na linha (a menos de
       // `corpo_m`): não há tempo para reagir de cabeça a uma bola cabeceada a 19 m/s; antes, os defesas voltavam a
       // cabeceá-la em mais de um terço dos casos e os cantos ficavam abaixo de 3% (Anexo C).
-      if (b.remate?.bolaParada && z > BOLA.z_pe && z <= BOLA.z_cabeca && j.equipa !== b.equipaUltima && d > RECEPCAO.corpo_m) continue;
+      if (b.remate?.bolaParada && z > BOLA.z_pe && z <= zCabeca(j) && j.equipa !== b.equipaUltima && d > RECEPCAO.corpo_m) continue;
       if (z <= BOLA.z_pe && d <= BOLA.alcance) cands.push({ j, d, tipo: 'pe' });
       // Ao cruzamento de bola parada, o atacante chega em corrida e salta mais longe (`alcance_ataque`).
-      else if (z > BOLA.z_pe && z <= BOLA.z_cabeca && d <= AEREO.alcance + (b.passe?.bolaParada && j.equipa === b.equipaUltima ? BOLA_PARADA.alcance_ataque : 0)) cands.push({ j, d, tipo: 'cabeca' });
+      else if (z > BOLA.z_pe && z <= zCabeca(j) && d <= AEREO.alcance + (b.passe?.bolaParada && j.equipa === b.equipaUltima ? BOLA_PARADA.alcance_ataque : 0)) cands.push({ j, d, tipo: 'cabeca' });
     }
     if (cands.length) {
       // O GR com as mãos tem prioridade na sua área; no ar, disputa de cabeça entre as duas equipas.
@@ -1068,7 +1120,7 @@ export class Motor2D {
       return;
     }
     if (passe && !adversario) this.ev('recepcao', j.equipa, j, this.jog(passe.de));
-    this.darBola(j, !!passe && !adversario);
+    this.darBola(j, !!passe && !adversario, passe && !adversario ? q : undefined);
   }
 
   /** Bola fora: golo, lançamento, pontapé de baliza ou canto (reposição sem teletransporte: quem repõe vai lá). */
@@ -1118,7 +1170,7 @@ export class Motor2D {
       golos: [...s.estat.golos],
       // Eventos deste tick (para as animações dos jogadores no ecrã: remate, passe, cabeceamento, desarme, defesa…).
       ev: this.eventosDoTick(),
-      jogadores: s.jogadores.map((j) => ({ id: j.id, equipa: j.equipa, numero: j.numero, nome: j.nome, gr: j.pos === 'GR', aparencia: j.aparencia, x: j.p.x, y: j.p.y, corpo: j.corpo, ax: j.ancora.x, ay: j.ancora.y, accao: j.accao, tarefa: j.tarefaBola, intensidade: j.intensidade, alvo: j.alvoAccao ? { ...j.alvoAccao } : null, ultrapassado: s.tick < j.ultrapassadoAte })),
+      jogadores: s.jogadores.map((j) => ({ id: j.id, equipa: j.equipa, numero: j.numero, nome: j.nome, gr: j.pos === 'GR', aparencia: j.aparencia, x: j.p.x, y: j.p.y, salto: alturaAgora(j, s.tick), corpo: j.corpo, ax: j.ancora.x, ay: j.ancora.y, accao: j.accao, tarefa: j.tarefaBola, intensidade: j.intensidade, alvo: j.alvoAccao ? { ...j.alvoAccao } : null, ultrapassado: s.tick < j.ultrapassadoAte })),
       equipas: s.equipas.map((e) => ({ fase: e.fase, faseDesde: e.faseDesde, bloco: { ...e.bloco }, alvo: { ...e.alvo }, mistura: e.mistura, estilo: e.estilo, formacao: e.formacao, nome: e.nome })) };
   }
 }

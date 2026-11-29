@@ -6,8 +6,15 @@ export const CAMPO_2D = { comprimento: 105, largura: 68 };
 export const TICK_S = 0.1;
 
 export const FISICA = {
-  /** Sprint: 6,0 + 0,15 × Velocidade (m/s); aceleração 2,5 + 0,18 × Aceleração (m/s²); desaceleração 1,5 × aceleração. */
-  vel_base: 6.0, vel_por_ponto: 0.15, acel_base: 2.5, acel_por_ponto: 0.18, desacel_factor: 1.5,
+  /** Sprint: 6,0 + 0,15 × Velocidade (m/s). */
+  vel_base: 6.0, vel_por_ponto: 0.15,
+  /**
+   * Arrancada (DECISIONS 243): a aceleração não é constante — é explosiva nos primeiros passos e desce até zero na
+   * velocidade máxima: a = (vMax − v) ÷ τ, com τ = 1,25 − 0,03 × Aceleração (s; nunca mais de 11 m/s² no arranque) e um
+   * mínimo de 0,6 m/s² para lá chegar. Aceleração 10: 7,9 m/s² parado, 10 m em ~2,1 s, 30 m em ~4,9 s. A travagem é tão
+   * forte como o arranque (até 11 m/s²).
+   */
+  tau_base: 1.25, tau_ace: 0.03, acel_inicial_max: 11, acel_min: 0.6,
   /** Velocidades por intensidade (m/s; o sprint é o máximo do jogador). */
   andar: 1.3, trote: 3.2, corrida: 5.0,
   /** Distância à âncora (m) a partir da qual se trota e se corre; em RECUPERAR corre-se a fundo. */

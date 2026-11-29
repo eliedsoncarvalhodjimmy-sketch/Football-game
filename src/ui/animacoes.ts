@@ -104,7 +104,18 @@ export class Animador {
       if (e.tipo === 'passe' || e.tipo === 'cruzamento' || e.tipo === 'alivio') {
         a = repAnt === 'lancamento' ? ACCOES.lancamento : gr.has(j) ? (repAnt ? ACCOES.gr_pontape : ACCOES.gr_passe)
           : e.subtipo === 'PASSE_LONGO' || e.subtipo === 'MUDANCA_FLANCO' || e.subtipo === 'CRUZAMENTO' || e.tipo !== 'passe' ? ACCOES.passe_longo : ACCOES.passe;
-      } else if (e.tipo === 'remate') a = e.subtipo === 'CABECA' ? ACCOES.cabeca : e.subtipo === 'PENALTI' ? ACCOES.penalti : vel(j) > 2.5 ? ACCOES.remate : ACCOES.remate_parado;
+      } else if (e.tipo === 'preparacao') {
+        // Armar o remate (DECISIONS 243): o gesto começa antes, para o pé chegar à bola quando ela parte (~0,2 s depois
+        // do início medido do clip); mostra-se a preparação toda.
+        const t = Number((e.subtipo ?? '').split(':')[1] ?? 0.3), b = vel(j) > 2.5 ? ACCOES.remate : ACCOES.remate_parado;
+        const inicio = Math.max(0, b.inicio + 0.2 - t);
+        a = { clip: b.clip, inicio, dur: b.dur + (b.inicio - inicio) };
+      } else if (e.tipo === 'remate') {
+        // Se já está a armar este remate, o gesto continua (não recomeça no toque).
+        const s = this.est.get(j);
+        if (s?.acc && e.subtipo !== 'CABECA' && e.subtipo !== 'PENALTI' && (s.acc.clip === ACCOES.remate.clip || s.acc.clip === ACCOES.remate_parado.clip) && s.tAcc < s.acc.dur) continue;
+        a = e.subtipo === 'CABECA' ? ACCOES.cabeca : e.subtipo === 'PENALTI' ? ACCOES.penalti : vel(j) > 2.5 ? ACCOES.remate : ACCOES.remate_parado;
+      }
       else if (e.tipo === 'cabeceamento') a = ACCOES.cabeca;
       else if (e.tipo === 'recepcao' && vel(j) < 3) a = ACCOES.recepcao;
       else if (e.tipo === 'desarme' || e.tipo === 'falta') { a = ACCOES.desarme; if (e.tipo === 'falta' && e.outro) this.iniciar(e.outro, ACCOES.falta_sofrida); }

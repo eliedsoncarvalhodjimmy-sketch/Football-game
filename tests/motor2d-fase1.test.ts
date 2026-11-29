@@ -108,8 +108,10 @@ describe('motor 2D — Fase 1: formações e bloco', () => {
     const j = m.estado.jogadores.find((q) => q.chave === 'PL')!;
     const L = limitesFisicos(j);
     expect(L.velMax).toBeCloseTo(6 + 0.15 * (j.attrs.vel ?? 10), 6);
-    expect(L.acel).toBeCloseTo(2.5 + 0.18 * (j.attrs.ace ?? 10), 6);
-    expect(L.desacel).toBeCloseTo(1.5 * L.acel, 6);
+    // Arrancada (DECISIONS 243): a = (vMax − v) ÷ τ; parado, vMax ÷ τ (até 11 m/s²); trava tão forte como arranca.
+    expect(L.tau).toBeCloseTo(Math.max(1.25 - 0.03 * (j.attrs.ace ?? 10), L.velMax / 11), 6);
+    expect(L.acel).toBeCloseTo(L.velMax / L.tau, 6);
+    expect(L.desacel).toBeCloseTo(L.acel, 6);
     // Virar 90° a 9 m/s demora mais de 0,4 s; parado, roda depressa.
     expect(Math.PI / 2 / viragemMax(j, 9)).toBeGreaterThan(0.4);
     expect(viragemMax(j, 0)).toBeGreaterThan(viragemMax(j, 9) * 3);
