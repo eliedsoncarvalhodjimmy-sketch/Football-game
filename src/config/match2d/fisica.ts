@@ -10,11 +10,11 @@ export const FISICA = {
   vel_base: 6.0, vel_por_ponto: 0.15,
   /**
    * Arrancada (DECISIONS 243): a aceleração não é constante — é explosiva nos primeiros passos e desce até zero na
-   * velocidade máxima: a = (vMax − v) ÷ τ, com τ = 1,25 − 0,03 × Aceleração (s; nunca mais de 11 m/s² no arranque) e um
-   * mínimo de 0,6 m/s² para lá chegar. Aceleração 10: 7,9 m/s² parado, 10 m em ~2,1 s, 30 m em ~4,9 s. A travagem é tão
-   * forte como o arranque (até 11 m/s²).
+   * velocidade máxima: a = (vMax − v) ÷ τ, com τ = 1,4 − 0,03 × Aceleração (s; nunca mais de 10 m/s² no arranque) e um
+   * mínimo de 0,6 m/s² para lá chegar. Aceleração 10: 6,8 m/s² parado (picos de GPS em jogo: 5–8), 30 m em ~5 s. A travagem é tão
+   * forte como o arranque (até 10 m/s²). (Com τ = 1,25 − 0,03 × Aceleração a pressão alta ficava forte demais contra os blocos baixos.)
    */
-  tau_base: 1.25, tau_ace: 0.03, acel_inicial_max: 11, acel_min: 0.6,
+  tau_base: 1.4, tau_ace: 0.03, acel_inicial_max: 10, acel_min: 0.6,
   /** Velocidades por intensidade (m/s; o sprint é o máximo do jogador). */
   andar: 1.3, trote: 3.2, corrida: 5.0,
   /** Distância à âncora (m) a partir da qual se trota e se corre; em RECUPERAR corre-se a fundo. */
