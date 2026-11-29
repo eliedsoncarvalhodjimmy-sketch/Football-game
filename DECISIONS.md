@@ -1225,3 +1225,25 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - **Testes ajustados:**
       - Recuperações altas da Gegenpressen (fase 3): soma de 2 jogos de 20 min, porque num só 2–2 era acaso.
       - Duração dos highlights (fase 5): até 7 min, porque um jogo de 5 golos tem 22 lances e dá 6,2 min (a média é 4).
+
+242. **Física da bola: ressaltos na relva, rotação e contacto com o corpo.**
+    - **Pedido do utilizador:** a física da bola — saltos, ressaltos e interacção com o contacto.
+    - **Ressalto** (`impactoChao` e `restituicao` em `src/engine/match2d/bola.ts`, `BOLA` em `config/match2d/bola.ts`):
+      - Antes a bola perdia sempre 55% da velocidade vertical e 40% da horizontal, com ou sem rotação, rasante ou a pique.
+      - Agora a restituição vertical desce com a força do impacto (e = 0,65 − 0,015 × |vz|, mínimo 0,42). Uma bola largada de 2 m sobe 0,62 m; a norma FIFA para relva natural pede 0,6–1,0 m, e a relva de jogo regada fica no limite de baixo.
+      - O atrito com a relva (μ 0,7) actua sobre o deslizamento do ponto de contacto (v − r·ω), modelando a bola como esfera oca. Sem rotação perde até 40%; com efeito para trás trava mais ("pica e pára"); um ressalto rasante quase não perde. Depois do impacto a rotação aproxima-se da de quem rola.
+    - **Rotação:** a bola guarda a rotação (`giro`, rad/s).
+      - Os rasteiros saem a rolar. O passe pelo ar sai com efeito para trás (−0,45 v/r) e o cruzamento com −0,35. O remate tenso sai com efeito para a frente (+0,25) e o levantado para trás (−0,15). O cabeceamento sai sem rotação e os desvios com pouca.
+      - A previsão da trajectória (quem chega à bola) usa a mesma física.
+      - No ecrã, a bola roda no ar com a rotação do motor.
+    - **Contacto com o corpo:** num remate bloqueado a bola ressalta na normal do ponto de contacto (do centro do jogador para a bola). A restituição do corpo é 0,35 (perde 25% da componente tangencial), com algum ruído; rasteira, salta um pouco. Antes saía com 35% da velocidade numa direcção aleatória.
+    - **Mau toque:** a bola foge com 1,5 + (0,15–0,4) × a velocidade com que chegou (2,5–9 m/s); se vinha pelo ar, levanta. Antes saía sempre a 3–6 m/s, rasteira.
+    - **Calibração:**
+      - Com e0 = 0,72 e μ = 0,5 (bola largada de 2 m a subir 0,8 m) as bolas longas fugiam pela linha: 38 saídas por equipa e por jogo em vez de 30. O jogo jogado diminuía e todas as estatísticas desciam (faltas 8,7).
+      - Com a relva de jogo (0,65 e 0,7) e mais efeito para trás nos passes longos (que se batem assim para a bola parar) ficou tudo na faixa, menos as faltas: 9,8 para 10–14, a recalibrar com a física dos jogadores.
+      - Valores: golos 2,64, remates 13,8, cruzamentos 22, cantos 5,3, foras de jogo 2,0.
+      - Estilos: todos na faixa; o Bloco Médio-Baixo fica no limite (45,4%).
+    - **Vídeo:** `scripts/video/estudio.html` + `gravar.mjs` são o estúdio que desenha cenas com o Campo3D real.
+      - Estúdio só com a bola: largada de 3 m; o mesmo passe sem e com efeito para trás; remate tenso.
+      - Momentos de um jogo: cruzamento, passes longos, maus toques, remates bloqueados.
+    - **Testes:** `tests/bola-fisica.test.ts` (altura dos ressaltos, restituição, atrito com e sem efeito, efeito para trás a travar).

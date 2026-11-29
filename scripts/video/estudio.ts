@@ -71,7 +71,7 @@ let cena: Cena | null = null;
   }
   return cenas.map((c) => c.nome);
 };
-(window as any).__preparar = (i: number) => { cena = cenas[i]; campo.modo = cena.camara; leg.textContent = cena.nome; return Math.floor(((cena.fotos.length - 1) * 0.1 / cena.lento) * 30); };
+(window as any).__preparar = (i: number) => { cena = cenas[i]; campo.modo = cena.camara; leg.textContent = cena.nome; for (let k = 0; k < 3; k++) campo.desenhar(cena.fotos[0], cena.fotos[0], 0, 5); /* a câmara salta para o lance */ return Math.floor(((cena.fotos.length - 1) * 0.1 / cena.lento) * 30); };
 (window as any).__quadro = (k: number) => {
   const c = cena!, tSim = (k / 30) * c.lento, i = Math.min(c.fotos.length - 2, Math.floor(tSim / 0.1)), a = Math.min(1, tSim / 0.1 - i);
   campo.desenhar(c.fotos[i], c.fotos[i + 1], a, c.lento / 30);
