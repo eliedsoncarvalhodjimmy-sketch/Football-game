@@ -1247,3 +1247,36 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
       - Estúdio só com a bola: largada de 3 m; o mesmo passe sem e com efeito para trás; remate tenso.
       - Momentos de um jogo: cruzamento, passes longos, maus toques, remates bloqueados.
     - **Testes:** `tests/bola-fisica.test.ts` (altura dos ressaltos, restituição, atrito com e sem efeito, efeito para trás a travar).
+
+243. **Física dos jogadores: arrancada, salto, recepção orientada, preparação do remate.**
+    - **Pedido do utilizador:** caprichar nos saltos, arrancadas e corridas, recepção de bola, preparação e remate.
+    - **Arrancada** (`moverJogador`, `acelEm`, `tempoChegada`):
+      - A aceleração deixou de ser constante (antes 2,5 + 0,18 × Aceleração até à velocidade máxima). Agora a = (vMax − v) ÷ τ, com τ = 1,4 − 0,03 × Aceleração: explosiva nos primeiros passos (Aceleração 10: 6,8 m/s², como os picos de GPS em jogo), a descer até zero na velocidade máxima, com um mínimo de 0,6 m/s² e no máximo 10 m/s².
+      - A travagem é tão forte como o arranque.
+      - A previsão de quem chega primeiro à bola usa a mesma curva (resolvida com Newton), e bate com a corrida simulada.
+      - Com τ = 1,25 − 0,03 × Aceleração (até 11 m/s²) a pressão alta ficava forte demais contra os blocos baixos.
+    - **Salto:**
+      - Altura do salto = 0,3 + 0,025 × Impulsão (m). A cabeça chega a 1,95 m + salto (Impulsão 10: 2,5 m, como antes para todos; 20: 2,75 m).
+      - O alcance de cabeça (disputar, interceptar, cabeceamento a bola parada) passa a ser de cada jogador.
+      - O jogador salta quando, numa previsão de 0,5 s da bola e dele, a bola fica ao alcance à altura da cabeça e o tempo até lá é o da subida.
+      - No ecrã o boneco sobe e cai (a sombra fica no chão).
+      - 87% dos cabeceamentos são no ar. Os duelos têm os dois a saltar. Cerca de 140 saltos por jogo, 0,47 m em média.
+    - **Recepção orientada:**
+      - Quem recebe um passe quer ficar virado para a baliza. Com um bom primeiro toque (qualidade 0,35–0,85) o toque já o vira.
+      - O que falta virar custa tempo antes de decidir — ângulo ÷ viragem parado × 0,7, até 0,6 s — mas só com um adversário a menos de 6 m (todo a menos de 2 m). Sem pressão vira-se com a bola sem perder nada.
+      - Na primeira versão, sem a condição da pressão, o Contra-Ataque e o Catenaccio perdiam posse.
+    - **Preparação do remate:**
+      - Armar o remate leva 0,12 + 0,008 × (20 − Técnica) + 0,25 × ângulo corpo–baliza ÷ π (s).
+      - Durante esse tempo o portador abranda (50%), vira-se para a baliza, e os adversários podem desarmar ou chegar ao bloqueio.
+      - O xG conta-se no instante em que a bola parte.
+      - No ecrã o gesto começa na preparação (evento `preparacao`), para o pé chegar à bola quando ela parte.
+    - **Bugs corrigidos:** sem GR (expulso), o pontapé de baliza é reposto pelo jogador mais perto; antes o motor rebentava ao calcular quem repõe.
+    - **Calibração:**
+      - Validação (300 jogos; estilos com 30 cada): todas as faixas gerais passam. Golos 2,59, remates 14,6, faltas 10,9.
+      - Estilos: a posse varia ±2 pontos entre corridas com 30 jogos (o Jogo Directo deu 38% e 42% com o mesmo código). Contra-Ataque fica em 34–35% (faixa 35–42); passes do Pelas Alas 427–448 (450–550) e do Tiki-Taka 808–828 (600–800).
+      - A preparação do remate custa golos (2,74 → 2,60 com os plantéis de teste). Nos plantéis reais compensa-se com `JOGO_2D.finalizacao` (1,32 → 1,45).
+    - **Ponto em aberto (já vinha de antes):** há mais remates de cabeça do que de pé (por jogo, as duas equipas: ~9 de cabeça e ~7,5 de pé antes destas mudanças; agora ~14 e ~6). Com o ressalto mais vivo da bola (242) há mais bolas a subir à altura da cabeça na área. No futebol real são ~15–20% de cabeça. Fica para uma calibração própria (cruzamentos, quem vai à área, cabecear ou dominar).
+    - **Vídeo:** `futceo_jogadores_fisica.mp4` (estúdio da arrancada: Aceleração 5 × 18; recepções orientadas; saltos aos cabeceamentos; remates armados).
+    - **Testes:**
+      - `tests/jogadores-fisica.test.ts`: arrancada; previsão de chegada bate com a corrida; salto pela Impulsão; em jogo, cabeceamentos no ar e remates armados.
+      - `tests/motor2d-fase1.test.ts`: limites físicos com τ.
