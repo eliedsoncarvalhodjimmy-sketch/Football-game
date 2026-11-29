@@ -222,7 +222,10 @@ export class Motor2D {
       let dAng = Math.atan2(Math.sin(dir - j.corpo), Math.cos(dir - j.corpo));
       const f = Math.max(0, Math.min(1, (qualidade - GESTO.orientada_q0) / (GESTO.orientada_q1 - GESTO.orientada_q0)));
       j.corpo += dAng * f; dAng *= 1 - f;
-      const extra = Math.min(GESTO.virar_max_s, (Math.abs(dAng) / limitesFisicos(j).viragem0) * GESTO.virar_k);
+      // Só custa tempo com um adversário perto: sem pressão vira-se com a bola sem perder nada.
+      const dAdv = Math.min(...s.jogadores.filter((o) => o.equipa !== j.equipa).map((o) => dist(o.p, j.p)));
+      const pressao = Math.max(0, Math.min(1, (GESTO.pressao_m - dAdv) / (GESTO.pressao_m - GESTO.pressao_cheia_m)));
+      const extra = pressao * Math.min(GESTO.virar_max_s, (Math.abs(dAng) / limitesFisicos(j).viragem0) * GESTO.virar_k);
       this.recebeu = s.tick + Math.round(extra / TICK_S);
     }
     for (const o of s.jogadores) { o.tarefaBola = null; o.alvoBola = null; }

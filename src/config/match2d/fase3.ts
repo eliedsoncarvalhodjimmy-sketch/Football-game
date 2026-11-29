@@ -86,12 +86,14 @@ export const AEREO = {
  * Recepção orientada e preparação do remate (DECISIONS 243).
  * Recepção: quem recebe um passe quer ficar virado para a baliza adversária. Com um bom primeiro toque (qualidade acima de
  * `orientada_q0`), o toque já o vira (orientado); o que falta virar leva tempo — ângulo ÷ viragem parado × k — antes de
- * poder decidir (de costas e mal recebido, quase meio segundo).
+ * poder decidir (de costas, mal recebido e pressionado, até 0,6 s; sem ninguém perto, nada).
  * Remate: armar o remate leva base + (20 − Técnica) × k + ângulo entre o corpo e o remate ÷ π × a (s); durante a
  * preparação o portador abranda e os adversários podem chegar (desarme, bloqueio).
  */
 export const GESTO = {
   orientada_q0: 0.35, orientada_q1: 0.85, virar_k: 0.7, virar_max_s: 0.6,
+  /** O tempo de virar só conta com pressão: um adversário a menos de x m (todo a menos de y m). */
+  pressao_m: 6, pressao_cheia_m: 2,
   prep_base: 0.12, prep_tec: 0.008, prep_angulo: 0.25, prep_vel: 0.5,
 };
 
