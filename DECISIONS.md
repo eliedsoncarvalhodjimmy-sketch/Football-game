@@ -1179,3 +1179,34 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
       - Motor 2D × modo rápido (600 jogos): 2,80 vs 2,73 golos; vitórias em casa 45% vs 48%.
       - Largura com bola (53–55 m) e corredores (3,9–4,3) praticamente iguais. Já estavam perto da referência; os laterais dão a largura quando os extremos são invertidos.
     - Testes: `tests/motor2d-posicional.test.ts` (âncoras da linha de 4 à mesma altura; em jogo, desvio < 2 m e ≥ 1,5 na área com a bola no flanco).
+
+241. **Motor 2D: linhas vivas — sair da linha, reorganização, Posicionamento e quantos atacam a área.**
+    - **Pedido do utilizador:** as linhas não podem ser robóticas.
+      - Um lateral sai da linha para marcar um avançado livre e os colegas reorganizam-se; um central de uma linha de 3 sai ao desarme e os outros dois fecham.
+      - Quantos vão à área ao cruzamento dependem da equipa, dos jogadores, do treinador e sobretudo do momento do jogo.
+      - Os atributos sem bola e Posicionamento pesam muito.
+    - **Sair da linha** (`src/engine/match2d/linhas.ts`, `LINHAS_VIVAS` em `fase3.ts`):
+      - Em defesa organizada, um defesa da última linha sai a marcar um avançado livre: sem ninguém a menos de 5 m, à frente da linha até 16 m e na zona dele (13 m para o lado).
+      - A utilidade é 1,15 + 2,5 × a ameaça da posição do avançado, escolhida com as outras acções e com o factor de Marcação/Concentração do jogador.
+      - Só um da linha de 4 sai de cada vez; numa linha de 5, dois.
+    - **Reorganização:** quem está a marcar, a pressionar ou a cobrir a mais de 4 m da âncora deixa um espaço.
+      - O colega mais perto fecha 55% desse espaço e fica 1 m atrás, a cobrir. Os outros fecham 30%. No máximo 8 m.
+      - Tudo isto é multiplicado por 0,5 + 0,025 × Posicionamento.
+      - Cada um só reage depois de 0,3 + (20 − Posicionamento) × 0,07 s: com 18 lê o espaço em 0,44 s, com 5 em 1,35 s.
+      - Se sai um central, o médio defensivo mais perto baixa 65% para o espaço.
+    - **Posicionamento:** cada jogador tem um erro de posição que desliza a cada 7 s. Vai até 2,2 m em x (1,3 m em y) com Posicionamento 1 e é 0 com 20. As linhas de jogadores fracos a posicionar-se ficam menos certinhas.
+    - **Quantos atacam a área:**
+      - Vagas = 1 + 0,45 × jogadores de ataque do estilo + 1,3 × mentalidade − 1,5 × défice de CT na fase, entre 1 e 5.
+      - Neutro: 3. Catenaccio: 2. Futebol Total: 4. A perder no fim do jogo: +1. A ganhar: −1. Treinador sem CT na fase: −1 a −2.
+      - Vai quem tem melhor Cabeceamento + Impulsão + Movimentação sem bola. A utilidade de cada um já pesava a Movimentação sem bola e o Cabeceamento.
+    - **Medição** (6 jogos neutro × neutro):
+      - Um defesa fora da linha em 37% do tempo de defesa organizada (26% só com a pressão e a cobertura de antes).
+      - O maior espaço entre os que ficam na linha anda nos 14 m.
+      - Desvio da linha 1,78 m (com o erro de Posicionamento).
+      - Na área com a bola no flanco, em finalização: 2,1.
+    - **Testes** (`tests/motor2d-posicional.test.ts`):
+      - Um central sai: o vizinho fecha e o trinco baixa; com Posicionamento 3 ninguém reage no primeiro segundo.
+      - Só um da linha de 4 sai.
+      - As vagas sobem a perder e descem a ganhar, sem CT e com estilos de poucos atacantes.
+      - O erro de posição é 0 com Posicionamento 20 e de metros com 5.
+    - O teste de recuperações altas da Gegenpressen (fase 3) passou a somar 2 jogos de 20 min: num só, 2–2 era acaso.
