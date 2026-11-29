@@ -74,6 +74,8 @@ export interface Bola2D {
   /** Efeito (Magnus, Anexo C C2): aceleração lateral = efeito × (−vy, vx), só no ar e só até ao toque seguinte (vale
    *  enquanto `tickUltimo === efeitoTick`). */
   efeito?: number; efeitoTick?: number;
+  /** Rotação (rad/s; + para a frente, − para trás), DECISIONS 242: decide como a bola ressalta. */
+  giro?: number;
   /** Remate em curso: de quem, o xG e o tick. */
   remate: { de: string; xg: number; tick: number; tipo?: 'PENALTI' | 'LIVRE' | 'CABECA'; forcado?: 'golo' | 'defesa' | 'fora'; ignorar?: string[]; /** Cabeceamento a um cruzamento de bola parada. */ bolaParada?: boolean } | null;
 }

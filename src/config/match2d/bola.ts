@@ -12,11 +12,35 @@ export const BOLA = {
   sem_retoque_s: 0.3,
   /** Bola conduzida/parada aos pés: distância à frente do corpo (m) e velocidade a que desliza para lá (m/s). */
   pe_m: 0.6, pe_desliza_ms: 8,
-  /** No ar (secção 10.3): gravidade (m/s²), arrasto do ar (fracção por segundo), ressalto (fracção da velocidade
-   *  vertical e da horizontal que fica) e velocidade vertical mínima para ainda ressaltar (m/s). */
-  g: 9.81, ar_k: 0.12, ressalto_vz: 0.45, ressalto_h: 0.6, ressalto_min_vz: 2,
+  /** No ar (secção 10.3): gravidade (m/s²), arrasto do ar (fracção por segundo) e velocidade vertical mínima para ainda
+   *  ressaltar (m/s); o ressalto em si está mais abaixo (restituição e atrito com a relva). */
+  g: 9.81, ar_k: 0.12, ressalto_min_vz: 2,
   /** Previsão da trajectória: horizonte (s) e passo (s). */
   previsao_s: 4, previsao_passo_s: 0.1,
+  /**
+   * Ressalto na relva (DECISIONS 242). Coeficiente de restituição vertical e = e0 − k × |vz| (entre e_min e e0): bola
+   * largada de 2 m sobe ~0,8 m (relva natural FIFA: 0,6–1,0 m); a 15 m/s fica em ~0,5. No contacto, o atrito (μ) com a
+   * relva actua sobre o deslizamento do ponto de contacto (v − r·ω): uma bola sem rotação perde até 40% da velocidade
+   * horizontal (esfera oca: rola a 3/5), uma bola com efeito para trás trava mais ("pica e pára"), com efeito para a frente
+   * acelera ("foge"), e um ressalto rasante quase não perde.
+   */
+  raio: 0.11, ressalto_e0: 0.72, ressalto_ek: 0.015, ressalto_emin: 0.45, ressalto_mu: 0.5,
+  /** A rotação no ar vai-se perdendo (fracção por segundo). */
+  giro_ar_k: 0.08,
+  /** Rotação inicial (× v/r; + para a frente, − para trás): passe pelo ar, cruzamento, remate rasteiro ou tenso, remate
+   *  levantado (chapéu), desvio. Rasteiros saem já a rolar (v/r). */
+  giro_passe_ar: -0.3, giro_cruzamento: -0.22, giro_remate: 0.25, giro_remate_alto: -0.15, giro_desvio: 0.1,
+};
+
+/** Contacto da bola com o corpo de um jogador (bloqueios e desvios; DECISIONS 242). */
+export const CONTACTO = {
+  /** Coeficiente de restituição da bola no corpo (perna, tronco): a bola volta com esta fracção da velocidade normal;
+   *  a tangencial perde x. Ruído no ângulo (rad). */
+  e_corpo: 0.35, tangencial: 0.75, ruido_rad: 0.35,
+  /** Bloqueio rasteiro: a bola salta (vz 0,5–3 m/s). */
+  salto_vz: [0.5, 3] as [number, number],
+  /** Mau toque: a bola foge com 1,5 + (0,15–0,4) × velocidade de chegada, entre 2,5 e 9 m/s; pelo ar, levanta (vz). */
+  mau_toque_base: 1.5, mau_toque_f: [0.15, 0.4] as [number, number], mau_toque_lim: [2.5, 9] as [number, number], mau_toque_vz: [1.5, 3.5] as [number, number],
 };
 
 export const RECEPCAO = {
@@ -28,9 +52,9 @@ export const RECEPCAO = {
   vel_media_factor: 0.85,
   /**
    * Primeiro toque (secção 7.3): qualidade = (0,6 × Primeiro toque + 0,4 × Técnica) ÷ 20 − (velocidade da bola − 10) ÷ 40.
-   * Se um sorteio com semente passar a qualidade + folga, o toque é mau: a bola afasta-se 1–3 m e fica solta.
+   * Se um sorteio com semente passar a qualidade + folga, o toque é mau: a bola foge e fica solta (CONTACTO.mau_toque_*).
    */
-  toque_folga: 0.45, mau_toque_v: [3, 6] as [number, number],
+  toque_folga: 0.45,
   /** Cada adversário a menos de 1,5 m ao receber tira x à qualidade do primeiro toque. */
   encostado: 0.12,
 };

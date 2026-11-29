@@ -18,34 +18,55 @@ export function avancarBola(p: V2, v: V2, dt: number): { p: V2; v: V2 } {
   return { p: { x: p.x + (v.x / s) * media * dt, y: p.y + (v.y / s) * media * dt }, v: { x: (v.x / s) * ns, y: (v.y / s) * ns } };
 }
 
-export interface EstadoBola3D { p: V2; z: number; v: V2; vz: number; /** Efeito (Magnus), rad/s: só actua no ar. */ efeito?: number }
+export interface EstadoBola3D { p: V2; z: number; v: V2; vz: number; /** Efeito (Magnus), rad/s: só actua no ar. */ efeito?: number;
+  /** Rotação à volta do eixo horizontal perpendicular ao movimento (rad/s; + para a frente, como a rolar; − para trás).
+   *  Sem valor: a bola roda como se rolasse (v/r). */
+  giro?: number }
+
+/** Coeficiente de restituição da relva para um impacto a |vz| m/s. */
+export const restituicao = (vz: number) => Math.max(B.ressalto_emin, Math.min(B.ressalto_e0, B.ressalto_e0 - B.ressalto_ek * Math.abs(vz)));
 
 /**
- * Avança a bola dt segundos em 3D. No ar: gravidade, arrasto ligeiro e, ao chegar ao chão, ressalto (perde 55% da
- * velocidade vertical e 25% da horizontal) até deixar de ressaltar; depois rola (avancarBola).
+ * Impacto no chão (ressalto ou aterragem): o atrito com a relva actua sobre o deslizamento do ponto de contacto
+ * u = v − r·ω. Impulso J = min(μ(1 + e)|vz|, 0,4·|u|) (0,4: esfera oca — com 0,4·u chega a rolar); v −= J, ω += 1,5·J/r.
+ * Devolve a velocidade horizontal (escalar, ≥ 0) e a rotação depois do impacto.
+ */
+export function impactoChao(vh: number, giro: number, vz: number, e: number): { vh: number; giro: number } {
+  const u = vh - B.raio * giro;
+  const J = Math.sign(u) * Math.min(B.ressalto_mu * (1 + e) * Math.abs(vz), 0.4 * Math.abs(u));
+  return { vh: Math.max(0, vh - J), giro: giro + (1.5 * J) / B.raio };
+}
+
+/**
+ * Avança a bola dt segundos em 3D. No ar: gravidade, arrasto ligeiro e a rotação a perder-se devagar; ao chegar ao chão,
+ * ressalto com a restituição da relva (que desce com a força do impacto) e o atrito no ponto de contacto (impactoChao),
+ * até deixar de ressaltar; depois rola (avancarBola), já com a rotação de quem rola.
  */
 export function avancarBola3D(b: EstadoBola3D, dt: number): EstadoBola3D {
-  if (b.z <= 0 && b.vz <= 0) { const r = avancarBola(b.p, b.v, dt); return { p: r.p, v: r.v, z: 0, vz: 0 }; }
+  if (b.z <= 0 && b.vz <= 0) { const r = avancarBola(b.p, b.v, dt); return { p: r.p, v: r.v, z: 0, vz: 0, giro: hyp(r.v.x, r.v.y) / B.raio }; }
   const f = dt === 0.1 ? AR_01 : Math.exp(-B.ar_k * dt);
   // Efeito (Magnus, Anexo C C2): aceleração lateral = efeito × (−vy, vx); a bola curva no ar e nunca no chão.
   const ef = b.efeito ?? 0, vx0 = b.v.x - b.v.y * ef * dt, vy0 = b.v.y + b.v.x * ef * dt;
   const v = { x: vx0 * f, y: vy0 * f };
   let z = b.z + b.vz * dt - 0.5 * B.g * dt * dt, vz = b.vz - B.g * dt;
-  let vh = v;
+  let vh = v, giro = (b.giro ?? hyp(b.v.x, b.v.y) / B.raio) * (1 - B.giro_ar_k * dt);
   if (z <= 0) {
     z = 0;
-    if (-vz > B.ressalto_min_vz) { vz = -vz * B.ressalto_vz; vh = { x: v.x * B.ressalto_h, y: v.y * B.ressalto_h }; }
-    else vz = 0;
+    const s = hyp(v.x, v.y), e = restituicao(vz), imp = impactoChao(s, giro, vz, -vz > B.ressalto_min_vz ? e : 0);
+    const k = s > 1e-6 ? imp.vh / s : 0;
+    vh = { x: v.x * k, y: v.y * k }; giro = imp.giro;
+    // Abaixo do mínimo deixa de ressaltar: assenta e rola (com a rotação de quem rola).
+    if (-vz > B.ressalto_min_vz) vz = -vz * e; else { vz = 0; giro = imp.vh / B.raio; }
   }
-  return { p: { x: b.p.x + ((b.v.x + v.x) / 2) * dt, y: b.p.y + ((b.v.y + v.y) / 2) * dt }, v: vh, z, vz, efeito: z > 0 ? ef : 0 };
+  return { p: { x: b.p.x + ((b.v.x + v.x) / 2) * dt, y: b.p.y + ((b.v.y + v.y) / 2) * dt }, v: vh, z, vz, efeito: z > 0 ? ef : 0, giro };
 }
 
 export interface PontoTraj { t: number; p: V2; z: number; s: number }
 
 /** Trajectória prevista (pontos a cada passo, com o tempo, a altura e a velocidade), até parar, sair ou o horizonte. */
-export function preverTrajectoria(p: V2, v: V2, z = 0, vz = 0): PontoTraj[] {
+export function preverTrajectoria(p: V2, v: V2, z = 0, vz = 0, giro?: number): PontoTraj[] {
   const out: PontoTraj[] = [];
-  let b: EstadoBola3D = { p, v, z, vz };
+  let b: EstadoBola3D = { p, v, z, vz, giro };
   for (let t = B.previsao_passo_s; t <= B.previsao_s + 1e-9; t += B.previsao_passo_s) {
     b = avancarBola3D(b, B.previsao_passo_s);
     const s = hyp(b.v.x, b.v.y);

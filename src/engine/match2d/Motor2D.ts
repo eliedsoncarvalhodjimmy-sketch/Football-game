@@ -9,7 +9,7 @@ import { TICK_S, CAMPO_2D, FISICA, CANSACO } from '../../config/match2d/fisica.t
 import { BLOCO, FASES } from '../../config/match2d/bloco.ts';
 import { ESTILOS_2D } from '../../config/match2d/estilos.ts';
 import { TRANSICAO_FORMA_S } from '../../config/match2d/formacoes.ts';
-import { BOLA, RECEPCAO, COMPROMISSO_2D, REPOSICAO } from '../../config/match2d/bola.ts';
+import { BOLA, RECEPCAO, COMPROMISSO_2D, REPOSICAO, CONTACTO } from '../../config/match2d/bola.ts';
 import { PORTADOR, DUELO, AEREO, GR, REMATE, LINHA, ESTADO_JOGO, MARCAS, TRANSICAO as TRANSICAO_JOGO } from '../../config/match2d/fase3.ts';
 import { lugaresApp } from './equipas.ts';
 import { alvoBloco, ancora, filtrarBloco, forma, medidasForma, linhaForaDeJogo } from './bloco.ts';
@@ -67,6 +67,8 @@ export class Motor2D {
   private gatilhosAntes: [Set<string>, Set<string>] = [new Set(), new Set()];
   /** Muda sempre que a bola muda de trajectória sem ser pela física (passe, toque, reposição). */
   private versaoBola = 0;
+  /** Versão da bola para a qual já se deu a rotação inicial (cada toque novo recebe a sua). */
+  private versaoGiro = -1;
   private versaoCalc = -1;
   /** Gatilhos de pressão recentes: passe para trás e mau toque (equipa e tick). */
   private passeAtras = { equipa: 0 as Equipa, tick: -99 };
@@ -623,7 +625,7 @@ export class Motor2D {
     if (s.reposicao) { const m = this.jog(s.reposicao.marcador); if (m) { m.tarefaBola = 'repor'; m.alvoBola = s.reposicao.local; } return; }
     for (const j of s.jogadores) if (j.tarefaBola === 'repor') { j.tarefaBola = null; j.alvoBola = null; }
     if (b.dono) return;
-    let traj = preverTrajectoria(b.p, b.v, b.z, b.vz);
+    let traj = preverTrajectoria(b.p, b.v, b.z, b.vz, b.giro);
     if (!traj.length) traj = [{ t: TICK_S, p: b.p, z: b.z, s: 0 }];
     const fim = traj[traj.length - 1].p;
     // Bola pelo ar a subir: quem a recebe só a pode jogar depois do ponto mais alto (na descida ou depois de cair).
@@ -821,7 +823,8 @@ export class Motor2D {
     }
     const antes = b.p, zAntes = b.z;
     const efeito = b.efeito && b.efeitoTick === b.tickUltimo ? b.efeito : 0;
-    ({ p: b.p, v: b.v, z: b.z, vz: b.vz } = avancarBola3D({ p: b.p, v: b.v, z: b.z, vz: b.vz, efeito }, dt));
+    if (this.versaoGiro !== this.versaoBola) { this.versaoGiro = this.versaoBola; b.giro = this.giroInicial(); }
+    ({ p: b.p, v: b.v, z: b.z, vz: b.vz, giro: b.giro } = avancarBola3D({ p: b.p, v: b.v, z: b.z, vz: b.vz, efeito, giro: b.giro }, dt));
     if (this.bateNaBaliza(antes, zAntes)) return;
     const z = Math.min(zAntes, b.z), vel = hyp(b.v.x, b.v.y);
     // Candidatos ao contacto: ao alcance do percurso neste tick, à altura do pé, da cabeça ou das mãos do GR na área.
@@ -887,6 +890,35 @@ export class Motor2D {
       if (pe) { this.contacto(pe.j, vel); return; }
     }
     this.foraDoCampo();
+  }
+
+  /** Rotação com que a bola sai de um toque novo (DECISIONS 242): rasteira a rolar; passe pelo ar e cruzamento com
+   *  efeito para trás; remate tenso com efeito para a frente, levantado para trás; cabeceamento sem; desvio pouco. */
+  private giroInicial(): number {
+    const b = this.estado.bola, vh = hyp(b.v.x, b.v.y), w = vh / BOLA.raio;
+    if (b.z <= 0 && b.vz <= 0) return w;
+    if (b.remate) return b.remate.tipo === 'CABECA' ? 0 : (b.vz > 4 ? BOLA.giro_remate_alto : BOLA.giro_remate) * w;
+    if (b.passe?.aereo || b.passe?.tipo === 'CRUZAMENTO') return (b.passe.tipo === 'CRUZAMENTO' ? BOLA.giro_cruzamento : BOLA.giro_passe_ar) * w;
+    return BOLA.giro_desvio * w * (this.r(`giro|${this.versaoBola}`) * 2 - 1);
+  }
+
+  /**
+   * A bola bate no corpo de j (bloqueio, desvio): ressalta na normal do ponto de contacto (do centro do jogador para a
+   * bola), com a restituição do corpo e algum ruído; rasteira, salta um pouco (DECISIONS 242).
+   */
+  private ressaltoCorpo(j: Jogador2D, factor = 1) {
+    const s = this.estado, b = s.bola, C2 = CONTACTO;
+    const vel = hyp(b.v.x, b.v.y) || 1e-6;
+    let nx = b.p.x - j.p.x, ny = b.p.y - j.p.y, l = hyp(nx, ny);
+    // Bola "dentro" do jogador (passou o centro neste tick): a normal é a de frente para a bola.
+    if (l < 0.05 || nx * b.v.x + ny * b.v.y > 0) { nx = -b.v.x / vel; ny = -b.v.y / vel; l = 1; }
+    nx /= l; ny /= l;
+    const vn = b.v.x * nx + b.v.y * ny, tx = b.v.x - vn * nx, ty = b.v.y - vn * ny;
+    let ox = -C2.e_corpo * vn * nx + C2.tangencial * tx, oy = -C2.e_corpo * vn * ny + C2.tangencial * ty;
+    const ang = Math.atan2(oy, ox) + C2.ruido_rad * normal(`${this.semente}|${s.tick}|${j.id}|corpo`), v = hyp(ox, oy) * factor;
+    b.v = { x: Math.cos(ang) * v, y: Math.sin(ang) * v };
+    if (b.z <= BOLA.z_pe) { b.vz = C2.salto_vz[0] + (C2.salto_vz[1] - C2.salto_vz[0]) * this.r(`corpoz|${j.id}`); b.z = Math.max(b.z, 0.2); }
+    else b.vz = Math.max(-1, b.vz * 0.3);
   }
 
   /**
@@ -1002,9 +1034,7 @@ export class Motor2D {
     if (b.remate && adversario && vel > 10) {
       this.ev('bloqueio', j.equipa, j, this.jog(b.remate.de));
       if (this.r(`bloqcanto|${j.id}`) < CANTOS.bloqueio) { this.paraCanto(j, vel * 0.35); return; }
-      const ang = Math.atan2(b.v.y, b.v.x) + 1.3 * normal(`${this.semente}|${s.tick}|${j.id}|bloq`);
-      const v = vel * 0.35;
-      b.v = { x: Math.cos(ang) * v, y: Math.sin(ang) * v }; b.vz = 1.5 * this.r(`bz|${j.id}`);
+      this.ressaltoCorpo(j);
       b.ultimo = j.id; b.equipaUltima = j.equipa; b.tickUltimo = s.tick; b.remate = null; b.passe = null;
       this.versaoBola++;
       return;
@@ -1022,10 +1052,14 @@ export class Motor2D {
     // Passe certo = chegou a um colega (como nas estatísticas reais), mesmo que o primeiro toque saia mal.
     if (passe && !adversario && contaPasse(passe.tipo)) s.estat.certos[j.equipa]++;
     if (aleatorio(`${this.semente}|${s.tick}|${j.id}|toque`) > q + RECEPCAO.toque_folga) {
-      const dir = vel > 0.1 ? Math.atan2(b.v.y, b.v.x) : j.corpo;
+      // A bola foge do pé (ou do peito) com uma fracção da velocidade com que chegou; pelo ar, levanta.
+      const dir = vel > 0.1 ? Math.atan2(b.v.y, b.v.x) : j.corpo, CT2 = CONTACTO;
       const ang = dir + 0.8 * normal(`${this.semente}|${s.tick}|${j.id}|desvio`);
-      const v = RECEPCAO.mau_toque_v[0] + (RECEPCAO.mau_toque_v[1] - RECEPCAO.mau_toque_v[0]) * aleatorio(`${this.semente}|${s.tick}|${j.id}|forca`);
-      b.v = { x: Math.cos(ang) * v, y: Math.sin(ang) * v }; b.z = 0; b.vz = 0;
+      const f = CT2.mau_toque_f[0] + (CT2.mau_toque_f[1] - CT2.mau_toque_f[0]) * aleatorio(`${this.semente}|${s.tick}|${j.id}|forca`);
+      const v = Math.max(CT2.mau_toque_lim[0], Math.min(CT2.mau_toque_lim[1], CT2.mau_toque_base + f * vel));
+      const noAr = b.z > 0.3 || !!passe?.aereo;
+      b.v = { x: Math.cos(ang) * v, y: Math.sin(ang) * v };
+      if (noAr) { b.vz = CT2.mau_toque_vz[0] + (CT2.mau_toque_vz[1] - CT2.mau_toque_vz[0]) * aleatorio(`${this.semente}|${s.tick}|${j.id}|mtz`); b.z = Math.max(0.3, b.z); } else { b.z = 0; b.vz = 0; }
       b.ultimo = j.id; b.equipaUltima = j.equipa; b.tickUltimo = s.tick; b.passe = null; b.remate = null;
       this.versaoBola++;
       s.estat.mausToques[j.equipa]++;
