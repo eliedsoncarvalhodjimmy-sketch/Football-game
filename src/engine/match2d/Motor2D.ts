@@ -1155,7 +1155,9 @@ export class Motor2D {
       if (repoe === defende) { tipo = 'baliza'; local = { x: defende === 0 ? REPOSICAO.grande_area_x : C.comprimento - REPOSICAO.grande_area_x, y: C.largura / 2 }; }
       else { tipo = 'canto'; local = { x: b.p.x < 0 ? 0.5 : C.comprimento - 0.5, y: b.p.y < C.largura / 2 ? 0.5 : C.largura - 0.5 }; }
     }
-    const cand = s.jogadores.filter((j) => j.equipa === repoe && (tipo === 'baliza' ? j.chave === 'GR' : j.chave !== 'GR'));
+    let cand = s.jogadores.filter((j) => j.equipa === repoe && (tipo === 'baliza' ? j.chave === 'GR' : j.chave !== 'GR'));
+    // GR expulso (ou ninguém do tipo certo): repõe o mais perto da equipa.
+    if (!cand.length) cand = s.jogadores.filter((j) => j.equipa === repoe);
     const m = cand.sort((x, y) => dist(x.p, local) - dist(y.p, local))[0];
     b.p = { x: Math.max(-1, Math.min(C.comprimento + 1, b.p.x)), y: Math.max(-1, Math.min(C.largura + 1, b.p.y)) };
     this.ev('fora', repoe, m);
