@@ -37,7 +37,7 @@ export function avancadoLivre(s: Estado2D, j: Jogador2D): Jogador2D | null {
   for (const o of s.jogadores) {
     if (o.equipa === e || o.chave === 'GR' || o.id === s.bola.dono) continue;
     const q = paraEquipa(e, o.p);
-    if (q.x < linhaX - 2 || q.x > linhaX + LV.frente_max_m || Math.abs(q.y - anc.y) > LV.zona_m) continue;
+    if (q.x < linhaX - 2 || q.x > linhaX + LV.frente_max_m || Math.abs(q.y - anc.y) > LV.zona_m || dist(o.p, s.bola.p) > LV.bola_max_m) continue;
     if (s.jogadores.some((c) => c.equipa === e && c !== j && dist(c.p, o.p) < LV.livre_m)) continue;
     const d = dist(o.p, j.ancora);
     if (d < dm) { dm = d; melhor = o; }

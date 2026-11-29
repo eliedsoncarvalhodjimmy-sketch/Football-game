@@ -283,6 +283,8 @@ export const MARCAS = {
 export const LINHAS_VIVAS = {
   /** Sair da linha: avançado sem ninguém a menos de x m, à frente da linha até y m, a menos de z m da âncora (lado). */
   livre_m: 5, frente_max_m: 12, zona_m: 12,
+  /** Só para avançados do lado da bola (a menos de x m dela): longe da bola ninguém deixa a linha. */
+  bola_max_m: 35,
   /** Utilidade de sair a marcar (+ ameaça da posição do avançado × k). Só um da linha fora de cada vez (dois com 5 atrás). */
   sair_util: 0.95, sair_ameaca: 1.5,
   /** Reorganização: quem está fora da linha (a mais de x m da âncora) abre um espaço que os colegas fecham. */

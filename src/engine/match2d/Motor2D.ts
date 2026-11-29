@@ -776,7 +776,9 @@ export class Motor2D {
       j.intensidade = int;
       const antesP = j.p;
       const parado = !j.tarefaBola && b.dono !== j.id && b.passe?.para !== j.id && dist(j.p, b.p) > 8 && (j.accao === 'MANTER_POSICAO' || j.accao === 'EQUILIBRIO_DEFENSIVO' || j.accao === 'DAR_LARGURA');
-      moverJogador(j, alvo, vA, int, colegas[j.equipa], olhar, dt, fraccao, parado ? FISICA.zona_morta_posicao_m : FISICA.zona_morta_m);
+      // Quem vai repor a bola não é afastado pelos colegas (um GR ao lado do sítio do livre deixava-o parado a 1,1 m da
+      // bola e a reposição nunca acontecia).
+      moverJogador(j, alvo, vA, int, j.tarefaBola === 'repor' ? [] : colegas[j.equipa], olhar, dt, fraccao, parado ? FISICA.zona_morta_posicao_m : FISICA.zona_morta_m);
       const passo = hyp(j.p.x - antesP.x, j.p.y - antesP.y);
       s.estat.distancia[j.equipa] += passo;
       gastar(j, passo, dt);
