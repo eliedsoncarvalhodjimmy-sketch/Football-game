@@ -1,0 +1,78 @@
+// Estúdio de vídeo (ferramenta de desenvolvimento): cenas da física da bola e dos jogadores, desenhadas pelo Campo3D real.
+// Uso (Playwright): await window.__cenas() → lista; window.__preparar(i) → nº de quadros; window.__quadro(k) desenha.
+import { Campo3D, equipamento } from '../../src/ui/campo3d.ts';
+import { carregarAnimacoes } from '../../src/ui/animacoes.ts';
+import { Motor2D } from '../../src/engine/match2d/Motor2D.ts';
+import { gerarEquipa2D } from '../../src/engine/match2d/equipas.ts';
+import { avancarBola3D, type EstadoBola3D } from '../../src/engine/match2d/bola.ts';
+import { BOLA } from '../../src/config/match2d/bola.ts';
+
+type Foto = ReturnType<Motor2D['fotografia']>;
+interface Cena { nome: string; fotos: Foto[]; camara: 0 | 1 | 2 | 3; lento: number }
+const cv = document.getElementById('cv') as HTMLCanvasElement, leg = document.getElementById('leg')!;
+const campo = new Campo3D(cv, [equipamento('#c8102e', '#e8c21a', '#ffffff'), equipamento('#1d4ed8', '#ef8a17', '#1d4ed8')]);
+campo.autoSimples = false; campo.nomes = false;
+const cenas: Cena[] = [];
+
+const novoMotor = (sem: string) => new Motor2D({ semente: sem, equipas: [
+  { nome: 'Vermelhos', formacao: '4-3-3', estilo: 'neutro' as never, jogadores: gerarEquipa2D('v' + sem, 72, '4-3-3') },
+  { nome: 'Azuis', formacao: '4-4-2', estilo: 'neutro' as never, jogadores: gerarEquipa2D('a' + sem, 72, '4-4-2') }] });
+
+/** Foto só com a bola (estúdio): parte de uma foto real e tira os jogadores. */
+function fotosBola(base: Foto, estados: EstadoBola3D[]): Foto[] {
+  return estados.map((b, k) => ({ ...base, tick: k, bola: { ...b.p }, z: b.z, dono: null, remate: false, conducao: null, passe: null, reposicao: null, ev: [], jogadores: [] }));
+}
+function trajecto(b: EstadoBola3D, s: number) { const out = [b]; for (let t = 0; t < s; t += 0.1) { b = avancarBola3D(b, 0.1); out.push(b); } return out; }
+
+function estudioBola() {
+  const base = novoMotor('base').fotografia();
+  cenas.push({ nome: 'Estúdio — bola largada de 3 m: cada ressalto mais baixo, até rolar', fotos: fotosBola(base, trajecto({ p: { x: 52.5, y: 30 }, v: { x: 0.6, y: 0 }, z: 3, vz: 0 }, 5)), camara: 3, lento: 0.5 });
+  const passe = { p: { x: 30, y: 34 }, v: { x: 17, y: 0 }, z: 0.1, vz: 7.5 };
+  cenas.push({ nome: 'Estúdio — passe pelo ar SEM efeito: ressalta e foge', fotos: fotosBola(base, trajecto({ ...passe, giro: 0 }, 6)), camara: 3, lento: 0.6 });
+  cenas.push({ nome: 'Estúdio — o mesmo passe COM efeito para trás: pica e trava', fotos: fotosBola(base, trajecto({ ...passe, giro: BOLA.giro_passe_ar * 17 / BOLA.raio }, 6)), camara: 3, lento: 0.6 });
+  cenas.push({ nome: 'Estúdio — remate tenso com efeito para a frente: ressalto rasante, a bola acelera ao tocar', fotos: fotosBola(base, trajecto({ p: { x: 70, y: 34 }, v: { x: 25, y: 0 }, z: 0.3, vz: 2.5, giro: BOLA.giro_remate * 25 / BOLA.raio }, 2.5)), camara: 3, lento: 0.4 });
+}
+
+/** Momentos de jogo: 1.ª passagem encontra os ticks dos eventos; 2.ª guarda as fotos à volta deles. */
+function momentosJogo(sem: string, tipos: { tipo: string; subtipo?: RegExp; nome: string; max: number; antes: number; depois: number }[]) {
+  const m1 = novoMotor(sem);
+  while (m1.estado.tick < 54000) m1.passo();
+  const janelas: { de: number; ate: number; nome: string }[] = [];
+  for (const t of tipos) {
+    let n = 0;
+    for (const e of m1.registo) {
+      if (n >= t.max || e.tipo !== t.tipo || (t.subtipo && !t.subtipo.test(e.subtipo ?? ''))) continue;
+      if (janelas.some((j) => Math.abs(j.de - (e.tick - t.antes)) < 80)) continue;
+      janelas.push({ de: e.tick - t.antes, ate: e.tick + t.depois, nome: t.nome }); n++;
+    }
+  }
+  janelas.sort((a, b) => a.de - b.de);
+  const m2 = novoMotor(sem);
+  for (const j of janelas) {
+    while (m2.estado.tick < j.de) m2.passo();
+    const fotos: Foto[] = [];
+    while (m2.estado.tick <= j.ate) { fotos.push(m2.fotografia()); m2.passo(); }
+    cenas.push({ nome: j.nome, fotos, camara: 3, lento: 0.5 });
+  }
+}
+
+let cena: Cena | null = null;
+(window as any).__cenas = async (quais: string) => {
+  const b = await carregarAnimacoes('/'); campo.usarAnimacoes(b);
+  if (quais.includes('bola')) {
+    estudioBola();
+    momentosJogo('fis1', [
+      { tipo: 'bloqueio', nome: 'Jogo — remate bloqueado: a bola ressalta no corpo do defesa', max: 2, antes: 25, depois: 35 },
+      { tipo: 'mau_toque', nome: 'Jogo — mau toque: a bola foge do pé (ou levanta, se vinha pelo ar)', max: 2, antes: 25, depois: 30 },
+      { tipo: 'poste', nome: 'Jogo — bola no poste/barra', max: 1, antes: 25, depois: 30 },
+      { tipo: 'passe', subtipo: /_AR$/, nome: 'Jogo — passe longo pelo ar: queda, ressaltos e recepção', max: 2, antes: 5, depois: 45 },
+      { tipo: 'cruzamento', nome: 'Jogo — cruzamento: queda na área e disputa', max: 1, antes: 5, depois: 40 },
+    ]);
+  }
+  return cenas.map((c) => c.nome);
+};
+(window as any).__preparar = (i: number) => { cena = cenas[i]; campo.modo = cena.camara; leg.textContent = cena.nome; return Math.floor(((cena.fotos.length - 1) * 0.1 / cena.lento) * 30); };
+(window as any).__quadro = (k: number) => {
+  const c = cena!, tSim = (k / 30) * c.lento, i = Math.min(c.fotos.length - 2, Math.floor(tSim / 0.1)), a = Math.min(1, tSim / 0.1 - i);
+  campo.desenhar(c.fotos[i], c.fotos[i + 1], a, c.lento / 30);
+};
