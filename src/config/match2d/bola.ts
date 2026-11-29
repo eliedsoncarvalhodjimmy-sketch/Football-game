@@ -19,17 +19,18 @@ export const BOLA = {
   previsao_s: 4, previsao_passo_s: 0.1,
   /**
    * Ressalto na relva (DECISIONS 242). Coeficiente de restituição vertical e = e0 − k × |vz| (entre e_min e e0): bola
-   * largada de 2 m sobe ~0,8 m (relva natural FIFA: 0,6–1,0 m); a 15 m/s fica em ~0,5. No contacto, o atrito (μ) com a
-   * relva actua sobre o deslizamento do ponto de contacto (v − r·ω): uma bola sem rotação perde até 40% da velocidade
-   * horizontal (esfera oca: rola a 3/5), uma bola com efeito para trás trava mais ("pica e pára"), com efeito para a frente
-   * acelera ("foge"), e um ressalto rasante quase não perde.
+   * largada de 2 m sobe ~0,62 m (relva natural FIFA: 0,6–1,0 m; relva de jogo regada, no limite de baixo); a 15 m/s fica
+   * em ~0,42. No contacto, o atrito (μ) com a relva actua sobre o deslizamento do ponto de contacto (v − r·ω): uma bola sem
+   * rotação perde até 40% da velocidade horizontal (esfera oca: rola a 3/5), uma bola com efeito para trás trava mais
+   * ("pica e pára"), com mais efeito para a frente do que a rolar acelera ("foge"), e um ressalto rasante quase não perde.
+   * (Com e0 = 0,72 e μ = 0,5 as bolas longas fugiam pela linha: 38 saídas por equipa e por jogo em vez de 30.)
    */
-  raio: 0.11, ressalto_e0: 0.72, ressalto_ek: 0.015, ressalto_emin: 0.45, ressalto_mu: 0.5,
+  raio: 0.11, ressalto_e0: 0.65, ressalto_ek: 0.015, ressalto_emin: 0.42, ressalto_mu: 0.7,
   /** A rotação no ar vai-se perdendo (fracção por segundo). */
   giro_ar_k: 0.08,
   /** Rotação inicial (× v/r; + para a frente, − para trás): passe pelo ar, cruzamento, remate rasteiro ou tenso, remate
    *  levantado (chapéu), desvio. Rasteiros saem já a rolar (v/r). */
-  giro_passe_ar: -0.3, giro_cruzamento: -0.22, giro_remate: 0.25, giro_remate_alto: -0.15, giro_desvio: 0.1,
+  giro_passe_ar: -0.45, giro_cruzamento: -0.35, giro_remate: 0.25, giro_remate_alto: -0.15, giro_desvio: 0.1,
 };
 
 /** Contacto da bola com o corpo de um jogador (bloqueios e desvios; DECISIONS 242). */

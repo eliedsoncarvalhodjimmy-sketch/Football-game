@@ -28,7 +28,7 @@ describe('física da bola', () => {
     expect(tras.vh).toBeLessThan(sem.vh);
     expect(frente.vh).toBeCloseTo(15, 6);
     const rasante = impactoChao(15, 0, -0.5, 0.6);
-    expect(rasante.vh).toBeGreaterThan(14.5);
+    expect(rasante.vh).toBeGreaterThan(14.3);
     // Depois do impacto a rotação aproxima-se da de quem rola.
     expect(Math.abs(sem.vh - r * sem.giro)).toBeLessThan(15);
   });
