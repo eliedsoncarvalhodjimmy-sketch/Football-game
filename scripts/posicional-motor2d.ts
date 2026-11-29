@@ -5,6 +5,7 @@ import { Motor2D } from '../src/engine/match2d/Motor2D.ts';
 import { gerarEquipa2D } from '../src/engine/match2d/equipas.ts';
 import { paraEquipa } from '../src/engine/match2d/referencial.ts';
 import { grupo } from '../src/engine/match2d/jogadas.ts';
+import { foraDaLinha, daLinha } from '../src/engine/match2d/linhas.ts';
 import type { Fase } from '../src/engine/match2d/tipos.ts';
 
 const [Ns, eA = 'neutro', eB = 'neutro', saida] = process.argv.slice(2);
@@ -30,6 +31,10 @@ for (let g = 0; g < N; g++) {
       const def = js.filter((j) => j.g === 'DC' || j.g === 'LAT'), med = js.filter((j) => j.g === 'MDC' || j.g === 'MC' || j.g === 'MO' || (j.g === 'EXT' && /^M[DE]$/.test(j.c))), atq = js.filter((j) => j.g === 'PL' || (j.g === 'EXT' && /^E[DE]$/.test(j.c)));
       const xs = (a: typeof js) => a.map((j) => j.p.x), ys = (a: typeof js) => a.map((j) => j.p.y);
       put(fase, 'linha_def_desvio', sd(xs(def)));
+      // Linhas vivas: algum defesa fora da linha (a marcar/pressionar) e o maior buraco entre os que ficam (m).
+      const linha = s.jogadores.filter((j) => j.equipa === e && daLinha(j)), fora = linha.filter(foraDaLinha);
+      put(fase, 'defesa_fora_da_linha', fora.length ? 1 : 0);
+      if (fora.length) { const yy = linha.filter((j) => !fora.includes(j)).map((j) => paraEquipa(e, j.p).y).sort((a, b) => a - b); let g = 0; for (let k = 1; k < yy.length; k++) g = Math.max(g, yy[k] - yy[k - 1]); put(fase, 'maior_buraco_com_saida', g); }
       put(fase, 'linha_def_largura', Math.max(...ys(def)) - Math.min(...ys(def)));
       put(fase, 'linha_def_x', mean(xs(def)));
       put(fase, 'linha_med_desvio', sd(xs(med)));
@@ -56,7 +61,7 @@ for (let g = 0; g < N; g++) {
 const REF: Record<string, string> = {
   linha_def_desvio: '≤ 1,5 m (DEF); a atacar pode subir', linha_def_largura: '30–40 m (DEF)', def_med: '8–12 m', med_atq: '8–14 m',
   bloco_comprimento: '28–38 m (DEF)', bloco_largura: '38–45 m (DEF), 55–65 m (ATQ)', deslize: '> 3 m para o lado da bola (DEF)',
-  pares_a_menos_3m: '≈ 0–1', na_area_bola_no_flanco: '≥ 3 (finalização)', corredores_ocupados: '5 (ATQ criação/finalização)', alinhados_sem_escalonamento: 'baixo (ATQ)',
+  pares_a_menos_3m: '≈ 0–1', defesa_fora_da_linha: 'fracção do tempo', maior_buraco_com_saida: '≤ 15 m (os colegas fecham)', na_area_bola_no_flanco: '≥ 3 (finalização)', corredores_ocupados: '5 (ATQ criação/finalização)', alinhados_sem_escalonamento: 'baixo (ATQ)',
 };
 const out: Record<string, Record<string, number>> = {};
 for (const f of FASES) { out[f] = {}; for (const [k, v] of Object.entries(acc[f])) out[f][k] = +mean(v).toFixed(2); out[f].amostras = acc[f].linha_def_x?.length ?? 0; }

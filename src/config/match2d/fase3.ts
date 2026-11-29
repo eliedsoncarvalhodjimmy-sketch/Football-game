@@ -273,3 +273,28 @@ export const MARCAS = {
   /** Gegenpressen: depois do minuto x a pressão perde alcance (× y) e um pressionante. */
   fadiga_min: 70, fadiga_alcance: 0.75,
 };
+
+/**
+ * Linhas vivas (DECISIONS 241): as linhas não são robóticas. Um defesa sai da linha para marcar um avançado livre na sua
+ * zona e os colegas reorganizam-se (fecham o espaço; se sai um central, o trinco baixa). O Posicionamento de cada um diz
+ * quão certinho está na linha e quão depressa se reorganiza; o número que ataca a área ao cruzamento depende do estilo, do
+ * momento do jogo, do CT do treinador na fase e dos atributos (Movimentação sem bola, Cabeceamento, Impulsão).
+ */
+export const LINHAS_VIVAS = {
+  /** Sair da linha: avançado sem ninguém a menos de x m, à frente da linha até y m, a menos de z m da âncora (lado). */
+  livre_m: 5, frente_max_m: 16, zona_m: 13,
+  /** Utilidade de sair a marcar (+ ameaça da posição do avançado × k). Só um da linha fora de cada vez (dois com 5 atrás). */
+  sair_util: 1.15, sair_ameaca: 2.5,
+  /** Reorganização: quem está fora da linha (a mais de x m da âncora) abre um espaço que os colegas fecham. */
+  fora_m: 4,
+  /** Fracção do espaço que fecha o vizinho do lado e os outros; máximo (m). Multiplica por 0,5 + 0,025 × Posicionamento. */
+  fecha_vizinho: 0.55, fecha_outros: 0.3, fecha_max_m: 8,
+  /** Atraso a reagir (s): base + (20 − Posicionamento) × k. */
+  reage_base_s: 0.3, reage_pos_s: 0.07,
+  /** Sai um central: o médio defensivo mais perto baixa para o espaço (fracção). */
+  trinco_baixa: 0.65,
+  /** Erro de posição pelo Posicionamento (m com Posicionamento 1; 0 com 20) e período do erro (s). */
+  erro_pos_m: 2.2, erro_periodo_s: 7,
+  /** Jogadores na área ao cruzamento: 1 + k × jogadores de ataque do estilo + mentalidade × m − défice de CT × c; 1–5. */
+  area_base: 1, area_por_atacante: 0.45, area_mentalidade: 1.3, area_ct: 1.5,
+};

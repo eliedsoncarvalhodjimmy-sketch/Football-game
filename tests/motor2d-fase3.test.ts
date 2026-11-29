@@ -88,8 +88,11 @@ describe('motor 2D — Fase 3: decisão completa, acções sem bola e defesa', (
   });
 
   it('a Gegenpressen recupera mais bolas no terço ofensivo do que o Bloco Médio-Baixo', () => {
-    const e = jogos[0].estado.estat;
-    expect(e.recuperacoesAltas[0]).toBeGreaterThan(e.recuperacoesAltas[1]);
+    // Dois jogos (20 min num só dão 2–4 recuperações altas de cada lado: um empate era acaso).
+    const extra = motor('f3d', 'gegenpressen', 'bloco_medio_baixo');
+    for (let k = 0; k < 12000; k++) extra.passo();
+    const r = [0, 1].map((i) => jogos[0].estado.estat.recuperacoesAltas[i] + extra.estado.estat.recuperacoesAltas[i]);
+    expect(r[0]).toBeGreaterThan(r[1]);
   });
 
   it('linha defensiva: com a bola descoberta recua; depois de um passe para trás sobe (secção 9.1)', () => {

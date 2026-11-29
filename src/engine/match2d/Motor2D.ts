@@ -26,6 +26,7 @@ import { avaliarPortador, escolher, executarBola, executarRemate, xgEstimado, pD
 import { contextoEquipa, candidatas, alvoPressao, alvoCobertura, alvoMarcacao, type ContextoEquipa } from './semBola.ts';
 import { aleatorio } from '../decision/rng.ts';
 import { aplicarCt, aplicarAtributos, deficeCt, desvioPosicao } from './ct.ts';
+import { erroPosicionamento, reorganizarLinha } from './linhas.ts';
 import { atributosJogada, jogadasBolaParada } from './jogadas.ts';
 import { CT } from '../../config/match2d/ct.ts';
 import { paraAbsoluto, paraEquipa, dist, anguloAbsoluto, hyp } from './referencial.ts';
@@ -306,8 +307,12 @@ export class Motor2D {
       const a = paraAbsoluto(j.equipa, ancora(s, j, this.papeis[j.equipa], med[j.equipa], fj[j.equipa]));
       // Falta de CT na fase: o jogador fica fora do sítio (a linha perde sincronia).
       const dv = desvioPosicao(this.semente, s.tick, j, s.equipas[j.equipa].defice);
-      j.ancora = { x: Math.max(0.5, Math.min(C.comprimento - 0.5, a.x + dv.x)), y: Math.max(0.5, Math.min(C.largura - 0.5, a.y + dv.y)) };
+      // Posicionamento do jogador: quão certinho está no sítio.
+      const ep = erroPosicionamento(this.semente, s.tick, j);
+      j.ancora = { x: Math.max(1.5, Math.min(C.comprimento - 1.5, a.x + dv.x + ep.x)), y: Math.max(1.5, Math.min(C.largura - 1.5, a.y + dv.y + ep.y)) };
     }
+    // Linhas vivas: quem sai da linha deixa um espaço que os colegas fecham.
+    if (!posBP) for (const e of [0, 1] as Equipa[]) reorganizarLinha(s, e);
     const portador = this.jog(s.bola.dono);
     if (portador) s.estat.posse[portador.equipa]++;
     const pa = this.posses[this.posses.length - 1];

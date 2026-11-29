@@ -10,6 +10,8 @@ import { CAMPO_2D } from '../../config/match2d/fisica.ts';
 import { melhorApoio, desvioMaximo } from './apoio.ts';
 import { ameaca } from './passe.ts';
 import { linhaForaDeJogo } from './bloco.ts';
+import { avancadoLivre, vagasArea } from './linhas.ts';
+import { LINHAS_VIVAS as LV } from '../../config/match2d/fase3.ts';
 import { paraEquipa, paraAbsoluto, dist, hyp } from './referencial.ts';
 import type { AccaoSemBola, Equipa, Estado2D, Jogador2D, V2 } from './tipos.ts';
 
@@ -193,10 +195,11 @@ export function candidatas(s: Estado2D, j: Jogador2D, cx: ContextoEquipa, outros
     // Ocupar a área: bola larga no último terço — as 5 zonas, pela ordem dos melhores no ar.
     if (cx.bolaCruzamento && anc.x > 55) {
       const lado = cx.bola.y < C.largura / 2 ? 1 : -1; // espelha as zonas para o lado da bola
+      // Por ordem dos melhores na área (Cabeceamento, Impulsão, Movimentação sem bola); quantos vão: vagasArea.
       const cand = s.jogadores.filter((o) => o.equipa === e && o.chave !== 'GR' && o !== cx.ref && !/^(DC|DD|DE|AD|AE)/.test(o.chave) && paraEquipa(e, o.ancora).x > 55)
-        .sort((a, c) => at(c, 'cab') + at(c, 'imp') - at(a, 'cab') - at(a, 'imp'));
+        .sort((a, c) => at(c, 'cab') + at(c, 'imp') + at(c, 'msb') - at(a, 'cab') - at(a, 'imp') - at(a, 'msb'));
       const k = cand.indexOf(j);
-      if (k >= 0 && k < SB.area_max) {
+      if (k >= 0 && k < vagasArea(s, e)) {
         const z = SB.zonas_area[k];
         add('OCUPAR_AREA', SB.area_util, paraAbsoluto(e, { x: z[0], y: C.largura / 2 + (z[1] - C.largura / 2) * -lado }));
       }
@@ -232,6 +235,9 @@ export function candidatas(s: Estado2D, j: Jogador2D, cx: ContextoEquipa, outros
         if (melhor) add('FECHAR_LINHA_PASSE', melhor.u, melhor.p);
       }
     }
+    // Sair da linha: um avançado livre na minha zona, à frente da linha — o defesa sai a marcá-lo (a linha reorganiza-se).
+    const livreAv = avancadoLivre(s, j);
+    if (livreAv) add('MARCAR', LV.sair_util + LV.sair_ameaca * ameaca(paraEquipa(livreAv.equipa, livreAv.p)), alvoMarcacao(j, livreAv, s.bola.p), livreAv.id);
     // Marcar: individual (Catenaccio) ou um atacante na área com a bola no nosso último terço.
     if (j.chave !== 'GR') {
       const individual = P.marcacao === 'individual';
