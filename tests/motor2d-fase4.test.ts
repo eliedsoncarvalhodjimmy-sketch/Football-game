@@ -73,7 +73,8 @@ describe('motor 2D — Fase 4: estilos de jogo', () => {
     while (s.tick < 48000) m.passo(); // minuto 80
     s.estat.golos = [1, 0];
     s.equipas[0].mentalidade = 0; s.equipas[1].mentalidade = 0;
-    for (let k = 0; k <= ESTADO_JOGO.periodo_s * 10; k++) m.passo(); // um período de reavaliação
+    // Um período de reavaliação, com o 1–0 fixo (um golo do outro lado a meio do período tornava o teste num acaso).
+    for (let k = 0; k <= ESTADO_JOGO.periodo_s * 10; k++) { s.estat.golos = [1, 0]; m.passo(); }
     expect(s.equipas[0].mentalidade).toBeLessThan(-0.5);
     expect(s.equipas[1].mentalidade).toBeGreaterThan(0.5);
     expect(s.eventos.some((x) => x.tipo === 'mentalidade' && x.equipa === 0 && x.subtipo === 'FECHAR')).toBe(true);
