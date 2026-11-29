@@ -59,7 +59,7 @@ export const DUELO = {
   /** Falhar deixa o defensor ultrapassado durante 0,5–1 s. */
   ultrapassado_s: [0.5, 1.0] as [number, number],
   /** Falta: base + por ponto de Agressividade acima de 10, mais se falhou o desarme. */
-  falta_base: 0.56, falta_agr: 0.008, falta_falhou: 0.06,
+  falta_base: 0.58, falta_agr: 0.008, falta_falhou: 0.06,
   /** Um desarme certo também pode ser falta (entrada por trás, de lado). */
   falta_desarme_certo: 0.28,
   /** Proteger a bola (de costas, com força e equilíbrio) dá ao portador este bónus no duelo. */
@@ -158,7 +158,7 @@ export const SEM_BOLA = {
   /** Ocupar a área: as 5 zonas (no referencial da equipa) e o máximo de jogadores. */
   zonas_area: [[99, 30.5], [98, 39], [94, 34], [86, 34], [90, 26]] as [number, number][], area_max: 4,
   /** Utilidade de ocupar a área (antes 1,3: com a bola no flanco ficavam 1–2 na área; com 1,7 os cruzamentos passavam a faixa e os cantos caíam). */
-  area_util: 1.5,
+  area_util: 1.35,
   /** Largura: a x m da linha lateral. */
   largura_m: 4,
   /** Equilíbrio defensivo: fica pelo menos x m atrás da bola. */
@@ -282,9 +282,9 @@ export const MARCAS = {
  */
 export const LINHAS_VIVAS = {
   /** Sair da linha: avançado sem ninguém a menos de x m, à frente da linha até y m, a menos de z m da âncora (lado). */
-  livre_m: 5, frente_max_m: 16, zona_m: 13,
+  livre_m: 5, frente_max_m: 12, zona_m: 12,
   /** Utilidade de sair a marcar (+ ameaça da posição do avançado × k). Só um da linha fora de cada vez (dois com 5 atrás). */
-  sair_util: 1.15, sair_ameaca: 2.5,
+  sair_util: 0.95, sair_ameaca: 1.5,
   /** Reorganização: quem está fora da linha (a mais de x m da âncora) abre um espaço que os colegas fecham. */
   fora_m: 4,
   /** Fracção do espaço que fecha o vizinho do lado e os outros; máximo (m). Multiplica por 0,5 + 0,025 × Posicionamento. */
@@ -295,6 +295,8 @@ export const LINHAS_VIVAS = {
   trinco_baixa: 0.65,
   /** Erro de posição pelo Posicionamento (m com Posicionamento 1; 0 com 20) e período do erro (s). */
   erro_pos_m: 2.2, erro_periodo_s: 7,
-  /** Jogadores na área ao cruzamento: 1 + k × jogadores de ataque do estilo + mentalidade × m − défice de CT × c; 1–5. */
-  area_base: 1, area_por_atacante: 0.45, area_mentalidade: 1.3, area_ct: 1.5,
+  /** Jogadores na área ao cruzamento: base + k × jogadores de ataque do estilo + peso do cruzamento + mentalidade × m − défice de CT × c; 1–5. */
+  area_base: 1.5, area_por_atacante: 0.45, area_mentalidade: 1.3, area_ct: 1.5,
+  /** Quem cruza muito leva mais gente à área: + (peso do cruzamento do estilo − 1) × x. */
+  area_cruzamento: 1.5,
 };

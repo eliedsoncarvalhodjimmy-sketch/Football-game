@@ -79,9 +79,9 @@ export function reorganizarLinha(s: Estado2D, e: Equipa) {
   }
 }
 
-/** Quantos atacam a área ao cruzamento: estilo (jogadores de ataque), momento do jogo (mentalidade) e CT na fase. */
+/** Quantos atacam a área ao cruzamento: estilo (jogadores de ataque, quanto cruza), momento do jogo (mentalidade) e CT na fase. */
 export function vagasArea(s: Estado2D, e: Equipa): number {
   const eq = s.equipas[e], ja = (eq.param.jogadoresAtaque[0] + eq.param.jogadoresAtaque[1]) / 2;
-  const n = LV.area_base + LV.area_por_atacante * ja + LV.area_mentalidade * eq.mentalidade - LV.area_ct * eq.defice;
+  const n = LV.area_base + LV.area_por_atacante * ja + LV.area_cruzamento * (eq.param.pesoCruzamento - 1) + LV.area_mentalidade * eq.mentalidade - LV.area_ct * eq.defice;
   return Math.max(1, Math.min(5, Math.round(n)));
 }
