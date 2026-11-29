@@ -13,6 +13,8 @@ export const NOMES_CAMARA = ['lateral', 'baliza', 'campo todo', 'perto'] as cons
 /** Segundos em que a bola fica na rede depois de um golo (o lance mostra ~4 s depois do golo). */
 const APOS_GOLO_S = 4;
 const PW = 105, PH = 68, GH = 3.66, GBAR = 2.44, GD = 2.2, BR = 0.11, TAU = Math.PI * 2;
+/** Plano perto da câmara (m): o que está mais perto (ou atrás) é cortado antes de projectar. */
+const PERTO = 1;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const hyp = Math.hypot;
@@ -113,9 +115,31 @@ export class Campo3D {
     const g = this.g; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
     if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.stroke(); }
   }
-  private quad(a: P3, b: P3, c: P3, d: P3, f: string) { this.poly([this.pr(...a), this.pr(...b), this.pr(...c), this.pr(...d)], f); }
+  /** Profundidade de um ponto no referencial da câmara (o que está atrás dela tem profundidade negativa). */
+  private prof(x: number, y: number, z: number) { const C = this.C; return (x - C.px) * C.fx + (y - C.py) * C.fy + (z - C.pz) * C.fz; }
+  /** Corta um polígono 3D pelo plano perto da câmara (profundidade ≥ PERTO): sem isto, os pontos atrás da câmara
+   *  projectavam-se torcidos e as linhas do campo e a baliza apareciam fora do sítio na câmara perto. */
+  private cortar(pts: P3[]): P3[] {
+    const out: P3[] = [], n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], da = this.prof(...a) - PERTO, db = this.prof(...b) - PERTO;
+      if (da >= 0) out.push(a);
+      if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); }
+    }
+    return out;
+  }
+  private poly3(pts: P3[], f: string) { const c = this.cortar(pts); if (c.length >= 3) this.poly(c.map((p) => this.pr(...p)), f); }
+  private quad(a: P3, b: P3, c: P3, d: P3, f: string) { this.poly3([a, b, c, d], f); }
   private path3(pts: number[][], col: string, w: number) {
-    const g = this.g; g.beginPath(); pts.forEach((q, i) => { const p = this.pr(q[0], q[1], q[2] ?? 0); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+    const g = this.g; g.beginPath();
+    for (let i = 0; i + 1 < pts.length; i++) {
+      let a: P3 = [pts[i][0], pts[i][1], pts[i][2] ?? 0], b: P3 = [pts[i + 1][0], pts[i + 1][1], pts[i + 1][2] ?? 0];
+      const da = this.prof(...a) - PERTO, db = this.prof(...b) - PERTO;
+      if (da < 0 && db < 0) continue;
+      if (da < 0) { const t = da / (da - db); a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+      else if (db < 0) { const t = da / (da - db); b = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+      const p = this.pr(...a), q = this.pr(...b); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]);
+    }
     g.strokeStyle = col; g.lineWidth = w; g.stroke();
   }
   private arco(cx: number, cy: number, r: number, a0: number, a1: number, n = 40): P3[] {
@@ -191,30 +215,93 @@ export class Campo3D {
       g.strokeStyle = 'rgba(25,80,25,.32)'; g.stroke(escuro);
       g.lineCap = 'butt';
     }
-    const lw = Math.max(1.3, (0.13 * this.C.F) / zf), L = 'rgba(244,247,238,.92)';
-    const ret = (x1: number, y1: number, x2: number, y2: number) => this.path3([[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]], L, lw);
-    ret(0, 0, PW, PH); this.path3([[52.5, 0], [52.5, PH]], L, lw);
+    // Marcações (Leis do Jogo): linhas de 12 cm pintadas no relvado, desenhadas como faixas no chão (em perspectiva: de
+    // perto largas, de longe finas, como na televisão); de longe nunca menos de 1 px para não desaparecerem.
+    const L = '#eef2e8', LW = 0.12;
+    const ret = (x1: number, y1: number, x2: number, y2: number) => this.faixa([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], LW, L, true);
+    ret(0, 0, PW, PH); this.faixa([[52.5, 0], [52.5, PH]], LW, L);
     ret(0, 13.84, 16.5, 54.16); ret(0, 24.84, 5.5, 43.16); ret(88.5, 13.84, PW, 54.16); ret(99.5, 24.84, PW, 43.16);
-    this.path3(this.arco(52.5, 34, 9.15, 0, TAU, 48), L, lw); this.path3(this.arco(11, 34, 9.15, -0.927, 0.927), L, lw); this.path3(this.arco(94, 34, 9.15, Math.PI - 0.927, Math.PI + 0.927), L, lw);
-    for (const [x, y] of [[11, 34], [94, 34], [52.5, 34]]) this.path3(this.arco(x, y, 0.3, 0, TAU, 8), L, lw * 1.4);
+    this.faixa(this.arco(52.5, 34, 9.15, 0, TAU, 72), LW, L, true);
+    this.faixa(this.arco(11, 34, 9.15, -0.927, 0.927, 24), LW, L); this.faixa(this.arco(94, 34, 9.15, Math.PI - 0.927, Math.PI + 0.927, 24), LW, L);
+    // Arcos de canto (1 m).
+    for (const [x, y, a] of [[0, 0, 0], [PW, 0, Math.PI / 2], [PW, PH, Math.PI], [0, PH, -Math.PI / 2]] as [number, number, number][]) this.faixa(this.arco(x, y, 1, a, a + Math.PI / 2, 10), LW, L);
+    // Marca de penálti (22 cm) e marca central (30 cm): discos cheios.
+    for (const [x, y, r] of [[11, 34, 0.11], [94, 34, 0.11], [52.5, 34, 0.15]]) this.disco(x, y, r, L);
+  }
+
+  /** Faixa pintada no chão ao longo de uma polilinha (largura w em metros); `fechada`: liga o fim ao início. */
+  private faixa(pts: number[][], w: number, cor: string, fechada = false) {
+    const n = pts.length, h = w / 2, esq: P3[] = [], dir: P3[] = [];
+    const norm = (i: number) => {
+      const a = pts[fechada ? (i - 1 + n) % n : Math.max(0, i - 1)], b = pts[fechada ? (i + 1) % n : Math.min(n - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      return [-dy / l, dx / l];
+    };
+    const k0 = this.pr(this.cam.fx, this.cam.fy, 0)[3];
+    for (let i = 0; i < n; i++) {
+      // Nos cantos de um rectângulo a normal média encurta: corrige-se pela meia-largura ao longo da bissectriz.
+      let [nx, ny] = norm(i);
+      if (fechada || (i > 0 && i < n - 1)) {
+        const a = pts[(i - 1 + n) % n], b = pts[i], c = pts[(i + 1) % n];
+        const u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(u[0], u[1]) || 1, lv = Math.hypot(v[0], v[1]) || 1;
+        const n1 = [-u[1] / lu, u[0] / lu], n2 = [-v[1] / lv, v[0] / lv], m = [n1[0] + n2[0], n1[1] + n2[1]], lm = Math.hypot(m[0], m[1]) || 1;
+        const c2 = (m[0] * n1[0] + m[1] * n1[1]) / lm;
+        nx = m[0] / lm / Math.max(0.3, c2); ny = m[1] / lm / Math.max(0.3, c2);
+      }
+      // De longe a faixa nunca fica abaixo de ~1 px (a largura cresce o suficiente nesse ponto).
+      const q = this.prof(pts[i][0], pts[i][1], 0) > PERTO ? this.pr(pts[i][0], pts[i][1], 0) : null;
+      const hh = Math.max(h, q ? 0.55 / Math.max(1e-3, q[3]) : 0, k0 < 6 ? 0.6 / k0 : 0);
+      esq.push([pts[i][0] + nx * hh, pts[i][1] + ny * hh, 0]); dir.push([pts[i][0] - nx * hh, pts[i][1] - ny * hh, 0]);
+    }
+    // Um quadrilátero por segmento, cortado pelo plano perto (cor opaca: as juntas não se notam).
+    const m = fechada ? n : n - 1;
+    for (let i = 0; i < m; i++) { const j = (i + 1) % n; this.poly3([esq[i], esq[j], dir[j], dir[i]], cor); }
+  }
+  /** Disco pintado no chão (marcas de penálti e central); de longe pelo menos ~1,5 px. */
+  private disco(x: number, y: number, r: number, cor: string) {
+    if (this.prof(x, y, 0) < PERTO) return;
+    const q = this.pr(x, y, 0), rr = Math.max(r, 0.9 / Math.max(1e-3, q[3]));
+    this.poly3(this.arco(x, y, rr, 0, TAU, 20), cor);
   }
   private desenharRede(gx: number) {
     const g = this.g, s = gx > PW / 2 ? 1 : -1, y0 = 34 - GH, y1 = 34 + GH, xb = gx + s * GD, r = this.rede;
+    // Sombra da baliza no relvado (luz alta, um pouco de lado): assenta a baliza no chão.
+    this.poly3([[gx, y0 - 0.1, 0], [xb + s * 0.4, y0 + 0.5, 0], [xb + s * 0.4, y1 + 0.5, 0], [gx, y1 + 0.1, 0]], 'rgba(0,0,0,.16)');
+    // Armação da rede no chão (barra de trás e laterais) e apoios de trás, como numa baliza real.
+    this.path3([[gx, y0, 0], [xb, y0, 0], [xb, y1, 0], [gx, y1, 0]], 'rgba(235,240,235,.75)', Math.max(1, 0.05 * this.pr(xb, 34, 0)[3]));
+    for (const y of [y0, y1]) this.path3([[xb, y, 0], [xb, y, GBAR * 0.85], [gx, y, GBAR]], 'rgba(235,240,235,.6)', Math.max(1, 0.04 * this.pr(xb, y, 1)[3]));
     g.strokeStyle = 'rgba(235,240,235,.38)'; g.lineWidth = 1; g.beginPath();
     const barriga = (y: number, z: number) => (r.gx === gx ? s * r.amt * Math.exp(-((y - r.y) ** 2 + (z - r.z) ** 2) / 1.6) : 0);
-    const mv = (x: number, y: number, z: number) => { const p = this.pr(x, y, z); g.moveTo(p[0], p[1]); };
-    const ln = (x: number, y: number, z: number) => { const p = this.pr(x, y, z); g.lineTo(p[0], p[1]); };
+    // Segmentos cortados pelo plano perto (a câmara pode estar perto da baliza).
+    let ult: P3 = [0, 0, 0];
+    const mv = (x: number, y: number, z: number) => { ult = [x, y, z]; };
+    const ln = (x: number, y: number, z: number) => {
+      let a = ult, b: P3 = [x, y, z]; ult = b;
+      const da = this.prof(...a) - PERTO, db = this.prof(...b) - PERTO;
+      if (da < 0 && db < 0) return;
+      if (da < 0) { const t = da / (da - db); a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+      else if (db < 0) { const t = da / (da - db); b = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+      const p = this.pr(...a), q = this.pr(...b); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]);
+    };
     for (let z = 0; z <= GBAR + 0.01; z += 0.4) { mv(xb + barriga(y0, z), y0, z); for (let y = y0; y <= y1 + 0.01; y += 0.5) ln(xb + barriga(y, z), y, z); }
     for (let y = y0; y <= y1 + 0.01; y += 0.5) { mv(xb + barriga(y, 0), y, 0); for (let z = 0; z <= GBAR + 0.01; z += 0.4) ln(xb + barriga(y, z), y, z); }
     for (let x = 0; x <= GD + 0.01; x += 0.55) { mv(gx + s * x, y0, GBAR); ln(gx + s * x, y1, GBAR); mv(gx + s * x, y0, 0); ln(gx + s * x, y0, GBAR); mv(gx + s * x, y1, 0); ln(gx + s * x, y1, GBAR); }
     mv(gx, y0, GBAR); ln(xb, y0, GBAR); ln(xb, y1, GBAR); ln(gx, y1, GBAR); g.stroke();
   }
+  /** Postes e barra (12 cm, em perspectiva: cada poste com a largura da sua distância), com sombreado de cilindro, a
+   *  base assente no relvado (pequena sombra de contacto). */
   private desenharPostes(gx: number) {
-    const k = this.pr(gx, 34, 1)[3], w = Math.max(2, 0.13 * k), g = this.g;
-    g.lineCap = 'round';
-    for (const y of [34 - GH, 34 + GH]) this.path3([[gx, y, 0], [gx, y, GBAR]], '#f4f6f0', w);
-    this.path3([[gx, 34 - GH, GBAR], [gx, 34 + GH, GBAR]], '#f4f6f0', w);
+    const g = this.g, s = gx > PW / 2 ? 1 : -1;
     g.lineCap = 'butt';
+    for (const y of [34 - GH, 34 + GH]) {
+      const k = this.pr(gx, y, 1.2)[3], w = Math.max(1.6, 0.12 * k);
+      const b = this.pr(gx, y, 0); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(b[0], b[1], w * 1.1, w * 0.45, 0, 0, TAU); g.fill();
+      this.path3([[gx, y, 0], [gx, y, GBAR + 0.06]], '#c9ccc4', w); this.path3([[gx, y, 0], [gx, y, GBAR + 0.06]], '#f6f8f2', w * 0.6);
+    }
+    const kb = this.pr(gx, 34, GBAR)[3], wb = Math.max(1.6, 0.12 * kb);
+    this.path3([[gx, 34 - GH - 0.06, GBAR], [gx, 34 + GH + 0.06, GBAR]], '#c9ccc4', wb);
+    this.path3([[gx, 34 - GH - 0.06, GBAR + 0.02], [gx, 34 + GH + 0.06, GBAR + 0.02]], '#f6f8f2', wb * 0.55);
+    void s;
   }
 
   // ---------------------------------------------------------------- jogadores e bola

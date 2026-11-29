@@ -1280,3 +1280,15 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - **Testes:**
       - `tests/jogadores-fisica.test.ts`: arrancada; previsão de chegada bate com a corrida; salto pela Impulsão; em jogo, cabeceamentos no ar e remates armados.
       - `tests/motor2d-fase1.test.ts`: limites físicos com τ.
+
+244. **Campo 3D: linhas e marcas do campo, baliza assente no chão.**
+    - **Pedido do utilizador** (com fotografias de referência): as linhas do campo e as marcas do penálti e do centro estavam mal; vista de perto, a baliza parecia flutuar e sair do campo.
+    - **Causa principal:** nada era cortado pelo plano perto da câmara. Na câmara "perto" os pontos das linhas que ficavam atrás da câmara projectavam-se torcidos: a linha de baliza aparecia desviada da da área de baliza, e a baliza — no sítio certo — ficava fora do campo e sem tocar na linha.
+    - **Correcção:** polígonos, linhas e a rede são cortados pelo plano perto (1 m) antes de projectar (`cortar`, `poly3`, `path3`).
+    - **Linhas:** passam a ser faixas de 12 cm pintadas no relvado, em perspectiva (antes um traço da mesma espessura no ecrã em todo o campo), com pelo menos ~1 px ao longe.
+    - **Marcas:** a de penálti é um disco de 22 cm e a central de 30 cm (antes um anel de 60 cm, que de perto parecia uma mancha).
+    - **Arcos de canto:** passam a existir (1 m).
+    - **Baliza:**
+      - Postes e barra de 12 cm em perspectiva, com sombreado e uma pequena sombra de contacto na base.
+      - Armação da rede no chão (barra de trás e laterais) e apoios de trás.
+      - Sombra da baliza no relvado.

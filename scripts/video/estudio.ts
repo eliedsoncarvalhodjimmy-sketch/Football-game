@@ -85,6 +85,12 @@ let cena: Cena | null = null;
       { tipo: 'cruzamento', nome: 'Jogo — cruzamento: queda na área e disputa', max: 1, antes: 5, depois: 40 },
     ]);
   }
+  if (quais.includes('campo')) {
+    // Campo parado (linhas, marcas, balizas): a bola em pontos-chave, câmaras perto, baliza e lateral.
+    const base = novoMotor('base').fotografia();
+    const pontos: [string, number, number, 0 | 1 | 2 | 3][] = [['Baliza (perto)', 101, 31, 3], ['Marca de penálti (perto)', 11, 34, 3], ['Centro (perto)', 52.5, 34, 3], ['Canto (perto)', 1.5, 1.5, 3], ['Câmara baliza', 90, 34, 1], ['Câmara lateral', 80, 34, 0], ['Campo todo', 52.5, 34, 2]];
+    for (const [nome, x, y, cam] of pontos) cenas.push({ nome: `Campo — ${nome}`, fotos: fotosBola(base, Array.from({ length: 12 }, () => ({ p: { x, y }, v: { x: 0, y: 0 }, z: 0, vz: 0 }))), camara: cam, lento: 1 });
+  }
   if (quais.includes('jogadores')) {
     estudioArrancada();
     momentosJogo('fis2', [
