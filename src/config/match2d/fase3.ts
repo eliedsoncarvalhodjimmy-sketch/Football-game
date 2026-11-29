@@ -92,7 +92,7 @@ export const AEREO = {
  */
 export const GESTO = {
   orientada_q0: 0.35, orientada_q1: 0.85, virar_k: 0.7, virar_max_s: 0.6,
-  prep_base: 0.15, prep_tec: 0.008, prep_angulo: 0.25, prep_vel: 0.5,
+  prep_base: 0.12, prep_tec: 0.008, prep_angulo: 0.25, prep_vel: 0.5,
 };
 
 /** Remate (base; afinação na Fase 5) e guarda-redes. */
