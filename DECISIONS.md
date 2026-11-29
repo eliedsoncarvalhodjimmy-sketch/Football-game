@@ -1274,7 +1274,7 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - **Calibração:**
       - Validação (300 jogos; estilos com 30 cada): todas as faixas gerais passam. Golos 2,59, remates 14,6, faltas 10,9.
       - Estilos: a posse varia ±2 pontos entre corridas com 30 jogos (o Jogo Directo deu 38% e 42% com o mesmo código). Contra-Ataque fica em 34–35% (faixa 35–42); passes do Pelas Alas 427–448 (450–550) e do Tiki-Taka 808–828 (600–800).
-      - A preparação do remate custa golos (2,74 → 2,60 com os plantéis de teste). Nos plantéis reais compensa-se com `JOGO_2D.finalizacao` (1,32 → 1,45).
+      - A preparação do remate custa golos (2,74 → 2,60 com os plantéis de teste). Nos plantéis reais `JOGO_2D.finalizacao` passa de 1,32 para 1,38. Mesmo assim, os plantéis reais marcam 2,54–2,58 golos no motor 2D, contra 2,73 no modo rápido (600 jogos). Com 1,45 não melhora: os atributos multiplicados batem no máximo (20). A diferença fica em aberto, para ver junto com o ponto seguinte. Casa/empate/fora 48/20/32 vs 48/21/32.
     - **Ponto em aberto (já vinha de antes):** há mais remates de cabeça do que de pé (por jogo, as duas equipas: ~9 de cabeça e ~7,5 de pé antes destas mudanças; agora ~14 e ~6). Com o ressalto mais vivo da bola (242) há mais bolas a subir à altura da cabeça na área. No futebol real são ~15–20% de cabeça. Fica para uma calibração própria (cruzamentos, quem vai à área, cabecear ou dominar).
     - **Vídeo:** `futceo_jogadores_fisica.mp4` (estúdio da arrancada: Aceleração 5 × 18; recepções orientadas; saltos aos cabeceamentos; remates armados).
     - **Testes:**
