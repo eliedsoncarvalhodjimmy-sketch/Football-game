@@ -6,6 +6,7 @@ import { Motor2D } from '../../src/engine/match2d/Motor2D.ts';
 import { gerarEquipa2D } from '../../src/engine/match2d/equipas.ts';
 import { avancarBola3D, type EstadoBola3D } from '../../src/engine/match2d/bola.ts';
 import { BOLA } from '../../src/config/match2d/bola.ts';
+import { moverJogador, limitesFisicos } from '../../src/engine/match2d/fisica.ts';
 
 type Foto = ReturnType<Motor2D['fotografia']>;
 interface Cena { nome: string; fotos: Foto[]; camara: 0 | 1 | 2 | 3; lento: number }
@@ -56,6 +57,21 @@ function momentosJogo(sem: string, tipos: { tipo: string; subtipo?: RegExp; nome
   }
 }
 
+/** Estúdio: dois jogadores arrancam parados para um sprint de 30 m — Aceleração 5 (vermelho) e 18 (azul). */
+function estudioArrancada() {
+  const base = novoMotor('base').fotografia();
+  const mk = (id: string, eq: 0 | 1, ace: number, y: number): any => ({ id, equipa: eq, numero: eq ? 7 : 9, nome: `Aceleração ${ace}`, p: { x: 30, y }, v: { x: 0, y: 0 }, corpo: 0, attrs: { vel: 12, ace, agi: 12, equ: 12 }, intencao: null, condicao: 1 });
+  const js = [mk('a', 0, 5, 31), mk('b', 1, 18, 37)];
+  const fotos: Foto[] = [];
+  // A bola rola entre os dois, à frente (a câmara "perto" segue-a).
+  const foto = (k: number): Foto => ({ ...base, tick: k, bola: { x: (js[0].p.x + js[1].p.x) / 2 + 3, y: 34 }, z: 0, giro: 0, dono: null, remate: false, conducao: null, passe: null, reposicao: null, ev: [],
+    jogadores: js.map((j) => ({ id: j.id, equipa: j.equipa, numero: j.numero, nome: j.nome, gr: false, aparencia: undefined, x: j.p.x, y: j.p.y, salto: 0, corpo: j.corpo, ax: j.p.x, ay: j.p.y, accao: 'MANTER_POSICAO', tarefa: null, intensidade: 'sprint', alvo: null, ultrapassado: false })) } as unknown as Foto);
+  for (let k = 0; k < 10; k++) fotos.push(foto(k));
+  for (let k = 10; k < 75; k++) { for (const j of js) moverJogador(j, { x: 100, y: j.p.y }, { x: 0, y: 0 }, 'sprint', [], { x: 100, y: j.p.y }, 0.1); fotos.push(foto(k)); }
+  void limitesFisicos;
+  cenas.push({ nome: 'Estúdio — arrancada parada, 30 m: Aceleração 5 (vermelho) × 18 (azul); o arranque é explosivo e a velocidade estabiliza', fotos, camara: 3, lento: 0.6 });
+}
+
 let cena: Cena | null = null;
 (window as any).__cenas = async (quais: string) => {
   const b = await carregarAnimacoes('/'); campo.usarAnimacoes(b);
@@ -67,6 +83,14 @@ let cena: Cena | null = null;
       { tipo: 'poste', nome: 'Jogo — bola no poste/barra', max: 1, antes: 25, depois: 30 },
       { tipo: 'passe', subtipo: /_AR$/, nome: 'Jogo — passe longo pelo ar: queda, ressaltos e recepção', max: 2, antes: 5, depois: 45 },
       { tipo: 'cruzamento', nome: 'Jogo — cruzamento: queda na área e disputa', max: 1, antes: 5, depois: 40 },
+    ]);
+  }
+  if (quais.includes('jogadores')) {
+    estudioArrancada();
+    momentosJogo('fis2', [
+      { tipo: 'preparacao', nome: 'Jogo — armar o remate: ajusta a passada, vira-se para a baliza e remata (os defesas fecham)', max: 4, antes: 20, depois: 25 },
+      { tipo: 'cabeceamento', nome: 'Jogo — salto ao cabeceamento: sobe pela Impulsão e cabeceia no ar', max: 3, antes: 18, depois: 15 },
+      { tipo: 'recepcao', subtipo: undefined, nome: 'Jogo — recepção orientada: o primeiro toque já o vira para a baliza', max: 2, antes: 12, depois: 22 },
     ]);
   }
   return cenas.map((c) => c.nome);

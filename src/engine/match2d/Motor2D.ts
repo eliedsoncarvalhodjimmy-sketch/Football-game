@@ -748,13 +748,17 @@ export class Motor2D {
       // Salto (DECISIONS 243): a bola vai passar ao alcance à altura da cabeça daqui a tanto como a subida do salto.
       if (j.salto && (s.tick - j.salto.desde) * dt > 2 * Math.sqrt((2 * j.salto.h) / BOLA.g)) j.salto = null;
       if (!j.salto && j.chave !== 'GR' && !b.dono && b.z > 1.2 && (j.tarefaBola || dist(j.p, b.p) < 6)) {
-        const vh2 = b.v.x * b.v.x + b.v.y * b.v.y, t = vh2 > 0.01 ? ((j.p.x - b.p.x) * b.v.x + (j.p.y - b.p.y) * b.v.y) / vh2 : 0;
-        if (t > 0 && t < 0.45) {
-          const q = { x: b.p.x + b.v.x * t, y: b.p.y + b.v.y * t }, zt = b.z + b.vz * t - 0.5 * BOLA.g * t * t;
-          if (dist(j.p, q) < AEREO.alcance + 0.3 && zt > AEREO.cabeca_em_pe - 0.1 && zt < zCabeca(j) + 0.2) {
-            const h = Math.max(0.15, Math.min(alturaSalto(j), zt - AEREO.cabeca_em_pe + 0.1));
-            if (t <= Math.sqrt((2 * h) / BOLA.g) + 0.05) j.salto = { desde: s.tick, h };
-          }
+        // Avança a bola e o jogador 0,5 s (passos de 0,05 s): o primeiro instante em que a bola fica ao alcance, à altura da
+        // cabeça, e o tempo até lá é o da subida do salto.
+        for (let t = 0.05; t <= 0.5; t += 0.05) {
+          const zt = b.z + b.vz * t - 0.5 * BOLA.g * t * t;
+          if (zt < BOLA.z_pe) break;
+          const bx = b.p.x + b.v.x * t, by = b.p.y + b.v.y * t, px = j.p.x + j.v.x * t, py = j.p.y + j.v.y * t;
+          if (hyp(bx - px, by - py) > AEREO.alcance + 0.5 || zt < BOLA.z_pe + 0.5 || zt > zCabeca(j) + 0.2) continue;
+          // Mesmo à altura da cabeça salta-se um pouco (para atacar a bola por cima); mais alta, até ao salto máximo.
+          const h = Math.max(0.2, Math.min(alturaSalto(j), zt - AEREO.cabeca_em_pe + 0.2));
+          if (t <= Math.sqrt((2 * h) / BOLA.g) + 0.1) j.salto = { desde: s.tick, h };
+          break;
         }
       }
       let alvo = j.ancora, vA = { x: (j.ancora.x - j.ancoraAntes.x) / dt, y: (j.ancora.y - j.ancoraAntes.y) / dt };
