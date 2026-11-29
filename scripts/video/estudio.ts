@@ -20,7 +20,7 @@ const novoMotor = (sem: string) => new Motor2D({ semente: sem, equipas: [
 
 /** Foto só com a bola (estúdio): parte de uma foto real e tira os jogadores. */
 function fotosBola(base: Foto, estados: EstadoBola3D[]): Foto[] {
-  return estados.map((b, k) => ({ ...base, tick: k, bola: { ...b.p }, z: b.z, dono: null, remate: false, conducao: null, passe: null, reposicao: null, ev: [], jogadores: [] }));
+  return estados.map((b, k) => ({ ...base, tick: k, bola: { ...b.p }, z: b.z, giro: b.giro ?? 0, dono: null, remate: false, conducao: null, passe: null, reposicao: null, ev: [], jogadores: [] }));
 }
 function trajecto(b: EstadoBola3D, s: number) { const out = [b]; for (let t = 0; t < s; t += 0.1) { b = avancarBola3D(b, 0.1); out.push(b); } return out; }
 
@@ -30,7 +30,7 @@ function estudioBola() {
   const passe = { p: { x: 30, y: 34 }, v: { x: 17, y: 0 }, z: 0.1, vz: 7.5 };
   cenas.push({ nome: 'Estúdio — passe pelo ar SEM efeito: ressalta e foge', fotos: fotosBola(base, trajecto({ ...passe, giro: 0 }, 6)), camara: 3, lento: 0.6 });
   cenas.push({ nome: 'Estúdio — o mesmo passe COM efeito para trás: pica e trava', fotos: fotosBola(base, trajecto({ ...passe, giro: BOLA.giro_passe_ar * 17 / BOLA.raio }, 6)), camara: 3, lento: 0.6 });
-  cenas.push({ nome: 'Estúdio — remate tenso com efeito para a frente: ressalto rasante, a bola acelera ao tocar', fotos: fotosBola(base, trajecto({ p: { x: 70, y: 34 }, v: { x: 25, y: 0 }, z: 0.3, vz: 2.5, giro: BOLA.giro_remate * 25 / BOLA.raio }, 2.5)), camara: 3, lento: 0.4 });
+  cenas.push({ nome: 'Estúdio — remate tenso com efeito para a frente: ressalto rasante, quase não perde velocidade', fotos: fotosBola(base, trajecto({ p: { x: 70, y: 34 }, v: { x: 25, y: 0 }, z: 0.3, vz: 2.5, giro: BOLA.giro_remate * 25 / BOLA.raio }, 2.5)), camara: 3, lento: 0.4 });
 }
 
 /** Momentos de jogo: 1.ª passagem encontra os ticks dos eventos; 2.ª guarda as fotos à volta deles. */

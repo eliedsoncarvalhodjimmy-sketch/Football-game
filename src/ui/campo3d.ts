@@ -447,9 +447,9 @@ export class Campo3D {
     }
   }
 
-  /** Roda a bola pelo deslocamento: a rolar, ângulo = distância ÷ raio, à volta do eixo (cima × direcção); no ar mantém
-   *  a rotação que trazia. Ressaltos levantam tufos de relva. */
-  private rodarBola(x: number, y: number, z: number, dt: number) {
+  /** Roda a bola pelo deslocamento: a rolar, ângulo = distância ÷ raio, à volta do eixo (cima × direcção); no ar roda
+   *  com a rotação do motor (`giro`: efeito para a frente ou para trás). Ressaltos levantam tufos de relva. */
+  private rodarBola(x: number, y: number, z: number, dt: number, giro?: number) {
     const a = this.bolaAnt;
     this.bolaAnt = [x, y, z];
     if (!a || dt <= 0) return;
@@ -461,6 +461,7 @@ export class Campo3D {
     }
     let eixo: P3, ang: number;
     if (z <= BR + 0.08 && d > 1e-4) { eixo = [-dy / d, dx / d, 0]; ang = d / R_BOLA; this.bolaEixo = eixo; this.bolaW = ang / dt; }
+    else if (giro !== undefined && d > 1e-4) { eixo = [-dy / d, dx / d, 0]; this.bolaEixo = eixo; this.bolaW = giro; ang = giro * dt; }
     else { eixo = this.bolaEixo; this.bolaW *= Math.exp(-dt * 0.3); ang = this.bolaW * dt; }
     if (ang < 1e-5) return;
     // Rodrigues: R ← Rot(eixo, ang) · R.
@@ -555,7 +556,7 @@ export class Campo3D {
     const aD = 1 - Math.exp(-dt / (alvoDx || alvoDy ? 0.05 : 0.15));
     this.desvio.x += (alvoDx - this.desvio.x) * aD; this.desvio.y += (alvoDy - this.desvio.y) * aD;
     bx += this.desvio.x; by += this.desvio.y;
-    this.rodarBola(bx, by, bz, dt);
+    this.rodarBola(bx, by, bz, dt, (act as { giro?: number }).giro);
     // Baliza atacada: a de quem tem a posse (a equipa 0 ataca sempre para x = 105); depois de um golo, a do golo.
     const gx = ag ? ag.gx : act.posse === 1 ? 0 : PW;
     this.seguir(dt, bx, by, gx);

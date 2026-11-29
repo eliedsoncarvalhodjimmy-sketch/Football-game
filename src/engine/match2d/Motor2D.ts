@@ -1113,7 +1113,7 @@ export class Motor2D {
 
   fotografia() {
     const s = this.estado, b = s.bola;
-    return { tick: s.tick, bola: { ...b.p }, z: b.z, dono: b.dono, remate: !!b.remate, conducao: s.conducao?.tipo ?? null,
+    return { tick: s.tick, bola: { ...b.p }, z: b.z, giro: b.giro ?? 0, dono: b.dono, remate: !!b.remate, conducao: s.conducao?.tipo ?? null,
       passe: b.passe ? { de: b.passe.de, para: b.passe.para, destino: { ...b.passe.destino }, aereo: !!b.passe.aereo } : null, posse: s.posse, reposicao: s.reposicao ? s.reposicao.tipo : null,
       golos: [...s.estat.golos],
       // Eventos deste tick (para as animações dos jogadores no ecrã: remate, passe, cabeceamento, desarme, defesa…).
