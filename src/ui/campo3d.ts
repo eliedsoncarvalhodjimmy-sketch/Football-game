@@ -71,7 +71,14 @@ export class Campo3D {
   private bolaW = 0;
   private bolaAnt: P3 | null = null;
   private desvio = { x: 0, y: 0 };
-  private toque = new Map<string, number>(); // fase do toque (0–1) por portador
+  /** Pontas dos pés de cada jogador no quadro anterior (DECISIONS 247): no campo e no referencial do jogador (x para o
+   *  lado, z para a frente), para a bola tocar mesmo no pé. */
+  private pes = new Map<string, { e: P3; d: P3; le: [number, number]; ld: [number, number]; x: number; y: number; fx: number; fy: number }>();
+  /** Condução: bola no referencial do portador (lx, lz), velocidade relativa para a frente e a ponta de cada pé antes. */
+  private cond: { id: string; lx: number; lz: number; vz: number; ze: number; zd: number } | null = null;
+  /** Contacto num passe, remate ou recepção: a bola sai do (ou chega ao) pé e o desvio desaparece em `dur` s. */
+  private contacto: { t0: number; ox: number; oy: number; oz: number; dur: number } | null = null;
+  private contactoTick = -1;
   /** Tufos de relva levantados nos ressaltos: posição, velocidade, vida (s). */
   private tufos: { p: P3; v: P3; t: number }[] = [];
   private ultimoRastoT = -1;
@@ -81,6 +88,8 @@ export class Campo3D {
   /** Depois de um golo: a bola fica na rede e a câmara na baliza onde entrou (o motor já a leva para a saída). */
   private aposGolo = { t: 0, gx: 0, y: 34 };
   modo: ModoCamara = 0;
+  /** Distância e inclinação da câmara "perto" (por omissão as da câmara; o estúdio de vídeo aproxima-a). */
+  pertoD?: number; pertoTh?: number;
   nomes = true;
   /** Cilindros articulados com as animações do pacote do utilizador (sem elas, os cilindros simples). */
   private anim: Animador | null = null;
@@ -160,7 +169,8 @@ export class Campo3D {
     else if (this.modo === 3) { tp = Math.PI / 2; tfx = bx; tfy = by; }
     else { tp = Math.PI / 2; tfx = 52.5; tfy = 34; }
     let dp = tp - cam.psi; dp = Math.atan2(Math.sin(dp), Math.cos(dp));
-    cam.psi += dp * a; cam.D += (c.D - cam.D) * a; cam.th += (c.th - cam.th) * a; cam.fx += (tfx - cam.fx) * a; cam.fy += (tfy - cam.fy) * a;
+    const cD = this.modo === 3 && this.pertoD ? this.pertoD : c.D, cTh = this.modo === 3 && this.pertoTh ? this.pertoTh : c.th;
+    cam.psi += dp * a; cam.D += (cD - cam.D) * a; cam.th += (cTh - cam.th) * a; cam.fx += (tfx - cam.fx) * a; cam.fy += (tfy - cam.fy) * a;
   }
 
   // ---------------------------------------------------------------- estádio
@@ -610,20 +620,29 @@ export class Campo3D {
     const add = (j: number, x: number, y: number, z: number) => { pose[3 * j] += x; pose[3 * j + 1] += y; pose[3 * j + 2] += z; };
     const s = Math.sin(Math.PI * u), L = f.lado;
     const tronco = [J.peito, J.pescoco, J.cabeca, J.topo, J.ombroE, J.cotoveloE, J.maoE, J.ombroD, J.cotoveloD, J.maoD];
-    const pe = (lado: number, x: number, y: number, z: number) => {
+    // Leva o pé (joelho a meio) a uma posição do referencial do jogador, com peso w (0 = pose natural, 1 = alvo).
+    const peEm = (lado: number, X: number, Y: number, Z: number, w: number) => {
       const [jo, p, de] = lado > 0 ? [J.joelhoD, J.peD, J.dedoD] : [J.joelhoE, J.peE, J.dedoE];
-      add(jo, x * 0.5, y * 0.6, z * 0.5); add(p, x, y, z); add(de, x, y, z);
+      const dx = (X - pose[3 * de]) * w, dy = (Y - pose[3 * de + 1]) * w, dz = (Z - pose[3 * de + 2]) * w;
+      add(de, dx, dy, dz); add(p, dx, dy, dz * 0.9); add(jo, dx * 0.5, dy * 0.4 + 0.05 * w, dz * 0.5);
     };
-    if (f.tipo === 'CORPO') { for (const j of tronco) add(j, L * 0.28 * s, -0.04 * s, 0); add(J.anca, L * 0.1 * s, 0, 0); }
-    else if (f.tipo === 'PEDALADA') {
-      // Dois passes por cima da bola: o pé descreve um arco de dentro para fora, um de cada vez.
-      const meio = u < 0.5 ? u * 2 : (u - 0.5) * 2, lado = u < 0.5 ? L : -L, a = Math.PI * meio;
-      pe(lado, -lado * 0.3 * Math.cos(a), 0.18 * Math.sin(a), 0.32 * Math.sin(a));
-      for (const j of tronco) add(j, lado * 0.15 * Math.sin(a), 0, 0);
+    if (f.tipo === 'CORPO') {
+      // O ombro e a anca caem para um lado e o pé desse lado dá um passo para lá; depois sai para o outro.
+      for (const j of tronco) add(j, L * 0.3 * s, -0.05 * s, 0); add(J.anca, L * 0.12 * s, -0.03 * s, 0);
+      peEm(L, L * 0.32, 0.03, 0.25, s);
+    } else if (f.tipo === 'PEDALADA') {
+      // O pé passa por cima da bola (0,42 m à frente) de dentro para fora; o tronco acompanha; no fim apoia ao lado.
+      const a = Math.PI * Math.min(1, u / 0.8);
+      peEm(L, L * (0.38 - 0.5 * Math.cos(a) * 0.5 - 0.12), 0.05 + 0.2 * Math.sin(a), 0.42, Math.sin(Math.min(1, u / 0.8) * Math.PI * 0.5 + 0.2) * (u < 0.85 ? 1 : (1 - u) / 0.15));
+      for (const j of tronco) add(j, L * 0.16 * Math.sin(a), 0, 0);
     } else if (f.tipo === 'VIRGULA') {
+      // A parte de fora do pé leva a bola para fora e a parte de dentro trá-la de volta, sem largar.
       const out = u < 0.45 ? Math.sin((Math.PI / 2) * (u / 0.45)) : Math.cos((Math.PI / 2) * ((u - 0.45) / 0.55)) * 1.4 - 0.4;
-      pe(L, L * 0.35 * out, 0.04, 0.3 * s);
-    } else if (f.tipo === 'PUXETA') pe(L, 0, 0.1 * s, 0.35 * Math.sin(2 * Math.PI * u) - 0.1 * s);
+      peEm(L, L * 0.4 * out, 0.04, 0.38, Math.min(1, s * 2.5));
+    } else if (f.tipo === 'PUXETA') {
+      // A sola em cima da bola arrasta-a para trás.
+      peEm(L, L * 0.08, 0.1, 0.45 - 0.45 * Math.min(1, u / 0.6), Math.min(1, s * 2.5));
+    }
     else if (f.tipo === 'ROLETA') {
       const a = TAU * (u * u * (3 - 2 * u)), c = Math.cos(a), sn = Math.sin(a);
       for (let j = 0; j < 19; j++) { const x = pose[3 * j], z = pose[3 * j + 2]; pose[3 * j] = x * c - z * sn; pose[3 * j + 2] = x * sn + z * c; }
@@ -653,18 +672,29 @@ export class Campo3D {
     }
   }
 
-  /** Bola na finta: segue o pé (vírgula para fora e para dentro, puxeta para trás). Devolve o desvio (m) no campo. */
-  private bolaFinta(id: string, t: number, fx: number, fy: number): [number, number] {
+  /**
+   * Bola na finta (DECISIONS 247), no referencial do portador: [lado, frente, velocidade relativa à saída] ou null fora
+   * do gesto. Vírgula, puxeta e roleta: a bola vai colada ao pé do gesto. Pedalada e finta de corpo: a bola fica parada à
+   * frente enquanto o pé passa por cima (ou o corpo cai para um lado) e no fim o outro pé empurra-a para o lado contrário.
+   */
+  private bolaFinta(id: string, t: number, pe: { le: [number, number]; ld: [number, number] }): [number, number, number] | null {
     const f = this.fintas.get(id);
-    if (!f) return [0, 0];
-    const u = (t - f.t0) / (f.tipo === 'VIRGULA' ? 0.45 : f.tipo === 'PUXETA' ? 0.45 : 1);
-    if (u < 0 || u > 1) return [0, 0];
-    let lx = 0, lz = 0;
-    if (f.tipo === 'VIRGULA') lx = f.lado * 0.4 * (u < 0.45 ? Math.sin((Math.PI / 2) * (u / 0.45)) : Math.cos((Math.PI / 2) * ((u - 0.45) / 0.55)) * 1.4 - 0.4);
-    else if (f.tipo === 'PUXETA') lz = -0.4 * Math.sin(Math.PI * u);
-    else return [0, 0];
-    // O X da pose (lado) corresponde a (−fy, fx) no campo (o mesmo que em desenharBoneco).
-    return [-fy * lx + fx * lz, fx * lx + fy * lz];
+    if (!f) return null;
+    const DUR: Record<string, number> = { CORPO: 0.45, PUXETA: 0.45, PEDALADA: 0.7, VIRGULA: 0.45, ROLETA: 0.65 };
+    const d = DUR[f.tipo];
+    if (!d) return null;
+    const u = (t - f.t0) / d;
+    if (u < 0 || u > 1) return null;
+    const L = f.lado, peL = L > 0 ? pe.ld : pe.le, peO = L > 0 ? pe.le : pe.ld;
+    const colada = (p: [number, number], extra = 0.1): [number, number, number] => [p[0], Math.max(0.15, p[1] + extra), 0];
+    switch (f.tipo) {
+      case 'VIRGULA': return u < 0.88 ? colada(peL) : [peL[0], peL[1] + 0.12, 1.6];
+      case 'PUXETA': return u < 0.6 ? colada(peL, 0.02) : [peL[0] * 0.5, 0.3, 0.5];
+      case 'ROLETA': return colada(u < 0.5 ? peL : peO, 0.04);
+      case 'PEDALADA': return u < 0.82 ? [0, 0.42, 0] : [-L * 0.55 * ((u - 0.82) / 0.18), 0.42 + 0.3 * ((u - 0.82) / 0.18), 1.8];
+      case 'CORPO': return u < 0.6 ? [0, 0.4, 0] : [-L * 0.5 * ((u - 0.6) / 0.4), 0.4 + 0.25 * ((u - 0.6) / 0.4), 1.8];
+    }
+    return null;
   }
 
   /** Roda a bola pelo deslocamento: a rolar, ângulo = distância ÷ raio, à volta do eixo (cima × direcção); no ar roda
@@ -762,23 +792,53 @@ export class Campo3D {
     // (a bola afasta-se e ele apanha-a), mais longos quanto mais depressa corre. Ao passar/rematar o desvio desaparece.
     const passo = Math.max(1, act.tick - ant.tick) * TICK_S;
     const dono = act.dono ? act.jogadores.find((j) => j.id === act.dono) : undefined, donoA = dono ? ant.jogadores.find((j) => j.id === dono.id) : undefined;
-    let alvoDx = 0, alvoDy = 0;
+    let alvoDx = 0, alvoDy = 0, colada = false;
+    const tJ = (ant.tick + (act.tick - ant.tick) * alfa) * TICK_S;
+    // Condução (DECISIONS 247): cada toque é dado pela ponta do pé que avança na passada — a bola sai do pé com uma
+    // velocidade relativa (toque mais longo a sprintar) e abranda na relva até o pé seguinte lá chegar. Nas fintas a bola
+    // segue o pé do gesto. Tudo no referencial do portador.
     if (dono && donoA && !ag && bz < 0.4) {
-      const jx = lerp(donoA.x, dono.x, alfa), jy = lerp(donoA.y, dono.y, alfa), vx = (dono.x - donoA.x) / passo, vy = (dono.y - donoA.y) / passo, v = hyp(vx, vy);
-      if (v > 1.2 && hyp(bx - jx, by - jy) < 1.8) {
-        const T = 0.5 + 0.06 * v, f = ((this.toque.get(dono.id) ?? 0) + dt / T) % 1;
-        this.toque.set(dono.id, f);
-        const dmin = 0.35, dmax = 0.5 + 0.22 * v, dist = dmin + (dmax - dmin) * Math.sin(Math.PI * f);
-        const ux = vx / v, uy = vy / v;
-        alvoDx = jx + ux * dist - uy * 0.1 - bx; alvoDy = jy + uy * dist + ux * 0.1 - by;
+      const vx = (dono.x - donoA.x) / passo, vy = (dono.y - donoA.y) / passo, v = hyp(vx, vy), pe = this.pes.get(dono.id);
+      // A direcção e a posição são as do boneco desenhado (com a mesma suavização), não as do motor.
+      const jx = lerp(donoA.x, dono.x, alfa), jy = lerp(donoA.y, dono.y, alfa);
+      let fx = pe?.fx ?? 1, fy = pe?.fy ?? 0;
+      if (!pe) { let dc = dono.corpo - donoA.corpo; while (dc > Math.PI) dc -= TAU; while (dc < -Math.PI) dc += TAU; const a = donoA.corpo + dc * alfa; fx = Math.cos(a); fy = Math.sin(a); }
+      if (pe && hyp(bx - jx, by - jy) < 1.8) {
+        let c = this.cond;
+        if (!c || c.id !== dono.id) c = this.cond = { id: dono.id, lx: 0.05, lz: 0.4, vz: 0, ze: pe.le[1], zd: pe.ld[1] };
+        const fin = this.bolaFinta(dono.id, tJ, pe);
+        if (fin) { c.lx = fin[0]; c.lz = fin[1]; c.vz = fin[2] ?? 0; }
+        else if (v > 1.2) {
+          c.lz += c.vz * dt; c.vz -= 1.5 * dt;
+          for (const [lx, lz, z0] of [[pe.le[0], pe.le[1], c.ze], [pe.ld[0], pe.ld[1], c.zd]]) {
+            // Toque: o pé avança e chega à bola (ou a bola ficou para trás do pé).
+            if (lz > z0 && lz >= c.lz - 0.05 && c.lz < 1.8) { c.lz = lz + 0.11; c.lx = lx * 0.7; c.vz = 0.8 + 0.28 * v; break; }
+          }
+          if (c.lz < 0.2) { c.lz = 0.2; c.vz = Math.max(c.vz, 0); }
+        } else { c.lz += (0.38 - c.lz) * Math.min(1, dt * 4); c.lx *= 1 - Math.min(1, dt * 4); c.vz = 0; }
+        c.ze = pe.le[1]; c.zd = pe.ld[1];
+        const tx = jx + fx * c.lz - fy * c.lx, ty = jy + fy * c.lz + fx * c.lx;
+        alvoDx = tx - bx; alvoDy = ty - by; colada = true;
+      }
+    } else this.cond = null;
+    // Contacto num passe, remate ou recepção: no tick do evento a bola está no pé de quem lhe toca.
+    if (act.tick !== this.contactoTick) {
+      this.contactoTick = act.tick;
+      for (const e of act.ev ?? []) {
+        if (!e.jogador || (e.tipo !== 'passe' && e.tipo !== 'cruzamento' && e.tipo !== 'alivio' && e.tipo !== 'recepcao' && !(e.tipo === 'remate' && e.subtipo !== 'CABECA'))) continue;
+        const pe = this.pes.get(e.jogador);
+        if (!pe) continue;
+        const ref = e.tipo === 'recepcao' ? act : ant, rb = ref.bola;
+        const toe = hyp(pe.e[0] - rb.x, pe.e[1] - rb.y) < hyp(pe.d[0] - rb.x, pe.d[1] - rb.y) ? pe.e : pe.d;
+        if (hyp(toe[0] - rb.x, toe[1] - rb.y) < 2.5) this.contacto = { t0: ref.tick * TICK_S, ox: toe[0] - rb.x, oy: toe[1] - rb.y, oz: Math.max(0, toe[2]) , dur: e.tipo === 'recepcao' ? 0.25 : 0.18 };
       }
     }
-    if (dono && donoA) {
-      const tJ = (ant.tick + (act.tick - ant.tick) * alfa) * TICK_S, ang = lerp(donoA.corpo, dono.corpo, alfa);
-      const [ox, oy] = this.bolaFinta(dono.id, tJ, Math.cos(ang), Math.sin(ang));
-      if (ox || oy) { alvoDx += ox; alvoDy += oy; }
+    if (this.contacto && !colada) {
+      const u = (tJ - this.contacto.t0) / this.contacto.dur;
+      if (u >= 0 && u < 1) { const w = (1 - u) ** 2; bx += this.contacto.ox * w; by += this.contacto.oy * w; bz = Math.max(bz, BR + this.contacto.oz * w); }
+      else if (u >= 1 || u < -1) this.contacto = null;
     }
-    const aD = 1 - Math.exp(-dt / (alvoDx || alvoDy ? 0.05 : 0.15));
+    const aD = 1 - Math.exp(-dt / (colada ? 0.035 : alvoDx || alvoDy ? 0.05 : 0.15));
     this.desvio.x += (alvoDx - this.desvio.x) * aD; this.desvio.y += (alvoDy - this.desvio.y) * aD;
     bx += this.desvio.x; by += this.desvio.y;
     this.rodarBola(bx, by, bz, dt, (act as { giro?: number }).giro);
@@ -827,13 +887,23 @@ export class Campo3D {
         (id) => { const j = posJ.get(id); return !!j && hyp(j.x - act.bola.x, j.y - act.bola.y) > 1.2; });
       if (act.tick !== this.fintasTick) {
         this.fintasTick = act.tick;
-        for (const e of act.ev ?? []) if (e.tipo === 'finta' && e.jogador) this.fintas.set(e.jogador, { tipo: e.subtipo ?? 'CORPO', t0: act.tick * TICK_S, lado: (act.tick + e.jogador.length) % 2 ? 1 : -1 });
+        for (const e of act.ev ?? []) {
+          if (e.tipo !== 'finta' || !e.jogador) continue;
+          // O corpo (e a bola, na vírgula) vai primeiro para o lado contrário àquele por onde o portador sai.
+          const j = act.jogadores.find((o) => o.id === e.jogador), al = (e as { alvo?: { x: number; y: number } }).alvo;
+          const saida = j && al ? Math.sign((al.x - j.x) * -Math.sin(j.corpo) + (al.y - j.y) * Math.cos(j.corpo)) || 1 : 1;
+          this.fintas.set(e.jogador, { tipo: e.subtipo ?? 'CORPO', t0: act.tick * TICK_S, lado: -saida });
+        }
       }
       for (const p of jogs) {
         const v = vel.get(p.j.id)!, k = this.kit[p.j.equipa], gr = p.j.gr;
         const pose = an.pose(p.j.id, dtJogo, v.vx * p.fx + v.vy * p.fy, -v.vx * p.fy + v.vy * p.fx, gr).slice();
         this.aplicarFinta(p.j.id, pose, tJogo);
         if (dtJogo > 0) this.inclinar(p.j.id, pose, v.vx, v.vy, p.fx, p.fy, dtJogo, gr);
+        // Pontas dos pés (como em desenharBoneco), para a bola tocar no pé.
+        const Sb = clamp(ESCALA_LONGE / this.pr(p.x, p.y, 0)[3], 1, 3) * 0.95;
+        const ponta = (i: number): P3 => [p.x + (p.fx * pose[3 * i + 2] - p.fy * pose[3 * i]) * Sb, p.y + (p.fy * pose[3 * i + 2] + p.fx * pose[3 * i]) * Sb, pose[3 * i + 1] * Sb];
+        this.pes.set(p.j.id, { e: ponta(J.dedoE), d: ponta(J.dedoD), le: [pose[3 * J.dedoE] * Sb, pose[3 * J.dedoE + 2] * Sb], ld: [pose[3 * J.dedoD] * Sb, pose[3 * J.dedoD + 2] * Sb], x: p.x, y: p.y, fx: p.fx, fy: p.fy });
         itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia, p.salto)]);
       }
     } else for (const p of jogs) {

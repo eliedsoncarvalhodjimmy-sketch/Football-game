@@ -463,11 +463,11 @@ export class Motor2D {
     this.fakeFeito = `${c.id}|${s.preparacao?.ate}`;
     if (this.r(`fake|${c.id}`) > FINTA.fake_p * qualidadeFinta(c, f)) return false;
     s.preparacao = null;
-    this.ev('finta', c.equipa, c, d, undefined, 'FAKE_REMATE');
     // Compra? O mesmo duelo do drible, com o bónus do amago.
     const pDef = pDefensorGanha(forcaDefesa(d, c), forcaDrible(c) + bonusFinta(c, d, 'FAKE_REMATE'));
     const ux = Math.cos(dir), uy = Math.sin(dir), lado = (d.p.x - c.p.x) * -uy + (d.p.y - c.p.y) * ux >= 0 ? -1 : 1;
     const alvo = { x: Math.max(0.5, Math.min(C.comprimento - 0.5, c.p.x + ux * 1.5 - uy * lado * f.lateral)), y: Math.max(0.5, Math.min(C.largura - 0.5, c.p.y + uy * 1.5 + ux * lado * f.lateral)) };
+    this.ev('finta', c.equipa, c, d, { ...alvo }, 'FAKE_REMATE');
     if (this.r(`fakeok|${d.id}`) >= pDef) {
       d.ultrapassadoAte = s.tick + Math.round((FINTA.comprou_s + 0.4) / TICK_S); d.v = { x: 0, y: 0 };
       s.estat.dribles[c.equipa]++;
@@ -524,7 +524,7 @@ export class Motor2D {
         const f = FINTAS[cd.finta], ux = (d.p.x - c.p.x) / (dist(d.p, c.p) || 1), uy = (d.p.y - c.p.y) / (dist(d.p, c.p) || 1);
         const lado = (cd.alvo.x - c.p.x) * -uy + (cd.alvo.y - c.p.y) * ux >= 0 ? 1 : -1;
         cd.alvo = { x: Math.max(0.5, Math.min(C.comprimento - 0.5, cd.alvo.x - uy * lado * f.lateral)), y: Math.max(0.5, Math.min(C.largura - 0.5, cd.alvo.y + ux * lado * f.lateral)) };
-        this.ev('finta', c.equipa, c, d, undefined, cd.finta);
+        this.ev('finta', c.equipa, c, d, { ...cd.alvo }, cd.finta);
       }
       if (d && dist(d.p, c.p) < DUELO.desarme_m && s.tick >= d.ultrapassadoAte) {
         cd.defensor = null;
@@ -1249,8 +1249,8 @@ export class Motor2D {
 
   /** Fotografia leve do estado (para a renderização interpolar entre ticks). */
   private eventosDoTick() {
-    const s = this.estado, out: { tipo: Evento2D['tipo']; jogador?: string; outro?: string; subtipo?: string }[] = [];
-    for (let i = s.eventos.length - 1; i >= 0 && s.eventos[i].tick === s.tick; i--) { const e = s.eventos[i]; out.push({ tipo: e.tipo, jogador: e.jogador, outro: e.outro, subtipo: e.subtipo }); }
+    const s = this.estado, out: { tipo: Evento2D['tipo']; jogador?: string; outro?: string; subtipo?: string; alvo?: V2 }[] = [];
+    for (let i = s.eventos.length - 1; i >= 0 && s.eventos[i].tick === s.tick; i--) { const e = s.eventos[i]; out.push({ tipo: e.tipo, jogador: e.jogador, outro: e.outro, subtipo: e.subtipo, ...(e.tipo === 'finta' && e.alvo ? { alvo: e.alvo } : {}) }); }
     return out.reverse();
   }
 

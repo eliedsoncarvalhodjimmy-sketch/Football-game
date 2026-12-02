@@ -74,6 +74,8 @@ function estudioArrancada() {
 
 let cena: Cena | null = null;
 (window as any).__cenas = async (quais: string) => {
+  // "perto" no nome: câmara mais perto (para ver os pés e a bola).
+  if (quais.includes('perto')) { campo.pertoD = 7; campo.pertoTh = 0.38; }
   const b = await carregarAnimacoes('/'); campo.usarAnimacoes(b);
   if (quais.includes('bola')) {
     estudioBola();

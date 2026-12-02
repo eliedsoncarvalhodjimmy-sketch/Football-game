@@ -52,13 +52,15 @@ function amostrar(b: BancoAnimacoes, nome: string, t: number, ciclo: boolean, ou
 interface Accao { clip: string; inicio: number; dur: number }
 // Inícios medidos nos clips (o instante em que o pé vai mais à frente ou a cabeça mais abaixo, menos ~0,2 s).
 const ACCOES: Record<string, Accao> = {
-  passe: { clip: 'kick_soccerball', inicio: 0, dur: 0.5 },
-  passe_longo: { clip: 'kick_soccerball_2', inicio: 0.12, dur: 0.45 },
+  // Contacto medido nos clips (DECISIONS 247): o pé passa pela bola aos 0,15 s (passes), 0,45 s (remate em corrida),
+  // 0,75 s (penálti), 0,35 s (recepção); o clip começa ~0,1 s antes, para se ver o pé a chegar à bola.
+  passe: { clip: 'kick_soccerball', inicio: 0.05, dur: 0.5 },
+  passe_longo: { clip: 'kick_soccerball_2', inicio: 0.05, dur: 0.45 },
   remate: { clip: 'strike_foward_jog', inicio: 0.35, dur: 0.8 },
-  remate_parado: { clip: 'kick_soccerball_2', inicio: 0.12, dur: 0.6 },
-  penalti: { clip: 'soccer_penalty_kick', inicio: 0.62, dur: 0.85 },
+  remate_parado: { clip: 'kick_soccerball_2', inicio: 0.05, dur: 0.6 },
+  penalti: { clip: 'soccer_penalty_kick', inicio: 0.65, dur: 0.85 },
   cabeca: { clip: 'header_soccerball', inicio: 0.45, dur: 0.9 },
-  recepcao: { clip: 'receive_soccerball', inicio: 0.2, dur: 0.6 },
+  recepcao: { clip: 'receive_soccerball', inicio: 0.28, dur: 0.6 },
   desarme: { clip: 'soccer_tackle', inicio: 0.75, dur: 1.5 },
   falta_sofrida: { clip: 'soccer_trip', inicio: 0.25, dur: 1.4 },
   lancamento: { clip: 'throw_in', inicio: 0.5, dur: 1.4 },
@@ -105,11 +107,11 @@ export class Animador {
         a = repAnt === 'lancamento' ? ACCOES.lancamento : gr.has(j) ? (repAnt ? ACCOES.gr_pontape : ACCOES.gr_passe)
           : e.subtipo === 'PASSE_LONGO' || e.subtipo === 'MUDANCA_FLANCO' || e.subtipo === 'CRUZAMENTO' || e.tipo !== 'passe' ? ACCOES.passe_longo : ACCOES.passe;
       } else if (e.tipo === 'preparacao') {
-        // Armar o remate (DECISIONS 243): o gesto começa antes, para o pé chegar à bola quando ela parte (~0,2 s depois
-        // do início medido do clip); mostra-se a preparação toda.
+        // Armar o remate (DECISIONS 243/247): o gesto começa antes, para o pé chegar à bola quando ela parte (contacto
+        // medido: 0,45 s no remate em corrida, 0,15 s no parado); mostra-se a preparação toda.
         const t = Number((e.subtipo ?? '').split(':')[1] ?? 0.3), b = vel(j) > 2.5 ? ACCOES.remate : ACCOES.remate_parado;
-        const inicio = Math.max(0, b.inicio + 0.2 - t);
-        a = { clip: b.clip, inicio, dur: b.dur + (b.inicio - inicio) };
+        const contacto = b === ACCOES.remate ? 0.45 : 0.15, inicio = Math.max(0, contacto - t);
+        a = { clip: b.clip, inicio, dur: b.dur + Math.max(0, b.inicio - inicio) };
       } else if (e.tipo === 'remate') {
         // Se já está a armar este remate, o gesto continua (não recomeça no toque).
         const s = this.est.get(j);
