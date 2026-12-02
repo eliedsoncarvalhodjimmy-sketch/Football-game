@@ -726,7 +726,8 @@ export class Campo3D {
   private desenharBola(x: number, y: number, z: number) {
     // A bola cresce com o zoom como os jogadores (de perto, tamanho real; de longe, até 3×, para se ver).
     const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, R_BOLA * q[3] * clamp(ESCALA_LONGE / s[3], 1, 3) * 1.15);
-    this.rasto.forEach((t, i) => { const p = this.pr(t[0], t[1], t[2]); g.fillStyle = `rgba(255,255,255,${(((i + 1) / this.rasto.length) * 0.35).toFixed(3)})`; g.beginPath(); g.arc(p[0], p[1], r * 0.7, 0, TAU); g.fill(); });
+    // O rasto ajuda a seguir a bola ao longe; de perto (bola grande no ecrã) não se desenha (eram círculos enormes).
+    if (r < 9) this.rasto.forEach((t, i) => { if (this.prof(t[0], t[1], t[2]) < PERTO) return; const p = this.pr(t[0], t[1], t[2]); g.fillStyle = `rgba(255,255,255,${(((i + 1) / this.rasto.length) * 0.35).toFixed(3)})`; g.beginPath(); g.arc(p[0], p[1], r * 0.7, 0, TAU); g.fill(); });
     const alt = Math.max(0, z - BR), es = 1 / (1 + alt * 0.35);
     g.fillStyle = `rgba(0,0,0,${(0.38 * es).toFixed(3)})`; g.beginPath(); g.ellipse(s[0], s[1], r * 1.05 * es + r * 0.15, (r * 1.05 * es + r * 0.15) * 0.5, 0, 0, TAU); g.fill();
     let corpo: string | CanvasGradient = '#f4f4f4';
