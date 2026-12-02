@@ -118,13 +118,26 @@ let cena: Cena | null = null;
   campo.desenhar(c.fotos[i], c.fotos[i + 1], a, c.lento / 30);
 };
 /** Retrato (avaliação dos corpos): avança a cena i até ao quadro k e redesenha com a câmara a D m e inclinação th. */
-(window as any).__retrato = (i: number, k: number, D: number, th: number, psi?: number) => {
+(window as any).__retrato = (i: number, k: number, D: number, th: number, psi?: number, jog?: number, zc = 0.95) => {
   (window as any).__preparar(i);
   for (let q = 0; q <= k; q++) (window as any).__quadro(q);
   const c = cenas[i], tSim = (k / 30) * c.lento, n = Math.min(c.fotos.length - 2, Math.floor(tSim / 0.1)), a = Math.min(1, tSim / 0.1 - n);
   const cam = (campo as any).cam; cam.D = D; cam.th = th; if (psi !== undefined) cam.psi = psi;
-  const f = c.fotos[n], ids = f.jogadores.map((j) => [j.x, j.y]);
-  if (ids.length) { cam.fx = ids.reduce((s, p) => s + p[0], 0) / ids.length; cam.fy = ids.reduce((s, p) => s + p[1], 0) / ids.length; }
-  (campo as any).CAMARAS_FIXA = true;
+  const f = c.fotos[n], ids = (jog !== undefined ? [f.jogadores[jog]] : f.jogadores).map((j) => [j.x, j.y]);
+  // O foco fica à frente do jogador (no chão): assim o corpo inteiro fica a meio do ecrã.
+  if (ids.length) { cam.fx = ids.reduce((s, p) => s + p[0], 0) / ids.length + Math.cos(cam.psi) * D * -0.12; cam.fy = ids.reduce((s, p) => s + p[1], 0) / ids.length + Math.sin(cam.psi) * D * -0.12; }
+  // Centra o corpo no ecrã: ajusta o foco ao longo da direcção da câmara até o meio (pés–cabeça) ficar ao centro.
+  const alvo = jog !== undefined ? f.jogadores[jog] : null;
+  if (alvo) {
+    // Bissecção do deslocamento do foco (o meio do corpo desce no ecrã quando o foco avança).
+    let lo = -0.6 * D, hi = 0.6 * D;
+    for (let it = 0; it < 14; it++) {
+      const sDesl = (lo + hi) / 2;
+      cam.fx = alvo.x + Math.cos(cam.psi) * sDesl; cam.fy = alvo.y + Math.sin(cam.psi) * sDesl;
+      campo.desenhar(c.fotos[n], c.fotos[n + 1], a, 0);
+      const m = (campo as any).pr(alvo.x, alvo.y, zc);
+      if (m[1] > cv.height / 2) hi = sDesl; else lo = sDesl;
+    }
+  }
   campo.desenhar(c.fotos[n], c.fotos[n + 1], a, 0);
 };

@@ -1332,3 +1332,21 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
       - Estilos: Contra-Ataque 33% e Catenaccio 30% no limite de baixo (como antes); passes do Tiki-Taka 811.
     - **Vídeo:** `futceo_fintas.mp4` (momentos de 3 jogos, câmara perto a 0,35×).
     - **Testes:** `tests/fintas.test.ts` (requisitos e repertório, leitura do defensor; em jogo, fintas com nome, dribles com finta e recepções que tiram o adversário).
+
+246. **Campo 3D: corpos mais reais (volumes com músculo) e inclinação natural do corpo.**
+    - **Pedido do utilizador** (com imagens de referência): melhorar a fisionomia dos jogadores, com corpos mais reais e movimentos mais naturais. Não é para gráficos de alto padrão.
+    - **Antes:** um manequim de tubos — membros direitos e finos, sem músculo; tronco chato (de lado quase desaparecia); calções mal se viam; pescoço comprido; pele cinzenta quando o jogador não tinha aparência.
+    - **Corpo por volumes** (`desenharBoneco`, `tubo`): cada segmento é um tubo com o perfil de um jogador (raios ao longo do segmento), com sombreado de cilindro e contorno.
+      - Coxa com músculo (9 → 5,4 cm) a começar por baixo dos calções.
+      - Joelho; gémeo saliente dentro da meia (6,4 cm), tornozelo fino.
+      - Chuteira do calcanhar à ponta, com sola.
+      - Calções folgados (10 cm) até meio da coxa, com a pélvis.
+      - Tronco da cintura ao pescoço, com os trapézios. Largura e profundidade conforme o ângulo da câmara (`visivel`): de frente vê-se a largura (36–38 cm), de lado a profundidade (22–24 cm).
+      - Ombros com o deltóide e a manga até meio do braço; braço e antebraço com músculo; mão pequena e alongada.
+      - Pescoço curto.
+      - Pele por omissão de cor de pele (antes cinzenta).
+      - O número só aparece de frente/costas.
+    - **Contornos:** os contornos de um membro desenham-se antes dos enchimentos (sem riscos por dentro nos joelhos e nas meias). O corpo do tubo e as pontas redondas pintam-se em separado: juntos, os sentidos opostos abriam buracos nas chuteiras.
+    - **Inclinação natural** (`inclinar`), pela aceleração real de cada jogador (suavizada 0,25 s): o corpo inclina-se para a frente ao arrancar (até ~13°) e para trás ao travar; a correr (> 3 m/s) inclina-se para dentro da curva (até ~16°). A pose roda à volta dos pés. Os guarda-redes ficam de fora.
+    - **Avaliação:** `scripts/video/estudio.ts` ganha o retrato (`__retrato`): câmara colada a um jogador, centrada pela projecção do corpo.
+    - **Vídeo:** `futceo_corpos.mp4`. Imagens: `corpos_antes_depois.jpg`.
