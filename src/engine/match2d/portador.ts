@@ -166,7 +166,11 @@ export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Esc
     const d = dist(j.p, p), dy = Math.abs(dT.y - origem.y), ganho = dT.x - origem.x;
     const naArea = dT.x > C.comprimento - 16.5 && Math.abs(dT.y - C.largura / 2) < 20.15;
     let tipo: OpcaoPortador, aereo = false, altura = 0;
-    if (zonaCruz && naArea && d > 8) { tipo = 'CRUZAMENTO'; aereo = true; altura = PORTADOR.altura_cruzamento; }
+    if (zonaCruz && naArea && d > 8) {
+      // Rasteiro quando a linha pelo chão está livre e é perto (atraso, tenso ao primeiro poste); senão pelo ar.
+      tipo = 'CRUZAMENTO';
+      if (d > PORTADOR.cruz_rasteiro_m || folgaPasse(s, j.p, p, velocidadePasse(d), e) < PORTADOR.cruz_rasteiro_folga) { aereo = true; altura = PORTADOR.altura_cruzamento; }
+    }
     else if (dy >= PORTADOR.flanco_dy && d >= 25) { tipo = 'MUDANCA_FLANCO'; aereo = true; altura = PORTADOR.altura_flanco; }
     else if (d >= PORTADOR.longo_min) tipo = 'PASSE_LONGO';
     else if (ganho >= PORTADOR.progressivo_ganho) tipo = 'PASSE_PROGRESSIVO';
@@ -283,10 +287,12 @@ export function executarBola(s: Estado2D, j: Jogador2D, o: Escolha, semente: str
   // O guarda-redes passa com o Jogo com os pés (curto) e o Pontapé (longo).
   const attr = j.chave === 'GR' ? (o.aereo || d > 30 ? at(j, 'pon') : at(j, 'jpe')) : o.tipo === 'CRUZAMENTO' ? at(j, 'cru') : o.aereo || d > 30 ? (at(j, 'plo') + at(j, 'tec')) / 2 : (at(j, 'pas') + at(j, 'tec')) / 2;
   const pressao = pressionado(s, j, PASSE.pressao_m) ? PASSE.pressao_factor : 0;
-  const sigma = (PASSE.erro_ang_base + PASSE.erro_ang_ponto * Math.max(0, 20 - attr)) * (1 + d / 40) * (1 + pressao);
+  // O cruzamento sai de corrida, para uma zona, com a bola a subir: mais difícil de acertar do que um passe (DECISIONS 247).
+  const cruz = o.tipo === 'CRUZAMENTO' ? PORTADOR.cruz_erro : 1;
+  const sigma = (PASSE.erro_ang_base + PASSE.erro_ang_ponto * Math.max(0, 20 - attr)) * (1 + d / 40) * (1 + pressao) * cruz;
   const chave = `${semente}|${j.id}|${s.tick}|exec`;
   const ang = Math.atan2(destino.y - s.bola.p.y, destino.x - s.bola.p.x) + sigma * normal(chave + '|ang');
-  const fd = 1 + PASSE.erro_vel * normal(chave + '|vel') * (1.3 - attr / 20);
+  const fd = 1 + PASSE.erro_vel * cruz * normal(chave + '|vel') * (1.3 - attr / 20);
   if (o.aereo) {
     const l = lancamentoAereo(d * fd, o.altura ?? PORTADOR.altura_longo);
     return { v: { x: Math.cos(ang) * l.vh, y: Math.sin(ang) * l.vh }, vz: l.vz };

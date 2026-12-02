@@ -1012,7 +1012,7 @@ export class Motor2D {
       });
       if (cab.length && !cands.some((c) => c.tipo === 'pe')) {
         const bp = b.passe?.bolaParada ? b.equipaUltima : -1;
-        const forca = (j: Jogador2D) => 0.5 * at(j, 'cab') + 0.3 * at(j, 'imp') + 0.2 * at(j, 'for') + (j.equipa === bp ? BOLA_PARADA.duelo_ataque : 0) + AEREO.ruido_duelo * normal(`${this.semente}|${s.tick}|${j.id}|ar`);
+        const forca = (j: Jogador2D) => 0.5 * at(j, 'cab') + 0.3 * at(j, 'imp') + 0.2 * at(j, 'for') + (j.equipa === bp ? BOLA_PARADA.duelo_ataque : 0) + (naPropriaArea(j) ? AEREO.defesa_area : 0) + AEREO.ruido_duelo * normal(`${this.semente}|${s.tick}|${j.id}|ar`);
         const w = cab.reduce((a, c) => (forca(c.j) > forca(a.j) ? c : a));
         this.cabeceamento(w.j);
         return;
@@ -1117,7 +1117,9 @@ export class Motor2D {
 
   /** Cabeceamento: na área adversária, remate; um defensor afasta; noutro sítio, amortece para um colega. */
   private cabeceamento(j: Jogador2D) {
-    const s = this.estado, b = s.bola, e = j.equipa;
+    const s = this.estado, b = s.bola, e = j.equipa, vAntes = { ...b.v };
+    // Logo a seguir a uma cabeçada do adversário (pingue-pongue na área), não há tempo para orientar o cabeceamento.
+    const pingue = b.equipaUltima !== e && s.tick - b.tickUltimo <= 6 && !b.passe;
     // Um passe pelo ar que um colega ganha de cabeça chegou ao destino (passe certo).
     if (b.passe && e === b.equipaUltima && contaPasse(b.passe.tipo)) s.estat.certos[e]++;
     this.ev('cabeceamento', e, j);
@@ -1126,7 +1128,15 @@ export class Motor2D {
     b.ultimo = j.id; b.equipaUltima = e; b.tickUltimo = s.tick; b.passe = null; b.remate = null;
     this.versaoBola++;
     const [v0, v1] = AEREO.v, [z0, z1] = AEREO.vz;
-    if (naAreaAdversaria(j)) {
+    // Longe da baliza, com um colega melhor colocado perto, o avançado amortece de cabeça para ele (DECISIONS 247).
+    const gxA = e === 0 ? C.comprimento : 0, dBal = hyp(gxA - j.p.x, C.largura / 2 - j.p.y);
+    // Bola que vem do lado da baliza (a afastar-se dela: alívio, cabeçada do defesa): cabecear de volta à baliza é raro.
+    const vIn = hyp(vAntes.x, vAntes.y) || 1, cosBal = (vAntes.x * (gxA - j.p.x) + vAntes.y * (C.largura / 2 - j.p.y)) / (vIn * (dBal || 1));
+    const contraMao = naAreaAdversaria(j) && !deBolaParada && (cosBal < -0.3 || pingue) && this.r(`cabcontra|${j.id}`) > PORTADOR.cab_contra_p;
+    const melhorColoc = naAreaAdversaria(j) && (dBal > PORTADOR.cab_remate_m || contraMao) && !deBolaParada
+      ? s.jogadores.filter((o) => o.equipa === e && o !== j && o.chave !== 'GR' && dist(o.p, j.p) < PORTADOR.cab_amortece_m && hyp(gxA - o.p.x, C.largura / 2 - o.p.y) < dBal - 3).sort((a, c) => dist(a.p, j.p) - dist(c.p, j.p))[0]
+      : undefined;
+    if (naAreaAdversaria(j) && !melhorColoc && !contraMao) {
       const xg = xgEstimado(s, j, true), r = executarRemate(s, j, this.semente, true, deBolaParada);
       b.v = r.v; b.vz = r.vz; b.remate = { de: j.id, xg, tick: s.tick, tipo: 'CABECA', bolaParada: deBolaParada };
       s.estat.remates[e]++; s.estat.xg[e] += xg;
@@ -1143,7 +1153,7 @@ export class Motor2D {
       return;
     }
     // Amortece para o colega mais perto (à frente, se houver).
-    const col = s.jogadores.filter((o) => o.equipa === e && o !== j && o.chave !== 'GR').sort((a, c) => dist(a.p, j.p) - dist(c.p, j.p))[0];
+    const col = melhorColoc ?? s.jogadores.filter((o) => o.equipa === e && o !== j && o.chave !== 'GR').sort((a, c) => dist(a.p, j.p) - dist(c.p, j.p))[0];
     const a = col ? Math.atan2(col.p.y - j.p.y, col.p.x - j.p.x) : j.corpo;
     b.v = { x: Math.cos(a) * 8, y: Math.sin(a) * 8 }; b.vz = 1;
     if (col) b.passe = { de: j.id, para: col.id, destino: { ...col.p }, tick: s.tick, tipo: 'CABECA' };

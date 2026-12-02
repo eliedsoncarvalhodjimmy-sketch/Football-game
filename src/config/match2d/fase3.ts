@@ -41,8 +41,20 @@ export const PORTADOR = {
   erro_fora_m: 3.5,
   /** Proteger: no máximo x s seguidos (ganha tempo para o apoio chegar, não é uma solução). */
   proteger_max_s: 2,
-  /** Remate: valor = xG − x × V(origem) (decisão 190). */
-  remate_desconto_v: 0.75,
+  /** Remate: valor = xG − x × V(origem) (decisão 190). Com 0,75 havia ~5 remates de pé por equipa (reais: ~10);
+   *  DECISIONS 247. */
+  remate_desconto_v: 0.6,
+  /** Cruzamento rasteiro (atraso, tenso ao primeiro poste): com a linha pelo chão livre (folga ≥ x s) e a menos de y m,
+   *  sai rasteiro; DECISIONS 247. */
+  cruz_rasteiro_folga: 0.25, cruz_rasteiro_m: 22,
+  /** Cabeceamento na área: a mais de x m da baliza, com um colega melhor colocado a menos de y m, amortece para ele
+   *  (não é remate); DECISIONS 247. */
+  cab_remate_m: 11, cab_amortece_m: 9,
+  /** Bola a vir do lado da baliza (alívio, cabeçada do defesa): cabecear de volta à baliza só com esta probabilidade;
+   *  senão amortece/prolonga. */
+  cab_contra_p: 0.3,
+  /** Erro de execução do cruzamento (× o do passe): reais ~23% chegam a um colega. */
+  cruz_erro: 1.8,
   /** Aliviar: só no próprio terço e pressionado. */
   aliviar_x: 30, aliviar_pressao_m: 2.5, aliviar_perigo: 0.3,
 };
@@ -72,6 +84,8 @@ export const DUELO = {
 export const AEREO = {
   /** Cabeceamento: alcance (m), velocidade da bola (m/s) e subida (m/s); duelo por Cabeceamento, Impulsão e Força. */
   alcance: 1.2, v: [10, 15] as [number, number], vz: [1, 2.5], ruido_duelo: 2,
+  /** Na própria área o defensor tem vantagem no duelo aéreo (do lado da baliza, ataca a bola de frente); DECISIONS 247. */
+  defesa_area: 3.5,
   /** Recepção de bola alta (abaixo de 1 m, com o pé/peito): a qualidade desce x por m/s acima de 10. */
   ar_penalidade: 0.05,
   /**
@@ -352,7 +366,7 @@ export const FINTA = {
   comprou_s: 0.4, comprou_m: 0.8, comprou_margem: 0.3,
   /** Batido pela finta, o defensor derruba-o (falta) com esta probabilidade (× Agressividade/10): quem finta bem
    *  sofre faltas. */
-  falta_batido: 0.12,
+  falta_batido: 0.08,
   /** Amago de remate: com a preparação do remate e um defensor a menos de x m à frente a fechar o remate, um jogador
    *  com os requisitos simula em vez de rematar com probabilidade p (× qualidade). */
   fake_m: 2.2, fake_p: 0.3,
