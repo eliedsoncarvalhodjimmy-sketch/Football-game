@@ -1292,3 +1292,43 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
       - Postes e barra de 12 cm em perspectiva, com sombreado e uma pequena sombra de contacto na base.
       - Armação da rede no chão (barra de trás e laterais) e apoios de trás.
       - Sombra da baliza no relvado.
+
+245. **Recepção, condução e drible: fintas pelos atributos.**
+    - **Pedido do utilizador:** melhorar a recepção, a condução e o drible; os muito habilidosos devem fintar o adversário com finta de corpo, pedalada, vírgula, fake shoot, etc.
+    - **Fintas** (`FINTAS` e `FINTA` em `fase3.ts`, `src/engine/match2d/fintas.ts`):
+
+      | Finta | Requisitos (mínimos) | Bónus no duelo | Risco |
+      |---|---|---|---|
+      | Finta de corpo | Drible 8, Agilidade 8 | 1,1 | – |
+      | Puxeta | Drible 7, Técnica 8 | 0,75 | – |
+      | Pedalada | Drible 12, Técnica 11, Agilidade 10 | 1,9 | 0,15 |
+      | Vírgula (elástico) | Drible 15, Técnica 15, Agilidade 13 | 2,6 | 0,35 |
+      | Roleta | Drible 14, Agilidade 14, Equilíbrio 13 | 2,25 | 0,25 |
+      | Toque e arrancada | Drible 9, Velocidade 14 | 0,75 | – |
+      | Amago de remate (fake shoot) | Técnica 11, Compostura 11, Drible 10 | 2,25 | 0,1 |
+
+      - Ao decidir driblar, o jogador escolhe uma finta (ao acaso com semente) entre as que sabe, pesada pela qualidade e pelo contexto: colado ao defensor, a roleta; mais rápido do que ele, o toque e arrancada.
+      - A qualidade da execução vem da folga acima dos requisitos (plena com 5 pontos a mais).
+      - O defensor lê a finta: por ponto de (Antecipação + Concentração)/2 acima de 10, tira 5% do efeito (no máximo 60%).
+      - Uma finta arriscada mal executada dá mais hipóteses ao defensor.
+      - A 3,2 m do defensor o gesto começa (evento `finta`) e o portador muda de lado (desvio de 0,6–2,4 m).
+      - Ganhando por margem (30%), o defensor "compra" a finta: fica batido mais 0,4 s e desequilibrado (0,8 m para o lado errado).
+      - Batido pela finta, o defensor derruba-o com 12% × Agressividade/10 de probabilidade: quem finta bem sofre faltas.
+    - **Amago de remate:** a armar o remate (243), com um defensor a fechar à frente (a menos de 2,2 m), quem sabe simula com 30% × qualidade. Se o defensor compra, fica batido e o portador sai para o lado e volta a decidir.
+    - **Recepção que tira o adversário:** com um adversário a menos de 2 m e uma recepção orientada de qualidade, o primeiro toque leva a bola para o lado de lá e ele fica batido 0,8 s (25% × qualidade × hipótese no duelo × 2).
+    - **Condução:** a velocidade com bola passa a ser 0,68 + 0,012 × Drible (antes 0,78 para todos): Drible 10 → 80%, 20 → 92% da máxima.
+    - **Decisão de driblar:** quem sabe fintar dribla com mais confiança (20% do melhor bónus esperado entra no sucesso estimado). Com 70% havia dribles a mais: 26 por equipa e por jogo, contra 18,5 antes.
+    - **No ecrã:** o pacote de animações não tem fintas; os gestos são feitos sobre a pose.
+      - Finta de corpo: o tronco cai para um lado.
+      - Pedalada: um pé e depois o outro passam por cima da bola.
+      - Vírgula: o pé leva a bola para fora e volta para dentro, e a bola segue-o.
+      - Puxeta: a sola puxa a bola para trás.
+      - Roleta: volta inteira do corpo.
+      - Amago de remate: o gesto do remate cortado antes do toque.
+      - O relato diz a finta ("X tira Y com uma pedalada — comprou a finta!").
+    - **Validação** (300 jogos; estilos com 30 cada):
+      - Golos 2,88, faltas 11,4, cantos 5,4.
+      - Remates 15,6 (faixa 10–15) e cruzamentos 22,2 (12–22): ligeiramente acima.
+      - Estilos: Contra-Ataque 33% e Catenaccio 30% no limite de baixo (como antes); passes do Tiki-Taka 811.
+    - **Vídeo:** `futceo_fintas.mp4` (momentos de 3 jogos, câmara perto a 0,35×).
+    - **Testes:** `tests/fintas.test.ts` (requisitos e repertório, leitura do defensor; em jogo, fintas com nome, dribles com finta e recepções que tiram o adversário).
