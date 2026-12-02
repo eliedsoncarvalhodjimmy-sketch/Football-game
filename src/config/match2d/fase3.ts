@@ -43,7 +43,7 @@ export const PORTADOR = {
   proteger_max_s: 2,
   /** Remate: valor = xG − x × V(origem) (decisão 190). Com 0,75 havia ~5 remates de pé por equipa (reais: ~10);
    *  DECISIONS 247. */
-  remate_desconto_v: 0.6,
+  remate_desconto_v: 0.66,
   /** Cruzamento rasteiro (atraso, tenso ao primeiro poste): com a linha pelo chão livre (folga ≥ x s) e a menos de y m,
    *  sai rasteiro; DECISIONS 247. */
   cruz_rasteiro_folga: 0.25, cruz_rasteiro_m: 22,
