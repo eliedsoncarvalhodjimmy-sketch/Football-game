@@ -88,10 +88,9 @@ describe('motor 2D — Fase 3: decisão completa, acções sem bola e defesa', (
   });
 
   it('a Gegenpressen recupera mais bolas no terço ofensivo do que o Bloco Médio-Baixo', () => {
-    // Dois jogos (20 min num só dão 2–4 recuperações altas de cada lado: um empate era acaso).
-    const extra = motor('f3d', 'gegenpressen', 'bloco_medio_baixo');
-    for (let k = 0; k < 12000; k++) extra.passo();
-    const r = [0, 1].map((i) => jogos[0].estado.estat.recuperacoesAltas[i] + extra.estado.estat.recuperacoesAltas[i]);
+    // Quatro jogos de 20 min (em 40 min ainda dava a volta por acaso; em 8 jogos inteiros: 9,6 contra 5,6 por jogo).
+    const extras = ['f3d', 'f3e', 'f3f'].map((sem) => { const m = motor(sem, 'gegenpressen', 'bloco_medio_baixo'); for (let k = 0; k < 12000; k++) m.passo(); return m; });
+    const r = [0, 1].map((i) => jogos[0].estado.estat.recuperacoesAltas[i] + extras.reduce((a, m) => a + m.estado.estat.recuperacoesAltas[i], 0));
     expect(r[0]).toBeGreaterThan(r[1]);
   });
 

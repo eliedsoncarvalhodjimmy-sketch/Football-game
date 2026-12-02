@@ -48,7 +48,8 @@ describe('física dos jogadores', () => {
     const prep = ev.filter((e) => e.tipo === 'preparacao');
     expect(prep.length).toBeGreaterThanOrEqual(3);
     for (const p of prep) {
-      const r = ev.find((e) => e.tick > p.tick && e.jogador === p.jogador && (e.tipo === 'remate' || e.tipo === 'desarme' || e.tipo === 'falta' || e.tipo === 'bloqueio'));
+      // O primeiro desfecho: remate, ou o armar acabou (desarme, falta, bloqueio, amago de remate — DECISIONS 245).
+      const r = ev.find((e) => e.tick > p.tick && e.jogador === p.jogador && (e.tipo === 'remate' || e.tipo === 'desarme' || e.tipo === 'falta' || e.tipo === 'bloqueio' || e.tipo === 'finta'));
       if (r?.tipo === 'remate') expect((r.tick - p.tick) * 0.1).toBeLessThanOrEqual(0.85);
     }
   });
