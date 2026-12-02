@@ -2,6 +2,7 @@
 // devolveu a configuração exacta; aqui o mesmo jogo (determinístico) corre de novo na página, em blocos à frente do
 // ecrã, e mostram-se só os lances escolhidos: 1× nos lances, replay dos golos a 0,5×, e entre lances um corte directo
 // com o minuto e o marcador. O marcador e o relato nunca mostram o que ainda não passou no ecrã.
+import { FINTAS } from '../config/match2d/fase3.ts';
 import { Motor2D } from '../engine/match2d/Motor2D.ts';
 import { Apresentacao } from '../engine/match2d/apresentacao.ts';
 import type { NivelLances } from '../engine/match2d/lances.ts';
@@ -136,7 +137,8 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
     golo: (x) => `<b>GOLO! ${esc(nome(x.jogador))}</b>`, poste: (x) => `<b>${x.subtipo === 'BARRA' ? 'Na barra!' : 'Bate no poste!'}</b> ${esc(nome(x.jogador))}`, remate: (x) => `${esc(nome(x.jogador))} remata`, defesa: (x) => `${esc(nome(x.jogador))} defende`,
     cartao: (x) => `${x.subtipo === 'AMARELO' ? '🟨' : '🟥'} ${esc(nome(x.jogador))}`, expulsao: (x) => `<b>${esc(nome(x.jogador))} expulso</b>`, penalti: () => '<b>Penálti!</b>',
     falta: (x) => `Falta de ${esc(nome(x.jogador))}`, desarme: (x) => `${esc(nome(x.jogador))} desarma ${esc(nome(x.outro))}`, bloqueio: (x) => `${esc(nome(x.jogador))} bloqueia o remate`,
-    reposicao: (x) => (x.x < 2 || x.x > 103) && (x.y < 2 || x.y > 66) ? `Canto para a equipa de ${esc(nome(x.jogador))}` : '', drible: (x) => `${esc(nome(x.jogador))} dribla ${esc(nome(x.outro))}`, cruzamento: (x) => `${esc(nome(x.jogador))} cruza`, intervalo: () => '<b>Intervalo</b>', fora_de_jogo: (x) => `${esc(nome(x.jogador))} em fora de jogo`,
+    reposicao: (x) => (x.x < 2 || x.x > 103) && (x.y < 2 || x.y > 66) ? `Canto para a equipa de ${esc(nome(x.jogador))}` : '', drible: (x) => { const f = (x.subtipo ?? '').split(':'); const g = f[0] === 'RECEPCAO' ? 'uma recepção orientada' : FINTAS[f[0]] ? `${f[0] === 'ARRANCADA' ? 'um' : 'uma'} ${FINTAS[f[0]].nome}` : '';
+      return g ? `${esc(nome(x.jogador))} tira ${esc(nome(x.outro))} com ${g}${f[1] === 'COMPROU' ? ' — comprou a finta!' : ''}` : `${esc(nome(x.jogador))} dribla ${esc(nome(x.outro))}`; }, cruzamento: (x) => `${esc(nome(x.jogador))} cruza`, intervalo: () => '<b>Intervalo</b>', fora_de_jogo: (x) => `${esc(nome(x.jogador))} em fora de jogo`,
   };
   function paineis() {
     const e = apres.estatisticas(), t = Math.floor(apres.t);

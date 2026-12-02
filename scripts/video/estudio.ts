@@ -35,7 +35,7 @@ function estudioBola() {
 }
 
 /** Momentos de jogo: 1.ª passagem encontra os ticks dos eventos; 2.ª guarda as fotos à volta deles. */
-function momentosJogo(sem: string, tipos: { tipo: string; subtipo?: RegExp; nome: string; max: number; antes: number; depois: number }[]) {
+function momentosJogo(sem: string, tipos: { tipo: string; subtipo?: RegExp; nome: string; max: number; antes: number; depois: number }[], lento = 0.5) {
   const m1 = novoMotor(sem);
   while (m1.estado.tick < 54000) m1.passo();
   const janelas: { de: number; ate: number; nome: string }[] = [];
@@ -53,7 +53,7 @@ function momentosJogo(sem: string, tipos: { tipo: string; subtipo?: RegExp; nome
     while (m2.estado.tick < j.de) m2.passo();
     const fotos: Foto[] = [];
     while (m2.estado.tick <= j.ate) { fotos.push(m2.fotografia()); m2.passo(); }
-    cenas.push({ nome: j.nome, fotos, camara: 3, lento: 0.5 });
+    cenas.push({ nome: j.nome, fotos, camara: 3, lento });
   }
 }
 
@@ -90,6 +90,17 @@ let cena: Cena | null = null;
     const base = novoMotor('base').fotografia();
     const pontos: [string, number, number, 0 | 1 | 2 | 3][] = [['Baliza (perto)', 101, 31, 3], ['Marca de penálti (perto)', 11, 34, 3], ['Centro (perto)', 52.5, 34, 3], ['Canto (perto)', 1.5, 1.5, 3], ['Câmara baliza', 90, 34, 1], ['Câmara lateral', 80, 34, 0], ['Campo todo', 52.5, 34, 2]];
     for (const [nome, x, y, cam] of pontos) cenas.push({ nome: `Campo — ${nome}`, fotos: fotosBola(base, Array.from({ length: 12 }, () => ({ p: { x, y }, v: { x: 0, y: 0 }, z: 0, vz: 0 }))), camara: cam, lento: 1 });
+  }
+  if (quais.includes('fintas')) {
+    for (const sem of ['fin1', 'fin2', 'fin3']) momentosJogo(sem, [
+      { tipo: 'finta', subtipo: /^PEDALADA$/, nome: 'Jogo — pedalada', max: 1, antes: 12, depois: 18 },
+      { tipo: 'finta', subtipo: /^VIRGULA$/, nome: 'Jogo — vírgula (elástico)', max: 1, antes: 12, depois: 18 },
+      { tipo: 'finta', subtipo: /^ROLETA$/, nome: 'Jogo — roleta', max: 1, antes: 12, depois: 18 },
+      { tipo: 'finta', subtipo: /^CORPO$/, nome: 'Jogo — finta de corpo', max: 1, antes: 12, depois: 18 },
+      { tipo: 'finta', subtipo: /^PUXETA$/, nome: 'Jogo — puxeta', max: 1, antes: 12, depois: 18 },
+      { tipo: 'finta', subtipo: /^FAKE_REMATE$/, nome: 'Jogo — amago de remate (fake shoot)', max: 1, antes: 15, depois: 20 },
+      { tipo: 'drible', subtipo: /^RECEPCAO$/, nome: 'Jogo — recepção orientada que tira o adversário', max: 1, antes: 15, depois: 18 },
+    ], 0.35);
   }
   if (quais.includes('jogadores')) {
     estudioArrancada();

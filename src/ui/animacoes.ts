@@ -117,6 +117,8 @@ export class Animador {
         a = e.subtipo === 'CABECA' ? ACCOES.cabeca : e.subtipo === 'PENALTI' ? ACCOES.penalti : vel(j) > 2.5 ? ACCOES.remate : ACCOES.remate_parado;
       }
       else if (e.tipo === 'cabeceamento') a = ACCOES.cabeca;
+      // Amago de remate: o gesto do remate começa e é cortado antes do toque (DECISIONS 245).
+      else if (e.tipo === 'finta' && e.subtipo === 'FAKE_REMATE') a = { clip: ACCOES.remate_parado.clip, inicio: 0, dur: 0.32 };
       else if (e.tipo === 'recepcao' && vel(j) < 3) a = ACCOES.recepcao;
       else if (e.tipo === 'desarme' || e.tipo === 'falta') { a = ACCOES.desarme; if (e.tipo === 'falta' && e.outro) this.iniciar(e.outro, ACCOES.falta_sofrida); }
       else if (e.tipo === 'defesa') a = longe(j) ? ACCOES.gr_mergulho : ACCOES.gr_agarra;

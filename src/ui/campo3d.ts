@@ -56,6 +56,9 @@ export class Campo3D {
   private g: CanvasRenderingContext2D;
   private W = 2; private H = 2;
   private cam = { fx: 52.5, fy: 34, psi: Math.PI / 2, D: 74, th: 0.92 };
+  /** Fintas em curso (DECISIONS 245): jogador → tipo, início (s de jogo) e lado (+1/−1). */
+  private fintas = new Map<string, { tipo: string; t0: number; lado: number }>();
+  private fintasTick = -1;
   private C = { px: 0, py: 0, pz: 0, rx: 0, ry: 0, ux: 0, uy: 0, uz: 0, fx: 0, fy: 0, fz: 0, F: 1 };
   private bancadas: Bancada[];
   private rasto: P3[] = [];
@@ -534,6 +537,56 @@ export class Campo3D {
     }
   }
 
+  /**
+   * Gesto da finta sobre a pose (referencial do jogador: X para o lado, Y para cima, Z para a frente), com u = 0…1 ao
+   * longo do gesto (o pacote de animações não tem fintas): finta de corpo (o tronco cai para um lado), pedalada (um pé e
+   * depois o outro passam por cima da bola), vírgula (o pé leva a bola para fora e volta para dentro), puxeta (a sola puxa
+   * a bola para trás), roleta (o corpo dá uma volta inteira).
+   */
+  private aplicarFinta(id: string, pose: Float32Array, t: number) {
+    const f = this.fintas.get(id);
+    if (!f) return;
+    const DUR: Record<string, number> = { CORPO: 0.45, PUXETA: 0.45, PEDALADA: 0.7, VIRGULA: 0.45, ROLETA: 0.65 };
+    const d = DUR[f.tipo];
+    const u = (t - f.t0) / (d ?? 0.5);
+    if (!d || u < 0 || u > 1) { if (u > 1 || u < -1 || !d) this.fintas.delete(id); return; }
+    const add = (j: number, x: number, y: number, z: number) => { pose[3 * j] += x; pose[3 * j + 1] += y; pose[3 * j + 2] += z; };
+    const s = Math.sin(Math.PI * u), L = f.lado;
+    const tronco = [J.peito, J.pescoco, J.cabeca, J.topo, J.ombroE, J.cotoveloE, J.maoE, J.ombroD, J.cotoveloD, J.maoD];
+    const pe = (lado: number, x: number, y: number, z: number) => {
+      const [jo, p, de] = lado > 0 ? [J.joelhoD, J.peD, J.dedoD] : [J.joelhoE, J.peE, J.dedoE];
+      add(jo, x * 0.5, y * 0.6, z * 0.5); add(p, x, y, z); add(de, x, y, z);
+    };
+    if (f.tipo === 'CORPO') { for (const j of tronco) add(j, L * 0.28 * s, -0.04 * s, 0); add(J.anca, L * 0.1 * s, 0, 0); }
+    else if (f.tipo === 'PEDALADA') {
+      // Dois passes por cima da bola: o pé descreve um arco de dentro para fora, um de cada vez.
+      const meio = u < 0.5 ? u * 2 : (u - 0.5) * 2, lado = u < 0.5 ? L : -L, a = Math.PI * meio;
+      pe(lado, -lado * 0.3 * Math.cos(a), 0.18 * Math.sin(a), 0.32 * Math.sin(a));
+      for (const j of tronco) add(j, lado * 0.15 * Math.sin(a), 0, 0);
+    } else if (f.tipo === 'VIRGULA') {
+      const out = u < 0.45 ? Math.sin((Math.PI / 2) * (u / 0.45)) : Math.cos((Math.PI / 2) * ((u - 0.45) / 0.55)) * 1.4 - 0.4;
+      pe(L, L * 0.35 * out, 0.04, 0.3 * s);
+    } else if (f.tipo === 'PUXETA') pe(L, 0, 0.1 * s, 0.35 * Math.sin(2 * Math.PI * u) - 0.1 * s);
+    else if (f.tipo === 'ROLETA') {
+      const a = TAU * (u * u * (3 - 2 * u)), c = Math.cos(a), sn = Math.sin(a);
+      for (let j = 0; j < 19; j++) { const x = pose[3 * j], z = pose[3 * j + 2]; pose[3 * j] = x * c - z * sn; pose[3 * j + 2] = x * sn + z * c; }
+    }
+  }
+
+  /** Bola na finta: segue o pé (vírgula para fora e para dentro, puxeta para trás). Devolve o desvio (m) no campo. */
+  private bolaFinta(id: string, t: number, fx: number, fy: number): [number, number] {
+    const f = this.fintas.get(id);
+    if (!f) return [0, 0];
+    const u = (t - f.t0) / (f.tipo === 'VIRGULA' ? 0.45 : f.tipo === 'PUXETA' ? 0.45 : 1);
+    if (u < 0 || u > 1) return [0, 0];
+    let lx = 0, lz = 0;
+    if (f.tipo === 'VIRGULA') lx = f.lado * 0.4 * (u < 0.45 ? Math.sin((Math.PI / 2) * (u / 0.45)) : Math.cos((Math.PI / 2) * ((u - 0.45) / 0.55)) * 1.4 - 0.4);
+    else if (f.tipo === 'PUXETA') lz = -0.4 * Math.sin(Math.PI * u);
+    else return [0, 0];
+    // O X da pose (lado) corresponde a (−fy, fx) no campo (o mesmo que em desenharBoneco).
+    return [-fy * lx + fx * lz, fx * lx + fy * lz];
+  }
+
   /** Roda a bola pelo deslocamento: a rolar, ângulo = distância ÷ raio, à volta do eixo (cima × direcção); no ar roda
    *  com a rotação do motor (`giro`: efeito para a frente ou para trás). Ressaltos levantam tufos de relva. */
   private rodarBola(x: number, y: number, z: number, dt: number, giro?: number) {
@@ -640,6 +693,11 @@ export class Campo3D {
         alvoDx = jx + ux * dist - uy * 0.1 - bx; alvoDy = jy + uy * dist + ux * 0.1 - by;
       }
     }
+    if (dono && donoA) {
+      const tJ = (ant.tick + (act.tick - ant.tick) * alfa) * TICK_S, ang = lerp(donoA.corpo, dono.corpo, alfa);
+      const [ox, oy] = this.bolaFinta(dono.id, tJ, Math.cos(ang), Math.sin(ang));
+      if (ox || oy) { alvoDx += ox; alvoDy += oy; }
+    }
     const aD = 1 - Math.exp(-dt / (alvoDx || alvoDy ? 0.05 : 0.15));
     this.desvio.x += (alvoDx - this.desvio.x) * aD; this.desvio.y += (alvoDy - this.desvio.y) * aD;
     bx += this.desvio.x; by += this.desvio.y;
@@ -687,9 +745,14 @@ export class Campo3D {
       const posJ = new Map(act.jogadores.map((j) => [j.id, j]));
       an.eventos(act.tick, act.ev ?? [], grs, ant.reposicao, (id) => { const v = vel.get(id); return v ? hyp(v.vx, v.vy) : 0; },
         (id) => { const j = posJ.get(id); return !!j && hyp(j.x - act.bola.x, j.y - act.bola.y) > 1.2; });
+      if (act.tick !== this.fintasTick) {
+        this.fintasTick = act.tick;
+        for (const e of act.ev ?? []) if (e.tipo === 'finta' && e.jogador) this.fintas.set(e.jogador, { tipo: e.subtipo ?? 'CORPO', t0: act.tick * TICK_S, lado: (act.tick + e.jogador.length) % 2 ? 1 : -1 });
+      }
       for (const p of jogs) {
         const v = vel.get(p.j.id)!, k = this.kit[p.j.equipa], gr = p.j.gr;
         const pose = an.pose(p.j.id, dtJogo, v.vx * p.fx + v.vy * p.fy, -v.vx * p.fy + v.vy * p.fx, gr).slice();
+        this.aplicarFinta(p.j.id, pose, tJogo);
         itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia, p.salto)]);
       }
     } else for (const p of jogs) {

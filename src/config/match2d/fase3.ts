@@ -323,3 +323,41 @@ export const LINHAS_VIVAS = {
   /** Quem cruza muito leva mais gente à área: + (peso do cruzamento do estilo − 1) × x. */
   area_cruzamento: 1.5,
 };
+
+/**
+ * Fintas (DECISIONS 245). Cada finta tem requisitos mínimos (Drible, Técnica, Agilidade, Equilíbrio), um bónus no duelo
+ * de drible (pontos de força, como os atributos), o desvio lateral do portador (m), a duração do gesto (s) e o risco:
+ * falhar uma finta arriscada perde a bola de vez (desarme limpo). A qualidade da execução vem da folga acima dos
+ * requisitos; a Antecipação e a Concentração do defensor tiram-lhe parte do efeito ("não compra"). Quem compra a finta
+ * fica batido mais tempo e desequilibrado (desloca-se para o lado errado).
+ */
+export interface Finta { nome: string; req: Partial<Record<'dri' | 'tec' | 'agi' | 'equ' | 'vel' | 'cmp', number>>; bonus: number; lateral: number; gesto_s: number; risco: number; peso: number }
+export const FINTAS: Record<string, Finta> = {
+  CORPO: { nome: 'finta de corpo', req: { dri: 8, agi: 8 }, bonus: 1.12, lateral: 1.6, gesto_s: 0.3, risco: 0, peso: 1.0 },
+  PUXETA: { nome: 'puxeta', req: { dri: 7, tec: 8 }, bonus: 0.75, lateral: 1.2, gesto_s: 0.35, risco: 0, peso: 0.6 },
+  PEDALADA: { nome: 'pedalada', req: { dri: 12, tec: 11, agi: 10 }, bonus: 1.88, lateral: 2.0, gesto_s: 0.5, risco: 0.15, peso: 0.8 },
+  VIRGULA: { nome: 'vírgula', req: { dri: 15, tec: 15, agi: 13 }, bonus: 2.62, lateral: 2.4, gesto_s: 0.35, risco: 0.35, peso: 0.5 },
+  ROLETA: { nome: 'roleta', req: { dri: 14, agi: 14, equ: 13 }, bonus: 2.25, lateral: 1.8, gesto_s: 0.6, risco: 0.25, peso: 0.4 },
+  ARRANCADA: { nome: 'toque e arrancada', req: { dri: 9, vel: 14 }, bonus: 0.75, lateral: 0.6, gesto_s: 0, risco: 0, peso: 0.7 },
+  FAKE_REMATE: { nome: 'amago de remate', req: { tec: 11, cmp: 11, dri: 10 }, bonus: 2.25, lateral: 2.2, gesto_s: 0.4, risco: 0.1, peso: 0 },
+};
+export const FINTA = {
+  /** Folga acima dos requisitos que dá a execução plena (pontos); abaixo de 0 não se tenta. */
+  folga_plena: 5,
+  /** A finta começa (gesto visível) a esta distância do defensor (m). */
+  inicio_m: 3.2,
+  /** O defensor lê a finta: por ponto de (Antecipação + Concentração)/2 acima de 10, tira x do bónus. */
+  leitura: 0.05,
+  /** Quem compra a finta (o portador ganhou por margem): batido mais x s e empurrado y m para o lado errado. */
+  comprou_s: 0.4, comprou_m: 0.8, comprou_margem: 0.3,
+  /** Batido pela finta, o defensor derruba-o (falta) com esta probabilidade (× Agressividade/10): quem finta bem
+   *  sofre faltas. */
+  falta_batido: 0.12,
+  /** Amago de remate: com a preparação do remate e um defensor a menos de x m à frente a fechar o remate, um jogador
+   *  com os requisitos simula em vez de rematar com probabilidade p (× qualidade). */
+  fake_m: 2.2, fake_p: 0.3,
+  /** Recepção que tira o adversário: com um adversário a menos de x m e boa qualidade de recepção, chance base × factor. */
+  rec_m: 2, rec_p: 0.25,
+  /** Condução: velocidade com bola = base + por ponto de Drible (fracção da máxima). */
+  conduzir_base: 0.68, conduzir_dri: 0.012,
+};

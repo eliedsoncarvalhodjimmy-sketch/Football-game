@@ -10,7 +10,7 @@ import { BLOCO, FASES } from '../../config/match2d/bloco.ts';
 import { ESTILOS_2D } from '../../config/match2d/estilos.ts';
 import { TRANSICAO_FORMA_S } from '../../config/match2d/formacoes.ts';
 import { BOLA, RECEPCAO, COMPROMISSO_2D, REPOSICAO, CONTACTO } from '../../config/match2d/bola.ts';
-import { PORTADOR, DUELO, AEREO, GR, REMATE, LINHA, ESTADO_JOGO, MARCAS, TRANSICAO as TRANSICAO_JOGO, GESTO } from '../../config/match2d/fase3.ts';
+import { PORTADOR, DUELO, AEREO, GR, REMATE, LINHA, ESTADO_JOGO, MARCAS, TRANSICAO as TRANSICAO_JOGO, GESTO, FINTAS, FINTA } from '../../config/match2d/fase3.ts';
 import { lugaresApp } from './equipas.ts';
 import { alvoBloco, ancora, filtrarBloco, forma, medidasForma, linhaForaDeJogo } from './bloco.ts';
 import { planear, cartao, naGrandeArea } from './bolaParada.ts';
@@ -27,6 +27,7 @@ import { contextoEquipa, candidatas, alvoPressao, alvoCobertura, alvoMarcacao, t
 import { aleatorio } from '../decision/rng.ts';
 import { aplicarCt, aplicarAtributos, deficeCt, desvioPosicao } from './ct.ts';
 import { erroPosicionamento, reorganizarLinha } from './linhas.ts';
+import { escolherFinta, bonusFinta, folgaFinta, qualidadeFinta } from './fintas.ts';
 import { atributosJogada, jogadasBolaParada } from './jogadas.ts';
 import { CT } from '../../config/match2d/ct.ts';
 import { paraAbsoluto, paraEquipa, dist, anguloAbsoluto, hyp } from './referencial.ts';
@@ -76,6 +77,8 @@ export class Motor2D {
   private gatilhosAntes: [Set<string>, Set<string>] = [new Set(), new Set()];
   /** Muda sempre que a bola muda de trajectória sem ser pela física (passe, toque, reposição). */
   private versaoBola = 0;
+  /** Remate armado em que já se decidiu se havia amago (um por preparação). */
+  private fakeFeito = '';
   /** Versão da bola para a qual já se deu a rotação inicial (cada toque novo recebe a sua). */
   private versaoGiro = -1;
   private versaoCalc = -1;
@@ -227,6 +230,20 @@ export class Motor2D {
       const pressao = Math.max(0, Math.min(1, (GESTO.pressao_m - dAdv) / (GESTO.pressao_m - GESTO.pressao_cheia_m)));
       const extra = pressao * Math.min(GESTO.virar_max_s, (Math.abs(dAng) / limitesFisicos(j).viragem0) * GESTO.virar_k);
       this.recebeu = s.tick + Math.round(extra / TICK_S);
+      // Recepção que tira o adversário (DECISIONS 245): com um adversário colado e um primeiro toque de qualidade, o
+      // toque leva a bola para o lado de lá dele e ele fica batido.
+      const d = s.jogadores.filter((o) => o.equipa !== j.equipa && o.chave !== 'GR' && dist(o.p, j.p) < FINTA.rec_m).sort((a, b) => dist(a.p, j.p) - dist(b.p, j.p))[0];
+      if (d && f > 0.4) {
+        const pGanha = 1 - pDefensorGanha(forcaDefesa(d, j), forcaDrible(j));
+        if (this.r(`rec|${j.id}`) < FINTA.rec_p * f * pGanha * 2) {
+          d.ultrapassadoAte = s.tick + Math.round(0.8 / TICK_S);
+          const ax = j.p.x - d.p.x, ay = j.p.y - d.p.y, l = hyp(ax, ay) || 1, avanco = gx > j.p.x ? 1 : -1;
+          s.conducao = { tipo: 'CONDUZIR', alvo: { x: Math.max(0.5, Math.min(C.comprimento - 0.5, j.p.x + (ax / l) * 3 + avanco * 2)), y: Math.max(0.5, Math.min(C.largura - 0.5, j.p.y + (ay / l) * 3)) }, desde: s.tick, defensor: null };
+          j.corpo = Math.atan2(s.conducao.alvo.y - j.p.y, s.conducao.alvo.x - j.p.x);
+          s.estat.dribles[j.equipa]++;
+          this.ev('drible', j.equipa, j, d, undefined, 'RECEPCAO');
+        }
+      }
     }
     for (const o of s.jogadores) { o.tarefaBola = null; o.alvoBola = null; }
     if (j.equipa !== equipaAntes && paraEquipa(j.equipa, j.p).x > C.comprimento * 2 / 3) s.estat.recuperacoesAltas[j.equipa]++;
@@ -344,6 +361,7 @@ export class Motor2D {
     // Remate armado: quando acaba a preparação e ainda tem a bola, a bola parte.
     const prep = s.preparacao;
     if (prep && (!portador || portador.id !== prep.id || s.reposicao)) s.preparacao = null;
+    else if (prep && portador && this.amagoRemate(portador)) { /* simulou o remate: volta a decidir */ }
     else if (prep && portador && s.tick >= prep.ate) { s.preparacao = null; this.executarEscolha(portador, prep.escolha as Escolha); }
     if (!s.bolaExterna && portador && !s.reposicao && !s.preparacao && s.bola.dono === portador.id) {
       // Camada 5: o portador decide ao fim do tempo de decisão; a conduzir/driblar/proteger, revê a cada 0,5 s.
@@ -413,7 +431,8 @@ export class Motor2D {
     const o = escolher(op, `${this.semente}|${s.tick}|${j.id}|escolha`);
     if (!o) { this.recebeu = s.tick - Math.round(tempoDecisao(s, j) / TICK_S) + 5; return; }
     if (o.tipo === 'CONDUZIR' || o.tipo === 'DRIBLAR' || o.tipo === 'PROTEGER') {
-      s.conducao = { tipo: o.tipo, alvo: o.destino ?? { ...j.p }, desde: s.tick, defensor: o.defensor?.id ?? null };
+      s.conducao = { tipo: o.tipo, alvo: o.destino ?? { ...j.p }, desde: s.tick, defensor: o.defensor?.id ?? null,
+        finta: o.tipo === 'DRIBLAR' && o.defensor ? escolherFinta(j, o.defensor, `${this.semente}|${s.tick}|${j.id}|finta`) : null };
       return;
     }
     if (o.tipo === 'REMATAR') {
@@ -428,6 +447,35 @@ export class Motor2D {
       return;
     }
     this.executarEscolha(j, o);
+  }
+
+  /**
+   * Amago de remate (DECISIONS 245): a armar o remate, com um defensor a fechar à frente, quem sabe simula — o defensor
+   * pode comprar (atira-se ao bloqueio e fica batido) e o portador sai para o lado, para voltar a decidir.
+   */
+  private amagoRemate(c: Jogador2D): boolean {
+    const s = this.estado, f = FINTAS.FAKE_REMATE;
+    if (folgaFinta(c, f) < 0 || this.fakeFeito === `${c.id}|${s.preparacao?.ate}`) return false;
+    const gx = c.equipa === 0 ? C.comprimento : 0, dir = Math.atan2(C.largura / 2 - c.p.y, gx - c.p.x);
+    const d = s.jogadores.filter((o) => o.equipa !== c.equipa && o.chave !== 'GR' && s.tick >= o.ultrapassadoAte && dist(o.p, c.p) < FINTA.fake_m
+      && Math.cos(Math.atan2(o.p.y - c.p.y, o.p.x - c.p.x) - dir) > 0.5).sort((a, b) => dist(a.p, c.p) - dist(b.p, c.p))[0];
+    if (!d) return false;
+    this.fakeFeito = `${c.id}|${s.preparacao?.ate}`;
+    if (this.r(`fake|${c.id}`) > FINTA.fake_p * qualidadeFinta(c, f)) return false;
+    s.preparacao = null;
+    this.ev('finta', c.equipa, c, d, undefined, 'FAKE_REMATE');
+    // Compra? O mesmo duelo do drible, com o bónus do amago.
+    const pDef = pDefensorGanha(forcaDefesa(d, c), forcaDrible(c) + bonusFinta(c, d, 'FAKE_REMATE'));
+    const ux = Math.cos(dir), uy = Math.sin(dir), lado = (d.p.x - c.p.x) * -uy + (d.p.y - c.p.y) * ux >= 0 ? -1 : 1;
+    const alvo = { x: Math.max(0.5, Math.min(C.comprimento - 0.5, c.p.x + ux * 1.5 - uy * lado * f.lateral)), y: Math.max(0.5, Math.min(C.largura - 0.5, c.p.y + uy * 1.5 + ux * lado * f.lateral)) };
+    if (this.r(`fakeok|${d.id}`) >= pDef) {
+      d.ultrapassadoAte = s.tick + Math.round((FINTA.comprou_s + 0.4) / TICK_S); d.v = { x: 0, y: 0 };
+      s.estat.dribles[c.equipa]++;
+      this.ev('drible', c.equipa, c, d, undefined, 'FAKE_REMATE:COMPROU');
+    }
+    s.conducao = { tipo: 'CONDUZIR', alvo, desde: s.tick, defensor: null };
+    this.recebeu = s.tick;
+    return true;
   }
 
   /** Executa a escolha do portador (remate ou passe de qualquer tipo). */
@@ -470,13 +518,37 @@ export class Motor2D {
     // Drible: ao passar pelo defensor escolhido, resolve-se o duelo uma vez.
     if (cd?.tipo === 'DRIBLAR' && cd.defensor) {
       const d = this.jog(cd.defensor);
+      // A finta começa um pouco antes do duelo: o gesto vê-se e o portador muda de lado (DECISIONS 245).
+      if (d && cd.finta && !cd.fintaFeita && dist(d.p, c.p) < FINTA.inicio_m) {
+        cd.fintaFeita = true;
+        const f = FINTAS[cd.finta], ux = (d.p.x - c.p.x) / (dist(d.p, c.p) || 1), uy = (d.p.y - c.p.y) / (dist(d.p, c.p) || 1);
+        const lado = (cd.alvo.x - c.p.x) * -uy + (cd.alvo.y - c.p.y) * ux >= 0 ? 1 : -1;
+        cd.alvo = { x: Math.max(0.5, Math.min(C.comprimento - 0.5, cd.alvo.x - uy * lado * f.lateral)), y: Math.max(0.5, Math.min(C.largura - 0.5, cd.alvo.y + ux * lado * f.lateral)) };
+        this.ev('finta', c.equipa, c, d, undefined, cd.finta);
+      }
       if (d && dist(d.p, c.p) < DUELO.desarme_m && s.tick >= d.ultrapassadoAte) {
         cd.defensor = null;
         d.proxDesarme = s.tick + 8;
-        if (this.r(`drible|${c.id}`) < pDefensorGanha(forcaDefesa(d, c), forcaDrible(c))) { this.desarmeCerto(d, c); return; }
+        const f = cd.finta ? FINTAS[cd.finta] : null;
+        const bonus = cd.finta ? bonusFinta(c, d, cd.finta) : 0;
+        // Uma finta arriscada mal executada dá mais hipóteses ao defensor.
+        const pDef = Math.min(DUELO.max, pDefensorGanha(forcaDefesa(d, c), forcaDrible(c) + bonus) + (f ? f.risco * 0.15 * (1 - qualidadeFinta(c, f)) : 0));
+        const r = this.r(`drible|${c.id}`);
+        if (r < pDef) { this.desarmeCerto(d, c); return; }
         d.ultrapassadoAte = s.tick + 8;
+        // Comprou a finta: batido mais tempo e desequilibrado para o lado errado.
+        let comprou = false;
+        if (f && r - pDef > FINTA.comprou_margem) {
+          comprou = true;
+          d.ultrapassadoAte += Math.round(FINTA.comprou_s / TICK_S);
+          const vx = cd.alvo.x - c.p.x, vy = cd.alvo.y - c.p.y, l = hyp(vx, vy) || 1;
+          d.p = { x: d.p.x - (vy / l) * FINTA.comprou_m * (this.r(`lado|${d.id}`) < 0.5 ? 1 : -1), y: d.p.y + (vx / l) * FINTA.comprou_m * (this.r(`lado|${d.id}`) < 0.5 ? 1 : -1) };
+          d.v = { x: 0, y: 0 };
+        }
         s.estat.dribles[c.equipa]++;
-        this.ev('drible', c.equipa, c, d);
+        this.ev('drible', c.equipa, c, d, undefined, cd.finta ? `${cd.finta}${comprou ? ':COMPROU' : ''}` : undefined);
+        // Batido pela finta, o defensor pode derrubá-lo (falta táctica ou por trás).
+        if (f && this.r(`faltafinta|${d.id}`) < FINTA.falta_batido * (at(d, 'agr') / 10) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
       }
     }
     // Desarmes: quem está a menos de 1,5 m e pode (uma tentativa a cada 0,5 s, conforme a Agressividade).
@@ -775,7 +847,7 @@ export class Motor2D {
           const gx = j.equipa === 0 ? C.comprimento : 0;
           alvo = { x: j.p.x + j.v.x * 0.3, y: j.p.y + j.v.y * 0.3 }; int = 'trote'; fraccao = GESTO.prep_vel; olhar = { x: gx, y: C.largura / 2 };
         } else if (cd?.tipo === 'CONDUZIR' || cd?.tipo === 'DRIBLAR') {
-          alvo = cd.alvo; int = 'sprint'; fraccao = cd.tipo === 'CONDUZIR' ? PORTADOR.conduzir_vel : 0.85; olhar = cd.alvo;
+          alvo = cd.alvo; int = 'sprint'; fraccao = cd.tipo === 'CONDUZIR' ? FINTA.conduzir_base + FINTA.conduzir_dri * at(j, 'dri') : 0.85; olhar = cd.alvo;
         } else if (cd?.tipo === 'PROTEGER') {
           // Protege: fica, de costas para o adversário mais perto.
           const o = s.jogadores.filter((q) => q.equipa !== j.equipa).sort((a1, a2) => dist(a1.p, j.p) - dist(a2.p, j.p))[0];

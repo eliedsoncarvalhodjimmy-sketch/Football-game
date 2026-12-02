@@ -83,7 +83,7 @@ export interface Bola2D {
 }
 
 export interface Evento2D { tick: number; tipo: 'passe' | 'recepcao' | 'intercepcao' | 'mau_toque' | 'bola_solta' | 'fora' | 'reposicao'
-  | 'remate' | 'golo' | 'poste' | 'defesa' | 'desarme' | 'falta' | 'fora_de_jogo' | 'cabeceamento' | 'cruzamento' | 'drible' | 'alivio' | 'bloqueio' | 'mentalidade' | 'troca' | 'intervalo' | 'cartao' | 'penalti' | 'expulsao' | 'jogada' | 'preparacao'; equipa: Equipa; jogador?: string; outro?: string; x: number; y: number; /** Passe: destino pretendido. */ alvo?: V2; /** Tipo do passe (PASSE_CURTO, CRUZAMENTO, ...). */ subtipo?: string; /** Sucesso previsto pelo portador. */ previsto?: number }
+  | 'remate' | 'golo' | 'poste' | 'defesa' | 'desarme' | 'falta' | 'fora_de_jogo' | 'cabeceamento' | 'cruzamento' | 'drible' | 'alivio' | 'bloqueio' | 'mentalidade' | 'troca' | 'intervalo' | 'cartao' | 'penalti' | 'expulsao' | 'jogada' | 'preparacao' | 'finta'; equipa: Equipa; jogador?: string; outro?: string; x: number; y: number; /** Passe: destino pretendido. */ alvo?: V2; /** Tipo do passe (PASSE_CURTO, CRUZAMENTO, ...). */ subtipo?: string; /** Sucesso previsto pelo portador. */ previsto?: number }
 
 export interface Estatisticas2D {
   passes: [number, number]; certos: [number, number]; intercepcoes: [number, number]; mausToques: [number, number];
@@ -113,7 +113,8 @@ export interface PlanoBolaParada {
 }
 
 /** O que o portador está a fazer com a bola (a condução e o drible duram; o resto é instantâneo). */
-export interface Conducao { tipo: 'CONDUZIR' | 'DRIBLAR' | 'PROTEGER'; alvo: V2; desde: number; defensor: string | null }
+export interface Conducao { tipo: 'CONDUZIR' | 'DRIBLAR' | 'PROTEGER'; alvo: V2; desde: number; defensor: string | null;
+  /** Finta escolhida para o drible (DECISIONS 245) e se o gesto já começou. */ finta?: string | null; fintaFeita?: boolean }
 
 /** Bloco da equipa (secção 4.1), no referencial da equipa. */
 export interface Bloco { linhaDefX: number; comprimento: number; largura: number; centroY: number }

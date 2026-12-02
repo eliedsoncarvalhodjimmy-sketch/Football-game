@@ -4,6 +4,7 @@
 // com valor = V(destino) − V(origem) (mapa de ameaça; num remate, o xG), sucesso = previsão do portador (que erra a
 // leitura pela Visão) e custo = ameaça do sítio da perda para o adversário. Escolhe por softmax de temperatura baixa
 // entre as 3 melhores. A execução aplica o erro (técnica, distância, pressão) e a bola segue a física.
+import { bonusEsperado } from './fintas.ts';
 import { pesoJogadaOpcao } from './jogadas.ts';
 import { PORTADOR, DUELO, REMATE, FORA_DE_JOGO, ESTADO_JOGO, pesoOpcaoEstilo, type OpcaoPortador } from '../../config/match2d/fase3.ts';
 import { PASSE, DECISAO_PORTADOR, BOLA } from '../../config/match2d/bola.ts';
@@ -227,7 +228,8 @@ export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Esc
   if (def) {
     const dq = paraEquipa(e, def.p), lado = dq.y > origem.y ? -1 : 1;
     const alvo = dentro(paraAbsoluto(e, { x: dq.x + PORTADOR.driblar_alem_m, y: dq.y + lado * 2 }), 2.5);
-    const sucesso = 1 - pDefensorGanha(forcaDefesa(def, j), forcaDrible(j));
+    // Quem sabe fintar dribla com mais confiança (DECISIONS 245).
+    const sucesso = 1 - pDefensorGanha(forcaDefesa(def, j), forcaDrible(j) + bonusEsperado(j, def));
     const valor = ameaca(paraEquipa(e, alvo)) - vOrig + 0.01;
     const custo = ameaca({ x: C.comprimento - origem.x, y: C.largura - origem.y });
     out.push({ tipo: 'DRIBLAR', pontuacao: pontuar('DRIBLAR', sucesso, valor, custo, 'drib'), sucesso, valor, destino: alvo, defensor: def });
