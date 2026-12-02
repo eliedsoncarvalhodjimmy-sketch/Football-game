@@ -266,7 +266,8 @@ export function pesoOpcaoEstilo(P: { pesoPasseCurto: number; pesoPasseLongo: num
   switch (o) {
     case 'PASSE_CURTO': case 'PASSE_PROGRESSIVO': return P.pesoPasseCurto;
     case 'PASSE_LONGO': case 'MUDANCA_FLANCO': case 'ALIVIAR': return P.pesoPasseLongo;
-    case 'CRUZAMENTO': return P.pesoCruzamento;
+    // × 0,8 (DECISIONS 247): havia ~22 cruzamentos por equipa (reais 16–18) e remates de cabeça a mais.
+    case 'CRUZAMENTO': return P.pesoCruzamento * 0.8;
     case 'DRIBLAR': case 'CONDUZIR': return P.pesoDrible;
     case 'REMATAR': return longe ? P.pesoRemateLonge : 1;
     default: return 1;
