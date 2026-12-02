@@ -1350,3 +1350,39 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - **Inclinação natural** (`inclinar`), pela aceleração real de cada jogador (suavizada 0,25 s): o corpo inclina-se para a frente ao arrancar (até ~13°) e para trás ao travar; a correr (> 3 m/s) inclina-se para dentro da curva (até ~16°). A pose roda à volta dos pés. Os guarda-redes ficam de fora.
     - **Avaliação:** `scripts/video/estudio.ts` ganha o retrato (`__retrato`): câmara colada a um jogador, centrada pela projecção do corpo.
     - **Vídeo:** `futceo_corpos.mp4`. Imagens: `corpos_antes_depois.jpg`.
+
+247. **Calibração dos remates, cruzamentos e passes; a bola toca no pé.**
+    - **Pedido do utilizador:** calibrar remates, condução e passes; os jogadores não tocavam exactamente na bola e as fintas não saíam como as reais.
+    - **Remates** (`scripts/remates-motor2d.ts` mede por equipa e por jogo): havia 15 remates, 57% de cabeça (8,5) e só 5 de pé. Nos reais são ~12–13, ~18% de cabeça.
+      - **Mais remates de pé:** `remate_desconto_v` passa de 0,75 para 0,66 (com 0,5 eram 14 remates de pé).
+      - **Cruzamentos:**
+        - Saem rasteiros (atraso, tenso ao primeiro poste) quando a linha pelo chão está livre (folga ≥ 0,25 s) e a menos de 22 m.
+        - O erro de execução é 1,8× o do passe (sai de corrida, para uma zona).
+        - Peso × 0,8 (eram ~22 por equipa, reais 16–18).
+      - **Cabeceamentos:**
+        - Na própria área o defensor tem vantagem no duelo aéreo (+3,5).
+        - A mais de 11 m da baliza, com um colega melhor colocado a menos de 9 m, o avançado amortece para ele.
+        - Com a bola a vir do lado da baliza (alívio, cabeçada do defesa) ou logo a seguir a uma cabeçada do adversário (pingue-pongue), só cabeceia à baliza em 30% dos casos; senão amortece ou prolonga.
+      - **Faltas** do defensor batido pela finta: 0,12 → 0,08.
+    - **Resultados:**
+      - Validação (300 jogos): golos 3,01, remates 13,5, cruzamentos 18,5, cantos 4,8, faltas 11,4; tudo na faixa menos os golos, no limite.
+      - Métricas de remates: ~4,4 de cabeça, ~6,7 de pé e ~1,7 de livre por equipa; cabeça 35% (antes 57%; reais ~18%, continua alto).
+      - Estilos no limite: Tiki-Taka 60% de posse e 806 passes; passes do Jogo Directo 427 e do Pelas Alas 445.
+      - Plantéis reais × modo rápido (600 jogos): 2,74 vs 2,73 golos (antes 2,54); casa/empate/fora 48/18/34 vs 48/21/32.
+    - **A bola toca no pé** (`campo3d.ts`; só desenho):
+      - **Condução:** cada toque é dado pela ponta do pé que avança na passada (posições do pé do quadro anterior, no referencial do boneco desenhado). A bola sai do pé com 0,8 + 0,28 × velocidade m/s relativos, abranda 1,5 m/s² e o pé seguinte volta a chegar-lhe. Antes era um ciclo fixo de seno, sem relação com os pés.
+      - **Passes, remates e recepções:** no tick do evento a bola está na ponta do pé mais perto e o desvio desaparece em 0,18 s (0,25 s na recepção).
+      - **Contacto medido nos clips:** passe 0,15 s, remate em corrida 0,45 s, penálti 0,75 s, recepção 0,35 s. Os inícios das acções passam a mostrar o pé a chegar à bola, e o remate armado começa para o contacto coincidir com a partida da bola.
+      - **Fintas:**
+        - Vírgula: a bola vai colada ao pé (para fora e de volta).
+        - Puxeta: a sola arrasta a bola para trás.
+        - Roleta: a bola passa de um pé para o outro.
+        - Pedalada: o pé passa mesmo por cima da bola parada à frente e, no fim, o outro pé empurra-a para o lado.
+        - Finta de corpo: passo e ombro para um lado, a bola sai para o outro.
+        - O corpo vai para o lado contrário àquele por onde o portador sai (o motor manda o destino no evento `finta`; antes o lado era ao acaso).
+      - **Correcções:** a bola usa a direcção e a posição do boneco desenhado (antes a direcção do motor, sem a suavização e com erro a passar ±180°). O rasto da bola deixa de se desenhar de perto (eram círculos enormes).
+    - **Estúdio:** `fintas-perto` / `jogadores-perto` aproximam a câmara "perto" (`pertoD`, `pertoTh`).
+    - **Vídeos:** `futceo_fintas_contacto.mp4`, `futceo_passes_remates_contacto.mp4`.
+    - **Testes ajustados:**
+      - A preparação do remate pode acabar em amago.
+      - Recuperações altas com 4 jogos de 20 min (em 8 jogos inteiros: Gegenpressen 9,6 por jogo contra 5,6 do Bloco).
