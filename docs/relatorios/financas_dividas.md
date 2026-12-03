@@ -35,12 +35,20 @@ As sanções acabam quando a caixa volta a positiva, com um evento por credor. N
 - **Liquidação:** a IA amortiza o banco com a penalização do Bloco 4, a dívida mais cara primeiro.
 - **Vendas em crise:** a IA cumpre a directiva de vendas obrigatória da Direcção. Põe à venda até 3 jogadores de cada vez, sem os 2 melhores.
 
-### Campanha de angariação junto dos adeptos
+### Crise de um clube da IA: campanhas junto dos adeptos e venda de acções
 
-Um clube da IA em crise ou com a caixa negativa pode lançar uma campanha de angariação de fundos junto dos adeptos, no máximo uma por época.
+Por esta ordem:
 
-- **Valor:** adeptos × 3 € × (fidelidade / 20), com ruído de ±25 %, até 5 % da receita.
-- **Clubes dos adeptos (modelo 50+1, sócios):** angariam 3× mais, até 15 % da receita.
+1. **Campanha de angariação** (uma por época, em crise ou com a caixa negativa):
+   - participam 30–50 % dos adeptos (mais fiéis, mais participação);
+   - cada participante dá em geral 20–35 €, até 100 €;
+   - nos clubes dos adeptos (modelo 50+1, sócios), cada participante dá o dobro.
+2. **Segunda campanha, só em casos extremos** (caixa abaixo de −10 % da receita ou prestações já em sanções), 90 dias depois da primeira. Mobiliza menos: 60 % da primeira.
+3. **Se a crise persiste** 90 dias depois da última campanha, os clubes que não são 50+1 vendem acções:
+   - **primeiro:** um aumento de capital com 20–49 % das acções, e o dono fica;
+   - **se ainda não chega:** a venda da totalidade a um novo dono.
+
+   No máximo uma operação por época.
 
 ## 10 épocas: antes e depois do Prompt 12
 
@@ -121,7 +129,7 @@ Semana mais lenta do mundo (agora): 865 ms.
 | Migração de saves | Bloco 6 › migração de saves (versão anterior do motor, sem comandos do Prompt 12) |
 | Nenhum valor negativo ou NaN | Bloco 1 › no mundo; Bloco 6 › atrasos; `dividas_estabilidade.test.ts` (todas as épocas) |
 | 10 épocas sem vaga de falências nem dívidas a desaparecer | `dividas_estabilidade.test.ts` |
-| Angariação junto dos adeptos (mais adeptos, mais dinheiro; 50+1 muito mais; uma por época) | Bloco 6 › angariação junto dos adeptos |
+| Angariação junto dos adeptos (30–50 %, 20–35 € em geral, até 100 €; 50+1 muito mais; 2.ª só em casos extremos; venda de acções) | Bloco 6 › angariação junto dos adeptos |
 | Consequências dos atrasos com aviso prévio (Bloco 6) | Bloco 6 › atrasos: o dono recebe por último; aviso no 1.º mês; sanções… |
 
 ## Pontos em aberto para decidir

@@ -3,13 +3,13 @@
 // contratos reais (juros e capital, pagamentos finais incluídos). Também o painel da Direcção: directiva de vendas e
 // pedido de verba extra ao accionista de referência.
 import { DESPESAS as DP } from '../config/economia.ts';
-import { ECRA_FINANCAS as EF, DIRECCAO as DR, ANGARIACAO as AG } from '../config/dividas.ts';
+import { ECRA_FINANCAS as EF, DIRECCAO as DR, ANGARIACAO as AG, ACCOES_CRISE as AC, ATRASOS as ATR } from '../config/dividas.ts';
 import { Rng } from '../core/rng.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import type { ContratoDivida } from './dividas.ts';
 import { aconselhar } from './director.ts';
 import { valorMercado } from '../mercado/valor.ts';
-import { capacidadeRestante } from '../club/financas.ts';
+import { capacidadeRestante, precoClube, trocarDono } from '../club/financas.ts';
 import type { Economia } from './motorEconomico.ts';
 
 export interface Cenarios { vender?: boolean; bilhetes?: boolean; semEuropa?: boolean; renegociar?: boolean }
@@ -157,24 +157,73 @@ export function iaVendasCrise(e: Economia, c: number, dia: number) {
   }
 }
 
+
+/** Caso extremo: caixa muito negativa ou prestações já em sanções. */
+export function crisExtrema(e: Economia, c: number): boolean {
+  const s = e.clubes;
+  const receita = Math.max(1, s.receitaPrevista[c]);
+  return s.caixa[c] < AG.extremo_caixa_receita * receita || e.dividas.de(c).some((k) => (k.emAtraso ?? 0) >= ATR.sancao_meses);
+}
+
 /**
- * Campanha de angariação de fundos junto dos adeptos (IA, em crise ou com a caixa negativa; uma por época). A base de
- * adeptos e a fidelidade dão o valor; nos clubes dos adeptos (50+1) a mobilização é muito maior. Devolve o valor angariado.
+ * Campanha de angariação de fundos junto dos adeptos. Participam 30–50 % dos adeptos (pela fidelidade); cada um dá em
+ * geral 20–35 €, até 100 €; nos clubes dos adeptos (50+1) muito mais. `ordem` 2 = segunda campanha da época (menos adesão).
  */
-export function iaAngariacao(e: Economia, c: number, dia: number): number {
+export function angariar(e: Economia, c: number, dia: number, ordem = 1): number {
   const s = e.clubes, w = e.w;
-  const ult = e.angariacao.get(c);
-  if (ult !== undefined && dia - ult < AG.intervalo_dias) return 0;
-  e.angariacao.set(c, dia);
+  const rng = Rng.de(w.semente, 'angariacao', w.clubes[c].id, dia);
   const socios = e.donos[c]?.tipo === 'adeptos';
-  const receita = Math.max(1, s.balancos[c].at(-1)?.receita ?? s.receitaPrevista[c]);
-  const ruido = Math.max(0.5, 1 + AG.ruido * Rng.de(w.semente, 'angariacao', w.clubes[c].id, dia).normal(0, 1));
-  const bruto = s.adeptos[c] * 1000 * AG.euros_por_adepto * (s.fidelidade[c] / 20) * (socios ? AG.multiplicador_50_1 : 1) * ruido;
-  const v = Math.round(Math.min(bruto, (socios ? AG.tecto_receita_50_1 : AG.tecto_receita) * receita));
+  const fid = Math.min(1, Math.max(0, (s.fidelidade[c] - 1) / 19));
+  const part = Math.min(AG.participacao_max, Math.max(AG.participacao_min, AG.participacao_min + (AG.participacao_max - AG.participacao_min) * fid + AG.participacao_ruido * rng.normal(0, 1)));
+  const euros = Math.min(AG.euros_max, Math.max(AG.euros_min, AG.euros_mediana * Math.exp(AG.euros_sigma * rng.normal(0, 1))) * (socios ? AG.multiplicador_50_1 : 1));
+  const v = Math.round(s.adeptos[c] * 1000 * part * euros * (ordem > 1 ? AG.segunda_factor : 1));
+  const lista = e.angariacao.get(c) ?? [];
+  lista.push(dia);
+  e.angariacao.set(c, lista.filter((d) => dia - d < AG.intervalo_dias));
   if (!(v > 0)) return 0;
-  s.lancar(c, 'outras', v, 'campanha de angariação junto dos adeptos');
-  e.eventos.push({ dia, clube: c, tipo: 'divida', texto: `Campanha de angariação junto dos adeptos${socios ? ' (clube dos sócios)' : ''}: ${(v / 1e6).toFixed(2).replace('.', ',')} M€` });
+  s.lancar(c, 'outras', v, `${ordem > 1 ? '2.ª ' : ''}campanha de angariação junto dos adeptos`);
+  e.eventos.push({ dia, clube: c, tipo: 'divida', texto: `${ordem > 1 ? '2.ª c' : 'C'}ampanha de angariação junto dos adeptos${socios ? ' (clube dos sócios)' : ''}: participam ${Math.round(part * 100)} % dos adeptos, ${Math.round(euros)} € cada em média — ${M(v)}` });
   return v;
+}
+
+/**
+ * Venda de acções em crise (não 50+1): primeiro um aumento de capital com 20–49 % das acções (o dono fica); se não chega
+ * ou se a crise volta a persistir, a venda da totalidade a um novo dono. Devolve o que entrou na caixa (ou o preço da venda).
+ */
+export function venderAccoes(e: Economia, c: number, dia: number): { tipo: 'parcial' | 'total'; valor: number } | null {
+  const s = e.clubes, w = e.w, d = e.donos[c];
+  if (!d || d.tipo === 'adeptos' || s.administracaoAte[c]) return null;
+  const ult = e.accoesDia.get(c);
+  if (ult !== undefined && dia - ult < AC.intervalo_dias) return null;
+  const receita = Math.max(1, s.receitaPrevista[c]);
+  const preco = Math.max(1, precoClube(e, c));
+  const vendida = e.accoesVendidas.get(c) ?? 0;
+  const falta = AC.alvo_caixa_receita * receita - s.caixa[c];
+  const f = Math.min(AC.parcial_max, Math.max(AC.parcial_min, falta / preco));
+  e.accoesDia.set(c, dia);
+  if (vendida === 0 && !(crisExtrema(e, c) && falta / preco > AC.parcial_max)) {
+    const v = Math.round(f * preco);
+    s.mover(c, v, 'capital', `aumento de capital: ${Math.round(f * 100)} % das acções`);
+    e.accoesVendidas.set(c, f);
+    e.eventos.push({ dia, clube: c, tipo: 'divida', texto: `A crise persiste: ${d.nome} vende ${Math.round(f * 100)} % das acções a um investidor (aumento de capital de ${M(v)})` });
+    return { tipo: 'parcial', valor: v };
+  }
+  trocarDono(e, c, dia, 'venda das acções em crise', preco, Rng.de(w.semente, 'accoes-crise', w.clubes[c].id, dia));
+  e.accoesVendidas.delete(c);
+  return { tipo: 'total', valor: preco };
+}
+
+/**
+ * Clube da IA em crise (ou com a caixa negativa): campanha de angariação (uma por época; a 2.ª só em casos extremos, 90
+ * dias depois); se a crise persiste 90 dias depois da última campanha e não há outra possível, venda de acções (não 50+1).
+ */
+export function iaCriseFinanceira(e: Economia, c: number, dia: number, crise: boolean) {
+  const dias = (e.angariacao.get(c) ?? []).filter((d) => dia - d < AG.intervalo_dias);
+  if (!dias.length) { angariar(e, c, dia, 1); return; }
+  const desde = dia - dias[dias.length - 1];
+  if (desde < AG.segunda_espera_dias) return;
+  if (dias.length === 1 && crisExtrema(e, c)) { angariar(e, c, dia, 2); return; }
+  if (crise && desde >= AC.espera_dias) venderAccoes(e, c, dia);
 }
 
 /**

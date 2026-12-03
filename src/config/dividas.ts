@@ -258,15 +258,37 @@ export const MANDATO_IA: Record<string, { objectivo: 'caixa' | 'total'; reducaoM
 export const MANDATO_IA_CRISE = { reducaoMax: 0.35, juroExtra: 0.003, finalMax: 0.3 };
 
 /**
- * Campanha de angariação de fundos junto dos adeptos (clubes da IA em crise ou com a caixa negativa; uma por época).
- * Valor = adeptos × €/adepto × (fidelidade / 20) × ruído, até ao tecto em fracção da receita. Nos clubes dos adeptos
- * (modelo 50+1, sócios) a base mobiliza-se muito mais: multiplicador no valor e tecto maior.
+ * Campanha de angariação de fundos junto dos adeptos (clubes da IA em crise ou com a caixa negativa).
+ * Participação: 30–50 % da base de adeptos (mais fiéis, mais participação). Contributo médio por participante: em geral
+ * 20–35 € (lognormal à volta de 27 €), até 100 €. Nos clubes dos adeptos (modelo 50+1, sócios) cada participante dá muito
+ * mais (×2, até 100 €). Uma campanha por época; uma 2.ª só em casos extremos, 90 dias depois, e mobiliza menos (60 %).
  */
 export const ANGARIACAO = {
-  euros_por_adepto: 3,
-  multiplicador_50_1: 3,
-  tecto_receita: 0.05,
-  tecto_receita_50_1: 0.15,
-  ruido: 0.25,
+  participacao_min: 0.3,
+  participacao_max: 0.5,
+  participacao_ruido: 0.03,
+  euros_mediana: 27,
+  euros_sigma: 0.2,
+  euros_min: 5,
+  euros_max: 100,
+  multiplicador_50_1: 2,
   intervalo_dias: 365,
+  segunda_espera_dias: 90,
+  segunda_factor: 0.6,
+  /** Caso extremo: caixa abaixo de −10 % da receita, ou prestações já em sanções (2.º mês seguido em atraso). */
+  extremo_caixa_receita: -0.1,
+};
+
+/**
+ * Venda de acções em crise (IA, clubes que não são 50+1): se a crise persiste 90 dias depois da última campanha e não há
+ * outra campanha possível. 1.º passo: aumento de capital com 20–49 % das acções (o que falta para repor a caixa a +10 %
+ * da receita, ao preço do clube); o dono fica. Se a crise volta a persistir (ou nem 49 % chegam num caso extremo): venda
+ * da totalidade a um novo dono. Uma operação por época.
+ */
+export const ACCOES_CRISE = {
+  espera_dias: 90,
+  intervalo_dias: 365,
+  parcial_min: 0.2,
+  parcial_max: 0.49,
+  alvo_caixa_receita: 0.1,
 };

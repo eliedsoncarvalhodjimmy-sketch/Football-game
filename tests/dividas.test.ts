@@ -8,10 +8,10 @@ import { Rng } from '../src/core/rng.ts';
 import { ClubStore, N_RUB, IDX_RUBRICA } from '../src/club/store.ts';
 import { Dividas, novoContrato, prestacao, valorPresente, finalPara, totalAPagar } from '../src/economia/dividas.ts';
 import { termos, formasDeReduzir, aceitacao, responder, pisoPrestacao, aplicarAcordo, podeRenegociar, type ContextoReneg, type Proposta } from '../src/economia/renegociacao.ts';
-import { RENEGOCIACAO, ATRASOS, ANGARIACAO } from '../src/config/dividas.ts';
+import { RENEGOCIACAO, ATRASOS, ANGARIACAO, ACCOES_CRISE } from '../src/config/dividas.ts';
 import { aconselhar, folgaMensal, MANDATO_PADRAO, mandatoIA, foraDoMandato } from '../src/economia/director.ts';
 import { atrasosMes } from '../src/economia/atrasos.ts';
-import { iaAngariacao } from '../src/economia/projeccao.ts';
+import { angariar, iaCriseFinanceira, venderAccoes } from '../src/economia/projeccao.ts';
 import type { MembroStaff } from '../src/staff/staff.ts';
 import { simularLiquidacao, liquidar, aconselharLiquidacao, liquidarDelegado } from '../src/economia/liquidacao.ts';
 import { abrirCarteira, emprestarAoClube, doarAoClube, doacaoMaxima } from '../src/economia/carteira.ts';
@@ -537,32 +537,55 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     expect(await corre()).toBe(await corre());
   }, 120000);
 
-  it('angariação junto dos adeptos: a base de adeptos e a fidelidade dão o valor; o clube dos sócios (50+1) angaria muito mais; uma por época', async () => {
+  it('angariação junto dos adeptos: 30–50 % participam, 20–35 € em geral (até 100 €); 50+1 muito mais; 2.ª só em casos extremos; depois venda de acções', async () => {
     const w = await mundo();
     const e = w.economia!, s = e.clubes, d = dia();
-    const [a, b] = [w.ligas[0].clubes[2], w.ligas[0].clubes[5]];
-    for (const c of [a, b]) { s.adeptos[c] = 300; s.fidelidade[c] = 14; s.receitaPrevista[c] = 60e6; s.balancos[c] = []; s.caixa[c] = -1e6; }
-    e.donos[a] = { ...e.donos[a], tipo: 'adeptos' };
-    e.donos[b] = { ...e.donos[b], tipo: 'familia' };
-    const va = iaAngariacao(e, a, d), vb = iaAngariacao(e, b, d);
-    expect(va).toBeGreaterThan(0);
-    expect(vb).toBeGreaterThan(0);
-    expect(va).toBeGreaterThan(2 * vb);
-    expect(s.caixa[a]).toBeCloseTo(-1e6 + va, 0);
-    expect(va).toBeLessThanOrEqual(ANGARIACAO.tecto_receita_50_1 * 60e6);
-    expect(vb).toBeLessThanOrEqual(ANGARIACAO.tecto_receita * 60e6);
-    // Mais adeptos, mais dinheiro (abaixo do tecto).
-    const c2 = w.ligas[0].clubes[7];
-    s.receitaPrevista[c2] = 1e9; s.balancos[c2] = []; s.fidelidade[c2] = 14; e.donos[c2] = { ...e.donos[c2], tipo: 'familia' };
-    s.adeptos[c2] = 100; const v1 = iaAngariacao(e, c2, d);
-    e.angariacao.delete(c2); s.adeptos[c2] = 400; const v2 = iaAngariacao(e, c2, d);
-    expect(v2).toBeGreaterThan(2 * v1);
-    // Uma por época; determinística.
-    expect(iaAngariacao(e, a, d + 100)).toBe(0);
-    expect(iaAngariacao(e, a, d + 400)).toBeGreaterThan(0);
-    e.angariacao.delete(b);
-    expect(iaAngariacao(e, b, d)).toBe(vb);
-    expect(e.eventos.some((x) => x.clube === a && x.texto.includes('sócios'))).toBe(true);
+    const c = w.ligas[0].clubes[2];
+    const prep = (tipo: 'adeptos' | 'familia') => { s.adeptos[c] = 300; s.fidelidade[c] = 14; s.receitaPrevista[c] = 60e6; s.caixa[c] = -1e6; e.donos[c] = { ...e.donos[c], tipo }; e.angariacao.delete(c); };
+    // Valores e participação dentro das faixas (muitos dias = muitas campanhas independentes).
+    prep('familia');
+    const porAdepto: number[] = [];
+    for (let k = 0; k < 400; k++) { e.angariacao.delete(c); porAdepto.push(angariar(e, c, d + k) / (300e3)); }
+    porAdepto.sort((a, b) => a - b);
+    const med = porAdepto[200];
+    expect(med).toBeGreaterThan(0.3 * 20); // participação ≥ 30 % × ~20 €
+    expect(med).toBeLessThan(0.5 * 35);
+    expect(porAdepto[399]).toBeLessThanOrEqual(0.5 * ANGARIACAO.euros_max);
+    expect(porAdepto[0]).toBeGreaterThanOrEqual(0.3 * ANGARIACAO.euros_min);
+    // Mesma base, mesma semente: o clube dos sócios (50+1) angaria o dobro; mais adeptos, mais dinheiro.
+    prep('familia'); const vf = angariar(e, c, d);
+    prep('adeptos'); const va = angariar(e, c, d);
+    expect(va).toBe(Math.round(vf * ANGARIACAO.multiplicador_50_1));
+    prep('familia'); s.adeptos[c] = 600; expect(angariar(e, c, d)).toBeCloseTo(2 * vf, -1);
+    // Encadeamento da IA: 1.ª campanha; 2.ª só em caso extremo, 90 dias depois; depois, venda de acções (não 50+1).
+    prep('familia');
+    const ev = () => e.eventos.filter((x) => x.clube === c && x.dia >= d).map((x) => x.texto);
+    iaCriseFinanceira(e, c, d, true);
+    expect(e.angariacao.get(c)).toHaveLength(1);
+    iaCriseFinanceira(e, c, d + 30, true); // cedo demais
+    expect(e.angariacao.get(c)).toHaveLength(1);
+    s.caixa[c] = -1e5; // crise, mas não extrema → nada de 2.ª campanha: passa à venda parcial de acções
+    const dono = e.donos[c].nome;
+    const caixa0 = s.caixa[c];
+    iaCriseFinanceira(e, c, d + 100, true);
+    expect(e.angariacao.get(c)).toHaveLength(1);
+    expect(e.accoesVendidas.get(c)).toBeGreaterThanOrEqual(ACCOES_CRISE.parcial_min);
+    expect(e.accoesVendidas.get(c)).toBeLessThanOrEqual(ACCOES_CRISE.parcial_max);
+    expect(s.caixa[c]).toBeGreaterThan(caixa0);
+    expect(e.donos[c].nome).toBe(dono);
+    // Nova época, caso extremo: 1.ª campanha, 2.ª campanha (60 %), e se a crise persiste, venda total (novo dono).
+    s.caixa[c] = -0.2 * 60e6;
+    iaCriseFinanceira(e, c, d + 500, true);
+    iaCriseFinanceira(e, c, d + 600, true);
+    expect(e.angariacao.get(c)).toHaveLength(2);
+    expect(ev().some((t) => t.startsWith('2.ª campanha'))).toBe(true);
+    s.caixa[c] = -0.2 * 60e6;
+    iaCriseFinanceira(e, c, d + 700, true);
+    expect(e.donos[c].nome).not.toBe(dono);
+    expect(e.accoesVendidas.has(c)).toBe(false);
+    // 50+1 nunca vende acções.
+    prep('adeptos');
+    expect(venderAccoes(e, c, d + 2000)).toBeNull();
   });
 
   it('períodos de espera: 90 dias depois de uma recusa, 12 meses depois de um acordo, 2 épocas depois de um acordo caducado', async () => {

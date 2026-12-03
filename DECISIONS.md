@@ -1646,12 +1646,17 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - **Pedidos:** vão para a mesma fila (origem `ia`). As respostas e esperas são as mesmas. A IA aceita uma contraproposta dentro do mandato (um director ≥ 11 tenta primeiro o meio-termo) e recusa as que saem dele. Não há aprovações nem relatórios.
   - **Liquidação:** a amortização automática da IA ao banco passa por `liquidar()`, com a penalização do banco, a dívida mais cara primeiro. O clube do utilizador deixa de amortizar sozinho: só liquida por ordem dele ou do director, dentro do mandato (Bloco 4).
   - **Directiva de vendas:** em crise, os clubes da IA cumprem a directiva obrigatória da Direcção (Bloco 5). Põem à venda, do mais valioso para baixo, até cobrir o valor exigido, no máximo 3 de cada vez, sem os 2 melhores do plantel (excepto o arquétipo que em crise vende o melhor).
-- **Campanha de angariação junto dos adeptos (IA):**
-  - **Quando:** um clube da IA em crise ou com a caixa negativa lança uma campanha, no máximo uma por época (365 dias).
-  - **Valor:** adeptos × 3 € × (fidelidade / 20), com ruído de ±25 %. Fica limitado a 5 % da receita.
-  - **Clubes dos adeptos (modelo 50+1, sócios):** a mobilização é 3× maior e o limite sobe para 15 % da receita.
-  - **Na contabilidade:** entra como receita (`outras`), com um evento.
-  - **Parâmetros:** `ANGARIACAO` em `config/dividas.ts`.
+- **Crise de um clube da IA: campanha de angariação, 2.ª campanha e venda de acções** (`iaCriseFinanceira` em `projeccao.ts`; parâmetros `ANGARIACAO` e `ACCOES_CRISE` em `config/dividas.ts`).
+  - **1. Campanha junto dos adeptos.** Um clube em crise ou com a caixa negativa lança uma campanha por época.
+    - **Participação:** 30–50 % da base de adeptos, conforme a fidelidade.
+    - **Contributo:** em geral 20–35 € por participante (lognormal à volta de 27 €), entre 5 € e 100 €.
+    - **Clubes dos adeptos (modelo 50+1, sócios):** cada participante dá o dobro, até 100 €.
+    - Entra como receita (`outras`), com um evento.
+  - **2. Segunda campanha, só em casos extremos.** Caixa abaixo de −10 % da receita, ou prestações já em sanções. Só 90 dias depois da primeira, e mobiliza 60 % da primeira. Nunca mais de 2 por época.
+  - **3. Venda de acções**, só para clubes que não são 50+1. Acontece se a crise persiste 90 dias depois da última campanha e não há outra possível.
+    - **Primeiro:** aumento de capital com 20–49 % das acções, ao preço do clube (`precoClube`). Vende-se o necessário para repor a caixa a +10 % da receita. O dono fica.
+    - **Se a crise volta a persistir** (ou se num caso extremo nem 49 % chegam): venda da totalidade a um novo dono (`trocarDono`).
+    - Uma operação por época.
 - **Correcção:** `amortizarContrato` e a mora nunca deixam a prestação negativa. Antes, com um pagamento final grande e o capital amortizado à força, a prestação podia dar negativa.
 - **Estabilidade** (10 épocas, mundo inteiro, sementes 2026 e 2027; `scripts/estabilidade-dividas.ts`; comparação em `docs/relatorios/financas_dividas.md`).
   - **Administrações:** 37 e 40 em 10 épocas (com a campanha de angariação), contra 37 e 26 antes do Prompt 12. Cada época fica dentro da faixa da Fase 3 (no máximo 1,5 % dos clubes).

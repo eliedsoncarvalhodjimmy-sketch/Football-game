@@ -68,8 +68,11 @@ export class Economia {
   eventos: EventoClube[] = [];
   /** Bloco 6: ano (dia/365) em que o dono ficou sem receber (corta nas injecções e pondera vender) e em que o clube perdeu pontos no licenciamento por dívidas ao fisco. */
   donoRetrai = new Map<number, number>();
-  /** Último dia em que o clube lançou uma campanha de angariação junto dos adeptos. */
-  angariacao = new Map<number, number>();
+  /** Dias das campanhas de angariação junto dos adeptos de cada clube. */
+  angariacao = new Map<number, number[]>();
+  /** Venda de acções em crise: fracção já vendida (aumentos de capital) e dia da última operação. */
+  accoesVendidas = new Map<number, number>();
+  accoesDia = new Map<number, number>();
   licenciamentoPenalizado = new Map<number, number>();
   pontosPendentes = new Map<number, number>();
   /** Contratos de dívida de cada clube (Prompt 12) e linhas de dividas.csv por clube. */
