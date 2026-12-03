@@ -1555,3 +1555,28 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - desce 10 por pagamento final acima de 1× a receita.
 
   Se caducar um acordo feito contra um aviso grave do director, a confiança no utilizador desce 10.
+
+## 254. Liquidação antecipada e carteira pessoal do Presidente (Prompt 12, Bloco 4)
+
+- **Liquidação.**
+  - Pode ser total ou parcial. Na parcial, o utilizador escolhe baixar a prestação (mesmo prazo) ou encurtar o prazo (a mesma prestação, menos meses).
+  - Paga o capital e poupa os juros futuros.
+  - Só o banco cobra penalização: 0,5 % por ano de prazo que faltava, até 3 % do capital liquidado. É lançada como juros.
+  - Nunca paga com saldo insuficiente: a recusa diz quanto falta e nada muda.
+  - Não se liquida um contrato com renegociação em curso.
+- **Carteira pessoal** (aprovada pelo utilizador).
+  - **Saldo inicial:** a fortuna do perfil de partida ou, se o perfil não a tiver, a do dono do clube.
+  - **Salário:** é configurável, entre 0 e 2 % da receita prevista por ano (0,5 % por omissão). O clube paga-o na rubrica staff e ele entra na despesa estimada.
+  - **Empréstimo ao clube:** cria um contrato do credor Dono com origem "carteira", a 0–0,3 %/mês e até 120 meses (60 por omissão). As prestações desse contrato entram na carteira. Liquidar esse contrato devolve o capital à carteira, e só se pode fazer com a caixa do clube. Estes contratos nunca se juntam aos empréstimos do dono gerido pela IA.
+  - **Doação:** conta como injecção de capital, dentro do limite de 25 % da receita por época.
+  - **Liquidar com a carteira:** o dinheiro vai direito ao credor. Como empréstimo, a dívida muda de credor; como doação, desaparece. A caixa do clube não mexe.
+- **Conselho do director.**
+  - Compensa quando os juros poupados passam a penalização, o juro é de pelo menos 0,4 %/mês e a caixa fica acima de uma reserva de 2 meses de despesa.
+  - Um director fraco (nível ≤ 5) esquece a reserva.
+  - Sem director não há conselho.
+- **Delegação.**
+  - O mandato ganha o campo `liquidarMax` (€ por operação). Vale 0 por omissão, ou seja, o director nunca liquida.
+  - Com folga, liquida com a caixa a dívida mais cara que compense, sem descer abaixo da reserva, no máximo uma vez a cada 90 dias e só a partir de 100 mil €.
+  - Se só a carteira chegasse, pede aprovação (empréstimo a 0 %) e nunca a usa sozinho.
+- **Comandos de sessão:** `liquidar`, `carteira` (emprestar ou doar) e `salarioPresidente`. Entram na gravação.
+- **Versão do motor:** passa a `2026.12-p12`, porque as finanças do Prompt 12 mudam os resultados das gravações antigas.

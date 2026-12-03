@@ -5,6 +5,7 @@
 //   - abertura de época: contratos dos novos, receita prevista e orçamentos (decisão do controlador).
 // A economia não mexe na força das equipas (até ao mercado do Prompt 4): só as instalações de treino e médicas
 // têm efeitos pequenos e limitados no jogo.
+import { Carteira, carteiraMes } from './carteira.ts';
 import { BILHETE_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
@@ -44,6 +45,10 @@ export type LinhaFinancas = Record<string, string>;
 export class Economia {
   clubes = new ClubStore();
   controladores: ClubController[] = [];
+  /** Carteira pessoal do Presidente (só o clube do utilizador; Bloco 4 do Prompt 12). */
+  carteira: Carteira | null = null;
+  /** Dia corrente da economia (última semana ou mês processado). */
+  diaActual = 0;
   /** Jogadores sem clube (contrato acabou e o clube não renovou): Prompt 4. */
   livres: number[] = [];
   /** Parte fixa anual da TV (igual + comercial) de cada clube na época. */
@@ -409,6 +414,7 @@ export class Economia {
   // ---------------------------------------------------------------- semana e mês
 
   semana(segunda: number, jogos: JogoR[]) {
+    this.diaActual = segunda;
     const w = this.w, s = this.clubes;
     this.garantir(w.clubes.length);
     // Receitas comerciais a mais pelos jogadores premiados (Prompt 8, Bloco C), por clube.
@@ -455,6 +461,7 @@ export class Economia {
 
   mes(dia: number) {
     const w = this.w, s = this.clubes;
+    this.diaActual = dia;
     for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
       s.saude[c] = Math.max(s.saude[c] === 3 ? 3 : 0, this.calcularSaude(c));
@@ -467,6 +474,7 @@ export class Economia {
       this.dividas.pagarMes(s, c);
       gerirMes(this, c, dia);
     }
+    carteiraMes(this, dia);
     this.gestaoDividas.mensal(dia);
     if (this.w.motor && this.w.jogadores) this.ia.mes(dia);
   }
@@ -475,7 +483,8 @@ export class Economia {
   despesaAnual(c: number): number {
     const s = this.clubes;
     const fora = Math.max(0, s.dividaBanco[c] - this.dividas.soma(c, (k) => k.credor === 'banco')) * s.juroBanco[c];
-    return s.folha[c] + s.orcStaff[c] + this.dividas.jurosAnuais(c) + fora + s.capacidade[c] * DP.manutencao_por_lugar;
+    const presidente = this.carteira?.clube === c ? this.carteira.salarioAnual : 0;
+    return s.folha[c] + s.orcStaff[c] + presidente + this.dividas.jurosAnuais(c) + fora + s.capacidade[c] * DP.manutencao_por_lugar;
   }
 
   calcularSaude(c: number): number {

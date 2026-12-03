@@ -13,6 +13,11 @@ import { ControladorUtilizador } from '../club/controladorUtilizador.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { VERSAO_MOTOR } from '../config/interface.ts';
+import { PERFIS_DONO } from '../config/perfis.ts';
+import { CARTEIRA } from '../config/dividas.ts';
+import { fortuna } from '../donos/dono.ts';
+import { abrirCarteira, emprestarAoClube, doarAoClube, definirSalario } from '../economia/carteira.ts';
+import { liquidar, type PedidoLiquidacao } from '../economia/liquidacao.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
 import { vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
@@ -61,7 +66,10 @@ export type Comando =
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
   | { tipo: 'obra'; infra: (typeof TIPOS_INFRA)[number] }
   | { tipo: 'orcamentos'; transferencias: number }
-  | { tipo: 'precoBilhete'; factor: number };
+  | { tipo: 'precoBilhete'; factor: number }
+  | { tipo: 'liquidar'; pedido: PedidoLiquidacao }
+  | { tipo: 'carteira'; accao: 'emprestar' | 'doar'; valor: number; juro?: number; meses?: number }
+  | { tipo: 'salarioPresidente'; anual: number };
 
 /** Carreira do Presidente (acumulada nas semanas jogadas; reconstrói-se com a gravação). */
 export interface Carreira {
@@ -186,7 +194,13 @@ export class Sessao {
     const c = w.idx(clubeId);
     this.clube = c;
     w.motor?.definirClubeUtilizador(c);
-    if (w.economia) w.economia.controladores[c] = new ControladorUtilizador();
+    if (w.economia) {
+      w.economia.controladores[c] = new ControladorUtilizador();
+      // Carteira pessoal do Presidente: a fortuna do perfil de partida ou, sem ela, a do dono do clube.
+      const dono = w.economia.donos[c];
+      const f = PERFIS_DONO.find((x) => x.id === perfil.perfilDono)?.fortuna ?? (dono ? fortuna(dono) : 0);
+      abrirCarteira(w.economia, c, f, this.sim?.segunda ?? 0);
+    }
     if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
     this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
     // Fase 6 do motor 2D: os jogos do clube do utilizador jogam-se no modo detalhado. O resumo fica na gravação (carregar
@@ -332,6 +346,22 @@ export class Sessao {
         const B = BILHETE_UTILIZADOR;
         if (!(cmd.factor >= B.minimo - 1e-9 && cmd.factor <= B.maximo + 1e-9)) throw new Error('Preço fora dos limites.');
         w.economia!.precoBilhete.set(c, Math.round(cmd.factor * 100) / 100);
+        break;
+      }
+      case 'liquidar': {
+        const r = liquidar(w.economia!, c, cmd.pedido, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'carteira': {
+        const e = w.economia!;
+        const r = cmd.accao === 'emprestar' ? emprestarAoClube(e, c, cmd.valor, cmd.juro ?? 0, cmd.meses ?? CARTEIRA.meses_omissao, dia) : doarAoClube(e, c, cmd.valor, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'salarioPresidente': {
+        const r = definirSalario(w.economia!, c, cmd.anual);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
       case 'libertarJovem': {

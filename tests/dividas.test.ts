@@ -11,6 +11,10 @@ import { termos, formasDeReduzir, aceitacao, responder, pisoPrestacao, aplicarAc
 import { RENEGOCIACAO } from '../src/config/dividas.ts';
 import { aconselhar, folgaMensal, MANDATO_PADRAO } from '../src/economia/director.ts';
 import type { MembroStaff } from '../src/staff/staff.ts';
+import { simularLiquidacao, liquidar, aconselharLiquidacao, liquidarDelegado } from '../src/economia/liquidacao.ts';
+import { abrirCarteira, emprestarAoClube, doarAoClube, doacaoMaxima } from '../src/economia/carteira.ts';
+import { LocalFileSource } from '../src/data/LocalFileSource.ts';
+import { Sessao } from '../src/jogo/sessao.ts';
 
 const crise: ContextoReneg = { saude: 2, avisos: 0, reputacaoGestor: 50, director: { nivel: 10, contactos: 10 }, programaFisco: false };
 const dia = () => Math.floor(Date.UTC(2026, 9, 1) / 864e5);
@@ -254,4 +258,146 @@ describe('Bloco 3: Director Financeiro', () => {
     const a = corre(19, 3), b = corre(19, 3);
     expect(JSON.stringify(a.k)).toBe(JSON.stringify(b.k));
   }, 120000);
+});
+
+describe('Bloco 4: liquidação antecipada e carteira pessoal', () => {
+  async function caso(nivel: number | null = 12) {
+    const w = await mundo();
+    const e = w.economia!, s = e.clubes, g = e.gestaoDividas;
+    const c = w.ligas.flatMap((l) => l.clubes).find((x) => s.receitaPrevista[x] > 30e6 && s.receitaPrevista[x] < 45e6)!;
+    const k = novoContrato(`d${c}-900`, 'banco', 20e6, 0.009, 108, dia() - 400, 'gerado');
+    e.dividas.porClube[c] = [k];
+    e.dividas.sincronizar(s, c);
+    s.caixa[c] = 30e6;
+    s.injeccoes[c] = 0;
+    const ms = (e.staff.porClube[c] ??= []).filter((m) => m.cargo !== 'diretor_financeiro');
+    if (nivel !== null) ms.push({ id: 'dfL', nome: 'DF', cargo: 'diretor_financeiro', nivel, atributos: { negociacao: nivel, analise_financeira: nivel, contactos: nivel, prudencia: nivel }, contactosTipo: 'banca', salario: 0, contratoFim: dia() + 999, clube: c, idade: 50, origem: 'manual' } as MembroStaff);
+    e.staff.porClube[c] = ms;
+    return { w, e, s, g, c, k };
+  }
+
+  it('total: paga o capital + penalização do banco (0–3 %) com a caixa e poupa os juros futuros; a dívida desaparece', async () => {
+    const { e, s, c, k } = await caso();
+    const caixa = s.caixa[c], total = totalAPagar(k), cap = k.capital;
+    const sim = simularLiquidacao(e, c, { contrato: k.id, valor: 0, modo: 'total', fonte: 'caixa' });
+    expect(sim.erro).toBe('');
+    expect(sim.penalizacao / cap).toBeGreaterThan(0);
+    expect(sim.penalizacao / cap).toBeLessThanOrEqual(0.03);
+    expect(sim.jurosPoupados).toBeCloseTo(total - cap, -2);
+    expect(liquidar(e, c, { contrato: k.id, valor: 0, modo: 'total', fonte: 'caixa' }, dia())).toBe('');
+    expect(s.caixa[c]).toBeCloseTo(caixa - sim.custo, 0);
+    expect(e.dividas.de(c)).toHaveLength(0);
+    expect(s.dividaBanco[c]).toBe(0);
+  }, 60000);
+
+  it('parcial: baixar a prestação (mesmo prazo) ou encurtar o prazo (mesma prestação); ambos poupam juros', async () => {
+    const a = await caso();
+    const p1 = simularLiquidacao(a.e, a.c, { contrato: a.k.id, valor: 5e6, modo: 'prestacao', fonte: 'caixa' });
+    expect(p1.prestacaoDepois).toBeLessThan(p1.prestacaoAntes);
+    expect(p1.mesesDepois).toBe(p1.mesesAntes);
+    const p2 = simularLiquidacao(a.e, a.c, { contrato: a.k.id, valor: 5e6, modo: 'prazo', fonte: 'caixa' });
+    expect(p2.mesesDepois).toBeLessThan(p2.mesesAntes);
+    expect(p2.prestacaoDepois).toBeLessThanOrEqual(p2.prestacaoAntes + 1);
+    expect(p2.jurosPoupados).toBeGreaterThan(p1.jurosPoupados);
+    expect(liquidar(a.e, a.c, { contrato: a.k.id, valor: 5e6, modo: 'prazo', fonte: 'caixa' }, dia())).toBe('');
+    expect(a.k.capital).toBeCloseTo(15e6, -1);
+    expect(a.k.meses).toBe(p2.mesesDepois);
+  }, 60000);
+
+  it('nunca paga com saldo insuficiente: mostra quanto falta e nada muda', async () => {
+    const { e, s, c, k } = await caso();
+    s.caixa[c] = 1e6;
+    const antes = JSON.stringify(k);
+    const r = liquidar(e, c, { contrato: k.id, valor: 0, modo: 'total', fonte: 'caixa' }, dia());
+    expect(r).toMatch(/faltam/);
+    expect(JSON.stringify(k)).toBe(antes);
+    expect(s.caixa[c]).toBe(1e6);
+    // Sem carteira não há fontes pessoais.
+    expect(liquidar(e, c, { contrato: k.id, valor: 1e6, modo: 'prestacao', fonte: 'emprestimo' }, dia())).toMatch(/Presidente/);
+    abrirCarteira(e, c, 2e6, dia());
+    expect(liquidar(e, c, { contrato: k.id, valor: 5e6, modo: 'prestacao', fonte: 'emprestimo' }, dia())).toMatch(/faltam/);
+    expect(e.carteira!.saldo).toBe(2e6);
+  }, 60000);
+
+  it('carteira: empréstimo ao clube vira credor Dono (0–0,3 %) e as prestações voltam à carteira; doação dentro do limite de 25 %', async () => {
+    const { e, s, c, k } = await caso();
+    const w = abrirCarteira(e, c, 100e6, dia());
+    expect(emprestarAoClube(e, c, 1e6, 0.01, 60, dia())).toMatch(/juro/);
+    // Liquidar o banco com um empréstimo do Presidente: a dívida muda de credor, a caixa não mexe.
+    const caixa = s.caixa[c];
+    expect(liquidar(e, c, { contrato: k.id, valor: 0, modo: 'total', fonte: 'emprestimo', juro: 0.001, meses: 60 }, dia())).toBe('');
+    expect(s.caixa[c]).toBeCloseTo(caixa, 0);
+    const dono = e.dividas.de(c).find((x) => x.credor === 'dono' && x.origem === 'carteira')!;
+    expect(dono).toBeDefined();
+    expect(dono.juro).toBe(0.001);
+    expect(s.dividaBanco[c]).toBe(0);
+    const saldo = w.saldo;
+    e.dividas.pagarMes(s, c);
+    expect(w.saldo).toBeGreaterThan(saldo);
+    // Doação: acima do limite é recusada; dentro conta como injecção.
+    const max = doacaoMaxima(e, c);
+    expect(doarAoClube(e, c, max + 1e6, dia())).toMatch(/limite/);
+    expect(doarAoClube(e, c, max / 2, dia())).toBe('');
+    expect(s.injeccoes[c]).toBeCloseTo(max / 2, 0);
+  }, 60000);
+
+  it('conselho: compensa com juro alto e caixa folgada; não compensa com juro baixo nem abaixo da reserva; sem director não aconselha', async () => {
+    const { e, s, c, k } = await caso();
+    expect(aconselharLiquidacao(e, c, { contrato: k.id, valor: 5e6, modo: 'prestacao', fonte: 'caixa' })!.compensa).toBe(true);
+    s.caixa[c] = 6e6;
+    const r = aconselharLiquidacao(e, c, { contrato: k.id, valor: 5e6, modo: 'prestacao', fonte: 'caixa' })!;
+    expect(r.compensa).toBe(false);
+    expect(r.texto).toMatch(/reserva/);
+    const barato = novoContrato(`d${c}-901`, 'camara', 5e6, 0.002, 100, dia(), 'gerado');
+    e.dividas.de(c).push(barato);
+    s.caixa[c] = 30e6;
+    expect(aconselharLiquidacao(e, c, { contrato: barato.id, valor: 1e6, modo: 'prestacao', fonte: 'caixa' })!.texto).toMatch(/juro é baixo/);
+    const sem = await caso(null);
+    expect(aconselharLiquidacao(sem.e, sem.c, { contrato: sem.k.id, valor: 1e6, modo: 'prestacao', fonte: 'caixa' })).toBeNull();
+  }, 60000);
+
+  it('delegação: só liquida se o mandato deixar, com a caixa e acima da reserva; a carteira só com aprovação', async () => {
+    const { e, s, g, c, k } = await caso();
+    g.definirModo(c, 'delegar', { ...MANDATO_PADRAO, liquidarMax: 0 });
+    expect(liquidarDelegado(e, c, dia())).toBe(false);
+    g.definirModo(c, 'delegar', { ...MANDATO_PADRAO, liquidarMax: 4e6 });
+    const cap = k.capital;
+    expect(liquidarDelegado(e, c, dia())).toBe(true);
+    expect(cap - k.capital).toBeLessThanOrEqual(4e6 + 1);
+    expect(liquidarDelegado(e, c, dia() + 30)).toBe(false); // uma vez a cada 90 dias
+    // Caixa curta, carteira cheia: pede aprovação e não toca na carteira.
+    const w = abrirCarteira(e, c, 50e6, dia());
+    s.caixa[c] = 1e6;
+    expect(liquidarDelegado(e, c, dia() + 120)).toBe(false);
+    expect(w.saldo).toBe(50e6);
+    const ap = g.aprovacoes.find((a) => a.clube === c && a.liquidacao)!;
+    expect(ap).toBeDefined();
+    const capAntes = k.capital;
+    expect(g.aprovar(ap.id, true, dia() + 121)).toBe('');
+    expect(k.capital).toBeLessThan(capAntes);
+    expect(w.saldo).toBeLessThan(50e6);
+  }, 60000);
+
+  it('comandos do Presidente (liquidar, emprestar, doar, salário) entram na gravação e reconstroem-se iguais', async () => {
+    const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+    const a = new Sessao(fonte());
+    const paises = await a.novoMundo(2026);
+    a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[6].id, { nome: 'Teste', perfilDono: 'dono-banca' });
+    a.avancar();
+    const e = a.w!.economia!, c = a.clube;
+    expect(e.carteira!.saldo).toBeGreaterThan(1e9);
+    a.comando({ tipo: 'salarioPresidente', anual: 0 });
+    a.comando({ tipo: 'carteira', accao: 'emprestar', valor: 2e6, juro: 0.002, meses: 48 });
+    expect(() => a.comando({ tipo: 'carteira', accao: 'doar', valor: 1e12 })).toThrow(/insuficiente|limite/);
+    const k = e.dividas.de(c).find((x) => x.origem !== 'carteira')!;
+    a.comando({ tipo: 'liquidar', pedido: { contrato: k.id, valor: Math.min(1e6, k.capital), modo: 'prestacao', fonte: 'doacao' } });
+    a.avancar(); a.avancar(); a.avancar(); a.avancar();
+    const reg = a.registo!;
+    const b = new Sessao(fonte());
+    await b.carregar(reg);
+    const eb = b.w!.economia!;
+    expect(eb.carteira!.saldo).toBeCloseTo(e.carteira!.saldo, 0);
+    expect(JSON.stringify(eb.dividas.de(c))).toBe(JSON.stringify(e.dividas.de(c)));
+    expect(eb.clubes.caixa[c]).toBeCloseTo(e.clubes.caixa[c], 0);
+  }, 180000);
 });

@@ -4,6 +4,7 @@ import { Rng } from '../core/rng.ts';
 import { DEF_CREDOR, DIRECTOR as D, RENEGOCIACAO as R, type Credor } from '../config/dividas.ts';
 import { formasDeReduzir, aceitacao, efeitoDirector, podeRenegociar, termos, type Proposta, type Termos, type ContextoReneg } from './renegociacao.ts';
 import { totalAPagar, type ContratoDivida, type Garantia } from './dividas.ts';
+import { liquidarDelegado } from './liquidacao.ts';
 import type { Economia } from './motorEconomico.ts';
 
 export interface Mandato {
@@ -15,9 +16,11 @@ export interface Mandato {
   entradaMax: number;
   garantiasProibidas: Garantia[];
   finalMax: number;
+  /** Liquidação antecipada com a caixa do clube: máximo por operação (€); 0 = o director nunca liquida. A carteira pessoal nunca sem aprovação. */
+  liquidarMax: number;
 }
 
-export const MANDATO_PADRAO: Mandato = { objectivo: 'caixa', reducaoMax: 0.25, juroMax: 0.015, entradaMax: 0, garantiasProibidas: ['estadio'], finalMax: 0 };
+export const MANDATO_PADRAO: Mandato = { objectivo: 'caixa', reducaoMax: 0.25, juroMax: 0.015, entradaMax: 0, garantiasProibidas: ['estadio'], finalMax: 0, liquidarMax: 0 };
 
 export interface Conselho {
   contrato: string;
@@ -166,7 +169,9 @@ export function delegarMes(e: Economia, c: number, dia: number) {
   const tardio = nivel <= D.nivel_tardio;
   const conselho = aconselhar(e, c, dia);
   const precisa = tardio ? s.caixa[c] < 0 : conselho.folgaMensal < 0 || e.calcularSaude(c) >= 2;
-  if (!precisa || (m.objectivo === 'total' && e.calcularSaude(c) < 2)) return;
+  // Sem aperto: se o mandato deixar, liquida dívida cara com a caixa que sobra (Bloco 4).
+  if (!precisa) { liquidarDelegado(e, c, dia); return; }
+  if (m.objectivo === 'total' && e.calcularSaude(c) < 2) return;
   for (const rec of conselho.recomendacoes) {
     if (g.modoContrato(c, rec.contrato) !== 'delegar' || g.pendente(c, rec.contrato)) continue;
     const k = g.contrato(c, rec.contrato)!;

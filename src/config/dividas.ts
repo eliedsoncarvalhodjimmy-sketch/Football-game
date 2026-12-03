@@ -156,3 +156,28 @@ export const DIRECTOR = {
   /** Confiança no utilizador: −x quando caduca um acordo em que ignorou um aviso grave do director. */
   confianca_utilizador_aviso: -10,
 };
+
+/** Liquidação antecipada (Bloco 4). */
+export const LIQUIDACAO = {
+  /** Penalização do banco: fracção do capital liquidado por ano de prazo que faltava, até ao máximo (0–3 %). */
+  pen_banco_ano: 0.005,
+  pen_banco_max: 0.03,
+  /** O director só aconselha liquidar dívidas com juro mensal a partir disto (abaixo, compensa guardar a caixa). */
+  juro_minimo: 0.004,
+  /** Caixa que o director quer manter depois de liquidar (meses de despesa). */
+  reserva_meses: 2,
+  /** Delegação: no máximo uma liquidação por este número de dias, e só acima deste valor. */
+  delegado_intervalo: 90,
+  delegado_minimo: 100_000,
+};
+
+/** Carteira pessoal do Presidente (utilizador). */
+export const CARTEIRA = {
+  /** Salário anual por omissão e máximo, em fracção da receita prevista do clube (pago pelo clube, rubrica staff). */
+  salario_omissao: 0.005,
+  salario_max: 0.02,
+  /** Empréstimo do Presidente ao clube: juro mensal máximo (0–0,3 %), prazo por omissão e máximo (meses). */
+  juro_max: 0.003,
+  meses_omissao: 60,
+  meses_max: 120,
+};

@@ -36,7 +36,8 @@ export interface ContratoDivida {
   /** Relação com o credor (0–20, 10 neutra). */
   relacao: number;
   inicio: number;
-  origem: 'gerado' | 'manual' | 'jogo';
+  /** 'carteira': empréstimo do Presidente (utilizador) ao clube, pago à carteira pessoal. */
+  origem: 'gerado' | 'manual' | 'jogo' | 'carteira';
   /** Acordo renegociado falhado: caducou, juro agravado, sem renegociar até ao dia. */
   caducou?: boolean;
   /** Último acordo: quem o fez e se ignorou um aviso grave do director (para a avaliação da direcção). */
@@ -67,6 +68,21 @@ export function finalPara(C: number, i: number, n: number, P: number): number {
 /** Total que falta pagar: carência (só juros), prestações e pagamento final. */
 export function totalAPagar(k: Pick<ContratoDivida, 'capital' | 'juro' | 'prestacao' | 'meses' | 'final' | 'carencia'>): number {
   return k.carencia * k.capital * k.juro + k.prestacao * Math.max(0, k.meses - k.carencia) + k.final;
+}
+
+/** Amortiza capital de um contrato (sem caixa): baixa a prestação ou encurta o prazo. Devolve o valor amortizado. */
+export function amortizarContrato(k: ContratoDivida, v: number, modo: 'prestacao' | 'prazo' = 'prestacao'): number {
+  const a = Math.min(k.capital, Math.max(0, v));
+  k.capital -= a;
+  if (k.capital <= 1) { k.capital = 0; k.meses = 0; k.final = 0; }
+  else if (modo === 'prestacao') { k.final = Math.min(k.final, k.capital * Math.pow(1 + k.juro, k.meses)); k.prestacao = prestacao(k.capital, k.juro, k.meses - k.carencia, k.final); }
+  else {
+    // Encurta o prazo: menos meses com a mesma prestação.
+    let n = k.meses;
+    while (n > 1 && prestacao(k.capital, k.juro, n - 1 - k.carencia, k.final) <= k.prestacao) n--;
+    k.meses = n; k.prestacao = prestacao(k.capital, k.juro, n - k.carencia, k.final);
+  }
+  return a;
 }
 
 /** Juros que faltam pagar (total − capital). */
@@ -209,7 +225,7 @@ export class Dividas {
   /** Empréstimo novo (banco ou dono): junta-se ao contrato do mesmo credor aberto há menos de um ano, ou abre um. */
   emprestar(s: ClubStore, c: number, cr: Credor, v: number, dia: number, juro: number, semSincronizar = false) {
     if (!(v > 0)) return;
-    const k = this.de(c).filter((x) => x.credor === cr && !x.caducou && dia - x.inicio < G.juntar_dias && x.final === 0 && x.carencia === 0).at(-1);
+    const k = this.de(c).filter((x) => x.credor === cr && !x.caducou && x.origem !== 'carteira' && dia - x.inicio < G.juntar_dias && x.final === 0 && x.carencia === 0).at(-1);
     if (k) {
       // Juro médio ponderado; prazo que faltava (no mínimo 12 meses); a prestação original passa a ser a nova.
       k.juro = (k.juro * k.capital + juro * v) / (k.capital + v);
@@ -225,16 +241,7 @@ export class Dividas {
 
   /** Amortização antecipada de capital (parcial): baixa a prestação (ou encurta o prazo). Devolve o valor amortizado. */
   amortizar(s: ClubStore, c: number, k: ContratoDivida, v: number, modo: 'prestacao' | 'prazo' = 'prestacao'): number {
-    const a = Math.min(k.capital, Math.max(0, v));
-    k.capital -= a;
-    if (k.capital <= 1) { k.capital = 0; k.meses = 0; k.final = 0; }
-    else if (modo === 'prestacao') { k.final = Math.min(k.final, k.capital * Math.pow(1 + k.juro, k.meses)); k.prestacao = prestacao(k.capital, k.juro, k.meses - k.carencia, k.final); }
-    else {
-      // Encurta o prazo: menos meses com a mesma prestação.
-      let n = k.meses;
-      while (n > 1 && prestacao(k.capital, k.juro, n - 1 - k.carencia, k.final) <= k.prestacao) n--;
-      k.meses = n; k.prestacao = prestacao(k.capital, k.juro, n - k.carencia, k.final);
-    }
+    const a = amortizarContrato(k, v, modo);
     this.porClube[c] = this.de(c).filter((x) => x.capital > 1 || x.meses > 0 && x.final > 0);
     this.sincronizar(s, c);
     return a;
@@ -266,6 +273,9 @@ export class Dividas {
    * Prestações do mês: juros à rubrica "juros", capital à caixa. Na carência só juros; uma prestação abaixo dos juros
    * acumula a diferença ao capital (entra no pagamento final). Com a caixa negativa a prestação conta como atraso.
    */
+  /** Recebe as prestações dos empréstimos do Presidente (a carteira pessoal liga-se aqui). */
+  aoPagarCarteira: ((c: number, valor: number) => void) | null = null;
+
   pagarMes(s: ClubStore, c: number) {
     const lista = this.de(c);
     if (!lista.length) return;
@@ -277,6 +287,7 @@ export class Dividas {
       else if (k.meses === 1) pago = k.capital + juros;
       else pago = k.prestacao;
       s.lancar(c, 'juros', Math.min(juros, pago));
+      if (k.origem === 'carteira' && pago > 0) this.aoPagarCarteira?.(c, pago);
       const amort = pago - juros;
       if (amort > 0) s.caixa[c] -= amort;
       k.capital = Math.max(0, k.capital - amort);

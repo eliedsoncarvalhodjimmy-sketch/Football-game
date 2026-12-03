@@ -5,6 +5,7 @@ import { RENEGOCIACAO as R, PROGRAMA_FISCO as PF, DEF_CREDOR, DIRECTOR as D } fr
 import { MANDATO_PADRAO, delegarMes, directorResponde, avaliarAno, type Mandato, type Relatorio } from './director.ts';
 import { responder, diasResposta, aplicarAcordo, podeRenegociar, termos, type Proposta, type ContextoReneg, type Resposta, type Termos } from './renegociacao.ts';
 import type { ContratoDivida } from './dividas.ts';
+import { liquidar, type PedidoLiquidacao } from './liquidacao.ts';
 import type { Economia } from './motorEconomico.ts';
 
 export interface Pedido {
@@ -23,7 +24,7 @@ export interface Pedido {
 }
 
 /** Acordo fora do mandato à espera da aprovação do utilizador. */
-export interface Aprovacao { id: number; clube: number; contrato: string; proposta: Proposta; termos: Termos; motivo: string; dia: number; pedido?: number }
+export interface Aprovacao { id: number; clube: number; contrato: string; proposta: Proposta | null; termos: Termos | null; motivo: string; dia: number; pedido?: number; /** Bloco 4: liquidação com a carteira pessoal. */ liquidacao?: PedidoLiquidacao }
 
 export class GestaoDividas {
   pedidos: Pedido[] = [];
@@ -41,6 +42,8 @@ export class GestaoDividas {
   reputacaoDirector = new Map<string, number>();
   confiancaDirector = new Map<number, number>();
   confiancaUtilizador = new Map<number, number>();
+  /** Última liquidação feita (ou pedida) pelo director, por clube. */
+  ultimaLiquidacao = new Map<number, number>();
   private seq = 0;
   private aposProcessar: number[] = [];
 
@@ -70,14 +73,22 @@ export class GestaoDividas {
     this.aprovacoes.push({ id: ++this.seq, clube: c, contrato, proposta, termos: t, motivo, dia, pedido });
   }
 
+  /** Liquidação que precisa da carteira pessoal: o director nunca a usa sem aprovação. */
+  pedirAprovacaoLiquidacao(c: number, p: PedidoLiquidacao, motivo: string, dia: number): boolean {
+    if (this.aprovacoes.some((a) => a.clube === c && a.contrato === p.contrato)) return false;
+    this.aprovacoes.push({ id: ++this.seq, clube: c, contrato: p.contrato, proposta: null, termos: null, motivo, dia, liquidacao: p });
+    return true;
+  }
+
   /** O utilizador aprova (envia a proposta ou aceita a contraproposta) ou recusa um acordo fora do mandato. */
   aprovar(id: number, sim: boolean, dia: number): string {
     const a = this.aprovacoes.find((x) => x.id === id);
     if (!a) return 'pedido inexistente';
     this.aprovacoes = this.aprovacoes.filter((x) => x !== a);
+    if (a.liquidacao) return sim ? liquidar(this.e, a.clube, a.liquidacao, dia, 'director') : '';
     if (!sim) { if (a.pedido) this.responderContraproposta(a.pedido, 'recusar', dia); return ''; }
     if (a.pedido) return this.responderContraproposta(a.pedido, 'aceitar', dia);
-    const r = this.propor(a.clube, a.contrato, a.proposta, dia, 'director');
+    const r = this.propor(a.clube, a.contrato, a.proposta!, dia, 'director');
     return typeof r === 'string' ? r : '';
   }
 
