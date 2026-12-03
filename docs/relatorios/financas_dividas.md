@@ -50,40 +50,40 @@ Um clube da IA em crise ou com a caixa negativa pode lançar uma campanha de ang
 
 | Época | Crise + administração (antes) | (agora) | Administrações acumuladas (antes) | (agora) | Recuperações judiciais (antes) | (agora) | Caixa negativa (antes) | (agora) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 6 | 21 | 0 | 0 | 0 | 0 | 11 | 17 |
-| 2 | 30 | 41 | 0 | 0 | 0 | 1 | 32 | 33 |
-| 3 | 47 | 81 | 2 | 1 | 2 | 5 | 51 | 70 |
-| 4 | 65 | 98 | 3 | 3 | 5 | 14 | 64 | 78 |
-| 5 | 86 | 115 | 6 | 11 | 11 | 22 | 81 | 92 |
-| 6 | 87 | 140 | 12 | 14 | 27 | 33 | 86 | 111 |
-| 7 | 89 | 130 | 19 | 19 | 35 | 43 | 82 | 106 |
-| 8 | 96 | 126 | 24 | 25 | 42 | 58 | 87 | 107 |
-| 9 | 114 | 146 | 30 | 30 | 48 | 67 | 101 | 116 |
-| 10 | 118 | 140 | 37 | 36 | 59 | 77 | 97 | 113 |
+| 1 | 6 | 21 | 0 | 0 | 0 | 0 | 11 | 10 |
+| 2 | 30 | 42 | 0 | 0 | 0 | 0 | 32 | 25 |
+| 3 | 47 | 78 | 2 | 2 | 2 | 3 | 51 | 59 |
+| 4 | 65 | 95 | 3 | 2 | 5 | 6 | 64 | 72 |
+| 5 | 86 | 115 | 6 | 7 | 11 | 11 | 81 | 88 |
+| 6 | 87 | 123 | 12 | 12 | 27 | 27 | 86 | 99 |
+| 7 | 89 | 116 | 19 | 17 | 35 | 35 | 82 | 90 |
+| 8 | 96 | 120 | 24 | 26 | 42 | 47 | 87 | 92 |
+| 9 | 114 | 135 | 30 | 33 | 48 | 61 | 101 | 106 |
+| 10 | 118 | 157 | 37 | 37 | 59 | 69 | 97 | 117 |
 
-Semana mais lenta do mundo (agora): 796 ms.
+Semana mais lenta do mundo (agora): 977 ms.
 
 ### Semente 2027
 
 | Época | Crise + administração (antes) | (agora) | Administrações acumuladas (antes) | (agora) | Recuperações judiciais (antes) | (agora) | Caixa negativa (antes) | (agora) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 11 | 21 | 0 | 1 | 0 | 1 | 8 | 9 |
-| 2 | 22 | 46 | 0 | 1 | 0 | 1 | 22 | 31 |
-| 3 | 51 | 75 | 0 | 4 | 1 | 4 | 55 | 57 |
-| 4 | 77 | 88 | 1 | 6 | 5 | 7 | 72 | 71 |
-| 5 | 94 | 111 | 7 | 8 | 15 | 11 | 90 | 92 |
-| 6 | 113 | 134 | 12 | 17 | 24 | 22 | 106 | 99 |
-| 7 | 116 | 131 | 13 | 20 | 28 | 29 | 101 | 99 |
-| 8 | 110 | 141 | 16 | 30 | 35 | 41 | 98 | 118 |
-| 9 | 128 | 146 | 19 | 40 | 47 | 49 | 114 | 124 |
-| 10 | 124 | 138 | 26 | 45 | 60 | 65 | 103 | 115 |
+| 1 | 11 | 21 | 0 | 1 | 0 | 1 | 8 | 7 |
+| 2 | 22 | 38 | 0 | 1 | 0 | 1 | 22 | 25 |
+| 3 | 51 | 82 | 0 | 5 | 1 | 4 | 55 | 59 |
+| 4 | 77 | 97 | 1 | 5 | 5 | 8 | 72 | 77 |
+| 5 | 94 | 98 | 7 | 8 | 15 | 17 | 90 | 83 |
+| 6 | 113 | 129 | 12 | 16 | 24 | 27 | 106 | 102 |
+| 7 | 116 | 135 | 13 | 21 | 28 | 30 | 101 | 104 |
+| 8 | 110 | 156 | 16 | 28 | 35 | 41 | 98 | 118 |
+| 9 | 128 | 154 | 19 | 37 | 47 | 50 | 114 | 129 |
+| 10 | 124 | 147 | 26 | 40 | 60 | 58 | 103 | 115 |
 
-Semana mais lenta do mundo (agora): 846 ms.
+Semana mais lenta do mundo (agora): 865 ms.
 
 **Leitura.**
 - **Não há vaga de falências.** Nenhuma época passa de 1,5 % dos clubes em administração (a faixa da Fase 3).
-- **Administrações em 10 épocas:** 36 e 45, contra 37 e 26 antes.
-- **Clubes em crise:** a 10.ª época fica cerca de 15–20 % acima de antes (140 contra 118; 138 contra 124).
+- **Administrações em 10 épocas:** 37 e 40, contra 37 e 26 antes. Com a campanha de angariação, a semente 2027 desceu de 45 para 40.
+- **Clubes em crise:** a 10.ª época fica cerca de 20–30 % acima de antes (157 contra 118; 147 contra 124). A campanha dá entre 1 % e 15 % da receita uma vez por época. Alivia a caixa, mas não corrige o défice estrutural destes clubes, e as diferenças de uma corrida para a outra ficam dentro do ruído entre sementes.
 - **Nenhum valor negativo ou NaN.** Os saldos agregados batem sempre com os contratos, ou seja, nenhuma dívida some sem ser paga.
 - **A dívida aos outros credores** desce de 26 % para 4–8 % da dívida total, porque os contratos gerados se vão pagando. Continua a haver clubes com contratos fora do banco e do dono.
 - **Semana do mundo:** a mais lenta leva menos de 1 s (o limite é 2 s).
@@ -126,7 +126,7 @@ Semana mais lenta do mundo (agora): 846 ms.
 
 ## Pontos em aberto para decidir
 
-1. **Pressão económica que fica.** A crise está cerca de 15–20 % acima de antes; as administrações ficam iguais numa semente e acima noutra. Se quiseres aproximar mais, as alavancas com mais efeito são:
+1. **Pressão económica que fica.** A crise está cerca de 20–30 % acima de antes; as administrações ficam iguais numa semente (37) e acima noutra (40 contra 26). Se quiseres aproximar mais, as alavancas com mais efeito são:
    - baixar o juro bancário de crise (1,2 %/mês), mudando o enunciado;
    - dar à IA um corte de salários em crise, que hoje só o arquétipo formador tem;
    - gerar menos dívida a outros credores nos clubes frágeis.

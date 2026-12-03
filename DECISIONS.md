@@ -1654,8 +1654,8 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - **Parâmetros:** `ANGARIACAO` em `config/dividas.ts`.
 - **Correcção:** `amortizarContrato` e a mora nunca deixam a prestação negativa. Antes, com um pagamento final grande e o capital amortizado à força, a prestação podia dar negativa.
 - **Estabilidade** (10 épocas, mundo inteiro, sementes 2026 e 2027; `scripts/estabilidade-dividas.ts`; comparação em `docs/relatorios/financas_dividas.md`).
-  - **Administrações:** 36 e 45 em 10 épocas, contra 37 e 26 antes do Prompt 12. Cada época fica dentro da faixa da Fase 3 (no máximo 1,5 % dos clubes).
-  - **Clubes em crise na 10.ª época:** 125 e 127, contra 106 e 116 antes.
+  - **Administrações:** 37 e 40 em 10 épocas (com a campanha de angariação), contra 37 e 26 antes do Prompt 12. Cada época fica dentro da faixa da Fase 3 (no máximo 1,5 % dos clubes).
+  - **Clubes em crise ou em administração na 10.ª época:** 157 e 147, contra 118 e 124 antes.
   - **Semana do mundo:** a mais lenta leva menos de 1 s.
   - **Juros:** os do enunciado ficam. A compensação é a renegociação e a liquidação da IA, mais as vendas em crise. Reduz as administrações face aos Blocos 1–5, mas não tira toda a pressão do juro bancário de crise (1,2 %/mês) nos clubes com défice estrutural (2.ªs e 3.ªs divisões, folha salarial à volta de 72 % da receita).
 - **Versão do motor:** passa a `2026.12-p12.6`, porque o Bloco 6 volta a mudar os resultados (as gravações anteriores mostram "gravado noutra versão do motor").
