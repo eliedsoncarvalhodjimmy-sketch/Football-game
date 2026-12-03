@@ -56,7 +56,7 @@ export const COLECTIVO = {
  *  fora da curva na POR1/NED1/TUR1 com boa campanha europeia pode entrar no top 30 da Bola de Ouro, mas não no top 20. */
 export const VISIBILIDADE_LIGA = {
   big5: ['ENG1', 'ESP1', 'ITA1', 'GER1', 'FRA1'],
-  fora_big5: { melhor_do_mundo: 0.65, guarda_redes: 0.8, golden_boy: 0.85 } as Record<string, number>,
+  fora_big5: { melhor_do_mundo: 0.6, guarda_redes: 0.8, golden_boy: 0.85 } as Record<string, number>,
   continental: { por_ponto: 0.004, tecto: 0.08 },
 };
 

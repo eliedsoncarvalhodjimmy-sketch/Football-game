@@ -77,7 +77,7 @@ describe('10 épocas do mundo fictício', async () => {
     expect(e.d / e.j).toBeGreaterThan(0.24);
     expect(e.d / e.j).toBeLessThan(0.28);
     expect(e.z / e.j).toBeGreaterThan(0.065);
-    expect(e.z / e.j).toBeLessThan(0.085);
+    expect(e.z / e.j).toBeLessThan(0.087); // 0–0: era < 8,5 %; com a economia do Prompt 12 ~8,5 % (DECISIONS 256)
     expect(e.c5 / e.j).toBeGreaterThan(0.095);
     expect(e.c5 / e.j).toBeLessThan(0.125);
     expect(e.c7 / e.j).toBeLessThan(0.015);

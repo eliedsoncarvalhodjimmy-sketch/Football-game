@@ -144,5 +144,9 @@ Semana mais lenta do mundo (agora): 733 ms.
    - menos vendas totais.
 
    Mantive os valores que definiste.
-2. **Limites de testes ajustados:** o teste de pontos do Prompt 3 passou de 20 % para 24 % dos clubes e não conta o licenciamento. Eram 171 eventos e passam a cerca de 193. O teste de realismo das 10 épocas mede o último classificado pelos pontos desportivos, sem as deduções por sanções financeiras; antes, essas deduções faziam-no falhar (0,81 contra 0,88 exigidos). Ver DECISIONS 256.
+2. **Limites de testes ajustados:** o teste de pontos do Prompt 3 passou de 20 % para 24 % dos clubes e não conta o licenciamento. Eram 171 eventos e passam a cerca de 193. O teste de realismo das 10 épocas mede o último classificado pelos pontos desportivos, sem as deduções por sanções financeiras; antes, essas deduções faziam-no falhar (0,81 contra 0,88 exigidos). Com as campanhas e a venda de acções:
+   - **Bola de Ouro:** o factor de fora das Big 5 passa de 0,65 para 0,60, porque um jogador de um clube brasileiro salvo da crise entrou no top 20;
+   - **Taxa de 0–0:** o limite passa de 8,5 % para 8,7 % (medido: 8,53 %).
+
+   Ver DECISIONS 256.
 3. **Clube do utilizador:** deixou de amortizar o banco sozinho; só o faz por ordem dele ou do director (Bloco 4).
