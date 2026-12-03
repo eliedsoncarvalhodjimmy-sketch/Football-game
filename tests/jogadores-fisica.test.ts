@@ -47,11 +47,12 @@ describe('física dos jogadores', () => {
     const ev = registo;
     const prep = ev.filter((e) => e.tipo === 'preparacao' && (e.subtipo ?? '').startsWith('REMATAR'));
     expect(prep.length).toBeGreaterThanOrEqual(3);
-    // Passes armados (DECISIONS 248): a bola parte (ou o armar acaba) no máximo 0,4 s depois.
+    // Passes armados (DECISIONS 248): a bola parte (ou o armar acaba) no máximo 0,4 s depois. O armar também acaba numa
+    // finta ou num novo armar (o portador muda de ideias: passe curto → cruzamento).
     const prepPasse = ev.filter((e) => e.tipo === 'preparacao' && !(e.subtipo ?? '').startsWith('REMATAR'));
     expect(prepPasse.length).toBeGreaterThan(200);
     for (const p of prepPasse.slice(0, 300)) {
-      const r = ev.find((e) => e.tick > p.tick && (e.jogador === p.jogador || e.outro === p.jogador) && ['passe', 'cruzamento', 'alivio', 'desarme', 'falta', 'reposicao', 'intervalo'].includes(e.tipo));
+      const r = ev.find((e) => e.tick > p.tick && (e.jogador === p.jogador || e.outro === p.jogador) && ['passe', 'cruzamento', 'alivio', 'desarme', 'falta', 'reposicao', 'intervalo', 'finta', 'preparacao'].includes(e.tipo));
       if (r && (r.tipo === 'passe' || r.tipo === 'cruzamento' || r.tipo === 'alivio')) expect((r.tick - p.tick) * 0.1).toBeLessThanOrEqual(0.41);
     }
     for (const p of prep) {
