@@ -39,6 +39,8 @@ export interface ContratoDivida {
   origem: 'gerado' | 'manual' | 'jogo';
   /** Acordo renegociado falhado: caducou, juro agravado, sem renegociar até ao dia. */
   caducou?: boolean;
+  /** Último acordo: quem o fez e se ignorou um aviso grave do director (para a avaliação da direcção). */
+  acordo?: { origem: 'utilizador' | 'director' | 'ia'; avisoIgnorado: boolean };
 }
 
 /** Prestação constante: P = C·i / (1 − (1+i)^−n); com pagamento final B: P = (C − B/(1+i)^n)·i / (1 − (1+i)^−n); i = 0: (C − B)/n. */

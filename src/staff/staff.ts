@@ -18,6 +18,8 @@ export interface MembroStaff {
   atributos: Partial<Record<AtributoStaff, number>>;
   /** Treinadores (assistente, sub-21, sub-18): estilo e esquema preferidos. */
   estilo?: { estilo: IdEstilo; esquema: string };
+  /** Director Financeiro: tipo de credor onde tem contactos fortes. */
+  contactosTipo?: 'banca' | 'estado' | 'laboral' | 'futebol';
   /** Coach: área de treino. */
   area?: (typeof AREAS_COACH)[number];
   salario: number;
@@ -46,11 +48,15 @@ export class StaffMundo {
   gerarMembro(cargo: Cargo, rep: number, pais: string, rng: Rng, dia: number, c: number, receita: number): MembroStaff {
     const base = clamp(S.nivel_base + (S.nivel_por_reputacao * rep) / 100 + rng.normal(0, S.desvio), 1, 20);
     const atributos: Partial<Record<AtributoStaff, number>> = {};
-    for (const a of CARGO_POR_ID[cargo].atributos) if (a !== 'estilo') atributos[a] = clamp(Math.round(rng.normal(base, S.desvio_atributo)), 1, 20);
+    // O Director Financeiro tem 4 atributos (Prompt 12); o 4.º e o tipo de contactos saem de um gerador à parte, para não
+    // mudar a sequência do resto do mundo gerado.
+    const extra = Rng.de(Math.round(base * 1000), 'staff-df', this.seq + 1, pais);
+    for (const a of CARGO_POR_ID[cargo].atributos) if (a !== 'estilo') atributos[a] = clamp(Math.round((a === 'prudencia' ? extra : rng).normal(base, S.desvio_atributo)), 1, 20);
     const vals = Object.values(atributos) as number[];
     const nivel = clamp(Math.round(vals.reduce((t, x) => t + x, 0) / vals.length), 1, 20);
     const m: MembroStaff = { id: `st${++this.seq}`, nome: nomePessoa(pais, rng), cargo, nivel, atributos, salario: c >= 0 ? this.salario(c, cargo, nivel, receita) : 0,
       contratoFim: dia + rng.int(S.anos[0], S.anos[1]) * 365, clube: c, idade: rng.int(28, 64), origem: 'gerado' };
+    if (cargo === 'diretor_financeiro') m.contactosTipo = (['banca', 'estado', 'laboral', 'futebol'] as const)[extra.int(0, 3)];
     if (CARGO_POR_ID[cargo].atributos.includes('estilo')) { const e = ESTILOS_IDS[rng.int(0, ESTILOS_IDS.length - 1)]; m.estilo = { estilo: e, esquema: ESTILO_POR_ID[e].esquemas[rng.int(0, 2)] }; }
     if (cargo === 'coach') m.area = AREAS_COACH[rng.int(0, AREAS_COACH.length - 1)];
     return m;
@@ -221,6 +227,7 @@ export function aplicarStaffCsv(sm: StaffMundo, w: World, linhas: Record<string,
       atributos: Object.fromEntries(CARGO_POR_ID[cargo].atributos.filter((a) => a !== 'estilo').map((a) => [a, clamp(Number(l[a]) || Number(l.nivel) || 10, 1, 20)])), salario: Number(l.salario) || (i >= 0 ? ms[i].salario : 0),
       contratoFim: dia + 2 * 365, clube: c, idade: Number(l.idade) || 45, origem: l.origem === 'real' ? 'real' : 'manual',
     };
+    if (cargo === 'diretor_financeiro') m.contactosTipo = (['banca', 'estado', 'laboral', 'futebol'] as const).find((t) => t === l.contactos_tipo) ?? 'banca';
     if (i >= 0) ms[i] = m; else ms.push(m);
     sm.porClube[c] = ms;
   }

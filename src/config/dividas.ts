@@ -131,4 +131,28 @@ export const EFEITO_DIRECTOR = [
   { ate: 20, aceitacao: 15, agrav: -0.20, erro: 0.03, rapidez: 0.70 },
 ];
 /** Contactos fortes no tipo do credor: até +5 pontos (por ponto acima de 10). */
-export const CONTACTOS_DIRECTOR = { por_ponto: 0.5, max: 5 };
+export const CONTACTOS_DIRECTOR = { por_ponto: 0.5, max: 5, /** Negociação acima do nível do director: pontos por ponto. */ negociacao: 0.3 };
+
+/** Conselho e delegação do Director Financeiro (Bloco 3). */
+export const DIRECTOR = {
+  /** Prudência: pagamento final máximo que recomenda (fracção da receita) = max − por_ponto × prudência. */
+  final_max_receita: 1.5,
+  final_por_ponto: 0.06,
+  /** Reserva de caixa que mantém ao propor uma entrada (meses de despesa). */
+  reserva_meses: 2,
+  /** Maus directores pedem a mais: + x de redução por ponto de nível abaixo de 10. */
+  pede_a_mais: 0.01,
+  /** Delegação: o director actua quando a folga mensal projectada fica negativa (bons) ou só com a caixa negativa (maus, nível ≤ 5). */
+  nivel_tardio: 5,
+  /** Contraproposta: um bom director (nível ≥ 11) contrapropõe se o juro subir mais do que isto (relativo); senão aceita. */
+  contra_juro_max: 0.08,
+  /** Evolução anual: reputação (0–100) por ponto de taxa de acordos acima de 40 %; atributo +1 com esta probabilidade se a taxa > 60 %. */
+  reputacao_por_taxa: 20,
+  sobe_atributo: 0.35,
+  /** Confiança da direcção (0–100): por acordo que alivia a caixa, por acordo que caduca, por pagamento final acima de 1× a receita. */
+  confianca_acordo: 3,
+  confianca_caducou: -15,
+  confianca_final_enorme: -10,
+  /** Confiança no utilizador: −x quando caduca um acordo em que ignorou um aviso grave do director. */
+  confianca_utilizador_aviso: -10,
+};

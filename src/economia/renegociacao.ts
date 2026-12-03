@@ -29,10 +29,14 @@ export interface ContextoReneg {
   /** Reputação do gestor (0–100; 50 neutra). */
   reputacaoGestor: number;
   /** Director Financeiro: nível (1–20) e contactos no tipo deste credor (1–20); null = sem director. */
-  director: { nivel: number; contactos: number; negociacao?: number } | null;
+  director: { nivel: number; contactos: number; negociacao?: number; contactosTipo?: TipoContacto } | null;
   /** Programa de regularização do fisco aberto no país. */
   programaFisco: boolean;
 }
+
+/** Tipos de contactos do Director Financeiro e o tipo de cada credor (o dono não conta). */
+export type TipoContacto = 'banca' | 'estado' | 'laboral' | 'futebol';
+export const TIPO_CREDOR: Record<Credor, TipoContacto | null> = { dono: null, banco: 'banca', fisco: 'estado', camara: 'estado', laboral: 'laboral', clubes: 'futebol' };
 
 export interface Termos {
   prestacao: number;
@@ -146,7 +150,10 @@ export function aceitacao(k: ContratoDivida, p: Proposta, t: Termos, ctx: Contex
   const d = DEF_CREDOR[k.credor];
   const ef = efeitoDirector(ctx.director?.nivel ?? null);
   const base = k.credor === 'fisco' && ctx.programaFisco ? PF.base : d.base;
-  const contactos = ctx.director ? clamp(CONTACTOS_DIRECTOR.por_ponto * (ctx.director.contactos - 10), 0, CONTACTOS_DIRECTOR.max) : 0;
+  // Contactos fortes no tipo deste credor (até +5); Negociação acima/abaixo do nível do director mexe um pouco.
+  const dir = ctx.director, tipo = TIPO_CREDOR[k.credor];
+  const contactos = dir && tipo && (!dir.contactosTipo || dir.contactosTipo === tipo) ? clamp(CONTACTOS_DIRECTOR.por_ponto * (dir.contactos - 10), 0, CONTACTOS_DIRECTOR.max) : 0;
+  const negociacao = dir?.negociacao !== undefined ? CONTACTOS_DIRECTOR.negociacao * (dir.negociacao - dir.nivel) : 0;
   const parcelas: Record<string, number> = {
     base,
     saude: d.saude[clamp(Math.round(ctx.saude), 0, 2)],
@@ -155,7 +162,7 @@ export function aceitacao(k: ContratoDivida, p: Proposta, t: Termos, ctx: Contex
     garantias: p.garantias.reduce((s, g) => s + (R.garantias[g] ?? 0), 0),
     relacao: R.relacao * (k.relacao - 10),
     reputacao: R.reputacao_gestor * (ctx.reputacaoGestor - 50),
-    director: ef.aceitacao + contactos,
+    director: ef.aceitacao + contactos + negociacao,
     reducao: p.modo === 'final' ? 0 : -d.dificuldade * penalizacaoReducao(p.reducao),
     prazo: -R.pen_mes * Math.max(0, t.meses - k.meses),
     renegociacoes: -R.pen_reneg * k.renegociacoes,

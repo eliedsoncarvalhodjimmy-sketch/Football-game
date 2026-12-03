@@ -9,6 +9,8 @@ import { ClubStore } from '../src/club/store.ts';
 import { Dividas, novoContrato, prestacao, valorPresente, finalPara, totalAPagar } from '../src/economia/dividas.ts';
 import { termos, formasDeReduzir, aceitacao, responder, pisoPrestacao, aplicarAcordo, type ContextoReneg, type Proposta } from '../src/economia/renegociacao.ts';
 import { RENEGOCIACAO } from '../src/config/dividas.ts';
+import { aconselhar, folgaMensal, MANDATO_PADRAO } from '../src/economia/director.ts';
+import type { MembroStaff } from '../src/staff/staff.ts';
 
 const crise: ContextoReneg = { saude: 2, avisos: 0, reputacaoGestor: 50, director: { nivel: 10, contactos: 10 }, programaFisco: false };
 const dia = () => Math.floor(Date.UTC(2026, 9, 1) / 864e5);
@@ -176,4 +178,80 @@ describe('Bloco 2: renegociação', () => {
     else expect(ped.estado).toBe('contraproposta');
     expect(e.eventos.some((x) => x.tipo === 'divida' && x.clube === c)).toBe(true);
   }, 60000);
+});
+
+describe('Bloco 3: Director Financeiro', () => {
+  async function caso() {
+    const w = await mundo();
+    const e = w.economia!, s = e.clubes, g = e.gestaoDividas;
+    const c = w.ligas.flatMap((l) => l.clubes).find((x) => s.receitaPrevista[x] > 30e6 && s.receitaPrevista[x] < 45e6)!;
+    const preparar = (nivel: number | null, attrs?: Partial<Record<string, number>>) => {
+      const k = novoContrato(`d${c}-900`, 'banco', 89.6e6, 0.009, 108, dia() - 400, 'gerado');
+      e.dividas.porClube[c] = [k];
+      e.dividas.sincronizar(s, c);
+      s.caixa[c] = 3e6;
+      g.pedidos = []; g.relatorios = []; g.aprovacoes = [];
+      const ms = (e.staff.porClube[c] ??= []).filter((m) => m.cargo !== 'diretor_financeiro');
+      if (nivel !== null) ms.push({ id: `df${nivel}`, nome: 'DF', cargo: 'diretor_financeiro', nivel, atributos: { negociacao: nivel, analise_financeira: nivel, contactos: nivel, prudencia: nivel, ...attrs }, contactosTipo: 'banca', salario: 0, contratoFim: dia() + 999, clube: c, idade: 50, origem: 'manual' } as MembroStaff);
+      e.staff.porClube[c] = ms;
+      return k;
+    };
+    return { w, e, s, g, c, preparar };
+  }
+
+  it('directores gerados têm os 4 atributos (negociação, análise financeira, contactos, prudência) e um tipo de contactos', async () => {
+    const w = await mundo();
+    const dfs = Object.values(w.economia!.staff.porClube).flat().filter((m) => m.cargo === 'diretor_financeiro');
+    expect(dfs.length).toBeGreaterThan(0);
+    for (const m of dfs.slice(0, 50)) {
+      for (const a of ['negociacao', 'analise_financeira', 'contactos', 'prudencia']) expect((m.atributos as Record<string, number>)[a]).toBeGreaterThanOrEqual(1);
+      expect(m.contactosTipo).toBeTruthy();
+    }
+  }, 60000);
+
+  it('melhor director: mais aceitação e melhor juro no mesmo pedido; contactos no tipo do credor ajudam', async () => {
+    const { g, c, preparar } = await caso();
+    const p: Proposta = { reducao: 0.2, meses: 180, entrada: 0, garantias: [], carencia: 0 };
+    const res = [null, 4, 10, 19].map((n) => { const k = preparar(n); const ctx = g.contexto(c, dia()); const t = termos(k, p, ctx); return { a: aceitacao(k, p, t, ctx).valor, juro: t.juro }; });
+    for (let i = 1; i < res.length; i++) { expect(res[i].a).toBeGreaterThan(res[i - 1].a); expect(res[i].juro).toBeLessThanOrEqual(res[i - 1].juro); }
+    const k = preparar(10, { contactos: 20 }); const ctx = g.contexto(c, dia());
+    const comContactos = aceitacao(k, p, termos(k, p, ctx), ctx).valor;
+    expect(comContactos).toBeGreaterThan(res[2].a);
+  }, 60000);
+
+  it('conselho: nada a recomendar com folga positiva; em crise recomenda com intervalo de probabilidade (mais estreito no melhor director)', async () => {
+    const { e, s, c, preparar } = await caso();
+    preparar(10);
+    e.dividas.porClube[c] = []; e.dividas.sincronizar(s, c);
+    s.caixa[c] = 50e6;
+    if (folgaMensal(e, c) >= 0) expect(aconselhar(e, c, dia()).recomendacoes).toHaveLength(0);
+    const larg = (n: number) => { preparar(n); const a = aconselhar(e, c, dia()); expect(a.recomendacoes.length).toBeGreaterThan(0); const r = a.recomendacoes[0]; expect(r.probabilidade[0]).toBeLessThanOrEqual(r.probabilidade[1]); return r.probabilidade[1] - r.probabilidade[0]; };
+    expect(larg(19)).toBeLessThan(larg(4));
+  }, 60000);
+
+  it('delegação: nunca sai do mandato; sem director não há delegação; determinística', async () => {
+    const { w, s, g, c, preparar } = await caso();
+    const corre = (nivel: number | null, sd: number) => {
+      (w as unknown as { semente: number }).semente = 9000 + sd;
+      const k = preparar(nivel); const antes = k.prestacao;
+      s.caixa[c] = -1e6;
+      g.definirModo(c, 'delegar', MANDATO_PADRAO);
+      for (let m = 0; m < 6; m++) { g.mensal(dia() + 30 * m); for (let d = 7; d <= 28; d += 7) g.processar(dia() + 30 * m + d); }
+      g.definirModo(c, 'eu');
+      return { k, antes };
+    };
+    for (const nivel of [4, 10, 19]) for (let sd = 0; sd < 15; sd++) {
+      const { k, antes } = corre(nivel, sd);
+      if (!k.renegociacoes) continue;
+      expect(k.prestacao).toBeGreaterThanOrEqual(antes * (1 - MANDATO_PADRAO.reducaoMax) - 1);
+      expect(k.juro).toBeLessThanOrEqual(MANDATO_PADRAO.juroMax + 1e-12);
+      expect(k.final).toBeLessThanOrEqual(MANDATO_PADRAO.finalMax);
+      expect(k.garantias).not.toContain('estadio');
+    }
+    const sem = corre(null, 0);
+    expect(sem.k.renegociacoes).toBe(0);
+    expect(g.pedidos).toHaveLength(0);
+    const a = corre(19, 3), b = corre(19, 3);
+    expect(JSON.stringify(a.k)).toBe(JSON.stringify(b.k));
+  }, 120000);
 });

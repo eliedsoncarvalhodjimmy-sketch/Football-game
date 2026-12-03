@@ -25,6 +25,9 @@ export const ATRIBUTOS_STAFF = {
   determinacao: 'Determinação',
   disciplina: 'Disciplina',
   gestao_financeira: 'Gestão financeira',
+  analise_financeira: 'Análise financeira',
+  contactos: 'Contactos',
+  prudencia: 'Prudência',
   negociacao: 'Negociação',
   marketing: 'Marketing',
 } as const;
@@ -52,7 +55,7 @@ export const CARGOS_STAFF: CargoDef[] = [
   { id: 'treinador_gr', num: 12, nome: 'Treinador de Guarda-redes', departamento: 'tecnica', atributos: ['treino_gr', 'determinacao', 'disciplina', 'motivacao'], quantos: [1, 1] },
   { id: 'preparador_fisico', num: 13, nome: 'Preparador Físico', departamento: 'tecnica', atributos: ['condicao_fisica', 'prevencao_lesoes', 'disciplina', 'motivacao'], quantos: [1, 1] },
   { id: 'fisioterapeuta', num: 14, nome: 'Fisioterapeuta / Médico', departamento: 'tecnica', atributos: ['fisioterapia', 'recuperacao_lesoes', 'prevencao_lesoes', 'gestao_pessoas'], quantos: [1, 1] },
-  { id: 'diretor_financeiro', num: 15, nome: 'Diretor Financeiro', departamento: 'financeiro', atributos: ['gestao_financeira', 'negociacao', 'gestao_pessoas'], quantos: [1, 1] },
+  { id: 'diretor_financeiro', num: 15, nome: 'Diretor Financeiro', departamento: 'financeiro', atributos: ['negociacao', 'analise_financeira', 'contactos', 'prudencia'], quantos: [1, 1] }, // Prompt 12, Bloco 3
   { id: 'diretor_comercial', num: 16, nome: 'Diretor Comercial', departamento: 'comercial', atributos: ['negociacao', 'marketing', 'gestao_pessoas'], quantos: [1, 1] },
 ];
 export const CARGO_POR_ID = Object.fromEntries(CARGOS_STAFF.map((c) => [c.id, c])) as Record<string, CargoDef>;
@@ -88,6 +91,6 @@ export const EFEITOS_CARGOS: Record<string, Partial<Record<AtributoStaff, string
   chefe_recrutamento: { avaliacao: 'precisão dos relatórios (intervalos mais estreitos)', scout_quantidade: 'jogadores observados por semana', adaptabilidade: 'menos perda de qualidade fora da região de origem' },
   olheiro: { avaliacao: 'precisão', scout_quantidade: 'quantidade', adaptabilidade: 'regiões estrangeiras' },
   olheiro_jovens: { avaliacao: 'precisão em jovens', scout_quantidade: 'quantidade de prospectos' },
-  diretor_financeiro: { gestao_financeira: 'juros, custos e previsões', negociacao: 'vendas e compras de jogadores (o clube cede menos)' },
+  diretor_financeiro: { negociacao: 'aceitação e termos das renegociações de dívida', analise_financeira: 'qualidade das recomendações e precisão das projecções', contactos: 'vantagem junto de um tipo de credor (banca, Estado, laboral, futebol)', prudencia: 'evita propostas arriscadas (pagamentos finais enormes)' },
   diretor_comercial: { negociacao: 'valor dos patrocínios', marketing: 'merchandising, bilheteira e base de adeptos' },
 };

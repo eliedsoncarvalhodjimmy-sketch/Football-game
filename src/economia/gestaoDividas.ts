@@ -1,8 +1,9 @@
 // Gestão das renegociações em curso (Prompt 12, Bloco 2): propostas enviadas, respostas dos credores (3–21 dias),
 // contrapropostas (até 3 rondas), esperas, acordos falhados e o programa de regularização do fisco.
 import { Rng } from '../core/rng.ts';
-import { RENEGOCIACAO as R, PROGRAMA_FISCO as PF, DEF_CREDOR } from '../config/dividas.ts';
-import { responder, diasResposta, aplicarAcordo, podeRenegociar, termos, type Proposta, type ContextoReneg, type Resposta } from './renegociacao.ts';
+import { RENEGOCIACAO as R, PROGRAMA_FISCO as PF, DEF_CREDOR, DIRECTOR as D } from '../config/dividas.ts';
+import { MANDATO_PADRAO, delegarMes, directorResponde, avaliarAno, type Mandato, type Relatorio } from './director.ts';
+import { responder, diasResposta, aplicarAcordo, podeRenegociar, termos, type Proposta, type ContextoReneg, type Resposta, type Termos } from './renegociacao.ts';
 import type { ContratoDivida } from './dividas.ts';
 import type { Economia } from './motorEconomico.ts';
 
@@ -17,7 +18,12 @@ export interface Pedido {
   origem: 'utilizador' | 'director' | 'ia';
   estado: 'pendente' | 'aceite' | 'recusada' | 'contraproposta' | 'fechada';
   resposta?: Resposta;
+  /** O utilizador enviou-a apesar de um aviso grave do director (pagamento final enorme, prestação abaixo dos juros). */
+  avisoIgnorado?: boolean;
 }
+
+/** Acordo fora do mandato à espera da aprovação do utilizador. */
+export interface Aprovacao { id: number; clube: number; contrato: string; proposta: Proposta; termos: Termos; motivo: string; dia: number; pedido?: number }
 
 export class GestaoDividas {
   pedidos: Pedido[] = [];
@@ -25,7 +31,55 @@ export class GestaoDividas {
   programaFisco = new Map<string, number>();
   /** Reputação do gestor por clube (0–100; o do utilizador vem da carreira). */
   reputacaoGestor = new Map<number, number>();
+  /** Bloco 3: modo por clube ("eu" ou "delegar") e excepções por contrato; mandato; aprovações; relatórios (caixa de entrada). */
+  modo = new Map<number, 'eu' | 'delegar'>();
+  excecoes = new Map<string, 'eu' | 'delegar'>();
+  mandatos = new Map<number, Mandato>();
+  aprovacoes: Aprovacao[] = [];
+  relatorios: Relatorio[] = [];
+  /** Reputação do director (por membro do staff) e confiança da direcção no director e no utilizador (0–100). */
+  reputacaoDirector = new Map<string, number>();
+  confiancaDirector = new Map<number, number>();
+  confiancaUtilizador = new Map<number, number>();
   private seq = 0;
+  private aposProcessar: number[] = [];
+
+  mandato(c: number): Mandato {
+    return this.mandatos.get(c) ?? MANDATO_PADRAO;
+  }
+
+  /** Modo de um contrato: a excepção do contrato, ou o geral do clube ("eu" por omissão). */
+  modoContrato(c: number, contrato: string): 'eu' | 'delegar' {
+    return this.excecoes.get(contrato) ?? this.modo.get(c) ?? 'eu';
+  }
+
+  /** Delegar ou retirar a delegação (geral ou de um contrato). As propostas já enviadas seguem até à resposta. */
+  definirModo(c: number, modo: 'eu' | 'delegar', mandato?: Mandato, contrato?: string) {
+    if (contrato) this.excecoes.set(contrato, modo); else this.modo.set(c, modo);
+    if (mandato) this.mandatos.set(c, mandato);
+  }
+
+  relatorio(r: Relatorio) {
+    this.relatorios.push(r);
+    if (this.relatorios.length > 400) this.relatorios.splice(0, this.relatorios.length - 400);
+    this.evento(r.clube, r.dia, `Director Financeiro — ${r.titulo}: ${r.texto}`);
+  }
+
+  pedirAprovacao(c: number, contrato: string, proposta: Proposta, t: Termos, motivo: string, dia: number, pedido?: number) {
+    if (this.aprovacoes.some((a) => a.clube === c && a.contrato === contrato)) return;
+    this.aprovacoes.push({ id: ++this.seq, clube: c, contrato, proposta, termos: t, motivo, dia, pedido });
+  }
+
+  /** O utilizador aprova (envia a proposta ou aceita a contraproposta) ou recusa um acordo fora do mandato. */
+  aprovar(id: number, sim: boolean, dia: number): string {
+    const a = this.aprovacoes.find((x) => x.id === id);
+    if (!a) return 'pedido inexistente';
+    this.aprovacoes = this.aprovacoes.filter((x) => x !== a);
+    if (!sim) { if (a.pedido) this.responderContraproposta(a.pedido, 'recusar', dia); return ''; }
+    if (a.pedido) return this.responderContraproposta(a.pedido, 'aceitar', dia);
+    const r = this.propor(a.clube, a.contrato, a.proposta, dia, 'director');
+    return typeof r === 'string' ? r : '';
+  }
 
   constructor(private e: Economia) {}
 
@@ -34,7 +88,7 @@ export class GestaoDividas {
     const m = this.e.staff.porClube[c]?.find((x) => x.cargo === 'diretor_financeiro');
     if (!m) return null;
     const a = m.atributos as Record<string, number | undefined>;
-    return { nivel: m.nivel, contactos: a.contactos ?? m.nivel, negociacao: a.negociacao ?? m.nivel };
+    return { nivel: m.nivel, contactos: a.contactos ?? m.nivel, negociacao: a.negociacao ?? m.nivel, contactosTipo: m.contactosTipo };
   }
 
   programaAberto(c: number, dia: number): boolean {
@@ -73,6 +127,12 @@ export class GestaoDividas {
     if (t.entrada > Math.max(0, this.e.clubes.caixa[c]) + 1) return `caixa insuficiente para a entrada: faltam ${Math.round(t.entrada - Math.max(0, this.e.clubes.caixa[c]))} €`;
     const rng = Rng.de(this.e.w.semente, 'reneg-dias', this.e.w.clubes[c].id, contrato, dia, ronda);
     const p: Pedido = { id: ++this.seq, clube: c, contrato, proposta, enviado: dia, respostaDia: dia + diasResposta(k.credor, this.director(c)?.nivel ?? null, rng), ronda, origem, estado: 'pendente' };
+    // Aviso grave do director que o utilizador ignora: prestação abaixo dos juros ou pagamento final acima do limite prudente.
+    if (origem === 'utilizador' && this.director(c)) {
+      const prud = (this.e.staff.porClube[c]?.find((x) => x.cargo === 'diretor_financeiro')?.atributos as Record<string, number> | undefined)?.prudencia ?? 10;
+      const lim = Math.max(1, this.e.clubes.receitaPrevista[c]) * Math.max(0.2, D.final_max_receita - D.final_por_ponto * prud);
+      p.avisoIgnorado = t.naoCobreJuros || t.final > 0.8 * lim;
+    }
     this.pedidos.push(p);
     return p;
   }
@@ -90,16 +150,21 @@ export class GestaoDividas {
       const nome = DEF_CREDOR[k.credor].nome;
       if (r.tipo === 'aceita') {
         this.fechar(p, k, r.termos.entrada, p.proposta, p.respostaDia);
+        if (p.origem === 'director') this.relatorio({ clube: p.clube, dia: p.respostaDia, titulo: `Acordo: ${nome}`, texto: `O credor aceitou: prestação ${M(r.termos.prestacao)} durante ${r.termos.meses} meses a ${(100 * r.termos.juro).toFixed(2)}%.`, custo: 0 });
         this.evento(p.clube, p.respostaDia, `${nome} aceita a renegociação: prestação ${M(r.termos.prestacao)}/mês durante ${r.termos.meses} meses a ${(100 * r.termos.juro).toFixed(2)}%${r.termos.final > 0 ? `, pagamento final ${M(r.termos.final)}` : ''}`);
       } else if (r.tipo === 'contraproposta') {
         p.estado = 'contraproposta';
+        if (p.origem === 'director') this.aposProcessar.push(p.id);
         this.evento(p.clube, p.respostaDia, `${nome} faz uma contraproposta (${r.motivo}): redução de ${Math.round(100 * r.proposta.reducao)}%, juro ${(100 * r.termos.juro).toFixed(2)}%${r.proposta.entrada ? `, entrada ${M(r.proposta.entrada)}` : ''}${r.proposta.garantias.length ? `, garantia: ${r.proposta.garantias.join(', ')}` : ''}`);
       } else {
         p.estado = 'recusada';
         k.esperaAte = Math.max(k.esperaAte, p.respostaDia + R.espera_recusa);
+        if (p.origem === 'director') this.relatorio({ clube: p.clube, dia: p.respostaDia, titulo: `Recusa: ${nome}`, texto: `O credor recusou (${r.motivo}). Volto a tentar daqui a ${R.espera_recusa} dias, se ainda for preciso.`, custo: 0 });
         this.evento(p.clube, p.respostaDia, `${nome} recusa a renegociação: ${r.motivo}. Nova proposta só daqui a ${R.espera_recusa} dias`);
       }
     }
+    // O director responde às contrapropostas dos pedidos dele.
+    for (const id of this.aposProcessar.splice(0)) directorResponde(this.e, id, dia);
     // Mantém só os pedidos dos últimos 2 anos.
     this.pedidos = this.pedidos.filter((p) => p.estado === 'pendente' || p.estado === 'contraproposta' || dia - p.enviado < 730);
   }
@@ -133,6 +198,12 @@ export class GestaoDividas {
     const t = termos(k, proposta, this.contexto(c, dia));
     s.caixa[c] -= entrada;
     aplicarAcordo(k, t, proposta, dia);
+    k.acordo = { origem: p.origem, avisoIgnorado: !!p.avisoIgnorado };
+    // Confiança da direcção no director: acordo que alivia a caixa; pagamento final acima de 1× a receita pesa.
+    if (p.origem === 'director') {
+      const d = (D.confianca_acordo) + (t.final > s.receitaPrevista[c] ? D.confianca_final_enorme : 0);
+      this.confiancaDirector.set(c, Math.max(0, Math.min(100, (this.confiancaDirector.get(c) ?? 60) + d)));
+    }
     // Programa do fisco: perdão parcial das multas (fracção do capital).
     if (k.credor === 'fisco' && this.programaAberto(c, dia)) { const f = 1 - PF.perdao; k.capital *= f; k.prestacao *= f; k.final *= f; }
     this.e.dividas.sincronizar(s, c);
@@ -151,9 +222,17 @@ export class GestaoDividas {
       k.juro *= 1 + R.falha_agrav_juro;
       k.prestacao = Math.max(k.prestacao, k.capital * k.juro);
       k.esperaAte = dia + R.bloqueio_falha_epocas * 365;
+      if (k.acordo?.origem === 'director') this.confiancaDirector.set(c, Math.max(0, (this.confiancaDirector.get(c) ?? 60) + D.confianca_caducou));
+      if (k.acordo?.origem === 'utilizador' && k.acordo.avisoIgnorado) this.confiancaUtilizador.set(c, Math.max(0, (this.confiancaUtilizador.get(c) ?? 60) + D.confianca_utilizador_aviso));
       this.evento(c, dia, `O acordo com ${DEF_CREDOR[k.credor].nome} caducou (prestações em atraso): juro agravado e sem renegociações durante ${R.bloqueio_falha_epocas} épocas`);
     }
+    // Delegação: o director de cada clube que delegou decide este mês.
+    const delegam = new Set<number>();
+    for (const [c, m] of this.modo) if (m === 'delegar') delegam.add(c);
+    for (const [id, m] of this.excecoes) if (m === 'delegar') delegam.add(Number(id.slice(1, id.indexOf('-'))));
+    for (const c of delegam) delegarMes(this.e, c, dia);
     const d = new Date(dia * 864e5);
+    if (d.getUTCMonth() === 6) avaliarAno(this.e, dia);
     if (d.getUTCMonth() !== 0) return;
     const paises = new Set(w.clubes.map((c) => c.pais));
     for (const pais of paises) {

@@ -1522,3 +1522,36 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
       - Um acordo renegociado com 3 prestações em atraso caduca: juro +25 % e 2 épocas sem renegociar.
       - Programa de regularização do fisco: 8 % por ano e país, 180 dias, prazo até 240 meses, perdão de 10 %.
     - **Estabilidade** (6 épocas): mais clubes em crise (116 contra 82) e mais administrações (17 contra 12), sobretudo pelo juro bancário do enunciado. Revisto no Bloco 6.
+
+## 253. Director Financeiro: atributos, conselho, delegação e evolução (Prompt 12, Bloco 3)
+
+- **Atributos.** O Director Financeiro passa a ter os 4 atributos do enunciado: negociação, análise financeira, contactos e prudência (decisão do utilizador, em vez dos de `cargos.md`). O nível é a média dos quatro. Cada director gerado tem um tipo de contactos (banca, Estado, laboral ou futebol). Estes valores saem de um rng próprio, para não alterar a geração do resto do staff.
+- **Efeito do nível** (`EFEITO_DIRECTOR`):
+  - Os pontos de aceitação vão de −10 (sem director) a +15 (nível 16–20).
+  - O factor sobre o acréscimo de juro vai de +15 % a −20 %.
+  - O erro na projecção da folga vai de 30 % a 3 %.
+  - A rapidez de resposta é 1 até ao nível 10, 0,85 até 15 e 0,70 até 20.
+  - Contactos no tipo do credor valem até +5 pontos.
+  - Cada ponto de negociação acima do nível vale 0,3 pontos.
+  - O fisco fora de programas continua limitado a 5 %.
+- **Conselho ("Faço eu").** Com folga projectada positiva, o director não recomenda nada. Em crise, propõe para cada contrato a redução, o prazo, a entrada e a garantia:
+  - A entrada guarda uma reserva de 2 meses de despesa.
+  - A garantia sugerida é a TV no banco, o estádio na câmara e a bilheteira nos clubes.
+  - O pagamento final fica limitado pela prudência, a 1,5 − 0,06 × prudência vezes a receita.
+  - A probabilidade vem como um intervalo, mais largo quanto pior o director.
+  - O conselho inclui os riscos (marca como "grave" um pagamento final acima do limite prudente) e as dívidas a liquidar primeiro, as de juro mais alto.
+  - Um director mau pede reduções a mais, 1 p.p. por cada ponto de nível abaixo de 10.
+- **Delegação ("Delegar").**
+  - Exige um Director Financeiro; sem ele não acontece nada.
+  - **Mandato padrão:** aliviar a caixa, redução até 25 %, juro até 1,5 %/mês, sem entrada, sem pagamento final, estádio proibido como garantia.
+  - **Quando actua:** um bom director actua quando a folga projectada fica negativa; um mau (nível ≤ 5) só quando a caixa já está negativa. Com o objectivo "total", só actua em crise.
+  - **Limites:** negoceia um credor de cada vez e nunca sai do mandato. Se a única saída estiver fora dele, pede aprovação.
+  - **Contrapropostas:** um director de nível ≥ 11 responde a contrapropostas que sobem o juro mais de 8 % com uma contraproposta intermédia.
+  - **Relatórios e retirada:** cada resposta gera um relatório na caixa de entrada. O mandato pode ser retirado a qualquer momento.
+  - **Teste:** em 1000 repetições de 6 meses, todos os níveis chegam a acordo. O nível só muda o preço: juro médio de 1,036 % no nível 4 contra 0,962 % no nível 19; total de 184 M€ contra 172 M€. Isto porque o mandato padrão é modesto e há várias rondas.
+- **Evolução e confiança.** Em Julho, a reputação do director (0–100) sobe ou desce 20 pontos por cada unidade de taxa de acordos acima ou abaixo de 40 %. Com taxa acima de 60 %, a negociação sobe 1 ponto com probabilidade 0,35, e o nível é recalculado. A confiança da direcção no director:
+  - sobe 3 por acordo;
+  - desce 15 por acordo que caduca (3 atrasos);
+  - desce 10 por pagamento final acima de 1× a receita.
+
+  Se caducar um acordo feito contra um aviso grave do director, a confiança no utilizador desce 10.
