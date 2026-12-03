@@ -44,7 +44,7 @@ export const EXECUCAO = {
   /** R2 limpo: "direcção ± 3° com precisão elevada" (E3.4) — o erro angular não passa disto (rad). */
   r2_erro_limpo: 0.052,
   /** R2: distância de remate e GR fora da linha bola–centro da baliza ou adiantado para o escolher (m). */
-  r2_dist: [8, 22] as [number, number], r2_gr_lado: 1.0, r2_gr_adiantado: 3.5,
+  r2_dist: [8, 22] as [number, number], r2_gr_lado: 1.0, r2_gr_adiantado: 8,
 };
 
 /** Condução (E3.1): D1 curta, D2 em velocidade. */
