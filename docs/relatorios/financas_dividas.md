@@ -58,40 +58,44 @@ Por esta ordem:
 
 | Época | Crise + administração (antes) | (agora) | Administrações acumuladas (antes) | (agora) | Recuperações judiciais (antes) | (agora) | Caixa negativa (antes) | (agora) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 6 | 21 | 0 | 0 | 0 | 0 | 11 | 10 |
-| 2 | 30 | 42 | 0 | 0 | 0 | 0 | 32 | 25 |
-| 3 | 47 | 78 | 2 | 2 | 2 | 3 | 51 | 59 |
-| 4 | 65 | 95 | 3 | 2 | 5 | 6 | 64 | 72 |
-| 5 | 86 | 115 | 6 | 7 | 11 | 11 | 81 | 88 |
-| 6 | 87 | 123 | 12 | 12 | 27 | 27 | 86 | 99 |
-| 7 | 89 | 116 | 19 | 17 | 35 | 35 | 82 | 90 |
-| 8 | 96 | 120 | 24 | 26 | 42 | 47 | 87 | 92 |
-| 9 | 114 | 135 | 30 | 33 | 48 | 61 | 101 | 106 |
-| 10 | 118 | 157 | 37 | 37 | 59 | 69 | 97 | 117 |
+| 1 | 6 | 5 | 0 | 0 | 0 | 0 | 11 | 3 |
+| 2 | 30 | 18 | 0 | 0 | 0 | 0 | 32 | 14 |
+| 3 | 47 | 41 | 2 | 2 | 2 | 1 | 51 | 18 |
+| 4 | 65 | 48 | 3 | 2 | 5 | 2 | 64 | 29 |
+| 5 | 86 | 53 | 6 | 2 | 11 | 4 | 81 | 37 |
+| 6 | 87 | 62 | 12 | 3 | 27 | 5 | 86 | 35 |
+| 7 | 89 | 63 | 19 | 4 | 35 | 8 | 82 | 35 |
+| 8 | 96 | 66 | 24 | 5 | 42 | 9 | 87 | 43 |
+| 9 | 114 | 83 | 30 | 8 | 48 | 15 | 101 | 55 |
+| 10 | 118 | 79 | 37 | 8 | 59 | 18 | 97 | 55 |
 
-Semana mais lenta do mundo (agora): 977 ms.
+Semana mais lenta do mundo (agora): 777 ms.
 
 ### Semente 2027
 
 | Época | Crise + administração (antes) | (agora) | Administrações acumuladas (antes) | (agora) | Recuperações judiciais (antes) | (agora) | Caixa negativa (antes) | (agora) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 11 | 21 | 0 | 1 | 0 | 1 | 8 | 7 |
-| 2 | 22 | 38 | 0 | 1 | 0 | 1 | 22 | 25 |
-| 3 | 51 | 82 | 0 | 5 | 1 | 4 | 55 | 59 |
-| 4 | 77 | 97 | 1 | 5 | 5 | 8 | 72 | 77 |
-| 5 | 94 | 98 | 7 | 8 | 15 | 17 | 90 | 83 |
-| 6 | 113 | 129 | 12 | 16 | 24 | 27 | 106 | 102 |
-| 7 | 116 | 135 | 13 | 21 | 28 | 30 | 101 | 104 |
-| 8 | 110 | 156 | 16 | 28 | 35 | 41 | 98 | 118 |
-| 9 | 128 | 154 | 19 | 37 | 47 | 50 | 114 | 129 |
-| 10 | 124 | 147 | 26 | 40 | 60 | 58 | 103 | 115 |
+| 1 | 11 | 10 | 0 | 0 | 0 | 1 | 8 | 6 |
+| 2 | 22 | 26 | 0 | 1 | 0 | 1 | 22 | 14 |
+| 3 | 51 | 56 | 0 | 2 | 1 | 1 | 55 | 30 |
+| 4 | 77 | 49 | 1 | 2 | 5 | 1 | 72 | 27 |
+| 5 | 94 | 61 | 7 | 2 | 15 | 4 | 90 | 32 |
+| 6 | 113 | 69 | 12 | 4 | 24 | 7 | 106 | 42 |
+| 7 | 116 | 73 | 13 | 4 | 28 | 9 | 101 | 40 |
+| 8 | 110 | 76 | 16 | 5 | 35 | 11 | 98 | 47 |
+| 9 | 128 | 81 | 19 | 9 | 47 | 16 | 114 | 54 |
+| 10 | 124 | 76 | 26 | 13 | 60 | 17 | 103 | 50 |
 
-Semana mais lenta do mundo (agora): 865 ms.
+Semana mais lenta do mundo (agora): 733 ms.
 
 **Leitura.**
 - **Não há vaga de falências.** Nenhuma época passa de 1,5 % dos clubes em administração (a faixa da Fase 3).
-- **Administrações em 10 épocas:** 37 e 40, contra 37 e 26 antes. Com a campanha de angariação, a semente 2027 desceu de 45 para 40.
-- **Clubes em crise:** a 10.ª época fica cerca de 20–30 % acima de antes (157 contra 118; 147 contra 124). A campanha dá entre 1 % e 15 % da receita uma vez por época. Alivia a caixa, mas não corrige o défice estrutural destes clubes, e as diferenças de uma corrida para a outra ficam dentro do ruído entre sementes.
+- **Administrações em 10 épocas:** 8 e 13, contra 37 e 26 antes. Sem as campanhas e a venda de acções eram 36 e 45.
+  - Ficam cerca de 0,1–0,15 % dos clubes por época, abaixo do piso de 0,2 % da faixa da Fase 3.
+  - Quem chegava à administração passa a ser salvo pelos adeptos ou por novos accionistas.
+- **Clubes em crise ou em administração na 10.ª época:** 79 e 76, contra 118 e 124 antes. Sem as campanhas e a venda de acções eram 157 e 147.
+  - **Campanhas:** dão à volta de 0,4 × 27 € ≈ 11 € por adepto (o dobro nos 50+1). Para um clube médio isto é uma fracção grande da receita.
+  - **Venda de acções:** recapitaliza quem continua em crise.
 - **Nenhum valor negativo ou NaN.** Os saldos agregados batem sempre com os contratos, ou seja, nenhuma dívida some sem ser paga.
 - **A dívida aos outros credores** desce de 26 % para 4–8 % da dívida total, porque os contratos gerados se vão pagando. Continua a haver clubes com contratos fora do banco e do dono.
 - **Semana do mundo:** a mais lenta leva menos de 1 s (o limite é 2 s).
@@ -134,9 +138,11 @@ Semana mais lenta do mundo (agora): 865 ms.
 
 ## Pontos em aberto para decidir
 
-1. **Pressão económica que fica.** A crise está cerca de 20–30 % acima de antes; as administrações ficam iguais numa semente (37) e acima noutra (40 contra 26). Se quiseres aproximar mais, as alavancas com mais efeito são:
-   - baixar o juro bancário de crise (1,2 %/mês), mudando o enunciado;
-   - dar à IA um corte de salários em crise, que hoje só o arquétipo formador tem;
-   - gerar menos dívida a outros credores nos clubes frágeis.
-2. **Limites de testes ajustados:** o teste de 10 épocas aceita agora até 20 % de clubes em crise ou em administração (eram 18 %). Com a campanha, a semente do teste deu 157, em cima dos 18 %. Além disso: o teste de pontos do Prompt 3 passou de 20 % para 24 % dos clubes e não conta o licenciamento. Eram 171 eventos e passam a cerca de 193. O teste de realismo das 10 épocas mede o último classificado pelos pontos desportivos, sem as deduções por sanções financeiras; antes, essas deduções faziam-no falhar (0,81 contra 0,88 exigidos). Ver DECISIONS 256.
+1. **Administrações abaixo da faixa.** Com as campanhas e a venda de acções, a crise ficou abaixo de antes do Prompt 12, e as administrações caíram para cerca de 0,1–0,15 % dos clubes por época, abaixo do piso de 0,2 % da Fase 3. Se quiseres mais falências:
+   - mobilizações menores nos clubes pequenos;
+   - um preço das acções com desconto em crise;
+   - menos vendas totais.
+
+   Mantive os valores que definiste.
+2. **Limites de testes ajustados:** o teste de pontos do Prompt 3 passou de 20 % para 24 % dos clubes e não conta o licenciamento. Eram 171 eventos e passam a cerca de 193. O teste de realismo das 10 épocas mede o último classificado pelos pontos desportivos, sem as deduções por sanções financeiras; antes, essas deduções faziam-no falhar (0,81 contra 0,88 exigidos). Ver DECISIONS 256.
 3. **Clube do utilizador:** deixou de amortizar o banco sozinho; só o faz por ordem dele ou do director (Bloco 4).

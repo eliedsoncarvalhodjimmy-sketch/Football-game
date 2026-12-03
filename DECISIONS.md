@@ -1659,11 +1659,12 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - Uma operação por época.
 - **Correcção:** `amortizarContrato` e a mora nunca deixam a prestação negativa. Antes, com um pagamento final grande e o capital amortizado à força, a prestação podia dar negativa.
 - **Estabilidade** (10 épocas, mundo inteiro, sementes 2026 e 2027; `scripts/estabilidade-dividas.ts`; comparação em `docs/relatorios/financas_dividas.md`).
-  - **Administrações:** 37 e 40 em 10 épocas (com a campanha de angariação), contra 37 e 26 antes do Prompt 12. Cada época fica dentro da faixa da Fase 3 (no máximo 1,5 % dos clubes).
-  - **Clubes em crise ou em administração na 10.ª época:** 157 e 147, contra 118 e 124 antes.
+  - **Administrações:** 8 e 13 em 10 épocas, contra 37 e 26 antes do Prompt 12. Sem as campanhas e a venda de acções eram 36 e 45.
+    - Nenhuma época passa de 1,5 % dos clubes.
+    - Ficam abaixo do piso de 0,2 % por época da Fase 3. É ponto em aberto no relatório.
+  - **Clubes em crise ou em administração na 10.ª época:** 79 e 76, contra 118 e 124 antes. Sem as campanhas e a venda de acções eram 157 e 147.
   - **Semana do mundo:** a mais lenta leva menos de 1 s.
   - **Juros:** os do enunciado ficam. A compensação é a renegociação e a liquidação da IA, mais as vendas em crise. Reduz as administrações face aos Blocos 1–5, mas não tira toda a pressão do juro bancário de crise (1,2 %/mês) nos clubes com défice estrutural (2.ªs e 3.ªs divisões, folha salarial à volta de 72 % da receita).
-- **Teste de 10 épocas (`dividas_estabilidade.test.ts`):** o limite de clubes em crise ou em administração passou de 18 % para 20 %. Com a campanha de angariação, a semente do teste deu 157 clubes, exactamente em cima do limite anterior (156,96). Antes do Prompt 12 eram cerca de 14 %. A diferença que fica é um ponto em aberto no relatório.
 - **Versão do motor:** passa a `2026.12-p12.6`, porque o Bloco 6 volta a mudar os resultados (as gravações anteriores mostram "gravado noutra versão do motor").
 - **Testes antigos ajustados:**
   - **Pontos (3 épocas, teste do Prompt 3):** o limite passa de 20 % para 24 % dos clubes e deixa de contar o licenciamento (que tem o seu teste). As consequências dos atrasos (penhoras, sanções) deixam mais caixas negativas: eram 171 eventos e passam a cerca de 193, cerca de +13 %, em linha com os clubes em crise.
