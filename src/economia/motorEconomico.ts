@@ -25,6 +25,8 @@ import { StaffMundo, aplicarStaffCsv } from '../staff/staff.ts';
 import { STAFF } from '../config/staff.ts';
 import { MERCADO_TREINADORES } from '../config/mercadoTreinadores.ts';
 import { gerarDono, donoDeCsv, type Dono } from '../donos/dono.ts';
+import { Dividas } from './dividas.ts';
+import { GestaoDividas } from './gestaoDividas.ts';
 import { garantirContratos, massaSalarial, salarioMercado, indiceRiqueza, fimDeEpoca } from './contratos.ts';
 
 const EVENTOS_RETENCAO_DIAS = 2 * 365;
@@ -53,6 +55,11 @@ export class Economia {
   objectivos: string[] = [];
   eventos: EventoClube[] = [];
   pontosPendentes = new Map<number, number>();
+  /** Contratos de dívida de cada clube (Prompt 12) e linhas de dividas.csv por clube. */
+  dividas = new Dividas();
+  /** Renegociações em curso, programas do fisco e reputação do gestor. */
+  gestaoDividas: GestaoDividas = new GestaoDividas(this);
+  private dividasCsv = new Map<string, LinhaFinancas[]>();
   private limiteLiga = new Map<string, number>();
   private arquetiposCsv = new Map<string, string>();
   /** Índice de inflação de valores e salários (Prompt 4: 2% a cada 2 anos) e multiplicador da TV de cada liga (renegociada a cada 3 anos). */
@@ -72,11 +79,12 @@ export class Economia {
   mercadoT: MercadoTreinadores;
   staff: StaffMundo;
 
-  constructor(public w: World, financas: LinhaFinancas[] = [], donosCsv: LinhaFinancas[] = [], extra: { arquetipos?: LinhaFinancas[]; staff?: LinhaFinancas[] } = {}) {
+  constructor(public w: World, financas: LinhaFinancas[] = [], donosCsv: LinhaFinancas[] = [], extra: { arquetipos?: LinhaFinancas[]; staff?: LinhaFinancas[]; dividas?: LinhaFinancas[] } = {}) {
     this.ia = new IAClubes(w, this);
     this.mercadoT = new MercadoTreinadores(w, this);
     this.staff = new StaffMundo(w);
     this.arquetiposCsv = new Map((extra.arquetipos ?? []).map((l) => [l.clube, l.arquetipo]));
+    for (const l of extra.dividas ?? []) { const a = this.dividasCsv.get(l.clube) ?? []; a.push(l); this.dividasCsv.set(l.clube, a); }
     for (const l of w.ligas) {
       this.ligaIds.add(l.regras.id);
       this.limiteLiga.set(l.regras.id, limiteFairPlayLiga(l.regras));
@@ -278,6 +286,9 @@ export class Economia {
     s.caixa[c] = receita * FI.caixa_fraccao * Math.exp(rng.normal(0, FI.caixa_ruido));
     s.dividaBanco[c] = rng.chance(FI.divida_prob_zero) ? 0 : receita * FI.divida_max_fraccao * rng.next();
     this.aplicarFinancas(c, f, true);
+    // Contratos de dívida: o saldo bancário e dívidas geradas a outros credores; dividas.csv substitui os gerados.
+    this.dividas.gerarClube(s, c, w.semente, w.clubes[c].id, dia);
+    this.dividas.aplicarCsv(s, c, this.dividasCsv.get(w.clubes[c].id) ?? [], dia);
     this.definirOrcamentos(c);
     this.tvFixa[c] = this.tvFixaPrevista(c);
   }
@@ -424,11 +435,12 @@ export class Economia {
           if (TIPOS_INFRA[k] === 'estadio') s.capacidade[c] = Math.round(s.capacidade[c] * (1 + EI.estadio_capacidade_por_obra));
         }
       }
-      s.lancar(c, 'juros', (s.dividaBanco[c] * s.juroBanco[c]) / 52);
       this.receber(c, 'tv', this.tvFixa[c] / 52);
       this.receber(c, 'comercial', (s.patrocinio[c] / 52) * (1 + (marcaPremios?.get(c) ?? 0)));
       if (s.paraquedasAnos[c]) this.receber(c, 'tv', s.paraquedas[c] / 52);
     }
+    // Respostas dos credores às renegociações que chegaram esta semana.
+    this.gestaoDividas.processar(segunda + 6);
     for (const j of jogos) {
       if (!j.r) continue;
       const pc = j.r.gc > j.r.gf ? 3 : j.r.gc === j.r.gf ? 1 : 0;
@@ -450,15 +462,20 @@ export class Economia {
       if (s.caixa[c] < 0) for (let k = 0; k < N_INFRA; k++) if (s.obraSemanal[c * N_INFRA + k]) { s.obraSemanal[c * N_INFRA + k] = 0; s.obraFim[c * N_INFRA + k] = 0; }
       const tipo = this.controlador(c).obra(w, this, c, dia);
       if (tipo) this.iniciarObra(c, tipo, dia);
+      // Prestações das dívidas (juros à rubrica, capital à caixa); depois a gestão do mês.
+      this.dividas.reconciliar(s, c, dia);
+      this.dividas.pagarMes(s, c);
       gerirMes(this, c, dia);
     }
+    this.gestaoDividas.mensal(dia);
     if (this.w.motor && this.w.jogadores) this.ia.mes(dia);
   }
 
   /** Despesa anual estimada (salários, staff, manutenção, juros). */
   despesaAnual(c: number): number {
     const s = this.clubes;
-    return s.folha[c] + s.orcStaff[c] + s.dividaBanco[c] * s.juroBanco[c] + s.capacidade[c] * DP.manutencao_por_lugar;
+    const fora = Math.max(0, s.dividaBanco[c] - this.dividas.soma(c, (k) => k.credor === 'banco')) * s.juroBanco[c];
+    return s.folha[c] + s.orcStaff[c] + this.dividas.jurosAnuais(c) + fora + s.capacidade[c] * DP.manutencao_por_lugar;
   }
 
   calcularSaude(c: number): number {

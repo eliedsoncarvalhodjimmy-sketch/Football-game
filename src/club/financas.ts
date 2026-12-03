@@ -3,6 +3,7 @@
 // fecho de época (amortização bancária, sanções, objectivo do dono, venda, eventos raros) e abertura (objectivo, injecção, pontos).
 import { Rng } from '../core/rng.ts';
 import { DIVIDA as DV, ADMINISTRACAO as AD, RECUPERACAO as RJ, PONTOS_CAIXA as PC, FAIR_PLAY_AVISO as FPA, INJECCAO_MAXIMA } from '../config/divida.ts';
+import { DEF_CREDOR, GERACAO_DIVIDA } from '../config/dividas.ts';
 import { DONOS as DN, VENDA as VD, EVENTOS_RAROS as ER } from '../config/donos.ts';
 import { CONTRATOS as K } from '../config/economia.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
@@ -15,7 +16,7 @@ import type { Economia } from '../economia/motorEconomico.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
 
-export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv';
+export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida';
 
 export interface EventoClube {
   dia: number;
@@ -104,7 +105,7 @@ export function cobrirFalta(e: Economia, c: number, dia: number, rng: Rng) {
         if (v > 0 && rng.chance(p)) { s.caixa[c] += v; s.injeccoes[c] += v; evento(e, { dia, clube: c, tipo: 'capital_dono', texto: 'o dono injecta capital', valor: v }); }
       } else if (via === 'emprestimo_dono' && d && d.atributos.lealdade >= 12) {
         const v = Math.min(defice, capacidadeRestante(e, c, false));
-        if (v > 0) { s.caixa[c] += v; s.dividaDono[c] += v; evento(e, { dia, clube: c, tipo: 'emprestimo_dono', texto: 'empréstimo do dono', valor: v }); }
+        if (v > 0) { s.caixa[c] += v; e.dividas.emprestar(s, c, 'dono', v, dia, GERACAO_DIVIDA.dono_juro); evento(e, { dia, clube: c, tipo: 'emprestimo_dono', texto: 'empréstimo do dono', valor: v }); }
       } else if (via === 'banco') {
         const tecto = tectoBanco(e, c);
         const div = s.divida(c);
@@ -113,10 +114,10 @@ export function cobrirFalta(e: Economia, c: number, dia: number, rng: Rng) {
         const v = Math.min(defice, tecto - div);
         if (v > 0) {
           s.caixa[c] += v;
-          const j = DV.juro_base + DV.premio_saude[Math.min(2, saude)];
-          s.juroBanco[c] = s.dividaBanco[c] > 0 ? (s.juroBanco[c] * s.dividaBanco[c] + j * v) / (s.dividaBanco[c] + v) : j;
-          s.dividaBanco[c] += v;
-          evento(e, { dia, clube: c, tipo: 'emprestimo_banco', texto: `empréstimo bancário a ${(100 * j).toFixed(1)}%`, valor: v });
+          // Juro mensal pela saúde (saudável, apertado, crise) dentro do intervalo do banco.
+          const [j0, j1] = DEF_CREDOR.banco.juro, j = j0 + ((j1 - j0) * Math.min(2, saude)) / 2;
+          e.dividas.emprestar(s, c, 'banco', v, dia, j);
+          evento(e, { dia, clube: c, tipo: 'emprestimo_banco', texto: `empréstimo bancário a ${(100 * j).toFixed(2)}%/mês`, valor: v });
         }
       }
     }
@@ -128,12 +129,13 @@ export function gerirMes(e: Economia, c: number, dia: number) {
   const w = e.w, s = e.clubes;
   const receita = Math.max(1, s.receitaPrevista[c]);
   const rng = Rng.de(w.semente, 'financas-mes', w.clubes[c].id, dia);
+  e.dividas.reconciliar(s, c, dia);
   // 1. Falta de caixa: o clube pede dinheiro pela ordem do controlador.
   if (cobrirFalta(e, c, dia, rng)) { /* financiado */ }
   else if (s.dividaBanco[c] > 0 && s.caixa[c] > DV.amortizar_acima_meses * despesaMensal(e, c)) {
     const v = Math.min(s.dividaBanco[c], DV.amortizar_fraccao * (s.caixa[c] - DV.amortizar_acima_meses * despesaMensal(e, c)));
     s.caixa[c] -= v;
-    s.dividaBanco[c] -= v;
+    e.dividas.amortizarCredor(s, c, 'banco', v);
     evento(e, { dia, clube: c, tipo: 'amortizacao', texto: 'amortiza dívida bancária', valor: v });
   }
   const r = racioDivida(e, c);
@@ -181,6 +183,8 @@ export function recuperacaoJudicial(e: Economia, c: number, dia: number) {
   e.penalizar(c, RJ.pontos, 'recuperação judicial', dia);
   const fim = fimProximaJanela(e, c, dia);
   s.proibidoAte[c] = Math.max(s.proibidoAte[c], fim);
+  e.dividas.reconciliar(s, c, dia);
+  e.dividas.impor(s, c, 'banco', RJ.juro / 12, RJ.prazo_anos * 12, dia);
   s.juroBanco[c] = RJ.juro;
   s.prazoBanco[c] = RJ.prazo_anos;
   evento(e, { dia, clube: c, tipo: 'recuperacao_judicial', texto: `recuperação judicial: −${RJ.pontos} pontos, proibição de contratar até ${new Date(fim * 864e5).toISOString().slice(0, 10)}, dívida renegociada (${100 * RJ.juro}%, ${RJ.prazo_anos} anos)`, valor: s.divida(c) });
@@ -213,9 +217,12 @@ export function entrarAdministracao(e: Economia, c: number, dia: number) {
     s.folha[c] = folha;
   }
   const antes = s.divida(c) + Math.max(0, -s.caixa[c]);
-  s.dividaBanco[c] *= 1 - AD.perdao;
+  e.dividas.reconciliar(s, c, dia);
+  e.dividas.reduzir(c, 'banco', AD.perdao);
+  e.dividas.reduzir(c, 'clubes', AD.perdao);
+  e.dividas.reduzir(c, 'dono', 1);
+  e.dividas.sincronizar(s, c);
   s.dividaParcelas[c] *= 1 - AD.perdao;
-  s.dividaDono[c] = 0;
   s.caixa[c] = AD.caixa_nova * receita;
   const d = e.donos[c];
   const texto = `entra em administração: −${AD.pontos} pontos, proibição de contratar até regularizar, ${saidas} jogadores ${w.mercado ? 'postos à venda' : 'saem'}, dívida de ${(antes / 1e6).toFixed(1)} para ${(s.divida(c) / 1e6).toFixed(1)} M€`;
@@ -238,12 +245,7 @@ export function fecharEpocaFinancas(e: Economia, t: Temporada, reg: RegistoEpoca
     const rng = Rng.de(w.semente, 'financas-ano', w.clubes[c].id, t.ano);
     const b = s.balancos[c].at(-1);
     const receita = Math.max(1, b?.receita ?? s.receitaPrevista[c]);
-    // Amortização anual da dívida bancária (capital).
-    if (s.dividaBanco[c] > 0) {
-      const v = Math.min(s.dividaBanco[c], s.dividaBanco[c] / (s.prazoBanco[c] || DV.prazo_anos));
-      s.caixa[c] -= v;
-      s.dividaBanco[c] -= v;
-    }
+    // (O capital da dívida paga-se nas prestações mensais dos contratos: src/economia/dividas.ts.)
     // Fair play salarial: a massa acima do balizador da liga (ou perto dele) dá aviso.
     if (b) {
       const limite = e.limiteFairPlay(c);
@@ -322,8 +324,10 @@ export function trocarDono(e: Economia, c: number, dia: number, motivo: string, 
   s.caixa[c] += inj;
   s.injeccoes[c] += inj;
   let pago = 0;
-  if (novo.atributos.risco < 10 || fortuna(novo) > 20 * receita) { pago = VD.paga_divida * s.dividaBanco[c]; s.dividaBanco[c] -= pago; }
-  s.dividaDono[c] = 0;
+  e.dividas.reconciliar(s, c, dia);
+  if (novo.atributos.risco < 10 || fortuna(novo) > 20 * receita) pago = e.dividas.amortizarCredor(s, c, 'banco', VD.paga_divida * s.dividaBanco[c]);
+  e.dividas.reduzir(c, 'dono', 1);
+  e.dividas.sincronizar(s, c);
   s.orcInfra[c] *= 1 + novo.atributos.ambicao / 20;
   s.objectivoFalhado[c] = 0;
   if (e.w.motor && e.w.jogadores) e.ia.donoNovo(c, dia, rng);

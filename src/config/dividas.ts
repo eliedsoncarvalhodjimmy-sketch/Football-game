@@ -1,0 +1,134 @@
+// Dívida por contratos, renegociação e Director Financeiro (Prompt 12). Números iniciais; as interpretações estão em
+// DECISIONS.md. Juros mensais em fracção (0,009 = 0,9 %/mês). Prazos em meses.
+
+export const CREDORES = ['dono', 'banco', 'clubes', 'laboral', 'fisco', 'camara'] as const;
+export type Credor = (typeof CREDORES)[number];
+
+export interface DefCredor {
+  nome: string;
+  /** Juro mensal inicial [mín, máx] (o máximo para clubes em crise). */
+  juro: [number, number];
+  prazo_max: number;
+  /** Aceitação de base (0–100) de uma renegociação, antes dos ajustes. */
+  base: number;
+  /** Sensibilidade à redução pedida (multiplica a penalização da redução). */
+  dificuldade: number;
+  /** A partir deste valor de aceitação, uma recusa vem com contraproposta. */
+  limiar_contra: number;
+  /** Dias até à resposta. */
+  resposta: [number, number];
+  /** Pesos dos ajustes da aceitação (pontos): saúde financeira por nível (saudável, apertado, crise), histórico, relação. */
+  saude: [number, number, number];
+  /** O que pesa mais neste credor (texto para o ecrã). */
+  pesa: string;
+  /** O que acontece se falhar pagamentos (texto; as consequências são aplicadas no Bloco 6). */
+  falha: string;
+}
+
+export const DEF_CREDOR: Record<Credor, DefCredor> = {
+  dono: { nome: 'Dono', juro: [0, 0.003], prazo_max: 120, base: 75, dificuldade: 0.8, limiar_contra: 30, resposta: [3, 7], saude: [0, -5, -10], pesa: 'confiança e ambição do dono', falha: 'menos injecções; pode vender o clube' },
+  banco: { nome: 'Banco', juro: [0.007, 0.012], prazo_max: 180, base: 73, dificuldade: 1, limiar_contra: 20, resposta: [7, 14], saude: [0, -8, -15], pesa: 'saúde financeira, receitas, garantias e histórico', falha: 'juro de mora; penhora das receitas de TV' },
+  clubes: { nome: 'Clubes e atletas', juro: [0.005, 0.010], prazo_max: 60, base: 62, dificuldade: 1, limiar_contra: 25, resposta: [7, 21], saude: [0, -6, -12], pesa: 'relação, rivalidade e necessidade do credor', falha: 'proibição de inscrever jogadores' },
+  laboral: { nome: 'Acordos laborais', juro: [0.004, 0.007], prazo_max: 120, base: 45, dificuldade: 0.6, limiar_contra: 20, resposta: [10, 21], saude: [0, -5, -10], pesa: 'atrasos e moral do plantel', falha: 'greve, rescisões e sanções' },
+  fisco: { nome: 'Estado (fisco)', juro: [0.003, 0.006], prazo_max: 240, base: 18, dificuldade: 1, limiar_contra: 60, resposta: [14, 21], saude: [0, -4, -8], pesa: 'cumprimento; quase só em programas especiais', falha: 'penhora e perda de pontos no licenciamento' },
+  camara: { nome: 'Câmara municipal', juro: [0.002, 0.005], prazo_max: 180, base: 70, dificuldade: 1, limiar_contra: 25, resposta: [10, 21], saude: [0, -5, -10], pesa: 'eleições e relação com a cidade', falha: 'perda de apoios e do uso do estádio' },
+};
+
+/** Dívida inicial gerada por clube (fracção da receita prevista): probabilidade de existir e intervalo do valor; meses. */
+export const DIVIDA_GERADA: Record<Exclude<Credor, 'dono' | 'banco'>, { prob: number; fraccao: [number, number]; meses: [number, number] }> = {
+  clubes: { prob: 0.30, fraccao: [0.01, 0.05], meses: [24, 60] },
+  laboral: { prob: 0.30, fraccao: [0.01, 0.04], meses: [36, 120] },
+  fisco: { prob: 0.40, fraccao: [0.01, 0.05], meses: [60, 240] },
+  camara: { prob: 0.20, fraccao: [0.01, 0.03], meses: [60, 180] },
+};
+
+export const GERACAO_DIVIDA = {
+  /** Clube frágil à partida (dívida bancária inicial acima desta fracção da receita): mais credores e valores maiores. */
+  fragil_banco: 0.35,
+  fragil_prob: 1.8,
+  fragil_valor: 3,
+  /** Banco: prazo restante gerado (meses). */
+  banco_meses: [36, 150] as [number, number],
+  /** Fracção dos contratos já a meio (valor original acima do capital em falta). */
+  ja_pago: [0, 0.4] as [number, number],
+  /** Garantia dada ao banco na origem (probabilidade de ser a TV). */
+  banco_garantia_tv: 0.5,
+  /** Novos empréstimos: prazo (meses) e juro mensal do dono. */
+  banco_novo_meses: 72,
+  dono_novo_meses: 60,
+  dono_juro: 0.0008,
+  /** Recarga do mesmo contrato: um empréstimo novo até N dias depois do último junta-se a ele. */
+  juntar_dias: 365,
+};
+
+/** Renegociação (Bloco 2). */
+export const RENEGOCIACAO = {
+  /** Redução da prestação face à actual: limites do controlo; piso acumulado face à prestação original. */
+  reducao_min: 0.05,
+  reducao_max: 0.40,
+  piso_original: 0.60,
+  /** Agravamento do juro (relativo ao juro actual): por fracção de redução, por ano acrescentado, por nível de saúde (0–2) e por renegociação anterior. */
+  agrav_reducao: 0.25,
+  agrav_ano: 0.008,
+  agrav_saude: [0, 0.01, 0.02] as [number, number, number],
+  agrav_reneg: 0.05,
+  /** Aceitação: pontos por ponto percentual de redução, até 20 %; e por p.p. acima de 20 % (a penalização acelera). */
+  pen_reducao: 1.0,
+  pen_reducao_acima: 1.4,
+  reducao_joelho: 0.20,
+  /** Pontos por mês acrescentado ao prazo; por renegociação anterior; por atraso do contrato. */
+  pen_mes: 0.05,
+  pen_reneg: 8,
+  pen_atraso: 5,
+  /** Bónus: entrada (pontos por cada 10 % do capital, até 15); garantias (pontos cada). */
+  entrada_por_10: 3,
+  entrada_max: 15,
+  garantias: { tv: 8, bilheteira: 5, estadio: 10, aval_dono: 6 } as Record<string, number>,
+  /** Relação com o credor (0–20, 10 neutra): pontos por ponto acima/abaixo de 10. */
+  relacao: 0.8,
+  /** Reputação do gestor (0–100, 50 neutra): pontos por ponto acima de 50. */
+  reputacao_gestor: 0.08,
+  /** Histórico de pagamento do clube (avisos e atrasos recentes): pontos por aviso. */
+  historico_aviso: 4,
+  /** Pequena variação com semente (± pontos, uniforme). */
+  ruido: 3,
+  /** Aceitação final nunca acima disto. */
+  aceitacao_max: 95,
+  /** Rondas, esperas (dias) e falha de um acordo renegociado. */
+  rondas: 3,
+  espera_recusa: 90,
+  espera_acordo: 365,
+  bloqueio_falha_epocas: 2,
+  falha_agrav_juro: 0.25,
+  /** Contraproposta: corta a redução para esta fracção da pedida e sobe o juro (relativo). */
+  contra_reducao: 0.6,
+  contra_juro: 0.10,
+  contra_entrada: 0.10,
+  /** O pagamento final renegocia-se nos últimos N meses. */
+  final_meses: 12,
+  /** Carência: meses máximos só com juros. */
+  carencia_max: 12,
+};
+
+/** Programa de regularização do fisco (evento raro por país). */
+export const PROGRAMA_FISCO = {
+  prob_ano: 0.08,
+  duracao_dias: 180,
+  /** Durante o programa: base da aceitação do fisco, prazo máximo e perdão de multas (fracção do capital). */
+  base: 75,
+  prazo_max: 240,
+  perdao: 0.10,
+  /** Fora de programas, a aceitação do fisco nunca passa disto (nem com o melhor director). */
+  max_fora: 5,
+};
+
+/** Director Financeiro (Bloco 3): efeito do nível. "agrav" multiplica só o acréscimo de juro da renegociação. */
+export const EFEITO_DIRECTOR = [
+  { ate: 0, aceitacao: -10, agrav: 0.15, erro: 0.30, rapidez: 1 },
+  { ate: 5, aceitacao: -5, agrav: 0.10, erro: 0.25, rapidez: 1 },
+  { ate: 10, aceitacao: 0, agrav: 0, erro: 0.15, rapidez: 1 },
+  { ate: 15, aceitacao: 8, agrav: -0.10, erro: 0.08, rapidez: 0.85 },
+  { ate: 20, aceitacao: 15, agrav: -0.20, erro: 0.03, rapidez: 0.70 },
+];
+/** Contactos fortes no tipo do credor: até +5 pontos (por ponto acima de 10). */
+export const CONTACTOS_DIRECTOR = { por_ponto: 0.5, max: 5 };

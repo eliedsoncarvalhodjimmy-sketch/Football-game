@@ -10,6 +10,7 @@ import { carregarDados } from '../data/load.ts';
 import { construirMundo } from '../engine/world.ts';
 import { Simulador } from '../engine/simulador.ts';
 import { MUNDO } from '../config/mundo.ts';
+import { CABECALHO_DIVIDAS_CSV } from '../economia/dividas.ts';
 import { fichaClube, linhasFinancas, CABECALHO_FINANCAS, M } from '../club/ficha.ts';
 import { SAUDES } from '../club/store.ts';
 import { args, RAIZ_PACKS } from './args.ts';
@@ -46,9 +47,14 @@ if (a.export) {
   for (const p of w.pacotes) {
     mkdirSync(`${base}${p.manifest.id}`, { recursive: true });
     const linhas = [CABECALHO_FINANCAS, ...linhasFinancas(w, p.manifest.id)];
-    writeFileSync(`${base}${p.manifest.id}/financas.csv`, linhas.map((l) => l.map((x) => (/[",]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(',')).join('\n') + '\n');
+    const csv = (ls: string[][]) => ls.map((l) => l.map((x) => (/[",]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(',')).join('\n') + '\n';
+    writeFileSync(`${base}${p.manifest.id}/financas.csv`, csv(linhas));
+    // Contratos de dívida (Prompt 12): uma linha por contrato, editável; "gerado" passa a "manual" quando editado.
+    const dv: string[][] = [CABECALHO_DIVIDAS_CSV];
+    for (const li of p.ligas) for (const c of w.ligas[li].clubes) dv.push(...w.economia!.dividas.linhasCsv(c, w.clubes[c].id));
+    writeFileSync(`${base}${p.manifest.id}/dividas.csv`, csv(dv));
   }
-  console.log(`financas.csv escritos em ${base}`);
+  console.log(`financas.csv e dividas.csv escritos em ${base}`);
 }
 
 if (a.relatorio) {

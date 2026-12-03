@@ -1480,3 +1480,45 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - **Eventos:** `gesto` com `Dn/Rn:OK|FALHA`, e ainda `D4:INICIO` e `D1/D2:PESADO`; contadores em `Motor2D.gestos`; o evento `remate` leva o gesto (R1/R2).
     - **Validação** (80 jogos neutro × neutro): golos 2,89, remates 12,9, enquadrados 4,4, passes 412 (80 %), faltas 12,4, penáltis 0,50 — todas as faixas ✓.
     - **Testes** (`tests/motor2d-gestos.test.ts`): E6.4 com 10 000 repetições por gesto aos atributos 10/14/18 (±3 pp), limites e modificadores, média do erro de mistura, escolha D1/D2 e R1/R2, gestos num jogo inteiro.
+
+252. **Prompt 12, Blocos 1–2: dívida por contratos e renegociação.**
+    - **Respostas à PARAGEM A:**
+      - O Director Financeiro passa a ter os 4 atributos do prompt (Negociação, Análise financeira, Contactos, Prudência), em vez dos de `cargos.md` para este cargo (Bloco 3).
+      - Dívida a outros credores gerada em todos os clubes: pequena nos saudáveis, maior nos frágeis.
+      - Carteira pessoal do Presidente aprovada (Bloco 4).
+    - **Contratos** (`src/economia/dividas.ts`, números em `src/config/dividas.ts`):
+      - Cada clube tem contratos com dono, banco, clubes e atletas, acordos laborais, fisco e câmara.
+      - Cada contrato guarda: credor, tipo, valor original, capital em falta, juro mensal, prestação original e actual, meses que faltam, pagamento final, carência, garantias, atrasos, renegociações, última renegociação, espera e relação.
+      - Prestação constante: P = C·i/(1 − (1+i)^−n). Com pagamento final: P = (C − B/(1+i)^n)·i/(1 − (1+i)^−n). Com i = 0: (C − B)/n.
+    - **Pagamento mensal:**
+      - Os juros vão para a rubrica "juros"; o capital sai da caixa. Deixou de haver juro semanal e amortização anual do banco.
+      - Uma prestação abaixo dos juros acumula a diferença ao capital, que entra no pagamento final. É contabilidade de caixa: os juros diferidos só contam como pagos no fim.
+      - Com a caixa negativa, a prestação conta como atraso.
+    - **Compatibilidade:** os saldos antigos (`dividaBanco`, `dividaDono`) continuam a ser os do motor e ficam sincronizados com os contratos.
+      - Um saldo mexido por fora (financas.csv, testes, perdões, administração, venda do clube) é reconciliado: a mais junta-se ao contrato mais recente; a menos reduz todos na mesma proporção.
+      - Os novos empréstimos do banco (juro mensal pela saúde: 0,7 / 0,95 / 1,2 %) e do dono juntam-se ao contrato do mesmo credor aberto há menos de um ano.
+      - Os outros credores ficam em `dividaOutros`, que entra na dívida total (e portanto nas sanções).
+    - **Dados iniciais:**
+      - O saldo bancário gerado (ou de financas.csv) passa a contrato de banco: 36–150 meses, já 0–40 % pago, garantia de TV em metade dos casos.
+      - Clubes e atletas, laboral, fisco e câmara: probabilidade e valor em fracção da receita. Nos clubes frágeis (banco acima de 35 % da receita) a probabilidade é ×1,8 e o valor ×3.
+      - Tudo marcado "gerado". `dividas.csv` substitui os contratos de um clube e é exportado com `club --export`.
+      - Os saves (semente + comandos) reconstroem-se com o motor novo.
+    - **Renegociação** (`src/economia/renegociacao.ts`), com a regra "prestação menor = juro maior e total maior":
+      - Redução de 5 a 40 % face à prestação actual; nunca abaixo de 60 % da prestação original.
+      - O jogo calcula as formas de lá chegar: só prazo, prazo máximo com entrada, prazo máximo com pagamento final, e entrada parcial com pagamento final. Avisa quando a prestação não cobre os juros.
+      - Juro novo = juro × (1 + 0,25·redução + 0,008·anos acrescentados + 0/0,01/0,02 pela saúde + 0,05·renegociações anteriores). O director só multiplica este acréscimo.
+      - O exemplo do enunciado dá 1,05 %: com entrada, 26,6 M€ e total de 167,1 M€; sem entrada, pagamento final de 175 M€ e total de 316 M€.
+      - Também: carência só com juros e renegociação do pagamento final nos últimos 12 meses.
+    - **Aceitação (0–100), interpretada como probabilidade em %:**
+      - Soma: base do credor + saúde + histórico de avisos + entrada (3 pontos por 10 %, até 15) + garantias + relação + reputação do gestor + director.
+      - Subtrai: redução (1 ponto por p.p. até 20 %, 1,4 acima, vezes a dificuldade do credor) + 0,05 por mês acrescentado + 8 por renegociação anterior + 5 por atraso.
+      - Variação de ±3 pontos com a semente do pedido (clube, contrato, dia, ronda): recarregar não muda a resposta.
+      - Nunca acima de 95; o fisco fora de programas nunca acima de 5.
+      - Calibrada para a tabela de referência (crise, sem entrada, director de nível 10): banco 41 %/7 %, laboral 24 %/5 %, fisco 1 %/0,4 % (1000 tentativas).
+    - **Respostas:**
+      - Uma recusa com aceitação acima do limiar do credor vem com contraproposta: 60 % da redução, +10 % de juro, e entrada de 10 % ou garantia.
+      - Até 3 rondas; resposta em 3–21 dias conforme o credor (mais rápida com bom director).
+      - Espera de 90 dias após recusa e de 12 meses após acordo.
+      - Um acordo renegociado com 3 prestações em atraso caduca: juro +25 % e 2 épocas sem renegociar.
+      - Programa de regularização do fisco: 8 % por ano e país, 180 dias, prazo até 240 meses, perdão de 10 %.
+    - **Estabilidade** (6 épocas): mais clubes em crise (116 contra 82) e mais administrações (17 contra 12), sobretudo pelo juro bancário do enunciado. Revisto no Bloco 6.

@@ -1,0 +1,179 @@
+// Prompt 12, Blocos 1 e 2: dívida por contratos e renegociação.
+import { describe, expect, it } from 'vitest';
+import { mundo } from './helpers.ts';
+import { Economia } from '../src/economia/motorEconomico.ts';
+import { construirMundo } from '../src/engine/world.ts';
+import { dados } from './helpers.ts';
+import { Rng } from '../src/core/rng.ts';
+import { ClubStore } from '../src/club/store.ts';
+import { Dividas, novoContrato, prestacao, valorPresente, finalPara, totalAPagar } from '../src/economia/dividas.ts';
+import { termos, formasDeReduzir, aceitacao, responder, pisoPrestacao, aplicarAcordo, type ContextoReneg, type Proposta } from '../src/economia/renegociacao.ts';
+import { RENEGOCIACAO } from '../src/config/dividas.ts';
+
+const crise: ContextoReneg = { saude: 2, avisos: 0, reputacaoGestor: 50, director: { nivel: 10, contactos: 10 }, programaFisco: false };
+const dia = () => Math.floor(Date.UTC(2026, 9, 1) / 864e5);
+const banco = () => novoContrato('b', 'banco', 89.6e6, 0.009, 108, 0, 'gerado');
+
+describe('Bloco 1: prestação e contratos', () => {
+  it('fórmula da prestação: i = 0, juro normal (exemplo do enunciado) e pagamento final', () => {
+    expect(prestacao(120, 0, 12)).toBeCloseTo(10, 9);
+    expect(prestacao(120, 0, 12, 24)).toBeCloseTo(8, 9);
+    expect(prestacao(89.6e6, 0.009, 108) / 1e6).toBeCloseTo(1.30, 2);
+    expect(totalAPagar(banco()) / 1e6).toBeCloseTo(140.4, 0);
+    // Com pagamento final B a prestação desce; o valor presente das prestações mais o do final dá o capital.
+    const P = prestacao(1e6, 0.01, 60, 3e5);
+    expect(P).toBeLessThan(prestacao(1e6, 0.01, 60));
+    expect(valorPresente(P, 0.01, 60, 3e5)).toBeCloseTo(1e6, 0);
+    expect(finalPara(1e6, 0.01, 60, P)).toBeCloseTo(3e5, 0);
+  });
+
+  it('pagar todos os meses liquida o contrato; juros na rubrica, capital à caixa; sem negativos nem NaN', () => {
+    const s = new ClubStore(); s.crescer(1); s.caixa[0] = 1e9; s.receitaPrevista[0] = 1e8;
+    const d = new Dividas();
+    d.de(0).push(novoContrato('k', 'banco', 1e7, 0.008, 24, 0, 'gerado'));
+    const P = d.de(0)[0].prestacao;
+    for (let m = 0; m < 24; m++) d.pagarMes(s, 0);
+    expect(d.de(0).length).toBe(0);
+    expect(s.dividaBanco[0]).toBe(0);
+    expect(1e9 - s.caixa[0]).toBeCloseTo(24 * P, -1);
+    expect(s.conta(0, 'juros')).toBeCloseTo(24 * P - 1e7, -1);
+  });
+
+  it('prestação abaixo dos juros: a diferença acumula ao capital e o pagamento final liquida tudo', () => {
+    const s = new ClubStore(); s.crescer(1); s.caixa[0] = 1e9;
+    const d = new Dividas();
+    const k = novoContrato('k', 'banco', 1e7, 0.01, 12, 0, 'gerado');
+    k.prestacao = 0.5 * k.capital * k.juro; k.final = finalPara(k.capital, k.juro, 12, k.prestacao);
+    d.de(0).push(k);
+    const esperado = 12 * k.prestacao + k.final;
+    d.pagarMes(s, 0);
+    expect(d.de(0)[0].capital).toBeGreaterThan(1e7);
+    for (let m = 1; m < 12; m++) d.pagarMes(s, 0);
+    expect(d.de(0).length).toBe(0);
+    expect((1e9 - s.caixa[0]) / esperado).toBeCloseTo(1, 4);
+  });
+
+  it('no mundo: contratos por credor em todos os clubes, saldos coerentes com a dívida, determinismo', async () => {
+    const w = await mundo();
+    const e = w.economia!, s = e.clubes;
+    let comOutros = 0, n = 0;
+    for (const L of w.ligas) for (const c of L.clubes) {
+      n++;
+      const ks = e.dividas.de(c);
+      if (ks.some((k) => k.credor !== 'banco' && k.credor !== 'dono')) comOutros++;
+      expect(Math.abs(e.dividas.soma(c) - (s.dividaBanco[c] + s.dividaDono[c] + s.dividaOutros[c]))).toBeLessThan(1);
+      for (const k of ks) {
+        for (const v of [k.capital, k.prestacao, k.juro, k.meses, k.final, k.original]) { expect(Number.isFinite(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(0); }
+        expect(k.original).toBeGreaterThanOrEqual(k.capital - 1);
+      }
+    }
+    expect(comOutros / n).toBeGreaterThan(0.3);
+    expect(comOutros / n).toBeLessThan(0.95);
+    const w2 = await mundo();
+    expect(JSON.stringify(w2.economia!.dividas.de(5))).toBe(JSON.stringify(e.dividas.de(5)));
+  }, 60000);
+
+  it('dividas.csv substitui os contratos gerados do clube', async () => {
+    const d = await dados();
+    const v = construirMundo(d, { semente: 2026, modo: 'teste' });
+    const id = v.clubes[v.ligas[0].clubes[3]].id;
+    const linhas: Record<string, string>[] = [{ clube: id, credor: 'fisco', tipo: 'Parcelamento fiscal', capital: '12000000', juro_mensal: '0.004', meses: '120', origem: 'manual' }, { clube: id, credor: 'banco', capital: '5000000', juro_mensal: '0.009', meses: '60' }];
+    const e = new Economia(v, [], [], { dividas: linhas });
+    const c = v.idx(id), ks = e.dividas.de(c);
+    expect(ks.length).toBe(2);
+    expect(ks[0].credor).toBe('fisco');
+    expect(e.clubes.dividaBanco[c]).toBe(5e6);
+    expect(e.clubes.dividaOutros[c]).toBe(12e6);
+  }, 60000);
+});
+
+describe('Bloco 2: renegociação', () => {
+  it('exemplo do enunciado (banco, −40 %): com entrada 26,6 M€ / total 167 M€; sem entrada, final ≈ 175 M€ / total ≈ 315 M€', () => {
+    const k = banco();
+    const f = formasDeReduzir(k, 0.4, crise, 1e9);
+    const A = f.find((x) => x.nome === 'Com entrada')!.termos, B = f.find((x) => x.nome === 'Com pagamento final')!.termos;
+    expect(A.meses).toBe(180);
+    expect(A.juro).toBeCloseTo(0.0105, 4);
+    expect(A.prestacao / 1e6).toBeCloseTo(0.78, 2);
+    expect(A.entrada / 1e6).toBeCloseTo(26.6, 0);
+    expect(A.total / 1e6).toBeCloseTo(167.1, 0);
+    expect(B.final / 1e6).toBeGreaterThan(170);
+    expect(B.final / 1e6).toBeLessThan(180);
+    expect(B.total / 1e6).toBeGreaterThan(310);
+    expect(B.naoCobreJuros).toBe(true);
+  });
+
+  it('renegociar baixa a prestação e sobe o juro e o total; a prestação nunca desce abaixo de 60 % da original', () => {
+    const k = banco();
+    for (const r of [0.05, 0.15, 0.3, 0.4]) {
+      const p: Proposta = { reducao: r, meses: 180, entrada: 0, garantias: [], carencia: 0 };
+      const t = termos(k, p, crise);
+      expect(t.prestacao).toBeLessThanOrEqual(k.prestacao * (1 - r) + 1);
+      expect(t.juro).toBeGreaterThan(k.juro);
+      expect(t.total).toBeGreaterThan(totalAPagar(k));
+    }
+    // Duas reduções de 40 % seguidas: a segunda bate no piso.
+    const k2 = banco();
+    const p: Proposta = { reducao: 0.4, meses: 180, entrada: 0, garantias: [], carencia: 0 };
+    aplicarAcordo(k2, termos(k2, p, crise), p, 0);
+    expect(k2.prestacao).toBeGreaterThanOrEqual(pisoPrestacao(k2) - 1);
+    expect(termos(k2, { ...p, reducao: 0.1 }, crise).impossivel).toMatch(/60%/);
+    // Redução acima de 40 %: fica nos 40 %.
+    expect(termos(banco(), { ...p, reducao: 0.6 }, crise).reducao).toBeLessThan(0.41);
+  });
+
+  it('aceitação: menor com mais redução, maior com melhor director, fisco quase fechado, nunca acima de 95', () => {
+    const k = banco();
+    const A = (r: number, ctx = crise, kk = k) => { const p: Proposta = { reducao: r, meses: 180, entrada: 0, garantias: [], carencia: 0 }; return aceitacao(kk, p, termos(kk, p, ctx), ctx).valor; };
+    expect(A(0.4)).toBeLessThan(A(0.15));
+    const niv = (n: number | null) => ({ ...crise, director: n === null ? null : { nivel: n, contactos: 10 } });
+    expect(A(0.15, niv(null))).toBeLessThan(A(0.15, niv(4)));
+    expect(A(0.15, niv(4))).toBeLessThan(A(0.15, niv(10)));
+    expect(A(0.15, niv(10))).toBeLessThan(A(0.15, niv(19)));
+    const fisco = novoContrato('f', 'fisco', 1e8, 0.004, 200, 0, 'gerado');
+    expect(A(0.15, niv(20), fisco)).toBeLessThanOrEqual(5);
+    const saudavel = { ...crise, saude: 0, director: { nivel: 20, contactos: 20 }, reputacaoGestor: 100 };
+    const dono = novoContrato('d', 'dono', 1e7, 0.001, 40, 0, 'gerado');
+    expect(A(0.05, saudavel, dono)).toBeLessThanOrEqual(RENEGOCIACAO.aceitacao_max);
+  });
+
+  it('respostas determinísticas; taxas de 1000 tentativas na tabela de referência (banco e laboral em crise, director 10)', () => {
+    const taxa = (k: ReturnType<typeof banco>, r: number) => {
+      const f = formasDeReduzir(k, r, crise, 0).find((x) => x.proposta.entrada === 0)!;
+      let ok = 0;
+      for (let s = 0; s < 1000; s++) if (responder(k, f.proposta, crise, Rng.de(s, 't', r)).tipo === 'aceita') ok++;
+      return ok / 10;
+    };
+    const k = banco();
+    expect(taxa(k, 0.15)).toBeGreaterThanOrEqual(35); expect(taxa(k, 0.15)).toBeLessThanOrEqual(45);
+    expect(taxa(k, 0.4)).toBeGreaterThanOrEqual(5); expect(taxa(k, 0.4)).toBeLessThanOrEqual(10);
+    const lab = novoContrato('l', 'laboral', 99.6e6, 0.005, 108, 0, 'gerado');
+    expect(taxa(lab, 0.15)).toBeGreaterThanOrEqual(20); expect(taxa(lab, 0.15)).toBeLessThanOrEqual(30);
+    expect(taxa(lab, 0.4)).toBeGreaterThanOrEqual(3); expect(taxa(lab, 0.4)).toBeLessThanOrEqual(8);
+    const fisco = novoContrato('f', 'fisco', 179.6e6, 0.004, 227, 0, 'gerado');
+    expect(taxa(fisco, 0.15)).toBeLessThan(5); expect(taxa(fisco, 0.4)).toBeLessThan(2);
+    const p: Proposta = { reducao: 0.2, meses: 180, entrada: 0, garantias: [], carencia: 0 };
+    expect(JSON.stringify(responder(k, p, crise, Rng.de(9, 'x')))).toBe(JSON.stringify(responder(k, p, crise, Rng.de(9, 'x'))));
+  });
+
+  it('no jogo: proposta → resposta em 3–21 dias → acordo aplicado (ou espera de 90 dias); sem segunda proposta pendente', async () => {
+    const w = await mundo();
+    const e = w.economia!, g = e.gestaoDividas;
+    const c = w.ligas[0].clubes.find((x) => e.dividas.de(x).some((k) => k.credor === 'banco' && k.meses > 24))!;
+    const k = e.dividas.de(c).find((x) => x.credor === 'banco' && x.meses > 24)!;
+    const antes = k.prestacao;
+    const p: Proposta = { reducao: 0.1, meses: Math.min(180, k.meses + 36), entrada: 0, garantias: ['tv'], carencia: 0 };
+    const ped = g.propor(c, k.id, p, dia());
+    expect(typeof ped).not.toBe('string');
+    if (typeof ped === 'string') return;
+    expect(ped.respostaDia - dia()).toBeGreaterThanOrEqual(3);
+    expect(ped.respostaDia - dia()).toBeLessThanOrEqual(21);
+    expect(g.propor(c, k.id, p, dia())).toMatch(/proposta/);
+    g.processar(dia() + 30);
+    expect(ped.estado).not.toBe('pendente');
+    if (ped.estado === 'aceite') { expect(k.prestacao).toBeLessThan(antes); expect(k.renegociacoes).toBe(1); expect(k.esperaAte).toBe(ped.respostaDia + RENEGOCIACAO.espera_acordo); }
+    else if (ped.estado === 'recusada') expect(k.esperaAte).toBe(ped.respostaDia + RENEGOCIACAO.espera_recusa);
+    else expect(ped.estado).toBe('contraproposta');
+    expect(e.eventos.some((x) => x.tipo === 'divida' && x.clube === c)).toBe(true);
+  }, 60000);
+});

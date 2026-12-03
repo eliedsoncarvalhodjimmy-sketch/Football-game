@@ -36,6 +36,8 @@ export class ClubStore {
   dividaDono = new Float64Array(0);
   /** Parcelas de transferências em dívida (Prompt 4; estrutura pronta). */
   dividaParcelas = new Float64Array(0);
+  /** Dívida a outros credores (clubes e atletas, acordos laborais, fisco, câmara): soma dos contratos (Prompt 12). */
+  dividaOutros = new Float64Array(0);
   juroBanco = new Float32Array(0);
   saude = new Uint8Array(0);
   // Orçamentos (€/época).
@@ -117,7 +119,7 @@ export class ClubStore {
   }
 
   divida(c: number): number {
-    return this.dividaBanco[c] + this.dividaDono[c] + this.dividaParcelas[c];
+    return this.dividaBanco[c] + this.dividaDono[c] + this.dividaParcelas[c] + this.dividaOutros[c];
   }
 
   /** Lança um movimento: soma à rubrica e mexe na caixa (receitas +, despesas −). */
