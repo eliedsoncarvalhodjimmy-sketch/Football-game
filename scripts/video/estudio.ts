@@ -103,6 +103,13 @@ let cena: Cena | null = null;
       { tipo: 'drible', subtipo: /^RECEPCAO$/, nome: 'Jogo — recepção orientada que tira o adversário', max: 1, antes: 15, depois: 18 },
     ], 0.35);
   }
+  if (quais.includes('passes')) {
+    momentosJogo('pas1', [
+      { tipo: 'preparacao', subtipo: /^PASSE_CURTO/, nome: 'Jogo — passe curto: arma, o pé chega à bola e ela parte', max: 3, antes: 10, depois: 22 },
+      { tipo: 'preparacao', subtipo: /^(PASSE_LONGO|MUDANCA_FLANCO|CRUZAMENTO)/, nome: 'Jogo — passe longo / cruzamento: gesto maior, a bola parte no toque', max: 2, antes: 10, depois: 30 },
+      { tipo: 'recepcao', nome: 'Jogo — recepção: o gesto começa antes, a bola chega ao pé e é amortecida', max: 3, antes: 15, depois: 15 },
+    ], 0.3);
+  }
   if (quais.includes('jogadores')) {
     estudioArrancada();
     momentosJogo('fis2', [
