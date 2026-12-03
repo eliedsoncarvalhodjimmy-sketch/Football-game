@@ -20,8 +20,8 @@ const naPropriaAreaAbs = naGrandeArea;
 const contaPasse = (tipo?: string) => tipo !== 'ALIVIAR' && tipo !== 'CABECA';
 import { BOLA_PARADA, PENALTI, CARTOES, CANTOS, BALIZA } from '../../config/match2d/fase5.ts';
 import { moverJogador, intensidadePara, limitesFisicos, gastar, reaccaoCansaco, actualizarQuebra } from './fisica.ts';
-import { avancarBola3D, preverTrajectoria, pontoIntercepcao, tempoChegada, TICKS_SEM_RETOQUE } from './bola.ts';
-import { tempoDecisao, normal } from './passe.ts';
+import { avancarBola3D, preverTrajectoria, pontoIntercepcao, tempoChegada, TICKS_SEM_RETOQUE, velocidadePasse } from './bola.ts';
+import { tempoDecisao, normal, folgaPasse } from './passe.ts';
 import { avaliarPortador, escolher, executarBola, executarRemate, xgEstimado, pDefensorGanha, forcaDefesa, forcaDrible, distSeg, type Escolha } from './portador.ts';
 import { contextoEquipa, candidatas, alvoPressao, alvoCobertura, alvoMarcacao, type ContextoEquipa } from './semBola.ts';
 import { aleatorio } from '../decision/rng.ts';
@@ -362,7 +362,19 @@ export class Motor2D {
     const prep = s.preparacao;
     if (prep && (!portador || portador.id !== prep.id || s.reposicao)) s.preparacao = null;
     else if (prep && portador && this.amagoRemate(portador)) { /* simulou o remate: volta a decidir */ }
-    else if (prep && portador && s.tick >= prep.ate) { s.preparacao = null; this.executarEscolha(portador, prep.escolha as Escolha); }
+    else if (prep && portador && s.tick >= prep.ate) {
+      s.preparacao = null;
+      const o = prep.escolha as Escolha;
+      // No toque (DECISIONS 248): o passe vai para onde o receptor está agora (mexeu-se durante a preparação); se a linha
+      // de um passe rasteiro ficou entretanto claramente fechada, o portador aborta e volta a decidir.
+      let fechada = false;
+      if (o.tipo !== 'REMATAR' && o.receptor && o.destino && o.tipo !== 'CRUZAMENTO' && dist(o.destino, o.receptor.p) < 4 && o.receptor.accao !== 'ATACAR_PROFUNDIDADE') {
+        o.destino = { ...o.receptor.p };
+        if (!o.aereo) { const d = dist(portador.p, o.destino); fechada = d > 2 && folgaPasse(s, portador.p, o.destino, velocidadePasse(d), portador.equipa) < GESTO.passe_aborta_folga; }
+      }
+      if (fechada) this.recebeu = s.tick - Math.round(tempoDecisao(s, portador) / TICK_S) + 2;
+      else this.executarEscolha(portador, o);
+    }
     if (!s.bolaExterna && portador && !s.reposicao && !s.preparacao && s.bola.dono === portador.id) {
       // Camada 5: o portador decide ao fim do tempo de decisão; a conduzir/driblar/proteger, revê a cada 0,5 s.
       const cd = s.conducao;

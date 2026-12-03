@@ -112,6 +112,8 @@ export const GESTO = {
   /** Armar o passe (DECISIONS 248): o pé tem de chegar à bola — curto/progressivo base + por ponto de Passe abaixo de 20;
    *  longo, mudança de flanco, cruzamento e alívio mais (o gesto é maior). A correr, abranda pouco (x da velocidade). */
   passe_base: 0.1, passe_pas: 0.004, passe_longo_base: 0.2, passe_longo_ponto: 0.005, passe_vel: 0.85,
+  /** No toque, uma linha de passe rasteiro com folga abaixo de x s (fechou durante a preparação) faz abortar e decidir de novo. */
+  passe_aborta_folga: -0.15,
 };
 
 /** Remate (base; afinação na Fase 5) e guarda-redes. */
