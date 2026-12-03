@@ -8,6 +8,7 @@
 // em casa entram como um factor sobre os atributos: a força relativa das equipas é a mesma nos dois modos.
 import { ctTreinador } from '../coaches/ct.ts';
 import { aparenciaJogador } from '../players/faceGenerator.ts';
+import { fisicoJogador } from '../players/fisico.ts';
 import { ATRIBUTOS } from '../config/atributos.ts';
 import { PAPEIS } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
@@ -58,6 +59,9 @@ export function ct2D(w: World, c: number) {
   return t ? ctTreinador(t) : undefined;
 }
 
+/** Atributos sem o factor do jogo (a altura e a constituição não podem mudar de jogo para jogo). */
+const atributosBrutos = (st: NonNullable<World['jogadores']>, j: number) => Object.fromEntries(ATRIBUTOS.map((a, k) => [a.id, st.atr[j * N_ATR + k]]));
+
 /** Equipa do Motor2D a partir de um lado preparado. */
 export function equipa2D(w: World, lado: Lado, factor: number, dia: number): JogadorBase2D[] {
   const st = w.jogadores!, onze = lado.escolha.onze;
@@ -71,7 +75,9 @@ export function equipa2D(w: World, lado: Lado, factor: number, dia: number): Jog
     return { id: `j${j}`, nome: st.nomes[j], numero: k + 1, pos: onze.formacao.lugares[k].pos, papel: PAPEIS[onze.papeis[k]].id,
       attrs, condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)),
       // A pele e o cabelo do rosto do jogador (o mesmo avatar dos ecrãs), para o desenho no campo 3D.
-      aparencia: aparenciaJogador({ id: st.ids[j], nome: st.nomes[j], nacionalidade: st.paises[st.pais[j]] ?? '', idade: Math.floor(st.idade(j, dia)), posicao: onze.formacao.lugares[k].pos, clubeId: c >= 0 ? w.clubes[c].id : '' }) };
+      // A altura e a constituição (Anexo E1.4) também: derivadas do jogador, da posição e dos atributos.
+      aparencia: { ...aparenciaJogador({ id: st.ids[j], nome: st.nomes[j], nacionalidade: st.paises[st.pais[j]] ?? '', idade: Math.floor(st.idade(j, dia)), posicao: onze.formacao.lugares[k].pos, clubeId: c >= 0 ? w.clubes[c].id : '' }),
+        ...fisicoJogador(st.ids[j], onze.formacao.lugares[k].pos, atributosBrutos(st, j)) } };
   });
 }
 

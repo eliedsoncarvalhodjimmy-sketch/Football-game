@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { Solucionador, LIGACAO_XBOT, OSSOS, type Osso } from '../src/ui/corpo3d.ts';
+import { Solucionador, LIGACAO_XBOT, OSSOS, assentarPes, baseDoPe, type Osso } from '../src/ui/corpo3d.ts';
 import { J } from '../src/ui/animacoes.ts';
 
 interface No { name: string; matrix?: number[]; children?: number[]; mesh?: number }
@@ -75,5 +75,36 @@ describe('corpo dos jogadores — ossos a partir das articulações', () => {
     expect(dir('LeftLeg', ligCanela).distanceTo(ligCanela.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), canela)))).toBeLessThan(0.02);
     // O outro lado não mexe.
     expect(ang(m.get('RightForeArm')!, new THREE.Quaternion())).toBeLessThan(1e-3);
+  });
+});
+
+describe('pés no chão (E4)', () => {
+  const banco = (() => {
+    const d = JSON.parse(readFileSync('public/anim/anims.json', 'utf8')) as { clips: Record<string, { n: number; dados: string }> };
+    return Object.entries(d.clips).map(([nome, c]) => { const b = Buffer.from(c.dados, 'base64'), i16 = new Int16Array(b.buffer, b.byteOffset, b.length / 2); return { nome, n: c.n, f: Float32Array.from(i16, (v) => v / 1000) }; });
+  })();
+  const dist = (p: Float32Array, a: number, b: number) => Math.hypot(p[3 * a] - p[3 * b], p[3 * a + 1] - p[3 * b + 1], p[3 * a + 2] - p[3 * b + 2]);
+  it('nenhum pé fica enterrado, o pé apoiado assenta no chão e a perna mantém o comprimento', () => {
+    const out = new Float32Array(57); let antes = 0, depois = 0, n = 0; const piores: [string, number, number][] = [];
+    for (const c of banco) for (let i = 0; i < c.n; i++) {
+      const p = c.f.subarray(57 * i, 57 * i + 57); assentarPes(p, out);
+      for (const [a, k, pe, dd] of [[J.ancaE, J.joelhoE, J.peE, J.dedoE], [J.ancaD, J.joelhoD, J.peD, J.dedoD]]) {
+        const b = baseDoPe(out, pe, dd);
+        if (b < -0.005) piores.push([c.nome, i, b]);
+        expect(Math.abs(dist(out, a, k) - dist(p, a, k))).toBeLessThan(1e-4);
+        expect(Math.abs(dist(out, k, pe) - dist(p, k, pe))).toBeLessThan(1e-4);
+        expect(Math.abs(dist(out, pe, dd) - dist(p, pe, dd))).toBeLessThan(1e-4);
+        if (p[3 * dd + 1] < 0.03 && p[3 * pe + 1] < 0.12) { antes = Math.max(antes, Math.abs(baseDoPe(p, pe, dd))); depois = Math.max(depois, Math.abs(b)); n++; }
+      }
+    }
+    expect(piores).toEqual([]);
+    expect(n).toBeGreaterThan(500);
+    expect(antes).toBeGreaterThan(0.02);   // havia pés a flutuar ou enterrados
+    expect(depois).toBeLessThan(0.005);    // agora ficam no chão (±5 mm)
+  });
+  it('no salto os pés não são puxados para baixo', () => {
+    const p = LIGACAO_XBOT.slice(); for (const i of [J.peE, J.dedoE]) p[3 * i + 1] += 0.03;
+    const out = assentarPes(p, new Float32Array(57), true);
+    expect(out[3 * J.peE + 1]).toBeCloseTo(p[3 * J.peE + 1], 5);
   });
 });

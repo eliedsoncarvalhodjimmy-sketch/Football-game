@@ -16,7 +16,7 @@ export type Intensidade = 'andar' | 'trote' | 'corrida' | 'sprint';
 
 export interface JogadorBase2D { id: string; nome: string; numero: number; pos: string; papel: string; attrs: Partial<Record<IdAtributo, number>>; /** Condição física à entrada (0–1; por defeito 1). */ condicao?: number;
   /** Aparência para o ecrã 3D (cores da pele e do cabelo do rosto do jogador; cabelo null = careca). Só desenho. */
-  aparencia?: { pele: string; cabelo: string | null; tipoCabelo?: string } }
+  aparencia?: { pele: string; cabelo: string | null; tipoCabelo?: string; /** m */ altura?: number; /** 0,9–1,1 */ constituicao?: number } }
 
 export interface Jogador2D extends JogadorBase2D {
   /** Atributos de base (os `attrs` descem nas fases em que falta CT ao treinador: src/engine/match2d/ct.ts). */

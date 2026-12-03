@@ -31,6 +31,66 @@ export interface DadosJogador3D {
   pose: Float32Array;
   camisola: string; calcoes: string; meias: string; gr: boolean; numero: number;
   pele?: string; cabelo?: string | null; tipoCabelo?: string;
+  /** Altura (m; o corpo é de 1,80) e constituição (0,90–1,10 da largura), E1.4. */
+  altura?: number; constituicao?: number;
+}
+
+// ---------------------------------------------------------------- pés no chão (E4)
+// A animação foi feita para um esqueleto que não é o deste corpo: o pé de apoio pode ficar uns centímetros no ar ou
+// enterrado. Antes de orientar os ossos, cada perna é corrigida: os pontos de contacto do pé (calcanhar, base dos
+// dedos e ponta) são calculados a partir do tornozelo e dos dedos; se o pé está apoiado, o mais baixo vai a y = 0;
+// se não, só se impede que entre no chão. O tornozelo desloca-se na vertical e o joelho é recolocado com um IK de
+// dois ossos que mantém os comprimentos da coxa e da canela e o plano em que a perna dobra.
+const _h = new THREE.Vector3(), _t = new THREE.Vector3(), _k = new THREE.Vector3(), _n = new THREE.Vector3(), _bd = new THREE.Vector3();
+const _f0 = new THREE.Vector3(0, -0.087, 0.107).normalize(), _fd = new THREE.Vector3(), _qf = new THREE.Quaternion(), _calc = new THREE.Vector3();
+/** Ponto mais baixo do pé (m), dado o tornozelo e os dedos. */
+export function baseDoPe(p: Float32Array, pe: number, dedo: number): number {
+  _fd.set(p[3 * dedo] - p[3 * pe], p[3 * dedo + 1] - p[3 * pe + 1], p[3 * dedo + 2] - p[3 * pe + 2]);
+  const l = _fd.length(); if (l < 1e-6) return p[3 * pe + 1] - 0.087;
+  _fd.divideScalar(l); _qf.setFromUnitVectors(_f0, _fd);
+  const calc = _calc.set(0, -0.087, -0.043).applyQuaternion(_qf).y + p[3 * pe + 1];
+  const ponta = _calc.set(0, 0, 0.085).applyQuaternion(_qf).y + p[3 * dedo + 1];
+  return Math.min(calc, p[3 * dedo + 1], ponta);
+}
+const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const _tmp = new Float32Array(57);
+/** Copia a pose para `out` com os pés assentes. `noAr`: salto (os pés não se corrigem para baixo). Se a perna de
+ *  apoio esticada não chega ao chão, a pose inteira desce o que faltar (a anca baixa, o joelho do outro lado dobra). */
+export function assentarPes(p: Float32Array, out: Float32Array, noAr = false): Float32Array {
+  let falta = pernas(p, out, noAr);
+  if (falta > 1e-3) {
+    _tmp.set(p); for (let i = 0; i < 19; i++) _tmp[3 * i + 1] -= falta;
+    falta = pernas(_tmp, out, noAr);
+  }
+  return out;
+}
+/** Corrige as duas pernas; devolve quanto falta ao pé apoiado mais curto para chegar ao chão (perna esticada). */
+function pernas(p: Float32Array, out: Float32Array, noAr: boolean): number {
+  out.set(p); let falta = 0;
+  for (const [anca, joelho, pe, dedo] of [[J.ancaE, J.joelhoE, J.peE, J.dedoE], [J.ancaD, J.joelhoD, J.peD, J.dedoD]]) {
+    const base = baseDoPe(p, pe, dedo);
+    // Peso do apoio: 1 com os dedos e o tornozelo em baixo, 0 quando o pé já está a levantar (sem degrau).
+    const w = noAr ? 0 : (1 - ss(0.03, 0.06, p[3 * dedo + 1])) * (1 - ss(0.12, 0.16, p[3 * pe + 1]));
+    let dy = w * -base + (1 - w) * Math.max(0, -base);
+    dy = Math.max(-0.08, Math.min(0.08, dy));
+    if (Math.abs(dy) < 1e-4) continue;
+    _h.fromArray(p, 3 * anca); _k.fromArray(p, 3 * joelho); _t.fromArray(p, 3 * pe);
+    const L1 = _k.distanceTo(_h), L2 = _t.distanceTo(_k), alvoY = _t.y + dy;
+    _t.y = alvoY;
+    _n.subVectors(_t, _h); let d = _n.length(); _n.divideScalar(d || 1);
+    d = Math.min(d, (L1 + L2) * 0.9995); _t.copy(_h).addScaledVector(_n, d);
+    if (dy < 0) falta = Math.max(falta, w * (_t.y - alvoY));
+    // Direcção da dobra: a do joelho original, perpendicular ao eixo anca→tornozelo.
+    _bd.subVectors(_k, _h); _bd.addScaledVector(_n, -_bd.dot(_n));
+    if (_bd.lengthSq() < 1e-8) _bd.set(0, 0, 1).addScaledVector(_n, -_n.z);
+    _bd.normalize();
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hk = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    _k.copy(_h).addScaledVector(_n, a).addScaledVector(_bd, hk);
+    const ddy = _t.y - p[3 * pe + 1], ddx = _t.x - p[3 * pe], ddz = _t.z - p[3 * pe + 2];
+    _k.toArray(out, 3 * joelho); _t.toArray(out, 3 * pe);
+    out[3 * dedo] += ddx; out[3 * dedo + 1] += ddy; out[3 * dedo + 2] += ddz;
+  }
+  return falta;
 }
 
 // ---------------------------------------------------------------- shader do equipamento
@@ -108,15 +168,15 @@ function materialJogador() {
   const U = {
     uCam: { value: new THREE.Color() }, uCamEsc: { value: new THREE.Color() }, uCal: { value: new THREE.Color() }, uMeia: { value: new THREE.Color() },
     uPele: { value: new THREE.Color() }, uCab: { value: new THREE.Color() }, uDet: { value: new THREE.Color() }, uLuva: { value: new THREE.Color('#f2f2ea') },
-    uNumCor: { value: new THREE.Color('#fff') }, uGR: { value: 0 }, uTipo: { value: 2 }, uNum: { value: 0 }, uVol: { value: 0.006 },
+    uNumCor: { value: new THREE.Color('#fff') }, uGR: { value: 0 }, uTipo: { value: 2 }, uNum: { value: 0 }, uVol: { value: 0.006 }, uLarg: { value: 1 },
     uDigitos: { value: texturaDigitos() },
   };
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vB;\nuniform float uVol, uTipo;\n' + GLSL_CABELO_V)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position;\ntransformed += normal * uVol * cabeloV(position);');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vB;\nuniform float uVol, uTipo, uLarg;\n' + GLSL_CABELO_V + GLSL_LARGURA)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position;\ntransformed = engrossar(transformed);\ntransformed += normal * uVol * cabeloV(position);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + GLSL_ZONAS)
       .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( corZona(vB), opacity );');
@@ -124,6 +184,19 @@ function materialJogador() {
   m.customProgramCacheKey = () => 'jogador-futceo';
   return { m, U };
 }
+// Constituição (E1.4): engrossa o tronco, os braços e as pernas à volta do eixo de cada parte, na pose de ligação
+// (antes da pele), sem mexer no comprimento dos ossos nem na cabeça.
+const GLSL_LARGURA = /* glsl */ `
+vec3 engrossar(vec3 p) {
+  float c = uLarg; if (abs(c - 1.0) < 1e-3) return p;
+  float ax = abs(p.x), sx = sign(p.x);
+  vec3 tronco = vec3(p.x * c, p.y, -0.02 + (p.z + 0.02) * (1.0 + 0.4 * (c - 1.0)));
+  vec3 perna = vec3(sx * 0.082 + (p.x - sx * 0.082) * c, p.y, p.z * c);
+  vec3 braco = vec3(p.x, 1.441 + (p.y - 1.441) * c, -0.055 + (p.z + 0.055) * c);
+  vec3 q = mix(perna, tronco, smoothstep(0.86, 1.0, p.y));
+  q = mix(q, braco, smoothstep(0.17, 0.25, ax) * step(1.25, p.y));
+  return mix(q, p, smoothstep(1.47, 1.53, p.y) * (1.0 - smoothstep(0.17, 0.25, ax)));
+}`;
 const GLSL_CABELO_V = /* glsl */ `
 float cabeloV(vec3 p) {
   if (uTipo < 1.5 || p.y < 1.50) return 0.0;
@@ -245,6 +318,7 @@ export class CamadaGL {
   private sol: Solucionador;
   private ligacao: Float32Array;
   private quats = new Map<Osso, THREE.Quaternion>();
+  private poseIK = new Float32Array(57);
   private bola: THREE.Mesh;
   private sombraTex: THREE.Texture;
   /** Altura da anca na pose de ligação (o boneco é posto com a anca na altura da animação). */
@@ -311,7 +385,7 @@ export class CamadaGL {
   jogador(id: string, d: DadosJogador3D, pxPorM: number) {
     const it = this.instancia(id); it.usado = true; it.raiz.visible = true; it.sombra.visible = true;
     // Equipamento (só quando muda).
-    const chave = `${d.camisola}|${d.calcoes}|${d.meias}|${d.gr}|${d.numero}|${d.pele}|${d.cabelo}|${d.tipoCabelo}`;
+    const chave = `${d.camisola}|${d.calcoes}|${d.meias}|${d.gr}|${d.numero}|${d.pele}|${d.cabelo}|${d.tipoCabelo}|${d.constituicao}`;
     if (chave !== it.chave) {
       it.chave = chave; const U = it.U;
       U.uCam.value.set(d.camisola); U.uCamEsc.value.set(d.meias); U.uCal.value.set(d.calcoes); U.uMeia.value.set(d.camisola);
@@ -319,13 +393,14 @@ export class CamadaGL {
       // Bordos (gola, mangas, riscas das meias): a cor dos calções, ou branco se for igual à camisola.
       U.uDet.value.set(d.calcoes.toLowerCase() === d.camisola.toLowerCase() ? '#ffffff' : d.calcoes);
       const l = U.uCam.value.getHSL({ h: 0, s: 0, l: 0 }).l; U.uNumCor.value.set(l > 0.6 ? '#151515' : '#ffffff');
-      U.uGR.value = d.gr ? 1 : 0; U.uNum.value = d.numero;
+      U.uGR.value = d.gr ? 1 : 0; U.uNum.value = d.numero; U.uLarg.value = d.constituicao ?? 1;
       // Sem aparência: cabelo curto escuro; cabelo null: careca.
       const t = d.cabelo === null ? 0 : Math.max(0, TIPOS.indexOf(d.tipoCabelo ?? 'curto'));
       U.uTipo.value = t; U.uVol.value = [0, 0, 0.006, 0.026, 0.02, 0.012, 0.02][t] ?? 0.006;
     }
     // Pose.
-    this.sol.resolver(d.pose, this.quats);
+    const pose = assentarPes(d.pose, this.poseIK, d.salto > 0.02);
+    this.sol.resolver(pose, this.quats);
     const qPai = new Map<string, THREE.Quaternion>();
     for (const n of OSSOS) {
       const b = it.ossos.get(n); if (!b) continue;
@@ -333,9 +408,9 @@ export class CamadaGL {
       b.quaternion.copy(pai ? _q.copy(pai).invert().multiply(qm) : qm);
       qPai.set(n, qm);
     }
-    const h = it.ossos.get('Hips')!; h.position.set(d.pose[3 * J.anca], d.pose[3 * J.anca + 1], d.pose[3 * J.anca + 2]);
+    const h = it.ossos.get('Hips')!; h.position.set(pose[3 * J.anca], pose[3 * J.anca + 1], pose[3 * J.anca + 2]);
     // Referencial do jogador no campo: x do modelo = esquerda (−fy, fx), y = cima, z = frente (fx, fy); escala S.
-    const S = d.S;
+    const S = d.S * (d.altura ?? 1.8) / 1.8;
     it.raiz.matrix.set(-d.fy * S, 0, d.fx * S, d.x, d.fx * S, 0, d.fy * S, d.y, 0, S, 0, d.salto * S, 0, 0, 0, 1);
     it.raiz.matrixWorldNeedsUpdate = true;
     // Nível de detalhe pela altura no ecrã (E1.3).

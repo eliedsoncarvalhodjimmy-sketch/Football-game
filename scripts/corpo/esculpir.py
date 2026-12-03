@@ -138,6 +138,16 @@ for i in range(len(v)):
   ds = np.array([D[c][i] for c in cand]); w = 1.0 / np.maximum(ds, 0.01) ** 4
   w[0] *= 1.5; w /= w.sum()
   for c, x in zip(cand, w): Wm[i, IX[c]] = x
+# Ombro: no topo (deltóide e trapézio) os pesos seguem a posição ao longo do eixo do braço — do tronco para a
+# clavícula e da clavícula para o braço, em gradiente —, para que ao baixar o braço o topo do ombro rode aos poucos
+# e não faça uma dobra onde o deltóide encontra o trapézio. Na axila (por baixo do braço) ficam os pesos de cima.
+def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+ax = np.abs(v[:, 0]); topo = sstep(1.36, 1.43, v[:, 1]) * (1 - sstep(1.50, 1.56, v[:, 1])) * sstep(0.06, 0.10, ax) * (1 - sstep(0.27, 0.31, ax))
+braco = sstep(0.13, 0.25, ax); clav = sstep(0.05, 0.14, ax) * (1 - braco); tronco = 1 - braco - clav
+for lado, sx in (('Left', 1), ('Right', -1)):
+  m = topo * (np.sign(v[:, 0]) == sx)
+  alvo = np.zeros_like(Wm); alvo[:, IX['Spine2']] = tronco; alvo[:, IX[lado + 'Shoulder']] = clav; alvo[:, IX[lado + 'Arm']] = braco
+  Wm = Wm * (1 - m[:, None]) + alvo * m[:, None]
 # Suaviza os pesos pela malha (média com os vizinhos, 10 passagens): tira os vincos nas articulações (ombro, anca).
 viz = [[] for _ in range(len(v))]
 for a, b, c in f: viz[a] += [b, c]; viz[b] += [a, c]; viz[c] += [a, b]

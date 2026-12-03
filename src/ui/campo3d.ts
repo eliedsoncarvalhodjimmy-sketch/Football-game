@@ -5,6 +5,7 @@
 import type { Motor2D } from '../engine/match2d/Motor2D.ts';
 import { TICK_S } from '../config/match2d/fisica.ts';
 import { Animador, J, CONTACTO, type BancoAnimacoes } from './animacoes.ts';
+import { fisicoJogador } from '../players/fisico.ts';
 import type { CamadaGL } from './corpo3d.ts';
 
 type Foto = ReturnType<Motor2D['fotografia']>;
@@ -940,8 +941,9 @@ export class Campo3D {
         this.pes.set(p.j.id, { e: ponta(J.dedoE), d: ponta(J.dedoD), le: [pose[3 * J.dedoE] * Sb, pose[3 * J.dedoE + 2] * Sb], ld: [pose[3 * J.dedoD] * Sb, pose[3 * J.dedoD + 2] * Sb], x: p.x, y: p.y, fx: p.fx, fy: p.fy });
         if (this.gl) {
           const kp = this.pr(p.x, p.y, 0)[3], S = clamp(ESCALA_LONGE / kp, 1, 3) * 0.95, ap = p.j.aparencia;
+          const fis = ap?.altura ? { altura: ap.altura, constituicao: ap.constituicao ?? 1 } : fisicoJogador(p.j.id, gr ? 'GR' : 'MC');
           this.gl.jogador(p.j.id, { x: p.x, y: p.y, fx: p.fx, fy: p.fy, salto: p.salto, S, pose, camisola: gr ? k.gr : k.cor, calcoes: gr ? k.grEscuro : k.calcao, meias: gr ? k.grEscuro : k.escuro,
-            gr, numero: p.j.numero, pele: ap?.pele, cabelo: ap?.cabelo, tipoCabelo: ap?.tipoCabelo }, kp);
+            gr, numero: p.j.numero, pele: ap?.pele, cabelo: ap?.cabelo, tipoCabelo: ap?.tipoCabelo, ...fis }, kp);
         } else itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia, p.salto)]);
       }
     } else for (const p of jogs) {
