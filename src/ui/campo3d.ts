@@ -907,7 +907,9 @@ export class Campo3D {
       const grs = new Set(act.jogadores.filter((j) => j.gr).map((j) => j.id));
       const posJ = new Map(act.jogadores.map((j) => [j.id, j]));
       an.eventos(act.tick, act.ev ?? [], grs, ant.reposicao, (id) => { const v = vel.get(id); return v ? hyp(v.vx, v.vy) : 0; },
-        (id) => { const j = posJ.get(id); return !!j && hyp(j.x - act.bola.x, j.y - act.bola.y) > 1.2; });
+        (id) => { const j = posJ.get(id); return !!j && hyp(j.x - act.bola.x, j.y - act.bola.y) > 1.2; },
+        // Defesa alta (E1.7): a bola acima da cabeça do guarda-redes.
+        () => (act.z ?? 0) > 2.0);
       if (act.tick !== this.fintasTick) {
         this.fintasTick = act.tick;
         for (const e of act.ev ?? []) {
@@ -932,7 +934,7 @@ export class Campo3D {
       }
       for (const p of jogs) {
         const v = vel.get(p.j.id)!, k = this.kit[p.j.equipa], gr = p.j.gr;
-        const pose = an.pose(p.j.id, dtJogo, v.vx * p.fx + v.vy * p.fy, -v.vx * p.fy + v.vy * p.fx, gr).slice();
+        const pose = an.pose(p.j.id, dtJogo, v.vx * p.fx + v.vy * p.fy, -v.vx * p.fy + v.vy * p.fx, gr, p.j.id === act.dono).slice();
         this.aplicarFinta(p.j.id, pose, tJogo);
         if (dtJogo > 0) this.inclinar(p.j.id, pose, v.vx, v.vy, p.fx, p.fy, dtJogo, gr);
         // Pontas dos pés (como em desenharBoneco), para a bola tocar no pé.

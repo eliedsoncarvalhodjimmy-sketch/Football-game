@@ -4,6 +4,8 @@
 // escolhe-se a animação — corrida pela velocidade e direcção em relação ao corpo, e uma animação de acção por evento
 // (remate, passe, cabeceamento, desarme, defesa do GR, lançamento) — com transição suave entre elas.
 
+import { aplicarPosesAlvo, poseConducao } from './posesAlvo.ts';
+
 /** Índices das articulações no ficheiro (ordem do conversor). */
 export const J = {
   anca: 0, peito: 1, pescoco: 2, cabeca: 3, topo: 4,
@@ -30,6 +32,8 @@ export async function carregarAnimacoes(baseUrl = ''): Promise<BancoAnimacoes | 
       for (let i = 0; i < f.length; i++) f[i] = i16[i] / 1000;
       clips.set(nome, { n: c.n, dur: c.dur, dados: f });
     }
+    // Poses-alvo do Anexo E1.6/E1.7 (src/ui/posesAlvo.ts): os clips são corrigidos uma vez, aqui.
+    aplicarPosesAlvo(clips, d.fps);
     return { fps: d.fps, clips };
   } catch { return null; }
 }
@@ -68,6 +72,8 @@ const ACCOES: Record<string, Accao> = {
   lancamento: { clip: 'throw_in', inicio: 0.5, dur: 1.4 },
   gr_mergulho: { clip: 'goalkeeper_diving_save', inicio: 0.95, dur: 1.7 },
   gr_agarra: { clip: 'goalkeeper_catch', inicio: 0.4, dur: 1.0 },
+  // Defesa alta com uma mão (E1.7): salto com o braço esticado; o ponto mais alto é aos 1,4 s do clip.
+  gr_alta: { clip: 'goalkeeper_catch_3', inicio: 1.0, dur: 1.0 },
   gr_passe: { clip: 'goalkeeper_pass', inicio: 0.15, dur: 0.6 },
   gr_pontape: { clip: 'goalkeeper_drop_kick', inicio: 1.75, dur: 0.9 },
 };
@@ -98,7 +104,7 @@ export class Animador {
   reiniciar() { this.est.clear(); this.ultimoTick = -1; }
 
   /** Eventos do tick → acções. `gr`: ids dos guarda-redes; `repAnt`: a reposição na fotografia anterior. */
-  eventos(tick: number, ev: { tipo: string; jogador?: string; outro?: string; subtipo?: string }[], gr: Set<string>, repAnt: string | null, vel: (id: string) => number, longe: (id: string) => boolean) {
+  eventos(tick: number, ev: { tipo: string; jogador?: string; outro?: string; subtipo?: string }[], gr: Set<string>, repAnt: string | null, vel: (id: string) => number, longe: (id: string) => boolean, alta: (id: string) => boolean = () => false) {
     if (tick === this.ultimoTick) return;
     this.ultimoTick = tick;
     for (const e of ev) {
@@ -134,7 +140,7 @@ export class Animador {
       else if (e.tipo === 'finta' && e.subtipo === 'FAKE_REMATE') a = { clip: ACCOES.remate_parado.clip, inicio: 0, dur: 0.32 };
       else if (e.tipo === 'recepcao' && vel(j) < 3) { const s = this.est.get(j); if (s?.acc?.clip === ACCOES.recepcao.clip && s.tAcc < s.acc.dur) continue; a = ACCOES.recepcao; }
       else if (e.tipo === 'desarme' || e.tipo === 'falta') { a = ACCOES.desarme; if (e.tipo === 'falta' && e.outro) this.iniciar(e.outro, ACCOES.falta_sofrida); }
-      else if (e.tipo === 'defesa') a = longe(j) ? ACCOES.gr_mergulho : ACCOES.gr_agarra;
+      else if (e.tipo === 'defesa') a = longe(j) ? ACCOES.gr_mergulho : alta(j) ? ACCOES.gr_alta : ACCOES.gr_agarra;
       if (a) this.iniciar(j, a);
     }
   }
@@ -178,9 +184,9 @@ export class Animador {
 
   /**
    * Avança `dt` (s de jogo) e devolve a pose do jogador. `vf`/`vl`: velocidade (m/s) para a frente e para a esquerda,
-   * no referencial do corpo; `gr`: guarda-redes.
+   * no referencial do corpo; `gr`: guarda-redes; `comBola`: leva a bola (condução em corrida baixa, E1.6 pose 3).
    */
-  pose(id: string, dt: number, vf: number, vl: number, gr: boolean): Float32Array {
+  pose(id: string, dt: number, vf: number, vl: number, gr: boolean, comBola = false): Float32Array {
     let s = this.est.get(id);
     if (!s) { s = novoEstado(escolherBase(vf, vl, Math.hypot(vf, vl), gr, null), null); s.vf = vf; s.vl = vl; this.est.set(id, s); }
     // Velocidade suavizada: a posição do motor muda a 10 Hz e oscila; sem isto a corrida trocava aos solavancos.
@@ -202,6 +208,8 @@ export class Animador {
     s.tBase += dt * ritmo;
     if (s.acc) s.tAcc += dt;
     this.poseBruta(s, this.tmp);
+    // Condução: a postura sobe aos poucos com a velocidade (de 1,5 a 3,5 m/s) e não mexe nos gestos.
+    if (comBola && !s.acc && VEL_CLIP[s.base]) poseConducao(this.tmp, Math.max(0, Math.min(1, (v - 1.5) / 2)));
     if (s.tMistura > 0) {
       s.tMistura = Math.max(0, s.tMistura - dt);
       // Transição suave (ease in-out) entre a pose guardada e a actual.

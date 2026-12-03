@@ -4,6 +4,7 @@
 //   D: distância; alt: altura do ponto que a câmara olha; gr: guarda-redes; cab: tipo de cabelo; acc: evento (remate…).
 import { criarCamada, LIGACAO_XBOT, type CamaraCampo } from '../../src/ui/corpo3d.ts';
 import { carregarAnimacoes, Animador } from '../../src/ui/animacoes.ts';
+import { poseConducao } from '../../src/ui/posesAlvo.ts';
 const q = new URLSearchParams(location.search), n = (k: string, d: number) => Number(q.get(k) ?? d);
 const cv = document.getElementById('c') as HTMLCanvasElement, g = cv.getContext('2d')!;
 const [gl, banco] = await Promise.all([criarCamada('/'), carregarAnimacoes('/')]);
@@ -14,6 +15,9 @@ if (acc) an.eventos(1, [{ tipo: acc, jogador: 'a', subtipo: q.get('sub') ?? unde
 let pose = an.pose('a', 0, n('vf', 0), 0, gr);
 for (let t = 0; t < n('t', 0.4); t += 1 / 30) pose = an.pose('a', 1 / 30, n('vf', 0), 0, gr);
 if (q.get('lig') === '1') pose = LIGACAO_XBOT.slice(); // pose de ligação (em T)
+// clip=<nome>&tc=<s>: a imagem desse clip nesse instante (já com as poses-alvo); cond=1: condução aplicada.
+const clip = q.get('clip');
+if (clip) { const c = banco.clips.get(clip)!, i = Math.min(c.n - 1, Math.round(n('tc', 0) * banco.fps)); pose = c.dados.slice(57 * i, 57 * i + 57); if (q.get('cond') === '1') poseConducao(pose, 1); }
 const W = cv.width, H = cv.height, ang = n('ang', 0.5), D = n('D', 3.2), alt = n('alt', 1.0);
 // Jogador em (0, 0) a olhar para +x; a câmara à volta dele.
 const px = Math.cos(ang) * D, py = Math.sin(ang) * D, pz = alt + 0.15;
