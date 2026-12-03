@@ -59,19 +59,18 @@ vec3 corZona(vec3 p) {
   // cabeça e pescoço
   if (y > 1.43 && ax < 0.14) {
     // Gola à volta do pescoço (em V à frente): a camisola cobre os ombros e o trapézio.
-    float rad = length(vec2(p.x, (p.z + 0.028) * 1.15));
-    float gola = 1.445 - (p.z > 0.0 ? 0.055 * max(0.0, 1.0 - ax / 0.06) : 0.0);
-    if (y < 1.56 && rad > 0.079) return uCam;
-    if (y < 1.56 && rad > 0.073) return uDet;
+    // A linha da gola sobe do pescoço para os ombros (cobre o trapézio) e faz um V à frente.
+    float rad = length(vec2(p.x, p.z + 0.03));
+    float gola = 1.445 + 0.13 * smoothstep(0.07, 0.10, rad) - (p.z > 0.0 ? 0.05 * max(0.0, 1.0 - ax / 0.055) : 0.0);
     if (y < gola) return uCam;
-    if (y < gola + 0.013) return uDet;
+    if (y < gola + 0.012) return uDet;
     float c = cabelo(p);
     if (c > 0.5 && !(uTipo > 0.5 && uTipo < 1.5)) return uCab * (uTipo > 3.5 && uTipo < 4.5 ? 0.85 + 0.25 * step(0.5, fract(p.x * 90.0)) : 1.0);
     if (c > 0.0) return mix(uPele, uCab, 0.55);
     vec3 pele = uPele;
     if (p.z > 0.05 && y > 1.59 && y < 1.71 && ax < 0.06) {
-      float e = length(vec2((ax - 0.030) / 0.012, (y - 1.676) / 0.0065));
-      if (e < 1.0) return mix(vec3(0.93, 0.92, 0.9), vec3(0.1, 0.07, 0.05), step(e, 0.6));
+      float e = length(vec2((ax - 0.030) / 0.011, (y - 1.675) / 0.0048));
+      if (e < 1.0) return mix(vec3(0.75, 0.72, 0.68), vec3(0.08, 0.05, 0.04), step(e, 0.72));
       if (y > 1.687 && y < 1.695 - (ax - 0.03) * 0.1 && ax > 0.013 && ax < 0.05) return uTipo > 0.5 ? uCab * 0.8 : pele * 0.55;
       if (abs(y - 1.614) < 0.0045 && ax < 0.021) return pele * vec3(0.78, 0.55, 0.52);
     }
@@ -160,13 +159,25 @@ function referencial(x: THREE.Vector3, zDica: THREE.Vector3, out: THREE.Quaterni
 function perp(v: THREE.Vector3, d: THREE.Vector3, out: THREE.Vector3) { return out.copy(v).addScaledVector(d, -v.dot(d)); }
 
 type Lado = 'Left' | 'Right';
-const OSSOS = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
+/** Referência das rotações: as 19 articulações do X Bot em T (o esqueleto onde as animações foram gravadas). Com a
+ *  referência do próprio corpo, as pequenas diferenças de direcção (cabeça, pés) somavam-se à pose da animação. */
+export const LIGACAO_XBOT = (() => {
+  const lig = new Float32Array(19 * 3), set = (i: number, x: number, y: number, z: number) => lig.set([x, y, z], 3 * i);
+  set(J.anca, 0, 1.043, 0.016); set(J.peito, 0, 1.336, -0.012); set(J.pescoco, 0, 1.503, -0.032); set(J.cabeca, 0, 1.599, -0.015); set(J.topo, 0, 1.82, 0.06);
+  for (const s of [1, -1]) {
+    const E = s > 0;
+    set(E ? J.ombroE : J.ombroD, 0.152 * s, 1.441, -0.055); set(E ? J.cotoveloE : J.cotoveloD, 0.43 * s, 1.441, -0.055); set(E ? J.maoE : J.maoD, 0.713 * s, 1.441, -0.055);
+    set(E ? J.ancaE : J.ancaD, 0.082 * s, 0.975, 0); set(E ? J.joelhoE : J.joelhoD, 0.082 * s, 0.532, 0.003); set(E ? J.peE : J.peD, 0.082 * s, 0.087, -0.027); set(E ? J.dedoE : J.dedoD, 0.082 * s, 0, 0.08);
+  }
+  return lig;
+})();
+export const OSSOS = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
   'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'] as const;
-type Osso = (typeof OSSOS)[number];
+export type Osso = (typeof OSSOS)[number];
 
 /** Rotações (no referencial do jogador) de cada osso para uma pose de 19 articulações. Os ossos estão com rotação
  *  nula na pose de ligação, por isso a rotação no mundo é a do referencial alvo vezes a inversa do de ligação. */
-class Solucionador {
+export class Solucionador {
   private lig = new Map<Osso, THREE.Quaternion>();
   constructor(ligacao: Float32Array) { this.resolver(ligacao, this.lig, true); }
   resolver(p: Float32Array, out: Map<Osso, THREE.Quaternion>, ligacao = false) {
@@ -212,7 +223,11 @@ class Solucionador {
       const qPe = q(`${s}Foot` as Osso); referencial(pd, _b.crossVectors(pd, yCn), qPe);
       q(`${s}ToeBase` as Osso).copy(qPe);
     }
-    if (!ligacao) for (const [n, r] of out) r.multiply(this.inv(n));
+    if (!ligacao) {
+      for (const [n, r] of out) r.multiply(this.inv(n));
+      // Clavícula: acompanha 30% do braço (sem isto a pele dobrava no topo do ombro ao baixar o braço da pose em T).
+      for (const s of ['Left', 'Right'] as Lado[]) q(`${s}Shoulder` as Osso).slerp(q(`${s}Arm` as Osso), 0.3);
+    }
   }
   private invs = new Map<Osso, THREE.Quaternion>();
   private inv(n: Osso) { let r = this.invs.get(n); if (!r) { r = this.lig.get(n)!.clone().invert(); this.invs.set(n, r); } return r; }
@@ -240,15 +255,7 @@ export class CamadaGL {
     this.cam.up.set(0, 0, 1);
     this.cena.add(new THREE.HemisphereLight('#ffffff', '#4a6a3a', 1.5));
     const sol = new THREE.DirectionalLight('#fff6e8', 1.9); sol.position.set(30, -20, 60); this.cena.add(sol);
-    // Referência das rotações: as 19 articulações do X Bot em T (o esqueleto onde as animações foram gravadas). Com a
-    // referência do próprio corpo, as pequenas diferenças de direcção (cabeça, pés) somavam-se à pose da animação.
-    const lig = new Float32Array(19 * 3), set = (i: number, x: number, y: number, z: number) => lig.set([x, y, z], 3 * i);
-    set(J.anca, 0, 1.043, 0.016); set(J.peito, 0, 1.336, -0.012); set(J.pescoco, 0, 1.503, -0.032); set(J.cabeca, 0, 1.599, -0.015); set(J.topo, 0, 1.82, 0.06);
-    for (const s of [1, -1]) {
-      const E = s > 0;
-      set(E ? J.ombroE : J.ombroD, 0.152 * s, 1.441, -0.055); set(E ? J.cotoveloE : J.cotoveloD, 0.43 * s, 1.441, -0.055); set(E ? J.maoE : J.maoD, 0.713 * s, 1.441, -0.055);
-      set(E ? J.ancaE : J.ancaD, 0.082 * s, 0.975, 0); set(E ? J.joelhoE : J.joelhoD, 0.082 * s, 0.532, 0.003); set(E ? J.peE : J.peD, 0.082 * s, 0.087, -0.027); set(E ? J.dedoE : J.dedoD, 0.082 * s, 0, 0.08);
-    }
+    const lig = LIGACAO_XBOT;
     this.ligacao = lig; this.sol = new Solucionador(lig);
     // Bola: esfera com as 12 manchas (cores por vértice).
     const gb = new THREE.SphereGeometry(1, 28, 20), cores: number[] = [], pos = gb.getAttribute('position');

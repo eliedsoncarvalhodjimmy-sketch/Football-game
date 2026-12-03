@@ -53,11 +53,11 @@ def smin(a, b, k):
 L = 'Left'
 P = [
   # tronco
-  ('e', ((0, 1.290, -0.008), (0.140, 0.165, 0.100)), 'Spine2', 0.04),     # caixa torácica
-  ('e', ((0.068, 1.325, 0.052), (0.072, 0.058, 0.042)), 'Spine2', 0.03),  # peitoral
+  ('e', ((0, 1.290, -0.008), (0.148, 0.165, 0.102)), 'Spine2', 0.04),     # caixa torácica
+  ('e', ((0.064, 1.330, 0.046), (0.078, 0.050, 0.028)), 'Spine2', 0.03),  # peitoral
   ('e', ((0, 1.300, -0.050), (0.158, 0.120, 0.065)), 'Spine2', 0.04),     # dorsais (costas em V)
-  ('e', ((0, 1.150, 0.002), (0.122, 0.120, 0.090)), 'Spine1', 0.05),      # abdómen
-  ('e', ((0, 1.015, -0.004), (0.150, 0.095, 0.100)), 'Hips', 0.05),       # bacia
+  ('e', ((0, 1.150, 0.002), (0.134, 0.125, 0.094)), 'Spine1', 0.05),      # abdómen
+  ('e', ((0, 1.015, -0.004), (0.143, 0.095, 0.100)), 'Hips', 0.05),       # bacia
   ('e', ((0.062, 0.975, -0.055), (0.075, 0.080, 0.060)), 'Hips', 0.03),   # glúteo
   ('c', ((0, 1.490, -0.042), (0.130, 1.445, -0.050), 0.054, 0.038), 'Spine2', 0.035),  # trapézio
   ('e', ((0.172, 1.412, -0.045), (0.066, 0.060, 0.060)), L + 'Arm', 0.03),            # deltóide
@@ -76,8 +76,8 @@ P = [
   ('c', ((0.470, 1.420, -0.045), (0.725, 1.420, -0.045), 0.038, 0.025), L + 'ForeArm', 0.02),
   ('e', ((0.535, 1.424, -0.045), (0.080, 0.040, 0.042)), L + 'ForeArm', 0.02),
   # mão: palma, dedos juntos e polegar
-  ('e', ((0.785, 1.418, -0.045), (0.058, 0.018, 0.043)), L + 'Hand', 0.012),
-  ('e', ((0.862, 1.416, -0.045), (0.050, 0.012, 0.039)), L + 'Hand', 0.012),
+  ('e', ((0.780, 1.418, -0.045), (0.052, 0.017, 0.037)), L + 'Hand', 0.012),
+  ('e', ((0.850, 1.416, -0.045), (0.044, 0.011, 0.034)), L + 'Hand', 0.012),
   ('c', ((0.745, 1.412, -0.012), (0.800, 1.408, 0.018), 0.012, 0.009), L + 'Hand', 0.008),
   # perna
   ('c', ((0.088, 0.965, 0.000), (0.088, 0.525, 0.006), 0.082, 0.049), L + 'UpLeg', 0.03),
@@ -88,11 +88,11 @@ P = [
   ('c', ((0.088, 0.525, 0.006), (0.088, 0.090, -0.020), 0.048, 0.031), L + 'Leg', 0.02),
   ('e', ((0.090, 0.385, -0.028), (0.052, 0.110, 0.048)), L + 'Leg', 0.025),  # gémeos
   # pé (com a chuteira): calcanhar, peito do pé e biqueira
-  ('e', ((0.088, 0.045, -0.035), (0.036, 0.045, 0.045)), L + 'Foot', 0.02),
-  ('c', ((0.088, 0.070, 0.000), (0.088, 0.030, 0.185), 0.040, 0.030), L + 'Foot', 0.02),
+  ('e', ((0.088, 0.045, -0.032), (0.036, 0.045, 0.042)), L + 'Foot', 0.02),
+  ('c', ((0.088, 0.070, 0.000), (0.088, 0.030, 0.165), 0.040, 0.030), L + 'Foot', 0.02),
   # calções (largos até acima do joelho) e camisola um pouco solta
   ('c', ((0.090, 0.960, 0.000), (0.094, 0.640, 0.006), 0.095, 0.074), L + 'UpLeg', 0.04),
-  ('e', ((0, 1.230, -0.006), (0.150, 0.140, 0.105)), 'Spine1', 0.05),
+  ('e', ((0, 1.190, -0.006), (0.150, 0.165, 0.106)), 'Spine1', 0.05),
 ]
 def expandir(P):
   out = []
@@ -131,12 +131,24 @@ def dseg(p, a, b):
 OSSOS = list(SEG)
 D = {o: dseg(v, *SEG[o]) for o in OSSOS}
 FILHOS = {o: [c for c in OSSOS if PAI.get(c) == o] for o in OSSOS}
-pesos = []
+IX = {o: k for k, o in enumerate(OSSOS)}
+Wm = np.zeros((len(v), len(OSSOS)), dtype=np.float32)
 for i in range(len(v)):
   o = dono[i]; cand = [o] + ([PAI[o]] if o in PAI and PAI[o] in SEG else []) + FILHOS[o]
   ds = np.array([D[c][i] for c in cand]); w = 1.0 / np.maximum(ds, 0.01) ** 4
-  w[0] *= 1.5; w /= w.sum(); keep = w > 0.02
-  pesos.append([[cand[k], float(w[k])] for k in range(len(cand)) if keep[k]])
+  w[0] *= 1.5; w /= w.sum()
+  for c, x in zip(cand, w): Wm[i, IX[c]] = x
+# Suaviza os pesos pela malha (média com os vizinhos, 10 passagens): tira os vincos nas articulações (ombro, anca).
+viz = [[] for _ in range(len(v))]
+for a, b, c in f: viz[a] += [b, c]; viz[b] += [a, c]; viz[c] += [a, b]
+ii = np.repeat(np.arange(len(v)), [len(x) for x in viz]); jj = np.concatenate([np.array(x, dtype=np.int64) for x in viz])
+grau = np.bincount(ii, minlength=len(v)).astype(np.float32)[:, None]
+for _ in range(10):
+  m = np.zeros_like(Wm); np.add.at(m, ii, Wm[jj]); Wm = 0.5 * Wm + 0.5 * m / np.maximum(grau, 1)
+pesos = []
+for i in range(len(v)):
+  ordem = np.argsort(-Wm[i])[:4]; w = Wm[i, ordem]; w = w / w.sum()
+  pesos.append([[OSSOS[k], float(x)] for k, x in zip(ordem, w) if x > 0.02])
 ossos = []
 for o in list(J):
   x, y, z = J[o]
