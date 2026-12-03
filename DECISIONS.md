@@ -1442,3 +1442,41 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
       - Altura e constituição por jogador (`altura_cm` e `forca` ainda não chegam à fotografia do motor).
       - Medir fps num telemóvel médio (E6.6).
       - Poses-alvo E1.6/E1.7 comparadas com as imagens de referência.
+
+250. **Anexo E, fase 1 (fecho): altura e constituição, pés no chão, ombro e poses-alvo.**
+    - **Altura e constituição por jogador** (`src/players/fisico.ts`):
+      - Deterministas pelo id do jogador, a partir da posição e dos atributos brutos: base GR 1,89 m, DC 1,86, MC/MDC/PL/AC 1,81, restantes 1,78; mais alto com Cabeceamento (Jogo aéreo no GR), mais baixo com Agilidade; limites 1,65 (1,78 no GR) a 2,00 m.
+      - Constituição 0,9–1,1 pela Força e pela altura.
+      - Chegam ao desenho pela `aparencia` da fotografia do motor. A altura escala o esqueleto inteiro; a constituição engrossa a pele no shader antes do *skinning* (o tronco engrossa menos em profundidade).
+    - **Pés assentes (IK de duas barras, `assentarPes`):**
+      - O pé de apoio é puxado para o chão com um peso pela altura do calcanhar e da ponta; a correcção não passa de 8 cm.
+      - O comprimento da coxa e da canela mantém-se. Se a perna esticada não chega, desce o corpo inteiro.
+      - Não actua em saltos.
+    - **Ombro:** os pesos do topo do ombro passam do tronco para o braço por um gradiente de posição; já não há dobra ao baixar o braço da pose em T.
+    - **Poses-alvo E1.6/E1.7** (`src/ui/posesAlvo.ts`), medidas com `angulosPose` e corrigidas uma vez nas animações (janela cos²), dentro de ±10°:
+      - Pé sobre a bola com as mãos nas ancas, remate em corrida e parado, GR em espera, mergulho e defesa alta (nova acção `gr_alta` para bolas acima de 2 m).
+      - Pose de condução em execução: tronco 20°, cotovelos 90°, com peso pela velocidade.
+      - Interpretações: "cotovelo 160°" é o ângulo interior (flexão 20°); "braços abertos 35°" é a abdução no plano frontal.
+    - **Testes:** `tests/corpo3d.test.ts` (pés), `tests/fisico.test.ts`, `tests/posesAlvo.test.ts`.
+
+251. **Anexo E, fase 2: gestos técnicos D1–D4 e R1–R4 com a tabela E5.**
+    - **Probabilidade** (`src/engine/match2d/gestos.ts`, tabela em `src/config/match2d/gestos.ts`): p = clamp(base + Σ w·(atributo − 10)/10 + modificadores, 0,02, 0,98).
+      - Atributos do anexo traduzidos para os do jogo: drible = Drible, controlo = Técnica, primeiro toque = Primeiro toque, remate_força = Remate de longe, compostura = Compostura, etc.
+      - Modificadores: pressão (adversário a menos de 2 m), D1 com adversário a menos de 1,5 m, D4 pela diferença de Força, R4 −0,25 pp por metro acima de 40.
+      - Pé fraco ainda não é modelado (fica para a fase 6).
+    - **O sucesso muda a forma do erro, não a média.** Cada gesto é limpo ou falhado; o falhado erra 3 vezes mais, com factores escolhidos para que p·k + (1 − p)·3k = 1. Assim os golos e a precisão de passe calibrados não mudam com o anexo.
+    - **Condução:**
+      - D1 (curta) com um adversário a menos de 4 m ou devagar; D2 (em velocidade) com 7 m de espaço ou a partir de 6 m/s.
+      - Cadência pelo Drible e Técnica (D1 0,30–0,40 s, D2 0,60–0,90 s); bola a 0,35–0,65 m (D1) ou 0,9–1,6 m (D2).
+      - Sorteio uma vez por episódio de condução. Falhado: um dos três toques seguintes sai pesado (D1 só com adversário perto); na D2 a bola fica solta e o jogador perde 10–20 % da velocidade.
+      - Na D2 um defensor a menos de 1 m da bola pode cortá-la sem ir ao corpo.
+    - **D3 (controlo orientado)**, só sob pressão: limpo dá uma recepção boa; falhado perde 0,4–0,8 s.
+    - **D4 (protecção):** o duelo usa 1 − p(D4); depois do tempo máximo (2–4 s, Equilíbrio e Resistência) perde 0,25. Uma protecção perdida dá falta 15 % das vezes, com o multiplicador da área (corrigido: sem ele, os penáltis iam a 3,35 por jogo).
+    - **Remates de pé em bola corrida:**
+      - R2 (colocado) entre 8 e 22 m quando o GR está mais de 1 m fora da linha bola–centro da baliza, ou a mais de 8 m da linha de golo; senão R1 (rasteiro).
+      - R2: alvo 0,25 m mais junto ao poste, 15–22 m/s, e o limpo erra no máximo 3°.
+      - Escolher o R2 com mais frequência baixava os golos (2,1–2,3); com estes critérios fica raro (~1 por jogo) e converte ~17 %.
+    - **Passes:** R4 nos passes longos (o erro de velocidade também segue o gesto); R3 (passe de primeira) na recepção sob pressão a menos de 2,5 m, só em passe curto ou progressivo com sucesso estimado ≥ 0,72.
+    - **Eventos:** `gesto` com `Dn/Rn:OK|FALHA`, e ainda `D4:INICIO` e `D1/D2:PESADO`; contadores em `Motor2D.gestos`; o evento `remate` leva o gesto (R1/R2).
+    - **Validação** (80 jogos neutro × neutro): golos 2,89, remates 12,9, enquadrados 4,4, passes 412 (80 %), faltas 12,4, penáltis 0,50 — todas as faixas ✓.
+    - **Testes** (`tests/motor2d-gestos.test.ts`): E6.4 com 10 000 repetições por gesto aos atributos 10/14/18 (±3 pp), limites e modificadores, média do erro de mistura, escolha D1/D2 e R1/R2, gestos num jogo inteiro.

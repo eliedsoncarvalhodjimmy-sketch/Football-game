@@ -113,6 +113,20 @@ let cena: Cena | null = null;
       { tipo: 'recepcao', nome: 'Jogo — recepção: o gesto começa antes, a bola chega ao pé e é amortecida', max: 3, antes: 15, depois: 15 },
     ], 0.3);
   }
+  if (quais.includes('gestos')) {
+    // Anexo E, fase 2: gestos técnicos D1–D4 e R1–R4 (eventos `gesto`).
+    for (const sem of ['ges1', 'ges2']) momentosJogo(sem, [
+      { tipo: 'gesto', subtipo: /^D1:OK$/, nome: 'D1 condução curta (adversário perto): toques curtos, bola colada', max: 1, antes: 5, depois: 25 },
+      { tipo: 'gesto', subtipo: /^D2:OK$/, nome: 'D2 condução em velocidade (espaço): bola mais longe, toques espaçados', max: 1, antes: 5, depois: 30 },
+      { tipo: 'gesto', subtipo: /^D[12]:PESADO$/, nome: 'Condução falhada: toque pesado, a bola foge', max: 1, antes: 12, depois: 18 },
+      { tipo: 'gesto', subtipo: /^D3:/, nome: 'D3 controlo orientado sob pressão', max: 1, antes: 15, depois: 15 },
+      { tipo: 'gesto', subtipo: /^D4:INICIO$/, nome: 'D4 protecção: de costas, o corpo entre o adversário e a bola', max: 1, antes: 5, depois: 25 },
+      { tipo: 'remate', subtipo: /^R1$/, nome: 'R1 remate rasteiro', max: 1, antes: 18, depois: 15 },
+      { tipo: 'remate', subtipo: /^R2$/, nome: 'R2 remate colocado: GR fora da linha, bola junto ao poste', max: 1, antes: 18, depois: 15 },
+      { tipo: 'gesto', subtipo: /^R3:/, nome: 'R3 passe de primeira sob pressão', max: 1, antes: 15, depois: 15 },
+      { tipo: 'gesto', subtipo: /^R4:/, nome: 'R4 passe longo', max: 1, antes: 10, depois: 30 },
+    ], 0.4);
+  }
   if (quais.includes('jogadores')) {
     estudioArrancada();
     momentosJogo('fis2', [
