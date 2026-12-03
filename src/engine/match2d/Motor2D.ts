@@ -28,6 +28,8 @@ import { aleatorio } from '../decision/rng.ts';
 import { aplicarCt, aplicarAtributos, deficeCt, desvioPosicao } from './ct.ts';
 import { erroPosicionamento, reorganizarLinha } from './linhas.ts';
 import { escolherFinta, bonusFinta, folgaFinta, qualidadeFinta } from './fintas.ts';
+import { gestoConducao, pConducao, ritmoConducao, pGesto, sucessoGesto, advMaisPerto } from './gestos.ts';
+import { CONDUCAO, RECEPCAO_GESTO, MOD_GESTO, PRIMEIRA, type IdGesto } from '../../config/match2d/gestos.ts';
 import { atributosJogada, jogadasBolaParada } from './jogadas.ts';
 import { CT } from '../../config/match2d/ct.ts';
 import { paraAbsoluto, paraEquipa, dist, anguloAbsoluto, hyp } from './referencial.ts';
@@ -79,6 +81,14 @@ export class Motor2D {
   private versaoBola = 0;
   /** Remate armado em que já se decidiu se havia amago (um por preparação). */
   private fakeFeito = '';
+  /** Gestos técnicos do Anexo E (fase 2): tentativas e sucessos por gesto (para os testes e a validação). */
+  readonly gestos: Record<string, { n: number; ok: number }> = {};
+  /** Passe de primeira (R3) disponível para este jogador neste tick (recepção sob pressão). */
+  private primeira: { id: string; tick: number; recebeu: number } | null = null;
+  private registarGesto(g: IdGesto, j: Jogador2D, ok: boolean, outro?: Jogador2D | null) {
+    const c = (this.gestos[g] ??= { n: 0, ok: 0 }); c.n++; if (ok) c.ok++;
+    this.ev('gesto', j.equipa, j, outro ?? null, undefined, `${g}:${ok ? 'OK' : 'FALHA'}`);
+  }
   /** Versão da bola para a qual já se deu a rotação inicial (cada toque novo recebe a sua). */
   private versaoGiro = -1;
   private versaoCalc = -1;
@@ -210,7 +220,7 @@ export class Motor2D {
   }
 
   /** A bola fica aos pés de j (recepção controlada). */
-  private darBola(j: Jogador2D, dePasse: boolean, qualidade?: number) {
+  private darBola(j: Jogador2D, dePasse: boolean, qualidade?: number, chegada?: { vel: number; alta: boolean }) {
     const s = this.estado, b = s.bola;
     const equipaAntes = s.posse;
     this.versaoBola++;
@@ -223,13 +233,26 @@ export class Motor2D {
     if (qualidade !== undefined && j.chave !== 'GR') {
       const gx = j.equipa === 0 ? C.comprimento : 0, dir = Math.atan2(C.largura / 2 - j.p.y, gx - j.p.x);
       let dAng = Math.atan2(Math.sin(dir - j.corpo), Math.cos(dir - j.corpo));
-      const f = Math.max(0, Math.min(1, (qualidade - GESTO.orientada_q0) / (GESTO.orientada_q1 - GESTO.orientada_q0)));
+      let f = Math.max(0, Math.min(1, (qualidade - GESTO.orientada_q0) / (GESTO.orientada_q1 - GESTO.orientada_q0)));
+      // Controlo orientado (D3, Anexo E3.1): sob pressão, o primeiro toque é um gesto da tabela E5 — limpo, orienta-o
+      // e anula a pressão; falhado, a bola fica mal colocada e perde 0,4–0,8 s.
+      const dPressao = advMaisPerto(s, j);
+      let perdaD3 = 0;
+      if (dPressao < RECEPCAO_GESTO.d3_pressao_m) {
+        const mod = (chegada && (chegada.alta || chegada.vel > MOD_GESTO.d3_rapida_ms) ? MOD_GESTO.d3_alta_rapida : 0) + (dPressao < MOD_GESTO.pressao_m ? MOD_GESTO.d3_pressao : 0);
+        const ok = sucessoGesto(pGesto('D3', j, mod), `${this.semente}|${s.tick}|${j.id}|d3`);
+        this.registarGesto('D3', j, ok);
+        if (ok) f = Math.max(f, 0.8);
+        else { f = 0; const [a0, a1] = RECEPCAO_GESTO.d3_perda_s; perdaD3 = a0 + (a1 - a0) * this.r(`d3perda|${j.id}`); }
+      }
       j.corpo += dAng * f; dAng *= 1 - f;
       // Só custa tempo com um adversário perto: sem pressão vira-se com a bola sem perder nada.
       const dAdv = Math.min(...s.jogadores.filter((o) => o.equipa !== j.equipa).map((o) => dist(o.p, j.p)));
       const pressao = Math.max(0, Math.min(1, (GESTO.pressao_m - dAdv) / (GESTO.pressao_m - GESTO.pressao_cheia_m)));
       const extra = pressao * Math.min(GESTO.virar_max_s, (Math.abs(dAng) / limitesFisicos(j).viragem0) * GESTO.virar_k);
-      this.recebeu = s.tick + Math.round(extra / TICK_S);
+      this.recebeu = s.tick + Math.round((extra + perdaD3) / TICK_S);
+      // Passe de primeira (R3): sob pressão, pode decidir já (só se a escolha for um passe com a linha limpa).
+      if (dePasse && dPressao < PRIMEIRA.pressao_m && !perdaD3) { this.primeira = { id: j.id, tick: s.tick, recebeu: this.recebeu }; this.recebeu = s.tick - Math.round(tempoDecisao(s, j) / TICK_S) - 1; }
       // Recepção que tira o adversário (DECISIONS 245): com um adversário colado e um primeiro toque de qualidade, o
       // toque leva a bola para o lado de lá dele e ele fica batido.
       const d = s.jogadores.filter((o) => o.equipa !== j.equipa && o.chave !== 'GR' && dist(o.p, j.p) < FINTA.rec_m).sort((a, b) => dist(a.p, j.p) - dist(b.p, j.p))[0];
@@ -445,9 +468,35 @@ export class Motor2D {
     const op = avaliarPortador(s, j, this.semente);
     const o = escolher(op, `${this.semente}|${s.tick}|${j.id}|escolha`);
     if (!o) { this.recebeu = s.tick - Math.round(tempoDecisao(s, j) / TICK_S) + 5; return; }
+    // Passe de primeira (R3): recebeu sob pressão; só se a escolha é um passe rasteiro com a linha limpa a bola sai já
+    // no toque seguinte. Se não, volta ao tempo normal de recepção (não decide mais depressa por ter tentado).
+    if (this.primeira?.id === j.id) {
+      const pr = this.primeira; this.primeira = null;
+      const longoP = o.tipo === 'PASSE_LONGO' || o.tipo === 'MUDANCA_FLANCO' || o.tipo === 'CRUZAMENTO' || o.tipo === 'ALIVIAR' || !!o.aereo;
+      if (pr.tick >= s.tick - 1 && (o.tipo === 'PASSE_CURTO' || o.tipo === 'PASSE_PROGRESSIVO') && !longoP && !!o.receptor && o.sucesso >= PRIMEIRA.sucesso_min) o.primeira = true;
+      else { this.recebeu = pr.recebeu; return; }
+    }
     if (o.tipo === 'CONDUZIR' || o.tipo === 'DRIBLAR' || o.tipo === 'PROTEGER') {
+      const ant = s.conducao;
       s.conducao = { tipo: o.tipo, alvo: o.destino ?? { ...j.p }, desde: s.tick, defensor: o.defensor?.id ?? null,
         finta: o.tipo === 'DRIBLAR' && o.defensor ? escolherFinta(j, o.defensor, `${this.semente}|${s.tick}|${j.id}|finta`) : null };
+      if (o.tipo === 'PROTEGER') {
+        // Protecção (D4): o tempo de protecção conta desde que começou (as revisões não o recomeçam).
+        s.conducao.inicio = ant?.tipo === 'PROTEGER' ? ant.inicio ?? ant.desde : s.tick;
+        if (ant?.tipo !== 'PROTEGER') this.ev('gesto', e, j, null, undefined, 'D4:INICIO');
+        return;
+      }
+      // Condução (Anexo E3.1): D1 curta ou D2 em velocidade. Cada condução é um gesto (sorteado uma vez, com a tabela
+      // E5); se continua do mesmo tipo, mantém o gesto, a cadência e o toque pesado que falta.
+      const g = gestoConducao(s, j);
+      if (ant && ant.tipo !== 'PROTEGER' && ant.gesto === g) {
+        Object.assign(s.conducao, { gesto: g, periodo: ant.periodo, bola: ant.bola, falhaToque: ant.falhaToque, inicio: ant.inicio ?? ant.desde });
+      } else {
+        const r = ritmoConducao(j, g), ok = sucessoGesto(pConducao(s, j, g), `${this.semente}|${s.tick}|${j.id}|cond`);
+        // O toque que sai pesado: um dos três seguintes.
+        Object.assign(s.conducao, { gesto: g, periodo: r.periodo, bola: r.bola, inicio: s.tick, falhaToque: ok ? null : 1 + Math.floor(3 * this.r(`toquepesado|${j.id}`)) });
+        this.registarGesto(g, j, ok);
+      }
       return;
     }
     if (o.tipo === 'REMATAR') {
@@ -465,7 +514,8 @@ export class Motor2D {
     // adversário colado pode desarmá-lo.
     const longo = o.tipo === 'PASSE_LONGO' || o.tipo === 'MUDANCA_FLANCO' || o.tipo === 'CRUZAMENTO' || o.tipo === 'ALIVIAR' || !!o.aereo;
     const attr = o.tipo === 'CRUZAMENTO' ? at(j, 'cru') : longo ? at(j, 'plo') : at(j, 'pas');
-    const t = longo ? GESTO.passe_longo_base + GESTO.passe_longo_ponto * Math.max(0, 20 - attr) : GESTO.passe_base + GESTO.passe_pas * Math.max(0, 20 - attr);
+    const primeira = !!o.primeira;
+    const t = primeira ? PRIMEIRA.prep_s : longo ? GESTO.passe_longo_base + GESTO.passe_longo_ponto * Math.max(0, 20 - attr) : GESTO.passe_base + GESTO.passe_pas * Math.max(0, 20 - attr);
     const n = Math.max(1, Math.round(t / TICK_S));
     s.conducao = null;
     s.preparacao = { id: j.id, escolha: o, ate: s.tick + n };
@@ -515,11 +565,13 @@ export class Motor2D {
       b.remate = { de: j.id, xg, tick: s.tick };
       s.estat.remates[e]++; s.estat.xg[e] += xg;
       j.corpo = Math.atan2(b.v.y, b.v.x);
-      this.ev('remate', e, j, null, undefined, undefined, xg);
+      if (r.gesto) this.registarGesto(r.gesto.id, j, r.gesto.limpo);
+      this.ev('remate', e, j, null, undefined, r.gesto?.id, xg);
       return;
     }
     const r = executarBola(s, j, o, this.semente);
     b.v = r.v; b.vz = r.vz; b.z = r.vz > 0 ? 0.1 : 0; b.remate = null;
+    if (r.gesto) this.registarGesto(r.gesto.id, j, r.gesto.limpo, o.receptor ?? null);
     b.passe = { de: j.id, para: o.receptor?.id ?? '', destino: o.destino!, tick: s.tick, tipo: o.tipo, aereo: !!o.aereo, foraDeJogo: !!o.foraDeJogo };
     // Um alívio não conta como passe (como nas estatísticas reais).
     const ePasse = o.tipo !== 'ALIVIAR';
@@ -533,6 +585,24 @@ export class Motor2D {
       s.equipas[outra(e)].subirAte = s.tick + Math.round(LINHA.passe_atras_s / TICK_S);
     }
     this.ev(o.tipo === 'CRUZAMENTO' ? 'cruzamento' : o.tipo === 'ALIVIAR' ? 'alivio' : 'passe', e, j, o.receptor ?? null, o.destino, o.tipo + (o.aereo ? '_AR' : ''), o.sucesso);
+  }
+
+  /**
+   * Toque pesado (condução falhada, Anexo E3.1): na D1 a bola foge 0,9 m+ e só conta com um adversário perto (sem
+   * ninguém, o portador apanha-a sem perder nada); na D2 fica longa e solta, e o portador perde 10–20 % da velocidade.
+   */
+  private toquePesado(c: Jogador2D): boolean {
+    const s = this.estado, b = s.bola, cd = s.conducao!;
+    cd.falhaToque = null;
+    const d1 = cd.gesto !== 'D2';
+    if (d1 && advMaisPerto(s, c) > CONDUCAO.d1_adv_m) return false;
+    const v = hyp(c.v.x, c.v.y) + (d1 ? CONDUCAO.d1_pesado_ms : CONDUCAO.d2_pesado_ms), a = c.corpo + 0.25 * normal(`${this.semente}|${s.tick}|${c.id}|pesado`);
+    b.dono = null; b.v = { x: Math.cos(a) * v, y: Math.sin(a) * v }; b.z = 0; b.vz = 0;
+    b.ultimo = c.id; b.equipaUltima = c.equipa; b.tickUltimo = s.tick; b.passe = null; b.remate = null;
+    s.conducao = null; this.versaoBola++;
+    if (!d1) { const [p0, p1] = CONDUCAO.d2_perda, f = 1 - (p0 + (p1 - p0) * this.r(`d2perda|${c.id}`)); c.v = { x: c.v.x * f, y: c.v.y * f }; }
+    this.ev('gesto', c.equipa, c, null, undefined, `${d1 ? 'D1' : 'D2'}:PESADO`);
+    return true;
   }
 
   /** Duelos com o portador: o drible em curso e as tentativas de desarme (secção 9.2). */
@@ -578,7 +648,9 @@ export class Motor2D {
     for (const d of s.jogadores) {
       // O guarda-redes só sai aos pés do portador dentro da sua área.
       const grSai = d.chave === 'GR' && naPropriaArea(d) && naPropriaArea(d, c.p);
-      if (d.equipa === c.equipa || (d.chave === 'GR' && !grSai) || s.tick < d.ultrapassadoAte || s.tick < d.proxDesarme || dist(d.p, c.p) > DUELO.desarme_m) continue;
+      // Na condução em velocidade (D2) a bola vai longe do pé: quem chega à bola pode intercepá-la.
+      const naBola = s.conducao?.gesto === 'D2' && dist(d.p, s.bola.p) < CONDUCAO.d2_intercepta_m && dist(d.p, s.bola.p) < dist(d.p, c.p);
+      if (d.equipa === c.equipa || (d.chave === 'GR' && !grSai) || s.tick < d.ultrapassadoAte || s.tick < d.proxDesarme || (dist(d.p, c.p) > DUELO.desarme_m && !naBola)) continue;
       // Na própria área entra-se já (o perigo não espera): tenta mais e mais vezes.
       const naArea = naPropriaArea(d, c.p);
       d.proxDesarme = s.tick + Math.round((naArea ? DUELO.intervalo_area_s : DUELO.intervalo_s) / TICK_S);
@@ -588,7 +660,20 @@ export class Motor2D {
       const deCostas = Math.cos(c.corpo - Math.atan2(d.p.y - c.p.y, d.p.x - c.p.x)) < -0.3;
       const ata = 0.5 * at(c, 'dri') + 0.3 * at(c, 'tec') + 0.2 * at(c, 'for') + (s.conducao?.tipo === 'PROTEGER' ? DUELO.proteger_bonus : 0) + (deCostas ? DUELO.costas_bonus : 0);
       const forcaDef = grSai ? 0.6 * at(d, 'uco') + 0.4 * at(d, 'ref') : forcaDefesa(d, c);
-      if (this.r(`desarme|${d.id}`) < pDefensorGanha(forcaDef, ata)) {
+      let pDef = pDefensorGanha(forcaDef + (naBola ? DUELO.proteger_bonus : 0), ata);
+      // Protecção (D4, Anexo E3.1): o duelo é o gesto da tabela E5 (Força, Equilíbrio, Técnica e o peso relativo); passado
+      // o tempo máximo de protecção (2–4 s), o defensor ganha a posição.
+      const d4 = s.conducao?.tipo === 'PROTEGER';
+      if (d4) {
+        const tMax = RECEPCAO_GESTO.d4_max_s[0] + (RECEPCAO_GESTO.d4_max_s[1] - RECEPCAO_GESTO.d4_max_s[0]) * Math.max(0, Math.min(1, (at(c, 'equ') + at(c, 'res') - 2) / 38));
+        const gasto = (s.tick - (s.conducao!.inicio ?? s.conducao!.desde)) * TICK_S > tMax;
+        pDef = 1 - pGesto('D4', c, MOD_GESTO.d4_peso * (at(c, 'for') - at(d, 'for')) / 10 - (gasto ? 0.25 : 0));
+      }
+      const ganhou = this.r(`desarme|${d.id}`) < pDef;
+      if (d4) this.registarGesto('D4', c, !ganhou, d);
+      // Protecção perdida: muitas vezes é falta (o defensor entra por trás).
+      if (d4 && ganhou && this.r(`d4falta|${d.id}`) < RECEPCAO_GESTO.d4_falta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
+      if (ganhou) {
         // Mesmo um desarme certo pode ser falta (sobretudo de trás ou de lado, e com Agressividade alta).
         if (this.r(`faltaok|${d.id}`) < DUELO.falta_desarme_certo * (deCostas ? 2 : 1) * (1 + (at(d, 'agr') - 10) / 20) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
         this.desarmeCerto(d, c); return;
@@ -971,7 +1056,14 @@ export class Motor2D {
       // Aos pés; a conduzir, a bola afasta-se 0,6–1,8 m e volta (toques visíveis); a proteger, do lado de lá.
       const cd = s.conducao;
       let off = BOLA.pe_m;
-      if (cd && cd.tipo !== 'PROTEGER') { const per = PORTADOR.toque_periodo_s / TICK_S, fase = ((s.tick - cd.desde) % per) / per; off = PORTADOR.toque_min + (PORTADOR.toque_max - PORTADOR.toque_min) * (fase < 0.5 ? fase * 2 : 2 - fase * 2); }
+      if (cd && cd.tipo !== 'PROTEGER') {
+        // Condução (Anexo E3.1): um toque a cada `periodo` s; a bola sai do pé e volta (D1 0,35–0,65 m, D2 0,9–1,6 m).
+        const per = (cd.periodo ?? PORTADOR.toque_periodo_s) / TICK_S, k = (s.tick - (cd.inicio ?? cd.desde)) / per, n = Math.floor(k), fase = k - n;
+        const [m0, m1] = cd.bola ?? [PORTADOR.toque_min, PORTADOR.toque_max];
+        off = m0 + (m1 - m0) * (fase < 0.5 ? fase * 2 : 2 - fase * 2);
+        // O toque que sai pesado (gesto falhado): a bola foge para a frente.
+        if (cd.falhaToque != null && n >= cd.falhaToque && this.toquePesado(dono)) return;
+      }
       const pe = { x: dono.p.x + Math.cos(dono.corpo) * off, y: dono.p.y + Math.sin(dono.corpo) * off };
       const d = dist(b.p, pe), k = d > 0 ? Math.min(1, (Math.max(BOLA.pe_desliza_ms, hyp(dono.v.x, dono.v.y) + 3) * dt) / d) : 1;
       b.p = { x: b.p.x + (pe.x - b.p.x) * k, y: b.p.y + (pe.y - b.p.y) * k }; b.z = 0;
@@ -1234,7 +1326,7 @@ export class Motor2D {
       return;
     }
     if (passe && !adversario) this.ev('recepcao', j.equipa, j, this.jog(passe.de));
-    this.darBola(j, !!passe && !adversario, passe && !adversario ? q : undefined);
+    this.darBola(j, !!passe && !adversario, passe && !adversario ? q : undefined, { vel, alta: !!passe?.aereo || b.z > 0.3 });
   }
 
   /** Bola fora: golo, lançamento, pontapé de baliza ou canto (reposição sem teletransporte: quem repõe vai lá). */

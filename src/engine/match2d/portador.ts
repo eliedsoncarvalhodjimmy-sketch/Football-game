@@ -14,6 +14,8 @@ import { aleatorio } from '../decision/rng.ts';
 import { preverTrajectoria, velocidadePasse, tempoChegada, lancamentoAereo } from './bola.ts';
 import { ameaca, folgaPasse, normal, pressionado } from './passe.ts';
 import { linhaForaDeJogo } from './bloco.ts';
+import { execucaoRemate, factorErro, pRematePasse, sucessoGesto } from './gestos.ts';
+import { MOD_GESTO, EXECUCAO } from '../../config/match2d/gestos.ts';
 import { paraEquipa, paraAbsoluto, dist, hyp } from './referencial.ts';
 import type { Estado2D, Jogador2D, V2, Equipa } from './tipos.ts';
 
@@ -25,6 +27,7 @@ const dentro = (p: V2, m = 2): V2 => ({ x: Math.max(m, Math.min(C.comprimento - 
 export interface Escolha {
   tipo: OpcaoPortador; pontuacao: number; sucesso: number; valor: number;
   receptor?: Jogador2D; destino?: V2; aereo?: boolean; altura?: number; xg?: number; defensor?: Jogador2D; foraDeJogo?: boolean;
+  /** Passe de primeira (Anexo E3.4, R3). */ primeira?: boolean;
 }
 
 /** xG estimado (secção 7.2 usa-o como valor do remate): distância, ângulo da baliza, pressão e bloqueios. */
@@ -282,30 +285,44 @@ export function escolher(op: Escolha[], chave: string): Escolha | null {
 }
 
 /** Execução de um passe/cruzamento/alívio: velocidade da bola (horizontal e vertical) com o erro (secção 7.4). */
-export function executarBola(s: Estado2D, j: Jogador2D, o: Escolha, semente: string): { v: V2; vz: number } {
+export function executarBola(s: Estado2D, j: Jogador2D, o: Escolha, semente: string): { v: V2; vz: number; gesto?: { id: 'R3' | 'R4'; p: number; limpo: boolean } } {
   const destino = o.destino!, d = dist(s.bola.p, destino);
   // O guarda-redes passa com o Jogo com os pés (curto) e o Pontapé (longo).
   const attr = j.chave === 'GR' ? (o.aereo || d > 30 ? at(j, 'pon') : at(j, 'jpe')) : o.tipo === 'CRUZAMENTO' ? at(j, 'cru') : o.aereo || d > 30 ? (at(j, 'plo') + at(j, 'tec')) / 2 : (at(j, 'pas') + at(j, 'tec')) / 2;
   const pressao = pressionado(s, j, PASSE.pressao_m) ? PASSE.pressao_factor : 0;
   // O cruzamento sai de corrida, para uma zona, com a bola a subir: mais difícil de acertar do que um passe (DECISIONS 247).
   const cruz = o.tipo === 'CRUZAMENTO' ? PORTADOR.cruz_erro : 1;
-  const sigma = (PASSE.erro_ang_base + PASSE.erro_ang_ponto * Math.max(0, 20 - attr)) * (1 + d / 40) * (1 + pressao) * cruz;
   const chave = `${semente}|${j.id}|${s.tick}|exec`;
+  // Gesto (Anexo E3.4/E5): passe de primeira (R3) ou passe longo (R4). O sucesso da tabela E5 decide se o toque sai
+  // limpo; o erro é uma mistura com a média do modelo calibrado (src/engine/match2d/gestos.ts, factorErro).
+  const id = o.tipo === 'CRUZAMENTO' || j.chave === 'GR' ? null : o.primeira && !o.aereo ? 'R3' as const : o.aereo || d > 30 ? 'R4' as const : null;
+  let k = 1, gesto: { id: 'R3' | 'R4'; p: number; limpo: boolean } | undefined;
+  if (id) {
+    const p = pRematePasse(id, j, pressao > 0, d), limpo = sucessoGesto(p, chave + '|gesto');
+    k = factorErro(p, limpo); gesto = { id, p, limpo };
+  }
+  const sigma = (PASSE.erro_ang_base + PASSE.erro_ang_ponto * Math.max(0, 20 - attr)) * (1 + d / 40) * (1 + pressao) * cruz * k;
   const ang = Math.atan2(destino.y - s.bola.p.y, destino.x - s.bola.p.x) + sigma * normal(chave + '|ang');
-  const fd = 1 + PASSE.erro_vel * cruz * normal(chave + '|vel') * (1.3 - attr / 20);
+  // Passe longo falhado: curto ou comprido (o erro na força também cresce).
+  const fd = 1 + PASSE.erro_vel * cruz * normal(chave + '|vel') * (1.3 - attr / 20) * (id === 'R4' ? k : 1);
   if (o.aereo) {
     const l = lancamentoAereo(d * fd, o.altura ?? PORTADOR.altura_longo);
-    return { v: { x: Math.cos(ang) * l.vh, y: Math.sin(ang) * l.vh }, vz: l.vz };
+    return { v: { x: Math.cos(ang) * l.vh, y: Math.sin(ang) * l.vh }, vz: l.vz, gesto };
   }
   const v = velocidadePasse(d) * fd;
-  return { v: { x: Math.cos(ang) * v, y: Math.sin(ang) * v }, vz: 0 };
+  return { v: { x: Math.cos(ang) * v, y: Math.sin(ang) * v }, vz: 0, gesto };
 }
 
 /** Remate: aponta ao canto mais longe do guarda-redes, com erro (Finalização/Remate de longe, distância, pressão). */
-export function executarRemate(s: Estado2D, j: Jogador2D, semente: string, cabeca = false, bolaParada = false): { v: V2; vz: number } {
+export function executarRemate(s: Estado2D, j: Jogador2D, semente: string, cabeca = false, bolaParada = false): { v: V2; vz: number; gesto?: { id: 'R1' | 'R2'; p: number; limpo: boolean } } {
   const e = j.equipa, o = paraEquipa(e, j.p), gr = s.jogadores.find((q) => q.equipa !== e && q.chave === 'GR');
   const grY = gr ? paraEquipa(e, gr.p).y : C.largura / 2;
-  const alvoY = C.largura / 2 + (grY > C.largura / 2 ? -1 : 1) * (REMATE.meia_baliza - REMATE.margem_poste);
+  // Gesto (Anexo E3.4/E5): remate rasteiro (R1) ou colocado (R2), só nos remates de pé em jogo corrido. O colocado
+  // vai mais junto ao poste e mais devagar (15–22 m/s); o sucesso da tabela E5 decide se sai limpo.
+  const chave = `${semente}|${j.id}|${s.tick}|rem`;
+  const g = !cabeca && !bolaParada ? execucaoRemate(s, j, chave, s.jogadores.some((q) => q.equipa !== e && q.chave !== 'GR' && dist(q.p, j.p) < MOD_GESTO.pressao_m)) : null;
+  const margem = REMATE.margem_poste - (g?.gesto === 'R2' ? EXECUCAO.r2_margem_poste : 0);
+  const alvoY = C.largura / 2 + (grY > C.largura / 2 ? -1 : 1) * (REMATE.meia_baliza - margem);
   const alvo = paraAbsoluto(e, { x: C.comprimento, y: alvoY });
   const d = dist(j.p, alvo), longe = d > 20;
   const attr = cabeca ? at(j, 'cab') : longe ? (at(j, 'rld') + at(j, 'tec')) / 2 : (at(j, 'fin') + at(j, 'cmp')) / 2;
@@ -314,10 +331,11 @@ export function executarRemate(s: Estado2D, j: Jogador2D, semente: string, cabec
   const encostados = adv.filter((q) => dist(q.p, j.p) < 2).length;
   const naLinha = adv.filter((q) => dist(q.p, j.p) < d && distSeg(q.p, j.p, alvo) < 1.2).length;
   const pressao = Math.min(REMATE.pressao_max, REMATE.pressao * encostados + REMATE.pressao_linha * naLinha) * (cabeca && bolaParada ? REMATE.pressao_cabeca : 1);
-  const sigma = (REMATE.erro_base + REMATE.erro_ponto * Math.max(0, 20 - attr)) * (1 + d / REMATE.erro_dist_m) * (1 + pressao);
-  const chave = `${semente}|${j.id}|${s.tick}|rem`;
+  let sigma = (REMATE.erro_base + REMATE.erro_ponto * Math.max(0, 20 - attr)) * (1 + d / REMATE.erro_dist_m) * (1 + pressao) * (g?.erro ?? 1);
+  if (g?.gesto === 'R2' && g.limpo) sigma = Math.min(sigma, EXECUCAO.r2_erro_limpo);
   const ang = Math.atan2(alvo.y - s.bola.p.y, alvo.x - s.bola.p.x) + sigma * normal(chave + '|ang');
-  const v = cabeca ? (bolaParada ? REMATE.v_cabeca_bp : REMATE.v_cabeca) : Math.min(REMATE.v_max, REMATE.v_base + REMATE.v_ponto * (longe ? at(j, 'rld') : at(j, 'fin')));
+  let v = cabeca ? (bolaParada ? REMATE.v_cabeca_bp : REMATE.v_cabeca) : Math.min(REMATE.v_max, REMATE.v_base + REMATE.v_ponto * (longe ? at(j, 'rld') : at(j, 'fin')));
+  if (g?.gesto === 'R2') v = Math.max(EXECUCAO.r2_v[0], Math.min(EXECUCAO.r2_v[1], v * 0.8));
   // Altura (Anexo C): aponta a uma altura na linha de golo (rasteiro a ângulo superior) com um erro vertical que cresce
   // com o erro do remate e a distância — os remates mais falhados vão por cima da barra (ou à barra).
   let vz = REMATE.vz_cabeca;
@@ -328,5 +346,5 @@ export function executarRemate(s: Estado2D, j: Jogador2D, semente: string, cabec
     vz = (zAlvo - s.bola.z + 0.5 * BOLA.g * t * t) / t;
   }
   void o;
-  return { v: { x: Math.cos(ang) * v, y: Math.sin(ang) * v }, vz };
+  return { v: { x: Math.cos(ang) * v, y: Math.sin(ang) * v }, vz, ...(g ? { gesto: { id: g.gesto, p: g.p, limpo: g.limpo } } : {}) };
 }
