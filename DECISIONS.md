@@ -1646,6 +1646,12 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - **Pedidos:** vão para a mesma fila (origem `ia`). As respostas e esperas são as mesmas. A IA aceita uma contraproposta dentro do mandato (um director ≥ 11 tenta primeiro o meio-termo) e recusa as que saem dele. Não há aprovações nem relatórios.
   - **Liquidação:** a amortização automática da IA ao banco passa por `liquidar()`, com a penalização do banco, a dívida mais cara primeiro. O clube do utilizador deixa de amortizar sozinho: só liquida por ordem dele ou do director, dentro do mandato (Bloco 4).
   - **Directiva de vendas:** em crise, os clubes da IA cumprem a directiva obrigatória da Direcção (Bloco 5). Põem à venda, do mais valioso para baixo, até cobrir o valor exigido, no máximo 3 de cada vez, sem os 2 melhores do plantel (excepto o arquétipo que em crise vende o melhor).
+- **Campanha de angariação junto dos adeptos (IA):**
+  - **Quando:** um clube da IA em crise ou com a caixa negativa lança uma campanha, no máximo uma por época (365 dias).
+  - **Valor:** adeptos × 3 € × (fidelidade / 20), com ruído de ±25 %. Fica limitado a 5 % da receita.
+  - **Clubes dos adeptos (modelo 50+1, sócios):** a mobilização é 3× maior e o limite sobe para 15 % da receita.
+  - **Na contabilidade:** entra como receita (`outras`), com um evento.
+  - **Parâmetros:** `ANGARIACAO` em `config/dividas.ts`.
 - **Correcção:** `amortizarContrato` e a mora nunca deixam a prestação negativa. Antes, com um pagamento final grande e o capital amortizado à força, a prestação podia dar negativa.
 - **Estabilidade** (10 épocas, mundo inteiro, sementes 2026 e 2027; `scripts/estabilidade-dividas.ts`; comparação em `docs/relatorios/financas_dividas.md`).
   - **Administrações:** 36 e 45 em 10 épocas, contra 37 e 26 antes do Prompt 12. Cada época fica dentro da faixa da Fase 3 (no máximo 1,5 % dos clubes).

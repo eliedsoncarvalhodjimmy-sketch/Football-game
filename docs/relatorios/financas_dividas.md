@@ -35,6 +35,13 @@ As sanções acabam quando a caixa volta a positiva, com um evento por credor. N
 - **Liquidação:** a IA amortiza o banco com a penalização do Bloco 4, a dívida mais cara primeiro.
 - **Vendas em crise:** a IA cumpre a directiva de vendas obrigatória da Direcção. Põe à venda até 3 jogadores de cada vez, sem os 2 melhores.
 
+### Campanha de angariação junto dos adeptos
+
+Um clube da IA em crise ou com a caixa negativa pode lançar uma campanha de angariação de fundos junto dos adeptos, no máximo uma por época.
+
+- **Valor:** adeptos × 3 € × (fidelidade / 20), com ruído de ±25 %, até 5 % da receita.
+- **Clubes dos adeptos (modelo 50+1, sócios):** angariam 3× mais, até 15 % da receita.
+
 ## 10 épocas: antes e depois do Prompt 12
 
 **Método.** Mundo inteiro: 872 clubes, `modo: 'teste'`. "Antes" é o motor do commit `a145a41` (o último antes do Prompt 12), corrido com o mesmo script; "agora" é o motor do commit deste relatório. Para medir: `npx tsx scripts/estabilidade-dividas.ts 10 <semente>`. A crise é contada pela saúde do último fecho de mês.
@@ -114,6 +121,7 @@ Semana mais lenta do mundo (agora): 846 ms.
 | Migração de saves | Bloco 6 › migração de saves (versão anterior do motor, sem comandos do Prompt 12) |
 | Nenhum valor negativo ou NaN | Bloco 1 › no mundo; Bloco 6 › atrasos; `dividas_estabilidade.test.ts` (todas as épocas) |
 | 10 épocas sem vaga de falências nem dívidas a desaparecer | `dividas_estabilidade.test.ts` |
+| Angariação junto dos adeptos (mais adeptos, mais dinheiro; 50+1 muito mais; uma por época) | Bloco 6 › angariação junto dos adeptos |
 | Consequências dos atrasos com aviso prévio (Bloco 6) | Bloco 6 › atrasos: o dono recebe por último; aviso no 1.º mês; sanções… |
 
 ## Pontos em aberto para decidir

@@ -3,7 +3,8 @@
 // contratos reais (juros e capital, pagamentos finais incluídos). Também o painel da Direcção: directiva de vendas e
 // pedido de verba extra ao accionista de referência.
 import { DESPESAS as DP } from '../config/economia.ts';
-import { ECRA_FINANCAS as EF, DIRECCAO as DR } from '../config/dividas.ts';
+import { ECRA_FINANCAS as EF, DIRECCAO as DR, ANGARIACAO as AG } from '../config/dividas.ts';
+import { Rng } from '../core/rng.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import type { ContratoDivida } from './dividas.ts';
 import { aconselhar } from './director.ts';
@@ -154,6 +155,26 @@ export function iaVendasCrise(e: Economia, c: number, dia: number) {
     ja += val.get(j)!;
     n++;
   }
+}
+
+/**
+ * Campanha de angariação de fundos junto dos adeptos (IA, em crise ou com a caixa negativa; uma por época). A base de
+ * adeptos e a fidelidade dão o valor; nos clubes dos adeptos (50+1) a mobilização é muito maior. Devolve o valor angariado.
+ */
+export function iaAngariacao(e: Economia, c: number, dia: number): number {
+  const s = e.clubes, w = e.w;
+  const ult = e.angariacao.get(c);
+  if (ult !== undefined && dia - ult < AG.intervalo_dias) return 0;
+  e.angariacao.set(c, dia);
+  const socios = e.donos[c]?.tipo === 'adeptos';
+  const receita = Math.max(1, s.balancos[c].at(-1)?.receita ?? s.receitaPrevista[c]);
+  const ruido = Math.max(0.5, 1 + AG.ruido * Rng.de(w.semente, 'angariacao', w.clubes[c].id, dia).normal(0, 1));
+  const bruto = s.adeptos[c] * 1000 * AG.euros_por_adepto * (s.fidelidade[c] / 20) * (socios ? AG.multiplicador_50_1 : 1) * ruido;
+  const v = Math.round(Math.min(bruto, (socios ? AG.tecto_receita_50_1 : AG.tecto_receita) * receita));
+  if (!(v > 0)) return 0;
+  s.lancar(c, 'outras', v, 'campanha de angariação junto dos adeptos');
+  e.eventos.push({ dia, clube: c, tipo: 'divida', texto: `Campanha de angariação junto dos adeptos${socios ? ' (clube dos sócios)' : ''}: ${(v / 1e6).toFixed(2).replace('.', ',')} M€` });
+  return v;
 }
 
 /**

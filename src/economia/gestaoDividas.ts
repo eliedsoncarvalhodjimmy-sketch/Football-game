@@ -6,7 +6,7 @@ import { MANDATO_PADRAO, delegarMes, directorResponde, avaliarAno, iaMes, type M
 import { responder, diasResposta, aplicarAcordo, podeRenegociar, termos, type Proposta, type ContextoReneg, type Resposta, type Termos } from './renegociacao.ts';
 import type { ContratoDivida } from './dividas.ts';
 import { liquidar, type PedidoLiquidacao } from './liquidacao.ts';
-import { iaVendasCrise } from './projeccao.ts';
+import { iaVendasCrise, iaAngariacao } from './projeccao.ts';
 import type { Economia } from './motorEconomico.ts';
 
 export interface Pedido {
@@ -246,7 +246,11 @@ export class GestaoDividas {
     // Clubes da IA (Bloco 6): as mesmas regras, com o mandato do arquétipo; um pedido de cada vez por clube.
     const ocupados = new Set(this.pedidos.filter((p) => p.estado === 'pendente' || p.estado === 'contraproposta').map((p) => p.clube));
     for (let c = 0; c < this.e.clubes.n; c++) {
-      if (w.liga[c] >= 0 && this.e.controlador(c).tipo === 'ia' && !this.e.clubes.administracaoAte[c] && this.e.calcularSaude(c) >= 2) iaVendasCrise(this.e, c, dia);
+      if (w.liga[c] >= 0 && this.e.controlador(c).tipo === 'ia' && !this.e.clubes.administracaoAte[c]) {
+        const crise = this.e.calcularSaude(c) >= 2;
+        if (crise || this.e.clubes.caixa[c] < 0) iaAngariacao(this.e, c, dia);
+        if (crise) iaVendasCrise(this.e, c, dia);
+      }
       if (w.liga[c] < 0 || ocupados.has(c) || this.modo.has(c) || this.e.clubes.administracaoAte[c] || !this.e.dividas.de(c).length) continue;
       if (this.e.controlador(c).tipo !== 'ia') continue;
       iaMes(this.e, c, dia);

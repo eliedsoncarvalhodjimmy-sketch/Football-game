@@ -256,3 +256,17 @@ export const MANDATO_IA: Record<string, { objectivo: 'caixa' | 'total'; reducaoM
 };
 /** Em crise (saúde 2) o mandato da IA alarga-se: redução mínima, juro extra e pagamento final mínimo (fracção da receita). */
 export const MANDATO_IA_CRISE = { reducaoMax: 0.35, juroExtra: 0.003, finalMax: 0.3 };
+
+/**
+ * Campanha de angariação de fundos junto dos adeptos (clubes da IA em crise ou com a caixa negativa; uma por época).
+ * Valor = adeptos × €/adepto × (fidelidade / 20) × ruído, até ao tecto em fracção da receita. Nos clubes dos adeptos
+ * (modelo 50+1, sócios) a base mobiliza-se muito mais: multiplicador no valor e tecto maior.
+ */
+export const ANGARIACAO = {
+  euros_por_adepto: 3,
+  multiplicador_50_1: 3,
+  tecto_receita: 0.05,
+  tecto_receita_50_1: 0.15,
+  ruido: 0.25,
+  intervalo_dias: 365,
+};

@@ -8,9 +8,10 @@ import { Rng } from '../src/core/rng.ts';
 import { ClubStore, N_RUB, IDX_RUBRICA } from '../src/club/store.ts';
 import { Dividas, novoContrato, prestacao, valorPresente, finalPara, totalAPagar } from '../src/economia/dividas.ts';
 import { termos, formasDeReduzir, aceitacao, responder, pisoPrestacao, aplicarAcordo, podeRenegociar, type ContextoReneg, type Proposta } from '../src/economia/renegociacao.ts';
-import { RENEGOCIACAO, ATRASOS } from '../src/config/dividas.ts';
+import { RENEGOCIACAO, ATRASOS, ANGARIACAO } from '../src/config/dividas.ts';
 import { aconselhar, folgaMensal, MANDATO_PADRAO, mandatoIA, foraDoMandato } from '../src/economia/director.ts';
 import { atrasosMes } from '../src/economia/atrasos.ts';
+import { iaAngariacao } from '../src/economia/projeccao.ts';
 import type { MembroStaff } from '../src/staff/staff.ts';
 import { simularLiquidacao, liquidar, aconselharLiquidacao, liquidarDelegado } from '../src/economia/liquidacao.ts';
 import { abrirCarteira, emprestarAoClube, doarAoClube, doacaoMaxima } from '../src/economia/carteira.ts';
@@ -535,6 +536,34 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     };
     expect(await corre()).toBe(await corre());
   }, 120000);
+
+  it('angariação junto dos adeptos: a base de adeptos e a fidelidade dão o valor; o clube dos sócios (50+1) angaria muito mais; uma por época', async () => {
+    const w = await mundo();
+    const e = w.economia!, s = e.clubes, d = dia();
+    const [a, b] = [w.ligas[0].clubes[2], w.ligas[0].clubes[5]];
+    for (const c of [a, b]) { s.adeptos[c] = 300; s.fidelidade[c] = 14; s.receitaPrevista[c] = 60e6; s.balancos[c] = []; s.caixa[c] = -1e6; }
+    e.donos[a] = { ...e.donos[a], tipo: 'adeptos' };
+    e.donos[b] = { ...e.donos[b], tipo: 'familia' };
+    const va = iaAngariacao(e, a, d), vb = iaAngariacao(e, b, d);
+    expect(va).toBeGreaterThan(0);
+    expect(vb).toBeGreaterThan(0);
+    expect(va).toBeGreaterThan(2 * vb);
+    expect(s.caixa[a]).toBeCloseTo(-1e6 + va, 0);
+    expect(va).toBeLessThanOrEqual(ANGARIACAO.tecto_receita_50_1 * 60e6);
+    expect(vb).toBeLessThanOrEqual(ANGARIACAO.tecto_receita * 60e6);
+    // Mais adeptos, mais dinheiro (abaixo do tecto).
+    const c2 = w.ligas[0].clubes[7];
+    s.receitaPrevista[c2] = 1e9; s.balancos[c2] = []; s.fidelidade[c2] = 14; e.donos[c2] = { ...e.donos[c2], tipo: 'familia' };
+    s.adeptos[c2] = 100; const v1 = iaAngariacao(e, c2, d);
+    e.angariacao.delete(c2); s.adeptos[c2] = 400; const v2 = iaAngariacao(e, c2, d);
+    expect(v2).toBeGreaterThan(2 * v1);
+    // Uma por época; determinística.
+    expect(iaAngariacao(e, a, d + 100)).toBe(0);
+    expect(iaAngariacao(e, a, d + 400)).toBeGreaterThan(0);
+    e.angariacao.delete(b);
+    expect(iaAngariacao(e, b, d)).toBe(vb);
+    expect(e.eventos.some((x) => x.clube === a && x.texto.includes('sócios'))).toBe(true);
+  });
 
   it('períodos de espera: 90 dias depois de uma recusa, 12 meses depois de um acordo, 2 épocas depois de um acordo caducado', async () => {
     const w = await mundo();
