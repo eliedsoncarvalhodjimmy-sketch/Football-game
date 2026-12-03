@@ -5,6 +5,7 @@
 import type { Motor2D } from '../engine/match2d/Motor2D.ts';
 import { TICK_S } from '../config/match2d/fisica.ts';
 import { Animador, J, CONTACTO, type BancoAnimacoes } from './animacoes.ts';
+import type { CamadaGL } from './corpo3d.ts';
 
 type Foto = ReturnType<Motor2D['fotografia']>;
 export type ModoCamara = 0 | 1 | 2 | 3;
@@ -108,6 +109,10 @@ export class Campo3D {
   /** Liga o modo simples sozinho quando o desenho é lento (desligável para gravações de referência). */
   autoSimples = true;
   usarAnimacoes(b: BancoAnimacoes | null) { this.anim = b ? new Animador(b) : null; this.tJogoAnt = -1; }
+  /** Corpos com pele em WebGL (Anexo E1; src/ui/corpo3d.ts): com eles, os jogadores, a bola e os postes desenham-se
+   *  numa camada WebGL copiada para este canvas; sem eles (ou sem animações), ficam os bonecos em Canvas 2D. */
+  private gl: CamadaGL | null = null;
+  usarCorpos(c: CamadaGL | null) { this.gl = c; }
 
   constructor(private cv: HTMLCanvasElement, private kit: [Equipamento, Equipamento]) {
     this.g = cv.getContext('2d')!;
@@ -722,13 +727,14 @@ export class Campo3D {
   }
 
   /** Bola: sombra que encolhe e esbate com a altura, esfera com luz e as 12 manchas a rodar, rasto rápido e tufos. */
-  private desenharBola(x: number, y: number, z: number) {
+  private desenharBola(x: number, y: number, z: number, soSombra = false) {
     // A bola cresce com o zoom como os jogadores (de perto, tamanho real; de longe, até 3×, para se ver).
     const g = this.g, s = this.pr(x, y, 0), q = this.pr(x, y, z), r = Math.max(2.6, R_BOLA * q[3] * clamp(ESCALA_LONGE / s[3], 1, 3) * 1.15);
     // O rasto ajuda a seguir a bola ao longe; de perto (bola grande no ecrã) não se desenha (eram círculos enormes).
     if (r < 9) this.rasto.forEach((t, i) => { if (this.prof(t[0], t[1], t[2]) < PERTO) return; const p = this.pr(t[0], t[1], t[2]); g.fillStyle = `rgba(255,255,255,${(((i + 1) / this.rasto.length) * 0.35).toFixed(3)})`; g.beginPath(); g.arc(p[0], p[1], r * 0.7, 0, TAU); g.fill(); });
     const alt = Math.max(0, z - BR), es = 1 / (1 + alt * 0.35);
     g.fillStyle = `rgba(0,0,0,${(0.38 * es).toFixed(3)})`; g.beginPath(); g.ellipse(s[0], s[1], r * 1.05 * es + r * 0.15, (r * 1.05 * es + r * 0.15) * 0.5, 0, 0, TAU); g.fill();
+    if (soSombra) return; // a esfera desenha-se na camada WebGL
     let corpo: string | CanvasGradient = '#f4f4f4';
     if (!this.simples) { const rg = g.createRadialGradient(q[0] - r * 0.35, q[1] - r * 0.4, r * 0.1, q[0], q[1], r); rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.7, '#e9eaec'); rg.addColorStop(1, '#a9adb3'); corpo = rg; }
     g.fillStyle = corpo; g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.fill();
@@ -932,16 +938,28 @@ export class Campo3D {
         const Sb = clamp(ESCALA_LONGE / this.pr(p.x, p.y, 0)[3], 1, 3) * 0.95;
         const ponta = (i: number): P3 => [p.x + (p.fx * pose[3 * i + 2] - p.fy * pose[3 * i]) * Sb, p.y + (p.fy * pose[3 * i + 2] + p.fx * pose[3 * i]) * Sb, pose[3 * i + 1] * Sb];
         this.pes.set(p.j.id, { e: ponta(J.dedoE), d: ponta(J.dedoD), le: [pose[3 * J.dedoE] * Sb, pose[3 * J.dedoE + 2] * Sb], ld: [pose[3 * J.dedoD] * Sb, pose[3 * J.dedoD + 2] * Sb], x: p.x, y: p.y, fx: p.fx, fy: p.fy });
-        itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia, p.salto)]);
+        if (this.gl) {
+          const kp = this.pr(p.x, p.y, 0)[3], S = clamp(ESCALA_LONGE / kp, 1, 3) * 0.95, ap = p.j.aparencia;
+          this.gl.jogador(p.j.id, { x: p.x, y: p.y, fx: p.fx, fy: p.fy, salto: p.salto, S, pose, camisola: gr ? k.gr : k.cor, calcoes: gr ? k.grEscuro : k.calcao, meias: gr ? k.grEscuro : k.escuro,
+            gr, numero: p.j.numero, pele: ap?.pele, cabelo: ap?.cabelo, tipoCabelo: ap?.tipoCabelo }, kp);
+        } else itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharBoneco(p.x, p.y, p.fx, p.fy, pose, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro, gr ? k.grEscuro : k.calcao, p.j.aparencia, p.salto)]);
       }
     } else for (const p of jogs) {
       const k = this.kit[p.j.equipa], gr = p.j.gr;
       itens.push([this.pr(p.x, p.y, 0)[2], () => this.desenharJogador(p.x, p.y, p.fx, p.fy, p.j.numero, gr ? k.gr : k.cor, gr ? k.grEscuro : k.escuro)]);
     }
-    itens.push([this.pr(bx, by, 0)[2], () => { this.desenharBola(bx, by, bz); this.desenharTufos(dt); }]);
-    for (const g of [0, PW]) itens.push([this.pr(g, 34, 1)[2], () => this.desenharPostes(g)]);
+    const gl = this.anim ? this.gl : null;
+    itens.push([this.pr(bx, by, 0)[2], () => { this.desenharBola(bx, by, bz, !!gl); this.desenharTufos(dt); }]);
+    if (!gl) for (const g of [0, PW]) itens.push([this.pr(g, 34, 1)[2], () => this.desenharPostes(g)]);
     itens.sort((a, b) => b[0] - a[0]);
     for (const it of itens) it[1]();
+    if (gl) {
+      // Camada WebGL: jogadores, bola e postes com profundidade entre si, por cima do relvado e da rede.
+      const s = this.pr(bx, by, 0), q = this.pr(bx, by, bz), rb = Math.max(2.6 / q[3], R_BOLA * clamp(ESCALA_LONGE / s[3], 1, 3) * 1.15);
+      gl.bolaEm(bx, by, Math.max(rb, bz - BR + rb), rb, this.bolaRot);
+      gl.tamanho(W, H); gl.camara(this.C, H);
+      this.g.drawImage(gl.render(), 0, 0);
+    }
     this.paineis(false);
     if (this.nomes) this.desenharNomes(jogs, act.dono);
   }

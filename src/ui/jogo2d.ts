@@ -106,6 +106,8 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
   const campo = new Campo3D(cv, [equipamento(c0, '#e8c21a', s0), equipamento(c1, '#ef8a17', s1)]);
   // Cilindros articulados com as animações do pacote do utilizador (se o ficheiro não carregar, ficam os cilindros simples).
   void carregarAnimacoes(import.meta.env.BASE_URL).then((b) => campo.usarAnimacoes(b));
+  // Corpos com pele (WebGL, Anexo E1): carregados à parte (three.js só entra quando o jogo abre).
+  void import('./corpo3d.ts').then((m) => m.criarCamada(import.meta.env.BASE_URL)).then((c) => campo.usarCorpos(c)).catch(() => undefined);
   let dtUltimo = 0;
   function desenhar() {
     const f = apres.fotosEcra();

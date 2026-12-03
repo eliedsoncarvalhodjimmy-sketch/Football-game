@@ -2,6 +2,7 @@
 // Uso (Playwright): await window.__cenas() → lista; window.__preparar(i) → nº de quadros; window.__quadro(k) desenha.
 import { Campo3D, equipamento } from '../../src/ui/campo3d.ts';
 import { carregarAnimacoes } from '../../src/ui/animacoes.ts';
+import { criarCamada } from '../../src/ui/corpo3d.ts';
 import { Motor2D } from '../../src/engine/match2d/Motor2D.ts';
 import { gerarEquipa2D } from '../../src/engine/match2d/equipas.ts';
 import { avancarBola3D, type EstadoBola3D } from '../../src/engine/match2d/bola.ts';
@@ -77,6 +78,8 @@ let cena: Cena | null = null;
   // "perto" no nome: câmara mais perto (para ver os pés e a bola).
   if (quais.includes('perto')) { campo.pertoD = 7; campo.pertoTh = 0.38; }
   const b = await carregarAnimacoes('/'); campo.usarAnimacoes(b);
+  // Corpos com pele (WebGL); ?corpos=0 para o boneco em Canvas 2D.
+  if (new URLSearchParams(location.search).get('corpos') !== '0') campo.usarCorpos(await criarCamada('/'));
   if (quais.includes('bola')) {
     estudioBola();
     momentosJogo('fis1', [
