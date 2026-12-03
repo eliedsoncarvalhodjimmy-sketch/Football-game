@@ -109,6 +109,9 @@ export const GESTO = {
   /** O tempo de virar só conta com pressão: um adversário a menos de x m (todo a menos de y m). */
   pressao_m: 6, pressao_cheia_m: 2,
   prep_base: 0.12, prep_tec: 0.008, prep_angulo: 0.25, prep_vel: 0.5,
+  /** Armar o passe (DECISIONS 248): o pé tem de chegar à bola — curto/progressivo base + por ponto de Passe abaixo de 20;
+   *  longo, mudança de flanco, cruzamento e alívio mais (o gesto é maior). A correr, abranda pouco (x da velocidade). */
+  passe_base: 0.1, passe_pas: 0.004, passe_longo_base: 0.2, passe_longo_ponto: 0.005, passe_vel: 0.85,
 };
 
 /** Remate (base; afinação na Fase 5) e guarda-redes. */
@@ -348,7 +351,6 @@ export const LINHAS_VIVAS = {
  */
 export interface Finta { nome: string; req: Partial<Record<'dri' | 'tec' | 'agi' | 'equ' | 'vel' | 'cmp', number>>; bonus: number; lateral: number; gesto_s: number; risco: number; peso: number }
 export const FINTAS: Record<string, Finta> = {
-  CORPO: { nome: 'finta de corpo', req: { dri: 8, agi: 8 }, bonus: 1.12, lateral: 1.6, gesto_s: 0.3, risco: 0, peso: 1.0 },
   PUXETA: { nome: 'puxeta', req: { dri: 7, tec: 8 }, bonus: 0.75, lateral: 1.2, gesto_s: 0.35, risco: 0, peso: 0.6 },
   PEDALADA: { nome: 'pedalada', req: { dri: 12, tec: 11, agi: 10 }, bonus: 1.88, lateral: 2.0, gesto_s: 0.5, risco: 0.15, peso: 0.8 },
   VIRGULA: { nome: 'vírgula', req: { dri: 15, tec: 15, agi: 13 }, bonus: 2.62, lateral: 2.4, gesto_s: 0.35, risco: 0.35, peso: 0.5 },

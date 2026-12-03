@@ -446,7 +446,15 @@ export class Motor2D {
       this.ev('preparacao', e, j, null, undefined, `REMATAR:${(n * TICK_S).toFixed(1)}`);
       return;
     }
-    this.executarEscolha(j, o);
+    // Armar o passe (DECISIONS 248): a bola só sai quando o pé lhe chega — curto ~0,1 s, longo ~0,2–0,3 s; entretanto um
+    // adversário colado pode desarmá-lo.
+    const longo = o.tipo === 'PASSE_LONGO' || o.tipo === 'MUDANCA_FLANCO' || o.tipo === 'CRUZAMENTO' || o.tipo === 'ALIVIAR' || !!o.aereo;
+    const attr = o.tipo === 'CRUZAMENTO' ? at(j, 'cru') : longo ? at(j, 'plo') : at(j, 'pas');
+    const t = longo ? GESTO.passe_longo_base + GESTO.passe_longo_ponto * Math.max(0, 20 - attr) : GESTO.passe_base + GESTO.passe_pas * Math.max(0, 20 - attr);
+    const n = Math.max(1, Math.round(t / TICK_S));
+    s.conducao = null;
+    s.preparacao = { id: j.id, escolha: o, ate: s.tick + n };
+    this.ev('preparacao', e, j, null, o.destino ? { ...o.destino } : undefined, `${o.tipo}${o.aereo ? '_AR' : ''}:${(n * TICK_S).toFixed(1)}`);
   }
 
   /**
@@ -455,7 +463,7 @@ export class Motor2D {
    */
   private amagoRemate(c: Jogador2D): boolean {
     const s = this.estado, f = FINTAS.FAKE_REMATE;
-    if (folgaFinta(c, f) < 0 || this.fakeFeito === `${c.id}|${s.preparacao?.ate}`) return false;
+    if ((s.preparacao?.escolha as Escolha | undefined)?.tipo !== 'REMATAR' || folgaFinta(c, f) < 0 || this.fakeFeito === `${c.id}|${s.preparacao?.ate}`) return false;
     const gx = c.equipa === 0 ? C.comprimento : 0, dir = Math.atan2(C.largura / 2 - c.p.y, gx - c.p.x);
     const d = s.jogadores.filter((o) => o.equipa !== c.equipa && o.chave !== 'GR' && s.tick >= o.ultrapassadoAte && dist(o.p, c.p) < FINTA.fake_m
       && Math.cos(Math.atan2(o.p.y - c.p.y, o.p.x - c.p.x) - dir) > 0.5).sort((a, b) => dist(a.p, c.p) - dist(b.p, c.p))[0];
@@ -843,9 +851,11 @@ export class Motor2D {
         const cd = s.conducao;
         vA = { x: 0, y: 0 };
         if (s.preparacao?.id === j.id) {
-          // A armar o remate: abranda (passada de ajuste), vira-se para a baliza.
-          const gx = j.equipa === 0 ? C.comprimento : 0;
-          alvo = { x: j.p.x + j.v.x * 0.3, y: j.p.y + j.v.y * 0.3 }; int = 'trote'; fraccao = GESTO.prep_vel; olhar = { x: gx, y: C.largura / 2 };
+          // A armar: no remate abranda (passada de ajuste) e vira-se para a baliza; no passe quase não abranda e olha para
+          // onde vai passar.
+          const esc = s.preparacao.escolha as Escolha, remate = esc.tipo === 'REMATAR', gx = j.equipa === 0 ? C.comprimento : 0;
+          alvo = { x: j.p.x + j.v.x * 0.3, y: j.p.y + j.v.y * 0.3 }; int = remate ? 'trote' : 'corrida';
+          fraccao = remate ? GESTO.prep_vel : GESTO.passe_vel; olhar = remate || !esc.destino ? { x: gx, y: C.largura / 2 } : esc.destino;
         } else if (cd?.tipo === 'CONDUZIR' || cd?.tipo === 'DRIBLAR') {
           alvo = cd.alvo; int = 'sprint'; fraccao = cd.tipo === 'CONDUZIR' ? FINTA.conduzir_base + FINTA.conduzir_dri * at(j, 'dri') : 0.85; olhar = cd.alvo;
         } else if (cd?.tipo === 'PROTEGER') {

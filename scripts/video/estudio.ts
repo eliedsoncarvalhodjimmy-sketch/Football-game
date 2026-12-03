@@ -98,7 +98,6 @@ let cena: Cena | null = null;
       { tipo: 'finta', subtipo: /^PEDALADA$/, nome: 'Jogo — pedalada', max: 1, antes: 12, depois: 18 },
       { tipo: 'finta', subtipo: /^VIRGULA$/, nome: 'Jogo — vírgula (elástico)', max: 1, antes: 12, depois: 18 },
       { tipo: 'finta', subtipo: /^ROLETA$/, nome: 'Jogo — roleta', max: 1, antes: 12, depois: 18 },
-      { tipo: 'finta', subtipo: /^CORPO$/, nome: 'Jogo — finta de corpo', max: 1, antes: 12, depois: 18 },
       { tipo: 'finta', subtipo: /^PUXETA$/, nome: 'Jogo — puxeta', max: 1, antes: 12, depois: 18 },
       { tipo: 'finta', subtipo: /^FAKE_REMATE$/, nome: 'Jogo — amago de remate (fake shoot)', max: 1, antes: 15, depois: 20 },
       { tipo: 'drible', subtipo: /^RECEPCAO$/, nome: 'Jogo — recepção orientada que tira o adversário', max: 1, antes: 15, depois: 18 },

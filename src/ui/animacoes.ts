@@ -50,6 +50,8 @@ function amostrar(b: BancoAnimacoes, nome: string, t: number, ciclo: boolean, ou
 /** Acção (animação de uma vez) por evento do motor. `inicio`: onde começa o clip (s), para o toque na bola coincidir
  *  com o evento (a preparação do gesto fica antes); `dur`: quanto tempo se mostra. */
 interface Accao { clip: string; inicio: number; dur: number }
+/** Instante (s do clip) em que o pé chega à bola, medido nos clips (DECISIONS 247/248). */
+export const CONTACTO: Record<string, number> = { kick_soccerball: 0.15, kick_soccerball_2: 0.15, strike_foward_jog: 0.45, soccer_penalty_kick: 0.75, receive_soccerball: 0.35 };
 // Inícios medidos nos clips (o instante em que o pé vai mais à frente ou a cabeça mais abaixo, menos ~0,2 s).
 const ACCOES: Record<string, Accao> = {
   // Contacto medido nos clips (DECISIONS 247): o pé passa pela bola aos 0,15 s (passes), 0,45 s (remate em corrida),
@@ -103,7 +105,16 @@ export class Animador {
       const j = e.jogador;
       if (!j) continue;
       let a: Accao | null = null;
-      if (e.tipo === 'passe' || e.tipo === 'cruzamento' || e.tipo === 'alivio') {
+      if (e.tipo === 'preparacao' && !(e.subtipo ?? '').startsWith('REMATAR')) {
+        // Armar o passe (DECISIONS 248): o gesto começa já, para o pé chegar à bola quando ela parte (fim da preparação).
+        const [tipo, ts] = (e.subtipo ?? '').split(':'), t = Number(ts ?? 0.1);
+        const b = gr.has(j) ? (repAnt ? ACCOES.gr_pontape : ACCOES.gr_passe) : /LONGO|FLANCO|CRUZAMENTO|ALIVIAR|_AR/.test(tipo) ? ACCOES.passe_longo : ACCOES.passe;
+        const c = CONTACTO[b.clip];
+        if (c !== undefined) { const inicio = Math.max(0, c - t); a = { clip: b.clip, inicio, dur: b.inicio + b.dur - inicio }; }
+      } else if (e.tipo === 'passe' || e.tipo === 'cruzamento' || e.tipo === 'alivio') {
+        // Se já está a armar este passe, o gesto continua (o toque é a meio dele).
+        const s = this.est.get(j);
+        if (s?.acc && (s.acc.clip === ACCOES.passe.clip || s.acc.clip === ACCOES.passe_longo.clip) && s.tAcc < s.acc.dur) continue;
         a = repAnt === 'lancamento' ? ACCOES.lancamento : gr.has(j) ? (repAnt ? ACCOES.gr_pontape : ACCOES.gr_passe)
           : e.subtipo === 'PASSE_LONGO' || e.subtipo === 'MUDANCA_FLANCO' || e.subtipo === 'CRUZAMENTO' || e.tipo !== 'passe' ? ACCOES.passe_longo : ACCOES.passe;
       } else if (e.tipo === 'preparacao') {
@@ -121,11 +132,30 @@ export class Animador {
       else if (e.tipo === 'cabeceamento') a = ACCOES.cabeca;
       // Amago de remate: o gesto do remate começa e é cortado antes do toque (DECISIONS 245).
       else if (e.tipo === 'finta' && e.subtipo === 'FAKE_REMATE') a = { clip: ACCOES.remate_parado.clip, inicio: 0, dur: 0.32 };
-      else if (e.tipo === 'recepcao' && vel(j) < 3) a = ACCOES.recepcao;
+      else if (e.tipo === 'recepcao' && vel(j) < 3) { const s = this.est.get(j); if (s?.acc?.clip === ACCOES.recepcao.clip && s.tAcc < s.acc.dur) continue; a = ACCOES.recepcao; }
       else if (e.tipo === 'desarme' || e.tipo === 'falta') { a = ACCOES.desarme; if (e.tipo === 'falta' && e.outro) this.iniciar(e.outro, ACCOES.falta_sofrida); }
       else if (e.tipo === 'defesa') a = longe(j) ? ACCOES.gr_mergulho : ACCOES.gr_agarra;
       if (a) this.iniciar(j, a);
     }
+  }
+
+  /**
+   * Recepção antecipada (DECISIONS 248): a bola chega daqui a `t` s — o gesto começa já, para o pé a encontrar no
+   * contacto do clip. Só uma vez por passe.
+   */
+  receber(id: string, t: number) {
+    const s = this.est.get(id), a = ACCOES.recepcao, c = CONTACTO[a.clip];
+    if (s?.acc?.clip === a.clip && s.tAcc < s.acc.dur) return;
+    const inicio = Math.max(0, c - t);
+    this.iniciar(id, { clip: a.clip, inicio, dur: a.inicio + a.dur - inicio });
+  }
+  /** Acção em curso de um jogador (clip e tempo dentro da acção). */
+  accao(id: string): { clip: string; tAcc: number; inicio: number } | null { const s = this.est.get(id); return s?.acc ? { clip: s.acc.clip, tAcc: s.tAcc, inicio: s.acc.inicio } : null; }
+  /** Pontas dos pés (E, D: x lado, z frente, m) num instante de um clip — onde o pé toca a bola. */
+  pontasNoClip(clip: string, t: number): [[number, number], [number, number]] | null {
+    const out = new Float32Array(NJ * 3);
+    if (!amostrar(this.b, clip, t, false, out)) return null;
+    return [[out[3 * J.dedoE], out[3 * J.dedoE + 2]], [out[3 * J.dedoD], out[3 * J.dedoD + 2]]];
   }
 
   private iniciar(id: string, a: Accao) {
