@@ -1407,3 +1407,38 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
       - Golos 2,81, remates 13,3, enquadrados 4,5, passes 414, precisão 80%, cruzamentos 18,7, cantos 4,6, faltas 12,3; todas as faixas gerais passam.
       - Estilos todos na faixa, excepto os passes do Pelas Alas (434 para 450–550, já fora antes).
     - **Testes:** o teste dos estilos da Fase 4 passa a 4 jogos por estilo (a posse do Jogo Directo vai de 32% a 50% de jogo para jogo; com 2 jogos dependia da sorte das sementes). O teste da mentalidade começa com a bola no meio-campo.
+249. **Anexo E, fase 1: corpo realista com pele, esqueleto e níveis de detalhe (E1).**
+    - **Decisões do utilizador:** concordou com o caminho A e com a three.js; rostos realistas simplificados no campo e cartoon nos menus (E1.8). A finta de corpo (F1) continua fora, por pedido anterior.
+    - **Caminho seguido: B, não A.**
+      - O `X Bot.fbx` do pacote é FBX 6.1. Nem o FBXLoader da three.js nem o assimp o lêem, por isso escrevi um leitor próprio (`scripts/corpo/fbx.py`, `extrair.py`).
+      - Convertido, o X Bot mostrou ser um manequim de segmentos rígidos com articulações em anel, longe do corpo do E1.1.
+      - Fiquei com o esqueleto Mixamo (os mesmos nomes de ossos das animações) e com um corpo próprio, esculpido por volumes musculares unidos suavemente e extraído com *marching cubes* (`scripts/corpo/esculpir.py`).
+      - Proporções da tabela E1.4 para H = 1,80 m: coxa e canela 0,44, braço 0,31, antebraço 0,26, pé 0,27.
+      - Pesos da pele pela distância aos ossos vizinhos do volume dono, suavizados pela malha.
+    - **Ficheiro** `public/corpo/jogador.glb` (358 KB):
+      - 22 ossos (os dedos passam para a mão).
+      - LOD0 8 000, LOD1 2 500 e LOD2 696 triângulos, simplificados com o meshoptimizer (`scripts/corpo/converter-corpo.mjs`).
+    - **Equipamento no shader** (`src/ui/corpo3d.ts`), pela posição de ligação de cada ponto (fronteiras nítidas em qualquer LOD):
+      - Camisola com gola redonda em V e bordo, mangas com bordo, número nas costas, calções com cós.
+      - Joelho à vista, meias com duas riscas, chuteiras.
+      - No guarda-redes, manga comprida e luvas.
+      - Cabelo pelo tipo do rosto: careca, rapado, curto, volumoso, rastas, comprido e moicano, com volume no vertex shader.
+      - Olhos, sobrancelhas e boca.
+    - **Pose:**
+      - Os ossos orientam-se a partir das 19 articulações que o desenho já calcula (animações Mixamo, fintas, inclinação), com a pose em T do X Bot como referência. Por isso o contacto pé–bola e as fintas continuam a valer.
+      - Braços e pernas usam referenciais com o plano de flexão (cotovelo e joelho). A clavícula acompanha 30% do braço.
+    - **Desenho:**
+      - Os jogadores, a bola (esfera com as 12 manchas) e os postes desenham-se numa camada WebGL fora do ecrã, com a câmara do Campo3D. Essa camada é copiada para o canvas 2D depois do relvado, das bancadas e da rede, e antes dos painéis da frente e dos nomes.
+      - Sem WebGL, ou se o ficheiro falhar, fica o boneco em Canvas 2D.
+      - Nível de detalhe pela altura do jogador no ecrã: mais de 140 px LOD0, mais de 45 px LOD1, abaixo disso LOD2.
+      - A three.js só carrega quando o jogo abre (pedaço à parte de 150 KB comprimido).
+    - **Estúdio:** `?corpos=0` volta ao boneco 2D; `scripts/corpo/ver.html` dá retratos numa pose de animação.
+    - **Testes** (`tests/corpo3d.test.ts`):
+      - Orçamento de triângulos por LOD e os 22 ossos.
+      - Proporções E1.4 com ±3%.
+      - Pose de referência sem rotação; pose rodada inteira; cotovelo e joelho dobrados.
+    - **Em aberto:**
+      - IK dos pés no chão (E4).
+      - Altura e constituição por jogador (`altura_cm` e `forca` ainda não chegam à fotografia do motor).
+      - Medir fps num telemóvel médio (E6.6).
+      - Poses-alvo E1.6/E1.7 comparadas com as imagens de referência.
