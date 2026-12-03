@@ -10,3 +10,8 @@ assets/audio-fonte/
 # Os escudos originais dos clubes (assets/escudos-fonte/) e os logos das competições (assets/logos-competicoes-fonte/)
 # guardam-se no repositório (~5 MB): só se convertem para public/escudos/ quando os clubes forem carregados, e o
 # contentor é efémero. No jogo entram apenas os ficheiros processados (WebP, ≤ 256×256, ≤ 20 KB).
+# Prompt 13: dados do FM27 (uso pessoal). Nem o CSV, nem o mapa de clubes, nem nada derivado deles (importações,
+# pacotes gerados, saves de teste, relatórios com listas de jogadores) entra no repositório.
+data/fm27/
+packs-fm27/
+docs/relatorios/privado/
