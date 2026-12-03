@@ -20,7 +20,7 @@ export class Carteira {
   }
 }
 
-const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)} M€` : `${Math.round(x / 1e3)} mil €`);
+const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2).replace('.', ',')} M€` : `${Math.round(x / 1e3)} mil €`);
 
 /** Abre a carteira do Presidente no clube do utilizador. As prestações dos empréstimos dele passam a entrar nela. */
 export function abrirCarteira(e: Economia, c: number, fortuna: number, dia: number): Carteira {
@@ -55,11 +55,11 @@ export function emprestarAoClube(e: Economia, c: number, valor: number, juro: nu
   const w = carteiraDe(e, c);
   if (typeof w === 'string') return w;
   if (!(valor > 0)) return 'valor inválido';
-  if (!(juro >= 0) || juro > K.juro_max + 1e-12) return `o juro tem de estar entre 0 e ${(100 * K.juro_max).toFixed(1)}% ao mês`;
+  if (!(juro >= 0) || juro > K.juro_max + 1e-12) return `o juro tem de estar entre 0 e ${(100 * K.juro_max).toFixed(1).replace('.', ',')}% ao mês`;
   if (!(meses >= 1) || meses > K.meses_max) return `o prazo tem de estar entre 1 e ${K.meses_max} meses`;
   if (valor > w.saldo + 0.5) return `saldo insuficiente na carteira: faltam ${M(valor - w.saldo)}`;
-  w.mover(dia, 'emprestimo', -valor, `empréstimo ao clube (${(100 * juro).toFixed(2)}%/mês, ${meses} meses)`);
-  if (paraCaixa) e.clubes.caixa[c] += valor;
+  w.mover(dia, 'emprestimo', -valor, `empréstimo ao clube (${(100 * juro).toFixed(2).replace('.', ',')}%/mês, ${meses} meses)`);
+  if (paraCaixa) e.clubes.mover(c, valor, 'emprestimos', 'empréstimo do Presidente');
   e.dividas.de(c).push(novoContrato(e.dividas.novoId(c), 'dono', valor, juro, Math.round(meses), dia, 'carteira'));
   e.dividas.sincronizar(e.clubes, c);
   e.eventos.push({ dia, clube: c, tipo: 'emprestimo_dono', texto: `o Presidente empresta ${M(valor)} ao clube`, valor });
@@ -75,7 +75,7 @@ export function doarAoClube(e: Economia, c: number, valor: number, dia: number, 
   const max = doacaoMaxima(e, c);
   if (valor > max + 0.5) return `a doação passa o limite de injecções desta época (25% da receita): máximo ${M(max)}`;
   w.mover(dia, 'doacao', -valor, 'doação ao clube');
-  if (paraCaixa) e.clubes.caixa[c] += valor;
+  if (paraCaixa) e.clubes.mover(c, valor, 'capital', 'doação do Presidente');
   e.clubes.injeccoes[c] += valor;
   e.eventos.push({ dia, clube: c, tipo: 'capital_dono', texto: `o Presidente doa ${M(valor)} ao clube`, valor });
   return '';

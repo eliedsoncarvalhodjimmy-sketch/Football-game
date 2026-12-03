@@ -16,8 +16,12 @@ import { VERSAO_MOTOR } from '../config/interface.ts';
 import { PERFIS_DONO } from '../config/perfis.ts';
 import { CARTEIRA } from '../config/dividas.ts';
 import { fortuna } from '../donos/dono.ts';
+import { abrirLivro } from '../club/store.ts';
 import { abrirCarteira, emprestarAoClube, doarAoClube, definirSalario } from '../economia/carteira.ts';
 import { liquidar, type PedidoLiquidacao } from '../economia/liquidacao.ts';
+import type { Proposta } from '../economia/renegociacao.ts';
+import type { Mandato } from '../economia/director.ts';
+import { pedirVerba } from '../economia/projeccao.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
 import { vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
@@ -69,7 +73,12 @@ export type Comando =
   | { tipo: 'precoBilhete'; factor: number }
   | { tipo: 'liquidar'; pedido: PedidoLiquidacao }
   | { tipo: 'carteira'; accao: 'emprestar' | 'doar'; valor: number; juro?: number; meses?: number }
-  | { tipo: 'salarioPresidente'; anual: number };
+  | { tipo: 'salarioPresidente'; anual: number }
+  | { tipo: 'renegociar'; contrato: string; proposta: Proposta }
+  | { tipo: 'contraproposta'; pedido: number; resposta: 'aceitar' | 'recusar' | Proposta }
+  | { tipo: 'delegar'; modo: 'eu' | 'delegar'; mandato?: Mandato; contrato?: string }
+  | { tipo: 'aprovar'; id: number; sim: boolean }
+  | { tipo: 'pedirVerba'; valor: number; destino: 'transferencias' | 'salarios' | 'infra' };
 
 /** Carreira do Presidente (acumulada nas semanas jogadas; reconstrói-se com a gravação). */
 export interface Carreira {
@@ -200,6 +209,7 @@ export class Sessao {
       const dono = w.economia.donos[c];
       const f = PERFIS_DONO.find((x) => x.id === perfil.perfilDono)?.fortuna ?? (dono ? fortuna(dono) : 0);
       abrirCarteira(w.economia, c, f, this.sim?.segunda ?? 0);
+      abrirLivro(w.economia.clubes, c);
     }
     if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
     this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
@@ -359,6 +369,33 @@ export class Sessao {
         if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
+      case 'renegociar': {
+        const r = w.economia!.gestaoDividas.propor(c, cmd.contrato, cmd.proposta, dia, 'utilizador');
+        if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'contraproposta': {
+        const r = w.economia!.gestaoDividas.responderContraproposta(cmd.pedido, cmd.resposta, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'delegar': {
+        const g = w.economia!.gestaoDividas;
+        if (cmd.modo === 'delegar' && !g.director(c)) throw new Error('Sem Director Financeiro não há delegação: contrata um no Staff.');
+        g.definirModo(c, cmd.modo, cmd.mandato, cmd.contrato);
+        break;
+      }
+      case 'aprovar': {
+        const r = w.economia!.gestaoDividas.aprovar(cmd.id, cmd.sim, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'pedirVerba': {
+        const t = this.temporada();
+        const r = pedirVerba(w.economia!, c, cmd.valor, cmd.destino, t?.ano ?? 0, dia);
+        if (r.texto === 'valor inválido' || r.texto.startsWith('já pediste')) throw new Error(r.texto.charAt(0).toUpperCase() + r.texto.slice(1) + '.');
+        break;
+      }
       case 'salarioPresidente': {
         const r = definirSalario(w.economia!, c, cmd.anual);
         if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
@@ -391,7 +428,7 @@ export class Sessao {
     const w = this.w!, dia = this.sim!.segunda;
     if (p.ecra === 'plantel') return { ecra: 'plantel', dados: vistaPlantel(w, this.clube, dia) };
     if (p.ecra === 'staff') return { ecra: 'staff', dados: vistaStaff(w, this.clube, dia) };
-    if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '') }; }
+    if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
     if (p.ecra === 'competicoes') return { ecra: 'competicoes', dados: vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp) };
     if (p.ecra === 'jogo') return { ecra: 'jogo', dados: this.vistaJogo2D() };

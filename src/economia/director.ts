@@ -47,7 +47,7 @@ export interface Aconselhamento {
 
 export interface Relatorio { clube: number; dia: number; titulo: string; texto: string; custo: number }
 
-const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)} M€` : `${Math.round(x / 1e3)} mil €`);
+const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2).replace('.', ',')} M€` : `${Math.round(x / 1e3)} mil €`);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 /** Garantia que o director propõe a cada credor (se não estiver já dada). */
@@ -114,13 +114,13 @@ export function aconselhar(e: Economia, c: number, dia: number): Aconselhamento 
     const grave = t.naoCobreJuros || t.final > finalLimite * 0.8;
     recs.push({
       contrato: k.id, credor: k.credor, proposta, termos: t, probabilidade: [clamp(est - larg, 0, 95), clamp(est + larg, 0, 95)], riscos, grave,
-      texto: `${DEF_CREDOR[k.credor].nome}: pedir −${Math.round(100 * melhor.r)}% (prestação ${M(t.prestacao)}), ${t.meses} meses a ${(100 * t.juro).toFixed(2)}%${t.entrada ? `, entrada ${M(t.entrada)}` : ''}${proposta.garantias.length ? `, garantia: ${proposta.garantias.join(', ')}` : ''}`,
+      texto: `${DEF_CREDOR[k.credor].nome}: pedir −${Math.round(100 * melhor.r)}% (prestação ${M(t.prestacao)}), ${t.meses} meses a ${(100 * t.juro).toFixed(2).replace('.', ',')}%${t.entrada ? `, entrada ${M(t.entrada)}` : ''}${proposta.garantias.length ? `, garantia: ${proposta.garantias.join(', ')}` : ''}`,
     });
     falta -= k.prestacao - t.prestacao;
   }
   // Liquidar primeiro: o juro mais alto que a caixa livre consegue pagar (Bloco 4 executa).
   const liquidarPrimeiro = e.dividas.de(c).filter((k) => k.capital <= livre).sort((a, b) => b.juro - a.juro).slice(0, 2)
-    .map((k) => ({ contrato: k.id, motivo: `${DEF_CREDOR[k.credor].nome} a ${(100 * k.juro).toFixed(2)}%/mês: liquidar poupa ${M(totalAPagar(k) - k.capital)} de juros` }));
+    .map((k) => ({ contrato: k.id, motivo: `${DEF_CREDOR[k.credor].nome} a ${(100 * k.juro).toFixed(2).replace('.', ',')}%/mês: liquidar poupa ${M(totalAPagar(k) - k.capital)} de juros` }));
   const resumo = folga >= 0
     ? `Folga mensal projectada de ${M(folga)}: não é preciso renegociar${liquidarPrimeiro.length ? '; compensa liquidar a dívida mais cara' : ''}.`
     : `Falta ${M(-folga)} por mês: ${recs.length ? `renegociar ${recs.map((x) => DEF_CREDOR[x.credor].nome).join(', ')}` : 'nenhuma renegociação possível agora'}.`;
@@ -135,7 +135,7 @@ function aceitacaoBase(k: ContratoDivida, ctx: ContextoReneg): number {
 /** A proposta cabe no mandato? ("" = sim; senão o que viola). */
 export function foraDoMandato(m: Mandato, p: Proposta, t: Termos): string {
   if (p.reducao > m.reducaoMax + 1e-9) return `redução de ${Math.round(100 * p.reducao)}% acima do máximo (${Math.round(100 * m.reducaoMax)}%)`;
-  if (t.juro > m.juroMax + 1e-12) return `juro de ${(100 * t.juro).toFixed(2)}% acima do máximo (${(100 * m.juroMax).toFixed(2)}%)`;
+  if (t.juro > m.juroMax + 1e-12) return `juro de ${(100 * t.juro).toFixed(2).replace('.', ',')}% acima do máximo (${(100 * m.juroMax).toFixed(2).replace('.', ',')}%)`;
   if (t.entrada > m.entradaMax + 1) return `entrada de ${M(t.entrada)} acima do máximo (${M(m.entradaMax)})`;
   if (t.final > m.finalMax + 1) return `pagamento final de ${M(t.final)} acima do máximo (${M(m.finalMax)})`;
   const g = p.garantias.find((x) => m.garantiasProibidas.includes(x));
@@ -183,7 +183,7 @@ export function delegarMes(e: Economia, c: number, dia: number) {
     }
     const r = g.propor(c, rec.contrato, aj.proposta, dia, 'director');
     if (typeof r === 'string') continue;
-    g.relatorio({ clube: c, dia, titulo: `Proposta enviada: ${DEF_CREDOR[k.credor].nome}`, texto: `Folga mensal projectada ${M(conselho.folgaMensal)}. Pedi −${Math.round(100 * aj.proposta.reducao)}%: prestação ${M(aj.termos.prestacao)} durante ${aj.termos.meses} meses a ${(100 * aj.termos.juro).toFixed(2)}%. Resposta até ${new Date(r.respostaDia * 864e5).toISOString().slice(0, 10)}.`, custo: aj.termos.total - totalAPagar(k) });
+    g.relatorio({ clube: c, dia, titulo: `Proposta enviada: ${DEF_CREDOR[k.credor].nome}`, texto: `Folga mensal projectada ${M(conselho.folgaMensal)}. Pedi −${Math.round(100 * aj.proposta.reducao)}%: prestação ${M(aj.termos.prestacao)} durante ${aj.termos.meses} meses a ${(100 * aj.termos.juro).toFixed(2).replace('.', ',')}%. Resposta até ${new Date(r.respostaDia * 864e5).toISOString().slice(0, 10)}.`, custo: aj.termos.total - totalAPagar(k) });
     break; // um credor de cada vez
   }
 }
@@ -212,7 +212,7 @@ export function directorResponde(e: Economia, pedido: number, dia: number) {
     }
   }
   const antes = totalAPagar(k);
-  if (!g.responderContraproposta(p.id, 'aceitar', dia)) g.relatorio({ clube: p.clube, dia, titulo: `Acordo: ${DEF_CREDOR[k.credor].nome}`, texto: `Aceitei a contraproposta: prestação ${M(cp.termos.prestacao)}, ${cp.termos.meses} meses a ${(100 * cp.termos.juro).toFixed(2)}%.`, custo: totalAPagar(k) + cp.termos.entrada - antes });
+  if (!g.responderContraproposta(p.id, 'aceitar', dia)) g.relatorio({ clube: p.clube, dia, titulo: `Acordo: ${DEF_CREDOR[k.credor].nome}`, texto: `Aceitei a contraproposta: prestação ${M(cp.termos.prestacao)}, ${cp.termos.meses} meses a ${(100 * cp.termos.juro).toFixed(2).replace('.', ',')}%.`, custo: totalAPagar(k) + cp.termos.entrada - antes });
 }
 
 /** Evolução anual do director e confiança da direcção (chamado em Julho). */
@@ -231,4 +231,17 @@ export function avaliarAno(e: Economia, dia: number) {
     const vals = ['negociacao', 'analise_financeira', 'contactos', 'prudencia'].map((x) => a[x] ?? m.nivel);
     m.nivel = clamp(Math.round(vals.reduce((t, x) => t + x, 0) / vals.length), 1, 20);
   }
+}
+
+/** Probabilidade estimada pelo director para uma proposta do utilizador (intervalo, %); null sem director. */
+export function estimarProbabilidade(e: Economia, c: number, k: ContratoDivida, p: Proposta, dia: number): [number, number] | null {
+  const ctx = e.gestaoDividas.contexto(c, dia);
+  if (!ctx.director) return null;
+  const ef = efeitoDirector(ctx.director.nivel);
+  const rng = Rng.de(e.w.semente, 'estimativa', e.w.clubes[c].id, k.id, Math.floor(dia / 30));
+  const t = termos(k, p, ctx);
+  if (t.impossivel) return [0, 0];
+  const v = aceitacao(k, p, t, ctx).valor;
+  const est = v * (1 + (2 * rng.next() - 1) * ef.erro), larg = Math.max(2, est * ef.erro);
+  return [Math.round(clamp(est - larg, 0, 95)), Math.round(clamp(est + larg, 0, 95))];
 }

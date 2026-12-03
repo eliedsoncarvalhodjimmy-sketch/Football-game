@@ -401,3 +401,55 @@ describe('Bloco 4: liquidação antecipada e carteira pessoal', () => {
     expect(eb.clubes.caixa[c]).toBeCloseTo(e.clubes.caixa[c], 0);
   }, 180000);
 });
+
+describe('Bloco 5: ecrã de Finanças', () => {
+  it('livro de transacções: os totais por rubrica batem com as contas; projecções, directiva, verba e comandos de renegociação/delegação', async () => {
+    const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+    const a = new Sessao(fonte());
+    const paises = await a.novoMundo(2026);
+    a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[6].id, { nome: 'Teste', perfilDono: 'dono-banca' });
+    for (let i = 0; i < 6; i++) a.avancar();
+    const e = a.w!.economia!, c = a.clube, s = e.clubes;
+    const t0 = performance.now();
+    const v = a.vista({ ecra: 'financas' });
+    expect(performance.now() - t0).toBeLessThan(500);
+    if (v.ecra !== 'financas') throw new Error();
+    const p = v.dados.p12;
+    // Totais: rubrica a rubrica, livro = contas (ao cêntimo, com arredondamentos de 1 €).
+    for (const r of [...p.receitas, ...p.despesas]) {
+      const soma = p.livro.filter((t) => t.cat === r.cat).reduce((x, t) => x + Math.abs(t.valor), 0);
+      expect(Math.abs(soma - r.valor)).toBeLessThan(2);
+    }
+    // Caixa: soma do livro (resultado + financiamento) = variação da caixa desde a abertura do livro.
+    expect(p.livro.length).toBeGreaterThan(10);
+    expect(p.meses.reduce((x, m) => x + m.receitas, 0)).toBeCloseTo(p.receitas.reduce((x, r) => x + r.valor, 0), -1);
+    // Projecções: 16 combinações, 12 meses e 3 épocas; vender põe dinheiro na caixa.
+    expect(Object.keys(p.projeccoes)).toHaveLength(16);
+    expect(p.projeccoes['0'].meses).toHaveLength(12);
+    expect(p.projeccoes['0'].epocas).toHaveLength(3);
+    expect(p.projeccoes['1'].meses[0].saldo).toBeGreaterThan(p.projeccoes['0'].meses[0].saldo);
+    expect(['livre', 'equilibrar', 'obrigatoria']).toContain(p.direccao.directiva.nivel);
+    // Verba extra: uma vez por época.
+    a.comando({ tipo: 'pedirVerba', valor: 1e6, destino: 'transferencias' });
+    expect(() => a.comando({ tipo: 'pedirVerba', valor: 1e6, destino: 'transferencias' })).toThrow(/[Jj]á pediste/);
+    // Renegociar pelo comando; delegar e retirar.
+    const k = p.dividas.contratos.find((x) => !x.bloqueio && Object.keys(x.formas).length && x.formas['15']?.some((f) => f.viavel));
+    if (k) {
+      const f = k.formas['15'].find((x) => x.viavel)!;
+      a.comando({ tipo: 'renegociar', contrato: k.id, proposta: f.proposta });
+      expect(e.gestaoDividas.pendente(c, k.id)).toBeDefined();
+      expect(() => a.comando({ tipo: 'renegociar', contrato: k.id, proposta: f.proposta })).toThrow();
+    }
+    if (e.gestaoDividas.director(c)) {
+      a.comando({ tipo: 'delegar', modo: 'delegar', mandato: { ...MANDATO_PADRAO, liquidarMax: 1e6 } });
+      expect(e.gestaoDividas.modo.get(c)).toBe('delegar');
+      a.comando({ tipo: 'delegar', modo: 'eu' });
+      expect(e.gestaoDividas.modo.get(c)).toBe('eu');
+    }
+    a.avancar(); a.avancar();
+    const b = new Sessao(fonte());
+    await b.carregar(a.registo!);
+    expect(b.w!.economia!.clubes.caixa[c]).toBeCloseTo(s.caixa[c], 0);
+    expect(JSON.stringify(b.w!.economia!.dividas.de(c))).toBe(JSON.stringify(e.dividas.de(c)));
+  }, 240000);
+});

@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { vistaFinancasP12, type VistaFinancasP12 } from './vistaFinancasP12.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
@@ -95,9 +96,11 @@ export interface VistaFinancas {
   adeptos: { base: number; fidelidade: number; capacidade: number; precoFactor: number; receitaJogo: number; receitaBase: number; ocupacao: number; ocupacaoBase: number; patrocinio: number; patrocinioFim: number };
   bilhete: { minimo: number; maximo: number; passo: number };
   injeccoes: number; epoca: string;
+  /** Prompt 12: separadores do ecrã de Finanças e painel da Direcção. */
+  p12: VistaFinancasP12;
 }
 
-export function vistaFinancas(w: World, c: number, dia: number, epoca: string): VistaFinancas {
+export function vistaFinancas(w: World, c: number, dia: number, epoca: string, ano = 0): VistaFinancas {
   const e = w.economia!, s = e.clubes;
   const receita = e.estimarReceita(c), massa = e.massaSalarialReal(c);
   const conta = (k: number) => s.contas[c * RUBRICAS.length + k];
@@ -130,6 +133,7 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string): 
       ocupacao: Math.min(100, ocup(actual, f)), ocupacaoBase: Math.min(100, ocup(base, 1)), patrocinio: Math.round(s.patrocinio[c]), patrocinioFim: s.patrocinioFim[c] },
     bilhete: { minimo: BILHETE_UTILIZADOR.minimo, maximo: BILHETE_UTILIZADOR.maximo, passo: BILHETE_UTILIZADOR.passo },
     injeccoes: Math.round(s.injeccoes[c]), epoca,
+    p12: vistaFinancasP12(w, c, dia, ano, OBJECTIVO[e.objectivos[c]] ?? e.objectivos[c] ?? ''),
   };
 }
 

@@ -181,3 +181,27 @@ export const CARTEIRA = {
   meses_omissao: 60,
   meses_max: 120,
 };
+
+/** Ecrã de Finanças (Bloco 5): projecções, cenários e painel da Direcção. */
+export const ECRA_FINANCAS = {
+  /** Saldo projectado: dias à frente no cartão da visão geral. */
+  dias_saldo: 90,
+  /** Cenário "subir bilhetes": multiplicador do preço actual. */
+  cenario_bilhetes: 1.10,
+  /** Cenário "vender jogador": o mais valioso do plantel, por esta fracção do valor de mercado; poupa o salário dele. */
+  cenario_venda: 0.9,
+  /** Fôlego de caixa: acima disto mostra "mais de N meses". */
+  folego_max: 36,
+  /** Alerta: pagamento final a menos de N meses. */
+  alerta_final_meses: 12,
+};
+
+/** Painel da Direcção (accionista de referência). */
+export const DIRECCAO = {
+  /** Directiva de vendas: em aperto, vender para cobrir N meses de défice projectado; em crise, N meses. */
+  vendas_meses_apertado: 6,
+  vendas_meses_crise: 12,
+  /** Pedido de verba extra: um por época; o accionista dá até à capacidade restante (limite de 25 % da receita), e só
+   *  com o clube fora de crise ou se a ambição dele for ≥ este valor. */
+  verba_ambicao_crise: 14,
+};

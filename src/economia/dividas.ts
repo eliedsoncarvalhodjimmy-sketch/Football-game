@@ -289,7 +289,7 @@ export class Dividas {
       s.lancar(c, 'juros', Math.min(juros, pago));
       if (k.origem === 'carteira' && pago > 0) this.aoPagarCarteira?.(c, pago);
       const amort = pago - juros;
-      if (amort > 0) s.caixa[c] -= amort;
+      if (amort > 0) s.mover(c, -amort, 'amortizacao', `capital das prestações — ${DEF_CREDOR[k.credor].nome}`);
       k.capital = Math.max(0, k.capital - amort);
       k.meses--;
       if (k.meses === 0) { k.capital = 0; k.final = 0; }

@@ -1,9 +1,11 @@
 // Eventos dos ecrãs da A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório).
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { UiStaff, UiComp } from './ecrasA4.ts';
+import type { UiFin, TabFin } from './ecraFinancas.ts';
+import { MANDATO_PADRAO, type Mandato } from '../economia/director.ts';
 import { BILHETE_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 
-interface EstadoA4 { vista: Vista | null; staff: UiStaff; comp: UiComp; orcRasc: number | null }
+interface EstadoA4 { vista: Vista | null; staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin }
 interface Contexto {
   UI: EstadoA4;
   comando: (c: Comando) => Promise<boolean>;
@@ -13,7 +15,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio']
+export const SELECTOR_A4 = ['trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -49,12 +51,14 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     if (confirm(`Lançar a obra: ${d.nome}, ${fE(Number(d.custo))} pagos ao longo de ${d.semanas} semanas?`) && (await X.comando({ tipo: 'obra', infra: d.obra as 'estadio' }))) void X.carregarVista();
     return true;
   }
+  if (await eventoFin(el, alvo)) return true;
   if (d.tabc) { U.comp.tab = d.tabc; X.desenharVista(alvo); return true; }
   if (d.premio) { U.comp.premio = d.premio; X.desenharVista(alvo); return true; }
   return false;
 }
 
 export function mudancaA4(t: HTMLElement, alvo: HTMLElement): boolean {
+  if (mudancaFin(t, alvo)) return true;
   const el = t as HTMLSelectElement & HTMLInputElement, U = X.UI;
   if (el.dataset.cargoStaff) { U.staff.cargo = el.value; X.desenharVista(alvo); return true; }
   if (el.dataset.comp) { U.comp.comp = el.value; void X.carregarVista(); return true; }
@@ -62,9 +66,89 @@ export function mudancaA4(t: HTMLElement, alvo: HTMLElement): boolean {
 }
 
 export function entradaA4(t: HTMLInputElement, alvo: HTMLElement): boolean {
+  if (entradaFin(t, alvo)) return true;
   if (!t.dataset.orc) return false;
   X.UI.orcRasc = Number(t.value);
   X.desenharVista(alvo);
   alvo.querySelector<HTMLInputElement>('[data-orc]')?.focus();
+  return true;
+}
+
+// ---------------------------------------------------------------- Finanças (Prompt 12)
+
+const num = (alvo: HTMLElement, sel: string) => Number((alvo.querySelector(sel) as HTMLInputElement | null)?.value ?? NaN);
+
+async function eventoFin(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
+  const d = el.dataset, U = X.UI, F = U.fin;
+  const v = U.vista?.ecra === 'financas' ? U.vista.dados.p12 : null;
+  const redesenha = () => { X.desenharVista(alvo); return true; };
+  const feito = async (ok: boolean) => { if (ok) { F.reneg = null; F.liq = null; await X.carregarVista(); } return true; };
+  if (d.finTab) { F.tab = d.finTab as TabFin; F.reneg = null; F.liq = null; return redesenha(); }
+  if (d.finCen) { F.cen ^= Number(d.finCen); return redesenha(); }
+  if (d.finFechar) { F.reneg = null; F.liq = null; return redesenha(); }
+  if (d.finReneg && v) { const k = v.dividas.contratos.find((x) => x.id === d.finReneg); F.liq = null; F.reneg = { contrato: d.finReneg, reducao: Number(Object.keys(k?.formas ?? {})[2] ?? 15) }; return redesenha(); }
+  if (d.finRed && F.reneg) { F.reneg.reducao = Number(d.finRed); return redesenha(); }
+  if (d.finEnviar !== undefined && F.reneg && v) {
+    const k = v.dividas.contratos.find((x) => x.id === F.reneg!.contrato), f = k?.formas[String(F.reneg.reducao)]?.[Number(d.finEnviar)];
+    if (!k || !f) return true;
+    if (!confirm(`Enviar ao ${k.nome}: prestação ${fE(f.prestacao)} durante ${f.meses} meses${f.entrada ? `, entrada ${fE(f.entrada)}` : ''}${f.final ? `, pagamento final ${fE(f.final)}` : ''}?`)) return true;
+    return feito(await X.comando({ tipo: 'renegociar', contrato: k.id, proposta: f.proposta }));
+  }
+  if (d.finLiq && v) { const k = v.dividas.contratos.find((x) => x.id === d.finLiq); F.reneg = null; F.liq = { contrato: d.finLiq, modo: 'total', valor: Math.round((k?.capital ?? 0) / 2), fonte: 'caixa', juro: 0, meses: 60 }; return redesenha(); }
+  if (d.finLmodo && F.liq) { F.liq.modo = d.finLmodo as 'total'; return redesenha(); }
+  if (d.finLfonte && F.liq) { F.liq.fonte = d.finLfonte as 'caixa'; return redesenha(); }
+  if (d.finLiquidar && F.liq) {
+    const l = F.liq;
+    if (!confirm('Confirmas a liquidação?')) return true;
+    return feito(await X.comando({ tipo: 'liquidar', pedido: { contrato: l.contrato, valor: l.valor, modo: l.modo, fonte: l.fonte, juro: l.juro, meses: l.meses } }));
+  }
+  if (d.finModo && v) {
+    if (d.finModo === 'eu') { F.mandato = false; return feito(await X.comando({ tipo: 'delegar', modo: 'eu' })); }
+    F.mandato = true; return redesenha();
+  }
+  if (d.finMobj) { F.mobj = d.finMobj as 'caixa' | 'total'; return redesenha(); }
+  if (d.finDelegar && v) {
+    const base = v.dividas.mandato;
+    const m: Mandato = { ...MANDATO_PADRAO, ...base, objectivo: F.mobj ?? base.objectivo,
+      reducaoMax: Math.min(0.4, Math.max(0.05, num(alvo, '[data-fin-m="reducaoMax"]') / 100 || base.reducaoMax)),
+      juroMax: Math.max(0, num(alvo, '[data-fin-m="juroMax"]') / 100 || base.juroMax),
+      liquidarMax: Math.max(0, num(alvo, '[data-fin-m="liquidarMax"]') || 0),
+      garantiasProibidas: (alvo.querySelector('[data-fin-mest]') as HTMLInputElement | null)?.checked ? ['estadio'] : [] };
+    if (await X.comando({ tipo: 'delegar', modo: 'delegar', mandato: m })) { F.mandato = false; F.mobj = null; await X.carregarVista(); }
+    return true;
+  }
+  if (d.finAprovar) return feito(await X.comando({ tipo: 'aprovar', id: Number(d.finAprovar), sim: true }));
+  if (d.finRecusar) return feito(await X.comando({ tipo: 'aprovar', id: Number(d.finRecusar), sim: false }));
+  if (d.finContra) return feito(await X.comando({ tipo: 'contraproposta', pedido: Number(d.finContra), resposta: d.r === 'aceitar' ? 'aceitar' : 'recusar' }));
+  if (d.finCart) {
+    const val = num(alvo, '[data-fin-cval]');
+    if (!(val >= 0)) return true;
+    if (d.finCart === 'salario') return feito(await X.comando({ tipo: 'salarioPresidente', anual: val }));
+    if (!(val > 0) || !confirm(`${d.finCart === 'emprestar' ? 'Emprestar' : 'Doar'} ${fE(val)} ao clube?`)) return true;
+    return feito(await X.comando({ tipo: 'carteira', accao: d.finCart === 'emprestar' ? 'emprestar' : 'doar', valor: val }));
+  }
+  if (d.finVerba) {
+    const val = num(alvo, '[data-fin-verba-valor]'), dest = (alvo.querySelector('[data-fin-verba-destino]') as HTMLSelectElement | null)?.value ?? 'transferencias';
+    if (!(val > 0) || !confirm(`Pedir ${fE(val)} ao accionista para ${dest}? Só podes pedir uma vez por época.`)) return true;
+    return feito(await X.comando({ tipo: 'pedirVerba', valor: val, destino: dest as 'transferencias' }));
+  }
+  return false;
+}
+
+/** Filtros das transacções e campos da liquidação. */
+export function mudancaFin(t: HTMLElement, alvo: HTMLElement): boolean {
+  const el = t as HTMLSelectElement & HTMLInputElement, F = X.UI.fin;
+  if (el.dataset.finF) { const k = el.dataset.finF as 'cat' | 'mes' | 'min'; if (k === 'min') F.filtro.min = Number(el.value); else F.filtro[k] = el.value; X.desenharVista(alvo); return true; }
+  return false;
+}
+export function entradaFin(t: HTMLInputElement, alvo: HTMLElement): boolean {
+  const F = X.UI.fin;
+  const campo = t.dataset.finLvalor !== undefined ? 'valor' : t.dataset.finLjuro !== undefined ? 'juro' : null;
+  if (!campo || !F.liq) return false;
+  if (campo === 'valor') F.liq.valor = Math.max(0, Number(t.value) || 0); else F.liq.juro = Math.max(0, (Number(t.value) || 0) / 100);
+  const sel = campo === 'valor' ? '[data-fin-lvalor]' : '[data-fin-ljuro]';
+  X.desenharVista(alvo);
+  const n = alvo.querySelector<HTMLInputElement>(sel);
+  if (n) { n.focus(); const L = n.value.length; try { n.setSelectionRange(L, L); } catch { /* type=number não deixa */ } }
   return true;
 }

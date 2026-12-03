@@ -17,7 +17,7 @@ import { CORTES_CRISE } from '../config/divida.ts';
 import { INFLACAO, TV_RENEGOCIACAO } from '../config/valor.ts';
 import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, TV, FAIR_PLAY, CONTRATOS as K, HISTORICO_CLUBE, RECEITAS_PROVISORIAS } from '../config/economia.ts';
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS } from '../config/infraestruturas.ts';
-import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, type BalancoEpoca, type Rubrica } from '../club/store.ts';
+import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
 import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, type EventoClube } from '../club/financas.ts';
 import { IAClubes } from '../club/ia.ts';
@@ -49,6 +49,12 @@ export class Economia {
   carteira: Carteira | null = null;
   /** Dia corrente da economia (última semana ou mês processado). */
   diaActual = 0;
+  /** Pedido de verba extra ao accionista (época em que foi pedido), por clube. */
+  verbaPedida = new Map<number, number>();
+  /** Prémios europeus da última época fechada, por clube. */
+  europaUltima = new Map<number, number>();
+  /** Resposta ao último pedido de verba extra (texto), por clube. */
+  verbaTexto = new Map<number, string>();
   /** Jogadores sem clube (contrato acabou e o clube não renovou): Prompt 4. */
   livres: number[] = [];
   /** Parte fixa anual da TV (igual + comercial) de cada clube na época. */
@@ -415,6 +421,7 @@ export class Economia {
 
   semana(segunda: number, jogos: JogoR[]) {
     this.diaActual = segunda;
+    this.clubes.diaLivro = segunda;
     const w = this.w, s = this.clubes;
     this.garantir(w.clubes.length);
     // Receitas comerciais a mais pelos jogadores premiados (Prompt 8, Bloco C), por clube.
@@ -462,6 +469,7 @@ export class Economia {
   mes(dia: number) {
     const w = this.w, s = this.clubes;
     this.diaActual = dia;
+    this.clubes.diaLivro = dia;
     for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
       s.saude[c] = Math.max(s.saude[c] === 3 ? 3 : 0, this.calcularSaude(c));
@@ -563,13 +571,16 @@ export class Economia {
         this.receber(c, 'premios', v);
       }
     }
-    // Continentais.
+    // Continentais (guarda-se quanto cada clube recebeu, para o cenário "falhar a Europa" do ecrã de Finanças).
+    const iP = IDX_RUBRICA.premios, antesEuropa = Array.from({ length: s.n }, (_, c) => s.contas[c * N_RUB + iP]);
     for (const [id, rc] of Object.entries(reg.continentais)) this.premiosContinentais(id, rc, t);
     for (const [id, a] of Object.entries(reg.acesso)) {
       const base = id.replace('_PO', '');
       const pr = premiosDe(w, base).find((p) => p.fase.startsWith('Play-off de acesso'));
       if (pr?.por_equipa_eur) for (const c of a.participantes) this.receber(c, 'premios', pr.por_equipa_eur);
     }
+    this.europaUltima.clear();
+    for (let c = 0; c < s.n; c++) { const v = s.contas[c * N_RUB + iP] - antesEuropa[c]; if (v > 0) this.europaUltima.set(c, v); }
     // Patrocínio: bónus de título; descida corta o contrato.
     const ano = t.ano;
     for (const c of Object.values(reg.campeoes)) this.receber(c, 'comercial', CM.bonus_titulo * s.patrocinio[c]);
@@ -692,6 +703,7 @@ export class Economia {
     if (h.length > HISTORICO_CLUBE.anos) h.shift();
     s.registarReputacao(c, w.reputacao[c]);
     s.contas.fill(0, c * N_RUB, (c + 1) * N_RUB);
+    if (c === s.livroClube) s.inicioLivro = s.seqLivro;
   }
 
   /** Abertura de época de um calendário: contratos dos novos, receita prevista, TV fixa, orçamentos. */

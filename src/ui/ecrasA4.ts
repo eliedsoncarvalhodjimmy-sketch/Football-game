@@ -41,47 +41,6 @@ export function htmlStaff(v: VistaStaff, ui: UiStaff) {
 
 // ---------------------------------------------------------------- Finanças e Conselho
 
-export function htmlFinancas(v: VistaFinancas, transfRasc: number | null) {
-  const a = v.adeptos;
-  const rec = v.rubricas.filter((x) => x.receita), des = v.rubricas.filter((x) => !x.receita);
-  const max = Math.max(1, ...v.rubricas.map((x) => Math.abs(x.valor)));
-  const bar = (l: string, val: number, cor: string) => `<div class="bf"><span class="muted">${esc(l)}</span><div class="t"><i style="width:${(Math.abs(val) / max) * 100}%;background:${cor}"></i></div><span class="num" style="font-size:16px;text-align:right">${fM(Math.abs(val))}</span></div>`;
-  const resultado = v.receitaPrevista - v.despesaPrevista;
-  const corS = v.saude === 'Crise' ? 'mau' : v.saude === 'Apertada' ? 'aviso' : 'bom';
-  const pct = Math.round((a.precoFactor - 1) * 100);
-  const totalOrc = v.orcTransferencias + v.orcSalarios;
-  const tr = transfRasc ?? v.orcTransferencias;
-  return `<div class="topo"><h1>Finanças e Conselho</h1><span class="sub">Época ${esc(v.epoca)}</span><div class="direita"><span class="chip ${corS}"><span class="pt"></span>${v.saude}</span>${v.fairPlay !== null ? `<span class="chip ${v.fairPlay >= 100 ? 'mau' : v.fairPlay >= 85 ? 'aviso' : ''}"><span class="pt"></span>Fair play: ${v.fairPlay}% do limite</span>` : ''}</div></div>
-  <div class="grelha">
-    <section class="c s12" style="padding:0;overflow:hidden;position:relative"><div style="position:relative;width:100%;aspect-ratio:1024/380;max-height:300px;overflow:hidden"><img src="./img/sala-conselho.jpg" alt="Sala do Conselho" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div><div style="position:absolute;left:16px;bottom:14px;background:rgba(11,13,16,.75);padding:8px 12px;border-radius:10px"><div class="num" style="font-size:22px">Sala do Conselho</div><div class="rot">Objectivo da época: ${esc(v.objectivo)}</div></div></section>
-    <section class="c s3"><h2>Caixa</h2><div class="num grande">${fM(v.caixa)}</div></section>
-    <section class="c s3"><h2>Dívida</h2><div class="num grande">${fM(v.divida.total)}</div><div class="rot">banco ${fM(v.divida.banco)} a ${String(v.divida.juro).replace('.', ',')}% · dono ${fM(v.divida.dono)} · parcelas ${fM(v.divida.parcelas)}</div></section>
-    <section class="c s3"><h2>Receita prevista</h2><div class="num grande">${fM(v.receitaPrevista)}</div><div class="rot">sem prémios nem vendas</div></section>
-    <section class="c s3"><h2>Resultado previsto</h2><div class="num grande" style="color:${resultado >= 0 ? 'var(--bom)' : 'var(--mau)'}">${resultado >= 0 ? '+' : '−'}${fM(Math.abs(resultado))}</div><div class="rot">receita − despesa corrente</div></section>
-    <section class="c s12 adeptos"><img src="./img/adeptos.jpg" alt="">
-      <div class="ad-conteudo"><h2 style="color:#e8eaee">Adeptos</h2>
-        <div class="ad-grandes"><div><span class="num">${a.base >= 1e6 ? `${(a.base / 1e6).toFixed(1).replace('.', ',')} M` : a.base.toLocaleString('pt-PT')}</span><span class="rot">Base de adeptos estimada</span></div><div><span class="num">${a.capacidade.toLocaleString('pt-PT')}</span><span class="rot">Lugares no estádio</span></div></div>
-        <div class="ad-linhas">
-          <div><span class="rot">Fidelidade</span><b>${a.fidelidade}/20</b><div class="barra"><i style="width:${a.fidelidade * 5}%"></i></div></div>
-          <div><span class="rot">Ocupação prevista</span><b>${a.ocupacao}%</b></div>
-          <div><span class="rot">Bilheteira por jogo</span><b>${fM(a.receitaJogo)}</b></div>
-          <div class="ad-preco"><span class="rot">Preço dos bilhetes</span><div style="display:flex;align-items:center;gap:6px"><button class="btn" data-bil="-1" aria-label="Baixar o preço">−</button><b style="min-width:64px;text-align:center">${pct > 0 ? '+' : ''}${pct}%</b><button class="btn" data-bil="1" aria-label="Subir o preço">+</button></div></div>
-          <div><span class="rot">Patrocínio principal</span><b>${fM(a.patrocinio)}/ano</b></div>
-        </div>
-        ${pct !== 0 ? `<div class="ad-efeito"><b>Efeito do preço</b> (base: preço do clube) · ocupação ${a.ocupacao}% (antes ${a.ocupacaoBase}%) · bilheteira por jogo ${fM(a.receitaJogo)} (${a.receitaJogo >= a.receitaBase ? '+' : '−'}${fM(Math.abs(a.receitaJogo - a.receitaBase))}) <button class="btn" data-bil="0" style="margin-left:8px;min-height:30px;padding:3px 10px">Repor</button></div>` : ''}
-      </div></section>
-    <section class="c s6"><h2>Receitas da época</h2><div class="barras-fin">${rec.map((x) => bar(x.nome, x.valor, 'var(--bom)')).join('') || '<div class="rot">Ainda sem receitas.</div>'}</div></section>
-    <section class="c s6"><h2>Despesas da época</h2><div class="barras-fin">${des.map((x) => bar(x.nome, x.valor, 'var(--mau)')).join('') || '<div class="rot">Ainda sem despesas.</div>'}</div></section>
-    <section class="c s12"><h2>Orçamentos da época</h2><div class="grelha">${v.orcamentos.map((o) => `<div class="s3" style="min-width:0"><div class="rot">${esc(o.nome)}</div><div class="num medio" style="margin:6px 0">${fM(o.usado)} / ${fM(o.total)}</div><div class="barra"><i style="width:${o.total ? Math.min(100, (o.usado / o.total) * 100) : 0}%;${o.total && o.usado / o.total > 0.9 ? 'background:var(--aviso)' : ''}"></i></div></div>`).join('')}</div>
-      <div class="orc-ajuste"><label class="rot">Dividir o orçamento de salários e transferências (${fM(totalOrc)} no total)<input type="range" data-orc="1" min="0" max="${totalOrc}" step="${Math.max(10000, Math.round(totalOrc / 200 / 10000) * 10000)}" value="${tr}"></label>
-        <span>Transferências <b>${fM(tr)}</b> · Salários <b>${fM(totalOrc - tr)}</b></span>${transfRasc !== null && transfRasc !== v.orcTransferencias ? '<button class="btn prim" data-orc-aplicar="1">Aplicar</button>' : ''}</div></section>
-    <section class="c s6"><h2>Conselho e accionistas</h2>${v.dono ? `<div class="linha-kv"><span class="muted">Accionista de referência</span><span>${esc(v.dono.nome)} (${esc(v.dono.tipo)})</span></div>${v.dono.atributos.map(([k, x]) => `<div class="linha-kv"><span class="muted">${esc(k)}</span><span>${x}/20</span></div>`).join('')}` : '<div class="rot">Sem dados do conselho.</div>'}
-      <div class="linha-kv"><span class="muted">Épocas seguidas a falhar o objectivo</span><span>${v.objectivoFalhado}</span></div>
-      <div class="linha-kv"><span class="muted">Capital injectado pelos accionistas</span><span>${fM(v.injeccoes)}</span></div></section>
-    <section class="c s6"><h2>Promessas à imprensa</h2><div class="rot">Chegam com o motor de imprensa (Bloco C): ficam aqui com a data, o que disseste e o estado.</div></section>
-  </div>`;
-}
-
 // ---------------------------------------------------------------- Infraestruturas
 
 export function htmlInfra(v: VistaInfra) {

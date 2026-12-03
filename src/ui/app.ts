@@ -12,7 +12,8 @@ import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlInicio, htmlPlantel, htmlJogador, htmlTactica, tabelaLiga, type UiPlantel, type Rascunho } from './ecras.ts';
 import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicial, type UiMercado, type UiAcademia, type RascNeg } from './ecrasA3.ts';
 import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.ts';
-import { htmlStaff, htmlFinancas, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
+import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
+import { htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
 import { AudioManager } from '../audio/AudioManager.ts';
 import { htmlDefinicoes, ligarDefinicoes } from './ecraSom.ts';
@@ -269,19 +270,19 @@ async function gravar(automatica: boolean) {
 
 const ECRAS: [string, string, string][] = [
   ['inicio', 'Início', ''], ['plantel', 'Plantel', 'A2'], ['escritorio', 'Escritório', 'A4'], ['staff', 'Staff', 'A4'], ['academia', 'Academia e Recrutamento', 'A3'],
-  ['mercado', 'Mercado', 'A3'], ['financas', 'Finanças e Conselho', 'A4'], ['infra', 'Infraestrutura', 'A4'], ['classificacao', 'Competições', 'A4'],
+  ['mercado', 'Mercado', 'A3'], ['financas', 'Finanças', 'A4'], ['infra', 'Infraestrutura', 'A4'], ['classificacao', 'Competições', 'A4'],
 ];
 const INFERIOR = ['inicio', 'plantel', 'mercado', 'classificacao'];
 
 // Estado dos ecrãs da A2.
 const UI: { plantel: UiPlantel; jogador: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
   mercado: UiMercado; academia: UiAcademia; neg: number | null; rascNeg: RascNeg | null; rascNegId: number | null; extra: Vista | null;
-  staff: UiStaff; comp: UiComp; orcRasc: number | null } = {
+  staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin } = {
   plantel: { tab: 'principal', filtro: 'Todos', pesquisa: '' }, jogador: null, voltar: 'plantel', vista: null, rascunho: null, formacaoVer: null,
   mercado: { tab: 'geral', pesquisa: '', pos: '', idade: '', liga: '', conh: '' },
   academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Avançados', semanas: 4, missao: null, zoom: 'Mundo', excedente: null, ligasScout: null },
   neg: null, rascNeg: null, rascNegId: null, extra: null,
-  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo' }, orcRasc: null,
+  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo' }, orcRasc: null, fin: uiFinInicial(),
 };
 ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a) });
 ligarA3({
@@ -414,7 +415,7 @@ function desenharVista(alvo: HTMLElement) {
   const v = UI.vista, x = UI.extra;
   if (!v) return;
   if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
-  else if (v.ecra === 'financas') alvo.innerHTML = htmlFinancas(v.dados, UI.orcRasc);
+  else if (v.ecra === 'financas') alvo.innerHTML = htmlFinancasP12(v.dados, UI.fin, UI.orcRasc);
   else if (v.ecra === 'infra') alvo.innerHTML = htmlInfra(v.dados);
   else if (v.ecra === 'competicoes') alvo.innerHTML = htmlCompeticoes(v.dados, UI.comp);
   else if (v.ecra === 'escritorio') alvo.innerHTML = htmlEscritorio(v.dados);

@@ -161,12 +161,12 @@ export class GestaoDividas {
       const nome = DEF_CREDOR[k.credor].nome;
       if (r.tipo === 'aceita') {
         this.fechar(p, k, r.termos.entrada, p.proposta, p.respostaDia);
-        if (p.origem === 'director') this.relatorio({ clube: p.clube, dia: p.respostaDia, titulo: `Acordo: ${nome}`, texto: `O credor aceitou: prestação ${M(r.termos.prestacao)} durante ${r.termos.meses} meses a ${(100 * r.termos.juro).toFixed(2)}%.`, custo: 0 });
-        this.evento(p.clube, p.respostaDia, `${nome} aceita a renegociação: prestação ${M(r.termos.prestacao)}/mês durante ${r.termos.meses} meses a ${(100 * r.termos.juro).toFixed(2)}%${r.termos.final > 0 ? `, pagamento final ${M(r.termos.final)}` : ''}`);
+        if (p.origem === 'director') this.relatorio({ clube: p.clube, dia: p.respostaDia, titulo: `Acordo: ${nome}`, texto: `O credor aceitou: prestação ${M(r.termos.prestacao)} durante ${r.termos.meses} meses a ${(100 * r.termos.juro).toFixed(2).replace('.', ',')}%.`, custo: 0 });
+        this.evento(p.clube, p.respostaDia, `${nome} aceita a renegociação: prestação ${M(r.termos.prestacao)}/mês durante ${r.termos.meses} meses a ${(100 * r.termos.juro).toFixed(2).replace('.', ',')}%${r.termos.final > 0 ? `, pagamento final ${M(r.termos.final)}` : ''}`);
       } else if (r.tipo === 'contraproposta') {
         p.estado = 'contraproposta';
         if (p.origem === 'director') this.aposProcessar.push(p.id);
-        this.evento(p.clube, p.respostaDia, `${nome} faz uma contraproposta (${r.motivo}): redução de ${Math.round(100 * r.proposta.reducao)}%, juro ${(100 * r.termos.juro).toFixed(2)}%${r.proposta.entrada ? `, entrada ${M(r.proposta.entrada)}` : ''}${r.proposta.garantias.length ? `, garantia: ${r.proposta.garantias.join(', ')}` : ''}`);
+        this.evento(p.clube, p.respostaDia, `${nome} faz uma contraproposta (${r.motivo}): redução de ${Math.round(100 * r.proposta.reducao)}%, juro ${(100 * r.termos.juro).toFixed(2).replace('.', ',')}%${r.proposta.entrada ? `, entrada ${M(r.proposta.entrada)}` : ''}${r.proposta.garantias.length ? `, garantia: ${r.proposta.garantias.join(', ')}` : ''}`);
       } else {
         p.estado = 'recusada';
         k.esperaAte = Math.max(k.esperaAte, p.respostaDia + R.espera_recusa);
@@ -207,7 +207,7 @@ export class GestaoDividas {
   private fechar(p: Pedido, k: ContratoDivida, entrada: number, proposta: Proposta, dia: number) {
     const s = this.e.clubes, c = p.clube;
     const t = termos(k, proposta, this.contexto(c, dia));
-    s.caixa[c] -= entrada;
+    s.mover(c, -entrada, 'amortizacao', `entrada do acordo — ${DEF_CREDOR[k.credor].nome}`);
     aplicarAcordo(k, t, proposta, dia);
     k.acordo = { origem: p.origem, avisoIgnorado: !!p.avisoIgnorado };
     // Confiança da direcção no director: acordo que alivia a caixa; pagamento final acima de 1× a receita pesa.
@@ -260,4 +260,4 @@ export class GestaoDividas {
   }
 }
 
-const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)} M€` : `${Math.round(x / 1e3)} mil €`);
+const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2).replace('.', ',')} M€` : `${Math.round(x / 1e3)} mil €`);

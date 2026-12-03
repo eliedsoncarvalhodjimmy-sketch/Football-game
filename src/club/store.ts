@@ -29,8 +29,22 @@ export interface BalancoEpoca {
   reputacao: number;
 }
 
+/** Movimentos de caixa fora das rubricas (financiamento): empréstimos recebidos, capital, amortizações, ajustes. */
+export const CAT_FINANCIAMENTO = ['emprestimos', 'capital', 'amortizacao', 'ajustes'] as const;
+export type CatFinanciamento = (typeof CAT_FINANCIAMENTO)[number];
+
+/** Uma transacção do livro do clube do utilizador: valor com o sinal do efeito na caixa. */
+export interface Transaccao { seq: number; dia: number; cat: Rubrica | CatFinanciamento; valor: number; texto: string }
+
 export class ClubStore {
   n = 0;
+  /** Livro de transacções (Prompt 12, Bloco 5): só do clube do utilizador; dia corrente; início das contas da época. */
+  livroClube = -1;
+  diaLivro = 0;
+  /** Primeira transacção (seq) da época corrente: as contas da época batem certo com o livro a partir daqui. */
+  inicioLivro = 0;
+  seqLivro = 0;
+  livro: Transaccao[] = [];
   caixa = new Float64Array(0);
   dividaBanco = new Float64Array(0);
   dividaDono = new Float64Array(0);
@@ -123,10 +137,27 @@ export class ClubStore {
   }
 
   /** Lança um movimento: soma à rubrica e mexe na caixa (receitas +, despesas −). */
-  lancar(c: number, r: Rubrica, valor: number) {
+  lancar(c: number, r: Rubrica, valor: number, texto = '') {
     if (!valor) return;
     this.contas[c * N_RUB + IDX_RUBRICA[r]] += valor;
-    this.caixa[c] += IDX_RUBRICA[r] < RECEITAS.length ? valor : -valor;
+    const efeito = IDX_RUBRICA[r] < RECEITAS.length ? valor : -valor;
+    this.caixa[c] += efeito;
+    if (c === this.livroClube) this.registar(r, efeito, texto);
+  }
+
+  /** Movimento de caixa fora das rubricas (empréstimo recebido, capital, amortização de dívida, ajuste). */
+  mover(c: number, valor: number, cat: CatFinanciamento, texto = '') {
+    if (!valor) return;
+    this.caixa[c] += valor;
+    if (c === this.livroClube) this.registar(cat, valor, texto);
+  }
+
+  private registar(cat: Transaccao['cat'], valor: number, texto: string) {
+    const u = this.livro.at(-1);
+    // Junta movimentos iguais do mesmo dia (ex.: as prestações de vários contratos).
+    if (u && u.seq > this.inicioLivro && u.dia === this.diaLivro && u.cat === cat && u.texto === texto) { u.valor += valor; return; }
+    this.livro.push({ seq: ++this.seqLivro, dia: this.diaLivro, cat, valor, texto });
+    if (this.livro.length > 6000) this.livro = this.livro.filter((t) => t.dia >= this.diaLivro - 3 * 365);
   }
 
   receitaEpoca(c: number): number {
@@ -160,5 +191,16 @@ export class ClubStore {
     let s = 0;
     for (const v of Object.values(this)) if (ArrayBuffer.isView(v)) s += (v as Uint8Array).byteLength;
     return s;
+  }
+}
+
+/** Abre o livro de transacções do clube do utilizador; o que já está nas contas da época entra como saldo de abertura. */
+export function abrirLivro(s: ClubStore, c: number) {
+  s.livroClube = c;
+  s.livro = [];
+  s.inicioLivro = s.seqLivro;
+  for (const r of RUBRICAS) {
+    const v = s.contas[c * N_RUB + IDX_RUBRICA[r]];
+    if (v) s.livro.push({ seq: ++s.seqLivro, dia: s.diaLivro, cat: r, valor: IDX_RUBRICA[r] < RECEITAS.length ? v : -v, texto: 'acumulado antes de assumires o clube' });
   }
 }

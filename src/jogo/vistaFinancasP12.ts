@@ -1,0 +1,159 @@
+// Vista do ecrã de Finanças do Prompt 12 (Bloco 5): visão geral, receitas e despesas, transacções, projecções e dívidas,
+// mais o painel da Direcção. Tudo já calculado (o ecrã só desenha); os totais saem do livro de transacções do clube.
+import type { World } from '../engine/world.ts';
+import { RUBRICAS, RECEITAS, N_RUB, CAT_FINANCIAMENTO, type Transaccao } from '../club/store.ts';
+import { DEF_CREDOR, CREDORES, RENEGOCIACAO as R, ECRA_FINANCAS as EF, CARTEIRA, type Credor } from '../config/dividas.ts';
+import { totalAPagar, jurosEmFalta, type ContratoDivida } from '../economia/dividas.ts';
+import { formasDeReduzir, podeRenegociar, type Proposta } from '../economia/renegociacao.ts';
+import { aconselhar, estimarProbabilidade, MANDATO_PADRAO, type Mandato } from '../economia/director.ts';
+import { aconselharLiquidacao, simularLiquidacao, penalizacaoLiquidacao } from '../economia/liquidacao.ts';
+import { doacaoMaxima } from '../economia/carteira.ts';
+import { projectar, saldoEFolego, directivaVendas, type Projeccao } from '../economia/projeccao.ts';
+import { capacidadeRestante } from '../club/financas.ts';
+
+export const NOME_CAT: Record<string, string> = {
+  tv: 'Direitos de TV', bilheteira: 'Bilheteira', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
+  salarios: 'Salários dos jogadores', staff: 'Treinador e staff', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Impostos', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
+  emprestimos: 'Empréstimos recebidos', capital: 'Capital e doações', amortizacao: 'Amortização de dívida', ajustes: 'Ajustes',
+};
+const GARANTIA: Record<string, string> = { tv: 'Receitas de TV', bilheteira: 'Bilheteira', estadio: 'Estádio', aval_dono: 'Aval do dono' };
+const data = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
+const mesDe = (d: number) => new Date(d * 864e5).toISOString().slice(0, 7);
+
+export interface FormaUi { nome: string; proposta: Proposta; prestacao: number; juro: number; meses: number; entrada: number; final: number; total: number; viavel: boolean; nota: string; prob: [number, number] | null }
+export interface ContratoUi {
+  id: string; credor: Credor; nome: string; capital: number; juro: number; prestacao: number; meses: number; fim: string; final: number; total: number; jurosFalta: number;
+  garantias: string[]; renegociacoes: number; atrasos: number; origem: string; modo: 'eu' | 'delegar'; bloqueio: string; pendente: string | null;
+  /** Formas de reduzir por redução (5–40 %), já calculadas. */
+  formas: Record<string, FormaUi[]>;
+  liquidar: { penalizacao: number; jurosPoupados: number; conselho: string | null; compensa: boolean | null };
+  /** O contrato tal como está (para o ecrã simular liquidações parciais com as mesmas fórmulas). */
+  raw: ContratoDivida;
+}
+export interface VistaFinancasP12 {
+  geral: {
+    caixa: number; divida: number; resultado: number; receitaEpoca: number; despesaEpoca: number; folego: number | null; saldo90: number;
+    alertas: { nivel: 'mau' | 'aviso' | 'info'; texto: string }[];
+    director: { nome: string; nivel: number; modo: 'eu' | 'delegar'; recomendacao: string; reputacao: number; confianca: number } | null;
+  };
+  receitas: { cat: string; nome: string; valor: number }[];
+  despesas: { cat: string; nome: string; valor: number }[];
+  financiamento: { cat: string; nome: string; valor: number }[];
+  meses: { mes: string; receitas: number; despesas: number }[];
+  livro: { dia: string; mes: string; cat: string; nome: string; valor: number; texto: string; receita: boolean }[];
+  /** Projecções por combinação de cenários (chave: bits vender|bilhetes|semEuropa|renegociar). */
+  projeccoes: Record<string, Projeccao>;
+  dividas: {
+    porCredor: { credor: Credor; nome: string; valor: number }[];
+    contratos: ContratoUi[];
+    proximo: { data: string; valor: number } | null;
+    jurosFalta: number; mensal: number;
+    finais: { nome: string; valor: number; data: string }[];
+    pedidos: { id: number; nome: string; estado: string; texto: string; resposta: string; contra: { prestacao: number; juro: number; meses: number; entrada: number; final: number } | null; origem: string }[];
+    aprovacoes: { id: number; motivo: string; texto: string }[];
+    relatorios: { dia: string; titulo: string; texto: string }[];
+    modo: 'eu' | 'delegar'; mandato: Mandato; temDirector: boolean;
+    conselho: { resumo: string; recomendacoes: { texto: string; prob: [number, number]; riscos: string[]; grave: boolean }[]; liquidarPrimeiro: string[] } | null;
+    carteira: { saldo: number; salario: number; salarioMax: number; doacaoMax: number; juroMax: number; movimentos: { dia: string; texto: string; valor: number }[] } | null;
+  };
+  direccao: { meta: string; directiva: { nivel: string; valor: number; texto: string }; capacidade: number; verbaPedida: boolean; verbaTexto: string; accionista: string | null };
+}
+
+export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number, meta: string): VistaFinancasP12 {
+  const e = w.economia!, s = e.clubes, g = e.gestaoDividas;
+  const conta = (k: number) => s.contas[c * N_RUB + k];
+  // Livro da época (desde o início das contas): os totais por rubrica batem com as contas.
+  const doLivro: Transaccao[] = s.livroClube === c ? s.livro.filter((t) => t.seq > s.inicioLivro) : [];
+  const receitas = RECEITAS.map((r) => ({ cat: r, nome: NOME_CAT[r], valor: Math.round(conta(RUBRICAS.indexOf(r))) })).filter((x) => x.valor);
+  const despesas = RUBRICAS.slice(RECEITAS.length).map((r) => ({ cat: r, nome: NOME_CAT[r], valor: Math.round(conta(RUBRICAS.indexOf(r))) })).filter((x) => x.valor);
+  const financiamento = CAT_FINANCIAMENTO.map((r) => ({ cat: r as string, nome: NOME_CAT[r], valor: Math.round(doLivro.filter((t) => t.cat === r).reduce((a, t) => a + t.valor, 0)) })).filter((x) => x.valor);
+  const receitaEpoca = receitas.reduce((a, x) => a + x.valor, 0), despesaEpoca = despesas.reduce((a, x) => a + x.valor, 0);
+  const porMes = new Map<string, { receitas: number; despesas: number }>();
+  for (const t of doLivro) {
+    if ((CAT_FINANCIAMENTO as readonly string[]).includes(t.cat)) continue;
+    const m = mesDe(t.dia), x = porMes.get(m) ?? { receitas: 0, despesas: 0 };
+    if (t.valor >= 0) x.receitas += t.valor; else x.despesas -= t.valor;
+    porMes.set(m, x);
+  }
+  // Director e conselho.
+  const dirM = e.staff.porClube[c]?.find((x) => x.cargo === 'diretor_financeiro');
+  const conselho = aconselhar(e, c, dia);
+  const modo = g.modo.get(c) ?? 'eu';
+  const { saldo90, folego } = saldoEFolego(e, c, dia);
+  // Contratos.
+  const ctx = g.contexto(c, dia);
+  const contratos: ContratoUi[] = e.dividas.de(c).map((k) => {
+    const bloqueio = podeRenegociar(k, dia);
+    const pend = g.pendente(c, k.id);
+    const formas: Record<string, FormaUi[]> = {};
+    if (!bloqueio && !pend) for (let r = R.reducao_min; r <= R.reducao_max + 1e-9; r += 0.05) {
+      formas[String(Math.round(100 * r))] = formasDeReduzir(k, r, ctx, Math.max(0, s.caixa[c])).map((f) => ({
+        nome: f.nome, proposta: f.proposta, prestacao: Math.round(f.termos.prestacao), juro: f.termos.juro, meses: f.termos.meses, entrada: Math.round(f.termos.entrada), final: Math.round(f.termos.final), total: Math.round(f.termos.total),
+        viavel: f.viavel && !f.termos.impossivel, nota: f.nota || f.termos.impossivel, prob: f.termos.impossivel ? null : estimarProbabilidade(e, c, k, f.proposta, dia),
+      }));
+    }
+    const sim = simularLiquidacao(e, c, { contrato: k.id, valor: 0, modo: 'total', fonte: 'caixa' });
+    const cons = aconselharLiquidacao(e, c, { contrato: k.id, valor: 0, modo: 'total', fonte: 'caixa' });
+    return {
+      id: k.id, credor: k.credor, nome: DEF_CREDOR[k.credor].nome + (k.origem === 'carteira' ? ' (Presidente)' : ''), capital: Math.round(k.capital), juro: k.juro, prestacao: Math.round(k.prestacao), meses: k.meses,
+      fim: data(dia + Math.round(k.meses * 30.4)), final: Math.round(k.final), total: Math.round(totalAPagar(k)), jurosFalta: Math.round(jurosEmFalta(k)),
+      garantias: k.garantias.map((x) => GARANTIA[x] ?? x), renegociacoes: k.renegociacoes, atrasos: k.atrasos, origem: k.origem, modo: g.modoContrato(c, k.id),
+      bloqueio, pendente: pend ? `resposta até ${data(pend.respostaDia)}` : null, formas,
+      liquidar: { penalizacao: Math.round(penalizacaoLiquidacao(k, k.capital)), jurosPoupados: Math.round(sim.jurosPoupados), conselho: cons?.texto ?? null, compensa: cons ? cons.compensa : null },
+      raw: { ...k, garantias: [...k.garantias] },
+    };
+  });
+  const porCredor = CREDORES.map((cr) => ({ credor: cr, nome: DEF_CREDOR[cr].nome, valor: Math.round(e.dividas.soma(c, (k) => k.credor === cr)) })).filter((x) => x.valor > 0);
+  const mensal = Math.round(e.dividas.compromissoMensal(c));
+  const finais = e.dividas.de(c).filter((k) => k.final > 0).map((k) => ({ nome: DEF_CREDOR[k.credor].nome, valor: Math.round(k.final), data: data(dia + Math.round(k.meses * 30.4)) }));
+  // Alertas.
+  const alertas: VistaFinancasP12['geral']['alertas'] = [];
+  const saude = e.calcularSaude(c);
+  if (s.caixa[c] < 0) alertas.push({ nivel: 'mau', texto: 'Caixa negativa: salários e fornecedores em atraso, as prestações contam como atrasos.' });
+  else if (saude === 2) alertas.push({ nivel: 'mau', texto: 'Crise financeira: os credores aceitam pior as renegociações.' });
+  else if (saude === 1) alertas.push({ nivel: 'aviso', texto: 'Finanças apertadas: pouca caixa ou dívida alta face à receita.' });
+  if (folego !== null && folego < 6) alertas.push({ nivel: folego < 3 ? 'mau' : 'aviso', texto: `Fôlego de caixa de ${folego.toFixed(1).replace('.', ',')} meses ao ritmo actual.` });
+  for (const k of e.dividas.de(c)) {
+    if (k.atrasos > 0 && k.renegociacoes > 0) alertas.push({ nivel: 'mau', texto: `${DEF_CREDOR[k.credor].nome}: ${k.atrasos} prestação(ões) em atraso num acordo renegociado (3 fazem-no caducar).` });
+    if (k.final > 0 && k.meses <= EF.alerta_final_meses) alertas.push({ nivel: 'aviso', texto: `${DEF_CREDOR[k.credor].nome}: pagamento final de ${(k.final / 1e6).toFixed(2).replace('.', ',')} M€ dentro de ${k.meses} meses.` });
+  }
+  for (const a of g.aprovacoes.filter((x) => x.clube === c)) alertas.push({ nivel: 'info', texto: `O Director Financeiro pede a tua aprovação: ${a.motivo}.` });
+  for (const p of g.pedidos.filter((x) => x.clube === c && x.estado === 'contraproposta')) alertas.push({ nivel: 'info', texto: `${DEF_CREDOR[g.contrato(c, p.contrato)?.credor ?? 'banco'].nome} fez uma contraproposta: responde no separador Dívidas.` });
+  const dv = directivaVendas(e, c, dia);
+  if (dv.nivel !== 'livre') alertas.push({ nivel: dv.nivel === 'obrigatoria' ? 'mau' : 'aviso', texto: dv.texto });
+  // Projecções: as 16 combinações de cenários.
+  const projeccoes: Record<string, Projeccao> = {};
+  for (let b = 0; b < 16; b++) projeccoes[String(b)] = projectar(e, c, dia, { vender: !!(b & 1), bilhetes: !!(b & 2), semEuropa: !!(b & 4), renegociar: !!(b & 8) });
+  const wc = e.carteira && e.carteira.clube === c ? e.carteira : null;
+  const d = e.donos[c];
+  return {
+    geral: {
+      caixa: Math.round(s.caixa[c]), divida: Math.round(s.divida(c)), resultado: receitaEpoca - despesaEpoca, receitaEpoca, despesaEpoca, folego: folego === null ? null : Math.round(folego * 10) / 10, saldo90: Math.round(saldo90), alertas,
+      director: dirM ? { nome: dirM.nome, nivel: dirM.nivel, modo, recomendacao: conselho.resumo, reputacao: Math.round(g.reputacaoDirector.get(dirM.id) ?? 50), confianca: Math.round(g.confiancaDirector.get(c) ?? 50) } : null,
+    },
+    receitas, despesas, financiamento,
+    meses: [...porMes].sort(([a], [b]) => a.localeCompare(b)).map(([mes, x]) => ({ mes, receitas: Math.round(x.receitas), despesas: Math.round(x.despesas) })),
+    livro: doLivro.slice().reverse().map((t) => ({ dia: data(t.dia), mes: mesDe(t.dia), cat: t.cat, nome: NOME_CAT[t.cat] ?? t.cat, valor: Math.round(t.valor * 100) / 100, texto: t.texto, receita: t.valor >= 0 })),
+    projeccoes,
+    dividas: {
+      porCredor, contratos,
+      proximo: e.dividas.de(c).length ? { data: data(dia + 30 - (dia % 30)), valor: mensal } : null,
+      jurosFalta: Math.round(e.dividas.de(c).reduce((a, k) => a + jurosEmFalta(k), 0)), mensal, finais,
+      pedidos: g.pedidos.filter((p) => p.clube === c).slice(-8).reverse().map((p) => {
+        const k = g.contrato(c, p.contrato), cp = p.resposta?.tipo === 'contraproposta' ? p.resposta : null;
+        return {
+          id: p.id, nome: k ? DEF_CREDOR[k.credor].nome : p.contrato, estado: p.estado, origem: p.origem,
+          texto: `−${Math.round(100 * p.proposta.reducao)}%, ${p.proposta.meses} meses${p.proposta.entrada ? `, entrada ${(p.proposta.entrada / 1e6).toFixed(2).replace('.', ',')} M€` : ''} · enviado ${data(p.enviado)}`,
+          resposta: p.estado === 'pendente' ? `resposta até ${data(p.respostaDia)}` : p.resposta?.tipo === 'recusa' ? `recusada: ${p.resposta.motivo}` : p.estado === 'aceite' ? 'aceite' : p.estado === 'contraproposta' ? 'contraproposta' : p.estado,
+          contra: cp && p.estado === 'contraproposta' ? { prestacao: Math.round(cp.termos.prestacao), juro: cp.termos.juro, meses: cp.termos.meses, entrada: Math.round(cp.termos.entrada), final: Math.round(cp.termos.final) } : null,
+        };
+      }),
+      aprovacoes: g.aprovacoes.filter((a) => a.clube === c).map((a) => ({ id: a.id, motivo: a.motivo, texto: a.liquidacao ? `Liquidar ${(a.liquidacao.valor / 1e6).toFixed(2).replace('.', ',')} M€ (${a.liquidacao.fonte === 'emprestimo' ? 'empréstimo teu ao clube' : a.liquidacao.fonte})` : a.termos ? `Prestação ${(a.termos.prestacao / 1e6).toFixed(2).replace('.', ',')} M€, ${a.termos.meses} meses a ${(100 * a.termos.juro).toFixed(2).replace('.', ',')}%` : '' })),
+      relatorios: g.relatorios.filter((r) => r.clube === c).slice(-10).reverse().map((r) => ({ dia: data(r.dia), titulo: r.titulo, texto: r.texto })),
+      modo, mandato: g.mandatos.get(c) ?? MANDATO_PADRAO, temDirector: !!dirM,
+      conselho: dirM ? { resumo: conselho.resumo, recomendacoes: conselho.recomendacoes.map((r) => ({ texto: r.texto, prob: [Math.round(r.probabilidade[0]), Math.round(r.probabilidade[1])] as [number, number], riscos: r.riscos, grave: r.grave })), liquidarPrimeiro: conselho.liquidarPrimeiro.map((x) => x.motivo) } : null,
+      carteira: wc ? { saldo: Math.round(wc.saldo), salario: wc.salarioAnual, salarioMax: Math.round(CARTEIRA.salario_max * s.receitaPrevista[c]), doacaoMax: Math.round(Math.min(wc.saldo, doacaoMaxima(e, c))), juroMax: CARTEIRA.juro_max, movimentos: wc.movimentos.slice(-8).reverse().map((m) => ({ dia: data(m.dia), texto: m.texto, valor: Math.round(m.valor) })) } : null,
+    },
+    direccao: { meta, directiva: dv, capacidade: Math.round(capacidadeRestante(e, c)), verbaPedida: e.verbaPedida.get(c) === epoca, verbaTexto: e.verbaTexto.get(c) ?? '', accionista: d ? d.nome : null },
+  };
+}

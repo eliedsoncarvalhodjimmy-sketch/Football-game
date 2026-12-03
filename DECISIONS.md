@@ -1580,3 +1580,40 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - Se só a carteira chegasse, pede aprovação (empréstimo a 0 %) e nunca a usa sozinho.
 - **Comandos de sessão:** `liquidar`, `carteira` (emprestar ou doar) e `salarioPresidente`. Entram na gravação.
 - **Versão do motor:** passa a `2026.12-p12`, porque as finanças do Prompt 12 mudam os resultados das gravações antigas.
+
+## 255. Ecrã de Finanças (Prompt 12, Bloco 5)
+
+- **Livro de transacções** (só do clube do utilizador; os outros clubes não pagam este custo).
+  - Cada `lancar` regista a rubrica e o efeito na caixa.
+  - Os movimentos fora das rubricas passam a usar `mover()`, em quatro categorias:
+    - empréstimos recebidos;
+    - capital e doações;
+    - amortização de dívida (capital das prestações, entradas de acordos, liquidações);
+    - ajustes (caixa reposta na administração).
+  - Os movimentos iguais do mesmo dia juntam-se.
+  - As contas da época fecham numa marca (`inicioLivro`). O que já estava nas contas quando o utilizador assume o clube entra como saldo de abertura.
+  - Os totais por rubrica do livro batem com as contas da época (teste ao euro), e os gráficos e as transacções saem do mesmo livro.
+- **Visão geral.** Mostra caixa, dívida, resultado da época, fôlego de caixa, saldo a 90 dias, alertas e o cartão do director. Sobre os indicadores:
+  - **Fôlego de caixa:** caixa ÷ consumo mensal projectado; mostra "Estável" se a caixa não desce.
+  - **Saldo a 90 dias:** sai da projecção sem cenários.
+  - **Alertas:** caixa negativa, crise ou aperto, fôlego abaixo de 6 meses, atrasos em acordos renegociados, pagamentos finais a menos de 12 meses, aprovações pedidas, contrapropostas e a directiva de vendas.
+- **Projecções** a 12 meses e a 3 épocas.
+  - **Base:** receita prevista mais os prémios europeus da última época, já sem impostos; despesa corrente; prestações reais dos contratos (cópias pagas mês a mês, incluindo os pagamentos finais).
+  - **Cenários** (podem combinar-se; as 16 combinações vão já calculadas):
+    - vender o jogador mais valioso por 90 % do valor, poupando o salário dele;
+    - bilhetes +10 % (receita por jogo com a nova ocupação × jogos de liga em casa);
+    - falhar a Europa: tira os prémios continentais da última época, agora guardados por clube no fecho;
+    - renegociar como o director aconselha.
+- **Painel da Direcção.**
+  - **Meta da época:** o objectivo do dono.
+  - **Directiva de vendas:** livre quando o clube está saudável; em aperto, "equilibrar" com 6 meses de défice projectado; em crise, vendas obrigatórias com 12 meses de défice mais a caixa negativa.
+  - **Preço do bilhete:** o mesmo controlo de antes.
+  - **Pedido de verba extra ao accionista:** um por época. O accionista dá até à capacidade restante dele, dentro do limite de 25 % da receita. Com o clube em crise só dá se tiver ambição ≥ 14. A verba entra na caixa e no orçamento escolhido.
+- **Dívidas.**
+  - Anel por credor, resumo (prestações por mês, próximo vencimento, juros que faltam, pagamentos finais) e tabela de contratos com Renegociar e Liquidar.
+  - **Renegociar:** escolhe-se a redução (5–40 %) e a forma, já calculadas pelo motor, com a probabilidade dada pelo director (sem director não há estimativa).
+  - **Liquidar:** simula no ecrã com as mesmas fórmulas e mostra quanto falta quando o saldo não chega.
+  - Inclui também o modo e o mandato do director, as aprovações, as contrapropostas, os relatórios e a carteira pessoal (emprestar, doar, salário).
+- **Novos comandos de sessão:** `renegociar`, `contraproposta`, `delegar`, `aprovar` e `pedirVerba`. Entram na gravação.
+- **Gráficos e layout.** Os gráficos são SVG desenhados no ecrã, sem bibliotecas: anéis, barras por mês, cascata da receita ao resultado e linha do saldo. A 390 px, os contratos e as transacções passam a cartões. O separador chama-se agora "Finanças".
+- **Formato:** nos textos do motor, os números passam a usar vírgula decimal.

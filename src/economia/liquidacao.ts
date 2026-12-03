@@ -39,7 +39,7 @@ export interface SimLiquidacao {
   erro: string;
 }
 
-const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)} M€` : `${Math.round(x / 1e3)} mil €`);
+const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2).replace('.', ',')} M€` : `${Math.round(x / 1e3)} mil €`);
 
 /** Penalização por liquidação antecipada: só o banco cobra, 0,5 % por ano de prazo que faltava, até 3 %. */
 export function penalizacaoLiquidacao(k: ContratoDivida, capital: number): number {
@@ -84,7 +84,7 @@ export function liquidar(e: Economia, c: number, p: PedidoLiquidacao, dia: numbe
   if (sim.erro) return sim.erro;
   const s = e.clubes, k = e.dividas.de(c).find((x) => x.id === p.contrato)!;
   // A fonte paga o custo; com a carteira o dinheiro passa pelo clube (empréstimo ou doação) e vai direito ao credor.
-  if (p.fonte === 'caixa') s.caixa[c] -= sim.capital;
+  if (p.fonte === 'caixa') s.mover(c, -sim.capital, 'amortizacao', `liquidação antecipada — ${DEF_CREDOR[k.credor].nome}`);
   else if (p.fonte === 'emprestimo') {
     const r = emprestarAoClube(e, c, sim.custo, p.juro ?? 0, p.meses ?? KC.meses_omissao, dia, false);
     if (r) return r;
@@ -92,7 +92,7 @@ export function liquidar(e: Economia, c: number, p: PedidoLiquidacao, dia: numbe
     const r = doarAoClube(e, c, sim.custo, dia, false);
     if (r) return r;
   }
-  if (p.fonte !== 'caixa') s.caixa[c] += sim.penalizacao; // o dinheiro da carteira cobre a penalização lançada a seguir
+  if (p.fonte !== 'caixa') s.mover(c, sim.penalizacao, p.fonte === 'doacao' ? 'capital' : 'emprestimos', 'carteira do Presidente: penalização da liquidação'); // o dinheiro da carteira cobre a penalização lançada a seguir
   if (sim.penalizacao > 0) s.lancar(c, 'juros', sim.penalizacao);
   // Liquidar um empréstimo do Presidente devolve o capital à carteira.
   if (k.origem === 'carteira' && e.carteira?.clube === c) e.carteira.mover(dia, 'reembolso', sim.capital, 'liquidação do empréstimo ao clube');
@@ -120,7 +120,7 @@ export function aconselharLiquidacao(e: Economia, c: number, p: PedidoLiquidacao
   const caixaDepois = e.clubes.caixa[c] - (p.fonte === 'caixa' ? sim.custo : 0);
   const motivos: string[] = [];
   if (sim.jurosPoupados <= sim.penalizacao) motivos.push(`a penalização (${M(sim.penalizacao)}) come a poupança (${M(sim.jurosPoupados)})`);
-  if (k.juro < L.juro_minimo) motivos.push(`o juro é baixo (${(100 * k.juro).toFixed(2)}%/mês): compensa mais guardar o dinheiro`);
+  if (k.juro < L.juro_minimo) motivos.push(`o juro é baixo (${(100 * k.juro).toFixed(2).replace('.', ',')}%/mês): compensa mais guardar o dinheiro`);
   if (dir.nivel > 5 && p.fonte === 'caixa' && caixaDepois < reserva) motivos.push(`a caixa ficaria em ${M(caixaDepois)}, abaixo da reserva de ${M(reserva)}`);
   if (sim.erro) motivos.push(sim.erro);
   const compensa = !motivos.length;
