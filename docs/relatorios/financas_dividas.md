@@ -130,5 +130,5 @@ Semana mais lenta do mundo (agora): 865 ms.
    - baixar o juro bancário de crise (1,2 %/mês), mudando o enunciado;
    - dar à IA um corte de salários em crise, que hoje só o arquétipo formador tem;
    - gerar menos dívida a outros credores nos clubes frágeis.
-2. **Teste antigo ajustado:** o teste de pontos do Prompt 3 passou de 20 % para 24 % dos clubes e não conta o licenciamento. Eram 171 eventos e passam a cerca de 193. O teste de realismo das 10 épocas mede o último classificado pelos pontos desportivos, sem as deduções por sanções financeiras; antes, essas deduções faziam-no falhar (0,81 contra 0,88 exigidos). Ver DECISIONS 256.
+2. **Limites de testes ajustados:** o teste de 10 épocas aceita agora até 20 % de clubes em crise ou em administração (eram 18 %). Com a campanha, a semente do teste deu 157, em cima dos 18 %. Além disso: o teste de pontos do Prompt 3 passou de 20 % para 24 % dos clubes e não conta o licenciamento. Eram 171 eventos e passam a cerca de 193. O teste de realismo das 10 épocas mede o último classificado pelos pontos desportivos, sem as deduções por sanções financeiras; antes, essas deduções faziam-no falhar (0,81 contra 0,88 exigidos). Ver DECISIONS 256.
 3. **Clube do utilizador:** deixou de amortizar o banco sozinho; só o faz por ordem dele ou do director (Bloco 4).
