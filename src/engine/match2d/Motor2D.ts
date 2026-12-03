@@ -366,7 +366,8 @@ export class Motor2D {
     if (!s.bolaExterna && portador && !s.reposicao && !s.preparacao && s.bola.dono === portador.id) {
       // Camada 5: o portador decide ao fim do tempo de decisão; a conduzir/driblar/proteger, revê a cada 0,5 s.
       const cd = s.conducao;
-      const rever = cd ? (s.tick - cd.desde) * dt >= PORTADOR.revisao_s || dist(portador.p, cd.alvo) < 1.2 : (s.tick - this.recebeu) * dt >= tempoDecisao(s, portador);
+      // A preparação curta do gesto (DECISIONS 248) sobrepõe-se ao tempo de decisão: o corpo já se orienta enquanto decide.
+      const rever = cd ? (s.tick - cd.desde) * dt >= PORTADOR.revisao_s || dist(portador.p, cd.alvo) < 1.2 : (s.tick - this.recebeu) * dt >= Math.max(0, tempoDecisao(s, portador) - GESTO.passe_base);
       if (rever) this.decidirPortador(portador);
     }
     // Duelos: drible em curso e desarmes (também enquanto arma o remate).
