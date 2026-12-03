@@ -122,7 +122,15 @@ function juntar(lances: Lance[]): Lance[] {
 export function seleccionar(cands: Lance[], nivel: NivelLances, t0 = 0, t1 = T(90 * 60), alvoS?: number): Seleccao {
   const dentro = cands.filter((l) => l.momento >= t0 && l.momento < t1);
   let base = dentro.filter((l) => l.prioridade === 'sempre' || l.prioridade === 'alta' || (nivel === 'alargados' && l.prioridade === 'media'));
-  if (nivel === 'chave') { const lances = juntar(base); return { lances, ...duracao(lances) }; }
+  if (nivel === 'chave') {
+    // Também com orçamento (80% do dos alargados): com muitos lances altos o resumo curto ficava mais longo do que o
+    // alargado. Corta os altos menos importantes; os "sempre" (golos, penáltis, expulsões) ficam todos.
+    const alvoC = 0.8 * (alvoS ?? (L.orcamento_min * 60 * (t1 - t0)) / T(90 * 60));
+    let lances = juntar(base);
+    const altas = base.filter((l) => l.prioridade === 'alta').sort((a, b) => a.pontos - b.pontos);
+    while (duracao(lances).duracao_s > alvoC && altas.length) { const fora = altas.shift()!; base = base.filter((l) => l !== fora); lances = juntar(base); }
+    return { lances, ...duracao(lances) };
+  }
   // Jogo corrido obrigatório: a mais longa de cada janela.
   const corridos = dentro.filter((l) => l.prioridade === 'corrido').sort((a, b) => b.pontos - a.pontos);
   const jan = T(L.corrido_janela_s), escolhidos = new Set<Lance>();

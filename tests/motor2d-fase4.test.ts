@@ -16,14 +16,16 @@ const motor = (estilo: Estilo2D, semente: string = estilo) =>
 
 /** Um jogo inteiro (90 min) contra o neutro: estatísticas da equipa do estilo e eventos de troca. */
 function jogo(estilo: Estilo2D) {
-  // Dois jogos (sementes diferentes): um só jogo varia demasiado com o resultado (quem ganha muda de mentalidade).
+  // Quatro jogos (sementes diferentes): um só jogo varia demasiado com o resultado (quem ganha muda de mentalidade).
+  // DECISIONS 248: a posse do Jogo Directo vai de 32% a 50% de jogo para jogo; com 2 jogos o teste dependia da sorte das sementes.
+  const N = 4;
   const t = { posse: 0, passes: 0, longos: 0, cruzamentos: 0, recAltas: 0, trocas: 0 };
-  for (const k of [1, 2]) {
+  for (let k = 1; k <= N; k++) {
     const m = motor(estilo, `${estilo}|${k}`);
     for (let i = 0; i < 54000; i++) m.passo();
     const e = m.estado.estat;
-    t.posse += e.posse[0] / (e.posse[0] + e.posse[1]) / 2; t.passes += e.passes[0] / 2; t.longos += e.passesLongos[0] / Math.max(1, e.passes[0]) / 2;
-    t.cruzamentos += e.cruzamentos[0] / 2; t.recAltas += e.recuperacoesAltas[0] / 2; t.trocas += m.estado.eventos.filter((x) => x.tipo === 'troca' && x.equipa === 0).length;
+    t.posse += e.posse[0] / (e.posse[0] + e.posse[1]) / N; t.passes += e.passes[0] / N; t.longos += e.passesLongos[0] / Math.max(1, e.passes[0]) / N;
+    t.cruzamentos += e.cruzamentos[0] / N; t.recAltas += e.recuperacoesAltas[0] / N; t.trocas += m.estado.eventos.filter((x) => x.tipo === 'troca' && x.equipa === 0).length;
   }
   return t;
 }
@@ -47,7 +49,7 @@ describe('motor 2D — Fase 4: estilos de jogo', () => {
   it('os estilos reconhecem-se nas estatísticas contra o neutro (secção 12)', () => {
     // Tiki-Taka: mais posse, muitos passes, quase nenhum longo.
     expect(r.tiki_taka.posse).toBeGreaterThan(0.55);
-    // Em 10 jogos por estilo: 1,78× (antes da decisão 227) e 1,83× (depois); 2 jogos variam mais (decisão 227).
+    // Em 10 jogos por estilo: 1,78× (antes da decisão 227) e 1,83× (depois); na validação de 30 jogos (DECISIONS 248): 790 contra 399.
     expect(r.tiki_taka.passes).toBeGreaterThan(1.6 * r.jogo_direto.passes);
     expect(r.tiki_taka.longos).toBeLessThan(0.1);
     // Jogo Directo: a bola vai longa.
@@ -80,7 +82,8 @@ describe('motor 2D — Fase 4: estilos de jogo', () => {
     expect(s.eventos.some((x) => x.tipo === 'mentalidade' && x.equipa === 0 && x.subtipo === 'FECHAR')).toBe(true);
     // A mesma situação de bola, com e sem a mentalidade de quem ganha: a linha baixa.
     const papeis = s.jogadores.filter((j) => j.equipa === 0).sort((a, b) => a.lugar - b.lugar).map((j) => j.papel);
-    s.equipas[0].mistura = 0;
+    // Bola a meio-campo (noutro sítio os limites — atrás da bola, linha mínima — podem esconder a diferença).
+    s.equipas[0].mistura = 0; s.bola.p = { x: 52.5, y: 34 }; s.bola.dono = null;
     const fechada = alvoBloco(s, 0, papeis).linhaDefX;
     s.equipas[0].mentalidade = 0;
     const normal = alvoBloco(s, 0, papeis).linhaDefX;

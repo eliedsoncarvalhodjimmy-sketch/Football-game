@@ -1386,3 +1386,24 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - **Testes ajustados:**
       - A preparação do remate pode acabar em amago.
       - Recuperações altas com 4 jogos de 20 min (em 8 jogos inteiros: Gegenpressen 9,6 por jogo contra 5,6 do Bloco).
+248. **Timing do toque e reacção da bola; sem finta de corpo.**
+    - **Pedido:** ter em conta o momento em que o pé toca na bola durante cada acção e a resposta da bola a esse toque; eliminar a finta de corpo.
+    - **Motor (`Motor2D.ts`, `GESTO` em `fase3.ts`):**
+      - **Passe armado:** o passe deixa de partir no tick da decisão.
+        - A preparação dura 0,1 s + 0,004 s por metro (passe longo: 0,2 s + 0,005 s por ponto de distância).
+        - Fica sobreposta ao tempo de decisão (o tempo de rever passa a descontar `passe_base`).
+        - Durante a preparação de um passe curto não há desarmes; o portador continua em corrida a 85% e olha para o destino.
+        - **No toque:** o destino volta a apontar para onde o receptor está (excepto se ele vai em profundidade). Se a linha fechou entretanto (folga < −0,15 s), o passe aborta e o portador decide de novo.
+        - O evento `preparacao` leva o tipo e a duração, para o desenho começar o gesto no momento certo.
+      - O amago de remate só acontece quando a preparação era de remate.
+    - **Desenho (`campo3d.ts`, `animacoes.ts`):**
+      - Na preparação do passe o clip começa em `contacto − duração`, de modo que o pé chega à bola no tick em que ela parte. A bola fica à espera no ponto de contacto (`armar`).
+      - **Recepção antecipada:** quando a bola chega em menos de 0,4 s, o receptor já começa o gesto de recepção.
+      - **Chegada:** no tick de chegada a bola viaja da posição em voo até à ponta do pé; depois amortece (vz 0,6) a partir dessa posição, sem salto.
+      - Os eventos `passe` e `recepcao` não reiniciam um clip já em curso.
+    - **Finta de corpo eliminada** (do motor, da configuração `FINTAS` e dos gestos do desenho). Ficam a puxeta, a pedalada, a vírgula, a roleta, a arrancada e o fake remate.
+    - **Resumo "chave":** os lances de importância alta passam a usar no máximo 0,8 do orçamento dos "alargados" (o resumo chave saía mais longo do que o alargado).
+    - **Validação (300 jogos, 30 por estilo):**
+      - Golos 2,81, remates 13,3, enquadrados 4,5, passes 414, precisão 80%, cruzamentos 18,7, cantos 4,6, faltas 12,3; todas as faixas gerais passam.
+      - Estilos todos na faixa, excepto os passes do Pelas Alas (434 para 450–550, já fora antes).
+    - **Testes:** o teste dos estilos da Fase 4 passa a 4 jogos por estilo (a posse do Jogo Directo vai de 32% a 50% de jogo para jogo; com 2 jogos dependia da sorte das sementes). O teste da mentalidade começa com a bola no meio-campo.
