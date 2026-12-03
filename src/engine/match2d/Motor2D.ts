@@ -370,8 +370,10 @@ export class Motor2D {
       const rever = cd ? (s.tick - cd.desde) * dt >= PORTADOR.revisao_s || dist(portador.p, cd.alvo) < 1.2 : (s.tick - this.recebeu) * dt >= Math.max(0, tempoDecisao(s, portador) - GESTO.passe_base);
       if (rever) this.decidirPortador(portador);
     }
-    // Duelos: drible em curso e desarmes (também enquanto arma o remate).
-    if (!s.bolaExterna && portador && !s.reposicao && s.bola.dono === portador.id) this.duelos(portador);
+    // Duelos: drible em curso e desarmes (também enquanto arma o remate ou um passe longo; num passe curto o pé já está a
+    // chegar à bola e não há tempo para entrar — DECISIONS 248).
+    const prepCurta = s.preparacao && !['REMATAR', 'PASSE_LONGO', 'MUDANCA_FLANCO', 'CRUZAMENTO', 'ALIVIAR'].includes((s.preparacao.escolha as Escolha).tipo);
+    if (!s.bolaExterna && portador && !s.reposicao && s.bola.dono === portador.id && !prepCurta) this.duelos(portador);
     // Camada 7: quem vai à bola (receber, interceptar, bola solta, repor).
     if (!s.bolaExterna) this.tarefasBola();
     // Camada 4: acções sem bola.
