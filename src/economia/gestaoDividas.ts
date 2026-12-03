@@ -2,10 +2,11 @@
 // contrapropostas (até 3 rondas), esperas, acordos falhados e o programa de regularização do fisco.
 import { Rng } from '../core/rng.ts';
 import { RENEGOCIACAO as R, PROGRAMA_FISCO as PF, DEF_CREDOR, DIRECTOR as D } from '../config/dividas.ts';
-import { MANDATO_PADRAO, delegarMes, directorResponde, avaliarAno, type Mandato, type Relatorio } from './director.ts';
+import { MANDATO_PADRAO, delegarMes, directorResponde, avaliarAno, iaMes, type Mandato, type Relatorio } from './director.ts';
 import { responder, diasResposta, aplicarAcordo, podeRenegociar, termos, type Proposta, type ContextoReneg, type Resposta, type Termos } from './renegociacao.ts';
 import type { ContratoDivida } from './dividas.ts';
 import { liquidar, type PedidoLiquidacao } from './liquidacao.ts';
+import { iaVendasCrise } from './projeccao.ts';
 import type { Economia } from './motorEconomico.ts';
 
 export interface Pedido {
@@ -165,7 +166,7 @@ export class GestaoDividas {
         this.evento(p.clube, p.respostaDia, `${nome} aceita a renegociação: prestação ${M(r.termos.prestacao)}/mês durante ${r.termos.meses} meses a ${(100 * r.termos.juro).toFixed(2).replace('.', ',')}%${r.termos.final > 0 ? `, pagamento final ${M(r.termos.final)}` : ''}`);
       } else if (r.tipo === 'contraproposta') {
         p.estado = 'contraproposta';
-        if (p.origem === 'director') this.aposProcessar.push(p.id);
+        if (p.origem !== 'utilizador') this.aposProcessar.push(p.id);
         this.evento(p.clube, p.respostaDia, `${nome} faz uma contraproposta (${r.motivo}): redução de ${Math.round(100 * r.proposta.reducao)}%, juro ${(100 * r.termos.juro).toFixed(2).replace('.', ',')}%${r.proposta.entrada ? `, entrada ${M(r.proposta.entrada)}` : ''}${r.proposta.garantias.length ? `, garantia: ${r.proposta.garantias.join(', ')}` : ''}`);
       } else {
         p.estado = 'recusada';
@@ -242,6 +243,14 @@ export class GestaoDividas {
     for (const [c, m] of this.modo) if (m === 'delegar') delegam.add(c);
     for (const [id, m] of this.excecoes) if (m === 'delegar') delegam.add(Number(id.slice(1, id.indexOf('-'))));
     for (const c of delegam) delegarMes(this.e, c, dia);
+    // Clubes da IA (Bloco 6): as mesmas regras, com o mandato do arquétipo; um pedido de cada vez por clube.
+    const ocupados = new Set(this.pedidos.filter((p) => p.estado === 'pendente' || p.estado === 'contraproposta').map((p) => p.clube));
+    for (let c = 0; c < this.e.clubes.n; c++) {
+      if (w.liga[c] >= 0 && this.e.controlador(c).tipo === 'ia' && !this.e.clubes.administracaoAte[c] && this.e.calcularSaude(c) >= 2) iaVendasCrise(this.e, c, dia);
+      if (w.liga[c] < 0 || ocupados.has(c) || this.modo.has(c) || this.e.clubes.administracaoAte[c] || !this.e.dividas.de(c).length) continue;
+      if (this.e.controlador(c).tipo !== 'ia') continue;
+      iaMes(this.e, c, dia);
+    }
     const d = new Date(dia * 864e5);
     if (d.getUTCMonth() === 6) avaliarAno(this.e, dia);
     if (d.getUTCMonth() !== 0) return;

@@ -3,7 +3,8 @@
 // fecho de época (amortização bancária, sanções, objectivo do dono, venda, eventos raros) e abertura (objectivo, injecção, pontos).
 import { Rng } from '../core/rng.ts';
 import { DIVIDA as DV, ADMINISTRACAO as AD, RECUPERACAO as RJ, PONTOS_CAIXA as PC, FAIR_PLAY_AVISO as FPA, INJECCAO_MAXIMA } from '../config/divida.ts';
-import { DEF_CREDOR, GERACAO_DIVIDA } from '../config/dividas.ts';
+import { liquidar, penalizacaoLiquidacao } from '../economia/liquidacao.ts';
+import { DEF_CREDOR, GERACAO_DIVIDA, ATRASOS as ATR } from '../config/dividas.ts';
 import { DONOS as DN, VENDA as VD, EVENTOS_RAROS as ER } from '../config/donos.ts';
 import { CONTRATOS as K } from '../config/economia.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
@@ -16,7 +17,7 @@ import type { Economia } from '../economia/motorEconomico.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
 
-export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida';
+export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida' | 'atraso';
 
 export interface EventoClube {
   dia: number;
@@ -36,7 +37,8 @@ function evento(e: Economia, ev: EventoClube) {
 export function capacidadeRestante(e: Economia, c: number, capital = true): number {
   const d = e.donos[c];
   if (!d) return 0;
-  const cap = capacidadeAnual(d);
+  // Bloco 6: dono com prestações em atraso corta nas injecções desta época.
+  const cap = capacidadeAnual(d) * (e.donoRetrai.get(c) === Math.floor((e.diaActual || 0) / 365) ? ATR.dono_injeccoes : 1);
   return Math.max(0, (capital ? Math.min(cap, INJECCAO_MAXIMA * Math.max(1, e.clubes.receitaPrevista[c])) : cap) - e.clubes.injeccoes[c]);
 }
 
@@ -132,11 +134,17 @@ export function gerirMes(e: Economia, c: number, dia: number) {
   e.dividas.reconciliar(s, c, dia);
   // 1. Falta de caixa: o clube pede dinheiro pela ordem do controlador.
   if (cobrirFalta(e, c, dia, rng)) { /* financiado */ }
-  else if (s.dividaBanco[c] > 0 && s.caixa[c] > DV.amortizar_acima_meses * despesaMensal(e, c)) {
-    const v = Math.min(s.dividaBanco[c], DV.amortizar_fraccao * (s.caixa[c] - DV.amortizar_acima_meses * despesaMensal(e, c)));
-    s.mover(c, -v, 'amortizacao', 'amortização antecipada ao banco');
-    e.dividas.amortizarCredor(s, c, 'banco', v);
-    evento(e, { dia, clube: c, tipo: 'amortizacao', texto: 'amortiza dívida bancária', valor: v });
+  else if (s.dividaBanco[c] > 0 && s.caixa[c] > DV.amortizar_acima_meses * despesaMensal(e, c) && e.controlador(c).tipo === 'ia') {
+    // Bloco 6: a IA liquida com as regras do utilizador (liquidacao.ts: penalização do banco), a dívida mais cara primeiro.
+    // O clube do utilizador só liquida por ordem dele ou do director, dentro do mandato (Bloco 4).
+    let v = Math.min(s.dividaBanco[c], DV.amortizar_fraccao * (s.caixa[c] - DV.amortizar_acima_meses * despesaMensal(e, c)));
+    let pago = 0;
+    for (const k of e.dividas.de(c).filter((x) => x.credor === 'banco').sort((a, b) => b.juro - a.juro)) {
+      if (v < 1) break;
+      const x = Math.min(k.capital, v / (1 + penalizacaoLiquidacao(k, 1)));
+      if (!liquidar(e, c, { contrato: k.id, valor: x, modo: x >= k.capital - 1 ? 'total' : 'prestacao', fonte: 'caixa' }, dia, 'ia')) { pago += x; v -= x * (1 + penalizacaoLiquidacao(k, 1)); }
+    }
+    if (pago) evento(e, { dia, clube: c, tipo: 'amortizacao', texto: 'amortiza dívida bancária', valor: pago });
   }
   const r = racioDivida(e, c);
   // 2. Administração (dívida > 3,5×) e saída quando regulariza.
@@ -305,7 +313,8 @@ function avaliarVenda(e: Economia, c: number, dia: number, rng: Rng) {
   const maus = queda || s.objectivoFalhado[c] >= 2;
   const receita = Math.max(1, s.receitaPrevista[c]);
   const pobre = fortuna(d) < 0.5 * Math.max(0, -s.resultadoUltimo(c));
-  let p = VD.base + (maus ? VD.maus_resultados : 0) + (s.divida(c) > 1.2 * receita ? VD.divida : 0) + (pobre ? VD.perda_riqueza : 0);
+  const zangado = e.donoRetrai.get(c) !== undefined && Math.floor(dia / 365) - e.donoRetrai.get(c)! <= 1;
+  let p = (zangado ? ATR.dono_venda : 0) + VD.base + (maus ? VD.maus_resultados : 0) + (s.divida(c) > 1.2 * receita ? VD.divida : 0) + (pobre ? VD.perda_riqueza : 0);
   p = Math.min(VD.maximo, p * (1.5 - d.atributos.lealdade / 20));
   if (rng.chance(p)) trocarDono(e, c, dia, maus ? 'maus resultados' : s.divida(c) > 1.2 * receita ? 'dívida elevada' : 'venda', precoClube(e, c), rng);
 }

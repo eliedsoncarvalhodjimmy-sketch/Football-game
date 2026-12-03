@@ -4,6 +4,7 @@
 // pedido de verba extra ao accionista de referência.
 import { DESPESAS as DP } from '../config/economia.ts';
 import { ECRA_FINANCAS as EF, DIRECCAO as DR } from '../config/dividas.ts';
+import { PARAMETROS } from '../config/arquetipos.ts';
 import type { ContratoDivida } from './dividas.ts';
 import { aconselhar } from './director.ts';
 import { valorMercado } from '../mercado/valor.ts';
@@ -128,6 +129,31 @@ export function directivaVendas(e: Economia, c: number, dia: number): { nivel: '
   const valor = Math.round(defice * meses + Math.max(0, -e.clubes.caixa[c]));
   if (saude >= 2) return { nivel: 'obrigatoria', valor, texto: `A Direcção exige vendas de pelo menos ${M(valor)} nesta época (crise financeira).` };
   return { nivel: 'equilibrar', valor, texto: valor > 0 ? `A Direcção pede vendas de cerca de ${M(valor)} para equilibrar as contas.` : 'A Direcção pede contenção: vende só se compensar.' };
+}
+
+/**
+ * Clubes da IA (Bloco 6): em crise cumprem a directiva de vendas obrigatória, como o utilizador. Põem à venda, do mais
+ * valioso para baixo, até cobrir o valor exigido (no máximo N de cada vez), sem os 2 melhores do plantel — excepto o
+ * arquétipo que em crise vende o melhor. O mercado vende-os nas janelas.
+ */
+export function iaVendasCrise(e: Economia, c: number, dia: number) {
+  const w = e.w, st = w.jogadores, m = w.mercado;
+  if (!st || !m) return;
+  const dv = directivaVendas(e, c, dia);
+  if (dv.nivel !== 'obrigatoria' || dv.valor <= 0) return;
+  const pl = w.plantel[c].filter((j) => st.clube[j] === c && !m.contratos.emprestimo.has(j));
+  const val = new Map(pl.map((j) => [j, valorMercado(w, j, dia)]));
+  let ja = pl.filter((j) => m.contratos.listado[j] > 0).reduce((t, j) => t + val.get(j)!, 0);
+  const arq = e.ia?.arquetipo[c];
+  const protegidos = new Set(arq && PARAMETROS[arq].crise === 'vender_melhor' ? [] : [...pl].sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, DR.ia_protegidos));
+  let n = 0;
+  for (const j of [...pl].sort((a, b) => val.get(b)! - val.get(a)!)) {
+    if (ja >= dv.valor || n >= DR.ia_vendas_max) break;
+    if (protegidos.has(j) || m.contratos.listado[j]) continue;
+    m.contratos.listado[j] = 1;
+    ja += val.get(j)!;
+    n++;
+  }
 }
 
 /**

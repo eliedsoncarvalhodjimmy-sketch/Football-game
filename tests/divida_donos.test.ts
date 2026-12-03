@@ -169,8 +169,10 @@ describe('três épocas com dívida, sanções e donos', () => {
     expect(vendas.length).toBeLessThan(0.25 * n);
     const avisos = e.eventos.filter((x) => x.tipo === 'aviso' || x.tipo === 'aviso_ffp').length;
     expect(avisos).toBeGreaterThan(0);
-    const pontos = e.eventos.filter((x) => x.tipo === 'pontos').length;
-    expect(pontos).toBeLessThan(0.2 * n);
+    // (O licenciamento por dívidas ao fisco é do Prompt 12, Bloco 6, e tem o seu teste: aqui conta só o regime do Prompt 3.)
+    const pontos = e.eventos.filter((x) => x.tipo === 'pontos' && !x.texto.includes('licenciamento')).length;
+    // Prompt 12, Bloco 6: os atrasos (penhoras, sanções) deixam mais caixas negativas (antes 171 eventos, agora ~193).
+    expect(pontos).toBeLessThan(0.24 * n);
     // Os pontos pendentes da 1.ª passagem já foram aplicados (ficam registados como evento "pontos").
     let crise = 0;
     for (let c = 0; c < v.clubes.length; c++) if (v.liga[c] >= 0 && e.clubes.saude[c] === 2) crise++;

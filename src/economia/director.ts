@@ -1,7 +1,7 @@
 // Director Financeiro (Prompt 12, Bloco 3): conselho ("Faço eu") e delegação com mandato ("Delegar"), relatórios,
 // evolução e confiança da direcção. Usa o motor de renegociação (renegociacao.ts) e a fila de pedidos (gestaoDividas.ts).
 import { Rng } from '../core/rng.ts';
-import { DEF_CREDOR, DIRECTOR as D, RENEGOCIACAO as R, type Credor } from '../config/dividas.ts';
+import { DEF_CREDOR, DIRECTOR as D, RENEGOCIACAO as R, MANDATO_IA, MANDATO_IA_CRISE, type Credor } from '../config/dividas.ts';
 import { formasDeReduzir, aceitacao, efeitoDirector, podeRenegociar, termos, type Proposta, type Termos, type ContextoReneg } from './renegociacao.ts';
 import { totalAPagar, type ContratoDivida, type Garantia } from './dividas.ts';
 import { liquidarDelegado } from './liquidacao.ts';
@@ -188,6 +188,42 @@ export function delegarMes(e: Economia, c: number, dia: number) {
   }
 }
 
+/** Mandato do Director Financeiro de um clube da IA (Bloco 6): pelo arquétipo; mais largo em crise. */
+export function mandatoIA(e: Economia, c: number): Mandato {
+  const b = MANDATO_IA[e.ia.arquetipo[c] ?? ''] ?? MANDATO_IA.tradicional;
+  const receita = Math.max(1, e.clubes.receitaPrevista[c]);
+  const crise = e.calcularSaude(c) >= 2;
+  return {
+    objectivo: b.objectivo,
+    reducaoMax: crise ? Math.max(b.reducaoMax, MANDATO_IA_CRISE.reducaoMax) : b.reducaoMax,
+    juroMax: b.juroMax + (crise ? MANDATO_IA_CRISE.juroExtra : 0),
+    entradaMax: 0,
+    garantiasProibidas: b.garantiasProibidas,
+    finalMax: receita * (crise ? Math.max(b.finalMax, MANDATO_IA_CRISE.finalMax) : b.finalMax),
+    liquidarMax: 0,
+  };
+}
+
+/**
+ * Clube da IA (Bloco 6), todos os meses: as mesmas regras da delegação do utilizador, com o mandato do arquétipo.
+ * O director do clube escolhe o momento (os fracos, ou sem director, só com a caixa negativa ou em crise), o credor e
+ * os termos; um credor de cada vez. Fora do mandato não propõe (não há a quem pedir aprovação).
+ */
+export function iaMes(e: Economia, c: number, dia: number) {
+  const g = e.gestaoDividas, s = e.clubes;
+  const nivel = g.director(c)?.nivel ?? 0;
+  const saude = e.calcularSaude(c);
+  const precisa = saude >= 2 || (nivel <= D.nivel_tardio ? s.caixa[c] < 0 : folgaMensal(e, c) < 0);
+  if (!precisa) return;
+  const m = mandatoIA(e, c);
+  if (m.objectivo === 'total' && saude < 2) return;
+  for (const rec of aconselhar(e, c, dia).recomendacoes) {
+    const aj = ajustarAoMandato(e, c, g.contrato(c, rec.contrato)!, rec.proposta, m, dia);
+    if (!aj) continue;
+    if (typeof g.propor(c, rec.contrato, aj.proposta, dia, 'ia') !== 'string') break;
+  }
+}
+
 /** Contraproposta a um pedido do director: aceita se couber no mandato (um bom director contrapropõe quando o juro sobe muito). */
 export function directorResponde(e: Economia, pedido: number, dia: number) {
   const g = e.gestaoDividas;
@@ -195,8 +231,11 @@ export function directorResponde(e: Economia, pedido: number, dia: number) {
   if (!p || p.resposta?.tipo !== 'contraproposta') return;
   const k = g.contrato(p.clube, p.contrato);
   if (!k) return;
-  const m = g.mandato(p.clube), cp = p.resposta, nivel = g.director(p.clube)?.nivel ?? 0;
+  const ia = p.origem === 'ia';
+  const m = ia ? mandatoIA(e, p.clube) : g.mandato(p.clube), cp = p.resposta, nivel = g.director(p.clube)?.nivel ?? 0;
   const fora = foraDoMandato(m, cp.proposta, cp.termos);
+  // A IA recusa o que sai do mandato (volta a tentar depois da espera).
+  if (fora && ia) { g.responderContraproposta(p.id, 'recusar', dia); return; }
   if (fora) {
     g.pedirAprovacao(p.clube, p.contrato, cp.proposta, cp.termos, fora, dia, p.id);
     g.relatorio({ clube: p.clube, dia, titulo: `Contraproposta fora do mandato: ${DEF_CREDOR[k.credor].nome}`, texto: `${fora}. Preciso da tua aprovação.`, custo: cp.termos.total - totalAPagar(k) });
@@ -207,12 +246,12 @@ export function directorResponde(e: Economia, pedido: number, dia: number) {
     // Bom director: tenta meio-termo (redução entre a pedida e a da contraproposta, sem o juro extra).
     const meio: Proposta = { ...cp.proposta, reducao: Math.max(R.reducao_min, (p.proposta.reducao + cp.proposta.reducao) / 2), juroExtra: 0 };
     if (!g.responderContraproposta(p.id, meio, dia)) {
-      g.relatorio({ clube: p.clube, dia, titulo: `Nova ronda: ${DEF_CREDOR[k.credor].nome}`, texto: `A contraproposta subia o juro ${Math.round(100 * subida)}%. Propus −${Math.round(100 * meio.reducao)}% sem o juro extra.`, custo: 0 });
+      if (!ia) g.relatorio({ clube: p.clube, dia, titulo: `Nova ronda: ${DEF_CREDOR[k.credor].nome}`, texto: `A contraproposta subia o juro ${Math.round(100 * subida)}%. Propus −${Math.round(100 * meio.reducao)}% sem o juro extra.`, custo: 0 });
       return;
     }
   }
   const antes = totalAPagar(k);
-  if (!g.responderContraproposta(p.id, 'aceitar', dia)) g.relatorio({ clube: p.clube, dia, titulo: `Acordo: ${DEF_CREDOR[k.credor].nome}`, texto: `Aceitei a contraproposta: prestação ${M(cp.termos.prestacao)}, ${cp.termos.meses} meses a ${(100 * cp.termos.juro).toFixed(2).replace('.', ',')}%.`, custo: totalAPagar(k) + cp.termos.entrada - antes });
+  if (!g.responderContraproposta(p.id, 'aceitar', dia) && !ia) g.relatorio({ clube: p.clube, dia, titulo: `Acordo: ${DEF_CREDOR[k.credor].nome}`, texto: `Aceitei a contraproposta: prestação ${M(cp.termos.prestacao)}, ${cp.termos.meses} meses a ${(100 * cp.termos.juro).toFixed(2).replace('.', ',')}%.`, custo: totalAPagar(k) + cp.termos.entrada - antes });
 }
 
 /** Evolução anual do director e confiança da direcção (chamado em Julho). */

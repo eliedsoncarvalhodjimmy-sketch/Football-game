@@ -1617,3 +1617,42 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
 - **Novos comandos de sessão:** `renegociar`, `contraproposta`, `delegar`, `aprovar` e `pedirVerba`. Entram na gravação.
 - **Gráficos e layout.** Os gráficos são SVG desenhados no ecrã, sem bibliotecas: anéis, barras por mês, cascata da receita ao resultado e linha do saldo. A 390 px, os contratos e as transacções passam a cartões. O separador chama-se agora "Finanças".
 - **Formato:** nos textos do motor, os números passam a usar vírgula decimal.
+
+## 256. IA, consequências dos atrasos e estabilidade (Prompt 12, Bloco 6)
+
+- **Atrasos** (`src/economia/atrasos.ts`, números em `ATRASOS` de `src/config/dividas.ts`).
+  - **Ordem de pagamento:** o clube paga primeiro a quem castiga mais um atraso: laboral, fisco, banco, clubes, câmara e, por último, o dono.
+  - **Quando conta como atraso:** uma prestação que deixa a caixa negativa só fica em atraso se a caixa continuar negativa no fim do mês, depois de o clube procurar financiamento. O contador `atrasos` (que faz caducar os acordos renegociados ao 3.º) passa a contar só estes. Antes contava todas as prestações pagas com a caixa negativa.
+  - **1.º mês:** aviso do credor, com o que acontece se não regularizar até ao fim do mês seguinte.
+  - **A partir do 2.º mês seguido,** as consequências do Bloco 1:
+    - **Banco:** juro de mora (0,2 % do capital por mês, somado ao capital, com a prestação recalculada). A partir do 3.º mês, penhora de 15 % da receita mensal de TV, que amortiza o contrato.
+    - **Clubes e atletas:** proibição de inscrever jogadores, renovada todos os meses em atraso.
+    - **Laboral:** greve (moral do plantel −2 por mês) e sanção (2 % do capital, na rubrica multas). A partir do 3.º mês, 30 % por mês de um jogador rescindir: o de salário mais alto fora dos 3 melhores, e só com plantel acima de 18.
+    - **Fisco:** penhora de meia prestação por mês, que amortiza o contrato. Perda de 3 pontos no licenciamento, uma vez por época, a partir do 6.º mês seguido, com a época da liga a decorrer, e só se o clube não perdeu já pontos pela caixa negativa nos últimos 12 meses (não castiga duas vezes o mesmo).
+    - **Câmara:** perda de apoios (0,4 % da receita por ano). A partir do 4.º mês, perda do estádio municipal: renda de outro estádio igual a 25 % da bilheteira média.
+    - **Dono:** a partir do 3.º mês, a capacidade de injecção da época cai para 75 % e a probabilidade de vender o clube sobe 15 pontos. É o último a receber, e cortar logo ao 2.º mês tirava o socorro aos clubes em crise.
+  - **Fim das sanções:** quando a caixa volta a positiva, com um evento por credor.
+  - **Excepções:** os empréstimos do Presidente (carteira) não têm sanções.
+  - **Ecrã:** alertas na visão geral e estado em cada contrato ("em atraso: aviso" ou "N meses em atraso: sanções").
+  - **Eventos:** os eventos `atraso` e `divida` passam a eventos de rotina, guardados 2 épocas.
+- **Clubes da IA: as mesmas regras.**
+  - **Mandato por arquétipo** (`MANDATO_IA`):
+    - formador e vendedor: −25 %;
+    - tradicional: −20 %;
+    - analítico: −30 %, e só renegoceia em crise (objectivo "pagar menos no total");
+    - comprador de estrelas e magnata: −40 %, juro até 2,0–2,2 %/mês, pagamento final até 0,5–0,8× a receita e sem garantias proibidas.
+    - **Em crise:** o mandato alarga-se para pelo menos −35 %, +0,3 p.p. de juro e pagamento final até 0,3× a receita.
+  - **Decisão mensal:** usa o director do clube. Os fracos (nível ≤ 5) ou a falta de director só reagem com a caixa negativa ou em crise; os outros reagem logo que a folga projectada fica negativa. O conselho, a forma de reduzir e o ajuste ao mandato são os do utilizador, com um credor de cada vez.
+  - **Pedidos:** vão para a mesma fila (origem `ia`). As respostas e esperas são as mesmas. A IA aceita uma contraproposta dentro do mandato (um director ≥ 11 tenta primeiro o meio-termo) e recusa as que saem dele. Não há aprovações nem relatórios.
+  - **Liquidação:** a amortização automática da IA ao banco passa por `liquidar()`, com a penalização do banco, a dívida mais cara primeiro. O clube do utilizador deixa de amortizar sozinho: só liquida por ordem dele ou do director, dentro do mandato (Bloco 4).
+  - **Directiva de vendas:** em crise, os clubes da IA cumprem a directiva obrigatória da Direcção (Bloco 5). Põem à venda, do mais valioso para baixo, até cobrir o valor exigido, no máximo 3 de cada vez, sem os 2 melhores do plantel (excepto o arquétipo que em crise vende o melhor).
+- **Correcção:** `amortizarContrato` e a mora nunca deixam a prestação negativa. Antes, com um pagamento final grande e o capital amortizado à força, a prestação podia dar negativa.
+- **Estabilidade** (10 épocas, mundo inteiro, sementes 2026 e 2027; `scripts/estabilidade-dividas.ts`; comparação em `docs/relatorios/financas_dividas.md`).
+  - **Administrações:** 36 e 45 em 10 épocas, contra 37 e 26 antes do Prompt 12. Cada época fica dentro da faixa da Fase 3 (no máximo 1,5 % dos clubes).
+  - **Clubes em crise na 10.ª época:** 125 e 127, contra 106 e 116 antes.
+  - **Semana do mundo:** a mais lenta leva menos de 1 s.
+  - **Juros:** os do enunciado ficam. A compensação é a renegociação e a liquidação da IA, mais as vendas em crise. Reduz as administrações face aos Blocos 1–5, mas não tira toda a pressão do juro bancário de crise (1,2 %/mês) nos clubes com défice estrutural (2.ªs e 3.ªs divisões, folha salarial à volta de 72 % da receita).
+- **Versão do motor:** passa a `2026.12-p12.6`, porque o Bloco 6 volta a mudar os resultados (as gravações anteriores mostram "gravado noutra versão do motor").
+- **Testes antigos ajustados:**
+  - **Pontos (3 épocas, teste do Prompt 3):** o limite passa de 20 % para 24 % dos clubes e deixa de contar o licenciamento (que tem o seu teste). As consequências dos atrasos (penhoras, sanções) deixam mais caixas negativas: eram 171 eventos e passam a cerca de 193, cerca de +13 %, em linha com os clubes em crise.
+  - **Realismo estrutural (10 épocas, `epocas.test.ts`):** o pior clube passa a contar os pontos desportivos, com as deduções por sanções financeiras (licenciamento, administração) somadas de volta (`metricasRealismo`). A métrica mede o equilíbrio competitivo. As deduções financeiras, que caem sobretudo nos últimos, já tinham feito a fracção de ligas com o último entre 0,25 e 1,15 pontos/jogo cair de 0,88 para 0,85 nos Blocos 1–5 e para 0,81 no Bloco 6. Os limites do teste ficam.

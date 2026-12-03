@@ -23,7 +23,7 @@ const mesDe = (d: number) => new Date(d * 864e5).toISOString().slice(0, 7);
 export interface FormaUi { nome: string; proposta: Proposta; prestacao: number; juro: number; meses: number; entrada: number; final: number; total: number; viavel: boolean; nota: string; prob: [number, number] | null }
 export interface ContratoUi {
   id: string; credor: Credor; nome: string; capital: number; juro: number; prestacao: number; meses: number; fim: string; final: number; total: number; jurosFalta: number;
-  garantias: string[]; renegociacoes: number; atrasos: number; origem: string; modo: 'eu' | 'delegar'; bloqueio: string; pendente: string | null;
+  garantias: string[]; renegociacoes: number; atrasos: number; /** Meses seguidos em atraso (1 = aviso; 2+ = sanções). */ emAtraso: number; origem: string; modo: 'eu' | 'delegar'; bloqueio: string; pendente: string | null;
   /** Formas de reduzir por redução (5–40 %), já calculadas. */
   formas: Record<string, FormaUi[]>;
   liquidar: { penalizacao: number; jurosPoupados: number; conselho: string | null; compensa: boolean | null };
@@ -97,7 +97,7 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
     return {
       id: k.id, credor: k.credor, nome: DEF_CREDOR[k.credor].nome + (k.origem === 'carteira' ? ' (Presidente)' : ''), capital: Math.round(k.capital), juro: k.juro, prestacao: Math.round(k.prestacao), meses: k.meses,
       fim: data(dia + Math.round(k.meses * 30.4)), final: Math.round(k.final), total: Math.round(totalAPagar(k)), jurosFalta: Math.round(jurosEmFalta(k)),
-      garantias: k.garantias.map((x) => GARANTIA[x] ?? x), renegociacoes: k.renegociacoes, atrasos: k.atrasos, origem: k.origem, modo: g.modoContrato(c, k.id),
+      garantias: k.garantias.map((x) => GARANTIA[x] ?? x), renegociacoes: k.renegociacoes, atrasos: k.atrasos, emAtraso: k.emAtraso ?? 0, origem: k.origem, modo: g.modoContrato(c, k.id),
       bloqueio, pendente: pend ? `resposta até ${data(pend.respostaDia)}` : null, formas,
       liquidar: { penalizacao: Math.round(penalizacaoLiquidacao(k, k.capital)), jurosPoupados: Math.round(sim.jurosPoupados), conselho: cons?.texto ?? null, compensa: cons ? cons.compensa : null },
       raw: { ...k, garantias: [...k.garantias] },
@@ -109,11 +109,14 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   // Alertas.
   const alertas: VistaFinancasP12['geral']['alertas'] = [];
   const saude = e.calcularSaude(c);
-  if (s.caixa[c] < 0) alertas.push({ nivel: 'mau', texto: 'Caixa negativa: salários e fornecedores em atraso, as prestações contam como atrasos.' });
+  if (s.caixa[c] < 0) alertas.push({ nivel: 'mau', texto: 'Caixa negativa: se continuar assim no fim do mês, as prestações por pagar ficam em atraso e os credores avisam (no mês seguinte aplicam sanções).' });
   else if (saude === 2) alertas.push({ nivel: 'mau', texto: 'Crise financeira: os credores aceitam pior as renegociações.' });
   else if (saude === 1) alertas.push({ nivel: 'aviso', texto: 'Finanças apertadas: pouca caixa ou dívida alta face à receita.' });
   if (folego !== null && folego < 6) alertas.push({ nivel: folego < 3 ? 'mau' : 'aviso', texto: `Fôlego de caixa de ${folego.toFixed(1).replace('.', ',')} meses ao ritmo actual.` });
   for (const k of e.dividas.de(c)) {
+    const n = k.emAtraso ?? 0;
+    if (n === 1) alertas.push({ nivel: 'mau', texto: `${DEF_CREDOR[k.credor].nome}: prestação em atraso (aviso). Se não regularizar até ao fim do mês: ${DEF_CREDOR[k.credor].falha}.` });
+    else if (n >= 2) alertas.push({ nivel: 'mau', texto: `${DEF_CREDOR[k.credor].nome}: ${n} meses em atraso — em vigor: ${DEF_CREDOR[k.credor].falha}. Acaba quando a caixa voltar a positiva.` });
     if (k.atrasos > 0 && k.renegociacoes > 0) alertas.push({ nivel: 'mau', texto: `${DEF_CREDOR[k.credor].nome}: ${k.atrasos} prestação(ões) em atraso num acordo renegociado (3 fazem-no caducar).` });
     if (k.final > 0 && k.meses <= EF.alerta_final_meses) alertas.push({ nivel: 'aviso', texto: `${DEF_CREDOR[k.credor].nome}: pagamento final de ${(k.final / 1e6).toFixed(2).replace('.', ',')} M€ dentro de ${k.meses} meses.` });
   }

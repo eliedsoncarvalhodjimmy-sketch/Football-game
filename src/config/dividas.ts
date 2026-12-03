@@ -204,4 +204,55 @@ export const DIRECCAO = {
   /** Pedido de verba extra: um por época; o accionista dá até à capacidade restante (limite de 25 % da receita), e só
    *  com o clube fora de crise ou se a ambição dele for ≥ este valor. */
   verba_ambicao_crise: 14,
+  /** Bloco 6, clubes da IA em crise: no máximo N jogadores postos à venda de cada vez pela directiva; os M melhores ficam. */
+  ia_vendas_max: 3,
+  ia_protegidos: 2,
 };
+
+/**
+ * Atrasos (Bloco 6): uma prestação que deixa a caixa negativa no fim do mês (depois de o clube procurar financiamento)
+ * fica em atraso. O clube paga primeiro quem castiga mais (ordem abaixo); o dono é o último. No 1.º mês em atraso o
+ * credor avisa; a partir do 2.º mês seguido aplica as consequências do Bloco 1; acabam quando a caixa volta a positiva.
+ */
+export const ATRASOS = {
+  /** Ordem de pagamento das prestações (primeiro o que castiga mais). */
+  ordem: ['laboral', 'fisco', 'banco', 'clubes', 'camara', 'dono'] as Credor[],
+  /** Meses seguidos em atraso até à primeira sanção (antes: só o aviso). */
+  sancao_meses: 2,
+  /** Banco: juro de mora (soma ao juro mensal enquanto durar) e penhora de uma fracção da receita mensal de TV (a partir do 3.º mês). */
+  banco_mora: 0.002,
+  banco_penhora_tv: 0.15,
+  banco_penhora_meses: 3,
+  /** Clubes e atletas: proibição de inscrever jogadores (dias, renovada todos os meses em atraso). */
+  clubes_proibicao_dias: 31,
+  /** Laboral: greve (moral do plantel −x por mês), sanção (multa, fracção do capital em atraso) e, a partir do 3.º mês,
+   *  rescisão de um jogador (probabilidade por mês; nunca os 3 melhores). */
+  laboral_moral: 2,
+  laboral_multa: 0.02,
+  laboral_rescisao: 0.3,
+  laboral_rescisao_meses: 3,
+  /** Fisco: penhora (meia prestação a mais por mês, até ao capital) e perda de pontos no licenciamento (uma vez por época, a partir do 6.º mês seguido: só o incumprimento prolongado; a caixa negativa já tem o seu regime de pontos). */
+  fisco_penhora: 0.5,
+  fisco_pontos: 3,
+  fisco_pontos_meses: 6,
+  /** Câmara: perda de apoios (custo mensal, fracção da receita anual) e, a partir do 4.º mês, do uso do estádio (renda de outro: fracção da bilheteira média mensal). */
+  camara_apoios: 0.004,
+  camara_estadio: 0.25,
+  camara_estadio_meses: 4,
+  /** Dono (o último a receber): a partir do 3.º mês em atraso, menos injecções (a capacidade da época cai para esta fracção) e mais vontade de vender (soma à probabilidade anual). */
+  dono_injeccoes: 0.75,
+  dono_meses: 3,
+  dono_venda: 0.15,
+};
+
+/** Clubes da IA (Bloco 6): mandato do seu Director Financeiro por arquétipo. Fracções da receita em finalMax. */
+export const MANDATO_IA: Record<string, { objectivo: 'caixa' | 'total'; reducaoMax: number; juroMax: number; finalMax: number; garantiasProibidas: ('tv' | 'bilheteira' | 'estadio' | 'aval_dono')[] }> = {
+  formador: { objectivo: 'caixa', reducaoMax: 0.25, juroMax: 0.015, finalMax: 0, garantiasProibidas: ['estadio'] },
+  tradicional: { objectivo: 'caixa', reducaoMax: 0.20, juroMax: 0.014, finalMax: 0, garantiasProibidas: ['estadio'] },
+  analitico: { objectivo: 'total', reducaoMax: 0.30, juroMax: 0.014, finalMax: 0, garantiasProibidas: ['estadio'] },
+  vendedor: { objectivo: 'caixa', reducaoMax: 0.25, juroMax: 0.015, finalMax: 0.1, garantiasProibidas: ['estadio'] },
+  comprador_estrelas: { objectivo: 'caixa', reducaoMax: 0.40, juroMax: 0.020, finalMax: 0.5, garantiasProibidas: [] },
+  magnata_impaciente: { objectivo: 'caixa', reducaoMax: 0.40, juroMax: 0.022, finalMax: 0.8, garantiasProibidas: [] },
+};
+/** Em crise (saúde 2) o mandato da IA alarga-se: redução mínima, juro extra e pagamento final mínimo (fracção da receita). */
+export const MANDATO_IA_CRISE = { reducaoMax: 0.35, juroExtra: 0.003, finalMax: 0.3 };

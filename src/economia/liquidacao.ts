@@ -100,7 +100,7 @@ export function liquidar(e: Economia, c: number, p: PedidoLiquidacao, dia: numbe
   const nome = DEF_CREDOR[k.credor].nome;
   const como = p.modo === 'total' ? 'liquidação total' : p.modo === 'prazo' ? 'liquidação parcial (prazo mais curto)' : 'liquidação parcial (prestação mais baixa)';
   const fonte = { caixa: 'caixa do clube', emprestimo: 'empréstimo do Presidente', doacao: 'doação do Presidente' }[p.fonte];
-  e.eventos.push({ dia, clube: c, tipo: 'divida', texto: `${nome}: ${como} de ${M(sim.capital)} (${fonte}${sim.penalizacao ? `, penalização ${M(sim.penalizacao)}` : ''}); poupa ${M(sim.jurosPoupados)} de juros${quem === 'director' ? ' — Director Financeiro' : ''}`, valor: sim.capital });
+  if (quem !== 'ia') e.eventos.push({ dia, clube: c, tipo: 'divida', texto: `${nome}: ${como} de ${M(sim.capital)} (${fonte}${sim.penalizacao ? `, penalização ${M(sim.penalizacao)}` : ''}); poupa ${M(sim.jurosPoupados)} de juros${quem === 'director' ? ' — Director Financeiro' : ''}`, valor: sim.capital });
   return '';
 }
 

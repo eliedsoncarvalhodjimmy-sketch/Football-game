@@ -20,12 +20,13 @@ function linha(rot: string) {
   const outros = cs.reduce((x, c) => x + ((s as any).dividaOutros?.[c] ?? 0), 0), total = cs.reduce((x, c) => x + s.divida(c), 0);
   const ev = (t: string) => e.eventos.filter((x) => x.tipo === t).length;
   const nan = cs.filter((c) => !Number.isFinite(s.caixa[c]) || !Number.isFinite(s.divida(c)) || s.divida(c) < -1).length;
-  console.log(`${rot}: clubes ${cs.length} · dívida/receita mediana ${med(rac).toFixed(2)} · >1,5× ${rac.filter((r) => r > 1.5).length} · saúde ${saude.join('/')} · contratos ${contratos} · outros ${(100 * outros / Math.max(1, total)).toFixed(0)}% da dívida · caixa<0 ${cs.filter((c) => s.caixa[c] < 0).length} · administração ${ev('administracao')} · RJ ${ev('recuperacao_judicial')} · banco ${ev('emprestimo_banco')} · NaN ${nan}`);
+  console.log(`${rot}: clubes ${cs.length} · dívida/receita mediana ${med(rac).toFixed(2)} · >1,5× ${rac.filter((r) => r > 1.5).length} · saúde ${saude.join('/')} · contratos ${contratos} · outros ${(100 * outros / Math.max(1, total)).toFixed(0)}% da dívida · caixa<0 ${cs.filter((c) => s.caixa[c] < 0).length} · administração ${ev('administracao')} · RJ ${ev('recuperacao_judicial')} · banco ${ev('emprestimo_banco')} · NaN ${nan} · atrasos ${ev('atraso')} · reneg. IA ${(e as any).gestaoDividas.pedidos.filter((p: any) => p.origem === 'ia').length} (aceites ${(e as any).gestaoDividas.pedidos.filter((p: any) => p.origem === 'ia' && p.estado === 'aceite').length}) · semana máx ${maxSemana} ms`);
 }
+let maxSemana = 0;
 linha('início');
 const grupos = [...sim.temporadas.keys()];
 for (let k = 1; k <= N; k++) {
   const t0 = Date.now();
-  while (grupos.some((g) => sim.historico.filter((r) => r.grupo === g).length < k)) sim.simularSemana();
+  while (grupos.some((g) => sim.historico.filter((r) => r.grupo === g).length < k)) { const t1 = Date.now(); sim.simularSemana(); maxSemana = Math.max(maxSemana, Date.now() - t1); }
   linha(`época ${k} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }

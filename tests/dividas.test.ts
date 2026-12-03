@@ -5,11 +5,12 @@ import { Economia } from '../src/economia/motorEconomico.ts';
 import { construirMundo } from '../src/engine/world.ts';
 import { dados } from './helpers.ts';
 import { Rng } from '../src/core/rng.ts';
-import { ClubStore } from '../src/club/store.ts';
+import { ClubStore, N_RUB, IDX_RUBRICA } from '../src/club/store.ts';
 import { Dividas, novoContrato, prestacao, valorPresente, finalPara, totalAPagar } from '../src/economia/dividas.ts';
-import { termos, formasDeReduzir, aceitacao, responder, pisoPrestacao, aplicarAcordo, type ContextoReneg, type Proposta } from '../src/economia/renegociacao.ts';
-import { RENEGOCIACAO } from '../src/config/dividas.ts';
-import { aconselhar, folgaMensal, MANDATO_PADRAO } from '../src/economia/director.ts';
+import { termos, formasDeReduzir, aceitacao, responder, pisoPrestacao, aplicarAcordo, podeRenegociar, type ContextoReneg, type Proposta } from '../src/economia/renegociacao.ts';
+import { RENEGOCIACAO, ATRASOS } from '../src/config/dividas.ts';
+import { aconselhar, folgaMensal, MANDATO_PADRAO, mandatoIA, foraDoMandato } from '../src/economia/director.ts';
+import { atrasosMes } from '../src/economia/atrasos.ts';
 import type { MembroStaff } from '../src/staff/staff.ts';
 import { simularLiquidacao, liquidar, aconselharLiquidacao, liquidarDelegado } from '../src/economia/liquidacao.ts';
 import { abrirCarteira, emprestarAoClube, doarAoClube, doacaoMaxima } from '../src/economia/carteira.ts';
@@ -451,5 +452,142 @@ describe('Bloco 5: ecrã de Finanças', () => {
     await b.carregar(a.registo!);
     expect(b.w!.economia!.clubes.caixa[c]).toBeCloseTo(s.caixa[c], 0);
     expect(JSON.stringify(b.w!.economia!.dividas.de(c))).toBe(JSON.stringify(e.dividas.de(c)));
+  }, 240000);
+});
+
+describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
+  it('atrasos: o dono recebe por último; aviso no 1.º mês; sanções por credor a partir do 2.º; acabam ao regularizar', async () => {
+    const w = await mundo();
+    const e = w.economia!, s = e.clubes, d = dia();
+    const c = w.ligas[0].clubes[3];
+    const credores = ['dono', 'camara', 'clubes', 'banco', 'fisco', 'laboral'] as const; // fora de ordem de propósito
+    e.dividas.porClube[c] = credores.map((cr, i) => novoContrato(`d${c}-80${i}`, cr, 6e6, 0.005, 60, d - 100, 'gerado'));
+    e.dividas.sincronizar(s, c);
+    const P = e.dividas.de(c)[0].prestacao;
+    const k = (cr: string) => e.dividas.de(c).find((x) => x.credor === cr)!;
+    const ev = (de: number) => e.eventos.filter((x) => x.clube === c && x.tipo === 'atraso' && x.dia >= de).map((x) => x.texto);
+    // Mês 1: a caixa chega para laboral e fisco (pagos primeiro); banco, clubes, câmara e dono ficam por pagar → só avisos.
+    s.caixa[c] = 2.5 * P;
+    const proibido0 = s.proibidoAte[c];
+    e.dividas.pagarMes(s, c);
+    expect(k('laboral').porPagar).toBe(false);
+    expect(k('fisco').porPagar).toBe(false);
+    expect(k('dono').porPagar).toBe(true);
+    atrasosMes(e, c, d);
+    expect(k('banco').emAtraso).toBe(1);
+    expect(k('laboral').emAtraso).toBe(0);
+    expect(ev(d).filter((t) => t.startsWith('Aviso de'))).toHaveLength(4);
+    expect(ev(d).some((t) => t.includes('Banco') && t.includes('penhora das receitas de TV'))).toBe(true);
+    expect(s.proibidoAte[c]).toBe(proibido0);
+    expect(e.donoRetrai.has(c)).toBe(false);
+    // Mês 2: caixa negativa → sanções nos que já tinham aviso; aviso no laboral e no fisco.
+    const capBanco = k('banco').capital;
+    s.caixa[c] = -1e6;
+    e.dividas.pagarMes(s, c);
+    const aposPagar = k('banco').capital;
+    atrasosMes(e, c, d + 30);
+    expect(k('banco').capital).toBeGreaterThan(aposPagar); // juro de mora
+    expect(k('banco').capital).toBeLessThan(capBanco + 1);
+    expect(s.proibidoAte[c]).toBeGreaterThanOrEqual(d + 30 + ATRASOS.clubes_proibicao_dias);
+    expect(e.donoRetrai.has(c)).toBe(false); // o dono só corta ao 3.º mês
+    expect(k('laboral').emAtraso).toBe(1);
+    expect(ev(d + 30).some((t) => t.startsWith('Aviso de Acordos laborais'))).toBe(true);
+    // Mês 3: laboral (greve e sanção) e fisco (penhora, e pontos no 3.º mês seguido do banco: penhora de TV).
+    const multas = s.contas[c * N_RUB + IDX_RUBRICA.multas];
+    const capFisco = k('fisco').capital;
+    e.dividas.pagarMes(s, c);
+    atrasosMes(e, c, d + 60);
+    expect(s.contas[c * N_RUB + IDX_RUBRICA.multas]).toBeGreaterThan(multas);
+    expect(k('fisco').capital).toBeLessThan(capFisco - 1);
+    expect(ev(d + 60).some((t) => t.includes('penhora') && t.includes('TV'))).toBe(true);
+    expect(e.donoRetrai.has(c)).toBe(true);
+    // Regulariza: acabam as sanções (um evento por credor sancionado).
+    s.caixa[c] = 50e6;
+    e.dividas.pagarMes(s, c);
+    atrasosMes(e, c, d + 90);
+    expect(e.dividas.de(c).every((x) => x.emAtraso === 0)).toBe(true);
+    expect(ev(d + 90).filter((t) => t.includes('regularizadas')).length).toBeGreaterThanOrEqual(4);
+    for (const x of e.dividas.de(c)) for (const v of [x.capital, x.prestacao]) { expect(Number.isFinite(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(0); }
+  }, 60000);
+
+  it('IA: renegoceia com as mesmas regras e o mandato do arquétipo (nunca fora dele); determinística', async () => {
+    const corre = async () => {
+      const w = await mundo();
+      const e = w.economia!, s = e.clubes, g = e.gestaoDividas;
+      const c = w.ligas.flatMap((l) => l.clubes).find((x) => s.receitaPrevista[x] > 30e6 && s.receitaPrevista[x] < 45e6 && e.controlador(x).tipo === 'ia')!;
+      e.dividas.porClube[c] = [novoContrato(`d${c}-900`, 'banco', 89.6e6, 0.009, 108, dia() - 400, 'gerado')];
+      e.dividas.sincronizar(s, c);
+      s.caixa[c] = -1e6;
+      g.mensal(dia());
+      const p = g.pedidos.find((x) => x.clube === c)!;
+      expect(p.origem).toBe('ia');
+      const k = g.contrato(c, p.contrato)!;
+      expect(foraDoMandato(mandatoIA(e, c), p.proposta, termos(k, p.proposta, g.contexto(c, dia())))).toBe('');
+      // Nenhum pedido da IA (em todo o mundo) sai do mandato do seu clube.
+      for (const q of g.pedidos.filter((x) => x.origem === 'ia')) {
+        const kq = g.contrato(q.clube, q.contrato)!;
+        expect(foraDoMandato(mandatoIA(e, q.clube), q.proposta, termos(kq, q.proposta, g.contexto(q.clube, dia())))).toBe('');
+      }
+      // Resposta do credor e, havendo contraproposta, decisão da IA na mesma semana: nada fica pendurado.
+      g.processar(p.respostaDia);
+      expect(['aceite', 'recusada', 'fechada', 'pendente']).toContain(p.estado);
+      return JSON.stringify({ p: g.pedidos.filter((x) => x.clube === c), k: e.dividas.de(c) });
+    };
+    expect(await corre()).toBe(await corre());
+  }, 120000);
+
+  it('períodos de espera: 90 dias depois de uma recusa, 12 meses depois de um acordo, 2 épocas depois de um acordo caducado', async () => {
+    const w = await mundo();
+    const e = w.economia!, s = e.clubes, g = e.gestaoDividas, d = dia();
+    const c = w.ligas[1].clubes[2];
+    // Recusa: o fisco fora de programas quase nunca aceita uma redução grande.
+    e.dividas.porClube[c] = [novoContrato(`d${c}-700`, 'fisco', 4e6, 0.004, 120, d - 400, 'gerado')];
+    e.dividas.sincronizar(s, c);
+    g.programaFisco.clear();
+    const p = g.propor(c, `d${c}-700`, { reducao: 0.4, meses: 240, entrada: 0, garantias: [], carencia: 0 }, d);
+    if (typeof p === 'string') throw new Error(p);
+    g.processar(p.respostaDia);
+    expect(p.estado).toBe('recusada');
+    const kf = g.contrato(c, `d${c}-700`)!;
+    expect(podeRenegociar(kf, p.respostaDia + 89)).toMatch(/90 dias/);
+    expect(podeRenegociar(kf, p.respostaDia + 90)).toBe('');
+    expect(g.propor(c, kf.id, p.proposta, p.respostaDia + 30)).toMatch(/90 dias/);
+    // Acordo: 12 meses.
+    const kb = banco();
+    const pr: Proposta = { reducao: 0.15, meses: kb.meses, entrada: 0, garantias: [], carencia: 0 };
+    aplicarAcordo(kb, termos(kb, pr, crise), pr, d);
+    expect(podeRenegociar(kb, d + 364)).toMatch(/12 meses/);
+    expect(podeRenegociar(kb, d + 365)).toBe('');
+    // Acordo que caduca (3 prestações em atraso): juro agravado e 2 épocas sem renegociar.
+    const kc = { ...banco(), id: `d${c}-701`, renegociacoes: 1, atrasos: 3 };
+    e.dividas.porClube[c] = [kc];
+    const juro = kc.juro;
+    g.mensal(d);
+    expect(kc.caducou).toBe(true);
+    expect(kc.juro).toBeCloseTo(juro * (1 + RENEGOCIACAO.falha_agrav_juro), 8);
+    expect(podeRenegociar(kc, d + 729)).toMatch(/2 épocas/);
+    expect(podeRenegociar(kc, d + 730)).toBe('');
+  }, 60000);
+
+  it('migração de saves: uma gravação de uma versão anterior do motor carrega, com contratos, carteira e ecrã de Finanças', async () => {
+    const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+    const a = new Sessao(fonte());
+    const paises = await a.novoMundo(2027);
+    a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[9].id, { nome: 'Teste', perfilDono: 'dono-banca' });
+    for (let i = 0; i < 3; i++) a.avancar();
+    // Gravação "antiga": outra versão do motor e sem nenhum comando do Prompt 12.
+    const antigo = JSON.parse(JSON.stringify(a.registo!));
+    antigo.versaoMotor = '2026.11-p11';
+    antigo.comandos = antigo.comandos.filter((x: { tipo: string }) => !['liquidar', 'carteira', 'salarioPresidente', 'renegociar', 'contraproposta', 'delegar', 'aprovar', 'pedirVerba'].includes(x.tipo));
+    const b = new Sessao(fonte());
+    await b.carregar(antigo);
+    const e = b.w!.economia!, c = b.clube;
+    expect(e.dividas.de(c).length).toBeGreaterThan(0);
+    expect(Math.abs(e.dividas.soma(c) - (e.clubes.dividaBanco[c] + e.clubes.dividaDono[c] + e.clubes.dividaOutros[c]))).toBeLessThan(1);
+    expect(e.carteira?.clube).toBe(c);
+    const v = b.vista({ ecra: 'financas' });
+    if (v.ecra !== 'financas') throw new Error();
+    expect(v.dados.p12.dividas.contratos.length).toBe(e.dividas.de(c).length);
+    expect(b.w!.economia!.clubes.caixa[c]).toBeCloseTo(a.w!.economia!.clubes.caixa[c], 0);
   }, 240000);
 });

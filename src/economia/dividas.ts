@@ -3,7 +3,7 @@
 // Os saldos agregados antigos (dividaBanco, dividaDono) continuam a ser os do motor: ficam sincronizados com os contratos
 // (e um valor mexido por fora — financas.csv, testes, perdões — é reconciliado nos contratos). Lógica pura e determinística.
 import { Rng } from '../core/rng.ts';
-import { DEF_CREDOR, DIVIDA_GERADA, GERACAO_DIVIDA as G, type Credor } from '../config/dividas.ts';
+import { DEF_CREDOR, DIVIDA_GERADA, GERACAO_DIVIDA as G, ATRASOS, type Credor } from '../config/dividas.ts';
 import type { ClubStore } from '../club/store.ts';
 
 export type Garantia = 'tv' | 'bilheteira' | 'estadio' | 'aval_dono';
@@ -27,8 +27,11 @@ export interface ContratoDivida {
   /** Meses de carência que faltam (só juros). */
   carencia: number;
   garantias: Garantia[];
-  /** Prestações pagas com a caixa negativa (atraso). */
+  /** Prestações em atraso (caixa negativa no fim do mês, depois do financiamento). */
   atrasos: number;
+  /** Bloco 6: a prestação deste mês ficou por pagar (caixa negativa depois dela) e meses seguidos em atraso. */
+  porPagar?: boolean;
+  emAtraso?: number;
   renegociacoes: number;
   /** Dia da última renegociação (0 = nunca) e dia até ao qual não se pode pedir nova (espera). */
   ultimaReneg: number;
@@ -75,12 +78,12 @@ export function amortizarContrato(k: ContratoDivida, v: number, modo: 'prestacao
   const a = Math.min(k.capital, Math.max(0, v));
   k.capital -= a;
   if (k.capital <= 1) { k.capital = 0; k.meses = 0; k.final = 0; }
-  else if (modo === 'prestacao') { k.final = Math.min(k.final, k.capital * Math.pow(1 + k.juro, k.meses)); k.prestacao = prestacao(k.capital, k.juro, k.meses - k.carencia, k.final); }
+  else if (modo === 'prestacao') { k.final = Math.min(k.final, k.capital * Math.pow(1 + k.juro, k.meses)); k.prestacao = Math.max(0, prestacao(k.capital, k.juro, k.meses - k.carencia, k.final)); }
   else {
     // Encurta o prazo: menos meses com a mesma prestação.
     let n = k.meses;
     while (n > 1 && prestacao(k.capital, k.juro, n - 1 - k.carencia, k.final) <= k.prestacao) n--;
-    k.meses = n; k.prestacao = prestacao(k.capital, k.juro, n - k.carencia, k.final);
+    k.meses = n; k.prestacao = Math.max(0, prestacao(k.capital, k.juro, n - k.carencia, k.final));
   }
   return a;
 }
@@ -279,7 +282,9 @@ export class Dividas {
   pagarMes(s: ClubStore, c: number) {
     const lista = this.de(c);
     if (!lista.length) return;
-    for (const k of lista) {
+    // Paga primeiro a quem castiga mais um atraso (Bloco 6); o dono fica para o fim.
+    const ordem = [...lista].sort((a, b) => ATRASOS.ordem.indexOf(a.credor) - ATRASOS.ordem.indexOf(b.credor));
+    for (const k of ordem) {
       if (k.meses <= 0) continue;
       const juros = k.capital * k.juro;
       let pago: number;
@@ -293,7 +298,7 @@ export class Dividas {
       k.capital = Math.max(0, k.capital - amort);
       k.meses--;
       if (k.meses === 0) { k.capital = 0; k.final = 0; }
-      if (s.caixa[c] < 0) k.atrasos++;
+      k.porPagar = s.caixa[c] < 0;
     }
     this.porClube[c] = lista.filter((k) => k.meses > 0 && k.capital > 0.5);
     this.sincronizar(s, c);

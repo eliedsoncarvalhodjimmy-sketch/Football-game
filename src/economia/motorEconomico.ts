@@ -19,6 +19,7 @@ import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as D
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS } from '../config/infraestruturas.ts';
 import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
+import { atrasosMes } from './atrasos.ts';
 import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, type EventoClube } from '../club/financas.ts';
 import { IAClubes } from '../club/ia.ts';
 import { MercadoTreinadores } from '../coaches/mercado.ts';
@@ -65,6 +66,9 @@ export class Economia {
   donos: Dono[] = [];
   objectivos: string[] = [];
   eventos: EventoClube[] = [];
+  /** Bloco 6: ano (dia/365) em que o dono ficou sem receber (corta nas injecções e pondera vender) e em que o clube perdeu pontos no licenciamento por dívidas ao fisco. */
+  donoRetrai = new Map<number, number>();
+  licenciamentoPenalizado = new Map<number, number>();
   pontosPendentes = new Map<number, number>();
   /** Contratos de dívida de cada clube (Prompt 12) e linhas de dividas.csv por clube. */
   dividas = new Dividas();
@@ -481,6 +485,7 @@ export class Economia {
       this.dividas.reconciliar(s, c, dia);
       this.dividas.pagarMes(s, c);
       gerirMes(this, c, dia);
+      if (!s.administracaoAte[c]) atrasosMes(this, c, dia);
     }
     carteiraMes(this, dia);
     this.gestaoDividas.mensal(dia);
@@ -726,7 +731,7 @@ export class Economia {
 
   /** Eventos de rotina (empréstimos, amortizações, injecções, avisos, staff) só ficam 2 épocas; os importantes (vendas, administrações, treinadores, filosofia, crises, pontos) ficam sempre. */
   podarEventos(dia: number) {
-    const rotina = new Set(['emprestimo_banco', 'amortizacao', 'injeccao_anual', 'capital_dono', 'emprestimo_dono', 'aviso', 'aviso_ffp', 'staff', 'fim_proibicao']);
+    const rotina = new Set(['emprestimo_banco', 'amortizacao', 'injeccao_anual', 'capital_dono', 'emprestimo_dono', 'aviso', 'aviso_ffp', 'staff', 'fim_proibicao', 'divida', 'atraso']);
     this.eventos = this.eventos.filter((x) => !rotina.has(x.tipo) || dia - x.dia < EVENTOS_RETENCAO_DIAS);
   }
 

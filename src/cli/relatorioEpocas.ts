@@ -68,13 +68,16 @@ export function metricasRealismo(w: World, hist: RegistoEpoca[], favoritos: Dado
   for (const r of hist) {
     for (const [id, t] of Object.entries(r.tabelas)) {
       const pj = t[0].pj;
+      // Último em pontos desportivos: as deduções por sanções financeiras (licenciamento, administração) somam-se de volta,
+      // para a métrica medir o equilíbrio competitivo e não o castigo (DECISIONS 256).
+      const ult = Math.min(...t.map((l) => l.pts + (l.ded ?? 0)));
       const x = porLiga.get(id) ?? { camp: [], ult: [], jogos: pj, campeoes: new Set<number>() };
       x.camp.push(t[0].pts);
-      x.ult.push(t[t.length - 1].pts);
+      x.ult.push(ult);
       x.campeoes.add(r.campeoes[id]);
       porLiga.set(id, x);
       ppgCamp.push(t[0].pts / pj);
-      ppgUlt.push(t[t.length - 1].pts / pj);
+      ppgUlt.push(ult / pj);
     }
   }
   const distintos = [...porLiga.values()].map((x) => x.campeoes.size);
