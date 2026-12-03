@@ -603,11 +603,13 @@ td .ci { width: 17px; height: 17px; border-radius: 4px; display: inline-grid; pl
   .principal { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .s3, .s4, .s6 { grid-column: span 12; }
   .inferior { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: #0f1216; border-top: 1px solid var(--linha);
-    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); justify-content: space-around; z-index: 5; }
-  .inferior a { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--suave); text-decoration: none; font-size: 10px; padding: 6px 4px; min-width: 52px; border-radius: 8px; }
+    padding: 6px max(4px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); justify-content: space-around; z-index: 5; }
+  .inferior a { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--suave); text-decoration: none; font-size: 9.5px; padding: 6px 1px; min-width: 48px; flex: 1 1 0; max-width: 76px; border-radius: 8px; }
   .inferior a.activo { color: var(--texto); }
   .inferior a.activo svg { color: var(--acento); }
   .inferior svg { width: 20px; height: 20px; }
+  .inferior a { min-width: 0; }
+  .inferior a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grande { font-size: 34px; }
   .papel { grid-template-columns: 1fr 80px 28px; }
   .bf { grid-template-columns: 100px 1fr 70px; }

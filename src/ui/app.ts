@@ -272,7 +272,7 @@ const ECRAS: [string, string, string][] = [
   ['inicio', 'Início', ''], ['plantel', 'Plantel', 'A2'], ['escritorio', 'Escritório', 'A4'], ['staff', 'Staff', 'A4'], ['academia', 'Academia e Recrutamento', 'A3'],
   ['mercado', 'Mercado', 'A3'], ['financas', 'Finanças', 'A4'], ['infra', 'Infraestrutura', 'A4'], ['classificacao', 'Competições', 'A4'],
 ];
-const INFERIOR = ['inicio', 'plantel', 'mercado', 'classificacao'];
+const INFERIOR = ['inicio', 'plantel', 'mercado', 'financas', 'classificacao'];
 
 // Estado dos ecrãs da A2.
 const UI: { plantel: UiPlantel; jogador: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
@@ -300,7 +300,7 @@ function ecraJogo() {
     <nav class="lateral" aria-label="Navegação principal"><div class="marca">${escudo(r.clube.cores)}<div><b>FutCEO</b><small>${esc(r.clube.nome)}</small></div></div>
       ${ECRAS.map(([k, t]) => nav(k, t)).join('')}<div style="flex:1"></div>${nav('definicoes', 'Som')}<a class="nav" href="#" id="b-menu">${svg('seta')}Menu principal</a></nav>
     <main class="principal" id="principal">${barraTopo(r)}<div id="conteudo">${conteudoSincrono(r) ?? '<div class="rot" style="padding:24px">A carregar…</div>'}</div></main>
-    <nav class="inferior" aria-label="Navegação">${INFERIOR.map((k) => `<a class="${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}${ECRAS.find((x) => x[0] === k)![1].split(' ')[0]}</a>`).join('')}<a href="#" id="b-menu2">${svg('mais')}Menu</a></nav></div>`;
+    <nav class="inferior" aria-label="Navegação">${INFERIOR.map((k) => `<a class="${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}<span>${ECRAS.find((x) => x[0] === k)![1].split(' ')[0]}</span></a>`).join('')}<a href="#" id="b-menu2">${svg('mais')}<span>Menu</span></a></nav></div>`;
   const el = raiz();
   el.querySelectorAll<HTMLElement>('[data-ecra]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); irPara(a.dataset.ecra!); }));
   for (const id of ['#b-menu', '#b-menu2']) el.querySelector(id)?.addEventListener('click', async (e) => { e.preventDefault(); await gravar(true); await ecraCarreiras(); });
