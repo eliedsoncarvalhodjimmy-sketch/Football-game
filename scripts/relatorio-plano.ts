@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 6, Bloco B: relatório do plano de plantel. O plano de 6 clubes de perfis diferentes no início da janela de
 // Verão e a janela inteira de um deles explicada por necessidade (compras, vendas, empréstimos, rescisões, pedidos do
 // treinador). Uso: npx tsx scripts/relatorio-plano.ts [--seed 2026] → docs/relatorios/prompt6_blocoB_plano.md (secções 1–2)
@@ -10,7 +11,7 @@ import { POSICOES } from '../src/config/papeis.ts';
 import { args, RAIZ_PACKS } from '../src/cli/args.ts';
 
 const a = args();
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente: Number(a.seed ?? 2026), modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente: Number(a.seed ?? 2026), modo: 'teste' });
 const sim = new Simulador(w, true);
 const m = w.mercado!, st = w.jogadores!, e = w.economia!;
 const t0 = sim.temporadas.values().next().value!;

@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 8, Bloco B (PARAGEM B): pontuação por componentes e júri simulado numa janela completa do mundo de teste.
 // Decomposição de 5 candidatos, top 10 do júri com a distribuição dos votos, antes/depois dos três prémios e o viés de
 // posição ligado/desligado. Uso: npx tsx scripts/relatorio-premios-pontuacao.ts → docs/relatorios/premios_blocoB_pontuacao.md
@@ -10,7 +11,7 @@ import { calcularPremios, titulosDaJanela, GRUPO, type Candidato, type Resultado
 import { POSICOES } from '../src/config/papeis.ts';
 import { RAIZ_PACKS } from '../src/cli/args.ts';
 
-const dados = await carregarDados(new LocalFileSource(RAIZ_PACKS));
+const dados = await carregarDados(fontePacotes());
 const w = construirMundo(dados, { semente: 2026, modo: 'teste' });
 const sim = new Simulador(w, true);
 const st = w.jogadores!;
@@ -64,5 +65,5 @@ for (const sem of [7, 11]) {
 p('');
 const med = tempos.reduce((a, b) => a + b, 0) / tempos.length;
 p('## 8. Benchmark (Node; tablet × 3 a 6)', '', `Cálculo dos três prémios com o júri: ${tCalc.toFixed(0)} ms (uma vez por ano). Semana mundial: média ${med.toFixed(0)} ms, máximo ${Math.max(...tempos).toFixed(0)} ms.`, '');
-writeFileSync(new URL('../docs/relatorios/premios_blocoB_pontuacao.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/premios_blocoB_pontuacao.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.join('\n'));

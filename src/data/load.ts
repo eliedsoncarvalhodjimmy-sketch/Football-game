@@ -45,6 +45,8 @@ export interface Dados {
   historico: Record<string, Record<string, string>[]>;
   /** Contagens de registos por pacote e origem, para o validate-pack. */
   contagens: Record<string, Record<string, Record<Origem | 'sem_origem', number>>>;
+  /** Importação do FM27 (Prompt 13): assinatura dos ficheiros e clubes donos fora do mundo (empréstimos). */
+  fm27?: { assinatura: string; externos: { id: string; nome: string }[] } | null;
 }
 
 const ORIGENS: Origem[] = ['real', 'gerado', 'teste', 'manual'];
@@ -78,6 +80,7 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
   const contagens: Dados['contagens'] = {};
   let continental: Continental | null = null;
   const historico: Dados['historico'] = {};
+  let fm27: Dados['fm27'] = null;
 
   for (const id of await ds.listarPacotes()) {
     for (const f of await ds.listarFicheiros(id, 'historico')) {
@@ -93,6 +96,12 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
       }
       const vagas = json<Vagas>(await ds.lerTexto(id, 'vagas.json'), `${id}/vagas.json`, erros);
       if (vagas) continental = { competicoes: comps, vagas };
+      continue;
+    }
+    if (id === '_fm27') {
+      const a = json<{ assinatura: string }>(await ds.lerTexto(id, 'assinatura.json'), `${id}/assinatura.json`, erros);
+      const ext = await ds.lerTexto(id, 'externos.csv');
+      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [] };
       continue;
     }
     if (id.startsWith('_')) continue;
@@ -124,5 +133,5 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
     tacas.sort((a, b) => manifest.tacas.indexOf(a.id) - manifest.tacas.indexOf(b.id));
     pacotes.push({ manifest, ligas, tacas, clubes, overrides, jogadores, financas: extra.financas, estadios: extra.estadios, rivalidades: extra.rivalidades, donos: extra.donos, arquetipos: extra.arquetipos, staffCsv: extra.staff, clausulas: extra.clausulas, dividas: extra.dividas });
   }
-  return { pacotes, continental, historico, erros, contagens };
+  return { pacotes, continental, historico, erros, contagens, fm27 };
 }

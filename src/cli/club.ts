@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../data/fonteNode.ts';
 // npm run club -- [--epocas 2] [--seed 2026] [--ficha ID] [--relatorio] [--export [--para-pacotes]]
 // Camada do clube (Prompt 3): fichas, balanço mundial por liga e benchmark da economia.
 //   --ficha ID     imprime a ficha de um clube depois de N épocas
@@ -19,7 +20,7 @@ const a = args();
 const semente = Number(a.seed ?? MUNDO.semente_padrao);
 const N = Number(a.epocas ?? (a.export ? 0 : 2));
 const t0 = performance.now();
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const tGerar = performance.now() - t0;
 const e = w.economia!;
 // Custo da economia medido à parte (embrulha as chamadas semanais e mensais).
@@ -108,6 +109,6 @@ if (a.relatorio) {
   p(`| Memória dos arrays dos clubes | ${(s.bytes() / 1024).toFixed(0)} KB |`);
   p(`| Gravação: estado dos clubes + balanços de 10 anos (gzip, estimativa) | ${(arraysKB + balancosKB).toFixed(0)} KB (arrays ${arraysKB.toFixed(0)} KB, balanços ${balancosKB.toFixed(0)} KB) |`);
   p(`| Jogadores na lista de livres (contratos não renovados) | ${e.livres.length} |`);
-  writeFileSync(new URL('../../docs/relatorios/fase3_paragemA_financas.md', import.meta.url), L.join('\n') + '\n');
+  writeFileSync(pastaRelatorio(new URL('../../docs/relatorios/fase3_paragemA_financas.md', import.meta.url).pathname), L.join('\n') + '\n');
   console.log('docs/relatorios/fase3_paragemA_financas.md');
 }

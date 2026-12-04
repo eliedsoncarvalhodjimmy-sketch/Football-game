@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Afinação dos ajustes de equilíbrio com várias sementes × 10 épocas.
 // Mede: campeões diferentes nas 8 maiores ligas, % de títulos europeus por país,
 // pontos do campeão e calibração. Uso: FORCA='{...}' REP='{...}' npx tsx scripts/afinar.ts [sementes]
@@ -19,7 +20,7 @@ const titulos = new Map<string, number>();
 const outras = new Map<string, number>();
 let totalTit = 0, g = 0, j = 0, d = 0, c = 0;
 for (let s = 1; s <= N; s++) {
-  const dados = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+  const dados = await carregarDados(fontePacotes());
   const w = construirMundo(dados, { semente: 1000 + s, modo: 'teste' });
   const sim = new Simulador(w, false);
   sim.simularEpocas(10);

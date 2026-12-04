@@ -1,3 +1,4 @@
+import { pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 12, PARAGEM B: seis casos (um por credor) a −15 % e −40 %, com as taxas de aceitação em 1000 tentativas.
 // Uso: npx tsx scripts/dividas-casos.ts [nivel do director, 0 = sem] → docs/relatorios/dividas_paragemB.md
 import { writeFileSync } from 'node:fs';
@@ -51,6 +52,6 @@ L.push('## Estabilidade (6 épocas, mundo completo, semente 2026)', '', 'Medido 
   '| Dívida/receita mediana (início → época 6) | 0,19 → 0,11 | 0,22 → 0,15 |', '| Clubes em crise na época 6 (de 872) | 82 | 116 |',
   '| Caixa negativa na época 6 | 86 | 97 |', '| Administrações acumuladas | 12 | 17 |', '| Recuperações judiciais acumuladas | 27 | 23 |', '| Valores negativos ou NaN | 0 | 0 |', '',
   'O aperto vem sobretudo do juro bancário do enunciado (0,7–1,2 %/mês ≈ 9–15 %/ano, contra 5–10 %/ano antes). Fica para o Bloco 6 (a IA também renegoceia; teste de 10 épocas).', '');
-writeFileSync(new URL('../docs/relatorios/dividas_paragemB.md', import.meta.url), L.join('\n'));
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/dividas_paragemB.md', import.meta.url).pathname), L.join('\n'));
 console.log(L.join('\n'));
 void prestacao;

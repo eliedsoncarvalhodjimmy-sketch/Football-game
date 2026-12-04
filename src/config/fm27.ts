@@ -12,10 +12,11 @@ export type FonteDados = 'fm27' | 'gerado';
  * No modo `fm27` o OVR usa a fórmula calibrada contra o CA (config/ovr.ts) e os jogadores gerados desse modo
  * (academias, clubes sem dados) seguem o perfil do FM27; no modo `gerado` fica a fórmula aprovada antes
  * (adequação aos papéis) e nenhum número derivado do FM entra no jogo.
- * Por omissão `gerado` até o importador do Bloco 2 existir; passa então a `fm27`.
+ * Por omissão `fm27` (Bloco 2). Sem a importação feita (`npm run fm27:importar`, pasta packs-fm27/) o modo fm27 corre com
+ * os clubes e jogadores gerados e a fórmula do FM27, com um aviso; o modo publicável é sempre `gerado`.
  */
 const doAmbiente = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.FUTCEO_FONTE;
-export const DATA_SOURCE: FonteDados = doAmbiente === 'gerado' || doAmbiente === 'fm27' ? doAmbiente : 'gerado';
+export const DATA_SOURCE: FonteDados = doAmbiente === 'gerado' || doAmbiente === 'fm27' ? doAmbiente : 'fm27';
 /** OVR calibrado contra o CA (só no modo fm27). */
 export const OVR_FM = DATA_SOURCE === 'fm27';
 
@@ -24,6 +25,68 @@ export const FICHEIROS_FM27 = {
   jogadores: 'futceo_jogadores_fm27.csv',
   mapa_clubes: 'fm27_mapa_clubes.csv',
   clubes_reais: 'clubes_reais_folhas.csv',
+  /** Correspondências por confirmar (liga,nome_no_jogo); privado, opcional. */
+  por_confirmar: 'por_confirmar.csv',
+  /** Pacotes gerados pelo importador (sobrepõem-se a packs/ no modo fm27). Fora do repositório. */
+  overlay: 'packs-fm27',
+  /** Pasta (dentro do overlay) com a assinatura dos ficheiros e os donos externos. */
+  meta: '_fm27',
+};
+
+/** Números do ficheiro verificados no Prompt 13 (o importador avisa se a leitura der outra coisa). */
+export const ESPERADO_FM27 = { jogadores: 46297, ligas: 46, clubes: 818, colunas: 76, principal: 21425, secundarios: 24872, emprestimos: 2614 };
+
+/** Salário do CSV: semanal, em euros → anual. */
+export const SEMANAS_ANO = 52;
+
+/** Estatuto do FM → estatuto do contrato no jogo (titular, rotação, promessa, suplente). Os "surplus" ficam listados. */
+export const ESTATUTO_FM: Record<string, 'titular' | 'rotacao' | 'promessa' | 'suplente'> = {
+  star_player: 'titular', important_player: 'titular', regular_starter: 'titular', first_choice_goalkeeper: 'titular',
+  squad_player: 'rotacao', cup_goalkeeper: 'rotacao', domestic_cup_goalkeeper: 'rotacao',
+  youngster: 'promessa', future_prospect: 'promessa', breakthrough_prospect: 'promessa',
+  fringe_player: 'suplente', backup: 'suplente', emergency_backup: 'suplente', goalkeeper_emergency_backup: 'suplente',
+  surplus_to_requirements: 'suplente',
+};
+export const ESTATUTO_FM_LISTADO = ['surplus_to_requirements'];
+
+/** Contrato em falta (estimado): anos até ao fim, pela idade (1–3); as promessas ficam com o máximo. */
+export const CONTRATO_ESTIMADO = { anos: (idade: number): number => (idade <= 23 ? 3 : idade <= 30 ? 2 : 1), promessa: 3 };
+
+/** Plantel principal a partir do FM27 (2.2). */
+export const PLANTEL_FM = {
+  /** Abaixo disto completa-se com os melhores secundários desta idade ou mais. */
+  minimo: 22, idade_completar: 19,
+  /** Acima disto os excedentes de menor pontuação com esta idade ou menos descem ao sub-21; os outros ficam listados. */
+  maximo: 35, idade_descer: 21,
+};
+
+/** Academia a partir dos secundários do FM27 (2.3). Só no modo fm27 (no gerado ficam os escalões do plano juvenil). */
+export const ACADEMIA_FM = {
+  maximo: 23,
+  minimo: 18,
+  pontuacao: { sub18: { ovr: 0.35, pot: 0.65 }, sub21: { ovr: 0.6, pot: 0.4 } },
+  /** Garantidos primeiro (se existirem), por grupo de posições; depois por pontuação. */
+  quotas: { GR: 3, DEF: 6, MED: 6, AVA: 3 } as Record<string, number>,
+};
+
+/** Texto das cores (folhas) → cor. As que faltam ficam cinzentas; a segunda cor em falta é o branco (ou o preto, se a 1.ª for branca). */
+export const CORES_TEXTO: Record<string, string> = {
+  branco: '#ffffff', vermelho: '#c8102e', azul: '#1f4fa8', preto: '#111111', amarelo: '#f5d000', verde: '#138a36', 'grená': '#7a1a2e',
+  laranja: '#f07c00', 'azul-marinho': '#0b1f4b', roxo: '#5b2a86', dourado: '#c9a227', ouro: '#c9a227', 'azul-céu': '#6cabdd',
+  'azul-celeste': '#6cabdd', celeste: '#6cabdd', 'azul-claro': '#7fb2e5', 'âmbar': '#ffb000', 'azul escuro': '#0f2a5c', rosa: '#f19cbb',
+  violeta: '#7f3fbf', lilás: '#b39ddb', cinzento: '#8a8d8f', marrom: '#6b3e1e', castanho: '#6b3e1e', 'verde-claro': '#7ac143',
+};
+
+/** Arquétipo (folhas; "X e Y" fica o primeiro) → arquétipo do jogo. */
+export const ARQUETIPO_TEXTO: Record<string, string> = {
+  Tradicional: 'tradicional', 'Clube-vendedor': 'vendedor', 'Comprador de estrelas': 'comprador_estrelas', Formador: 'formador',
+  'Analítico': 'analitico', 'Magnata impaciente': 'magnata_impaciente',
+};
+
+/** Tipo de dono (folhas) → tipo do jogo. */
+export const TIPO_DONO_TEXTO: Record<string, string> = {
+  'Família local': 'familia', 'Adeptos (50+1)': 'adeptos', 'Grupo de Investimentos': 'investimento', 'Fundo estatal': 'estado',
+  'Bilionário': 'bilionario', 'Grupo multi-clube': 'multiclube',
 };
 
 /** Coluna do CSV → atributo visível do jogo (escala 1–20 sem conversão). */

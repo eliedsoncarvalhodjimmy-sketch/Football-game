@@ -295,6 +295,8 @@ export class Mercado {
     const por = new Map<string, number[]>(GRUPOS.map((g) => [g, []]));
     this.ordem.clear();
     for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) this.plantel(c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).forEach((j, i) => { por.get(this.grupo(j))!.push(j); this.ordem.set(j, i); });
+    // Reserva compacta (modo fm27): os de 18+ entram nos índices (listados para empréstimo ou venda), fora do plantel.
+    if (w.academia) for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) for (const j of w.academia.reservaDisponivel(c, this.hoje)) { por.get(this.grupo(j))!.push(j); this.ordem.set(j, 99); }
     for (const g of GRUPOS) {
       const a = por.get(g)!.sort((x, y) => st.ovrNat(x) - st.ovrNat(y));
       this.porGrupo.set(g, Int32Array.from(a));
@@ -750,6 +752,7 @@ export class Mercado {
 
   private mover(j: number, de: number, para: number, dia: number) {
     const w = this.w, st = w.jogadores!;
+    w.academia?.sair(j); // reserva ou escalão de formação (modo fm27)
     w.plantel[de] = w.plantel[de].filter((x) => x !== j);
     w.plantel[para].push(j);
     st.clube[j] = para;

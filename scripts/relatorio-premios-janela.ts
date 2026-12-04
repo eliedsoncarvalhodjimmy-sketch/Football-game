@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 8, Bloco A (PARAGEM A): a janela dos prémios numa época completa do mundo de teste. Custo em memória e na
 // gravação, um jogador transferido a meio da época com os números repartidos, um guarda-redes com as estatísticas novas,
 // os prémios dessa janela e o tempo da semana. Uso: npx tsx scripts/relatorio-premios-janela.ts → docs/relatorios/premios_blocoA_janela.md
@@ -11,7 +12,7 @@ import { POSICOES } from '../src/config/papeis.ts';
 import { N_CAT } from '../src/players/store.ts';
 import { RAIZ_PACKS } from '../src/cli/args.ts';
 
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente: 2026, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente: 2026, modo: 'teste' });
 const sim = new Simulador(w, true);
 const st = w.jogadores!, m = w.mercado!;
 const tempos: number[] = [];
@@ -60,5 +61,5 @@ for (const pr of w.historico!.premiosJogo) p(`- **${pr.premio}** ${pr.ano}: ${pr
 if (sim.avisosPremios.length) p('', `Avisos: ${sim.avisosPremios.join(' ')}`);
 const med = tempos.reduce((a, b) => a + b, 0) / tempos.length;
 p('', '## 5. Benchmark (Node; tablet × 3 a 6)', '', `Semana mundial: média ${med.toFixed(0)} ms, máximo ${Math.max(...tempos).toFixed(0)} ms (${tempos.length} semanas).`, '');
-writeFileSync(new URL('../docs/relatorios/premios_blocoA_janela.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/premios_blocoA_janela.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.join('\n'));

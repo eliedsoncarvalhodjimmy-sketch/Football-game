@@ -1,3 +1,4 @@
+import { CONFEDERACAO_FM } from './paisesFm.ts';
 // Confederação de cada país (nacionalidade = país de formação). Estrangeiro = fora da confederação do clube.
 export const CONFEDERACAO_PAIS: Record<string, string> = {
   ENG: 'UEFA', FRA: 'UEFA', GER: 'UEFA', NED: 'UEFA', ESP: 'UEFA', POR: 'UEFA', TUR: 'UEFA', ITA: 'UEFA', BEL: 'UEFA', SCO: 'UEFA', POL: 'UEFA', NOR: 'UEFA', CZE: 'UEFA',
@@ -12,3 +13,5 @@ export const CONFEDERACAO_PAIS: Record<string, string> = {
   CHI: 'CONMEBOL', PER: 'CONMEBOL', BOL: 'CONMEBOL', PAR: 'CONMEBOL', VEN: 'CONMEBOL', CAN: 'CONCACAF',
   CMR: 'CAF', ANG: 'CAF', CHN: 'AFC', IND: 'AFC', AUS: 'AFC', NZL: 'OFC',
 };
+// Países que só aparecem pelas nacionalidades do FM27 (Prompt 13): confederação, sem mexer nos de cima.
+for (const [p, c] of Object.entries(CONFEDERACAO_FM)) CONFEDERACAO_PAIS[p] ??= c;

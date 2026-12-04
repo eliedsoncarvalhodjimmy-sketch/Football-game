@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Ajusta a conversão índice (1–20) → força (escala da Fase 1): regressão linear entre os
 // índices de ataque/defesa dos onzes escolhidos pelos treinadores e a força da Fase 1 de cada clube.
 // Uso: npx tsx scripts/calibrar-ratings.ts   (imprime os valores a copiar para config/ratings.ts)
@@ -9,7 +10,7 @@ import { calcularRatings } from '../src/match/ratings.ts';
 import { FORCA } from '../src/config/forca.ts';
 import { Rng } from '../src/core/rng.ts';
 
-const d = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+const d = await carregarDados(fontePacotes());
 const w = construirMundo(d, { semente: Number(process.argv[2] ?? 2026), modo: 'teste', afinar: false });
 const st = w.jogadores!;
 const ia: number[] = [], id: number[] = [], f: number[] = [];

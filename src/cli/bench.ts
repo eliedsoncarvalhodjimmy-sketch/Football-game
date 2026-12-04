@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../data/fonteNode.ts';
 // npm run bench -- --seasons 50 --seed 2026
 // Benchmark do mundo fictício completo: tempo por época e por semana, memória,
 // crescimento do histórico e tamanho das gravações. Escreve
@@ -19,7 +20,7 @@ const semente = Number(a.seed ?? MUNDO.semente_padrao);
 const mb = (b: number) => (b / 1024 / 1024).toFixed(1);
 
 const t0 = performance.now();
-const dados = await carregarDados(new LocalFileSource(RAIZ_PACKS));
+const dados = await carregarDados(fontePacotes());
 const w = construirMundo(dados, { semente, modo: 'teste' });
 const tGerar = performance.now() - t0;
 const sim = new Simulador(w, true);
@@ -68,7 +69,7 @@ L.push(`| Problemas de integridade e vagas em ${N} passagens de época | ${totPr
 L.push('Nota: a poda guarda o detalhe de todos os jogos nas últimas 3 épocas; nas anteriores só as ligas principais e as continentais. Classificações, campeões, movimentos, taças e continentais ficam para sempre.', '');
 L.push('## Por época', '', '| Época | ms | Semana máx. (ms) | Heap (MB) | Clubes criados | Gravação (KB) | Histórico acumulado (KB) |', '|---|---:|---:|---:|---:|---:|---:|');
 for (const x of epocas) L.push(`| ${x.epoca}/${String(x.epoca + 1).slice(2)} | ${x.ms.toFixed(0)} | ${x.semMax.toFixed(1)} | ${mb(x.heap)} | ${x.clubes} | ${x.saveKB.toFixed(0)} | ${Number.isNaN(x.histKB) ? '' : x.histKB.toFixed(0)} |`);
-const dir = new URL('../../docs/relatorios/', import.meta.url).pathname;
+const dir = pastaRelatorio(new URL('../../docs/relatorios/', import.meta.url).pathname);
 mkdirSync(dir, { recursive: true });
 writeFileSync(`${dir}benchmark_${N}_epocas.md`, L.join('\n') + '\n');
 console.log(`${N} épocas em ${(total / 1000).toFixed(1)} s; época média ${media(epocas.map((x) => x.ms)).toFixed(0)} ms; semana média ${media(semanas).toFixed(2)} ms (máx. ${ord[ord.length - 1].toFixed(1)} ms); heap final ${mb(epocas[epocas.length - 1].heap)} MB; problemas ${totProb}.`);

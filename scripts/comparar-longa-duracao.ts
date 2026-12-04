@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Uso: npx tsx scripts/comparar-longa-duracao.ts [épocas] (correr antes e depois de uma mudança e comparar as linhas).
 // Comparação de longa duração (antes × depois da cadeia juvenil): craques no mundo, OVR médio das ligas, idade, juniores.
 import { carregarDados } from '../src/data/load.ts';
@@ -5,7 +6,7 @@ import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { construirMundo } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 const N = Number(process.argv[2] ?? 15);
-const d = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+const d = await carregarDados(fontePacotes());
 const w = construirMundo(d, { semente: 2026, modo: 'teste' });
 const st = w.jogadores!;
 const sim = new Simulador(w, true);

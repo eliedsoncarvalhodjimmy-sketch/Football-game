@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 3, Bloco C: estabilidade de 20 épocas com economia, donos, IA do clube, treinadores e staff; benchmark e save.
 // Uso: node --expose-gc --import tsx scripts/estabilidade-clubes.ts [épocas] [semente] → docs/relatorios/fase3_paragemC_estabilidade.md
 import { writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ const MB = (b: number) => (b / 1024 / 1024).toFixed(1);
 const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.round(x / 1e3)} mil €`);
 const h0 = process.memoryUsage().heapUsed;
 const tg = performance.now();
-const w = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const tGerar = performance.now() - tg;
 const e = w.economia!, s = e.clubes;
 const sim = new Simulador(w);
@@ -180,5 +181,5 @@ p(`| Semanas de janela de transferências (Jul, Ago, Jan; média / máx.) | ${me
 p(`| ${N} épocas | ${(tTotal / 1000).toFixed(0)} s | — |`);
 p(`| Memória (heap, depois da recolha de lixo; correr com node --expose-gc): dados → fim | ${MB(h0)} → ${MB(hFim)} MB | — |`);
 p(`| Save (gzip): jogadores ${(saveJog / 1024).toFixed(0)} KB + clubes ${(saveClubes / 1024).toFixed(0)} KB + balanços ${(saveBal / 1024).toFixed(0)} KB + eventos ${(saveEv / 1024).toFixed(0)} KB + treinadores ${(saveTr / 1024).toFixed(0)} KB + staff ${(saveStaff / 1024).toFixed(0)} KB + donos ${(saveDonos / 1024).toFixed(0)} KB + histórico ${(saveHist / 1024).toFixed(0)} KB | ${MB(saveJog + saveClubes + saveBal + saveEv + saveTr + saveStaff + saveDonos + saveHist)} MB | — |`);
-writeFileSync(new URL('../docs/relatorios/fase3_paragemC_estabilidade.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/fase3_paragemC_estabilidade.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.slice(0, 40).join('\n'));

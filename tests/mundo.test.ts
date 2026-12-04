@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mundo } from './helpers.ts';
+import { mundo, COM_FM27 } from './helpers.ts';
 import { curvaReputacao } from '../src/gen/mundoFicticio.ts';
 import { Rng } from '../src/core/rng.ts';
 
@@ -12,13 +12,21 @@ describe('mundo fictício', async () => {
       expect(l.clubes.length).toBe(l.regras.formato.equipas);
       for (const c of l.clubes) vistos.set(c, (vistos.get(c) ?? 0) + 1);
     }
-    expect(vistos.size).toBe(w.clubes.length);
+    // Os donos externos dos emprestados (modo fm27) não têm liga.
+    expect(vistos.size).toBe(w.clubes.filter((_, c) => w.liga[c] >= 0).length);
     expect([...vistos.values()].every((v) => v === 1)).toBe(true);
     for (const l of w.ligas) for (const c of l.clubes) expect(w.liga[c]).toBe(l.idx);
   });
 
   it('ids, nomes e siglas (por país) únicos; tudo marcado "teste"', () => {
     expect(new Set(w.clubes.map((c) => c.id)).size).toBe(w.clubes.length);
+    if (COM_FM27) {
+      // Clubes reais: nomes repetem-se entre países (e nos donos externos); só os 4 lugares da AFR1 são gerados.
+      const ativos = w.clubes.filter((_, c) => w.liga[c] >= 0);
+      expect(new Set(ativos.map((c) => c.pais + '|' + c.nome)).size).toBe(ativos.length);
+      expect(ativos.filter((c) => c.origem !== 'real').length).toBe(4);
+      return;
+    }
     expect(new Set(w.clubes.map((c) => c.nome)).size).toBe(w.clubes.length);
     expect(new Set(w.clubes.map((c) => c.pais + c.nome_curto)).size).toBe(w.clubes.length);
     expect(w.clubes.every((c) => c.origem === 'teste')).toBe(true);
@@ -34,7 +42,8 @@ describe('mundo fictício', async () => {
     }
   });
 
-  it('liga africana respeita as quotas por país', () => {
+  // Com os dados do FM27 a AFR1 tem os clubes reais das folhas (quotas próprias).
+  it.skipIf(COM_FM27)('liga africana respeita as quotas por país', () => {
     const l = w.ligaPorId('AFR1');
     const n: Record<string, number> = {};
     for (const c of l.clubes) n[w.clubes[c].pais] = (n[w.clubes[c].pais] ?? 0) + 1;

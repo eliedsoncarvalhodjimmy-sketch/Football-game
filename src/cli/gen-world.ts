@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../data/fonteNode.ts';
 // npm run gen-world [-- --seed 2026]
 // Gera o mundo fictício completo (dados de teste) e escreve o resumo por liga
 // em docs/relatorios/. Também grava o mundo em out/mundo_<seed>.json.
@@ -17,7 +18,7 @@ import { relatorioMundo, relatorioClubes, relatorioCalendario } from './relatori
 const a = args();
 const semente = Number(a.seed ?? MUNDO.semente_padrao);
 const t0 = performance.now();
-const dados = await carregarDados(new LocalFileSource(RAIZ_PACKS));
+const dados = await carregarDados(fontePacotes());
 const erros = validar(dados).filter((p) => p.nivel === 'erro');
 if (erros.length) {
   for (const e of erros) console.error(`[erro] ${e.pacote}: ${e.msg}`);
@@ -31,7 +32,7 @@ const t3 = performance.now();
 const todos = [...cal.values()].flat();
 const problemas = verificarCalendario(todos);
 
-const raizRel = new URL('../../docs/relatorios/', import.meta.url).pathname;
+const raizRel = pastaRelatorio(new URL('../../docs/relatorios/', import.meta.url).pathname);
 mkdirSync(raizRel, { recursive: true });
 mkdirSync(new URL('../../out/', import.meta.url).pathname, { recursive: true });
 const tempos = { carregar: t1 - t0, gerar: t2 - t1, calendario: t3 - t2 };

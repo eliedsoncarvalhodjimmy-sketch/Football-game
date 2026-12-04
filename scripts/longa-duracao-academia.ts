@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 4, Bloco C (3.5): teste de longa duração com a academia, sem interface, e os dados da Paragem C.
 // Uso: npx tsx scripts/longa-duracao-academia.ts [épocas] [semente] → docs/relatorios/fase4_paragemC_academia.md
 import { writeFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ const N = Number(process.argv[2] ?? 20);
 const semente = Number(process.argv[3] ?? 2026);
 const MB = (b: number) => (b / 1024 / 1024).toFixed(1);
 const h0 = process.memoryUsage().heapUsed;
-const dados = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+const dados = await carregarDados(fontePacotes());
 const tg0 = performance.now();
 const w = construirMundo(dados, { semente, modo: 'teste' });
 const tGerar = performance.now() - tg0;
@@ -181,5 +182,5 @@ p(`| Gravação: histórico de ${sim.historico.length} épocas (gzip) | ${MB(sav
 p(`| Estimativa para 25 épocas (jogadores + histórico) | ${MB(saveJog * (1 + (25 - N) / Math.max(1, N) * 0.5) + (saveHist / Math.max(1, N)) * 25)} MB | < 500 MB |`);
 p(`| Semana (mediana / p99 / máx.) | ${ord[ord.length >> 1].toFixed(0)} / ${ord[Math.floor(ord.length * 0.99)].toFixed(0)} / ${ord[ord.length - 1].toFixed(0)} ms | tablet × 3 a 6 |`);
 p(`| ${N} épocas | ${(tTotal / 1000).toFixed(0)} s | — |`);
-writeFileSync(process.env.SAIDA ?? new URL('../docs/relatorios/fase4_paragemC_academia.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(process.env.SAIDA ?? pastaRelatorio(new URL('../docs/relatorios/fase4_paragemC_academia.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.slice(0, 12).join('\n'));

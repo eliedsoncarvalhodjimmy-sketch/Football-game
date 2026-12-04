@@ -1,9 +1,10 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 5, Bloco A1: sessão de jogo (worker) — novo jogo, escolha do clube, avançar, e reconstrução de uma gravação.
 import { describe, expect, it } from 'vitest';
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 
-const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+const fonte = () => fontePacotes();
 
 describe('sessão de jogo', () => {
   it('novo mundo → escolha do clube → avançar; a gravação (registo) reconstrói o mesmo jogo', async () => {

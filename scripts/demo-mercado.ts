@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 4, Paragem A: relato de uma negociação com contra-proposta e leilão, 5 preços pedidos, uma cláusula activada, benchmark.
 // Uso: npx tsx scripts/demo-mercado.ts → docs/relatorios/fase4_paragemA_mercado.md
 import { writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { precoPedido, valorMercado } from '../src/mercado/valor.ts';
 import { NOME_ARQUETIPO } from '../src/config/arquetipos.ts';
 import type { Negocio } from '../src/mercado/mercado.ts';
 
-const w = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente: 2026, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente: 2026, modo: 'teste' });
 const st = w.jogadores!, e = w.economia!, m = w.mercado!;
 const dia = Math.floor(Date.UTC(2026, 6, 10) / 864e5);
 const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.round(x / 1e3)} mil €`);
@@ -92,7 +93,7 @@ for (let k = 0; k < 6 && nc.estado !== 'concluido' && nc.estado !== 'falhou'; k+
 p(...relato(nc), '');
 
 // 4. Benchmark: janela de Verão de 2026 (8 semanas) e uma semana fora da janela.
-const w2 = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente: 2026, modo: 'teste' });
+const w2 = construirMundo(await carregarDados(fontePacotes()), { semente: 2026, modo: 'teste' });
 const sim = new Simulador(w2);
 const sem: { d: string; ms: number; janela: boolean }[] = [];
 for (let k = 0; k < 20; k++) {
@@ -108,5 +109,5 @@ p(`| Semanas fora da janela (média / máx.) | ${med(fora).toFixed(0)} / ${Math.
 const es = w2.mercado!.estat;
 p(`| Negócios na janela de Verão de 2026 | ${es.transferencias} transferências, ${es.emprestimos} empréstimos, ${es.livres} livres, ${es.clausulas} cláusulas, ${es.preContratos} pré-contratos, ${es.renovacoes} renovações; ${es.falhados} falhados (${es.faltaTempo} por falta de tempo) | — |`);
 p(`| Memória do mercado (contratos, parcelas, livres) | ${(w2.mercado!.bytes() / 1024).toFixed(0)} KB | — |`);
-writeFileSync(new URL('../docs/relatorios/fase4_paragemA_mercado.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/fase4_paragemA_mercado.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.join('\n'));

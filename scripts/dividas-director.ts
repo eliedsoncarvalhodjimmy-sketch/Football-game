@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 12, PARAGEM C: o mesmo caso negociado sem director e com directores de nível 4, 10 e 19 (1000 tentativas cada),
 // um exemplo de conselho e um relatório de delegação. Uso: npx tsx scripts/dividas-director.ts → docs/relatorios/dividas_paragemC.md
 import { writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { responder, termos, aceitacao, type Proposta } from '../src/economia/ren
 import { aconselhar, MANDATO_PADRAO } from '../src/economia/director.ts';
 import type { MembroStaff } from '../src/staff/staff.ts';
 
-const w = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente: 2026, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente: 2026, modo: 'teste' });
 const e = w.economia!, s = e.clubes, g = e.gestaoDividas;
 const M = (x: number) => `${(x / 1e6).toFixed(2)} M€`;
 const dia0 = Math.floor(Date.UTC(2026, 9, 1) / 864e5);
@@ -77,5 +78,5 @@ for (const nivel of [4, 19]) {
   g.definirModo(c, 'eu');
   L.push(`### Director de nível ${nivel} (6 meses)`, '', ...g.relatorios.filter((r) => r.clube === c).map((r) => `- ${new Date(r.dia * 864e5).toISOString().slice(0, 10)} — **${r.titulo}**: ${r.texto} (custo no total: ${M(r.custo)})`), ...g.aprovacoes.filter((a) => a.clube === c).map((a) => `- Aprovação pendente: ${a.motivo}`), '');
 }
-writeFileSync(new URL('../docs/relatorios/dividas_paragemC.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/dividas_paragemC.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.join('\n'));

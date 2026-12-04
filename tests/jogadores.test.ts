@@ -1,6 +1,7 @@
 // Fase 2, Bloco A: jogadores (atributos, papéis, OVR, geração, evolução, CSV).
 import { describe, expect, it } from 'vitest';
-import { mundo } from './helpers.ts';
+import { mundo, COM_FM27 } from './helpers.ts';
+import { OVR_FM } from '../src/config/fm27.ts';
 import { ATRIBUTOS, N_ATR, N_OCU, IDX, IDX_OCU } from '../src/config/atributos.ts';
 import { PAPEIS, IDX_PAPEL, POSICOES, IDX_POS, factorFamiliaridade } from '../src/config/papeis.ts';
 import { PlayerStore } from '../src/players/store.ts';
@@ -34,7 +35,8 @@ describe('papéis, adequação e OVR', () => {
     st.atr.fill(10, 0, N_ATR);
     st.recalcular(i);
     for (let r = 0; r < PAPEIS.length; r++) expect(st.adequacao(i, r)).toBe(10);
-    expect(st.ovrPos(i, 'MC')).toBe(Math.round(1 + (99 * 9) / 19));
+    // No modo fm27 o OVR segue a fórmula calibrada contra o CA (Bloco 1); os extremos (1 e 100) valem nos dois modos.
+    if (!OVR_FM) expect(st.ovrPos(i, 'MC')).toBe(Math.round(1 + (99 * 9) / 19));
     st.atr.fill(20, 0, N_ATR);
     st.recalcular(i);
     expect(st.ovrPos(i, 'PL')).toBe(100);
@@ -66,12 +68,14 @@ describe('papéis, adequação e OVR', () => {
   });
 });
 
+// Com os dados do FM27 os plantéis são reais: o que só vale para a geração (25 por clube, nacionais, afinação, CSV)
+// testa-se no modo gerado (it.skipIf(COM_FM27)); determinismo e poucos craques valem nos dois.
 describe('geração de plantéis', async () => {
   const w = await mundo(2026);
   const st = w.jogadores!;
   const dia = diaInicioMundo();
 
-  it('25 jogadores por clube: 3 GR, 8 defesas, 8 médios, 6 avançados; idades 17–38', () => {
+  it.skipIf(COM_FM27)('25 jogadores por clube: 3 GR, 8 defesas, 8 médios, 6 avançados; idades 17–38', () => {
     // Equipa principal: 25 por clube; os juniores da academia (Prompt 4, Bloco C) são registos à parte.
     expect(w.plantel.reduce((a, p) => a + p.length, 0)).toBe(w.clubes.length * 25);
     const livres = Array.from({ length: st.n }, (_, i) => i).filter((i) => st.clube[i] === -3).length; // livres iniciais (pedido do utilizador)
@@ -89,7 +93,7 @@ describe('geração de plantéis', async () => {
     }
   });
 
-  it('atributos 1–20; atributos de guarda-redes baixos nos jogadores de campo; posição natural com familiaridade ≥ 18', () => {
+  it.skipIf(COM_FM27)('atributos 1–20; atributos de guarda-redes baixos nos jogadores de campo; posição natural com familiaridade ≥ 18', () => {
     let fora = 0, grAlto = 0, famBaixa = 0, acimaPot = 0;
     for (let i = 0; i < st.n; i++) {
       for (let k = 0; k < N_ATR; k++) { const v = st.atr[i * N_ATR + k]; if (v < 1 || v > 20) fora++; }
@@ -100,7 +104,7 @@ describe('geração de plantéis', async () => {
     expect({ fora, grAlto, famBaixa, acimaPot }).toEqual({ fora: 0, grAlto: 0, famBaixa: 0, acimaPot: 0 });
   });
 
-  it('mínimo de nacionais (formados no país): Alemanha 12, Inglaterra 8, Itália 8', () => {
+  it.skipIf(COM_FM27)('mínimo de nacionais (formados no país): Alemanha 12, Inglaterra 8, Itália 8', () => {
     for (const l of w.ligas) {
       const min = l.regras.plantel.minimo_nacionais ?? 0;
       if (!min) continue;
@@ -114,7 +118,7 @@ describe('geração de plantéis', async () => {
     expect(w.ligaPorId('ITA2').regras.plantel.minimo_nacionais).toBe(8);
   });
 
-  it('hierarquia preservada: o melhor onze segue a força da Fase 1 (correlação > 0,95)', () => {
+  it.skipIf(COM_FM27)('hierarquia preservada: o melhor onze segue a força da Fase 1 (correlação > 0,95)', () => {
     const xs: number[] = [], ys: number[] = [];
     for (let c = 0; c < w.clubes.length; c++) {
       const l = w.liga[c];
@@ -147,7 +151,7 @@ describe('geração de plantéis', async () => {
     expect(w2.jogadores!.nomes.slice(0, 50)).toEqual(st.nomes.slice(0, 50));
   });
 
-  it('CSV: exportar e reimportar; o que foi editado à mão sobrepõe-se ao gerado', async () => {
+  it.skipIf(COM_FM27)('CSV: exportar e reimportar; o que foi editado à mão sobrepõe-se ao gerado', async () => {
     const csv = exportarPacote(w, st, 'por');
     const linhas = parseCsv(csv);
     expect(linhas.length).toBe(w.ligaPorId('POR1').clubes.length * 25 + w.ligaPorId('POR2').clubes.length * 25);
@@ -165,7 +169,7 @@ describe('geração de plantéis', async () => {
     expect(w2.jogadores!.origem[i]).toBe(2); // manual
   });
 
-  it('reposição de fim de época mantém a composição do plantel', () => {
+  it.skipIf(COM_FM27)('reposição de fim de época mantém a composição do plantel', () => {
     const c = w.ligaPorId('ENG1').clubes[0];
     const rng = Rng.de(1, 'renova');
     const { aposentados, novos } = renovarPlantel(w, st, c, dia + 365 * 6, rng, 2032);

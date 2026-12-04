@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 5, A4: decisões do utilizador fora do mercado (renovação, staff, treinador, obra, orçamentos, bilhetes), vistas e
 // a reconstrução da gravação com esses comandos.
 import { describe, expect, it } from 'vitest';
@@ -5,7 +6,7 @@ import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { N_INFRA } from '../src/club/store.ts';
 
-const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+const fonte = () => fontePacotes();
 
 describe('A4: decisões do Presidente', () => {
   it('renovar, staff, treinador, obra, orçamentos e bilhetes entram na gravação; as vistas abrem', async () => {

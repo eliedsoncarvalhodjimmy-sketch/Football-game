@@ -1,0 +1,31 @@
+// npm run fm27:importar — lê data/fm27/ (CSV dos jogadores, mapa de clubes, clubes reais) e escreve packs-fm27/.
+// Uso pessoal: nada disto entra no repositório (.gitignore: data/fm27/, packs-fm27/).
+import { parseCsv } from '../data/csv.ts';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { LocalFileSource } from '../data/LocalFileSource.ts';
+import { carregarDados } from '../data/load.ts';
+import { FICHEIROS_FM27 as F } from '../config/fm27.ts';
+import { MUNDO } from '../config/mundo.ts';
+import { importarFm27 } from '../fm27/importador.ts';
+import { RAIZ_REPO } from '../data/fonteNode.ts';
+
+const pasta = join(RAIZ_REPO, F.pasta);
+for (const f of [F.jogadores, F.mapa_clubes, F.clubes_reais]) if (!existsSync(join(pasta, f))) { console.error(`falta ${F.pasta}/${f}`); process.exit(1); }
+const ler = (f: string) => readFileSync(join(pasta, f), 'utf8');
+const base = await carregarDados(new LocalFileSource(join(RAIZ_REPO, 'packs')));
+const t0 = performance.now();
+// Lista privada (data/fm27/, fora do repositório): os nomes dos clubes reais não ficam no código.
+const porConfirmar = existsSync(join(pasta, F.por_confirmar)) ? parseCsv(ler(F.por_confirmar)).map((x) => [x.liga, x.nome_no_jogo] as [string, string]) : [];
+const { ficheiros, relatorio: r } = importarFm27(ler(F.jogadores), ler(F.mapa_clubes), ler(F.clubes_reais), base.pacotes, MUNDO.inicio, porConfirmar);
+const saida = join(RAIZ_REPO, F.overlay);
+rmSync(saida, { recursive: true, force: true });
+for (const [cam, txt] of Object.entries(ficheiros)) { const p = join(saida, cam); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, txt); }
+console.log(`Importação FM27 (${Math.round(performance.now() - t0)} ms) → ${F.overlay}/  assinatura ${r.assinatura}`);
+console.log(`  leitura: ${Object.entries(r.leitura).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+console.log(`  clubes reais ${r.clubes.reais}; gerados ${JSON.stringify(r.clubes.gerados)}; sem FM27 ${r.clubes.semFm.length}; FM27 ignorados ${r.clubes.ignoradosFm.length}`);
+console.log(`  jogadores ${r.jogadores.importados} (principal ${r.jogadores.principal}, secundários ${r.jogadores.secundarios}); ignorados ${r.jogadores.ignorados}; nacionalidade por confirmar ${r.jogadores.porConfirmarNac}`);
+console.log(`  estimados: salário ${r.jogadores.estimados.salario}, valor ${r.jogadores.estimados.valor}, contrato ${r.jogadores.estimados.contrato}`);
+console.log(`  empréstimos ${r.emprestimos.total} (dono no jogo ${r.emprestimos.donoNoJogo}, externo ${r.emprestimos.donoExterno}; ${r.emprestimos.externosCriados} donos externos)`);
+console.log(`  rivais ligados ${r.rivais.ligados}, sem clube no mundo ${r.rivais.semClube}`);
+for (const a of r.avisos) console.log(`  AVISO ${a}`);

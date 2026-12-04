@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../data/fonteNode.ts';
 // npm run players [-- --export [--para-pacotes]]
 // Relatório da Paragem A (Fase 2): atributos, pesos dos papéis, 10 jogadores de exemplo,
 // curvas de evolução, distribuição de OVR por idade e benchmark de memória.
@@ -20,13 +21,13 @@ import { args, RAIZ_PACKS } from './args.ts';
 const a = args();
 const semente = Number(a.seed ?? MUNDO.semente_padrao);
 const h0 = process.memoryUsage().heapUsed;
-const dados = await carregarDados(new LocalFileSource(RAIZ_PACKS));
+const dados = await carregarDados(fontePacotes());
 const tW = performance.now();
 const wSem = construirMundo(dados, { semente, modo: 'teste', jogadores: false });
 const tSem = performance.now() - tW;
 const h1 = process.memoryUsage().heapUsed;
 const t0 = performance.now();
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const tCom = performance.now() - t0;
 void wSem;
 const st = w.jogadores!;
@@ -198,7 +199,7 @@ p(`| Gerar o mundo sem jogadores / com jogadores | ${tSem.toFixed(0)} ms / ${tCo
 p(`| Evolução mensal de todos os jogadores | ${tEvo.toFixed(0)} ms |`);
 p();
 p('Nota: a estimativa de heap por diferença inclui o segundo mundo construído; os arrays tipados são a parte que escala.');
-const dir = new URL('../../docs/relatorios/', import.meta.url).pathname;
+const dir = pastaRelatorio(new URL('../../docs/relatorios/', import.meta.url).pathname);
 mkdirSync(dir, { recursive: true });
 writeFileSync(`${dir}fase2_paragemA_jogadores.md`, L.join('\n') + '\n');
 console.log(`Relatório: docs/relatorios/fase2_paragemA_jogadores.md (${st.n} jogadores; arrays ${(st.bytes() / 1048576).toFixed(2)} MB; evolução mensal ${tEvo.toFixed(0)} ms).`);

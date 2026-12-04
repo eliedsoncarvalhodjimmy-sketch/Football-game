@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 12, Blocos 1 e 2: dívida por contratos e renegociação.
 import { describe, expect, it } from 'vitest';
 import { mundo } from './helpers.ts';
@@ -381,7 +382,7 @@ describe('Bloco 4: liquidação antecipada e carteira pessoal', () => {
   }, 60000);
 
   it('comandos do Presidente (liquidar, emprestar, doar, salário) entram na gravação e reconstroem-se iguais', async () => {
-    const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+    const fonte = () => fontePacotes();
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[6].id, { nome: 'Teste', perfilDono: 'dono-banca' });
@@ -406,7 +407,7 @@ describe('Bloco 4: liquidação antecipada e carteira pessoal', () => {
 
 describe('Bloco 5: ecrã de Finanças', () => {
   it('livro de transacções: os totais por rubrica batem com as contas; projecções, directiva, verba e comandos de renegociação/delegação', async () => {
-    const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+    const fonte = () => fontePacotes();
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[6].id, { nome: 'Teste', perfilDono: 'dono-banca' });
@@ -622,7 +623,7 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
   }, 60000);
 
   it('migração de saves: uma gravação de uma versão anterior do motor carrega, com contratos, carteira e ecrã de Finanças', async () => {
-    const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+    const fonte = () => fontePacotes();
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2027);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[9].id, { nome: 'Teste', perfilDono: 'dono-banca' });

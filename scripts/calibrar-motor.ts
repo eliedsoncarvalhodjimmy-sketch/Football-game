@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Calibração do motor (Fase 2, Bloco B): 10 000 jogos de liga entre clubes da mesma liga, com os
 // onzes escolhidos pelos treinadores, nos dois modos. Uso:
 //   npx tsx scripts/calibrar-motor.ts [jogos] [rapido|detalhado|ambos]
@@ -15,7 +16,7 @@ if (process.env.SIM) Object.assign(SIMULACAO, JSON.parse(process.env.SIM));
 if (process.env.DET) Object.assign(DETALHADO, JSON.parse(process.env.DET));
 const N = Number(process.argv[2] ?? 10000);
 const modos = (process.argv[3] ?? 'ambos') === 'ambos' ? ['rapido', 'detalhado'] : [process.argv[3]];
-const d = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+const d = await carregarDados(fontePacotes());
 const w = construirMundo(d, { semente: 2026, modo: 'teste' });
 const dia = diaInicioMundo() + 40;
 const rng = Rng.de(5, 'calibracao-motor');

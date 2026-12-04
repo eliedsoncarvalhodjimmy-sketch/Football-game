@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../data/fonteNode.ts';
 // npm run simulate -- --seasons 10 --seed 2026
 // Simula N épocas completas do mundo fictício e escreve o relatório em
 // docs/relatorios/ (resumo, testes da secção 11 e uma página por época).
@@ -21,7 +22,7 @@ const semente = Number(a.seed ?? MUNDO.semente_padrao);
 const comRelatorio = !a['sem-relatorio'];
 
 async function correr(semente: number, n: number, medir: boolean) {
-  const dados = await carregarDados(new LocalFileSource(RAIZ_PACKS));
+  const dados = await carregarDados(fontePacotes());
   const w = construirMundo(dados, { semente, modo: 'teste' });
   const sim = new Simulador(w, true);
   const out: DadosRelatorio = {
@@ -89,7 +90,7 @@ console.log(`${N} épocas simuladas em ${(total / 1000).toFixed(1)} s (média ${
 const prob = [...res.integridade, ...res.vagas, ...res.calendario].reduce((s, x) => s + x.problemas.length, 0);
 console.log(`Problemas de integridade, vagas e calendário: ${prob}. Determinismo: ${res.determinismo.mesma && res.determinismo.outra ? 'OK' : 'FALHOU'}.`);
 if (comRelatorio) {
-  const dir = new URL('../../docs/relatorios/', import.meta.url).pathname;
+  const dir = pastaRelatorio(new URL('../../docs/relatorios/', import.meta.url).pathname);
   mkdirSync(`${dir}epocas`, { recursive: true });
   writeFileSync(`${dir}simulacao_${N}_epocas.md`, relatorioResumo(res));
   for (const r of res.historico) writeFileSync(`${dir}epocas/epoca_${r.grupo === 'ago_mai' ? `${r.epoca}-${String(r.epoca + 1).slice(2)}` : `${r.epoca}_${r.grupo}`}.md`, relatorioEpoca(res, r));

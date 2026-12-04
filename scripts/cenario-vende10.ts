@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 6, Bloco B: cenário forçado. Um clube de Inglaterra vende os 10 melhores no início da janela de Verão;
 // mostra as necessidades do plano e as entradas da janela. Uso: npx tsx scripts/cenario-vende10.ts
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
@@ -6,7 +7,7 @@ import { construirMundo } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { POSICOES } from '../src/config/papeis.ts';
 import { RAIZ_PACKS } from '../src/cli/args.ts';
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente: 2026, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente: 2026, modo: 'teste' });
 const sim = new Simulador(w, true); const m = w.mercado!, st = w.jogadores!, e = w.economia!;
 const t0 = sim.temporadas.values().next().value!; const dia = t0.base + t0.semana * 7;
 const eng = w.ligaPorId('ENG1').clubes; const c = [...eng].sort((a, b) => w.reputacao[b] - w.reputacao[a])[8];

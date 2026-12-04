@@ -28,7 +28,7 @@
     "fonte"
   ],
   "formato": {
-    "equipas": 16,
+    "equipas": 18,
     "voltas": 2,
     "playoff_campeao": null
   },
@@ -39,7 +39,7 @@
   "descidas": {
     "directas": 1,
     "barragem": {
-      "posicao": 15,
+      "posicao": 17,
       "adversario": 3,
       "maos": 2
     },

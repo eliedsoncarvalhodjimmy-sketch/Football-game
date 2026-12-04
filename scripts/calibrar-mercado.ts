@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 4, Bloco B (2.4): calibração do mercado — várias janelas sem interface, histogramas e fluxos entre ligas.
 // Uso: npx tsx scripts/calibrar-mercado.ts [épocas] [semente] [ficheiro] → docs/relatorios/fase4_paragemB_mercado.md (por defeito)
 import { writeFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { CONFEDERACAO_PAIS } from '../src/config/paises.ts';
 
 const N = Number(process.argv[2] ?? 2);
 const semente = Number(process.argv[3] ?? 2026);
-const w = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const m = w.mercado!, st = w.jogadores!;
 const ligaDe = new Map<number, string>();
 const sim = new Simulador(w);
@@ -123,7 +124,7 @@ const conh = sc.conhecidos(clube).filter((j) => st.clube[j] >= 0 && st.clube[j] 
 p('', `## 6. Nevoeiro: o que o ${w.clubes[clube].nome} vê dos seus possíveis alvos (${sc.conhecidos(clube).length} jogadores conhecidos; mostram-se os 12 de melhor OVR estimado entre os que a IA pode alvejar, com conhecimento ≥ 35%)`, '', '| Jogador | Clube (liga) | Idade | Conhecimento | OVR estimado (intervalo) | OVR real | Potencial estimado (intervalo) | Potencial real |', '|---|---|---:|---:|---|---:|---|---:|');
 for (const x of conh) p(`| ${st.nomes[x.j]} | ${w.clubes[st.clube[x.j]].nome} (${regLiga(st.clube[x.j])}) | ${Math.floor(st.idade(x.j, dia))} | ${x.o.conhecimento}% | ${x.o.estimado} (${x.o.min}–${x.o.max}) | ${st.ovrNat(x.j)} | ${x.pt.estimado} (${x.pt.min}–${x.pt.max}) | ${st.pot[x.j]} |`);
 // Evolução do conhecimento de um jogador em 10 semanas (mundo novo: um scout atribuído à liga do jogador).
-const w2 = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente, modo: 'teste' });
+const w2 = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const s2 = w2.mercado!.scouting, st2 = w2.jogadores!;
 const obs = [...w2.ligaPorId('ENG1').clubes].sort((x, y) => w2.reputacao[y] - w2.reputacao[x])[2];
 const ligaBra = w2.ligas.indexOf(w2.ligaPorId('BRA1'));
@@ -144,5 +145,5 @@ p(`| Semana com alguma janela aberta (média / máx.) | ${(jan.reduce((a, b) => 
 p(`| Semana sem janelas abertas (média / máx.) | ${(fora.reduce((a, b) => a + b, 0) / fora.length).toFixed(0)} / ${Math.max(...fora).toFixed(0)} ms → tablet pior ${(Math.max(...fora) * 6 / 1000).toFixed(2)} s | < 2 s |`);
 p(`| Semana de fecho de época (rollover; ${fecho.length}) (máx.) | ${Math.max(...fecho).toFixed(0)} ms → tablet ${(Math.max(...fecho) * 6 / 1000).toFixed(2)} s | ecrã de fim de época |`);
 p(`| Conhecimento guardado (scouting) | ${(m.scouting.bytes() / 1048576).toFixed(1)} MB | — |`);
-writeFileSync(process.argv[4] ?? new URL('../docs/relatorios/fase4_paragemB_mercado.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(process.argv[4] ?? pastaRelatorio(new URL('../docs/relatorios/fase4_paragemB_mercado.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.join('\n'));

@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 3, Bloco B: teste de estabilidade da economia (5 épocas, mundo completo, sem interface).
 // Uso: npx tsx scripts/estabilidade-economia.ts [épocas] [semente] → docs/relatorios/fase3_paragemB_estabilidade.md
 import { writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { NOME_TIPO_DONO } from '../src/config/donos.ts';
 
 const N = Number(process.argv[2] ?? 5);
 const semente = Number(process.argv[3] ?? 2026);
-const w = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const e = w.economia!, s = e.clubes, st = w.jogadores!;
 const sim = new Simulador(w);
 const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.round(x / 1e3)} mil €`);
@@ -145,5 +146,5 @@ for (const c of activos) { const t = e.donos[c].tipo; tipos.set(t, [...(tipos.ge
 for (const [t, r] of [...tipos].sort((a, b) => b[1].length - a[1].length)) p(`| ${NOME_TIPO_DONO[t as keyof typeof NOME_TIPO_DONO]} | ${r.length} | ${(r.reduce((x, y) => x + y, 0) / r.length).toFixed(1)} |`);
 const fin = e.eventos.reduce((m, x) => m.set(x.tipo, (m.get(x.tipo) ?? 0) + 1), new Map<string, number>());
 p('', `Movimentos financeiros em ${N} épocas: ${[...fin].map(([k, v]) => `${k} ${v}`).join(', ')}.`);
-writeFileSync(new URL('../docs/relatorios/fase3_paragemB_estabilidade.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/fase3_paragemB_estabilidade.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.slice(0, 30).join('\n'));

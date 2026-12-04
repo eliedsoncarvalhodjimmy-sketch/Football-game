@@ -5,6 +5,7 @@ import { configJogo2D, jogarResumir, type Resumo2D } from '../match/jogo2d.ts';
 import { JOGO_2D } from '../config/match2d/fase6.ts';
 import type { Config2D } from '../engine/match2d/Motor2D.ts';
 import { carregarDados, type Dados } from '../data/load.ts';
+import { DATA_SOURCE } from '../config/fm27.ts';
 import type { DataSource } from '../data/DataSource.ts';
 import { construirMundo, type World } from '../engine/world.ts';
 import { Simulador } from '../engine/simulador.ts';
@@ -94,9 +95,21 @@ export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null };
 
+/** Gravações (Prompt 13): a origem dos dados e a assinatura do FM27 têm de bater com as do jogo; senão recusa-se, com aviso. */
+export function avisoOrigem(r: Pick<RegistoJogo, 'fonte' | 'assinaturaFm27'>, d: Dados): string | null {
+  const fonte = r.fonte ?? 'gerado', ass = r.assinaturaFm27 ?? '';
+  const agora = DATA_SOURCE, assAgora = d.fm27?.assinatura ?? '';
+  if (fonte !== agora) return `Esta gravação foi feita com os dados "${fonte}" e o jogo está a usar "${agora}". Muda FUTCEO_FONTE (config/fm27.ts) para a carregar.`;
+  if (ass !== assAgora) return assAgora ? `Esta gravação foi feita com outra versão dos ficheiros do FM27 (assinatura ${ass || 'nenhuma'}; a actual é ${assAgora}). Não pode ser carregada.` : 'Esta gravação precisa da importação do FM27 (npm run fm27:importar), que não está presente.';
+  return null;
+}
+
 /** Tudo o que é preciso para reconstruir um jogo. */
 export interface RegistoJogo {
   versaoMotor: string;
+  /** Origem dos dados (Prompt 13) e assinatura dos ficheiros do FM27 ('' sem importação). Sem estes campos: 'gerado'. */
+  fonte?: 'gerado' | 'fm27';
+  assinaturaFm27?: string;
   semente: number;
   clube: string; // id do clube (estável entre gerações do mesmo mundo)
   perfil: { nome: string; perfilDono: string };
@@ -175,7 +188,7 @@ export class Sessao {
     this.sim = new Simulador(this.w);
     this.clube = -1;
     this.carreira = null;
-    this.registo = { versaoMotor: VERSAO_MOTOR, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [] };
+    this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [] };
     prog('pronto', 1, 'Mundo pronto');
     return this.paises();
   }
@@ -477,6 +490,9 @@ export class Sessao {
 
   /** Reconstrói um jogo gravado (mesmo mundo, mesmas semanas e comandos). */
   async carregar(r: RegistoJogo, prog: Progresso = () => {}) {
+    this.dados ??= await carregarDados(this.fonte);
+    const aviso = avisoOrigem(r, this.dados);
+    if (aviso) throw new Error(aviso);
     await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t));
     this.comecar(r.clube, r.perfil);
     this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };

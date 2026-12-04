@@ -1,7 +1,7 @@
 // Prompt 8, Bloco D: dados dos prémios para a interface (votação com a decomposição e os votos, ordem da cerimónia, selos
 // na ficha do jogador); histórico real e do jogo separados; o clube do utilizador tratado como os outros.
 import { describe, expect, it, beforeAll } from 'vitest';
-import { mundo } from './helpers.ts';
+import { mundo, COM_FM27 } from './helpers.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { calcularPremios, titulosDaJanela } from '../src/premios/premios.ts';
 import { vistaVotacao, selosJogador } from '../src/jogo/vistasPremios.ts';
@@ -51,7 +51,9 @@ describe('prémios: dados para a interface e histórico (Prompt 8, Bloco D)', ()
     expect(s.selos[0]).toMatchObject({ premio: 'melhor_do_mundo', ano: 2027, lugar: 'vencedor' });
     expect(s.prestigio).toBeGreaterThan(90);
     expect(s.conhecidoDeTodos).toBe(true);
-    expect(vistaJogador(w, j, sim.segunda, -1).premios!.contagem.melhor_do_mundo.vencedor).toBe(1);
+    // (Com os dados do FM27 o vencedor pode já ter o prémio do histórico real.)
+    const venceu = vistaJogador(w, j, sim.segunda, -1).premios!.contagem.melhor_do_mundo.vencedor;
+    if (COM_FM27) expect(venceu).toBeGreaterThanOrEqual(1); else expect(venceu).toBe(1);
     const semNada = w.plantel[w.ligaPorId('POR1').clubes.at(-1)!].find((x) => !w.prestigio!.selos.has(x))!;
     expect(vistaJogador(w, semNada, sim.segunda, -1).premios).toBeNull();
   });

@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 6, Bloco D: o clube do utilizador usa o mesmo motor e os mesmos direitos. A recompra chega como evento
 // (uma frase e uma decisão) e decide-se com um comando; a venda futura entra nas opções de oferta (0–25%); o que
 // acontece sem decisão (venda futura recebida, recompra exercida) aparece como aviso.
@@ -9,7 +10,7 @@ import { NEG_CLUBE } from '../src/config/negociacaoUtilizador.ts';
 import { vistaMercado } from '../src/jogo/vistasA3.ts';
 import type { Negocio } from '../src/mercado/mercado.ts';
 
-const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+const fonte = () => fontePacotes();
 
 describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
   it('recompra por notificação: evento com a decisão; exercer traz o jogador ao preço fixo; venda futura recebida é um aviso', async () => {

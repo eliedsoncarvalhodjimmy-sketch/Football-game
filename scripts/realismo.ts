@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Mede pontos do campeão e do último (ligas de 20 equipas, 38 jornadas) e a
 // distribuição de resultados em N épocas. Uso: SIM='{...}' npx tsx scripts/realismo.ts [épocas]
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
@@ -10,7 +11,7 @@ import { FORCA } from '../src/config/forca.ts';
 if (process.env.SIM) Object.assign(SIMULACAO, JSON.parse(process.env.SIM));
 if (process.env.FORCA) Object.assign(FORCA, JSON.parse(process.env.FORCA));
 const N = Number(process.argv[2] ?? 5);
-const d = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+const d = await carregarDados(fontePacotes());
 const w = construirMundo(d, { semente: 5, modo: 'teste' });
 const s = new Simulador(w, false);
 const camp: number[] = [], ult: number[] = [];

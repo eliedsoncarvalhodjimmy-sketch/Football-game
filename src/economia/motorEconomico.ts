@@ -258,7 +258,8 @@ export class Economia {
       const ordem = [...L.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]);
       alvos.forEach((alvo, k) => {
         const c = ordem[k];
-        if (c === undefined || financas.get(w.clubes[c].id)) return;
+        // Só uma edição manual das finanças desliga o reforço; as linhas das folhas reais (modo fm27) não trazem receitas.
+        if (c === undefined || financas.get(w.clubes[c].id)?.origem === 'manual') return;
         const extra = Math.max(0, alvo - s.receitaPrevista[c]);
         this.comercialExtra.set(c, extra);
         s.patrocinio[c] += extra;

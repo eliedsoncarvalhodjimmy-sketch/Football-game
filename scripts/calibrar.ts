@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Mede a distribuição de resultados do modo rápido em jogos de liga reais do
 // mundo de teste (pares de clubes da mesma liga). Uso: npx tsx scripts/calibrar.ts [N]
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
@@ -9,7 +10,7 @@ import { SIMULACAO } from '../src/config/simulacao.ts';
 
 if (process.env.SIM) Object.assign(SIMULACAO, JSON.parse(process.env.SIM));
 const N = Number(process.argv[2] ?? 100000);
-const d = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+const d = await carregarDados(fontePacotes());
 const w = construirMundo(d, { semente: 1, modo: 'teste' });
 const rng = Rng.de(99, 'calib');
 const pesos = w.ligas.map((l) => l.clubes.length * (l.clubes.length - 1) * l.regras.formato.voltas);

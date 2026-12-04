@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Bloco C (secção 3.4): estabilidade de 20 épocas sem interface e benchmark.
 // Uso: npx tsx scripts/estabilidade.ts [épocas] [semente]  → docs/relatorios/fase2_estabilidade_benchmark.md
 import { writeFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ const N = Number(process.argv[2] ?? 20);
 const semente = Number(process.argv[3] ?? 2026);
 const MB = (b: number) => (b / 1024 / 1024).toFixed(1);
 const h0 = process.memoryUsage().heapUsed;
-const dados = await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname));
+const dados = await carregarDados(fontePacotes());
 const tg0 = performance.now();
 const w = construirMundo(dados, { semente, modo: 'teste' });
 const tGerar = performance.now() - tg0;
@@ -107,5 +108,5 @@ L.push(`| Arrays dos jogadores (${w.jogadores!.n} jogadores, com os já retirado
 L.push(`| Gravação: estado dos jogadores (gzip) | ${(saveJog / 1024).toFixed(0)} KB | — | — |`);
 L.push(`| Gravação: uma época de jogos (gzip) | ${(saveEpoca / 1024).toFixed(0)} KB | — | — |`);
 L.push(`| Gravação: histórico de ${N} épocas (gzip, com poda) | ${(saveHist / 1024).toFixed(0)} KB | — | ≤ 20 MB por época |`);
-writeFileSync(new URL('../docs/relatorios/fase2_estabilidade_benchmark.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/fase2_estabilidade_benchmark.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.join('\n'));

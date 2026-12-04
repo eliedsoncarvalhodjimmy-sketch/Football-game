@@ -161,9 +161,11 @@ describe('ajustes da Paragem A', () => {
     const v = await mundo();
     const st = v.jogadores!, m = v.mercado!;
     const peq = [...v.ligaPorId('POR2').clubes].sort((a, b) => v.reputacao[a] - v.reputacao[b])[0];
-    const j = m.plantel(peq).sort((a, b) => st.idade(a, dia) - st.idade(b, dia))[0];
+    // (Sem os emprestados, e com o Sub-21: com os dados do FM27 o mais novo do plantel pode ser de outro clube ou ter 21+.)
+    const j = [...m.plantel(peq), ...(v.academia?.sub21[peq] ?? [])].filter((x) => !m.contratos.emprestimo.has(x)).sort((a, b) => st.idade(a, dia) - st.idade(b, dia))[0];
     st.pot[j] = 95;
     m.contratos.formadoClube[j] = peq;
+    st.fimContrato[j] = dia + 3 * 365; // isola o factor de talento (sem o desconto de fim de contrato)
     const pp = precoPedido(v, m, j, v.ligaPorId('ENG1').clubes[0], dia, 3);
     expect(st.idade(j, dia)).toBeLessThanOrEqual(PRECO.talento.idade + 1);
     expect(pp.factores.talento).toBeGreaterThan(1);

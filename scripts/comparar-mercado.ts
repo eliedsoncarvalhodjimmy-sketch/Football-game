@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 6, Bloco B: medições do mercado para comparar antes/depois da IA por necessidade.
 // Por janela (Verão: Jul–Ago; Inverno: Jan, calendário europeu): negócios, contratações por clube; depois de cada
 // janela: cobertura das posições da formação do treinador, posições repetidas, idades e tamanho dos plantéis; e o tempo
@@ -13,7 +14,7 @@ import { args, RAIZ_PACKS } from '../src/cli/args.ts';
 
 const a = args();
 const N = Number(a.seasons ?? 2), semente = Number(a.seed ?? 2026);
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const sim = new Simulador(w, true);
 const m = w.mercado!, st = w.jogadores!;
 const N_POS = POSICOES.length;

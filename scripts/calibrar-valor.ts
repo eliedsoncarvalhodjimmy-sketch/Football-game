@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 6B, Bloco 2: calibração offline da fórmula de valor de mercado contra data/referencia/ (dataset público do
 // Transfermarkt, CC0, até 6/7/2026). Os dados de referência só servem para calibrar: não entram no jogo e o relatório
 // só tem agregados (medianas, percentis, razões). Os jogadores do jogo são fictícios: não há ligação um a um.
@@ -72,7 +73,7 @@ const ref: Ref[] = lerCsv(`${REF}players.csv.gz`).filter((r) => r.last_season ==
   .filter((r) => Object.values(LIGA_REF).includes(r.liga));
 
 // ---------------------------------------------------------------- jogo
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente: 2026, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente: 2026, modo: 'teste' });
 const st = w.jogadores!, dia = diaInicioMundo();
 const C = VM.clube;
 const escalaoRep = (rep: number): Escalao => (rep >= C.gigante.rep ? 'gigante' : rep >= C.grande.rep ? 'grande' : rep >= C.medio.rep ? 'medio' : 'pequeno');
@@ -331,6 +332,6 @@ p('## 4. Critérios de aceitação', '', '| Critério | Resultado |', '|---|---|
   `| Por idade / posição / liga / contrato / escalão a ±20% | ${ti.ok}/${ti.tot}; ${tp.ok}/${tp.tot}; ${tl.ok}/${tl.tot}; ${tc.ok}/${tc.tot}; ${te.ok}/${te.tot} |`,
   `| Top 50 a ±25% e nenhum acima do tecto | ${top50ok ? 'sim' : 'não'} |`,
   '| Spearman ≥ 0,90 nos jogadores ligados | não aplicável: os jogadores do jogo são fictícios (sem ligação um a um) |', '');
-writeFileSync(new URL('../docs/relatorios/valor_mercado.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/valor_mercado.md', import.meta.url).pathname), L.join('\n') + '\n');
 if (ESCREVER) writeFileSync(new URL('../src/config/valorMercado.calibrado.json', import.meta.url), JSON.stringify(novo, null, 1) + '\n');
 console.log(L.join('\n'));

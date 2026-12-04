@@ -21,6 +21,8 @@ import { importarLinhas } from '../players/csv.ts';
 import { MotorMundo } from '../match/motorMundo.ts';
 import { gerarTreinadores } from '../coaches/gerador.ts';
 import { MUNDO } from '../config/mundo.ts';
+import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
+import { DATA_SOURCE } from '../config/fm27.ts';
 
 /** Dia absoluto do início do mundo (1 de Julho de 2026). */
 export function diaInicioMundo(): number {
@@ -93,6 +95,11 @@ export class World {
   janelaPremios: JanelaPremios | null = null;
   /** Selos dos prémios e prestígio dos jogadores (Prompt 8, Bloco C). */
   prestigio: Prestigio | null = null;
+  /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
+  fonte: 'gerado' | 'fm27' = DATA_SOURCE;
+  assinaturaFm27 = '';
+  /** Importação do FM27 (plantéis reais, academia, contratos); null nos mundos gerados. */
+  fm27: EstadoFm27 | null = null;
   private porId = new Map<string, number>();
 
   constructor(semente: number, epoca: number, continental: Continental | null) {
@@ -187,6 +194,11 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
     w.pacotes.push({ manifest: pk.manifest, ligas: idxs, tacas: pk.tacas });
   }
   for (const pk of pacotes) w.adicionarClubes(completarPacote(pk, ctx, op));
+  // FM27: clubes donos fora do mundo (só para o regresso dos emprestados), sem liga, sem plantel.
+  if (d.fm27) {
+    w.assinaturaFm27 = d.fm27.assinatura;
+    w.adicionarClubes(d.fm27.externos.map((e) => ({ id: e.id, nome: e.nome, nome_curto: e.nome.slice(0, 3).toUpperCase(), pais: '', cidade: '', cores: ['#888888', '#ffffff'] as [string, string], reputacao: 30, estadio: '', capacidade: 0, liga: '', rivais: [], origem: 'real' as const })));
+  }
   w.recalcularForca();
   w.qualificados = vagasIniciais(w);
   if (op.jogadores !== false) gerarJogadoresMundo(w, d, op.afinar !== false);
@@ -204,10 +216,14 @@ export function gerarJogadoresMundo(w: World, d: Dados, afinar = true) {
   const st = new PlayerStore(w.clubes.length * 26);
   w.jogadores = st;
   const dia = diaInicioMundo();
-  w.plantel = w.clubes.map((c, i) => gerarPlantel(w, st, i, dia, Rng.de(w.semente, 'plantel', c.id)));
-  for (const p of d.pacotes) if (p.jogadores?.length) importarLinhas(w, st, p.jogadores);
+  // FM27 (Prompt 13): os clubes com jogadores do ficheiro não geram plantel; os sem liga (donos externos) ficam vazios.
+  const linhasFm = d.fm27 ? d.pacotes.flatMap((p) => (p.jogadores ?? []).filter(linhaDoFm)) : [];
+  const comFm = new Set(linhasFm.map((r) => r.clube));
+  w.plantel = w.clubes.map((c, i) => (comFm.has(c.id) || w.liga[i] < 0 ? [] : gerarPlantel(w, st, i, dia, Rng.de(w.semente, 'plantel', c.id))));
+  if (linhasFm.length) w.fm27 = carregarJogadoresFm(w, st, linhasFm, dia, d.fm27!.assinatura);
+  for (const p of d.pacotes) { const outras = (p.jogadores ?? []).filter((r) => !linhaDoFm(r)); if (outras.length) importarLinhas(w, st, outras); }
   w.motor = new MotorMundo(gerarTreinadores(w));
-  if (afinar) for (let c = 0; c < w.clubes.length; c++) afinarPlantel(w, c, w.motor.treinadores[c], dia + 40, Rng.de(w.semente, 'afinacao', w.clubes[c].id));
+  if (afinar) for (let c = 0; c < w.clubes.length; c++) if (!w.fm27?.comDados[c] && w.liga[c] >= 0) afinarPlantel(w, c, w.motor.treinadores[c], dia + 40, Rng.de(w.semente, 'afinacao', w.clubes[c].id));
   for (let c = 0; c < w.clubes.length; c++) registarReferencia(w, st, c);
   // Jogos pela selecção (Prompt 6B): os que não vieram dos ficheiros estimam-se (e ficam assinalados).
   iniciarInternacionalizacoes(w, dia);
@@ -224,6 +240,7 @@ export function iniciarEconomia(w: World, d: Dados) {
   w.economia = new Economia(w, d.pacotes.flatMap((p) => p.financas ?? []), d.pacotes.flatMap((p) => p.donos ?? []), { arquetipos: d.pacotes.flatMap((p) => p.arquetipos ?? []), staff: d.pacotes.flatMap((p) => p.staffCsv ?? []), dividas: d.pacotes.flatMap((p) => p.dividas ?? []) });
   w.mercado = new Mercado(w, d.pacotes.flatMap((p) => p.clausulas ?? []));
   w.academia = new Academia(w);
+  if (w.fm27) aplicarContratosFm(w, w.fm27, diaInicioMundo());
   for (const p of d.pacotes) for (const r of p.rivalidades ?? []) {
     const a = w.clubes.findIndex((c) => c.id === r.clube_a), b = w.clubes.findIndex((c) => c.id === r.clube_b);
     if (a >= 0 && b >= 0) w.economia.rivalidade.set(a < b ? `${a}|${b}` : `${b}|${a}`, Math.max(1, Math.min(3, Number(r.intensidade) || 2)));

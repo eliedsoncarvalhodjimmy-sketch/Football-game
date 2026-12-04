@@ -8,6 +8,8 @@ import { OVR_FM } from '../config/fm27.ts';
 
 export const ORIGEM_JOGADOR = ['gerado', 'real', 'manual'] as const;
 export type OrigemJogador = (typeof ORIGEM_JOGADOR)[number];
+/** Bits de PlayerStore.marcaFm (Prompt 13). */
+export const MARCA_FM = { salario_estimado: 1, valor_estimado: 2, contrato_estimado: 4, nacionalidade_por_confirmar: 8, gerado: 16, excedente: 32, reserva: 64 } as const;
 
 /** Pesos de cada papel como vector denso normalizado (soma 1). */
 export const PESOS_PAPEL: Float32Array[] = PAPEIS.map((p) => {
@@ -74,6 +76,10 @@ export class PlayerStore {
   /** País de formação (índice em `paises`). */
   pais!: Uint16Array;
   origem!: Uint8Array;
+  /** Marcas do FM27 (Prompt 13, bits em MARCA_FM): estimado, por confirmar, gerado na academia, excedente. */
+  marcaFm!: Uint8Array;
+  /** Valor de transferência do FM27 (€; 0 = sem ou estimado pela fórmula do jogo). Referência, não entra no motor. */
+  valorRef!: Int32Array;
   // ---- Estado dinâmico ----
   moral!: Uint8Array; // 1–20
   condicao!: Uint8Array; // 0–100
@@ -167,6 +173,8 @@ export class PlayerStore {
     this.peDir = g(this.peDir, Uint8Array);
     this.pais = g(this.pais, Uint16Array);
     this.origem = g(this.origem, Uint8Array);
+    this.marcaFm = g(this.marcaFm, Uint8Array);
+    this.valorRef = g(this.valorRef, Int32Array);
     this.moral = g(this.moral, Uint8Array);
     this.condicao = g(this.condicao, Uint8Array);
     this.ritmo = g(this.ritmo, Uint8Array);

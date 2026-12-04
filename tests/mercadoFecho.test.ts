@@ -30,7 +30,8 @@ describe('mercado, fecho do Prompt 6', () => {
   it('titular de um gigante: o clube só o vende muito acima do valor; o jogador recusa descer de reputação', () => {
     const st = w.jogadores!, c = gigante('ESP1');
     const p = m.planos.calcular(c, dia);
-    const j = [...p.lugar.entries()].find(([, l]) => l.titular)![0];
+    // Titular de campo (com os dados do FM27 o gigante pode ter só 2 GR no plantel e não vender o titular por isso).
+    const j = [...p.lugar.entries()].find(([, l]) => l.titular && l.pos !== 'GR')![0];
     const pequeno = [...w.ligaPorId('POR1').clubes].sort((a, b) => w.reputacao[a] - w.reputacao[b])[0];
     expect(w.reputacao[c] - w.reputacao[pequeno]).toBeGreaterThanOrEqual(GIGANTES.descida.diferenca);
     // (a) Preço: oferta igual ao valor, o vendedor pede ≥ multiplo × o valor.

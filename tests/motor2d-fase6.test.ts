@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Motor 2D táctico — Fase 6 (docs/tactics/MOTOR_2D.md, secção 13): integração. O jogo do clube do utilizador corre no
 // motor 2D (modo detalhado) a partir do plantel real; o resultado entra na época (marcadores, cartões, minutos); a
 // gravação guarda o resumo (carregar não volta a simular) e o ecrã do jogo recebe a configuração exacta.
@@ -14,7 +15,7 @@ import { Rng } from '../src/core/rng.ts';
 import { diaInicioMundo } from '../src/engine/world.ts';
 import type { Evento2D } from '../src/engine/match2d/tipos.ts';
 
-const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+const fonte = () => fontePacotes();
 
 describe('motor 2D — Fase 6: integração no jogo do utilizador', () => {
   it('o resumo do registo: marcador, assistência (último passe de um colega), autogolo sem marcador, cartões e minutos', () => {

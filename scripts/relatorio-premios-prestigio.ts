@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 8, Bloco C (PARAGEM C): o selo dos prémios na carreira. O vencedor da Bola de Ouro de 2027 no mundo de teste,
 // antes e depois (preço pedido, salário, quem o conhece e quem o procura), o efeito nas receitas comerciais do clube e o
 // Verão seguinte com e sem prestígio (o mesmo mundo, a mesma semente). Uso: npx tsx scripts/relatorio-premios-prestigio.ts
@@ -14,7 +15,7 @@ import { PRESTIGIO as PR } from '../src/config/premios.ts';
 import { Prestigio, type Selo } from '../src/premios/prestigio.ts';
 import { RAIZ_PACKS } from '../src/cli/args.ts';
 
-const dados = await carregarDados(new LocalFileSource(RAIZ_PACKS));
+const dados = await carregarDados(fontePacotes());
 const iso = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
 const M = (x: number) => `${(x / 1e6).toFixed(1)} M€`;
 
@@ -95,5 +96,5 @@ vencedores.forEach((j, i) => out(`**${st.nomes[j]}**`, '', '| | Sem prestígio |
   `| Movimentos | ${vb[i].mov.join('; ') || 'fica'} | ${va[i].mov.join('; ') || 'fica'} |`,
   `| Clube e salário a 1 de Setembro | ${vb[i].clube}, ${M(vb[i].sal)}/ano | ${va[i].clube}, ${M(va[i].sal)}/ano |`, ''));
 out('## 5. Hall of Fame e legado', '', ...p.hallOfFame().map((h) => `- ${h.nome}: ${Object.entries(h.contagem).map(([k, c]) => `${k} ${c.vencedor}× vencedor`).filter((s) => !s.includes(' 0×')).join(', ')}; reputação de entrada como treinador/staff: ${p.reputacaoLegado(h.idx)}`), '');
-writeFileSync(new URL('../docs/relatorios/premios_blocoC_prestigio.md', import.meta.url), L.join('\n') + '\n');
+writeFileSync(pastaRelatorio(new URL('../docs/relatorios/premios_blocoC_prestigio.md', import.meta.url).pathname), L.join('\n') + '\n');
 console.log(L.join('\n'));

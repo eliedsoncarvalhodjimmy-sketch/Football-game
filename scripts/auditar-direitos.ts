@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 6, Bloco A: auditoria dos direitos futuros (venda futura e recompra) numa simulação sem interface de várias
 // épocas com o mundo completo. Liga a verificação das invariantes em cada negócio e escreve o relatório.
 // Uso: npx tsx scripts/auditar-direitos.ts [--seasons 3] [--seed 2026]
@@ -10,7 +11,7 @@ import { args, RAIZ_PACKS } from '../src/cli/args.ts';
 
 const a = args();
 const N = Number(a.seasons ?? 3), semente = Number(a.seed ?? 2026);
-const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const sim = new Simulador(w, true);
 const m = w.mercado!;
 m.direitos.verificar = true;
@@ -114,6 +115,6 @@ ${exemplos.map((x, i) => `### ${i + 1}\n${x}`).join('\n\n')}
 ${N} épocas em ${seg.toFixed(1)} s; semana média ${media.toFixed(0)} ms (máx. ${max.toFixed(0)} ms).
 `;
 mkdirSync('docs/relatorios', { recursive: true });
-writeFileSync('docs/relatorios/prompt6_blocoA_direitos.md', rel);
+writeFileSync(pastaRelatorio(process.cwd() + '/docs/relatorios/prompt6_blocoA_direitos.md'), rel);
 console.log(rel.split('## Exemplos')[0]);
 console.log(`semana média ${media.toFixed(0)} ms, máx ${max.toFixed(0)} ms`);

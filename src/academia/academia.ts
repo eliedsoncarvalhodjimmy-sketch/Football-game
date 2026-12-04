@@ -2,10 +2,12 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
+import { PLANO_PLANTEL } from '../config/negociacao.ts';
 import { Rng } from '../core/rng.ts';
 import { POSICOES, PAPEIS_DA_POSICAO, type Posicao } from '../config/papeis.ts';
 import { ATRIBUTOS, N_ATR, N_ATR_BASE, IDX } from '../config/atributos.ts';
-import { OVR_FM } from '../config/fm27.ts';
+import { OVR_FM, ACADEMIA_FM } from '../config/fm27.ts';
+import { MARCA_FM } from '../players/store.ts';
 const IDX_IMP = IDX.imp;
 const ATR_BASE = Array.from({ length: N_ATR_BASE }, (_, k) => k);
 import { GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
@@ -27,8 +29,9 @@ import { fimDeEpoca as fimDeEpocaContrato, indiceRiqueza } from '../economia/con
 import { CONTRATO as CONTRATO_J } from '../config/contratosJogador.ts';
 
 /** 0 = não é júnior (equipa principal ou sem clube); 1 = sub-21; 2 = sub-18. */
-export const ESC = { nenhum: 0, sub21: 1, sub18: 2 } as const;
-export const NOME_ESCALAO = ['equipa principal', 'sub-21', 'sub-18'];
+/** 3 = reserva compacta (modo fm27, Prompt 13): secundários reais que não cabem nos escalões; não jogam nas ligas juvenis. */
+export const ESC = { nenhum: 0, sub21: 1, sub18: 2, reserva: 3 } as const;
+export const NOME_ESCALAO = ['equipa principal', 'sub-21', 'sub-18', 'reserva'];
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 export type Conselho = 'promover_sub21' | 'promover_principal' | 'manter' | 'emprestar' | 'vender' | 'libertar';
@@ -83,6 +86,8 @@ export class Academia {
   entrada = new Int32Array(0);
   sub18: number[][] = [];
   sub21: number[][] = [];
+  /** Reserva compacta (modo fm27): disponível para empréstimo, venda ou promoção; os de 15–17 saem na passagem de época. */
+  reserva: number[][] = [];
   /** Último intake de cada clube (dia e jogadores), para o relatório. */
   ultimoIntake: { dia: number; jogadores: number[] }[] = [];
   /** Proposta de libertação do excedente do Sub-18 (clubes do utilizador; a IA decide logo). */
@@ -132,7 +137,7 @@ export class Academia {
     this.w.mercado?.contratos.garantir(cap);
     this.ligas?.garantir();
     const n = this.w.clubes.length;
-    while (this.sub18.length < n) { this.sub18.push([]); this.sub21.push([]); this.ultimoIntake.push({ dia: -1, jogadores: [] }); }
+    while (this.sub18.length < n) { this.sub18.push([]); this.sub21.push([]); this.reserva.push([]); this.ultimoIntake.push({ dia: -1, jogadores: [] }); }
   }
 
   // ---------------------------------------------------------------- leitura
@@ -300,6 +305,7 @@ export class Academia {
   private iniciarClube(c: number, dia: number) {
     const w = this.w;
     if (w.liga[c] < 0) return;
+    if (w.fm27?.comDados[c]) return this.iniciarClubeFm(c, dia);
     const rng = Rng.de(w.semente, 'academia-inicial', w.clubes[c].id);
     // Os escalões já existentes: os que sobreviveram às selecções anteriores (o melhor de dois sorteios).
     const melhor = () => { const a = this.sortearJovem(c, rng), b = this.sortearJovem(c, rng); return a.pot >= b.pot ? a : b; };
@@ -307,6 +313,79 @@ export class Academia {
     const n18 = Math.min(ESCALOES.sub18.maximo - 2, Math.round(3.3 * this.volumeIntake(c))), n21 = ESCALOES.sub21.maximo - 2;
     for (let k = 0; k < n21; k++) this.sub21[c].push(this.gerarJovem(c, 19 + rng.next() * 3, melhor(), dia, rng, ESC.sub21));
     for (let k = 0; k < n18; k++) this.sub18[c].push(this.gerarJovem(c, 15 + rng.next() * 3.9, melhor(), dia, rng, ESC.sub18));
+  }
+
+  /** Modo fm27 (2.3): os secundários reais do clube enchem o Sub-18 (15–18) e o Sub-21 (19–21), primeiro as quotas por
+   *  posição e depois pela pontuação; o resto vai para a reserva. Abaixo do mínimo geram-se juniores, nunca melhores do que a
+   *  mediana dos reais do escalão. */
+  private iniciarClubeFm(c: number, dia: number) {
+    const w = this.w, st = w.jogadores!, fm = w.fm27!;
+    const A = ACADEMIA_FM;
+    const todos = fm.secundarios.get(c) ?? [];
+    const idade = (j: number) => st.idade(j, dia);
+    let c21 = todos.filter((j) => fm.descemSub21.has(j) || (idade(j) >= ESCALOES.sub21.idade[0] && idade(j) < ESCALOES.sub21.idade[1] + 1));
+    let c18 = todos.filter((j) => !c21.includes(j) && idade(j) < ESCALOES.sub18.idade[1] + 1);
+    const velhos = todos.filter((j) => !c21.includes(j) && !c18.includes(j));
+    // Fora da curva: OVR acima do sub-21 do clube e potencial no topo do sub-18 → sobe ao sub-21.
+    const q = (v: number[], p: number, d: number) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length * p)] : d; };
+    const med21 = q(c21.map((j) => st.ovrNat(j)), PR.fora_da_curva_sub21, 99), p75 = q(c18.map((j) => st.pot[j]), PR.fora_da_curva_percentil, 99);
+    for (const j of c18) if (idade(j) < 18 && st.ovrNat(j) >= med21 && st.pot[j] >= p75) { c21.push(j); this.foraDaCurva.push({ dia, clube: c, jogador: j, idade: Math.floor(idade(j)), ovr: st.ovrNat(j), pot: st.pot[j], para: 'sub-21' }); }
+    c18 = c18.filter((j) => !c21.includes(j));
+    const escolher = (cand: number[], p: { ovr: number; pot: number }) => {
+      const pont = (j: number) => p.ovr * st.ovrNat(j) + p.pot * st.pot[j];
+      const ord = [...cand].sort((a, b) => pont(b) - pont(a));
+      const sel: number[] = [];
+      for (const [g, n] of Object.entries(A.quotas)) sel.push(...ord.filter((j) => GRUPO[POSICOES[st.posNat[j]]] === g).slice(0, n));
+      for (const j of ord) { if (sel.length >= ESCALOES.sub18.maximo) break; if (!sel.includes(j)) sel.push(j); }
+      return { sel: sel.slice(0, ESCALOES.sub18.maximo), resto: ord.filter((j) => !sel.includes(j)) };
+    };
+    const s21 = escolher(c21, A.pontuacao.sub21), s18 = escolher(c18, A.pontuacao.sub18);
+    // Anos de formação (compensação): formado no país do clube → como os gerados, desde os 12 (ou o contrato, se for antes);
+    // estrangeiro → desde o início do contrato conhecido.
+    const inicio = new Map<number, number>();
+    for (const k of fm.contratos) inicio.set(k.j, k.inicio);
+    const paisClube = w.clubes[c].pais;
+    const entrada = (j: number) => {
+      const ini = Math.min(dia, inicio.get(j) ?? dia);
+      if (st.paises[st.pais[j]] !== paisClube) return ini;
+      return Math.min(ini, Math.max(dia - Math.round((st.idade(j, dia) - CO.idade_inicio) * 365), st.nasc[j] + CO.idade_inicio * 365));
+    };
+    const por = (L: number[][], esc: number, js: number[]) => { for (const j of js) { L[c].push(j); this.escalao[j] = esc; this.ovrInicio[j] = st.ovrNat(j); this.entrada[j] = entrada(j); if (w.mercado && st.paises[st.pais[j]] === paisClube) w.mercado.contratos.formadoClube[j] = c; } };
+    por(this.sub21, ESC.sub21, s21.sel);
+    por(this.sub18, ESC.sub18, s18.sel);
+    por(this.reserva, ESC.reserva, [...s21.resto, ...s18.resto, ...velhos]);
+    for (const j of this.reserva[c]) st.marcaFm[j] |= MARCA_FM.reserva;
+    // Mínimo por escalão: juniores gerados, nunca acima da mediana (OVR e potencial) dos reais do escalão.
+    const rng = Rng.de(w.semente, 'academia-fm27', w.clubes[c].id);
+    const completar = (L: number[][], esc: number, idade0: number, anos: number) => {
+      const reais = [...L[c]];
+      const med = (f: (j: number) => number) => (reais.length ? q(reais.map(f), 0.5, 99) : 99);
+      const mOvr = med((j) => st.ovrNat(j)), mPot = med((j) => st.pot[j]);
+      while (L[c].length < A.minimo) {
+        const jv = this.sortearJovem(c, rng);
+        const j = this.gerarJovem(c, idade0 + rng.next() * anos, { pot: Math.min(jv.pot, mPot), ovr18: Math.min(jv.ovr18, mPot - 1) }, dia, rng, esc);
+        this.baixarOvr(j, Math.min(mOvr, st.pot[j]));
+        st.marcaFm[j] |= MARCA_FM.gerado;
+        L[c].push(j);
+      }
+    };
+    completar(this.sub21, ESC.sub21, 19, 3);
+    completar(this.sub18, ESC.sub18, 15, 3.9);
+  }
+
+  /** Tira pontos aos atributos que pesam no OVR até ao alvo (juniores gerados no modo fm27). */
+  private baixarOvr(j: number, alvo: number) {
+    const st = this.w.jogadores!;
+    let guarda = 0;
+    while (st.ovrNat(j) > alvo && guarda++ < 2000) {
+      const cand = OVR_FM ? PESOS_OVR_POS[st.posNat[j]].idx : ATR_BASE;
+      let k = 0, mx = 0;
+      for (const a of cand) if (st.atr[j * N_ATR + a] > mx) { mx = st.atr[j * N_ATR + a]; k = a; }
+      if (mx <= 1) break;
+      st.atr[j * N_ATR + k]--;
+      st.recalcular(j);
+    }
+    st.pot[j] = Math.max(st.pot[j], st.ovrNat(j));
   }
 
   volumeIntake(c: number): number {
@@ -322,8 +401,20 @@ export class Academia {
     const st = this.w.jogadores!;
     const c = st.clube[j];
     if (c < 0) return;
-    for (const L of [this.sub18, this.sub21]) { const a = L[c]; const k = a?.indexOf(j) ?? -1; if (k >= 0) a.splice(k, 1); }
+    for (const L of [this.sub18, this.sub21, this.reserva]) { const a = L[c]; const k = a?.indexOf(j) ?? -1; if (k >= 0) a.splice(k, 1); }
     this.escalao[j] = ESC.nenhum;
+  }
+
+  /** Sai dos escalões e da reserva (transferência, empréstimo): o mercado chama antes de mudar o clube. */
+  sair(j: number) {
+    if (this.escalao[j] || this.w.jogadores!.marcaFm[j] & MARCA_FM.reserva) this.tirar(j);
+    this.w.jogadores!.marcaFm[j] &= ~MARCA_FM.reserva;
+  }
+
+  /** Reserva com 18 anos ou mais (para os índices do mercado: listados para empréstimo ou venda). */
+  reservaDisponivel(c: number, dia: number): number[] {
+    const st = this.w.jogadores!;
+    return (this.reserva[c] ?? []).filter((j) => st.clube[j] === c && st.idade(j, dia) >= 18);
   }
 
   /** Liberta um júnior: livre se tiver nível para isso, senão deixa o futebol. */
@@ -377,6 +468,22 @@ export class Academia {
     this.garantir();
     const rng = Rng.de(w.semente, 'academia', w.clubes[c].id, dia);
     for (const L of [this.sub18, this.sub21]) L[c] = L[c].filter((j) => st.clube[j] === c && this.escalao[j]);
+    this.reserva[c] = this.reserva[c].filter((j) => st.clube[j] === c && this.escalao[j] === ESC.reserva);
+    // Juniores emprestados (FM27) cujo empréstimo acaba: voltam ao clube dono (à academia, se o dono estiver no mundo).
+    const mk = w.mercado;
+    if (mk) for (const j of [...this.sub18[c], ...this.sub21[c], ...this.reserva[c]]) {
+      const em = mk.contratos.emprestimo.get(j);
+      if (!em || em.ate > dia + 45) continue;
+      mk.contratos.emprestimo.delete(j);
+      this.tirar(j);
+      st.clube[j] = em.dono;
+      if (w.liga[em.dono] >= 0) this.moverPara(j, st.idade(j, dia) >= 19 ? ESC.sub21 : ESC.sub18, em.dono);
+    }
+    // Reserva (modo fm27): contrato a acabar → sai; os de 18+ ficam listados (empréstimo ou venda).
+    for (const j of [...this.reserva[c]]) {
+      if (st.fimContrato[j] > 0 && st.fimContrato[j] <= dia + 45) { this.libertar(j, dia); continue; }
+      if (w.mercado && st.idade(j, dia) >= 18 && !w.mercado.contratos.listado[j]) w.mercado.contratos.listado[j] = 1;
+    }
     // Clube que entrou do exterior (ou voltou): cria a academia como a dos clubes iniciais.
     if (!this.sub18[c].length && !this.sub21[c].length) this.iniciarClube(c, dia);
     const idade = (j: number) => st.idade(j, dia + 60); // idade na época que começa
@@ -409,7 +516,8 @@ export class Academia {
       if (st.ovrNat(j) >= limiar && vaga && temLugar(j)) { this.promover(j, dia, false, 'nivel'); continue; }
       // Comprador de estrelas / magnata: o júnior sem lugar no onze sai cedo, emprestado ou vendido a um clube menor.
       if (poucaAcademia && w.mercado && idade(j) >= PR.sair_cedo_idade && idade(j) < 22 && st.salario[j] > 0 && plantel() < PR.plantel_alvo + 3) {
-        const emprestar = st.pot[j] >= st.ovrNat(j) + 5;
+        // Mesmo critério do plano de plantel (jovem_emprestar): acima dessa idade vai à venda.
+        const emprestar = st.pot[j] >= st.ovrNat(j) + 5 && idade(j) <= PLANO_PLANTEL.jovem_emprestar;
         this.promover(j, dia, false, emprestar ? 'emprestar' : 'vender');
         if (!emprestar) w.mercado.contratos.listado[j] = 1;
         continue;
@@ -465,7 +573,8 @@ export class Academia {
     while (this.sub21[c].length > ESCALOES.sub21.maximo) this.libertar(ord([...this.sub21[c]]).pop()!, dia);
 
     // 3. Excedente do Sub-18 (o intake de Junho entra todo): o gestor propõe libertar os piores; a IA decide logo.
-    const exc = this.propostaExcedente(c, dia);
+    // Os 15–17 da reserva (modo fm27) saem pela mesma proposta do gestor.
+    const exc = [...this.propostaExcedente(c, dia), ...this.reserva[c].filter((j) => st.idade(j, dia) < 18)];
     if (exc.length) {
       if (w.economia?.controlador(c).tipo === 'utilizador') this.excedente.set(c, { dia, jogadores: exc });
       else for (const j of exc) this.libertar(j, dia);
@@ -486,7 +595,7 @@ export class Academia {
   decidirExcedente(c: number, dia: number, libertar?: number[]) {
     const p = this.excedente.get(c);
     this.excedente.delete(c);
-    for (const j of libertar ?? p?.jogadores ?? []) if (this.w.jogadores!.clube[j] === c && this.escalao[j] === ESC.sub18) this.libertar(j, dia);
+    for (const j of libertar ?? p?.jogadores ?? []) if (this.w.jogadores!.clube[j] === c && (this.escalao[j] === ESC.sub18 || this.escalao[j] === ESC.reserva)) this.libertar(j, dia);
   }
 
   /** Intake de Junho: 6–12 jovens de 15–16 anos entram directamente no Sub-18. */
@@ -551,7 +660,8 @@ export class Academia {
     const st = this.w.jogadores!;
     const lim = dia - TETO_JUNIOR.idade * 365.25;
     for (let j = 0; j < st.n; j++) {
-      if (st.clube[j] < 0 || st.nasc[j] <= lim || st.ovrNat(j) <= this.teto) continue;
+      // Os jogadores reais (FM27, players.csv) não levam o tecto: é uma calibração do gerador.
+      if (st.clube[j] < 0 || st.nasc[j] <= lim || st.ovrNat(j) <= this.teto || st.origem[j] === 1) continue;
       let guarda = 0;
       while (st.ovrNat(j) > this.teto && guarda++ < 60) {
         // O atributo mais alto entre os que pesam no OVR da posição (modo fm27) ou entre os 39 de sempre (modo gerado).
@@ -755,13 +865,13 @@ export class Academia {
   }
 
   /** Contagens (para os relatórios). */
-  contagens(): { individuais: number; sub18: number; sub21: number } {
+  contagens(): { individuais: number; sub18: number; sub21: number; reserva: number } {
     const s = (L: number[][]) => L.reduce((a, b) => a + b.length, 0);
-    return { individuais: s(this.sub18) + s(this.sub21), sub18: s(this.sub18), sub21: s(this.sub21) };
+    return { individuais: s(this.sub18) + s(this.sub21), sub18: s(this.sub18), sub21: s(this.sub21), reserva: s(this.reserva) };
   }
 
   bytes(): number {
     const c = this.contagens();
-    return this.escalao.byteLength + this.ovrInicio.byteLength + this.entrada.byteLength + c.individuais * 8 + this.ultimoIntake.reduce((a, x) => a + x.jogadores.length * 4, 0) + this.ligas.bytes();
+    return this.escalao.byteLength + this.ovrInicio.byteLength + this.entrada.byteLength + (c.individuais + c.reserva) * 8 + this.ultimoIntake.reduce((a, x) => a + x.jogadores.length * 4, 0) + this.ligas.bytes();
   }
 }

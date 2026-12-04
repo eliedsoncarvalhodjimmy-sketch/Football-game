@@ -1,3 +1,4 @@
+import { fontePacotes, pastaRelatorio } from '../src/data/fonteNode.ts';
 // Prompt 8, Bloco D: provas de justiça dos prémios em 50 épocas. Duas corridas (viés de posição ligado e desligado) que
 // gravam, no momento de cada prémio, o contexto de cada finalista (liga e clube da passagem principal, posição, calendário
 // da liga, nacionalidade, desempenho bruto); depois um relatório que junta as duas.
@@ -25,7 +26,7 @@ if (process.argv[2] !== '--relatorio') {
   VIES_POSICAO.ligado = vies;
   // Variantes para afinar (opcionais): VIES_DEF, VIES_GR, VIES_MED.
   for (const [g, k] of [['DEF', 'VIES_DEF'], ['GR', 'VIES_GR'], ['MED', 'VIES_MED']] as const) if (process.env[k]) VIES_POSICAO.factor[g] = Number(process.env[k]);
-  const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente, modo: 'teste' });
+  const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
   const st = w.jogadores!, h = w.historico!, NC = CATEGORIAS.length;
   const principal = (j: number) => {
     let melhor = st.clube[j], m = -1;
@@ -103,6 +104,6 @@ if (process.argv[2] !== '--relatorio') {
     }
     p('| Medida | Viés ligado | Viés desligado |', '|---|---|---|', ...linhas.map(([k, f]) => `| ${k} | ${f(A)} | ${f(B)} |`), '');
   }
-  writeFileSync(new URL('../docs/relatorios/premios_blocoD_justica.md', import.meta.url), L.join('\n') + '\n');
+  writeFileSync(pastaRelatorio(new URL('../docs/relatorios/premios_blocoD_justica.md', import.meta.url).pathname), L.join('\n') + '\n');
   console.log(L.join('\n'));
 }

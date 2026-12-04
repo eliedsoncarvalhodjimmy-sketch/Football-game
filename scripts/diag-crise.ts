@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Diagnóstico: de onde vem a crise dos clubes (Prompt 12, Bloco 6). Uso: npx tsx scripts/diag-crise.ts [épocas] [semente]
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { carregarDados } from '../src/data/load.ts';
@@ -5,7 +6,7 @@ import { construirMundo } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 
 const N = Number(process.argv[2] ?? 4), semente = Number(process.argv[3] ?? 2026);
-const w = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const e = w.economia!, s = e.clubes;
 const sim = new Simulador(w);
 const grupos = [...sim.temporadas.keys()];

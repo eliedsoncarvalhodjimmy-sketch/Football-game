@@ -1,9 +1,10 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 5, A3: vistas do Mercado, Scouting e Academia; missão do olheiro de jovens e contratação a partir do relatório.
 import { describe, expect, it } from 'vitest';
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 
-const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+const fonte = () => fontePacotes();
 
 describe('vistas da A3', () => {
   it('mercado, ficha de jogador de outro clube (intervalos), scouting, missão e academia', async () => {

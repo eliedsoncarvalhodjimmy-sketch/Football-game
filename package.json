@@ -18,7 +18,10 @@
     "simulate-match": "tsx src/cli/simulate-match.ts",
     "club": "tsx src/cli/club.ts",
     "imprensa": "tsx src/cli/imprensa.ts",
-    "exemplo-decisao": "tsx src/cli/exemplo-decisao.ts"
+    "exemplo-decisao": "tsx src/cli/exemplo-decisao.ts",
+    "fm27:importar": "tsx src/cli/fm27-importar.ts",
+    "test:gerado": "FUTCEO_FONTE=gerado vitest run",
+    "test:fm27": "FUTCEO_FONTE=fm27 vitest run"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -51,6 +51,7 @@ describe('tácticas e ratings', () => {
 
   it('modificadores: cada um no seu limite e o total em ±15%', () => {
     for (let c = 0; c < w.clubes.length; c += 7) {
+      if (w.liga[c] < 0) continue; // donos externos dos emprestados (modo fm27): sem plantel nem jogos
       const l = prepararLado(w, c, dia, Rng.de(3, c));
       expect(Math.abs(l.mod)).toBeLessThanOrEqual(MODIFICADORES.limite_total + 1e-9);
       expect(Math.abs(l.parcelas.moral)).toBeLessThanOrEqual(MODIFICADORES.moral.limite + 1e-9);
@@ -61,7 +62,7 @@ describe('tácticas e ratings', () => {
   it('plantéis gerados afinados à força-alvo da Fase 1', () => {
     let perto = 0, n = 0;
     for (let c = 0; c < w.clubes.length; c += 5) {
-      if (w.liga[c] < 0) continue;
+      if (w.liga[c] < 0 || w.fm27?.comDados[c]) continue; // os plantéis reais do FM27 não se afinam
       n++;
       if (Math.abs(forcaOnze(w, c, w.motor!.treinadores[c], dia) - forcaAlvo(w, c)) <= 3) perto++;
     }

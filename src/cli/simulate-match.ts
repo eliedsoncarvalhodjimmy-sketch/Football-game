@@ -1,3 +1,4 @@
+import { fontePacotes } from '../data/fonteNode.ts';
 // npm run simulate-match -- [--casa ID --fora ID | --exemplo equilibrado|desigual] [--detailed] [--seed N] [--neutro] [--out ficheiro.md]
 // Simula um jogo entre dois clubes do mundo. Com --detailed corre o modo detalhado (posses e duelos)
 // e escreve o relato em texto e as estatísticas finais; sem ele, o modo rápido (resultado e notas).
@@ -91,7 +92,7 @@ export function relatoDetalhado(w: World, casa: Lado, fora: Lado, r: ResultadoDe
 if (import.meta.url === `file://${process.argv[1]}`) {
   const a = args();
   const semente = Number(a.seed ?? MUNDO.semente_padrao);
-  const w = construirMundo(await carregarDados(new LocalFileSource(RAIZ_PACKS)), { semente, modo: 'teste' });
+  const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
   const dia = diaInicioMundo() + 40;
   let [c, f] = escolherExemplo(w, String(a.exemplo ?? 'equilibrado'));
   if (a.casa) c = w.clubes.findIndex((x) => x.id === a.casa);

@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 12: estabilidade da economia com a dívida por contratos (N épocas, mundo completo).
 // Uso: npx tsx scripts/estabilidade-dividas.ts [épocas] [semente]
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
@@ -6,7 +7,7 @@ import { construirMundo } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 
 const N = Number(process.argv[2] ?? 5), semente = Number(process.argv[3] ?? 2026);
-const w = construirMundo(await carregarDados(new LocalFileSource(new URL('../packs/', import.meta.url).pathname)), { semente, modo: 'teste' });
+const w = construirMundo(await carregarDados(fontePacotes()), { semente, modo: 'teste' });
 const e = w.economia!, s = e.clubes;
 const sim = new Simulador(w);
 const med = (a: number[]) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)] ?? 0; };

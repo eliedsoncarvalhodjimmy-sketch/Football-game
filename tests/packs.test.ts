@@ -9,10 +9,10 @@ describe('pacotes de dados', () => {
     expect(erros).toEqual([]);
   });
 
-  it('as folhas do utilizador somam 872 clubes (848 + AFR1 gerada com 24)', async () => {
+  it('as ligas somam 874 clubes (850 das folhas + AFR1 gerada com 24; Prompt 13 ajustou BEL1/BEL2/FRA3/TUR1)', async () => {
     const d = await dados();
     const total = d.pacotes.reduce((s, p) => s + p.ligas.reduce((t, l) => t + l.formato.equipas, 0), 0);
-    expect(total).toBe(872);
+    expect(total).toBe(874);
   });
 
   it('vagas da folha: directas, play-offs de acesso, campeões em título e bónus fecham 36/36/32/16/16', async () => {

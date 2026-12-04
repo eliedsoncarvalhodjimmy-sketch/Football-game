@@ -1,7 +1,8 @@
 // Prompt 4, Bloco C: academia e juniores.
 import { describe, expect, it, beforeAll } from 'vitest';
-import { mundo } from './helpers.ts';
-import type { World } from '../src/engine/world.ts';
+import { mundo, COM_FM27 } from './helpers.ts';
+import { DATA_SOURCE } from '../src/config/fm27.ts';
+import { diaInicioMundo, type World } from '../src/engine/world.ts';
 import { ESC } from '../src/academia/academia.ts';
 import { ESCALOES, COMPENSACAO, INTAKE } from '../src/config/academia.ts';
 import { ControladorIA } from '../src/club/controlador.ts';
@@ -18,14 +19,16 @@ describe('estrutura', () => {
     const k = ac.contagens();
     expect(k.individuais).toBeGreaterThan(30000);
     expect(k.individuais).toBeLessThan(50000);
-    expect(ESCALOES.sub18.maximo).toBe(30);
+    expect(ESCALOES.sub18.maximo).toBe(DATA_SOURCE === 'fm27' ? 23 : 30); // Prompt 13, 2.3: máx. 23 no modo fm27
     for (const c of w.ligaPorId('ENG1').clubes) {
       expect(ac.sub18[c].length).toBeLessThanOrEqual(ESCALOES.sub18.maximo);
       expect(ac.sub18[c].length).toBeGreaterThan(18);
       expect(ac.sub21[c].length).toBeLessThanOrEqual(ESCALOES.sub21.maximo);
       for (const j of ac.jovens(c)) { expect(st.clube[j]).toBe(c); expect(w.plantel[c]).not.toContain(j); }
-      for (const j of ac.sub21[c]) { expect(st.idade(j, dia)).toBeGreaterThanOrEqual(18.9); expect(ac.escalao[j]).toBe(ESC.sub21); }
-      for (const j of ac.sub18[c]) { expect(st.idade(j, dia)).toBeLessThan(19); expect(st.idade(j, dia)).toBeGreaterThanOrEqual(15); }
+      // (Os "fora da curva" sobem ao Sub-21 mais novos; no modo fm27 já no arranque.)
+      for (const j of ac.sub21[c]) { if (!ac.foraDaCurva.some((f) => f.jogador === j)) expect(st.idade(j, dia)).toBeGreaterThanOrEqual(18.9); expect(ac.escalao[j]).toBe(ESC.sub21); }
+      for (const j of ac.sub18[c]) { expect(st.idade(j, diaInicioMundo())).toBeLessThan(19); // no arranque (1 de Julho)
+        expect(st.idade(j, dia)).toBeGreaterThanOrEqual(15); }
     }
   });
 
@@ -35,8 +38,12 @@ describe('estrutura', () => {
     const base = ac.potencialMedio(c);
     const k = e.clubes.infra.length ? c * 5 + 2 : -1; // academia é o 3.º tipo de infra-estrutura
     const n0 = e.clubes.infra[k];
+    // (Com as folhas reais a academia deste clube pode já estar no nível 10: compara-se do 1 para o 10.)
+    e.clubes.infra[k] = 1;
+    const baixo = ac.potencialMedio(c);
     e.clubes.infra[k] = 10;
-    expect(ac.potencialMedio(c)).toBeGreaterThan(base);
+    expect(ac.potencialMedio(c)).toBeGreaterThan(baixo);
+    void base;
     expect(ac.volumeIntake(c)).toBeGreaterThanOrEqual(INTAKE.minimo);
     expect(ac.volumeIntake(c)).toBeLessThanOrEqual(INTAKE.maximo);
     e.clubes.infra[k] = n0;
@@ -112,7 +119,9 @@ describe('passagem de época', () => {
     e.controladores[b] = u as never;
     ac.fimDeEpoca(b, d + 50);
     const prop = ac.excedente.get(b)!;
-    expect(prop.jogadores.length).toBe(ac.sub18[b].length - ESCALOES.sub18.maximo);
+    // (Modo fm27: os 15–17 da reserva também entram na proposta do gestor.)
+    const daReserva = ac.reserva[b].filter((j) => w.jogadores!.idade(j, d + 50) < 18).length;
+    expect(prop.jogadores.length).toBe(ac.sub18[b].length - ESCALOES.sub18.maximo + daReserva);
     // O utilizador fica com um da proposta: liberta os outros.
     ac.decidirExcedente(b, d + 60, prop.jogadores.slice(1));
     expect(ac.sub18[b]).toContain(prop.jogadores[0]);
@@ -178,7 +187,7 @@ describe('dados para a interface', () => {
     const ac = w.academia!, sc = w.mercado!.scouting;
     const c = w.ligaPorId('ESP1').clubes[4], rival = w.ligaPorId('ESP1').clubes[6];
     const r = ac.resumoSub18(c, dia);
-    expect(r.length).toBeGreaterThan(5);
+    expect(r.length).toBeGreaterThan(COM_FM27 ? 0 : 5); // dados reais: o Sub-18 vai até aos 18 e o resumo mostra só os de 15–17
     expect(typeof r[0].ovr).toBe('number');
     expect(r[0].estrelas[1] - r[0].estrelas[0]).toBeLessThanOrEqual(0.5);
     expect(['promover_sub21', 'promover_principal', 'manter', 'emprestar', 'vender', 'libertar']).toContain(r[0].conselho);
@@ -212,7 +221,8 @@ describe('respostas à Paragem C', () => {
     expect(frac(90, 100)).toBeLessThan(0.07);
     // (os testes anteriores puxaram alguns juniores para cima: o tecto aplica-se todos os meses depois da evolução)
     ac.aplicarTeto(dia);
-    for (let j = 0; j < st.n; j++) if (st.clube[j] >= 0 && st.idade(j, dia) < 19) expect(st.ovrNat(j)).toBeLessThanOrEqual(ac.teto);
+    // (Os jogadores reais do FM27 ficam com o OVR que têm: o tecto é para os juniores gerados.)
+    for (let j = 0; j < st.n; j++) if (st.clube[j] >= 0 && st.idade(j, dia) < 19 && st.origem[j] !== 1) expect(st.ovrNat(j)).toBeLessThanOrEqual(ac.teto);
   });
 
   it('contrato profissional obrigatório aos 18 (salário mínimo da liga), senão sai', () => {
@@ -220,7 +230,8 @@ describe('respostas à Paragem C', () => {
     const c = w.ligaPorId('ESP1').clubes[8];
     ac.fimDeEpoca(c, dia - 40);
     for (const j of ac.jovens(c)) if (st.idade(j, dia + 20) >= 18) { expect(st.salario[j]).toBeGreaterThan(0); expect(st.fimContrato[j]).toBeGreaterThan(dia); }
-    for (const j of ac.jovens(c)) if (st.idade(j, dia + 20) < 17.9) expect(st.salario[j]).toBe(0);
+    // (Os juniores reais do FM27 trazem o contrato que têm.)
+    for (const j of ac.jovens(c)) if (st.idade(j, dia + 20) < 17.9 && st.origem[j] !== 1) expect(st.salario[j]).toBe(0);
   });
 
   it('potencial dinâmico: muito acima do nível do clube e sem minutos perde potencial em média', () => {

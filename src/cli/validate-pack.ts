@@ -1,3 +1,4 @@
+import { fontePacotes } from '../data/fonteNode.ts';
 // npm run validate-pack [-- <pacote>]
 // Diz, por pacote, quantos clubes, jogadores, treinadores e donos são reais e
 // quantos serão gerados, e lista os erros de formato e coerência.
@@ -7,7 +8,7 @@ import { validar } from '../data/validate.ts';
 import { args, RAIZ_PACKS } from './args.ts';
 
 const a = args();
-const dados = await carregarDados(new LocalFileSource(RAIZ_PACKS));
+const dados = await carregarDados(fontePacotes());
 const filtro = typeof a._ === 'string' ? a._ : null;
 const problemas = validar(dados);
 

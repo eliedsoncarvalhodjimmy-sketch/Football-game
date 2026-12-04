@@ -144,3 +144,114 @@ Os papéis continuam a definir a adequação que o motor usa. Os atributos novos
 ### Modos
 
 No modo `fm27`, o OVR de todos os jogadores (os do FM27 e os gerados desse modo: academias, clubes sem dados) usa esta fórmula. No modo `gerado` fica a fórmula aprovada antes (adequação aos papéis) e nenhum número derivado do FM entra no jogo — ver DECISIONS.md.
+
+## Bloco 2 — importação e plantéis
+
+Gerado por `src/cli/fm27-relatorio.ts`. As listas (clubes ajustados, cinco clubes completos, donos externos) estão no relatório privado.
+
+### Leitura do CSV
+
+| Medida | Lido | Esperado |
+|---|---:|---:|
+| jogadores | 46 297 | 46 297 |
+| colunas | 76 | 76 |
+| ligas | 46 | 46 |
+| clubes | 818 | 818 |
+| principal | 21 425 | 21 425 |
+| secundarios | 24 872 | 24 872 |
+| emprestimos | 2614 | 2614 |
+
+Avisos: cores por confirmar ou desconhecidas em 26 clubes (ficam cinzento/branco).
+
+### Clubes
+
+- 874 clubes nas ligas (antes 872; BEL1 18, BEL2 12, FRA3 18, TUR1 18): 870 reais das folhas e 4 gerados (AFR1 4).
+- Com jogadores do FM27: 811. Reais sem jogadores do FM27 (plantéis gerados): 59 (19 "sem clube no FM27" e os da EUR1/AFR1, fora do save). Clubes do FM27 sem clube no jogo, ignorados: 7 (153 jogadores).
+- Correspondências por confirmar: 4 (BRA2 ×3, COL1 ×1; lista no relatório privado). Rivalidades ligadas pelos nomes: 1035; rivais fora do mundo ou sem nome exacto: 252.
+- Diferenças face ao mundo gerado (872 clubes): a reputação média das ligas fica assim (reais → gerados):
+
+| Liga | Clubes | Reputação média real | Gerada | Máx. real | Máx. gerada |
+|---|---:|---:|---:|---:|---:|
+| AFR1 | 24 | 55 | 47 | 74 | 69 |
+| ARG1 | 30 | 55 | 58 | 83 | 83 |
+| AUT1 | 12 | 46 | 49 | 69 | 70 |
+| BEL1 | 18 | 51 | 52 | 72 | 75 |
+| BEL2 | 12 | 34 | 31 | 55 | 40 |
+| BRA1 | 20 | 67 | 67 | 84 | 84 |
+| BRA2 | 20 | 45 | 44 | 70 | 58 |
+| COL1 | 20 | 46 | 49 | 71 | 66 |
+| CRO1 | 10 | 42 | 46 | 64 | 68 |
+| CZE1 | 16 | 44 | 51 | 64 | 69 |
+| DEN1 | 12 | 48 | 50 | 63 | 64 |
+| ECU1 | 16 | 43 | 46 | 65 | 62 |
+| ENG1 | 20 | 72 | 73 | 95 | 93 |
+| ENG2 | 24 | 53 | 52 | 80 | 66 |
+| ENG3 | 24 | 38 | 38 | 61 | 49 |
+| ENG4 | 24 | 32 | 30 | 50 | 40 |
+| ESP1 | 20 | 64 | 68 | 90 | 92 |
+| ESP2 | 22 | 42 | 45 | 70 | 57 |
+| EUR1 | 20 | 49 | 50 | 65 | 72 |
+| FRA1 | 18 | 56 | 65 | 88 | 91 |
+| FRA2 | 18 | 42 | 39 | 73 | 52 |
+| FRA3 | 18 | 28 | 28 | 57 | 42 |
+| GER1 | 18 | 66 | 69 | 94 | 92 |
+| GER2 | 18 | 47 | 49 | 65 | 65 |
+| GER3 | 20 | 33 | 37 | 44 | 51 |
+| GRE1 | 14 | 46 | 52 | 67 | 74 |
+| ITA1 | 20 | 63 | 70 | 87 | 97 |
+| ITA2 | 20 | 40 | 44 | 55 | 59 |
+| JPN1 | 20 | 50 | 54 | 66 | 68 |
+| JPN2 | 20 | 38 | 40 | 56 | 48 |
+| KOR1 | 12 | 49 | 50 | 64 | 63 |
+| KSA1 | 18 | 51 | 51 | 79 | 76 |
+| KSA2 | 18 | 32 | 29 | 46 | 40 |
+| MEX1 | 18 | 60 | 57 | 81 | 77 |
+| NED1 | 18 | 56 | 54 | 83 | 82 |
+| NED2 | 20 | 36 | 30 | 50 | 45 |
+| NOR1 | 16 | 44 | 47 | 61 | 64 |
+| POL1 | 18 | 44 | 48 | 60 | 64 |
+| POR1 | 18 | 61 | 55 | 86 | 87 |
+| POR2 | 18 | 35 | 32 | 57 | 45 |
+| SCO1 | 12 | 48 | 49 | 76 | 74 |
+| SCO2 | 10 | 32 | 26 | 53 | 39 |
+| SUI1 | 12 | 49 | 52 | 64 | 70 |
+| TUR1 | 18 | 48 | 55 | 77 | 76 |
+| TUR2 | 20 | 33 | 35 | 62 | 48 |
+| UAE1 | 14 | 44 | 46 | 63 | 60 |
+| URU1 | 16 | 39 | 44 | 72 | 67 |
+| USA1 | 30 | 52 | 54 | 64 | 72 |
+
+### Jogadores
+
+| Grupo | Jogadores |
+|---|---:|
+| Equipas principais (FM27) | 21 176 |
+| Equipas principais geradas (clubes sem dados) | 1575 |
+| Sub-21 reais / gerados | 7815 / 8640 |
+| Sub-18 reais / gerados | 10 789 / 6737 |
+| Reserva compacta (reais) | 6364 |
+| **Total no mundo** | **64 148** |
+
+Estimativa do prompt: ~53 000 (21 400 principais + 18 400 juniores reais + 13 200 gerados), antes dos clubes fora do CSV e da reserva. Juniores gerados nos clubes com dados (abaixo do mínimo de 18): 12 731.
+
+- Plantel principal ajustado em 78 clubes: 50 completados (menos de 22), 28 acima de 35 (214 desceram ao sub-21, 4 ficaram listados).
+- Nacionalidade por confirmar ("id N"): 107. Estimados pelas fórmulas do jogo: salário 965, valor 2950, contrato 925.
+- Empréstimos: 2612 (2236 na principal, 376 nos secundários); dono no jogo 2213, dono fora do mundo 399 → 252 donos externos criados ("clube fora do mundo", sem liga nem plantel). No mundo, no início: 2612 empréstimos activos. Nenhum jogador em dois plantéis: verificado.
+
+### Memória, gravação e tempo
+
+| Medida | Valor | Orçamento |
+|---|---:|---|
+| Ler os pacotes (com packs-fm27) | 1164 ms | — |
+| Construir o mundo (clubes, jogadores, academia, economia) | 6015 ms | — |
+| Heap depois de construir | 389,8 MB | — |
+| Jogadores (arrays tipados, capacidade) | 35,7 MB | — |
+| Fotografia dos jogadores (binário / gzip) | 18,9 MB / 3,3 MB | ~20 MB por época |
+| Fotografia depois de 52 semanas (gzip) | 4,6 MB | — |
+| Histórico de uma época (gzip) | 147 KB | — |
+| Semana do mundo (média / p99 / máx., 52 semanas) | 358 / 858 / 858 ms | < 2 s |
+| Heap no fim | 447,9 MB | — |
+| Problemas de integridade e vagas | 0 | 0 |
+
+A gravação do jogo é o registo (semente, clube, comandos), de poucos KB; a fotografia binária dos jogadores mede o que custaria guardar o estado completo. Em 25 épocas, com o histórico podado e uma fotografia por época, fica bem abaixo de 500 MB.
+

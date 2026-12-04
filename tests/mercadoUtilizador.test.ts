@@ -1,3 +1,4 @@
+import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 5, A3: negociações do utilizador (clube → jogador → registo), ofertas recebidas e a reconstrução com os comandos.
 import { describe, expect, it } from 'vitest';
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
@@ -5,7 +6,7 @@ import { Sessao } from '../src/jogo/sessao.ts';
 import { avaliarJogador } from '../src/mercado/mercadoUtilizador.ts';
 import { NEG_JOGADOR } from '../src/config/negociacaoUtilizador.ts';
 
-const fonte = () => new LocalFileSource(new URL('../packs/', import.meta.url).pathname);
+const fonte = () => fontePacotes();
 
 describe('mercado do utilizador', () => {
   it('compra: recusa abaixo do pedido, acordo com o clube e com o jogador, registo; a gravação reconstrói o mesmo', async () => {
