@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { LocalFileSource } from '../data/LocalFileSource.ts';
 import { carregarDados } from '../data/load.ts';
 import { construirMundo, diaInicioMundo, type World } from '../engine/world.ts';
-import { ATRIBUTOS, OCULTOS, N_ATR } from '../config/atributos.ts';
+import { ATRIBUTOS, OCULTOS, N_ATR, N_OCU } from '../config/atributos.ts';
 import { PAPEIS, POSICOES, PAPEIS_DA_POSICAO, IDX_POS, NOME_POSICAO, type Posicao } from '../config/papeis.ts';
 import { PlayerStore } from '../players/store.ts';
 import { gerarJogador } from '../players/gerador.ts';
@@ -54,7 +54,7 @@ p();
 p('## 1. Atributos (aprovados)');
 p();
 for (const g of ['tecnico', 'mental', 'fisico', 'guarda_redes'] as const) {
-  p(`- **${{ tecnico: 'Técnicos', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' }[g]}:** ${ATRIBUTOS.filter((x) => x.grupo === g).map((x) => `${x.nome} (${x.id})`).join(', ')}`);
+  p(`- **${{ tecnico: 'Técnicos', bolas_paradas: 'Bolas paradas', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' }[g]}:** ${ATRIBUTOS.filter((x) => x.grupo === g).map((x) => `${x.nome} (${x.id})`).join(', ')}`);
 }
 p(`- **Ocultos:** ${OCULTOS.map((o) => `${o.nome} (${o.id})`).join(', ')}`);
 p();
@@ -107,7 +107,7 @@ p('\\* papel preferido. Atributos dos 10 exemplos:');
 p();
 p(`| # | ${ATRIBUTOS.map((x) => x.id).join(' | ')} | ${OCULTOS.map((o) => o.id).join(' | ')} |`);
 p(`|---:|${ATRIBUTOS.map(() => '---:').join('|')}|${OCULTOS.map(() => '---:').join('|')}|`);
-exemplos.forEach(([, j], k) => p(`| ${k + 1} | ${Array.from(st.atr.subarray(j * N_ATR, (j + 1) * N_ATR)).join(' | ')} | ${Array.from(st.ocu.subarray(j * 6, j * 6 + 6)).join(' | ')} |`));
+exemplos.forEach(([, j], k) => p(`| ${k + 1} | ${Array.from(st.atr.subarray(j * N_ATR, (j + 1) * N_ATR)).join(' | ')} | ${Array.from(st.ocu.subarray(j * N_OCU, j * N_OCU + N_OCU)).join(' | ')} |`));
 p();
 
 // ---------- Hierarquia ----------
@@ -157,7 +157,7 @@ for (const co of coortes) {
   const js: number[] = [];
   for (let k = 0; k < 400; k++) {
     const i = gerarJogador(cs, rng, { id: `c${k}`, pais: 'POR', pos: co.pos, idade: 17, dia: 0, ovr: co.pot - 26 + rng.normal(0, 3), potencial: co.pot + rng.normal(0, 2), clube: 0 });
-    if (co.prof) cs.ocu[i * 6] = co.prof;
+    if (co.prof) cs.ocu[i * N_OCU] = co.prof;
     js.push(i);
   }
   const porIdade: number[] = [];

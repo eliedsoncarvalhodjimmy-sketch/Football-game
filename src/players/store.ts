@@ -3,6 +3,8 @@
 import { N_ATR, N_OCU, ATRIBUTOS, IDX_OCU, type IdOculto } from '../config/atributos.ts';
 import { N_POS, N_PAPEIS, PAPEIS, POSICOES, PAPEIS_DA_POSICAO, IDX_POS, type Posicao } from '../config/papeis.ts';
 import { ESTADO } from '../config/estado.ts';
+import { PESOS_OVR, GRUPO_OVR, ESCALA_OVR } from '../config/ovr.ts';
+import { OVR_FM } from '../config/fm27.ts';
 
 export const ORIGEM_JOGADOR = ['gerado', 'real', 'manual'] as const;
 export type OrigemJogador = (typeof ORIGEM_JOGADOR)[number];
@@ -24,13 +26,30 @@ const PESOS_ESPARSOS = PESOS_PAPEL.map((v) => {
   return { idx: Int32Array.from(idx), w: Float32Array.from(w) };
 });
 
+/** Pesos do OVR (Prompt 13) de cada posição, esparsos: índices dos atributos, pesos, peso do pé fraco e constante. */
+export const PESOS_OVR_POS = POSICOES.map((p) => {
+  const g = PESOS_OVR[GRUPO_OVR[p]];
+  const idx: number[] = [];
+  const w: number[] = [];
+  ATRIBUTOS.forEach((a, i) => { const x = (g.w as Record<string, number | undefined>)[a.id]; if (x) { idx.push(i); w.push(x); } });
+  return { idx: Int32Array.from(idx), w: Float64Array.from(w), pfr: g.w.pfr ?? 0, b0: g.b0 };
+});
+
+/** OVR contínuo (sem arredondar nem limitar) de uns atributos numa posição: alfa + beta × CA previsto. */
+export function ovrContinuo(atr: ArrayLike<number>, off: number, peFraco: number, pos: number): number {
+  const q = PESOS_OVR_POS[pos];
+  let ca = q.b0 + q.pfr * peFraco;
+  for (let k = 0; k < q.idx.length; k++) ca += q.w[k] * atr[off + q.idx[k]];
+  return ESCALA_OVR.alfa + ESCALA_OVR.beta * ca;
+}
+
 /** Categorias de competição na janela dos prémios: liga, taça, supertaça, continental 1, 2 e 3 (e outras). */
 export const N_CAT = 7;
 
 export class PlayerStore {
   n = 0;
   cap: number;
-  /** Atributos visíveis (n × 39), 1–20. */
+  /** Atributos visíveis (n × N_ATR = 50), 1–20. */
   atr!: Uint8Array;
   /** Ocultos (n × 6), 1–20. */
   ocu!: Uint8Array;
@@ -49,6 +68,9 @@ export class PlayerStore {
   papelPref!: Uint8Array;
   /** 0 direito, 1 esquerdo, 2 ambos. */
   pe!: Uint8Array;
+  /** Pé esquerdo e pé direito (1–20, Prompt 13). O menor é o pé fraco, que entra no OVR. */
+  peEsq!: Uint8Array;
+  peDir!: Uint8Array;
   /** País de formação (índice em `paises`). */
   pais!: Uint16Array;
   origem!: Uint8Array;
@@ -141,6 +163,8 @@ export class PlayerStore {
     this.posNat = g(this.posNat, Uint8Array);
     this.papelPref = g(this.papelPref, Uint8Array);
     this.pe = g(this.pe, Uint8Array);
+    this.peEsq = g(this.peEsq, Uint8Array);
+    this.peDir = g(this.peDir, Uint8Array);
     this.pais = g(this.pais, Uint16Array);
     this.origem = g(this.origem, Uint8Array);
     this.moral = g(this.moral, Uint8Array);
@@ -194,6 +218,8 @@ export class PlayerStore {
     this.porId.set(id, i);
     this.pais[i] = this.codigoPais(pais);
     this.clube[i] = -1;
+    this.peEsq[i] = 8; // por omissão: destro com o pé fraco mediano do FM27
+    this.peDir[i] = 20;
     this.moral[i] = ESTADO.moral_inicial;
     this.condicao[i] = ESTADO.condicao_inicial;
     this.ritmo[i] = ESTADO.ritmo_inicial;
@@ -203,6 +229,10 @@ export class PlayerStore {
 
   a(i: number, k: number): number {
     return this.atr[i * N_ATR + k];
+  }
+
+  peFraco(i: number): number {
+    return Math.min(this.peEsq[i], this.peDir[i]);
   }
 
   oculto(i: number, id: IdOculto): number {
@@ -223,8 +253,10 @@ export class PlayerStore {
       let s = 0, mx = 0;
       for (const r of papeis) { const v = this.adeq[i * N_PAPEIS + r]; s += v; if (v > mx) mx = v; }
       this.adeqMaxPos[i * N_POS + p] = mx;
-      const a = s / papeis.length / 10;
-      this.ovr[i * N_POS + p] = Math.max(1, Math.min(100, Math.round(1 + (99 * (a - 1)) / 19)));
+      // Modo fm27 (Prompt 13): pesos por posição calibrados contra o CA do FM27 (config/ovr.ts).
+      // Modo gerado: OVR = 1 + 99 × (adequação média aos papéis da posição − 1) / 19, como antes.
+      const o = OVR_FM ? ovrContinuo(this.atr, base, this.peFraco(i), p) : 1 + (99 * (s / papeis.length / 10 - 1)) / 19;
+      this.ovr[i * N_POS + p] = Math.max(1, Math.min(100, Math.round(o)));
     }
   }
 

@@ -3,7 +3,7 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
 import { PAISES_SCOUT, PERFIS_PAIS, QUALIDADES, CUSTO_SEMANA, MISSOES } from '../src/config/scoutingJovem.ts';
-import { ATRIBUTOS } from '../src/config/atributos.ts';
+import { ATRIBUTOS, N_ATR } from '../src/config/atributos.ts';
 import { CONFEDERACAO_PAIS } from '../src/config/paises.ts';
 import { linguaDoPais } from '../src/players/nomesPessoas.ts';
 import { qualidadesPerfil } from '../src/players/gerador.ts';
@@ -32,7 +32,7 @@ describe('países elegíveis e perfis', () => {
       const p = st.paises[st.pais[j]];
       if (!PAISES_SCOUT[p]) continue;
       n++; if (qualidadesPerfil(st.ids[j], p).length) seg++;
-      if (dri[p] && st.posNat[j] !== 0) { dri[p][0] += st.atr[j * 39 + 1]; dri[p][1]++; }
+      if (dri[p] && st.posNat[j] !== 0) { dri[p][0] += st.atr[j * N_ATR + 1]; dri[p][1]++; }
     }
     expect(seg / n).toBeGreaterThan(0.5);
     expect(seg / n).toBeLessThan(0.7);

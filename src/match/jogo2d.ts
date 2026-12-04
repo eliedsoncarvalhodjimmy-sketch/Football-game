@@ -9,7 +9,7 @@
 import { ctTreinador } from '../coaches/ct.ts';
 import { aparenciaJogador } from '../players/faceGenerator.ts';
 import { fisicoJogador } from '../players/fisico.ts';
-import { ATRIBUTOS } from '../config/atributos.ts';
+import { ATRIBUTOS, N_ATR } from '../config/atributos.ts';
 import { PAPEIS } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
 import { JOGO_2D } from '../config/match2d/fase6.ts';
@@ -19,7 +19,6 @@ import type { JogadorBase2D, Evento2D } from '../engine/match2d/tipos.ts';
 import type { World } from '../engine/world.ts';
 import type { Lado } from './rapido.ts';
 
-const N_ATR = 39;
 const TICKS_90 = 54000;
 
 /** O que o jogo 2D deixa para a época (por lado: 0 = casa, 1 = fora). Os jogadores vão pelo índice no PlayerStore. */

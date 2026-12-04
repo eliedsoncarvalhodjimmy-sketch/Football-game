@@ -4,7 +4,7 @@
 import { Rng } from '../core/rng.ts';
 import { IDX_PAPEL, POSICOES } from '../config/papeis.ts';
 import { gerarJogador } from '../players/gerador.ts';
-import { IDX } from '../config/atributos.ts';
+import { IDX, N_ATR } from '../config/atributos.ts';
 import { prepararLado } from './rapido.ts';
 import { jogoDetalhado, type EstatEquipa } from './detalhado.ts';
 import type { World } from '../engine/world.ts';
@@ -33,8 +33,8 @@ export function prepararPlantel(w: World, c: number, papel: 'pl_f9' | 'pl_fin', 
   const mais = papel === 'pl_f9' ? ['ptq', 'pas', 'vis', 'tec', 'dec'] : ['fin', 'msb', 'cab', 'ant'];
   const menos = papel === 'pl_f9' ? ['fin', 'cab'] : ['pas', 'vis', 'tec', 'ptq', 'dec'];
   for (const j of novos) {
-    for (const k of mais) st.atr[j * 39 + IDX[k as keyof typeof IDX]] = Math.min(20, st.atr[j * 39 + IDX[k as keyof typeof IDX]] + 3);
-    for (const k of menos) st.atr[j * 39 + IDX[k as keyof typeof IDX]] = Math.max(1, st.atr[j * 39 + IDX[k as keyof typeof IDX]] - 3);
+    for (const k of mais) st.atr[j * N_ATR + IDX[k as keyof typeof IDX]] = Math.min(20, st.atr[j * N_ATR + IDX[k as keyof typeof IDX]] + 3);
+    for (const k of menos) st.atr[j * N_ATR + IDX[k as keyof typeof IDX]] = Math.max(1, st.atr[j * N_ATR + IDX[k as keyof typeof IDX]] - 3);
     st.recalcular(j);
   }
   w.plantel[c] = [...w.plantel[c].filter((j) => !fora.includes(j)), ...novos];

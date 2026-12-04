@@ -43,7 +43,7 @@ describe('sessão de jogo', () => {
     expect(pl.dados.sub21.length + pl.dados.sub18.length).toBeGreaterThan(10);
     const jv = a.vista({ ecra: 'jogador', jogador: pl.dados.principal[0].id });
     if (jv.ecra !== 'jogador') throw new Error();
-    expect(jv.dados.grupos.length).toBe(jv.dados.linha.pos === 'GR' ? 4 : 3);
+    expect(jv.dados.grupos.length).toBe(jv.dados.linha.pos === 'GR' ? 5 : 4); // + bolas paradas (Prompt 13)
     expect(jv.dados.papeis.length).toBeGreaterThan(0);
     const tv = a.vista({ ecra: 'tactica' });
     if (tv.ecra !== 'tactica') throw new Error();

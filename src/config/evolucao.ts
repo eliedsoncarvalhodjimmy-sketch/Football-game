@@ -25,6 +25,8 @@ export const EVOLUCAO = {
   /** Atributos que mais caem com a idade (físicos) e que ainda podem subir (mentais). */
   declinio_fisico: ['ace', 'vel', 'agi', 'res', 'imp', 'equ'],
   mentais_tardios: ['dec', 'ant', 'pos', 'cmp', 'lid', 'con'],
+  /** Peso mínimo no OVR (CA por ponto, config/ovr.ts) para um atributo contar como relevante na evolução (Prompt 13). */
+  peso_ovr_relevante: 0.3,
   /** Aposentação (por época): probabilidade por idade; obrigatória aos 40. */
   prob_aposentacao: (a: number, gr: boolean) => {
     const x = gr ? a - 2 : a;

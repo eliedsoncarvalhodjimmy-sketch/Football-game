@@ -4,6 +4,7 @@ import { mundo } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
 import { diaInicioMundo } from '../src/engine/world.ts';
 import { PERFIS, ATRIBUTOS_TREINADOR } from '../src/config/treinadores.ts';
+import { N_ATR } from '../src/config/atributos.ts';
 import { novaRelacao, probabilidades, sugerir, recuperarSemana, nivelConflito } from '../src/coaches/interferencia.ts';
 import { escolherOnze } from '../src/match/onze.ts';
 import { prepararLado, registarLado } from '../src/match/rapido.ts';
@@ -169,7 +170,7 @@ describe('gravação dos jogadores', () => {
       expect(b.nomes[i]).toBe(st.nomes[i]);
       expect(b.clube[i]).toBe(st.clube[i]);
       expect(b.ovrNat(i)).toBe(st.ovrNat(i));
-      expect(Array.from(b.atr.subarray(i * 39, i * 39 + 39))).toEqual(Array.from(st.atr.subarray(i * 39, i * 39 + 39)));
+      expect(Array.from(b.atr.subarray(i * N_ATR, i * N_ATR + N_ATR))).toEqual(Array.from(st.atr.subarray(i * N_ATR, i * N_ATR + N_ATR)));
       expect(b.idx(st.ids[i])).toBe(i);
     }
   });

@@ -4,7 +4,7 @@
 // dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
 import { aplicarEstilos, estiloDe } from './estilos.ts';
 import { Rng } from '../core/rng.ts';
-import { IDX } from '../config/atributos.ts';
+import { IDX, N_ATR } from '../config/atributos.ts';
 import { IDX_PAPEL, POSICOES } from '../config/papeis.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
 import { ESTADO as E } from '../config/estado.ts';
@@ -205,9 +205,9 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   for (const x of parts) {
     const fm = x.minutos / duracao;
     pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + pontuacao(st, x.j, 'finalizacao') / 20));
-    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.4 + st.atr[x.j * 39 + IDX.fin] / 20));
+    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.4 + st.atr[x.j * N_ATR + IDX.fin] / 20));
     pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (0.4 + pontuacao(st, x.j, 'criacao') / 20));
-    pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * (0.5 + st.atr[x.j * 39 + IDX.agr] / 20));
+    pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * (0.5 + st.atr[x.j * N_ATR + IDX.agr] / 20));
   }
   if (d) registarDetalhe(st, r, d);
   // Remates: golos + falhados (conversão-alvo ≈ 11%).
@@ -325,7 +325,7 @@ function registarJanelaLado(w: World, lado: Lado, parts: Participacao[], r: Resu
   const def = parts.filter((x) => x.pos === 'GR' || ['DC', 'DD', 'DE', 'ALD', 'ALE', 'MDC'].includes(x.pos));
   if (def.length) for (let g = 0; g < sofridos; g++) {
     if (!rj.chance(EJ.prob_erro_por_golo)) continue;
-    const pesos = def.map((x) => 1 + (20 - st.atr[x.j * 39 + IDX.cmp]) / 10);
+    const pesos = def.map((x) => 1 + (20 - st.atr[x.j * N_ATR + IDX.cmp]) / 10);
     let u = rj.next() * pesos.reduce((a, b) => a + b, 0), k = 0;
     while (k < def.length - 1 && (u -= pesos[k]) > 0) k++;
     st.wErros[def[k].j]++;
@@ -355,10 +355,10 @@ export function desempatePenaltis(w: World, casa: Lado, fora: Lado, rng: Rng, in
   const st = w.jogadores!;
   const prob = (atacante: Lado, defensor: Lado) => {
     const gr = defensor.escolha.onze.jogadores[0];
-    const marc = [...atacante.escolha.onze.jogadores].sort((a, b) => st.atr[b * 39 + IDX.fin] + st.atr[b * 39 + IDX.cmp] - st.atr[a * 39 + IDX.fin] - st.atr[a * 39 + IDX.cmp]);
+    const marc = [...atacante.escolha.onze.jogadores].sort((a, b) => st.atr[b * N_ATR + IDX.fin] + st.atr[b * N_ATR + IDX.cmp] - st.atr[a * N_ATR + IDX.fin] - st.atr[a * N_ATR + IDX.cmp]);
     return (k: number) => {
       const j = marc[k % marc.length];
-      const dif = (st.atr[j * 39 + IDX.fin] + st.atr[j * 39 + IDX.cmp]) / 2 - (st.atr[gr * 39 + IDX.ref] + st.atr[gr * 39 + IDX.uco]) / 2;
+      const dif = (st.atr[j * N_ATR + IDX.fin] + st.atr[j * N_ATR + IDX.cmp]) / 2 - (st.atr[gr * N_ATR + IDX.ref] + st.atr[gr * N_ATR + IDX.uco]) / 2;
       return clamp(RAPIDO.penalti_base + 0.012 * dif, 0.55, 0.9);
     };
   };

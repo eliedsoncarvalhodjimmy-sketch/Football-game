@@ -2,7 +2,7 @@
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
 import type { World } from '../engine/world.ts';
 import type { PlayerStore } from '../players/store.ts';
-import { ATRIBUTOS, N_ATR, type GrupoAtributo } from '../config/atributos.ts';
+import { ATRIBUTOS, N_ATR, IDX, type GrupoAtributo } from '../config/atributos.ts';
 import { PAPEIS, POSICOES, PAPEIS_DA_POSICAO, NOME_POSICAO, N_POS, IDX_PAPEL, type Posicao } from '../config/papeis.ts';
 import { ESTILOS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
@@ -37,6 +37,8 @@ export interface VistaPlantel { clube: string; cores: [string, string]; principa
 export interface VistaJogador {
   linha: LinhaJogador;
   clube: string; cores: [string, string]; pais: string; altura: number; peso: number; pe: string;
+  /** Pés 1–20 (Prompt 13) e marca de que a altura é gerada (não vem dos dados). */
+  peEsq: number; peDir: number; alturaGerada: true;
   posicoes: { pos: Posicao; nome: string; nivel: 'natural' | 'competente' | 'aprende' }[];
   grupos: { grupo: GrupoAtributo; nome: string; atributos: { nome: string; v: number; int?: [number, number] }[] }[];
   papeis: { nome: string; v: number }[];
@@ -67,7 +69,7 @@ export interface VistaTactica {
   instrucoesTreinador: Instrucoes;
 }
 
-const GRUPO_NOME: Record<GrupoAtributo, string> = { tecnico: 'Técnicos', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' };
+const GRUPO_NOME: Record<GrupoAtributo, string> = { tecnico: 'Técnicos', bolas_paradas: 'Bolas paradas', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' };
 const PE = ['Direito', 'Esquerdo', 'Ambos'];
 
 export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao = 'principal'): LinhaJogador {
@@ -125,9 +127,9 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const st = w.jogadores!;
   const linha = linhaJogador(w, j, dia, escalaoDe(w, j));
   const c = st.clube[j];
-  const corpo = corpoJogador(st.ids[j], linha.pos, linha.idade);
+  const corpo = corpoJogador(st.ids[j], linha.pos, linha.idade, st.atr[j * N_ATR + IDX.imp]);
   const gr = linha.pos === 'GR';
-  const grupos = (['tecnico', 'mental', 'fisico', 'guarda_redes'] as GrupoAtributo[])
+  const grupos = (['tecnico', 'bolas_paradas', 'mental', 'fisico', 'guarda_redes'] as GrupoAtributo[])
     .filter((g) => (gr ? g !== 'tecnico' : g !== 'guarda_redes') || (gr && g === 'tecnico'))
     .map((g) => ({ grupo: g, nome: GRUPO_NOME[g], atributos: ATRIBUTOS.map((a, k) => ({ a, k })).filter((x) => x.a.grupo === g).map((x) => ({ nome: x.a.nome as string, v: st.atr[j * N_ATR + x.k], int: undefined as [number, number] | undefined })) }));
   const posicoes: VistaJogador['posicoes'] = [];
@@ -155,7 +157,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j) } : null;
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
-    altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', posicoes, grupos, papeis, potencial: pot,
+    altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: true, posicoes, grupos, papeis, potencial: pot,
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
   };

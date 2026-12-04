@@ -11,7 +11,7 @@ import type { World } from '../engine/world.ts';
 
 export const CABECALHO_JOGADORES = [
   'id', 'nome', 'data_nascimento', 'pais_formacao', 'clube', 'posicao', 'papel', 'pe', 'potencial',
-  ...ATRIBUTOS.map((a) => a.id), ...OCULTOS.map((o) => o.id), 'origem',
+  ...ATRIBUTOS.map((a) => a.id), ...OCULTOS.map((o) => o.id), 'pe_esquerdo', 'pe_direito', 'origem',
 ];
 const PES = ['direito', 'esquerdo', 'ambos'];
 
@@ -21,7 +21,7 @@ export function linhaJogador(w: World, st: PlayerStore, i: number): (string | nu
   return [
     st.ids[i], st.nomes[i], isoDias(st.nasc[i]), st.paises[st.pais[i]], st.clube[i] >= 0 ? w.clubes[st.clube[i]].id : '',
     POSICOES[st.posNat[i]], PAPEIS[st.papelPref[i]].id, PES[st.pe[i]], st.pot[i],
-    ...Array.from(st.atr.subarray(i * N_ATR, (i + 1) * N_ATR)), ...Array.from(st.ocu.subarray(i * N_OCU, (i + 1) * N_OCU)),
+    ...Array.from(st.atr.subarray(i * N_ATR, (i + 1) * N_ATR)), ...Array.from(st.ocu.subarray(i * N_OCU, (i + 1) * N_OCU)), st.peEsq[i], st.peDir[i],
     ORIGEM_JOGADOR[st.origem[i]],
   ];
 }
@@ -72,6 +72,8 @@ export function importarLinhas(w: World, st: PlayerStore, rows: Record<string, s
     if (r.pe) st.pe[i] = Math.max(0, PES.indexOf(r.pe));
     ATRIBUTOS.forEach((a, k) => { if (r[a.id]) st.atr[i! * N_ATR + k] = Math.max(1, Math.min(20, Number(r[a.id]))); });
     OCULTOS.forEach((o, k) => { if (r[o.id]) st.ocu[i! * N_OCU + k] = Math.max(1, Math.min(20, Number(r[o.id]))); });
+    if (r.pe_esquerdo) st.peEsq[i] = Math.max(1, Math.min(20, Number(r.pe_esquerdo)));
+    if (r.pe_direito) st.peDir[i] = Math.max(1, Math.min(20, Number(r.pe_direito)));
     if (st.fam[i * N_POS + IDX_POS[pos]] < 18) st.fam[i * N_POS + IDX_POS[pos]] = 20;
     st.origem[i] = origem;
     st.recalcular(i);

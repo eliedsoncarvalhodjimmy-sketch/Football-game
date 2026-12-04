@@ -1,6 +1,9 @@
 // Afinação do plantel gerado à força-alvo do clube (ver AFINACAO_PLANTEL em config/geracaoJogadores.ts).
 import { AFINACAO_PLANTEL as A, DERIVA_PLANTEL as DV } from '../config/geracaoJogadores.ts';
-import { N_ATR, ATRIBUTOS } from '../config/atributos.ts';
+import { N_ATR, N_ATR_BASE, ATRIBUTOS } from '../config/atributos.ts';
+import { OVR_FM } from '../config/fm27.ts';
+/** Atributos que a afinação mexe: no modo gerado só os 39 de sempre (mesma sequência aleatória de antes). */
+const N_AFINAR = OVR_FM ? N_ATR : N_ATR_BASE;
 import { POSICOES } from '../config/papeis.ts';
 import { FORCA } from '../config/forca.ts';
 import { Rng } from '../core/rng.ts';
@@ -40,7 +43,7 @@ export function afinarPlantel(w: World, c: number, t: Treinador, dia: number, rn
     for (const j of gerados) {
       // Atributos de guarda-redes só se mexem nos guarda-redes (nos de campo ficam baixos, como gerados).
       const gr = POSICOES[st.posNat[j]] === 'GR';
-      for (let k = 0; k < N_ATR; k++) {
+      for (let k = 0; k < N_AFINAR; k++) {
         if (!gr && GR_ATR[k]) continue;
         const d = base + (rng.next() < frac ? sinal : 0);
         if (d) st.atr[j * N_ATR + k] = Math.max(1, Math.min(20, st.atr[j * N_ATR + k] + d));

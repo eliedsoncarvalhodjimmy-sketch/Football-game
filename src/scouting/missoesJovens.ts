@@ -10,6 +10,7 @@ import { PAISES_SCOUT, MISSOES as M, CUSTO_SEMANA as CS } from '../config/scouti
 import { COMPENSACAO as CO } from '../config/academia.ts';
 import { gerarJogador, qualidadesPerfil } from '../players/gerador.ts';
 import { corpoJogador, type Academia } from '../academia/academia.ts';
+import { N_ATR, IDX } from '../config/atributos.ts';
 import type { MembroStaff } from '../staff/staff.ts';
 import type { World } from '../engine/world.ts';
 
@@ -155,7 +156,7 @@ export class MissoesJovens {
   relatorio(m: Missao, dia: number): LinhaMissao[] {
     const w = this.w, st = w.jogadores!;
     return m.nomes.map((x) => {
-      const j = x.jogador, c = st.clube[j], pos = POSICOES[st.posNat[j]], idade = st.idade(j, dia), corpo = corpoJogador(st.ids[j], pos, idade);
+      const j = x.jogador, c = st.clube[j], pos = POSICOES[st.posNat[j]], idade = st.idade(j, dia), corpo = corpoJogador(st.ids[j], pos, idade, st.atr[j * N_ATR + IDX.imp]);
       const ext = this.externos.get(j);
       const estado: LinhaMissao['estado'] = c === m.clube ? 'contratado' : (c >= 0 && this.ac.escalao[j]) || ext ? 'disponivel' : 'indisponivel';
       const q = qualidadesPerfil(st.ids[j], st.paises[st.pais[j]] ?? '');

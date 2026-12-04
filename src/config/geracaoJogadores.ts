@@ -51,6 +51,26 @@ export const GERACAO_JOGADORES = {
   } as Record<string, number>,
   /** Pé: direito, esquerdo, ambos. */
   pe: { direito: 0.72, esquerdo: 0.24, ambos: 0.04 },
+  /**
+   * Modo gerado (Prompt 13): atributos novos, pés 1–20 e ocultos novos sem números do FM.
+   * Cada atributo novo = constante + Σ peso × atributo existente + ruído normal (desvio); nos jogadores de campo,
+   * os de guarda-redes ficam em `atributos_fora_de_posicao`.
+   */
+  atributos_novos: {
+    can: { c: 0, de: { bpa: 1 }, desvio: 1.5 },
+    liv: { c: 0, de: { bpa: 1 }, desvio: 1.5 },
+    pen: { c: 0, de: { fin: 0.5, cmp: 0.5 }, desvio: 1.5 },
+    llo: { c: -3, de: { for: 0.5, imp: 0.5 }, desvio: 2.5 },
+    cri: { c: -1, de: { dri: 1 / 3, tec: 1 / 3, vis: 1 / 3 }, desvio: 2 },
+    cor: { c: 0, de: { det: 0.5, agr: 0.5 }, desvio: 2 },
+    ffn: { c: 0, de: { res: 1 }, desvio: 2 },
+    exc: { c: 10, de: {}, desvio: 3 },
+    sai: { c: 0, de: { uco: 0.5, cma: 0.5 }, desvio: 1.5 },
+    soc: { c: 0, de: { jae: 0.5, cma: 0.5 }, desvio: 1.5 },
+    lmo: { c: 0, de: { pon: 1 }, desvio: 1.5 },
+  } as Record<string, { c: number; de: Record<string, number>; desvio: number }>,
+  /** Pé fraco (1–20) no modo gerado: normal arredondada; ambidestros entre os dois valores; o pé forte é 20. */
+  pe_fraco: { media: 8, desvio: 2.5, maximo_nao_ambidestro: 14, ambidestro: [15, 19] as [number, number] },
 };
 
 /**

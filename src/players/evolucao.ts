@@ -7,15 +7,30 @@ import { N_ATR, IDX } from '../config/atributos.ts';
 import { PAPEIS_DA_POSICAO, POSICOES, IDX_POS, type Posicao } from '../config/papeis.ts';
 import { EVOLUCAO as E } from '../config/evolucao.ts';
 import { GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
-import { PESOS_PAPEL, type PlayerStore } from './store.ts';
+import { PESOS_PAPEL, PESOS_OVR_POS, type PlayerStore } from './store.ts';
+import { ESCALA_OVR } from '../config/ovr.ts';
+import { OVR_FM } from '../config/fm27.ts';
 import { gerarJogador, ovrAlvoClube } from './gerador.ts';
 import type { World } from '../engine/world.ts';
 
-/** Atributos relevantes (peso > 0 em algum papel) de cada posição. */
-const RELEVANTES: number[][] = POSICOES.map((p) => {
+/**
+ * Atributos relevantes de cada posição: peso > 0 em algum papel; no modo fm27, mais os que pesam no OVR (Prompt 13)
+ * a partir de E.peso_ovr_relevante (assim os atributos novos do FM27 — coragem, forma física natural, … — evoluem).
+ */
+const RELEVANTES: number[][] = POSICOES.map((p, pi) => {
   const s = new Set<number>();
   for (const r of PAPEIS_DA_POSICAO[p]) PESOS_PAPEL[r].forEach((w, k) => { if (w > 0) s.add(k); });
-  return [...s];
+  const q = PESOS_OVR_POS[pi];
+  if (OVR_FM) q.idx.forEach((k, n) => { if (q.w[n] >= E.peso_ovr_relevante) s.add(k); });
+  return OVR_FM ? [...s].sort((a, b) => a - b) : [...s];
+});
+/** OVR ganho quando todos os atributos relevantes sobem 1 ponto (converte a variação de OVR em pontos de atributo). */
+const SENSIBILIDADE: number[] = POSICOES.map((_, pi) => {
+  if (!OVR_FM) return 99 / 19; // modo gerado: 1 ponto de adequação = 99/19 de OVR, como antes
+  const q = PESOS_OVR_POS[pi];
+  let s = 0;
+  q.idx.forEach((k, n) => { if (RELEVANTES[pi].includes(k)) s += q.w[n]; });
+  return ESCALA_OVR.beta * s;
 });
 const FISICOS = new Set(E.declinio_fisico.map((id) => IDX[id as keyof typeof IDX]));
 const MENTAIS_TARDIOS = new Set(E.mentais_tardios.map((id) => IDX[id as keyof typeof IDX]));
@@ -43,7 +58,7 @@ export function variacaoEsperada(idade: number, gr: boolean, ovr: number, pot: n
 export function aplicarVariacao(st: PlayerStore, i: number, delta: number, idade: number, rng: Rng) {
   const p = st.posNat[i];
   const rel = RELEVANTES[p];
-  const dA = (Math.abs(delta) * 19) / 99; // em pontos de adequação (1–20)
+  const dA = Math.abs(delta) / SENSIBILIDADE[p]; // em pontos de atributo (1–20), pela fórmula do OVR
   const base = i * N_ATR;
   let mudou = false;
   if (delta > 0) {

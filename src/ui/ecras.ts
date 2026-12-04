@@ -125,8 +125,8 @@ export function htmlJogador(v: VistaJogador) {
   return `<div class="topo"><h1>Ficha do jogador</h1>${sc ? `<span class="sub">Conhecimento do scouting: <span class="chip ${sc.conhecimento >= 80 ? 'bom' : sc.conhecimento >= 50 ? 'aviso' : 'mau'}">${sc.conhecimento}%</span>${sc.vies ? ` · o olheiro ${esc(sc.vies)}` : ''}</span>` : ''}<div class="direita" style="display:flex;gap:8px;flex-wrap:wrap">${acoesJogador(v.mercado, p.id, v.meu)}<button class="btn" data-voltar="1">‹ Voltar</button></div></div>
   <div class="grelha">
     <section class="c s12 hero-jog">
-      <div class="hj-cab"><div class="hj-nome"><b>${esc(partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1].toUpperCase()}` : p.nome.toUpperCase())}</b><span>${esc(p.nome)} · ${esc(v.pais)} · ${v.peso} kg · ${v.altura} cm · ${p.idade} anos</span></div><span class="hj-pos">${p.pos}</span>
-        <span class="hj-pe" title="Pé preferido: ${v.pe}">${v.pe[0]}</span><span class="hj-moral" title="Moral ${p.moral}/20">${p.moral}</span><span class="hj-ovr" style="background:${ovrCor}${sc ? ';font-size:22px' : ''}">${ovrTxt}</span></div>
+      <div class="hj-cab"><div class="hj-nome"><b>${esc(partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1].toUpperCase()}` : p.nome.toUpperCase())}</b><span>${esc(p.nome)} · ${esc(v.pais)} · ${v.peso} kg · <span title="Altura gerada (a partir da impulsão e da posição)">${v.altura} cm*</span> · ${p.idade} anos</span></div><span class="hj-pos">${p.pos}</span>
+        <span class="hj-pe" title="Pé preferido: ${v.pe} · esquerdo ${v.peEsq}/20 · direito ${v.peDir}/20">${v.pe[0]}</span><span class="hj-moral" title="Moral ${p.moral}/20">${p.moral}</span><span class="hj-ovr" style="background:${ovrCor}${sc ? ';font-size:22px' : ''}">${ovrTxt}</span></div>
       <div class="hj-corpo">
         <div class="hj-avatar">${rosto(p.rosto, 220)}</div>
         <div class="hj-lado">

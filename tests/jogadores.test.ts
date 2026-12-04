@@ -1,7 +1,7 @@
 // Fase 2, Bloco A: jogadores (atributos, papéis, OVR, geração, evolução, CSV).
 import { describe, expect, it } from 'vitest';
 import { mundo } from './helpers.ts';
-import { ATRIBUTOS, N_ATR, IDX } from '../src/config/atributos.ts';
+import { ATRIBUTOS, N_ATR, N_OCU, IDX, IDX_OCU } from '../src/config/atributos.ts';
 import { PAPEIS, IDX_PAPEL, POSICOES, IDX_POS, factorFamiliaridade } from '../src/config/papeis.ts';
 import { PlayerStore } from '../src/players/store.ts';
 import { gerarJogador } from '../src/players/gerador.ts';
@@ -184,7 +184,7 @@ describe('evolução', () => {
     const js: number[] = [];
     for (let k = 0; k < 200; k++) {
       const i = gerarJogador(st, rng, { id: `c${k}`, pais: 'POR', pos, idade: 17, dia: 0, ovr: pot - 26, potencial: pot, clube: 0 });
-      if (prof) st.ocu[i * 6] = prof;
+      if (prof) st.ocu[i * N_OCU + IDX_OCU.prof] = prof;
       js.push(i);
     }
     const media: number[] = [];

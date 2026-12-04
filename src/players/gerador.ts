@@ -2,11 +2,14 @@
 // A qualidade de cada plantel vem da mesma força da Fase 1 (reputação × força desportiva
 // da liga), para manter a hierarquia entre clubes e entre ligas.
 import { Rng } from '../core/rng.ts';
-import { ATRIBUTOS, N_ATR, N_OCU, IDX } from '../config/atributos.ts';
+import { ATRIBUTOS, N_ATR, N_OCU, N_ATR_BASE, N_OCU_BASE, IDX } from '../config/atributos.ts';
+import { GRUPO_OVR, ESCALA_OVR } from '../config/ovr.ts';
+import { OVR_FM } from '../config/fm27.ts';
+import { PERFIL_NOVOS, PE_FRACO_DIST, PE_FRACO_AMBOS, OCULTOS_FM } from '../config/perfilAtributos.ts';
 import { PAPEIS_DA_POSICAO, IDX_POS, N_POS, POSICOES, VIZINHANCA, type Posicao } from '../config/papeis.ts';
 import { GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
 import { FORCA } from '../config/forca.ts';
-import { PlayerStore, PESOS_PAPEL } from './store.ts';
+import { PlayerStore, PESOS_PAPEL, PESOS_OVR_POS, ovrContinuo } from './store.ts';
 import { nomePessoa } from './nomesPessoas.ts';
 import { PAISES_SCOUT, PERFIS_PAIS, QUALIDADES, EFEITO_PERFIL } from '../config/scoutingJovem.ts';
 import type { World } from '../engine/world.ts';
@@ -39,6 +42,15 @@ function adequacaoPosicao(atr: Float32Array, pos: Posicao): number {
 }
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+
+/** Pé fraco (1–20) sorteado da distribuição do FM27: só ≥ 15 nos ambidestros, só < 15 nos outros. */
+function sortearPeFraco(r: Rng, ambos: boolean): number {
+  let tot = 0;
+  for (let v = 1; v <= 20; v++) if ((v >= PE_FRACO_AMBOS) === ambos) tot += PE_FRACO_DIST[v - 1];
+  let u = r.next() * tot;
+  for (let v = 1; v <= 20; v++) if ((v >= PE_FRACO_AMBOS) === ambos && (u -= PE_FRACO_DIST[v - 1]) < 0) return v;
+  return ambos ? PE_FRACO_AMBOS : 8;
+}
 
 export interface OpcoesJogador {
   id: string;
@@ -80,7 +92,8 @@ export function gerarJogador(st: PlayerStore, rng: Rng, o: OpcoesJogador): numbe
   mediaRel /= nRel;
   const gr = o.pos === 'GR';
   const atr = new Float32Array(N_ATR);
-  for (let k = 0; k < N_ATR; k++) {
+  // Os 39 atributos de antes do Prompt 13 sorteiam-se como sempre (mesma ordem, mesmo gerador aleatório).
+  for (let k = 0; k < N_ATR_BASE; k++) {
     if (rel[k] > 0) atr[k] = A + G.dispersao_chave * (rel[k] - mediaRel) * 2 + rng.normal(0, G.ruido_atributo);
     else if (!gr && E_GR[k]) atr[k] = rng.int(G.atributos_fora_de_posicao[0], G.atributos_fora_de_posicao[1]);
     else if (gr) atr[k] = A * 0.55 + rng.normal(0, G.ruido_atributo);
@@ -94,15 +107,7 @@ export function gerarJogador(st: PlayerStore, rng: Rng, o: OpcoesJogador): numbe
     const r = Rng.de(0, 'perfil-pontos', o.id);
     for (const q of qualidadesPerfil(o.id, o.pais)) for (const id of QUALIDADES[q] ?? []) { const k = ATRIBUTOS.findIndex((a) => a.id === id); if (k >= 0) atr[k] += r.int(EFEITO_PERFIL.pontos[0], EFEITO_PERFIL.pontos[1]); }
   }
-  // Ajuste iterativo: desloca os atributos relevantes até a adequação média à posição bater no alvo.
-  for (let it = 0; it < 8; it++) {
-    for (let k = 0; k < N_ATR; k++) atr[k] = clamp(Math.round(atr[k]), 1, 20);
-    const d = A - adequacaoPosicao(atr, o.pos);
-    if (Math.abs(d) < 0.12) break;
-    for (let k = 0; k < N_ATR; k++) if (rel[k] > 0) atr[k] += d;
-  }
-  for (let k = 0; k < N_ATR; k++) st.atr[i * N_ATR + k] = clamp(Math.round(atr[k]), 1, 20);
-  for (let k = 0; k < N_OCU; k++) st.ocu[i * N_OCU + k] = clamp(Math.round(rng.normal(G.ocultos.media, G.ocultos.desvio)), 1, 20);
+  for (let k = 0; k < N_OCU_BASE; k++) st.ocu[i * N_OCU + k] = clamp(Math.round(rng.normal(G.ocultos.media, G.ocultos.desvio)), 1, 20);
   // Familiaridade.
   const nat = IDX_POS[o.pos];
   for (let p = 0; p < N_POS; p++) st.fam[i * N_POS + p] = gr || POSICOES[p] === 'GR' ? 1 : rng.int(1, 8);
@@ -113,6 +118,62 @@ export function gerarJogador(st: PlayerStore, rng: Rng, o: OpcoesJogador): numbe
   const u = rng.next();
   st.pe[i] = u < G.pe.direito ? 0 : u < G.pe.direito + G.pe.esquerdo ? 1 : 2;
   if (o.pos === 'DE' || o.pos === 'ALE' || (o.pos === 'EE' && papel === PAPEIS_DA_POSICAO.EE[0])) st.pe[i] = rng.chance(0.75) ? 1 : st.pe[i];
+  if (!OVR_FM) {
+    // Modo gerado: ajuste de sempre — desloca os atributos relevantes até a adequação média à posição bater no alvo.
+    for (let it = 0; it < 8; it++) {
+      for (let k = 0; k < N_ATR_BASE; k++) atr[k] = clamp(Math.round(atr[k]), 1, 20);
+      const d = A - adequacaoPosicao(atr, o.pos);
+      if (Math.abs(d) < 0.12) break;
+      for (let k = 0; k < N_ATR_BASE; k++) if (rel[k] > 0) atr[k] += d;
+    }
+  }
+  // Prompt 13 — o que o gerador antigo não tinha, com um sorteio próprio por id (não mexe no rng do mundo):
+  // atributos novos, pés 1–20 e os ocultos novos.
+  const r13 = Rng.de(0, 'atributos-p13', o.id);
+  const alvo = clamp(o.ovr, 1, 100);
+  const ca = (alvo - ESCALA_OVR.alfa) / ESCALA_OVR.beta;
+  let fraco: number;
+  if (OVR_FM) {
+    // Modo fm27: perfil do FM27 por grupo de posições, em função do CA equivalente ao OVR pretendido.
+    for (const [id, [a, b, dp]] of Object.entries(PERFIL_NOVOS[GRUPO_OVR[o.pos]])) atr[IDX[id as keyof typeof IDX]] = a + b * ca + r13.normal(0, dp);
+    // Cantos e livres seguem as bolas paradas do gerador (o motor ainda lê "bolas paradas").
+    if (!gr) { atr[IDX.can] = atr[IDX.bpa] + r13.normal(0, 1.5); atr[IDX.liv] = atr[IDX.bpa] + r13.normal(0, 1.5); }
+    fraco = sortearPeFraco(r13, st.pe[i] === 2);
+    for (let k = N_OCU_BASE; k < N_OCU; k++) {
+      const [m, dp] = OCULTOS_FM[(['jsu', 'jim', 'ver'] as const)[k - N_OCU_BASE]];
+      st.ocu[i * N_OCU + k] = clamp(Math.round(m + r13.normal(0, dp)), 1, 20);
+    }
+  } else {
+    // Modo gerado: a partir dos atributos que já existem (regras em config/geracaoJogadores.ts), sem números do FM.
+    for (const [id, x] of Object.entries(G.atributos_novos)) {
+      const k = IDX[id as keyof typeof IDX];
+      if (!gr && E_GR[k]) { atr[k] = r13.int(G.atributos_fora_de_posicao[0], G.atributos_fora_de_posicao[1]); continue; }
+      let v = x.c;
+      for (const [b, p] of Object.entries(x.de)) v += p * clamp(Math.round(atr[IDX[b as keyof typeof IDX]]), 1, 20);
+      atr[k] = v + r13.normal(0, x.desvio);
+    }
+    const pf = G.pe_fraco;
+    fraco = st.pe[i] === 2 ? r13.int(pf.ambidestro[0], pf.ambidestro[1]) : clamp(Math.round(r13.normal(pf.media, pf.desvio)), 1, pf.maximo_nao_ambidestro);
+    for (let k = N_OCU_BASE; k < N_OCU; k++) st.ocu[i * N_OCU + k] = clamp(Math.round(r13.normal(G.ocultos.media, G.ocultos.desvio)), 1, 20);
+  }
+  st.peEsq[i] = st.pe[i] === 1 ? 20 : fraco;
+  st.peDir[i] = st.pe[i] === 1 ? fraco : 20;
+  if (OVR_FM) {
+    // Modo fm27 (fórmula do Prompt 13): desloca por igual todos os atributos (nos jogadores de campo, os de
+    // guarda-redes ficam baixos), mantendo o perfil do papel, até o OVR contínuo bater no alvo.
+    const q = PESOS_OVR_POS[nat];
+    const livre = (k: number) => gr || !E_GR[k];
+    let sens = 0;
+    for (let k = 0; k < q.idx.length; k++) if (livre(q.idx[k])) sens += q.w[k];
+    sens *= ESCALA_OVR.beta;
+    for (let it = 0; it < 12; it++) {
+      for (let k = 0; k < N_ATR; k++) atr[k] = clamp(Math.round(atr[k]), 1, 20);
+      const d = alvo - ovrContinuo(atr, 0, fraco, nat);
+      if (Math.abs(d) < 0.5) break;
+      for (let k = 0; k < N_ATR; k++) if (livre(k)) atr[k] += d / sens;
+    }
+  }
+  for (let k = 0; k < N_ATR; k++) st.atr[i * N_ATR + k] = clamp(Math.round(atr[k]), 1, 20);
   st.nasc[i] = Math.round(o.dia - o.idade * 365.25);
   st.clube[i] = o.clube;
   st.recalcular(i);

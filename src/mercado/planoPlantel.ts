@@ -8,7 +8,7 @@
 // Nada percorre o mundo inteiro: só o plantel do clube e uma média por liga.
 import { PLANO_PLANTEL as P } from '../config/negociacao.ts';
 import { POSICOES, IDX_POS, FAMILIARIDADE, factorFamiliaridade, type Posicao } from '../config/papeis.ts';
-import { IDX } from '../config/atributos.ts';
+import { IDX, N_ATR } from '../config/atributos.ts';
 import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
@@ -72,7 +72,7 @@ export class PlanosPlantel {
     const base = st.ovrPos(j, pos) * factorFamiliaridade(st.fam[j * N_POS + IDX_POS[pos]]);
     const attrs = P.estilo[estilo]?.[ZONA[pos]];
     if (!attrs?.length) return base;
-    const m = attrs.reduce((a, k) => a + st.atr[j * 39 + IDX[k as keyof typeof IDX]], 0) / attrs.length;
+    const m = attrs.reduce((a, k) => a + st.atr[j * N_ATR + IDX[k as keyof typeof IDX]], 0) / attrs.length;
     return (1 - P.peso_estilo) * base + P.peso_estilo * m * 5;
   }
 

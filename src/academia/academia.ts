@@ -4,9 +4,12 @@
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
 import { Rng } from '../core/rng.ts';
 import { POSICOES, PAPEIS_DA_POSICAO, type Posicao } from '../config/papeis.ts';
-import { ATRIBUTOS, N_ATR } from '../config/atributos.ts';
+import { ATRIBUTOS, N_ATR, N_ATR_BASE, IDX } from '../config/atributos.ts';
+import { OVR_FM } from '../config/fm27.ts';
+const IDX_IMP = IDX.imp;
+const ATR_BASE = Array.from({ length: N_ATR_BASE }, (_, k) => k);
 import { GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
-import { PESOS_PAPEL } from '../players/store.ts';
+import { PESOS_PAPEL, PESOS_OVR_POS } from '../players/store.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import {
   ESCALOES, EXCEDENTE as EX, CORTE_RELATIVO, RELATORIO_INTAKE as RI, PERSONALIDADE, PERSONALIDADE_NEUTRA, INTAKE as I, MINUTOS_JUVENIS as MJ, DESENVOLVIMENTO_JUVENIL as DJ, PROMOCAO as PR,
@@ -60,12 +63,13 @@ export interface LinhaIntake {
   tom: string;
 }
 
-/** Altura (cm) e peso (kg) derivados da posição, da idade e da semente do jogador (o PlayerStore não os guarda). */
+/** Altura (cm) e peso (kg) derivados da posição, da impulsão, da idade e da semente do jogador (o PlayerStore não os
+ * guarda; o FM27 também não a traz). A altura é sempre "gerada" (Prompt 13): +0,9 cm por ponto de impulsão acima de 10. */
 const ALTURA_POS: Record<string, number> = { GR: 190, DC: 187, DD: 178, DE: 178, ALD: 177, ALE: 177, MDC: 182, MC: 179, MO: 176, ED: 175, EE: 175, PL: 183 };
-export function corpoJogador(id: string, pos: string, idade: number): { altura: number; peso: number } {
+export function corpoJogador(id: string, pos: string, idade: number, impulsao = 10): { altura: number; peso: number } {
   const r = Rng.de(0, 'corpo', id);
   const cresc = Math.max(0, 18 - idade);
-  const altura = Math.round((ALTURA_POS[pos] ?? 180) + (r.next() - 0.5) * 12 - 2 * cresc);
+  const altura = Math.round((ALTURA_POS[pos] ?? 180) + (r.next() - 0.5) * 12 + 0.9 * (impulsao - 10) - 2 * cresc);
   return { altura, peso: Math.round(altura - 106 + (r.next() - 0.4) * 9 - 2.5 * cresc) };
 }
 
@@ -516,7 +520,7 @@ export class Academia {
       const r = Rng.de(w.semente, 'intake-rel', j);
       const ovr = st.ovrNat(j), pot = st.pot[j], dO = r.int(1 - m, m - 1), dP = r.int(1 - m, m - 1);
       const pers = PERSONALIDADE.find((x) => { const v = st.oculto(j, x.oculto); return (x.min === undefined || v >= x.min) && (x.max === undefined || v <= x.max); }) ?? PERSONALIDADE_NEUTRA;
-      const pos = POSICOES[st.posNat[j]], idade = st.idade(j, dia), corpo = corpoJogador(st.ids[j], pos, idade);
+      const pos = POSICOES[st.posNat[j]], idade = st.idade(j, dia), corpo = corpoJogador(st.ids[j], pos, idade, st.atr[j * N_ATR + IDX_IMP]);
       out.push({ jogador: j, nome: st.nomes[j], pais: st.paises[st.pais[j]] ?? '', posicao: pos, idade: Math.floor(idade), altura: corpo.altura, peso: corpo.peso,
         ovr: [clamp(ovr + dO - m, 1, 99), clamp(ovr + dO + m, 1, 99)], pt: [clamp(pot + dP - m, 1, 99), clamp(pot + dP + m, 1, 99)], personalidade: pers.nome, tom: pers.tom });
     }
@@ -550,8 +554,10 @@ export class Academia {
       if (st.clube[j] < 0 || st.nasc[j] <= lim || st.ovrNat(j) <= this.teto) continue;
       let guarda = 0;
       while (st.ovrNat(j) > this.teto && guarda++ < 60) {
+        // O atributo mais alto entre os que pesam no OVR da posição (modo fm27) ou entre os 39 de sempre (modo gerado).
+        const cand = OVR_FM ? PESOS_OVR_POS[st.posNat[j]].idx : ATR_BASE;
         let k = 0, mx = 0;
-        for (let a = 0; a < N_ATR; a++) if (st.atr[j * N_ATR + a] > mx) { mx = st.atr[j * N_ATR + a]; k = a; }
+        for (const a of cand) if (st.atr[j * N_ATR + a] > mx) { mx = st.atr[j * N_ATR + a]; k = a; }
         st.atr[j * N_ATR + k]--;
         st.recalcular(j);
       }

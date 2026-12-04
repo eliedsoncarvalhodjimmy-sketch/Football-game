@@ -6,6 +6,7 @@ import { ESC } from '../src/academia/academia.ts';
 import { ESCALOES, COMPENSACAO, INTAKE } from '../src/config/academia.ts';
 import { ControladorIA } from '../src/club/controlador.ts';
 import { ovrAlvoClube } from '../src/players/gerador.ts';
+import { N_ATR } from '../src/config/atributos.ts';
 
 let w: World;
 const dia = Math.floor(Date.UTC(2026, 7, 1) / 864e5);
@@ -66,7 +67,7 @@ describe('passagem de época', () => {
     w.plantel[c] = w.plantel[c].filter((j) => st.clube[j] === c);
     // Um sub-21 claramente com nível.
     const j = ac.sub21[c][0];
-    for (let k = 0; k < 39; k++) st.atr[j * 39 + k] = Math.min(20, st.atr[j * 39 + k] + 7);
+    for (let k = 0; k < 39; k++) st.atr[j * N_ATR + k] = Math.min(20, st.atr[j * N_ATR + k] + 7);
     st.recalcular(j);
     st.pot[j] = 95;
     const p0 = ac.promovidos.length;
@@ -123,7 +124,7 @@ describe('passagem de época', () => {
     const ac = w.academia!, st = w.jogadores!;
     const c = w.ligaPorId('BEL1').clubes[2];
     const j = ac.sub18[c].find((x) => st.idade(x, dia) < 17.3) ?? ac.sub18[c][0];
-    for (let k = 0; k < 39; k++) st.atr[j * 39 + k] = Math.min(20, st.atr[j * 39 + k] + 8);
+    for (let k = 0; k < 39; k++) st.atr[j * N_ATR + k] = Math.min(20, st.atr[j * N_ATR + k] + 8);
     st.recalcular(j);
     st.pot[j] = 99;
     const f0 = ac.foraDaCurva.length;
@@ -226,7 +227,7 @@ describe('respostas à Paragem C', () => {
     const ac = w.academia!, st = w.jogadores!;
     const c = w.ligaPorId('ENG4').clubes[0];
     const js = w.plantel[c].filter((j) => st.clube[j] === c && st.idade(j, dia) <= 24).slice(0, 6);
-    for (const j of js) { st.pot[j] = 95; for (let k = 0; k < 39; k++) st.atr[j * 39 + k] = Math.min(20, st.atr[j * 39 + k] + 4); st.recalcular(j); st.eMinutos[j] = 0; }
+    for (const j of js) { st.pot[j] = 95; for (let k = 0; k < 39; k++) st.atr[j * N_ATR + k] = Math.min(20, st.atr[j * N_ATR + k] + 4); st.recalcular(j); st.eMinutos[j] = 0; }
     const antes = js.map((j) => st.pot[j]);
     ac.ajustarPotenciais([c], dia);
     expect(js.reduce((a, j, k) => a + st.pot[j] - antes[k], 0)).toBeLessThan(0);
