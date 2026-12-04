@@ -19,6 +19,8 @@ import { MOD_GESTO, EXECUCAO } from '../../config/match2d/gestos.ts';
 import { paraEquipa, paraAbsoluto, dist, hyp } from './referencial.ts';
 import type { Estado2D, Jogador2D, V2, Equipa } from './tipos.ts';
 
+import { accao, oculto2D } from './accoes2d.ts';
+import { factorCriatividade } from '../../match/efeitos.ts';
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 const C = CAMPO_2D;
 const logistica = (x: number) => 1 / (1 + Math.exp(-x));
@@ -102,11 +104,11 @@ export function pDefensorGanha(def: number, ata: number): number {
 }
 /** Força do defensor num duelo; com o atacante `a`, vale mais se estiver entre ele e a baliza (lado da baliza). */
 export const forcaDefesa = (d: Jogador2D, a?: Jogador2D) => {
-  let f = 0.5 * at(d, 'des') + 0.3 * at(d, 'pos') + 0.2 * at(d, 'agr');
+  let f = accao(d, 'drible', 'def'); // Prompt 13: acção "drible" (lado de quem se opõe)
   if (a) { const baliza = { x: d.equipa === 0 ? 0 : C.comprimento, y: C.largura / 2 }; if (dist(d.p, baliza) < dist(a.p, baliza) - 0.5) f += DUELO.lado_baliza_bonus; }
   return f;
 };
-export const forcaDrible = (a: Jogador2D) => 0.5 * at(a, 'dri') + 0.25 * at(a, 'agi') + 0.25 * at(a, 'tec');
+export const forcaDrible = (a: Jogador2D) => accao(a, 'drible');
 
 /** Todas as opções do portador, com a pontuação (melhor primeiro). */
 export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Escolha[] {
@@ -126,7 +128,8 @@ export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Esc
   // Quanto custa perder a posse também depende da paciência: um estilo directo não vê drama em perder a bola lá à frente.
   const perdaPosse = Math.min(1, pac);
   const chave = `${semente}|${j.id}|${s.tick}`;
-  const ruido = (k: string) => DECISAO_PORTADOR.ruido_base * ((21 - at(j, 'dec')) / 20) * normal(`${chave}|${k}`);
+  // Criatividade (Prompt 13): escolhas menos previsíveis (mais ruído na pontuação das opções), boas e más.
+  const ruido = (k: string) => DECISAO_PORTADOR.ruido_base * ((21 - at(j, 'dec')) / 20) * factorCriatividade(at(j, 'cri')) * normal(`${chave}|${k}`);
   const leitura = (k: string) => PASSE.leitura_ruido_s * ((21 - at(j, 'vis')) / 20) * normal(`${chave}|${k}|ler`);
   const adv = s.jogadores.filter((o) => o.equipa !== e);
   const advCampo = adv.filter((o) => o.chave !== 'GR');
@@ -198,8 +201,7 @@ export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Esc
       // pelo menos a probabilidade de ganhar o duelo (Cabeceamento, Impulsão, Força) ao defensor mais perto da queda.
       if (tempoChegada(r, p, false) <= tBola + 0.5) {
         const def = advCampo.reduce((a, o) => (dist(o.p, p) < dist(a.p, p) ? o : a));
-        const ar = (x: Jogador2D) => 0.5 * at(x, 'cab') + 0.3 * at(x, 'imp') + 0.2 * at(x, 'for');
-        const duelo = Math.max(0.15, Math.min(0.85, 0.5 + 0.04 * (ar(r) - ar(def)))) * PORTADOR.duelo_aereo_controlo;
+        const duelo = Math.max(0.15, Math.min(0.85, 0.5 + 0.04 * (accao(r, 'aereo') - accao(def, 'aereo', 'def')))) * PORTADOR.duelo_aereo_controlo;
         sucesso = Math.max(sucesso, duelo);
       }
     }
@@ -256,7 +258,7 @@ export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Esc
   const aProteger = s.conducao?.tipo === 'PROTEGER' ? (s.tick - s.conducao.desde) * 0.1 : 0;
   if (maisPerto < 3 && aProteger < PORTADOR.proteger_max_s) {
     const o = [...advCampo].sort((a, b) => dist(a.p, j.p) - dist(b.p, j.p))[0];
-    const sucesso = 1 - pDefensorGanha(forcaDefesa(o, j), 0.5 * at(j, 'for') + 0.3 * at(j, 'equ') + 0.2 * at(j, 'tec') + DUELO.proteger_bonus);
+    const sucesso = 1 - pDefensorGanha(accao(o, 'choque', 'def'), accao(j, 'choque') + DUELO.proteger_bonus);
     const custo = ameaca({ x: C.comprimento - origem.x, y: C.largura - origem.y });
     out.push({ tipo: 'PROTEGER', pontuacao: pontuar('PROTEGER', sucesso, 0, custo, 'prot'), sucesso, valor: 0 });
   }
@@ -325,7 +327,7 @@ export function executarRemate(s: Estado2D, j: Jogador2D, semente: string, cabec
   const alvoY = C.largura / 2 + (grY > C.largura / 2 ? -1 : 1) * (REMATE.meia_baliza - margem);
   const alvo = paraAbsoluto(e, { x: C.comprimento, y: alvoY });
   const d = dist(j.p, alvo), longe = d > 20;
-  const attr = cabeca ? at(j, 'cab') : longe ? (at(j, 'rld') + at(j, 'tec')) / 2 : (at(j, 'fin') + at(j, 'cmp')) / 2;
+  const attr = cabeca ? accao(j, 'aereo') : longe ? accao(j, 'remate_longe') : accao(j, 'finalizacao');
   // Pressão: cada defensor encostado (< 2 m) e cada corpo na linha de remate obriga a rematar pior (área povoada).
   const adv = s.jogadores.filter((q) => q.equipa !== e && q.chave !== 'GR');
   const encostados = adv.filter((q) => dist(q.p, j.p) < 2).length;
@@ -334,7 +336,7 @@ export function executarRemate(s: Estado2D, j: Jogador2D, semente: string, cabec
   let sigma = (REMATE.erro_base + REMATE.erro_ponto * Math.max(0, 20 - attr)) * (1 + d / REMATE.erro_dist_m) * (1 + pressao) * (g?.erro ?? 1);
   if (g?.gesto === 'R2' && g.limpo) sigma = Math.min(sigma, EXECUCAO.r2_erro_limpo);
   const ang = Math.atan2(alvo.y - s.bola.p.y, alvo.x - s.bola.p.x) + sigma * normal(chave + '|ang');
-  let v = cabeca ? (bolaParada ? REMATE.v_cabeca_bp : REMATE.v_cabeca) : Math.min(REMATE.v_max, REMATE.v_base + REMATE.v_ponto * (longe ? at(j, 'rld') : at(j, 'fin')));
+  let v = cabeca ? (bolaParada ? REMATE.v_cabeca_bp : REMATE.v_cabeca) : Math.min(REMATE.v_max, REMATE.v_base + REMATE.v_ponto * (longe ? accao(j, 'remate_longe') : accao(j, 'finalizacao')));
   if (g?.gesto === 'R2') v = Math.max(EXECUCAO.r2_v[0], Math.min(EXECUCAO.r2_v[1], v * 0.8));
   // Altura (Anexo C): aponta a uma altura na linha de golo (rasteiro a ângulo superior) com um erro vertical que cresce
   // com o erro do remate e a distância — os remates mais falhados vão por cima da barra (ou à barra).

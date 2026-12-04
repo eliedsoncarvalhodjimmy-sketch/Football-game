@@ -9,7 +9,8 @@
 import { ctTreinador } from '../coaches/ct.ts';
 import { aparenciaJogador } from '../players/faceGenerator.ts';
 import { fisicoJogador } from '../players/fisico.ts';
-import { ATRIBUTOS, N_ATR } from '../config/atributos.ts';
+import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
+import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
 import { PAPEIS } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
 import { JOGO_2D } from '../config/match2d/fase6.ts';
@@ -71,13 +72,23 @@ export function equipa2D(w: World, lado: Lado, factor: number, dia: number): Jog
       attrs[id] = Math.max(1, Math.min(JOGO_2D.atributo_max, st.atr[j * N_ATR + a] * f));
     }
     const c = st.clube[j];
+    // Ocultos (pressão, consistência, jogos importantes, …) e pés: as acções do 2D lêem-nos como os outros motores.
+    const ocultos: Record<string, number> = {};
+    for (let o = 0; o < N_OCU; o++) ocultos[OCULTOS[o].id] = st.ocu[j * N_OCU + o];
     return { id: `j${j}`, nome: st.nomes[j], numero: k + 1, pos: onze.formacao.lugares[k].pos, papel: PAPEIS[onze.papeis[k]].id,
-      attrs, condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)),
+      attrs, ocultos, peFraco: Math.min(st.peEsq[j], st.peDir[j]), peForte: Math.max(st.peEsq[j], st.peDir[j]), condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)),
       // A pele e o cabelo do rosto do jogador (o mesmo avatar dos ecrãs), para o desenho no campo 3D.
       // A altura e a constituição (Anexo E1.4) também: derivadas do jogador, da posição e dos atributos.
       aparencia: { ...aparenciaJogador({ id: st.ids[j], nome: st.nomes[j], nacionalidade: st.paises[st.pais[j]] ?? '', idade: Math.floor(st.idade(j, dia)), posicao: onze.formacao.lugares[k].pos, clubeId: c >= 0 ? w.clubes[c].id : '' }),
         ...fisicoJogador(st.ids[j], onze.formacao.lugares[k].pos, atributosBrutos(st, j)) } };
   });
+}
+
+/** Marcadores de bolas paradas fixados pelo utilizador no seu clube (ids do Motor2D); os outros clubes: o melhor pela acção. */
+function marcadores2D(w: World, c: number) {
+  const r: Partial<Record<TipoMarcador, string>> = {};
+  for (const t of Object.keys(MARCADORES) as TipoMarcador[]) { const j = w.motor!.marcadorFixo(c, t); if (j !== undefined) r[t] = `j${j}`; }
+  return Object.keys(r).length ? r : undefined;
 }
 
 /** Configuração do jogo 2D (determinística: a mesma configuração dá sempre o mesmo jogo). */
@@ -86,8 +97,8 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
   return {
     semente,
     equipas: [
-      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, factorForca(casa, fora, true, neutro), dia) },
-      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, factorForca(fora, casa, false, neutro), dia) },
+      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, factorForca(casa, fora, true, neutro), dia), marcadores: marcadores2D(w, casa.clube) },
+      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, factorForca(fora, casa, false, neutro), dia), marcadores: marcadores2D(w, fora.clube) },
     ],
   };
 }

@@ -13,7 +13,7 @@ import { BOLA, RECEPCAO, COMPROMISSO_2D, REPOSICAO, CONTACTO } from '../../confi
 import { PORTADOR, DUELO, AEREO, GR, REMATE, LINHA, ESTADO_JOGO, MARCAS, TRANSICAO as TRANSICAO_JOGO, GESTO, FINTAS, FINTA } from '../../config/match2d/fase3.ts';
 import { lugaresApp } from './equipas.ts';
 import { alvoBloco, ancora, filtrarBloco, forma, medidasForma, linhaForaDeJogo } from './bloco.ts';
-import { planear, cartao, naGrandeArea } from './bolaParada.ts';
+import { planear, cartao, naGrandeArea, especialistaLancamento } from './bolaParada.ts';
 import { avaliarJogadas } from './jogadas.ts';
 const naPropriaAreaAbs = naGrandeArea;
 /** Só os passes contam para a precisão (não os alívios nem os desvios de cabeça). */
@@ -34,10 +34,11 @@ import { atributosJogada, jogadasBolaParada } from './jogadas.ts';
 import { CT } from '../../config/match2d/ct.ts';
 import { paraAbsoluto, paraEquipa, dist, anguloAbsoluto, hyp } from './referencial.ts';
 import type { Estilo2D } from '../../config/match2d/estilos.ts';
-import type { Equipa, Estado2D, EstadoEquipa, Fase, Jogador2D, JogadorBase2D, V2, Evento2D, Intensidade, Reposicao2D, PlanoBolaParada, Posse2D } from './tipos.ts';
+import type { Equipa, Estado2D, EstadoEquipa, Fase, Jogador2D, JogadorBase2D, V2, Evento2D, Intensidade, Reposicao2D, PlanoBolaParada, Posse2D, MarcadoresBP } from './tipos.ts';
 
 /** `ct`: Conhecimento Táctico do treinador por fase (sem ele, a equipa aplica o estilo por inteiro). */
-export interface ConfigEquipa2D { nome: string; formacao: string; estilo: Estilo2D; jogadores: JogadorBase2D[]; ct?: Partial<Record<Fase, number>> }
+export interface ConfigEquipa2D { nome: string; formacao: string; estilo: Estilo2D; jogadores: JogadorBase2D[]; ct?: Partial<Record<Fase, number>>;
+  /** Prompt 13: marcadores escolhidos (ids); sem eles, o melhor em campo pela acção. */ marcadores?: MarcadoresBP }
 export interface Config2D { equipas: [ConfigEquipa2D, ConfigEquipa2D]; posse?: Equipa; bola?: V2; semente?: string }
 
 const C = CAMPO_2D;
@@ -49,6 +50,8 @@ const TICKS_BLOCO = Math.round(BLOCO.periodo_s / TICK_S);
 const TICKS_INTERVALO = Math.round(45 * 60 / TICK_S);
 const TICKS_ACCAO = Math.round(COMPROMISSO_2D.acao_min_s / TICK_S);
 const outra = (e: Equipa): Equipa => (e === 0 ? 1 : 0);
+import { accao, oculto2D } from './accoes2d.ts';
+import { factorFaltas, probSocar, factorExcentricidade, factorComunicacao, factorDeterminacao } from '../../match/efeitos.ts';
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 /** Altura do salto (m) e até onde chega a cabeça a saltar (DECISIONS 243). */
 const alturaSalto = (j: Jogador2D) => AEREO.salto_base + AEREO.salto_imp * at(j, 'imp');
@@ -70,6 +73,9 @@ export class Motor2D {
   estado: Estado2D;
   semente: string;
   private papeis: [string[], string[]];
+  /** Prompt 13: comunicação do GR (multiplicador dos erros de posição) e determinação média do onze, por equipa. */
+  private comGr: [number, number] = [1, 1];
+  private determinacao: [number, number] = [0, 0];
   /** Tick em que o portador recebeu a bola (decide ao fim do tempo de decisão). */
   private recebeu = 0;
   private posseInicial: Equipa = 0;
@@ -104,7 +110,7 @@ export class Motor2D {
       const c = cfg.equipas[e], b = { linhaDefX: 30, comprimento: 30, largura: 40, centroY: 34 };
       const fase: Fase = posse === e ? 'ATQ_CONSTRUCAO' : 'DEF_ORGANIZADA';
       const q: EstadoEquipa = { nome: c.nome, estilo: c.estilo, formacao: c.formacao, fase, faseDesde: 0, bloco: b, alvo: b, mistura: posse === e ? 1 : 0, subirAte: 0, mentalidade: 0, xRecuperacao: 0,
-        ct: c.ct, defice: 0, param: ESTILOS_2D[c.estilo], faseAlvo: null, faseAlvoDesde: 0 };
+        ct: c.ct, marcadores: c.marcadores, defice: 0, param: ESTILOS_2D[c.estilo], faseAlvo: null, faseAlvoDesde: 0 };
       aplicarCt(q);
       return q;
     };
@@ -128,6 +134,11 @@ export class Motor2D {
       });
     }
     this.papeis = [this.papeisDe(0), this.papeisDe(1)];
+    for (const e of [0, 1] as Equipa[]) {
+      const js = this.estado.jogadores.filter((j) => j.equipa === e), gr = js.find((j) => j.chave === 'GR');
+      this.comGr[e] = gr ? factorComunicacao(at(gr, 'com')) : 1;
+      this.determinacao[e] = factorDeterminacao(js.reduce((x, j) => x + at(j, 'det'), 0) / Math.max(1, js.length));
+    }
     for (const e of [0, 1] as Equipa[]) this.actualizarAtributos(e);
     for (const e of [0, 1] as Equipa[]) { const q = this.estado.equipas[e]; q.alvo = alvoBloco(this.estado, e, this.papeis[e]); q.bloco = { ...q.alvo }; }
     for (const j of this.estado.jogadores) { j.ancora = paraAbsoluto(j.equipa, ancora(this.estado, j, this.papeis[j.equipa])); j.ancoraAntes = { ...j.ancora }; j.p = { ...j.ancora }; }
@@ -372,7 +383,7 @@ export class Motor2D {
       // Falta de CT na fase: o jogador fica fora do sítio (a linha perde sincronia).
       const dv = desvioPosicao(this.semente, s.tick, j, s.equipas[j.equipa].defice);
       // Posicionamento do jogador: quão certinho está no sítio.
-      const ep = erroPosicionamento(this.semente, s.tick, j);
+      const ep = erroPosicionamento(this.semente, s.tick, j, this.comGr[j.equipa]);
       j.ancora = { x: Math.max(1.5, Math.min(C.comprimento - 1.5, a.x + dv.x + ep.x)), y: Math.max(1.5, Math.min(C.largura - 1.5, a.y + dv.y + ep.y)) };
     }
     // Linhas vivas: quem sai da linha deixa um espaço que os colegas fecham.
@@ -455,7 +466,8 @@ export class Motor2D {
     const s = this.estado, t = Math.min(1, (s.tick * TICK_S) / 5400), E = ESTADO_JOGO;
     for (const e of [0, 1] as Equipa[]) {
       const dif = s.estat.golos[e] - s.estat.golos[outra(e)];
-      const m = dif > 0 ? -Math.min(1, dif * (E.ganhar_base + E.ganhar_tempo * t)) : dif < 0 ? Math.min(1, -dif * (E.perder_base + E.perder_tempo * t)) : 0;
+      // Determinação (Prompt 13): a perder, a equipa determinada arrisca mais (até ±20% da reacção).
+      const m = dif > 0 ? -Math.min(1, dif * (E.ganhar_base + E.ganhar_tempo * t)) : dif < 0 ? Math.min(1, -dif * (E.perder_base + E.perder_tempo * t) * (1 + 4 * this.determinacao[e])) : 0;
       const eq = s.equipas[e];
       if (Math.abs(m - eq.mentalidade) >= 0.25 || (m === 0 && eq.mentalidade !== 0)) this.ev('mentalidade', e, null, null, undefined, m < -0.5 ? 'FECHAR' : m < 0 ? 'SEGURAR' : m > 0.5 ? 'TUDO' : m > 0 ? 'ARRISCAR' : 'EQUILIBRIO');
       eq.mentalidade = m;
@@ -641,7 +653,7 @@ export class Motor2D {
         s.estat.dribles[c.equipa]++;
         this.ev('drible', c.equipa, c, d, undefined, cd.finta ? `${cd.finta}${comprou ? ':COMPROU' : ''}` : undefined);
         // Batido pela finta, o defensor pode derrubá-lo (falta táctica ou por trás).
-        if (f && this.r(`faltafinta|${d.id}`) < FINTA.falta_batido * (at(d, 'agr') / 10) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
+        if (f && this.r(`faltafinta|${d.id}`) < FINTA.falta_batido * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
       }
     }
     // Desarmes: quem está a menos de 1,5 m e pode (uma tentativa a cada 0,5 s, conforme a Agressividade).
@@ -654,12 +666,13 @@ export class Motor2D {
       // Na própria área entra-se já (o perigo não espera): tenta mais e mais vezes.
       const naArea = naPropriaArea(d, c.p);
       d.proxDesarme = s.tick + Math.round((naArea ? DUELO.intervalo_area_s : DUELO.intervalo_s) / TICK_S);
-      const tentar = DUELO.tentar_base + DUELO.tentar_agr * (at(d, 'agr') - 10) + (d.accao === 'PRESSIONAR' ? DUELO.tentar_pressao : 0) + (naArea ? DUELO.tentar_area : 0);
+      // Faltas (Prompt 13): agressividade, jogo sujo e desarme; o GR excêntrico sai mais aos pés.
+      const tentar = (DUELO.tentar_base + DUELO.tentar_agr * (at(d, 'agr') - 10)) * (grSai ? factorExcentricidade(at(d, 'exc')) : 1) + (d.accao === 'PRESSIONAR' ? DUELO.tentar_pressao : 0) + (naArea ? DUELO.tentar_area : 0);
       if (this.r(`tentar|${d.id}`) > tentar) continue;
       // O portador defende-se com Drible, Técnica e Força; a proteger e de costas, melhor.
       const deCostas = Math.cos(c.corpo - Math.atan2(d.p.y - c.p.y, d.p.x - c.p.x)) < -0.3;
-      const ata = 0.5 * at(c, 'dri') + 0.3 * at(c, 'tec') + 0.2 * at(c, 'for') + (s.conducao?.tipo === 'PROTEGER' ? DUELO.proteger_bonus : 0) + (deCostas ? DUELO.costas_bonus : 0);
-      const forcaDef = grSai ? 0.6 * at(d, 'uco') + 0.4 * at(d, 'ref') : forcaDefesa(d, c);
+      const ata = 0.6 * accao(c, 'drible') + 0.4 * accao(c, 'choque') + (s.conducao?.tipo === 'PROTEGER' ? DUELO.proteger_bonus : 0) + (deCostas ? DUELO.costas_bonus : 0);
+      const forcaDef = grSai ? accao(d, 'isolado', 'def') : forcaDefesa(d, c);
       let pDef = pDefensorGanha(forcaDef + (naBola ? DUELO.proteger_bonus : 0), ata);
       // Protecção (D4, Anexo E3.1): o duelo é o gesto da tabela E5 (Força, Equilíbrio, Técnica e o peso relativo); passado
       // o tempo máximo de protecção (2–4 s), o defensor ganha a posição.
@@ -675,13 +688,13 @@ export class Motor2D {
       if (d4 && ganhou && this.r(`d4falta|${d.id}`) < RECEPCAO_GESTO.d4_falta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
       if (ganhou) {
         // Mesmo um desarme certo pode ser falta (sobretudo de trás ou de lado, e com Agressividade alta).
-        if (this.r(`faltaok|${d.id}`) < DUELO.falta_desarme_certo * (deCostas ? 2 : 1) * (1 + (at(d, 'agr') - 10) / 20) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
+        if (this.r(`faltaok|${d.id}`) < DUELO.falta_desarme_certo * (deCostas ? 2 : 1) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
         this.desarmeCerto(d, c); return;
       }
       // Falhou: fica ultrapassado; pode ter feito falta.
       const [u0, u1] = DUELO.ultrapassado_s;
       d.ultrapassadoAte = s.tick + Math.round((u0 + (u1 - u0) * this.r(`ultra|${d.id}`)) / TICK_S);
-      const pFalta = DUELO.falta_base + DUELO.falta_agr * (at(d, 'agr') - 10) + DUELO.falta_falhou;
+      const pFalta = (DUELO.falta_base + DUELO.falta_falhou) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des'));
       if (this.r(`falta|${d.id}`) < pFalta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
       return;
     }
@@ -762,7 +775,7 @@ export class Motor2D {
       // Livre directo: ao canto mais longe do GR, por cima/ao lado da barreira; a barreira pode bloquear.
       const gr = s.jogadores.find((o) => o.equipa !== e && o.chave === 'GR');
       const grY = gr ? paraEquipa(e, gr.p).y - C.largura / 2 : 0;
-      const attr = (at(m, 'bpa') + at(m, 'rld')) / 2;
+      const attr = accao(m, 'livre'); // acção "livre directo" (livres, técnica, compostura)
       const sigma = BOLA_PARADA.livre_erro_base + BOLA_PARADA.livre_erro_ponto * Math.max(0, 20 - attr);
       const base = q((grY > 0 ? -1 : 1) * BOLA_PARADA.livre_y_canto);
       const ang = Math.atan2(base.y - b.p.y, base.x - b.p.x) + sigma * normal(`${this.semente}|${s.tick}|livre`);
@@ -1091,7 +1104,8 @@ export class Motor2D {
         if (d <= alcance && z <= GR.z_max) {
           // Num remate, defender é mais difícil longe do corpo e com a bola rápida (cerca de 70% dos remates enquadrados).
           if (b.remate && b.remate.forcado !== 'defesa') {
-            const p = GR.defesa_base - (0.75 * d) / max - (vel - 20) / 35 + (at(j, 'ref') - 10) / 40;
+            // Prompt 13: a oposição do GR ao remate (finalização; remate de longe quando o xG é baixo, < 0,05).
+            const p = GR.defesa_base - (0.75 * d) / max - (vel - 20) / 35 + (accao(j, (b.remate.xg < 0.05 ? 'remate_longe' : 'finalizacao'), 'def') - 10) / 40;
             if (this.r(`gr|${j.id}`) > Math.max(0.05, Math.min(0.97, p)) * (b.remate.bolaParada ? 1 - GR.cabeca_penal : 1)) continue;
           }
           cands.push({ j, d, tipo: 'maos' });
@@ -1129,7 +1143,8 @@ export class Motor2D {
       });
       if (cab.length && !cands.some((c) => c.tipo === 'pe')) {
         const bp = b.passe?.bolaParada ? b.equipaUltima : -1;
-        const forca = (j: Jogador2D) => 0.5 * at(j, 'cab') + 0.3 * at(j, 'imp') + 0.2 * at(j, 'for') + (j.equipa === bp ? BOLA_PARADA.duelo_ataque : 0) + (naPropriaArea(j) ? AEREO.defesa_area : 0) + AEREO.ruido_duelo * normal(`${this.semente}|${s.tick}|${j.id}|ar`);
+        // Duelo aéreo (Prompt 13): quem ataca a bola usa o lado de ataque; quem defende a sua área, o de defesa.
+        const forca = (j: Jogador2D) => (naPropriaArea(j) ? accao(j, 'aereo', 'def') : accao(j, 'aereo')) + (j.equipa === bp ? BOLA_PARADA.duelo_ataque : 0) + (naPropriaArea(j) ? AEREO.defesa_area : 0) + AEREO.ruido_duelo * normal(`${this.semente}|${s.tick}|${j.id}|ar`);
         const w = cab.reduce((a, c) => (forca(c.j) > forca(a.j) ? c : a));
         this.cabeceamento(w.j);
         return;
@@ -1203,7 +1218,8 @@ export class Motor2D {
   /** O guarda-redes chega à bola: agarra ou desvia (secção 9.3; afinação na Fase 5). */
   private defesaGR(g: Jogador2D, vel: number) {
     const s = this.estado, b = s.bola, remate = b.remate;
-    const q = (at(g, 'ref') + at(g, 'peg')) / 40 - (vel - 20) / 40 + (b.passe?.aereo ? (at(g, 'jae') - 10) / 40 : 0);
+    // Prompt 13: agarrar depende da pega e, nos cruzamentos, da acção "cruzamento sobre o GR"; quem soca muito, soca mais.
+    const q = (at(g, 'ref') + at(g, 'peg')) / 40 - (vel - 20) / 40 + (b.passe?.aereo ? (accao(g, 'cruzamento_gr', 'def') - 10) / 40 - (probSocar(at(g, 'soc'), at(g, 'peg')) - 0.3) : 0);
     if (remate) {
       // Conta como remate à baliza se a bola ia entrar (entre os postes e abaixo da barra).
       const gx = g.equipa === 0 ? 0 : C.comprimento, t = (gx - b.p.x) / (b.v.x || 1e-6);
@@ -1357,7 +1373,9 @@ export class Motor2D {
     let cand = s.jogadores.filter((j) => j.equipa === repoe && (tipo === 'baliza' ? j.chave === 'GR' : j.chave !== 'GR'));
     // GR expulso (ou ninguém do tipo certo): repõe o mais perto da equipa.
     if (!cand.length) cand = s.jogadores.filter((j) => j.equipa === repoe);
-    const m = cand.sort((x, y) => dist(x.p, local) - dist(y.p, local))[0];
+    let m = cand.sort((x, y) => dist(x.p, local) - dist(y.p, local))[0];
+    // Lançamento no terço final: vai o especialista de lançamentos longos, se houver (Prompt 13).
+    if (tipo === 'lancamento' && paraEquipa(repoe, local).x > 70) m = especialistaLancamento(s, repoe) ?? m;
     b.p = { x: Math.max(-1, Math.min(C.comprimento + 1, b.p.x)), y: Math.max(-1, Math.min(C.largura + 1, b.p.y)) };
     this.ev('fora', repoe, m);
     if (tipo === 'canto') s.estat.cantos[repoe]++;

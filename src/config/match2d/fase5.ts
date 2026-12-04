@@ -121,7 +121,7 @@ export const JOGADAS: Jogada[] = [
   // Jogo Directo
   J('DIRETO-01', 'Alvo e queda', 'jogo_direto', 'ATQ_CRIACAO', 9, 0.85, 6, true, { accoes: { PL: { APOIO_FRONTAL: 2.2 }, MC: { APOIO_FRONTAL: 1.5, OFERECER_APOIO: 1.4 }, MO: { OFERECER_APOIO: 1.6 } }, opcoes: { PASSE_LONGO: 1.6 }, receptores: { PL: 2 }, atributos: { PL: ['cab', 'for'], MC: ['msb', 'res'] } }),
   J('DIRETO-02', 'Cruzamento ao segundo poste', 'jogo_direto', 'ATQ_FINALIZACAO', 10, 0.8, 4, true, { accoes: { PL: { OCUPAR_AREA: 2.2 }, EXT: { OCUPAR_AREA: 2 }, MC: { OCUPAR_AREA: 1.4 } }, opcoes: { CRUZAMENTO: 2 }, atributos: { EXT: ['cru'], LAT: ['cru'], PL: ['cab', 'msb'] } }),
-  J('DIRETO-03', 'Arremesso longo na área', 'jogo_direto', 'BOLA_PARADA', 8, 0.8, 25, true, { accoes: { PL: { OCUPAR_AREA: 2.5 }, DC: { OCUPAR_AREA: 1.6 } }, opcoes: { CRUZAMENTO: 3, PASSE_CURTO: 0.5 }, atributos: { LAT: ['for'], PL: ['cab', 'imp'], DC: ['cab', 'imp'] } }),
+  J('DIRETO-03', 'Arremesso longo na área', 'jogo_direto', 'BOLA_PARADA', 8, 0.8, 25, true, { accoes: { PL: { OCUPAR_AREA: 2.5 }, DC: { OCUPAR_AREA: 1.6 } }, opcoes: { CRUZAMENTO: 3, PASSE_CURTO: 0.5 }, atributos: { LAT: ['llo'], PL: ['cab', 'imp'], DC: ['cab', 'imp'] } }),
   J('DIRETO-04', 'Bola nas costas do lateral', 'jogo_direto', 'ATQ_CRIACAO', 9, 0.7, 6, true, { accoes: { EXT: { ATACAR_PROFUNDIDADE: 2.6 } }, opcoes: { PASSE_LONGO: 2 }, receptores: { EXT: 2 }, atributos: { EXT: ['vel'], DC: ['plo'], MC: ['plo'], LAT: ['plo'] } }),
   // Pelas Alas
   J('ALAS-01', 'Sobreposição clássica', 'pelas_alas', 'ATQ_CRIACAO', 12, 0.85, 6, true, { accoes: { LAT: { SOBREPOSICAO: 3 }, PL: { OCUPAR_AREA: 1.6 } }, opcoes: { CONDUZIR: 1.3, CRUZAMENTO: 1.4 }, receptores: { LAT: 2 }, atributos: { LAT: ['msb', 'res', 'cru'], EXT: ['cru'] } }),

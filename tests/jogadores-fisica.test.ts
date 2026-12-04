@@ -57,7 +57,8 @@ describe('física dos jogadores', () => {
     }
     for (const p of prep) {
       // O primeiro desfecho: remate, ou o armar acabou (desarme, falta, bloqueio, amago de remate — DECISIONS 245).
-      const r = ev.find((e) => e.tick > p.tick && e.jogador === p.jogador && (e.tipo === 'remate' || e.tipo === 'desarme' || e.tipo === 'falta' || e.tipo === 'bloqueio' || e.tipo === 'finta'));
+      // O desarme regista o rematador em "outro" (o tackle pode chegar no próprio tick em que arma: Prompt 13, Bloco 3).
+      const r = ev.find((e) => e.tick >= p.tick && e !== p && (e.jogador === p.jogador || (e.tipo === 'desarme' && e.outro === p.jogador)) && (e.tipo === 'remate' || e.tipo === 'desarme' || e.tipo === 'falta' || e.tipo === 'bloqueio' || e.tipo === 'finta'));
       if (r?.tipo === 'remate') expect((r.tick - p.tick) * 0.1).toBeLessThanOrEqual(0.85);
     }
   });

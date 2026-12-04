@@ -5,6 +5,8 @@ import { IDX_PAPEL, IDX_POS, PAPEIS_DA_POSICAO, FAMILIARIDADE, N_POS } from '../
 import { FORMACAO_POR_ID, type Formacao } from '../config/tacticas.ts';
 import { TREINADORES as T } from '../config/treinadores.ts';
 import { ESTADO } from '../config/estado.ts';
+import { IDX, N_ATR } from '../config/atributos.ts';
+import { factorRecuperacao } from './efeitos.ts';
 import type { Rng } from '../core/rng.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { Treinador } from '../coaches/store.ts';
@@ -32,7 +34,8 @@ export interface EscolhaOnze {
 export function condicaoActual(st: PlayerStore, j: number, dia: number): number {
   const ult = st.ultimoJogo[j];
   if (!ult) return st.condicao[j];
-  return Math.min(100, st.condicao[j] + Math.max(0, dia - ult) * ESTADO.recuperacao_por_dia);
+  // Forma física natural (Prompt 13): recupera mais depressa ou mais devagar.
+  return Math.min(100, st.condicao[j] + Math.max(0, dia - ult) * ESTADO.recuperacao_por_dia * factorRecuperacao(st.atr[j * N_ATR + IDX.ffn]));
 }
 
 export function disponivel(st: PlayerStore, j: number, dia: number): boolean {

@@ -16,16 +16,25 @@ export const NOME_RATING: Record<Rating, string> = {
   transicao: 'Transição defensiva', aereo: 'Jogo aéreo', bolas_paradas: 'Bolas paradas', gr: 'Guarda-redes',
 };
 
-/** Atributos que contam em cada rating (o rating "gr" usa a adequação ao papel de guarda-redes). */
-export const PESOS_RATING: Record<Exclude<Rating, 'gr' | 'bolas_paradas'>, Record<string, number>> = {
-  construcao: { pas: 3, ptq: 3, cmp: 2, dec: 2, vis: 1, tec: 1, plo: 1 },
-  criacao: { vis: 3, pas: 2, tec: 2, dri: 2, msb: 2, cru: 1.5, dec: 1, ptq: 1 },
-  finalizacao: { fin: 4, cmp: 2, msb: 2, ant: 1, cab: 1, rld: 1 },
-  pressao: { ctr: 3, ant: 2, teq: 2, res: 2, agr: 1.5, ace: 1 },
-  defesa_area: { mar: 3, des: 3, pos: 3, cab: 2, con: 2, for: 1, imp: 1 },
-  transicao: { vel: 2, ace: 2, pos: 2, ant: 2, con: 1.5, dec: 1, ctr: 1 },
-  aereo: { cab: 3, imp: 3, for: 2, equ: 1 },
+/**
+ * Cada rating é uma combinação das acções de config/accoes.ts (Prompt 13, Bloco 3): o modo rápido usa os
+ * mesmos pesos que o detalhado e o 2D, sem fórmulas duplicadas. 'at' = executar a acção, 'def' = opor-se.
+ * Os pesos de cada rating são normalizados; o pé fraco entra nas acções com pé (passes, cruzamentos, remates).
+ */
+export const COMPOSICAO_RATING: Record<Exclude<Rating, 'bolas_paradas'>, Record<string, number>> = {
+  construcao: { 'passe_curto.at': 0.4, 'recepcao.at': 0.25, 'passe_longo.at': 0.15, 'pressao.def': 0.2 },
+  criacao: { 'passe_curto.at': 0.2, 'passe_longo.at': 0.15, 'drible.at': 0.25, 'cruzamento.at': 0.2, 'corrida.at': 0.2 },
+  finalizacao: { 'finalizacao.at': 0.55, 'isolado.at': 0.15, 'remate_longe.at': 0.15, 'aereo.at': 0.15 },
+  pressao: { 'pressao.at': 0.7, 'recepcao.def': 0.3 },
+  defesa_area: { 'drible.def': 0.3, 'cruzamento.def': 0.25, 'aereo.def': 0.25, 'corrida.def': 0.2 },
+  transicao: { 'corrida.def': 0.45, 'passe_curto.def': 0.35, 'choque.def': 0.2 },
+  aereo: { 'aereo.at': 0.5, 'aereo.def': 0.5 },
+  /** Guarda-redes: as acções em que se opõe (remates, isolados, cruzamentos, saídas) e as reposições. */
+  gr: { 'finalizacao.def': 0.35, 'isolado.def': 0.15, 'remate_longe.def': 0.15, 'cruzamento_gr.def': 0.15, 'saida_gr.def': 0.1, 'reposicao_longa.at': 0.05, 'reposicao_curta.at': 0.05 },
 };
+
+/** Bolas paradas: o melhor marcador (média das acções canto e livre) e o jogo aéreo da equipa. */
+export const BOLAS_PARADAS_RATING = { marcador: 0.5, aereo: 0.5, accoes: ['canto', 'livre'] as const };
 
 /** Soma das contribuições de cada papel de campo, depois de normalizadas (os valores abaixo dão as proporções). */
 export const SOMA_CONTRIBUICAO = 2.2;
@@ -81,8 +90,10 @@ export const INDICE_DEFESA: Partial<Record<Rating, number>> = { pressao: 0.2, de
  * Calibrada com `scripts/calibrar-ratings.ts` (regressão entre os onzes gerados e a força da Fase 1).
  */
 export const CONVERSAO_FORCA = {
-  ataque: { a: -37.93, b: 6.706 },
-  defesa: { a: -52.69, b: 8.175 },
+  // Prompt 13, Bloco 3: ratings a partir das acções; a conversão anterior transporta-se pelas duas regressões
+  // (antes/depois, semente 2026, modo gerado) para cada clube manter a sua força: r 0,743→0,757 (ataque), 0,813→0,813 (defesa).
+  ataque: { a: -36.537, b: 6.998 },
+  defesa: { a: -52.609, b: 8.206 },
   /** Assimetria ataque/defesa conservada (0 = iguais à média da equipa; 1 = tal como saem dos índices).
    *  Os índices dependem de atributos concretos e a conversão amplifica a diferença entre eles. */
   assimetria: 0.5,

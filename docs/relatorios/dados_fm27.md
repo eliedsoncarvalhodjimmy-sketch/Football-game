@@ -161,13 +161,13 @@ Gerado por `src/cli/fm27-relatorio.ts`. As listas (clubes ajustados, cinco clube
 | secundarios | 24 872 | 24 872 |
 | emprestimos | 2614 | 2614 |
 
-Avisos: cores por confirmar ou desconhecidas em 26 clubes (ficam cinzento/branco).
+Avisos: cores por confirmar ou desconhecidas em 19 clubes (ficam cinzento/branco).
 
 ### Clubes
 
 - 874 clubes nas ligas (antes 872; BEL1 18, BEL2 12, FRA3 18, TUR1 18): 870 reais das folhas e 4 gerados (AFR1 4).
 - Com jogadores do FM27: 811. Reais sem jogadores do FM27 (plantéis gerados): 59 (19 "sem clube no FM27" e os da EUR1/AFR1, fora do save). Clubes do FM27 sem clube no jogo, ignorados: 7 (153 jogadores).
-- Correspondências por confirmar: 4 (BRA2 ×3, COL1 ×1; lista no relatório privado). Rivalidades ligadas pelos nomes: 1035; rivais fora do mundo ou sem nome exacto: 252.
+- Correspondências por confirmar: 4 (BRA2 ×3, COL1 ×1; lista no relatório privado). Rivalidades ligadas pelos nomes: 1079; marcados "(fora do jogo)" nas folhas, sem ligação: 204; sem nome exacto no mundo: 5.
 - Diferenças face ao mundo gerado (872 clubes): a reputação média das ligas fica assim (reais → gerados):
 
 | Liga | Clubes | Reputação média real | Gerada | Máx. real | Máx. gerada |
@@ -242,15 +242,15 @@ Estimativa do prompt: ~53 000 (21 400 principais + 18 400 juniores reais + 13 20
 
 | Medida | Valor | Orçamento |
 |---|---:|---|
-| Ler os pacotes (com packs-fm27) | 1164 ms | — |
-| Construir o mundo (clubes, jogadores, academia, economia) | 6015 ms | — |
-| Heap depois de construir | 389,8 MB | — |
+| Ler os pacotes (com packs-fm27) | 1209 ms | — |
+| Construir o mundo (clubes, jogadores, academia, economia) | 5482 ms | — |
+| Heap depois de construir | 393,5 MB | — |
 | Jogadores (arrays tipados, capacidade) | 35,7 MB | — |
 | Fotografia dos jogadores (binário / gzip) | 18,9 MB / 3,3 MB | ~20 MB por época |
 | Fotografia depois de 52 semanas (gzip) | 4,6 MB | — |
 | Histórico de uma época (gzip) | 147 KB | — |
-| Semana do mundo (média / p99 / máx., 52 semanas) | 358 / 858 / 858 ms | < 2 s |
-| Heap no fim | 447,9 MB | — |
+| Semana do mundo (média / p99 / máx., 52 semanas) | 342 / 825 / 825 ms | < 2 s |
+| Heap no fim | 448,9 MB | — |
 | Problemas de integridade e vagas | 0 | 0 |
 
 A gravação do jogo é o registo (semente, clube, comandos), de poucos KB; a fotografia binária dos jogadores mede o que custaria guardar o estado completo. Em 25 épocas, com o histórico podado e uma fotografia por época, fica bem abaixo de 500 MB.

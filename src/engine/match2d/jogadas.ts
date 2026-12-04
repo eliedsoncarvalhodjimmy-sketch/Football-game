@@ -9,6 +9,7 @@ import { JOGADAS, JOGADA_CT, type Jogada, type GrupoLugar } from '../../config/m
 import { CAMPO_2D, TICK_S } from '../../config/match2d/fisica.ts';
 import { aleatorio } from '../decision/rng.ts';
 import { paraEquipa, dist } from './referencial.ts';
+import { especialistaLancamento } from './bolaParada.ts';
 import type { Estado2D, EstadoEquipa, Jogador2D, Equipa, Reposicao2D } from './tipos.ts';
 
 const C = CAMPO_2D, MEIO = C.largura / 2;
@@ -156,7 +157,7 @@ export function jogadasBolaParada(s: Estado2D, r: Reposicao2D, semente: string):
     for (const jg of JOGADAS) {
       if (!BOLA_PARADA.has(jg.id) || !jg.estilos.includes(eq.estilo)) continue;
       const serve = jg.id === 'CATEN-04' ? !nosso && (r.tipo === 'canto' || lateral)
-        : jg.id === 'DIRETO-03' ? nosso && r.tipo === 'lancamento' && loc.x > 70
+        : jg.id === 'DIRETO-03' ? nosso && r.tipo === 'lancamento' && loc.x > 70 && !!especialistaLancamento(s, e) // Prompt 13: só com especialista
         : jg.id === 'BLOCO-04' ? nosso && (r.tipo === 'canto' || lateral)
         : nosso && r.tipo === 'canto';
       if (!serve || aleatorio(`${semente}|jogadaBP|${e}|${jg.id}|${s.tick}`) >= jg.prob) continue;

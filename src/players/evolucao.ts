@@ -3,7 +3,7 @@
 // arredondamento estocástico (cada atributo sobe 1 ponto com probabilidade igual
 // à fracção), o que mantém o valor esperado sem guardar acumuladores.
 import { Rng } from '../core/rng.ts';
-import { N_ATR, IDX } from '../config/atributos.ts';
+import { N_ATR, IDX, ATRIBUTOS } from '../config/atributos.ts';
 import { PAPEIS_DA_POSICAO, POSICOES, IDX_POS, type Posicao } from '../config/papeis.ts';
 import { EVOLUCAO as E } from '../config/evolucao.ts';
 import { GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
@@ -32,6 +32,9 @@ const SENSIBILIDADE: number[] = POSICOES.map((_, pi) => {
   q.idx.forEach((k, n) => { if (RELEVANTES[pi].includes(k)) s += q.w[n]; });
   return ESCALA_OVR.beta * s;
 });
+/** Os outros atributos de cada posição (Prompt 13): evoluem a E.secundarios_fraccao do ritmo; os de GR só nos GR. */
+const SECUNDARIOS: number[][] = POSICOES.map((p, pi) =>
+  ATRIBUTOS.map((_, k) => k).filter((k) => !RELEVANTES[pi].includes(k) && (p === 'GR' || ATRIBUTOS[k].grupo !== 'guarda_redes')));
 const FISICOS = new Set(E.declinio_fisico.map((id) => IDX[id as keyof typeof IDX]));
 const MENTAIS_TARDIOS = new Set(E.mentais_tardios.map((id) => IDX[id as keyof typeof IDX]));
 const GR = IDX_POS.GR;
@@ -61,12 +64,18 @@ export function aplicarVariacao(st: PlayerStore, i: number, delta: number, idade
   const dA = Math.abs(delta) / SENSIBILIDADE[p]; // em pontos de atributo (1–20), pela fórmula do OVR
   const base = i * N_ATR;
   let mudou = false;
+  const sec = SECUNDARIOS[p], fs = E.secundarios_fraccao;
   if (delta > 0) {
     for (const k of rel) if (rng.next() < dA && st.atr[base + k] < 20) { st.atr[base + k]++; mudou = true; }
+    for (const k of sec) if (rng.next() < dA * fs && st.atr[base + k] < 20) { st.atr[base + k]++; mudou = true; }
   } else if (delta < 0) {
     for (const k of rel) {
       const f = FISICOS.has(k) ? 1.6 : MENTAIS_TARDIOS.has(k) ? 0.3 : 0.9;
       if (rng.next() < dA * f && st.atr[base + k] > 1) { st.atr[base + k]--; mudou = true; }
+    }
+    for (const k of sec) {
+      const f = FISICOS.has(k) ? 1.6 : MENTAIS_TARDIOS.has(k) ? 0.3 : 0.9;
+      if (rng.next() < dA * f * fs && st.atr[base + k] > 1) { st.atr[base + k]--; mudou = true; }
     }
     // Os mentais ainda podem subir um pouco depois dos 30.
     if (idade < 34) for (const k of MENTAIS_TARDIOS) if (rng.next() < 0.02 && st.atr[base + k] < 20) { st.atr[base + k]++; mudou = true; }

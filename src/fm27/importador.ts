@@ -31,7 +31,7 @@ export interface RelatorioImportacao {
   clubes: { reais: number; porLiga: Record<string, number>; gerados: Record<string, number>; semFm: string[]; porConfirmar: string[]; ignoradosFm: string[] };
   jogadores: { importados: number; principal: number; secundarios: number; ignorados: number; porConfirmarNac: number; estimados: { salario: number; valor: number; contrato: number }; semPosicao: number };
   emprestimos: { total: number; donoNoJogo: number; donoExterno: number; externosCriados: number; naPrincipal: number; nosSecundarios: number };
-  rivais: { ligados: number; semClube: number };
+  rivais: { ligados: number; semClube: number; foraDoJogo: number };
 }
 
 const PES = ['direito', 'esquerdo', 'ambos'];
@@ -110,6 +110,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
   // ---- Clubes reais: por pacote, pela ordem da pirâmide e, em cada liga, por reputação (como os gerados).
   const porId = new Map<string, string>(); // chave liga|nome → id do jogo
   const porNome = new Map<string, string[]>(); // nome normalizado → ids
+  const ligaDe = new Map<string, string>(); // id → liga
   const clubesPorPacote = new Map<string, Record<string, string>[]>();
   const porLiga: Record<string, number> = {}, gerados: Record<string, number> = {};
   const curtos = new Map<string, Set<string>>();
@@ -139,6 +140,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
           liga, origem: 'real', folhas_id: r.id_clube_folhas, fm27: r.clube_fm27 ?? '',
         });
         porId.set(`${liga}|${r.nome}`, id);
+        ligaDe.set(id, liga);
         const k = norm(r.nome);
         porNome.set(k, [...(porNome.get(k) ?? []), id]);
       }
@@ -150,7 +152,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
   // ---- Finanças, donos, arquétipos e rivalidades por pacote.
   const reaisPorId = new Map<string, Record<string, string>>();
   for (const r of reais) { const id = porId.get(`${r.id_liga}|${r.nome}`); if (id) reaisPorId.set(id, r); }
-  let rivLig = 0, rivSem = 0;
+  let rivLig = 0, rivSem = 0, rivFora = 0;
   const pares = new Set<string>(); // cada rivalidade uma vez, mesmo que só um dos lados a liste
 
   for (const [pid, clubes] of clubesPorPacote) {
@@ -164,8 +166,19 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
       if (tipo) donos.push([`${c.id}_d`, r.dono || c.nome, tipo, c.id, 'real']);
       const a = ARQUETIPO_TEXTO[(r.arquetipo ?? '').split(' e ')[0].trim()];
       if (a) arq.push([c.id, a, 'real']);
-      for (const nome of (r.rivais ?? '').split(';').map((x) => x.replace(/\(.*\)/, '').trim()).filter(Boolean)) {
-        const ids = porNome.get(norm(nome)) ?? [];
+      for (const bruto of (r.rivais ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+        // Marcados "(fora do jogo)" nas folhas: rival real que não está no mundo; não se liga.
+        if (/\(fora do jogo\)/i.test(bruto)) { rivFora++; continue; }
+        // Primeiro o nome completo (o parêntese pode fazer parte do nome: "Estudiantes (LP)"), depois sem ele.
+        const nome = bruto.replace(/\(.*\)/, '').trim();
+        if (!nome) continue;
+        let ids = porNome.get(norm(bruto)) ?? [];
+        if (!ids.length) ids = porNome.get(norm(nome)) ?? [];
+        // Homónimos noutros países (Liverpool, Racing, Fortaleza): o da mesma liga e, depois, o do mesmo país.
+        if (ids.length > 1) {
+          const liga = ids.filter((i) => ligaDe.get(i) === c.liga);
+          ids = liga.length ? liga : ids.filter((i) => i.split('_')[0] === c.id.split('_')[0]);
+        }
         // Só rivais dentro do mundo e sem ambiguidade; cada par uma vez.
         if (ids.length === 1 && ids[0] !== c.id) {
           const [a, b] = c.id < ids[0] ? [c.id, ids[0]] : [ids[0], c.id];
@@ -256,7 +269,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
     clubes: { reais: [...clubesPorPacote.values()].reduce((s, c) => s + c.length, 0), porLiga, gerados, semFm, porConfirmar, ignoradosFm },
     jogadores: { importados, principal, secundarios, ignorados, porConfirmarNac, estimados: est, semPosicao },
     emprestimos: emp,
-    rivais: { ligados: rivLig, semClube: rivSem },
+    rivais: { ligados: rivLig, semClube: rivSem, foraDoJogo: rivFora },
   };
   ficheiros['_fm27/assinatura.json'] = JSON.stringify({ fonte: 'fm27', assinatura: ass, jogadores: importados, clubes: relatorio.clubes.reais }, null, 2);
   ficheiros['_fm27/relatorio.json'] = JSON.stringify(relatorio, null, 2);

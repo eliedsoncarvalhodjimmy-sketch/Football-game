@@ -10,6 +10,8 @@ import { paraEquipa, dist } from './referencial.ts';
 import { distSegmento as distSeg } from '../decision/ContextBuilder.ts';
 import type { Estado2D, Jogador2D, V2 } from './tipos.ts';
 
+import { accao } from './accoes2d.ts';
+import { perdaCriatividade } from '../../match/efeitos.ts';
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 /** Normal aproximada (soma de 3 uniformes), determinística pela chave. */
 export const normal = (chave: string) => (aleatorio(chave + '|1') + aleatorio(chave + '|2') + aleatorio(chave + '|3') - 1.5) * 2;
@@ -87,8 +89,10 @@ export function avaliarPasses(s: Estado2D, j: Jogador2D): OpcaoPasse[] {
 
 /** Execução (secção 7.4): erro no ângulo e na velocidade pela técnica, distância e pressão. Devolve a velocidade da bola. */
 export function executarPasse(s: Estado2D, j: Jogador2D, o: OpcaoPasse): V2 {
-  const d = dist(j.p, o.destino), q = (at(j, 'pas') + at(j, 'tec')) / 2;
-  const sigma = (PASSE.erro_ang_base + PASSE.erro_ang_ponto * Math.max(0, 20 - q)) * (1 + d / 40) * (1 + (pressionado(s, j, PASSE.pressao_m) ? PASSE.pressao_factor : 0));
+  // Prompt 13: acção "passe curto" ou "passe longo" (com o pé fraco).
+  const d = dist(j.p, o.destino), q = accao(j, d > 30 ? 'passe_longo' : 'passe_curto');
+  // Criatividade com decisões baixas: mais passes falhados (Prompt 13).
+  const sigma = (PASSE.erro_ang_base + PASSE.erro_ang_ponto * Math.max(0, 20 - q)) * (1 + 5 * perdaCriatividade(at(j, 'cri'), at(j, 'dec'))) * (1 + d / 40) * (1 + (pressionado(s, j, PASSE.pressao_m) ? PASSE.pressao_factor : 0));
   const chave = `${j.id}|${s.tick}|exec`;
   const ang = Math.atan2(o.destino.y - s.bola.p.y, o.destino.x - s.bola.p.x) + sigma * normal(chave + '|ang');
   const v = o.v0 * (1 + PASSE.erro_vel * normal(chave + '|vel') * (1.3 - q / 20));

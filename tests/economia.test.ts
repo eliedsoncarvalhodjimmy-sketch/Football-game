@@ -131,7 +131,10 @@ describe('uma época com a economia ligada', () => {
     let renovados = 0, livres = 0;
     for (const [j, fim] of fims) {
       const cl = w.jogadores!.clube[j] >= 0 ? w.jogadores!.clube[j] : -1;
-      if (fim > sim.segunda + 30) continue; // só os que acabaram na primeira passagem de Agosto–Maio
+      // Só os que já acabaram: renovados na passagem de época (que olha 45 dias à frente) ou livres. Um contrato que
+      // acaba depois do último dia simulado ainda está em vigor (Prompt 13, Bloco 3: caso de fronteira a 2 dias do fim).
+      if (fim > sim.segunda + 30) continue;
+      if (fim > sim.segunda && st.fimContrato[j] === fim && st.clube[j] >= 0) continue;
       if (cl >= 0 && w.liga[cl] < 0) continue; // saiu do jogo
       if (st.clube[j] === -3) { livres++; expect(st.salario[j]).toBe(0); expect(w.plantel.some((p) => p.includes(j))).toBe(false); }
       else if (st.clube[j] >= 0) { renovados++; expect(st.fimContrato[j]).toBeGreaterThan(fim); }

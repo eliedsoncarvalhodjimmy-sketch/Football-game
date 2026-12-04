@@ -10,6 +10,7 @@ const F = { ...FISICA }, COMP = CAMPO_2D.comprimento, LARG = CAMPO_2D.largura;
 
 const K_INTENCAO = 1 - Math.exp(-0.1 / F.intencao_s);
 
+import { factorCansaco } from '../../match/efeitos.ts';
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 
 /** `acel`: aceleração no arranque (parado), m/s²; `tau`: constante de tempo da arrancada (a = (velMax − v) ÷ tau). */
@@ -122,7 +123,8 @@ export function quebraCansaco(j: Jogador2D): number {
  *  quebra muda mais de 0,5 pontos percentuais. */
 export function gastar(j: Jogador2D, d: number, dt: number) {
   const C = CANSACO, v = d / dt;
-  const ritmo = C.res_base - C.res_ponto * at(j, 'res');
+  // Prompt 13: a capacidade de trabalho faz correr mais (gasta mais); a resistência já entra no ritmo.
+  const ritmo = (C.res_base - C.res_ponto * at(j, 'res')) * factorCansaco(10, at(j, 'ctr'));
   j.condicao -= (d * (C.por_km + (v > C.sprint_ms ? C.sprint_por_km : 0)) / 1000) * ritmo;
   if (v < C.recupera_v) j.condicao += C.recupera_s * dt;
   j.condicao = Math.max(0, Math.min(1, j.condicao));

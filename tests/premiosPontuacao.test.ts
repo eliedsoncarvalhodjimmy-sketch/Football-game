@@ -19,9 +19,11 @@ describe('pontuação dos prémios (Prompt 8, Bloco B)', () => {
     regs = sim.historico.filter((r) => r.epoca === 2026);
   }, 300000);
 
+  // O mesmo rendimento (jogos, golos, notas…), mas cada um contra os adversários da sua liga: copiar a reputação dos
+  // adversários dava ao da liga fraca um calendário de liga forte (Prompt 13, Bloco 3: com outro mundo, invertia o teste).
   const copiar = (de: number, para: number) => {
     const st = w.jogadores!;
-    for (const k of ['wJogos', 'wTitular', 'wMinutos', 'wGolos', 'wAssist', 'wAmarelos', 'wVermelhos', 'wNotas', 'wRepAdv', 'wGrandes', 'wNotasGrandes', 'wRematesSofridos', 'wDefesas', 'wXgSofrido', 'wSemSofrer', 'wPenaltisDefendidos', 'wErros'] as const) (st[k] as Uint16Array)[para] = (st[k] as Uint16Array)[de];
+    for (const k of ['wJogos', 'wTitular', 'wMinutos', 'wGolos', 'wAssist', 'wAmarelos', 'wVermelhos', 'wNotas', 'wGrandes', 'wNotasGrandes', 'wRematesSofridos', 'wDefesas', 'wXgSofrido', 'wSemSofrer', 'wPenaltisDefendidos', 'wErros'] as const) (st[k] as Uint16Array)[para] = (st[k] as Uint16Array)[de];
   };
   const comp = (j: number, premio: 'melhor_do_mundo' | 'guarda_redes', vies?: boolean) => {
     const todos = new Map<string, Componentes>();

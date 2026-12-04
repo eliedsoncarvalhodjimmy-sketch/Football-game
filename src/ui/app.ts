@@ -1,4 +1,5 @@
 import { DATA_SOURCE } from '../config/fm27.ts';
+import type { TipoMarcador } from '../config/accoes.ts';
 // App (Prompt 5, Bloco A1): carregamento → entrada (contas predispostas) → carreiras gravadas → perfil → foto → clube → jogo.
 // A interface só lê vistas do worker e envia comandos; nunca mexe no motor directamente.
 import { pedir, type Progresso } from './motor.ts';
@@ -8,6 +9,7 @@ import { PERFIS_DONO, IDADE_MINIMA_PERFIL, FOTO_PERFIL } from '../config/perfis.
 import { INTERFACE, DICAS, VERSAO_MOTOR } from '../config/interface.ts';
 import { svg, escudo } from './icones.ts';
 import { abrirJogo2D } from './jogo2d.ts';
+import { avisoVersao } from '../jogo/versao.ts';
 import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista } from '../jogo/sessao.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlInicio, htmlPlantel, htmlJogador, htmlTactica, tabelaLiga, type UiPlantel, type Rascunho } from './ecras.ts';
@@ -249,6 +251,8 @@ async function comecarCarreira() {
 }
 
 async function continuar(g: Gravacao) {
+  const aviso = avisoVersao(g.registo);
+  if (aviso && !confirm(`${aviso}\n\nAbrir na mesma?`)) return;
   const c = carregamento();
   try {
     const r = await pedir<'estado'>({ tipo: 'carregar', registo: g.registo }, c.progresso);
@@ -478,7 +482,15 @@ function ligarConteudo(alvo: HTMLElement) {
       if (await comando(cmd)) { UI.rascunho = null; UI.formacaoVer = null; void carregarVista(); }
     }
   });
-  alvo.addEventListener('change', (ev) => { if (!mudancaA4(ev.target as HTMLElement, alvo)) mudancaA3(ev.target as HTMLElement, alvo); });
+  alvo.addEventListener('change', (ev) => {
+    const t = ev.target as HTMLElement;
+    // Prompt 13: marcador de bolas paradas escolhido na Táctica (vazio = o treinador escolhe).
+    if (t instanceof HTMLSelectElement && t.dataset.marcador) {
+      void comando({ tipo: 'marcador', marcador: t.dataset.marcador as TipoMarcador, jogador: t.value || null }).then((ok) => { if (ok) void carregarVista(); });
+      return;
+    }
+    if (!mudancaA4(t, alvo)) mudancaA3(t, alvo);
+  });
   alvo.addEventListener('input', (ev) => {
     const t = ev.target as HTMLInputElement;
     if (entradaA4(t, alvo) || entradaA3(t, alvo)) return;

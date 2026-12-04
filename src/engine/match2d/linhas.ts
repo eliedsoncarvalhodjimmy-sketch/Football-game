@@ -5,6 +5,7 @@ import { TICK_S, CAMPO_2D as C } from '../../config/match2d/fisica.ts';
 import { aleatorio } from '../decision/rng.ts';
 import { paraEquipa, paraAbsoluto, dist } from './referencial.ts';
 import type { Equipa, Estado2D, Jogador2D, V2 } from './tipos.ts';
+import { EFEITOS as EF } from '../../config/accoes.ts';
 
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 /** Jogadores da última linha (defesas e alas de uma linha de 5). */
@@ -13,9 +14,10 @@ export const daLinha = (j: Jogador2D) => /^(DD|DE|DC|AD|AE)/.test(j.chave);
 export const foraDaLinha = (j: Jogador2D) => daLinha(j) && (j.accao === 'MARCAR' || j.accao === 'PRESSIONAR' || j.accao === 'COBRIR') && dist(j.p, j.ancora) > LV.fora_m;
 
 /** Erro de posição pelo Posicionamento (desliza devagar; 0 com Posicionamento 20). No referencial absoluto. */
-export function erroPosicionamento(semente: string, tick: number, j: Jogador2D): V2 {
+export function erroPosicionamento(semente: string, tick: number, j: Jogador2D, factor = 1): V2 {
   if (j.chave === 'GR') return { x: 0, y: 0 };
-  const m = (LV.erro_pos_m * Math.max(0, 20 - at(j, 'pos'))) / 19;
+  // Prompt 13: `factor` = comunicação do GR (erros colectivos) × concentração do jogador nos últimos 15 minutos.
+  const m = (LV.erro_pos_m * Math.max(0, 20 - at(j, 'pos'))) / 19 * factor * (tick * TICK_S >= EF.concentracao.fim_jogo_minuto * 60 ? 1 + (EF.concentracao.fim_jogo_factor - 1) * Math.max(0, Math.min(1.5, (20 - at(j, 'con')) / 10)) : 1);
   if (m <= 0) return { x: 0, y: 0 };
   const per = Math.round(LV.erro_periodo_s / TICK_S), k = Math.floor(tick / per), f = (tick % per) / per;
   const r = (n: number, eixo: string) => aleatorio(`${semente}|pos|${j.id}|${eixo}|${n}`) * 2 - 1;

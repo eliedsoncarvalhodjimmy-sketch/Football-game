@@ -142,6 +142,9 @@ export function htmlJogador(v: VistaJogador) {
       </div>
     </section>
     ${v.grupos.map((g) => `<section class="c s${v.grupos.length === 4 ? 3 : 4}"><h2>${g.nome}</h2><div class="atrib">${g.atributos.map(cel).join('')}</div></section>`).join('')}
+    ${v.accoes ? `<section class="c s6"><h2>Acções em jogo (1–20)</h2><div class="atrib">${v.accoes.map((a) => `<span>${esc(a.nome)}</span><span class="v ${a.v >= 16 ? 'v20' : a.v >= 13 ? 'v15' : a.v >= 9 ? 'v10' : 'v5'}">${a.v.toFixed(1)}</span>`).join('')}</div>
+      ${v.marcador.length ? `<div class="rot" style="margin-top:8px">Marcador escolhido por ti: ${esc(v.marcador.join(', '))}</div>` : ''}</section>` : ''}
+    <section class="c s${v.accoes ? 6 : 4}"><h2>Personalidade</h2>${v.ocultos ? `<div class="atrib">${v.ocultos.map(cel).join('')}</div>` : '<div class="rot">Por descobrir: o scouting precisa de conhecer melhor o jogador.</div>'}</section>
     ${sc ? '' : `<section class="c s6"><h2>Adequação aos papéis (1–20)</h2><div class="papeis">${v.papeis.map((r) => `<div class="papel"><span>${esc(r.nome)}</span><div class="barra"><i style="width:${r.v * 5}%"></i></div><b class="num" style="font-size:17px;text-align:right">${r.v}</b></div>`).join('')}</div>
       <div class="rot" style="margin-top:10px">Posições: ${v.posicoes.map((x) => `${x.nome} (${x.nivel === 'natural' ? 'natural' : x.nivel === 'competente' ? 'competente' : 'a aprender'})`).join(', ')}</div></section>`}
     <section class="c s3"><h2>Estado</h2>
@@ -199,5 +202,9 @@ export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number
       ${pendente ? '<div class="chip info" style="margin-top:10px"><span class="pt"></span>Sugestão enviada: o treinador decide no próximo jogo</div>' : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-repor="1">Repor o plano do treinador</button>${pendente ? '<button class="btn" data-cancelar="1">Retirar sugestão</button>' : ''}<button class="btn prim" data-enviar="1">Enviar sugestão</button></div>
     </section>
+    <section class="c s12"><h2>Bolas paradas</h2>
+      <div class="bp-grelha">${v.bolasParadas.map((b) => `<label class="bp-l">${b.nome}<select data-marcador="${b.tipo}" aria-label="Marcador: ${b.nome}">
+        <option value="">Treinador escolhe (${esc(b.treinador)})</option>${b.opcoes.map((o) => `<option value="${o.id}" ${o.id === b.fixo ? 'selected' : ''}>${esc(o.nome)} · ${o.v.toFixed(1)}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="rot" style="margin-top:8px">Os marcadores são do teu clube: o escolhido marca sempre que está em campo; senão, o treinador escolhe o melhor pela acção (o valor da acção, 1–20, aparece ao lado do nome).</div></section>
   </div>`;
 }

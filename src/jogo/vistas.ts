@@ -2,7 +2,9 @@
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
 import type { World } from '../engine/world.ts';
 import type { PlayerStore } from '../players/store.ts';
-import { ATRIBUTOS, N_ATR, IDX, type GrupoAtributo } from '../config/atributos.ts';
+import { ATRIBUTOS, N_ATR, IDX, OCULTOS, type GrupoAtributo } from '../config/atributos.ts';
+import { MARCADORES, type IdAccao, type TipoMarcador } from '../config/accoes.ts';
+import { valorAccao, escolherMarcador } from '../match/accoes.ts';
 import { PAPEIS, POSICOES, PAPEIS_DA_POSICAO, NOME_POSICAO, N_POS, IDX_PAPEL, type Posicao } from '../config/papeis.ts';
 import { ESTILOS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
@@ -51,7 +53,26 @@ export interface VistaJogador {
   mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
+  /** Prompt 13: valor das acções (1–20) que os motores usam; null num jogador de outro clube (só há intervalos). */
+  accoes: { nome: string; v: number }[] | null;
+  /** Ocultos (personalidade): valor no próprio clube, intervalo do scouting nos outros; null = ainda por descobrir. */
+  ocultos: { nome: string; v: number; int?: [number, number] }[] | null;
+  /** Bolas paradas que o utilizador lhe entregou (penáltis, livres, cantos, lançamentos). */
+  marcador: string[];
 }
+
+/** Acções mostradas na ficha (Prompt 13): rótulo, acção e lado. */
+const ACCOES_FICHA: [string, IdAccao, 'at' | 'def'][] = [
+  ['Passe curto', 'passe_curto', 'at'], ['Passe longo', 'passe_longo', 'at'], ['Recepção', 'recepcao', 'at'], ['Drible', 'drible', 'at'],
+  ['Corrida em profundidade', 'corrida', 'at'], ['Cruzamento', 'cruzamento', 'at'], ['Jogo aéreo (ataque)', 'aereo', 'at'], ['Jogo aéreo (defesa)', 'aereo', 'def'],
+  ['Proteger a bola', 'choque', 'at'], ['Finalização', 'finalizacao', 'at'], ['Remate de longe', 'remate_longe', 'at'], ['Pressão', 'pressao', 'at'],
+  ['Travar o drible', 'drible', 'def'], ['Acompanhar corridas', 'corrida', 'def'], ['Penáltis', 'penalti', 'at'], ['Livres directos', 'livre', 'at'], ['Cantos', 'canto', 'at'],
+];
+const ACCOES_FICHA_GR: [string, IdAccao, 'at' | 'def'][] = [
+  ['Defesa de remates', 'finalizacao', 'def'], ['Remates de longe', 'remate_longe', 'def'], ['Um-contra-um', 'isolado', 'def'], ['Penáltis (defender)', 'penalti', 'def'],
+  ['Cruzamentos', 'cruzamento_gr', 'def'], ['Saídas', 'saida_gr', 'def'], ['Reposição longa', 'reposicao_longa', 'at'], ['Reposição curta', 'reposicao_curta', 'at'],
+];
+export const NOME_MARCADOR: Record<TipoMarcador, string> = { penaltis: 'Penáltis', livres: 'Livres directos', cantos: 'Cantos', lancamentos: 'Lançamentos longos' };
 
 export interface CaixaTactica { pos: Posicao; x: number; y: number; jogadores: { j: number; id: string; nome: string; idade: number; ovr: number; pos: Posicao; lesionado: boolean }[] }
 export interface VistaTactica {
@@ -67,6 +88,8 @@ export interface VistaTactica {
   /** Formação preferida do treinador (o que ele joga sem sugestões). */
   formacaoTreinador: string;
   instrucoesTreinador: Instrucoes;
+  /** Prompt 13: marcadores de bolas paradas — o fixado pelo utilizador (ou null) e o que o treinador escolhe no onze previsto. */
+  bolasParadas: { tipo: TipoMarcador; nome: string; fixo: string | null; treinador: string; opcoes: { id: string; nome: string; v: number }[] }[];
 }
 
 const GRUPO_NOME: Record<GrupoAtributo, string> = { tecnico: 'Técnicos', bolas_paradas: 'Bolas paradas', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' };
@@ -144,6 +167,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const meu = c === clubeUtilizador;
   const m = w.mercado;
   let scouting: VistaJogador['scouting'] = null;
+  let ocultos: VistaJogador['ocultos'] = OCULTOS.map((o) => ({ nome: o.nome as string, v: st.oculto(j, o.id) }));
   if (!meu && m) {
     // Outro clube: atributos em intervalo, OVR e potencial estimados pelo que os olheiros viram.
     const rel = m.scouting.relatorio(clubeUtilizador, j, dia);
@@ -151,7 +175,11 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     scouting = { conhecimento: rel.conhecimento, ovr: [rel.ovr.min, rel.ovr.max], scout: rel.scout, vies: rel.vies };
     linha.ovr = rel.ovr.estimado;
     for (const r of papeis) r.v = 0;
+    ocultos = rel.ocultos ? OCULTOS.map((o) => { const iv = rel.ocultos![o.id]; return { nome: o.nome as string, v: Math.round((iv[0] + iv[1]) / 2), int: iv }; }) : null;
   }
+  const accoes = scouting ? null : (gr ? ACCOES_FICHA_GR : ACCOES_FICHA).map(([nome, a, lado]) => ({ nome, v: Math.round(valorAccao(st, j, a, lado) * 10) / 10 }));
+  const fixos = meu ? w.motor!.marcadores : {};
+  const marcador = (Object.keys(MARCADORES) as TipoMarcador[]).filter((t) => fixos[t] === j).map((t) => NOME_MARCADOR[t]);
   const pot: [number, number] = scouting && m ? (() => { const p = m.scouting.estimarPotencial(clubeUtilizador, j, dia); return [p.min, p.max] as [number, number]; })() : potencialEstimado(st, j);
   const mercado: VistaJogador['mercado'] = m ? { listado: m.contratos.listado[j] > 0, shortlist: !!m.util?.shortlist.includes(j), negociacao: m.util?.activa(j)?.id ?? null, clausula: m.contratos.clausula[j] || 0, livre: c === -3,
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j) } : null;
@@ -160,6 +188,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: true, posicoes, grupos, papeis, potencial: pot,
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
+    accoes, ocultos, marcador,
   };
 }
 
@@ -222,6 +251,14 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
     formacaoTreinador: t.formacoes[0], instrucoesTreinador: { ...t.instrucoes, passe: t.instrucoes.passe ?? 0 },
     formacoes: Object.keys(FORMACAO_POR_ID).filter((f) => f !== '4-3-3F9'),
     plantel: plantel.map((j) => ({ j, nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), disponivel: disponivel(st, j, dia) })).sort((a, b) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr),
+    bolasParadas: (Object.keys(MARCADORES) as TipoMarcador[]).map((tipo) => {
+      const a = MARCADORES[tipo], fx = m.clubeUtilizador === c ? m.marcadores[tipo] : undefined;
+      const opcoes = plantel.filter((j) => st.posNat[j] !== 0).map((j) => ({ id: st.ids[j], nome: st.nomes[j], v: Math.round(valorAccao(st, j, a) * 10) / 10 })).sort((x, y) => y.v - x.v);
+      const top = opcoes.slice(0, 8);
+      if (fx !== undefined && !top.some((x) => x.id === st.ids[fx])) { const e = opcoes.find((x) => x.id === st.ids[fx]); if (e) top.push(e); }
+      const tr = escolherMarcador(st, o.jogadores, tipo);
+      return { tipo, nome: NOME_MARCADOR[tipo], fixo: fx !== undefined && st.clube[fx] === c ? st.ids[fx] : null, treinador: st.nomes[tr], opcoes: top };
+    }),
   };
 }
 

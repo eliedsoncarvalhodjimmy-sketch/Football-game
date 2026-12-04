@@ -1,7 +1,7 @@
 // Números da interface (Prompt 5, Bloco A).
 
 /** Versão do motor gravada em cada jogo: uma gravação de outra versão pode reconstruir um mundo diferente. */
-export const VERSAO_MOTOR = '2026.12-p13.1';
+export const VERSAO_MOTOR = '2026.12-p13.3'; // Prompt 13, Bloco 3: acções, atributos novos no motor (gravações antigas abrem com aviso)
 
 export const INTERFACE = {
   /** Ranhuras de gravação por conta. */

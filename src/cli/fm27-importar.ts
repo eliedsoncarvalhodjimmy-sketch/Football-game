@@ -27,5 +27,5 @@ console.log(`  clubes reais ${r.clubes.reais}; gerados ${JSON.stringify(r.clubes
 console.log(`  jogadores ${r.jogadores.importados} (principal ${r.jogadores.principal}, secundários ${r.jogadores.secundarios}); ignorados ${r.jogadores.ignorados}; nacionalidade por confirmar ${r.jogadores.porConfirmarNac}`);
 console.log(`  estimados: salário ${r.jogadores.estimados.salario}, valor ${r.jogadores.estimados.valor}, contrato ${r.jogadores.estimados.contrato}`);
 console.log(`  empréstimos ${r.emprestimos.total} (dono no jogo ${r.emprestimos.donoNoJogo}, externo ${r.emprestimos.donoExterno}; ${r.emprestimos.externosCriados} donos externos)`);
-console.log(`  rivais ligados ${r.rivais.ligados}, sem clube no mundo ${r.rivais.semClube}`);
+console.log(`  rivais ligados ${r.rivais.ligados}, sem clube no mundo ${r.rivais.semClube}, marcados fora do jogo (sem ligação) ${r.rivais.foraDoJogo}`);
 for (const a of r.avisos) console.log(`  AVISO ${a}`);

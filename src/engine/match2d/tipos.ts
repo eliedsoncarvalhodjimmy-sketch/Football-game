@@ -14,7 +14,7 @@ export type AccaoSemBola = 'MANTER_POSICAO' | 'OFERECER_APOIO' | 'DAR_LARGURA' |
 
 export type Intensidade = 'andar' | 'trote' | 'corrida' | 'sprint';
 
-export interface JogadorBase2D { id: string; nome: string; numero: number; pos: string; papel: string; attrs: Partial<Record<IdAtributo, number>>; /** Condição física à entrada (0–1; por defeito 1). */ condicao?: number;
+export interface JogadorBase2D { id: string; nome: string; numero: number; pos: string; papel: string; attrs: Partial<Record<IdAtributo, number>>; /** Ocultos (Prompt 13: consistência, jogo sujo, jogos importantes, pressão...) e pés 1–20; sem eles, 10 e 8/20. */ ocultos?: Partial<Record<string, number>>; peFraco?: number; peForte?: number; /** Condição física à entrada (0–1; por defeito 1). */ condicao?: number;
   /** Aparência para o ecrã 3D (cores da pele e do cabelo do rosto do jogador; cabelo null = careca). Só desenho. */
   aparencia?: { pele: string; cabelo: string | null; tipoCabelo?: string; /** m */ altura?: number; /** 0,9–1,1 */ constituicao?: number } }
 
@@ -123,6 +123,9 @@ export interface Conducao { tipo: 'CONDUZIR' | 'DRIBLAR' | 'PROTEGER'; alvo: V2;
 /** Bloco da equipa (secção 4.1), no referencial da equipa. */
 export interface Bloco { linhaDefX: number; comprimento: number; largura: number; centroY: number }
 
+/** Marcadores de bolas paradas (ids dos jogadores; Prompt 13). */
+export type MarcadoresBP = Partial<Record<'penaltis' | 'livres' | 'cantos' | 'lancamentos', string>>;
+
 export interface EstadoEquipa {
   nome: string;
   estilo: Estilo2D;
@@ -140,7 +143,7 @@ export interface EstadoEquipa {
   mentalidade: number;
   /** CT do treinador por fase; défice da fase actual (0–1) e os parâmetros efectivos do estilo nessa fase (o estilo
    *  misturado com o neutro pelo défice). `faseAlvo`: fase nova à espera de ser reconhecida (atraso por falta de CT). */
-  ct?: Partial<Record<Fase, number>>; defice: number; param: ParametrosEstilo; faseAlvo: Fase | null; faseAlvoDesde: number;
+  ct?: Partial<Record<Fase, number>>; marcadores?: MarcadoresBP; defice: number; param: ParametrosEstilo; faseAlvo: Fase | null; faseAlvoDesde: number;
   /** x (no referencial da equipa) onde recuperou a bola (a transição acaba se não avançar). */
   xRecuperacao: number;
   /** Jogada-padrão activa (secção 11): qual, até que tick e desde quando. */

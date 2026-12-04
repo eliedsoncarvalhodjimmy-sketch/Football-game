@@ -33,10 +33,11 @@ export const DETALHADO = {
   inicio_ataque: 0.79,
   /** Base de cada duelo (sem diferença): a progressão e a criação passam com esta probabilidade. */
   base_progressao: 0.62,
-  base_criacao: 0.5,
-  base_penetracao: 0.6,
+  // Prompt 13, Bloco 3: recalibradas com as acções (o pé fraco baixa os passes e remates de quem ataca): 0,5 → 0,555 e 0,6 → 0,62.
+  base_criacao: 0.555,
+  base_penetracao: 0.62,
   /** Empatados a partir deste minuto, as duas equipas atacam menos (fracção). */
-  cautela_empate: { minuto: 58, reducao: 0.2 },
+  cautela_empate: { minuto: 58, reducao: 0.3 }, // Prompt 13: 0,2 → 0,3 (empates do detalhado voltam aos 24%)
   /** A partir de 4 golos no jogo, as duas equipas atacam menos (por golo a mais). */
   amortecimento_golos: 0.22,
   /** Ritmo do jogo partilhado pelas duas equipas (lognormal, média 1): jogos mais abertos ou mais fechados. */
@@ -63,6 +64,8 @@ export const DETALHADO = {
   amarelo_por_falta: 0.16,
   /** Bolas paradas: livres perigosos e cantos por ataque falhado. */
   canto_por_ataque_falhado: 0.18,
+  /** Prompt 13: lançamento longo para a área por ataque falhado (só com um especialista; ver config/accoes.ts). */
+  lancamento_longo_por_ataque_falhado: 0.06,
   xg_canto: [0.03, 0.08] as [number, number],
   /** O duelo finalizador contra o GR ajusta o xG no máximo ±30%. */
   ajuste_gr_max: 0.3,

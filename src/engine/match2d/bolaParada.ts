@@ -7,9 +7,28 @@ import { paraEquipa, paraAbsoluto, dist } from './referencial.ts';
 import type { Estado2D, Jogador2D, V2, Equipa, Reposicao2D, PlanoBolaParada } from './tipos.ts';
 
 const C = CAMPO_2D, MEIO = C.largura / 2;
+import { accao, oculto2D } from './accoes2d.ts';
+import { LANCAMENTO_LONGO_MINIMO } from '../../config/accoes.ts';
+import { factorFaltas } from '../../match/efeitos.ts';
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 const outra = (e: Equipa): Equipa => (e === 0 ? 1 : 0);
-const cabeceador = (j: Jogador2D) => at(j, 'cab') + 0.6 * at(j, 'imp') + 0.3 * at(j, 'for');
+const cabeceador = (j: Jogador2D) => accao(j, 'aereo');
+/** Especialista de lançamentos longos da equipa (Prompt 13): o escolhido, ou o melhor de campo com a acção acima do mínimo. */
+export function especialistaLancamento(s: Estado2D, e: Equipa): Jogador2D | null {
+  const js = s.jogadores.filter((j) => j.equipa === e && j.chave !== 'GR');
+  const fixo = s.equipas[e].marcadores?.lancamentos;
+  const f = fixo ? js.find((j) => j.id === fixo) : undefined;
+  if (f) return f;
+  const m = [...js].sort((x, y) => accao(y, 'lancamento_longo') - accao(x, 'lancamento_longo'))[0];
+  return m && accao(m, 'lancamento_longo') >= LANCAMENTO_LONGO_MINIMO ? m : null;
+}
+
+/** Marcador escolhido (o do utilizador, se estiver em campo) ou o melhor pela acção (Prompt 13). */
+function escolherExecutor(s: Estado2D, a: Equipa, js: Jogador2D[], tipo: 'penaltis' | 'livres' | 'cantos', acc: 'penalti' | 'livre' | 'canto'): Jogador2D {
+  const fixo = s.equipas[a].marcadores?.[tipo];
+  const f = fixo ? js.find((j) => j.id === fixo) : undefined;
+  return f ?? [...js].sort((x, y) => accao(y, acc) - accao(x, acc))[0];
+}
 
 /** Dentro da grande área da equipa `e` (a área que ela defende)? */
 export function naGrandeArea(e: Equipa, p: V2): boolean {
@@ -45,7 +64,7 @@ function planoCruzamento(s: Estado2D, a: Equipa, d: Equipa, local: V2, lado: num
   const pos: Record<string, V2> = {};
   const atA = (x: number, y: number) => paraAbsoluto(a, { x, y: MEIO + lado * y });
   const meus = campo(a);
-  const executor = [...meus].sort((x, y) => (at(y, 'cru') + at(y, 'bpa')) - (at(x, 'cru') + at(x, 'bpa')))[0];
+  const executor = tipo === 'canto' ? escolherExecutor(s, a, meus, 'cantos', 'canto') : [...meus].sort((x, y) => accao(y, 'cruzamento') - accao(x, 'cruzamento'))[0];
   const resto = meus.filter((j) => j !== executor);
   // Atrás: os mais recuados (pela âncora) que não são dos melhores cabeceadores.
   const nArea = s.equipas[a].estilo === 'catenaccio' ? BP.na_area_catenaccio : BP.na_area;
@@ -81,7 +100,7 @@ function planoCruzamento(s: Estado2D, a: Equipa, d: Equipa, local: V2, lado: num
   const individual = s.equipas[d].estilo === 'catenaccio';
   const frente = [...def].sort((x, y) => paraEquipa(d, y.ancora).x - paraEquipa(d, x.ancora).x).slice(0, individual ? 1 : BP.ficam_frente);
   frente.forEach((j, k) => { pos[j.id] = atD(38, k === 0 ? -6 : 8); });
-  const livresD = def.filter((j) => !frente.includes(j)).sort((x, y) => (at(y, 'mar') + cabeceador(y)) - (at(x, 'mar') + cabeceador(x)));
+  const livresD = def.filter((j) => !frente.includes(j)).sort((x, y) => accao(y, 'aereo', 'def') - accao(x, 'aereo', 'def'));
   const alvosMarcar = porCabeca.slice(0, individual ? nArea : Math.min(3, nArea));
   const nZona = individual ? 0 : BP.zonas_defesa.length;
   // Os de zona são os que sobram depois dos marcadores; os marcadores ficam entre o atacante e a baliza.
@@ -100,7 +119,7 @@ function planoCruzamento(s: Estado2D, a: Equipa, d: Equipa, local: V2, lado: num
 
 function planoLivreDirecto(s: Estado2D, a: Equipa, d: Equipa, local: V2, dGolo: number, campo: (e: Equipa) => Jogador2D[]): PlanoBolaParada {
   const pos: Record<string, V2> = {};
-  const executor = [...campo(a)].sort((x, y) => (at(y, 'bpa') + at(y, 'rld')) - (at(x, 'bpa') + at(x, 'rld')))[0];
+  const executor = escolherExecutor(s, a, campo(a), 'livres', 'livre');
   // Barreira: na linha bola → centro da baliza, a 9,15 m, encostada ao lado do primeiro poste.
   const n = dGolo < 20 ? 4 : dGolo < 25 ? 3 : 2;
   const golo = paraAbsoluto(a, { x: C.comprimento, y: MEIO });
@@ -113,8 +132,8 @@ function planoLivreDirecto(s: Estado2D, a: Equipa, d: Equipa, local: V2, dGolo: 
 
 function planoPenalti(s: Estado2D, a: Equipa, chave: string): PlanoBolaParada {
   const pos: Record<string, V2> = {};
-  const marcador = (j: Jogador2D) => (at(j, 'fin') + at(j, 'cmp') + at(j, 'bpa')) / 3;
-  const executor = s.jogadores.filter((j) => j.equipa === a && j.chave !== 'GR').sort((x, y) => marcador(y) - marcador(x))[0];
+  const marcador = (j: Jogador2D) => accao(j, 'penalti');
+  const executor = escolherExecutor(s, a, s.jogadores.filter((j) => j.equipa === a && j.chave !== 'GR'), 'penaltis', 'penalti');
   const gr = s.jogadores.find((j) => j.equipa !== a && j.chave === 'GR');
   // Todos fora da área, atrás da linha da bola; o GR na linha.
   let k = 0;
@@ -124,7 +143,7 @@ function planoPenalti(s: Estado2D, a: Equipa, chave: string): PlanoBolaParada {
     k++;
   }
   if (gr) pos[gr.id] = paraAbsoluto(a, { x: C.comprimento - 0.3, y: MEIO });
-  const pGolo = Math.max(PENALTI.min, Math.min(PENALTI.max, PENALTI.base + PENALTI.ponto_marcador * (marcador(executor) - 10) - PENALTI.ponto_gr * (gr ? (at(gr, 'ref') + at(gr, 'uco')) / 2 - 10 : 0)));
+  const pGolo = Math.max(PENALTI.min, Math.min(PENALTI.max, PENALTI.base + PENALTI.ponto_marcador * (marcador(executor) - 10) - PENALTI.ponto_gr * (gr ? accao(gr, 'penalti', 'def') - 10 : 0)));
   const r = aleatorio(chave + '|pen');
   const resultado = r < pGolo ? 'golo' : r < pGolo + (1 - pGolo) * PENALTI.fora ? 'fora' : 'defesa';
   return { tipo: 'penalti', executor: executor.id, posicoes: pos, resultado, lado: aleatorio(chave + '|lado') < 0.5 ? -1 : 1 };
@@ -144,6 +163,6 @@ export function cartao(s: Estado2D, d: Jogador2D, c: Jogador2D, chave: string, p
   const promissor = (frente && q.x > CARTOES.promissor_x) || s.equipas[c.equipa].fase === 'TRANS_DEF_ATQ' || ocasiao;
   // Por trás: o defensor chega do lado da baliza do atacante (atrás dele).
   const porTras = paraEquipa(c.equipa, d.p).x < q.x - 0.5;
-  const p = CARTOES.amarelo_base + (promissor ? CARTOES.amarelo_tactica : 0) + CARTOES.amarelo_agr * (at(d, 'agr') - 10) + (porTras ? CARTOES.amarelo_por_tras : 0);
+  const p = CARTOES.amarelo_base + (promissor ? CARTOES.amarelo_tactica : 0) + CARTOES.amarelo_agr * (factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) - 1) / 0.03 + (porTras ? CARTOES.amarelo_por_tras : 0);
   return aleatorio(chave + '|amarelo') < p * (d.amarelos ? CARTOES.com_amarelo : 1) ? 'AMARELO' : null;
 }

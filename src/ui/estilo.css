@@ -794,3 +794,7 @@ select[multiple] { min-height: 140px; }
   .tab-trans td { display: block; border: 0; padding: 0 !important; min-width: 0; }
   .tab-trans td.so-l { display: none; }
 }
+/* Prompt 13: marcadores de bolas paradas (Táctica). Duas colunas; uma só no telemóvel. */
+.bp-grelha { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 16px; }
+.bp-l { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted, #9aa3ad); }
+.bp-l select { width: 100%; min-height: 40px; font-size: 14px; }

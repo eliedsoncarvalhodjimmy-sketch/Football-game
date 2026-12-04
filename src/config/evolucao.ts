@@ -27,6 +27,12 @@ export const EVOLUCAO = {
   mentais_tardios: ['dec', 'ant', 'pos', 'cmp', 'lid', 'con'],
   /** Peso mínimo no OVR (CA por ponto, config/ovr.ts) para um atributo contar como relevante na evolução (Prompt 13). */
   peso_ovr_relevante: 0.3,
+  /**
+   * Prompt 13, Bloco 3: os atributos que não entram nos relevantes da posição (bolas paradas, coragem, forma física
+   * natural, lançamentos, …) acompanham a variação do jogador a esta fracção do ritmo. Os de guarda-redes só nos GR.
+   * Não mexem no OVR do modo gerado (não pesam nos papéis); no fm27 pesam pouco (abaixo de peso_ovr_relevante).
+   */
+  secundarios_fraccao: 0.5,
   /** Aposentação (por época): probabilidade por idade; obrigatória aos 40. */
   prob_aposentacao: (a: number, gr: boolean) => {
     const x = gr ? a - 2 : a;

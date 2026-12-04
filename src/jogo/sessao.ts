@@ -14,6 +14,7 @@ import { ControladorUtilizador } from '../club/controladorUtilizador.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { VERSAO_MOTOR } from '../config/interface.ts';
+export { avisoVersao } from './versao.ts';
 import { PERFIS_DONO } from '../config/perfis.ts';
 import { CARTEIRA } from '../config/dividas.ts';
 import { fortuna } from '../donos/dono.ts';
@@ -36,6 +37,7 @@ import { indiceRiqueza } from '../economia/contratos.ts';
 import { Rng } from '../core/rng.ts';
 import { STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
+import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
 import { vistaPlantel, vistaJogador, vistaTactica, zonasLiga, escalaoDe, type VistaPlantel, type VistaJogador, type VistaTactica } from './vistas.ts';
 import { CUTSCENE } from '../config/cutscene.ts';
 import { parseChave, idCutsceneDaCompeticao, faseContinental, primeiraDaFase } from '../cutscene/dados.ts';
@@ -48,6 +50,7 @@ export type Progresso = (etapa: Etapa, fraccao: number, texto: string) => void;
 export type Comando =
   | { tipo: 'sugerir'; formacao?: string; instrucoes?: Partial<Instrucoes>; onze?: string[] }
   | { tipo: 'cancelarSugestao' }
+  | { tipo: 'marcador'; marcador: TipoMarcador; jogador: string | null }
   | { tipo: 'promover'; jogador: string }
   // A3: mercado
   | { tipo: 'negociar'; jogador: string; negocio: TipoNeg }
@@ -260,6 +263,13 @@ export class Sessao {
         break;
       }
       case 'cancelarSugestao': m.sugestao = null; break;
+      case 'marcador': {
+        // Marcadores de bolas paradas do clube do utilizador (null = volta a escolher o treinador).
+        if (cmd.jogador === null) delete m.marcadores[cmd.marcador];
+        else if (!(cmd.marcador in MARCADORES)) throw new Error('Tipo de marcador desconhecido.');
+        else m.marcadores[cmd.marcador] = idx(cmd.jogador);
+        break;
+      }
       case 'negociar': {
         const j = st.idx(cmd.jogador);
         if (j === undefined) throw new Error('Jogador desconhecido.');
@@ -489,6 +499,9 @@ export class Sessao {
   }
 
   /** Reconstrói um jogo gravado (mesmo mundo, mesmas semanas e comandos). */
+  /** Comandos saltados na última reconstrução de uma gravação de outra versão do motor. */
+  comandosSaltados = 0;
+
   async carregar(r: RegistoJogo, prog: Progresso = () => {}) {
     this.dados ??= await carregarDados(this.fonte);
     const aviso = avisoOrigem(r, this.dados);
@@ -498,15 +511,26 @@ export class Sessao {
     this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };
     const n = r.semanas;
     const cmds = r.comandos ?? [];
+    // Outra versão do motor (avisoVersao): um comando que já não seja válido no mundo reconstruído é saltado e contado;
+    // na mesma versão, um comando inválido é um erro (a reconstrução tem de ser exacta).
+    const outraVersao = r.versaoMotor !== VERSAO_MOTOR;
+    const validos: typeof cmds = [];
+    this.comandosSaltados = 0;
     let q = 0;
-    const aplicarAte = (semana: number) => { while (q < cmds.length && cmds[q].semana <= semana) this.aplicar(cmds[q++].dados); };
+    const aplicarAte = (semana: number) => {
+      while (q < cmds.length && cmds[q].semana <= semana) {
+        const c = cmds[q++];
+        if (!outraVersao) { this.aplicar(c.dados); validos.push(c); continue; }
+        try { this.aplicar(c.dados); validos.push(c); } catch { this.comandosSaltados++; }
+      }
+    };
     for (let k = 0; k < n; k++) {
       aplicarAte(k);
       this.avancar();
       if (k % 4 === 0 || k === n - 1) prog('reconstrucao', 0.3 + (0.7 * (k + 1)) / n, `A reconstruir a carreira: semana ${k + 1} de ${n}`);
     }
     aplicarAte(n);
-    this.registo = { ...r, semanas: n, comandos: [...cmds], jogos2d: this.registo!.jogos2d };
+    this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, comandos: validos, jogos2d: this.registo!.jogos2d };
     prog('pronto', 1, 'Pronto');
   }
 

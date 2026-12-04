@@ -18,6 +18,9 @@ import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
 import { SIMULACAO_ONZE } from '../config/simulacao.ts';
 import { escolherOnze, condicaoActual, type EscolhaOnze } from './onze.ts';
 import { pontuacao, type RatingsEquipa } from './ratings.ts';
+import { valorAccao } from './accoes.ts';
+import { factorFaltas, factorRiscoLesao, factorDuracaoLesao, factorCansaco, factorLideranca, factorImportante, factorAdaptabilidade, desvioConsistencia } from './efeitos.ts';
+import { POSICOES as POS_IDX } from '../config/papeis.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { World } from '../engine/world.ts';
 import type { Treinador } from '../coaches/store.ts';
@@ -67,6 +70,8 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
     cansaco: -clamp((M.cansaco.limiar - cond) * M.cansaco.por_ponto, 0, M.cansaco.limite),
     entrosamento: clamp((ent - M.entrosamento.referencia) * M.entrosamento.por_ponto, -M.entrosamento.limite, M.entrosamento.limite),
     // Treinador (com o adjunto a atenuar as fraquezas e o analista a somar um pouco), dentro do limite da parcela.
+    // Liderança do capitão (o maior do onze), Prompt 13: soma à moral, dentro do limite total.
+    lideranca: factorLideranca(Math.max(...js.map((j) => st.atr[j * N_ATR + IDX.lid]))),
     treinador: clamp((tac - 10) * M.treinador.tactica + (mot - 10) * M.treinador.motivacao + ((e.ajuste - 1) / 0.1) * M.treinador.adequacao + analista, -M.treinador.limite, M.treinador.limite),
   };
   const total = clamp(Object.values(p).reduce((s, x) => s + x, 0), -M.limite_total, M.limite_total);
@@ -83,7 +88,10 @@ export function prepararLado(w: World, c: number, dia: number, rng: Rng): Lado {
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia);
   const corr = w.motor!.correcao[c] ?? 0;
-  const f = (1 + total) * (1 + parcelas.forma_epoca);
+  // Consistência (Prompt 13): o rendimento do onze varia de jogo para jogo (média dos desvios ÷ √11), média 1.
+  const dc = escolha.onze.jogadores.reduce((x, j) => x + desvioConsistencia(st.oculto(j, 'cst')), 0) / escolha.onze.jogadores.length / Math.sqrt(escolha.onze.jogadores.length);
+  parcelas.consistencia = clamp(rng.normal(0, dc), -3 * dc, 3 * dc);
+  const f = (1 + total) * (1 + parcelas.forma_epoca) * (1 + parcelas.consistencia);
   return { clube: c, escolha, ratings, mod: total, parcelas, forcaAtaque: (ratings.forcaAtaque + corr) * f, forcaDefesa: (ratings.forcaDefesa + corr) * f };
 }
 
@@ -104,6 +112,9 @@ export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: R
   let [l, m] = golosEsperados(casa.forcaAtaque, casa.forcaDefesa, fora.forcaAtaque, fora.forcaDefesa, neutro, SIMULACAO_ONZE);
   if (!neutro) l *= 1 + M.casa.estadio_cheio * Math.min(1, w.clubes[casa.clube].capacidade / 40000);
   if (saoRivais(w, casa.clube, fora.clube)) {
+    // Jogos importantes (Prompt 13): nos derbies, quem cresce nos grandes jogos ataca melhor (±5%).
+    const imp = (l: Lado) => factorImportante(l.escolha.onze.jogadores.reduce((x, j) => x + w.jogadores!.oculto(j, 'jim'), 0) / l.escolha.onze.jogadores.length);
+    l *= 1 + imp(casa); m *= 1 + imp(fora);
     const s = M.rivalidade.desvio_xg;
     l *= Math.exp(rng.normal(0, s) - (s * s) / 2);
     m *= Math.exp(rng.normal(0, s) - (s * s) / 2);
@@ -207,7 +218,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + pontuacao(st, x.j, 'finalizacao') / 20));
     pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.4 + st.atr[x.j * N_ATR + IDX.fin] / 20));
     pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (0.4 + pontuacao(st, x.j, 'criacao') / 20));
-    pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * (0.5 + st.atr[x.j * N_ATR + IDX.agr] / 20));
+    pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));
   }
   if (d) registarDetalhe(st, r, d);
   // Remates: golos + falhados (conversão-alvo ≈ 11%).
@@ -253,20 +264,24 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   for (const p of parts) {
     const j = p.j;
     const cond = condicaoActual(st, j, dia);
-    const pl = E.lesao_base_por_jogo * E.lesao_por_propensao(st.oculto(j, 'les')) * E.lesao_por_condicao(cond) * (p.minutos / 90) * (w.economia?.factorTaxaLesao(lado.clube) ?? 1);
+    const pl = E.lesao_base_por_jogo * E.lesao_por_propensao(st.oculto(j, 'les')) * E.lesao_por_condicao(cond) * factorRiscoLesao(10, st.atr[j * N_ATR + IDX.ffn]) * (p.minutos / 90) * (w.economia?.factorTaxaLesao(lado.clube) ?? 1);
     if (rng.chance(pl)) {
       let u = rng.next();
       const g = E.gravidade.find((x) => (u -= x.p) < 0) ?? E.gravidade[0];
-      st.indisponivelAte[j] = dia + Math.max(1, Math.round(rng.int(g.dias[0], g.dias[1]) * (w.economia?.factorLesao(lado.clube) ?? 1)));
+      st.indisponivelAte[j] = dia + Math.max(1, Math.round(rng.int(g.dias[0], g.dias[1]) * factorDuracaoLesao(st.atr[j * N_ATR + IDX.ffn]) * (w.economia?.factorLesao(lado.clube) ?? 1)));
       st.lesaoTipo[j] = E.gravidade.indexOf(g) + 1;
       st.lesaoDias[j] = st.indisponivelAte[j] - dia;
       st.eLesoes[j]++;
       r.lesoes.push(j);
     }
-    st.condicao[j] = Math.max(0, Math.round(cond - E.perda_por_jogo * (p.minutos / 90) * fCansaco));
+    st.condicao[j] = Math.max(0, Math.round(cond - E.perda_por_jogo * (p.minutos / 90) * fCansaco * factorCansaco(st.atr[j * N_ATR + IDX.res], st.atr[j * N_ATR + IDX.ctr])));
     st.ultimoJogo[j] = dia;
     st.ritmo[j] = Math.min(100, st.ritmo[j] + 10);
-    st.entrosamento[j] = Math.min(100, st.entrosamento[j] + 3);
+    // Adaptabilidade (Prompt 13): aprende a táctica (entrosamento) e as posições em que joga mais depressa.
+    const fa = factorAdaptabilidade(st.oculto(j, 'adp'));
+    st.entrosamento[j] = Math.min(100, st.entrosamento[j] + Math.round(3 * fa));
+    const ip = POS_IDX.indexOf(p.pos as (typeof POS_IDX)[number]);
+    if (ip >= 0 && st.fam[j * POS_IDX.length + ip] < 18 && rng.chance(0.05 * fa * (p.minutos / 90))) st.fam[j * POS_IDX.length + ip]++;
     const dm = E.moral_por_resultado * res * (res < 0 ? 1 - (t.atributos.gestao - 10) * ET.derrota_por_gestao : 1) - E.moral_reversao * (st.moral[j] - refMoral);
     const base = Math.floor(dm);
     st.moral[j] = clamp(st.moral[j] + base + (rng.next() < dm - base ? 1 : 0), 1, 20);
@@ -353,13 +368,17 @@ function registarDetalhe(st: PlayerStore, r: ResumoLado, d: DetalheLado) {
 /** Penáltis (desempate) com os 5 melhores marcadores contra o guarda-redes. */
 export function desempatePenaltis(w: World, casa: Lado, fora: Lado, rng: Rng, info?: { tentativas: number }): [number, number] {
   const st = w.jogadores!;
+  // Acção "penálti" (Prompt 13): marcadores pela acção; duelo contra o guarda-redes, na escala de antes (0,012 por ponto).
   const prob = (atacante: Lado, defensor: Lado) => {
     const gr = defensor.escolha.onze.jogadores[0];
-    const marc = [...atacante.escolha.onze.jogadores].sort((a, b) => st.atr[b * N_ATR + IDX.fin] + st.atr[b * N_ATR + IDX.cmp] - st.atr[a * N_ATR + IDX.fin] - st.atr[a * N_ATR + IDX.cmp]);
+    const marc = [...atacante.escolha.onze.jogadores].sort((a, b) => valorAccao(st, b, 'penalti') - valorAccao(st, a, 'penalti'));
+    // O marcador de penáltis escolhido pelo utilizador bate o primeiro.
+    const fixo = w.motor!.marcadorFixo(atacante.clube, 'penaltis');
+    if (fixo !== undefined && marc.includes(fixo)) marc.unshift(...marc.splice(marc.indexOf(fixo), 1));
+    const defesa = valorAccao(st, gr, 'penalti', 'def');
     return (k: number) => {
       const j = marc[k % marc.length];
-      const dif = (st.atr[j * N_ATR + IDX.fin] + st.atr[j * N_ATR + IDX.cmp]) / 2 - (st.atr[gr * N_ATR + IDX.ref] + st.atr[gr * N_ATR + IDX.uco]) / 2;
-      return clamp(RAPIDO.penalti_base + 0.012 * dif, 0.55, 0.9);
+      return clamp(RAPIDO.penalti_base + 0.012 * (valorAccao(st, j, 'penalti') - defesa), 0.55, 0.9);
     };
   };
   const pc = prob(casa, fora), pf = prob(fora, casa);

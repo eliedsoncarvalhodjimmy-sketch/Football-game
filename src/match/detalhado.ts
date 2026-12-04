@@ -6,7 +6,7 @@
 //  4. xG pelo tipo de ocasião; o duelo finalizador contra o guarda-redes ajusta-o no máximo ±30%.
 //  5. Cada remate é golo com probabilidade igual ao seu xG final (sem Poisson por cima).
 // Emite eventos (minuto, jogador, posição no campo) para o relato, as estatísticas e o futuro replay 2D.
-import { IDX, N_ATR } from '../config/atributos.ts';
+import { IDX, N_ATR, type IdAtributo } from '../config/atributos.ts';
 import { IDX_PAPEL } from '../config/papeis.ts';
 import { DETALHADO as D } from '../config/motor.ts';
 import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
@@ -16,6 +16,10 @@ import type { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { Lado } from './rapido.ts';
+import { COMPOSICAO_DETALHADO, LANCAMENTO_LONGO_MINIMO } from '../config/accoes.ts';
+import { valorAccao, escolherMarcador, type CacheAccoes } from './accoes.ts';
+import { factorFaltas, desvioConsistencia, factorImportante, factorDeterminacao, factorLideranca, factorComunicacao, probErro, probSocar, factorCriatividade, perdaCriatividade, factorExcentricidade } from './efeitos.ts';
+import type { IdAccao } from '../config/accoes.ts';
 
 export type TipoEvento = 'posse' | 'passe' | 'duelo' | 'remate' | 'golo' | 'falta' | 'cartao' | 'penalti' | 'canto' | 'lesao' | 'substituicao' | 'intervalo' | 'fim';
 
@@ -83,9 +87,28 @@ interface Actor {
   fin: number; // finalização, compostura, movimentação
   rld: number; // remate de longe
   cab: number; // cabeceamento, impulsão, força
-  gk: number; // reflexos, um-contra-um, pega, comando da área
+  gk: number; // GR: oposição à finalização
+  /** Prompt 13: oposição do GR a cada tipo de remate e aos cruzamentos; duelo aéreo a defender. */
+  gkLonge: number;
+  gkIso: number;
+  gkPen: number;
+  gkLivre: number;
+  gkCruz: number;
+  cabDef: number;
+  iso: number;
+  /** Multiplicador das faltas (agressividade, jogo sujo, desarme). */
   agr: number;
-  bpa: number;
+  /** Marcadores: valor nas acções de bola parada. */
+  penal: number;
+  livre: number;
+  canto: number;
+  cri: number;
+  dec: number;
+  con: number;
+  soc: number;
+  peg: number;
+  exc: number;
+  com: number;
   // Pesos de escolha para cada acção.
   wProg: number;
   wPress: number;
@@ -99,38 +122,61 @@ const INTERIORES = new Set([IDX_PAPEL.mc_b2b, IDX_PAPEL.mo_che, IDX_PAPEL.mc_cri
 const F9 = IDX_PAPEL.pl_f9;
 const NOVE = new Set([IDX_PAPEL.pl_fin, IDX_PAPEL.pl_f9, IDX_PAPEL.pl_piv, IDX_PAPEL.pl_pre]);
 
-function m(st: PlayerStore, j: number, ks: (keyof typeof IDX)[]): number {
-  let s = 0;
-  for (const k of ks) s += st.atr[j * N_ATR + IDX[k]];
-  return s / ks.length;
+/** Combinação de acções (config/accoes.ts, COMPOSICAO_DETALHADO): soma ponderada dos valores das acções. */
+function comp(st: PlayerStore, j: number, c: Readonly<Record<string, number>>, cache?: CacheAccoes): number {
+  let s = 0, t = 0;
+  for (const [k, p] of Object.entries(c)) {
+    const [a, lado] = k.split('.') as [IdAccao, 'at' | 'def'];
+    s += p * (cache ? (lado === 'at' ? cache.at(j, a) : cache.def(j, a)) : valorAccao(st, j, a, lado));
+    t += p;
+  }
+  return s / t;
 }
 
-function actores(st: PlayerStore, lado: Lado, mod: number, casa: boolean): Actor[] {
+function actores(st: PlayerStore, lado: Lado, mod: number, casa: boolean, rng: Rng, importante: boolean, cache?: CacheAccoes): Actor[] {
   const e = lado.escolha;
   const bonus = casa ? D.casa_pontos : 0;
   // Sinergia do falso 9 (interiores rematam mais quando há um falso 9 adequado).
   let sinergia = 0;
   e.onze.papeis.forEach((p, s) => { if (p === F9) sinergia = clamp((st.adequacao(e.onze.jogadores[s], F9) - SINERGIA_FALSO9.adequacao_minima) / (SINERGIA_FALSO9.adequacao_referencia - SINERGIA_FALSO9.adequacao_minima), 0, 1.2); });
+  // Liderança do capitão (o maior do onze): todos jogam um pouco acima (ou abaixo).
+  const lid = factorLideranca(Math.max(...e.onze.jogadores.map((j) => st.atr[j * N_ATR + IDX.lid])));
+  const C = COMPOSICAO_DETALHADO;
   return e.onze.jogadores.map((j, s) => {
     const papel = e.onze.papeis[s];
     const l = e.onze.formacao.lugares[s];
-    const f = lado.ratings.factores[s] * (1 + mod);
+    // Consistência (rendimento do dia) e jogos importantes (finais, derbies), por jogador.
+    const dia = 1 + rng.normal(0, desvioConsistencia(st.oculto(j, 'cst'))) + (importante ? factorImportante(st.oculto(j, 'jim')) : 0);
+    const f = lado.ratings.factores[s] * (1 + mod) * (1 + lid) * dia;
     const c = CONTRIBUICAO[PAPEIS[papel].id] ?? {};
     const v = (x: number) => x * f + bonus;
+    const a = (k: IdAccao, ld: 'at' | 'def' = 'at') => (cache ? (ld === 'at' ? cache.at(j, k) : cache.def(j, k)) : valorAccao(st, j, k, ld));
     const interior = INTERIORES.has(papel) ? SINERGIA_FALSO9.finalizacao_interiores * sinergia : 0;
+    const x = (k: IdAtributo) => st.atr[j * N_ATR + IDX[k]];
     return {
       j, slot: s, papel, x: l.x, y: l.y,
-      prog: v(m(st, j, ['pas', 'ptq', 'dri', 'dec'])),
-      pen: v(m(st, j, ['dri', 'ace', 'agi', 'ptq', 'msb'])),
-      press: v(m(st, j, ['pos', 'des', 'ant', 'ctr'])),
-      cria: v(m(st, j, ['pas', 'vis', 'cru', 'tec', 'msb'])),
-      marc: v(m(st, j, ['mar', 'pos', 'con', 'ant'])),
-      fin: v(m(st, j, ['fin', 'cmp', 'msb'])),
-      rld: v(m(st, j, ['rld', 'tec'])),
-      cab: v(m(st, j, ['cab', 'imp', 'for'])),
-      gk: v(m(st, j, ['ref', 'uco', 'peg', 'cma'])),
-      agr: st.atr[j * N_ATR + IDX.agr],
-      bpa: v(st.atr[j * N_ATR + IDX.bpa]),
+      prog: v(comp(st, j, C.progressao, cache)),
+      pen: v(comp(st, j, C.penetracao, cache)),
+      press: v(comp(st, j, C.pressao, cache)),
+      cria: v(comp(st, j, C.criacao, cache)),
+      marc: v(comp(st, j, C.marcacao, cache)),
+      fin: v(a('finalizacao')),
+      iso: v(a('isolado')),
+      rld: v(a('remate_longe')),
+      cab: v(a('aereo')),
+      cabDef: v(a('aereo', 'def')),
+      gk: v(a('finalizacao', 'def')),
+      gkLonge: v(a('remate_longe', 'def')),
+      gkIso: v(a('isolado', 'def')),
+      gkPen: v(a('penalti', 'def')),
+      gkLivre: v(a('livre', 'def')),
+      gkCruz: v(a('cruzamento_gr', 'def')),
+      agr: factorFaltas(x('agr'), st.oculto(j, 'jsu'), x('des')),
+      // Pressão: nos penáltis dos jogos importantes, ±5% (além do peso que já tem na acção).
+      penal: v(a('penalti') * (1 + (importante ? factorImportante(st.oculto(j, 'pre')) : 0))),
+      livre: v(a('livre')),
+      canto: v(a('canto')),
+      cri: x('cri'), dec: x('dec'), con: x('con'), soc: x('soc'), peg: x('peg'), exc: x('exc'), com: x('com'),
       wProg: (c.construcao ?? 0) + 0.6 * (c.criacao ?? 0) + 0.05,
       wPress: (c.pressao ?? 0) + 0.4 * (c.transicao ?? 0) + 0.02,
       wCria: (c.criacao ?? 0) + 0.3 * (c.construcao ?? 0) + 0.02,
@@ -162,12 +208,29 @@ export function probDuelo(atacante: number, defensor: number): number {
   return 0.5 + D.K * clamp(atacante - defensor, -D.diferenca_max, D.diferenca_max);
 }
 
-export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng, opts: { eventos?: boolean } = {}): ResultadoDetalhado {
+export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng, opts: { eventos?: boolean; importante?: boolean } = {}): ResultadoDetalhado {
   const st = w.jogadores!;
   const comEventos = opts.eventos !== false;
   const lados = [casa, fora];
   const nivel = (l: Lado) => (1 + l.mod) * (1 + (l.parcelas.forma_epoca ?? 0)) - 1;
-  const eq = [actores(st, casa, nivel(casa), !neutro), actores(st, fora, nivel(fora), false)];
+  const cache = w.motor?.cache.accoes(st);
+  const imp = !!opts.importante;
+  const eq = [actores(st, casa, nivel(casa), !neutro, rng, imp, cache), actores(st, fora, nivel(fora), false, rng, imp, cache)];
+  // Determinação média do onze (reacção em desvantagem) e comunicação do GR (erros colectivos).
+  const det = lados.map((l) => factorDeterminacao(l.escolha.onze.jogadores.reduce((x, j) => x + st.atr[j * N_ATR + IDX.det], 0) / l.escolha.onze.jogadores.length));
+  const comGr = eq.map((e) => factorComunicacao(e[0].com));
+  // Especialista de lançamentos longos (acção "lançamento longo" acima do mínimo) de cada equipa.
+  const lancV = [0, 0];
+  const lanc = eq.map((A, t) => {
+    let m: Actor | null = null;
+    for (const a of A) { if (a.slot === 0) continue; const v = cache ? cache.at(a.j, 'lancamento_longo') : valorAccao(st, a.j, 'lancamento_longo'); if (v >= LANCAMENTO_LONGO_MINIMO && v > lancV[t]) { lancV[t] = v; m = a; } }
+    return m;
+  });
+  const marcadorDe = (A: Actor[], tipo: 'penaltis' | 'livres' | 'cantos') => {
+    const em = A.filter((a) => a.ativo && a.slot > 0);
+    const j = escolherMarcador(st, em.map((a) => a.j), tipo, w.motor!.marcadorFixo(lados[A === eq[0] ? 0 : 1].clube, tipo), true, cache);
+    return em.find((a) => a.j === j) ?? em[0];
+  };
   const est: [EstatEquipa, EstatEquipa] = [novoEstat(), novoEstat()];
   const sin = [sinergiaF9(st, casa), sinergiaF9(st, fora)];
   // Treinador pouco disciplinador: mais cartões.
@@ -196,7 +259,9 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
         if (!banco.length) continue;
         const sai = eq[t].filter((a) => a.ativo && a.slot > 0)[rng.int(0, 9)];
         if (!sai) continue;
-        const entra = banco[0];
+        // Entra o suplente da mesma posição natural; senão, o primeiro de campo (o GR suplente só entra para o GR).
+        const entra = banco.find((b) => st.posNat[b] === st.posNat[sai.j]) ?? banco.find((b) => st.posNat[b] !== 0);
+        if (entra === undefined) continue;
         subsFeitas[t]++;
         emitir({ min, tipo: 'substituicao', equipa: t, jogador: entra, outro: sai.j, x: 50, y: t ? 100 : 0 });
         sai.j = entra; // o suplente herda o lugar e o papel (valores do titular, simplificação)
@@ -206,7 +271,9 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     const o: 0 | 1 = t === 0 ? 1 : 0;
     const A = eq[t], B = eq[o];
     // Termo de equipa (ratings do onze, os mesmos do modo rápido): alinha a sensibilidade à diferença de qualidade.
-    const termo = (D.peso_forca_equipa * (lados[t].forcaAtaque - lados[o].forcaDefesa)) / 10;
+    let termo = (D.peso_forca_equipa * (lados[t].forcaAtaque - lados[o].forcaDefesa)) / 10;
+    // Determinação: a perder, a equipa reage (pontos de atributo em proporção do valor médio do onze).
+    if (golos[t] < golos[o]) termo += det[t] * 10;
     const dir = t === 0 ? 1 : -1;
     const X = (x: number) => (t === 0 ? x : 100 - x);
     est[t].posses++;
@@ -250,8 +317,15 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     // 2. Criação.
     const criador = escolher(rng, A, (a) => a.wCria, undefined);
     const marcador = escolher(rng, B, (a) => a.wMarc);
-    const pCria = probDuelo(criador.cria + termo, marcador.marc) + (D.base_criacao - 0.5);
+    // Criatividade: o criador tenta mais vezes o imprevisto (mais variância); com decisões baixas perde mais bolas.
+    const fc = factorCriatividade(criador.cri);
+    const pCria = probDuelo(criador.cria + termo + (fc - 1) * 10 * (rng.next() - 0.5) * 2, marcador.marc) + (D.base_criacao - 0.5) - perdaCriatividade(criador.cri, criador.dec);
     let criou = rng.next() < pCria;
+    // Concentração e decisões do marcador (sobretudo nos últimos 15 minutos), com a comunicação do GR: erro que deixa passar.
+    if (!criou && rng.chance(probErro(marcador.con, marcador.dec, min) * comGr[o])) {
+      criou = true;
+      emitir({ min, tipo: 'duelo', equipa: o, jogador: marcador.j, outro: criador.j, x: X(75), y: criador.y, info: 'erro de concentração' });
+    }
     // Tabelinha com o falso 9 (se houver um adequado): segunda tentativa de criação.
     if (!criou && sin[t] > 0 && rng.chance(SINERGIA_FALSO9.tabelinha * sin[t])) {
       const nove = A.find((a) => a.papel === F9 && a.ativo)!;
@@ -265,18 +339,35 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
         if (rng.chance(D.falta_na_area)) {
           est[t].penaltis++;
           emitir({ min, tipo: 'penalti', equipa: t, jogador: criador.j, outro: marcador.j, x: X(88), y: 50 });
-          rematar('penalti', [...A].filter((a) => a.ativo && a.slot > 0).sort((a, b) => b.fin - a.fin)[0], undefined);
+          rematar('penalti', marcadorDe(A, 'penaltis'), undefined);
           continue;
         }
         if (rng.chance(D.amarelo_por_falta * fCart[o])) { est[o].amarelos++; emitir({ min, tipo: 'cartao', equipa: o, jogador: marcador.j, x: X(75), y: criador.y, info: 'amarelo' }); }
         // Livre perigoso.
-        if (rng.chance(0.3)) rematar('livre', [...A].filter((a) => a.ativo && a.slot > 0).sort((a, b) => b.bpa - a.bpa)[0], undefined);
+        if (rng.chance(0.3)) rematar('livre', marcadorDe(A, 'livres'), undefined);
         continue;
       }
       if (rng.chance(D.canto_por_ataque_falhado)) {
         est[t].cantos++;
         emitir({ min, tipo: 'canto', equipa: t, x: X(100), y: rng.chance(0.5) ? 0 : 100 });
-        rematar('canto', escolher(rng, A, (a) => a.cab), undefined);
+        // Canto: o marcador cruza; o GR pode sair (agarrar ou socar); se não, duelo aéreo na área.
+        const marc = marcadorDe(A, 'cantos'), g = gr(o);
+        const pSai = clamp(0.25 * (1 + (g.gkCruz - marc.canto) / 20) * factorExcentricidade(g.exc), 0.05, 0.6);
+        if (rng.chance(pSai)) {
+          const soca = rng.chance(probSocar(g.soc, g.peg));
+          emitir({ min, tipo: 'duelo', equipa: o, jogador: g.j, outro: marc.j, x: X(96), y: 50, info: soca ? 'GR soca o canto' : 'GR agarra o canto' });
+          if (soca && rng.chance(0.3)) rematar('longe', escolher(rng, A, (a) => a.rld * (a.wFin + 0.2)), undefined);
+        } else {
+          const cab = escolher(rng, A, (a) => a.cab), dfd = escolher(rng, B, (a) => a.cabDef + a.wMarc);
+          if (rng.next() < probDuelo(cab.cab + (marc.canto - 10) * 0.3, dfd.cabDef)) rematar('canto', cab, marc);
+          else emitir({ min, tipo: 'duelo', equipa: o, jogador: dfd.j, outro: cab.j, x: X(94), y: 50, info: 'corte de cabeça' });
+        }
+      }
+      // Lançamento longo no último terço (só com um especialista acima do mínimo): segue para o duelo aéreo.
+      else if (lanc[t] && rng.chance(D.lancamento_longo_por_ataque_falhado)) {
+        const cab = escolher(rng, A, (a) => a.cab), dfd = escolher(rng, B, (a) => a.cabDef + a.wMarc);
+        emitir({ min, tipo: 'passe', equipa: t, jogador: lanc[t]!.j, outro: cab.j, x: X(85), y: rng.chance(0.5) ? 0 : 100, info: 'lançamento longo' });
+        if (rng.next() < probDuelo(cab.cab + (lancV[t] - 10) * 0.3, dfd.cabDef)) rematar('canto', cab, lanc[t]!);
       }
       continue;
     }
@@ -290,17 +381,21 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     function rematar(tipoR: string, quem: Actor, assist?: Actor) {
       let xg: number;
       let ataque: number;
-      if (tipoR === 'penalti') { xg = D.penalti_xg; ataque = (quem.fin + quem.bpa) / 2; }
-      else if (tipoR === 'canto') { xg = D.xg_canto[0] + rng.next() * (D.xg_canto[1] - D.xg_canto[0]); ataque = quem.cab; }
-      else if (tipoR === 'livre') { xg = 0.04 + rng.next() * 0.04; ataque = quem.bpa; }
+      let defGr = gr(o).gk;
+      if (tipoR === 'penalti') { xg = D.penalti_xg; ataque = quem.penal; defGr = gr(o).gkPen; }
+      else if (tipoR === 'canto') { xg = D.xg_canto[0] + rng.next() * (D.xg_canto[1] - D.xg_canto[0]); ataque = quem.cab; defGr = gr(o).gkCruz; }
+      else if (tipoR === 'livre') { xg = 0.04 + rng.next() * 0.04; ataque = quem.livre; defGr = gr(o).gkLivre; }
       else {
         const oc = D.ocasioes[tipoR as 'grande' | 'normal' | 'longe'];
         xg = oc.xg[0] + rng.next() * (oc.xg[1] - oc.xg[0]);
-        ataque = tipoR === 'longe' ? quem.rld : quem.fin;
+        // Grande ocasião = isolado (finalização contra o um-contra-um); de longe, o remate de longe.
+        ataque = tipoR === 'longe' ? quem.rld : tipoR === 'grande' ? quem.iso : quem.fin;
+        defGr = tipoR === 'longe' ? gr(o).gkLonge : tipoR === 'grande' ? gr(o).gkIso : gr(o).gk;
       }
       // Duelo finalizador contra o guarda-redes: ajuste moderado (±30% no máximo).
-      const ajuste = clamp((probDuelo(ataque, gr(o).gk) - 0.5) * 2, -1, 1) * D.ajuste_gr_max;
-      if (tipoR !== 'penalti') xg = clamp(xg * (1 + ajuste), 0.01, 0.95);
+      const ajuste = clamp((probDuelo(ataque, defGr) - 0.5) * 2, -1, 1) * D.ajuste_gr_max;
+      // Penálti: o duelo marcador × GR mexe na mesma escala do modo rápido (0,012 por ponto).
+      xg = tipoR === 'penalti' ? clamp(D.penalti_xg + 0.012 * (ataque - defGr), 0.55, 0.9) : clamp(xg * (1 + ajuste), 0.01, 0.95);
       est[t].remates++;
       est[t].xg += xg;
       if (tipoR === 'grande') est[t].grandesOcasioes++;
