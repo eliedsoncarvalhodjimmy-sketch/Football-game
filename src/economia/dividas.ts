@@ -131,6 +131,13 @@ export class Dividas {
     return s;
   }
 
+  /** Serviço anual da dívida (prestações dos próximos 12 meses ao ritmo actual); `semDono` deixa de fora o dono. */
+  servicoAnual(c: number, semDono = false): number {
+    let s = 0;
+    for (const k of this.de(c)) if (k.meses > 0 && !(semDono && k.credor === 'dono')) s += k.carencia > 0 ? 12 * k.capital * k.juro : 12 * k.prestacao;
+    return s;
+  }
+
   /** Juro anual de todos os contratos (para a despesa prevista). */
   jurosAnuais(c: number): number {
     let s = 0;

@@ -152,13 +152,19 @@ export const FINANCAS_INICIAIS = {
   reserva_meses: 2,
 };
 
-/** Saúde financeira (verificada todos os meses). */
+/**
+ * Saúde financeira (verificada todos os meses). DECISIONS 265: a dívida é de longo prazo e independente da caixa, por isso
+ * o que mede a saúde é o que o clube tem de pagar por ano (serviço da dívida) e a dívida que um credor pode executar.
+ * Os empréstimos do dono ficam de fora (o dono não executa o clube). Rácios sobre a receita anual prevista.
+ */
 export const SAUDE = {
-  /** Apertado: caixa abaixo de N meses de despesas ou dívida acima de x × receita anual. */
+  /** Apertado: caixa abaixo de N meses de despesas, serviço anual acima de x da receita ou dívida (sem a do dono) acima de x × receita. */
   apertado_meses: 1,
-  apertado_divida: 0.8,
-  /** Crise: caixa negativa ou dívida acima de x × receita anual. */
-  crise_divida: 1.5,
+  apertado_servico: 0.2,
+  apertado_divida: 1.0,
+  /** Crise: caixa abaixo do descoberto tolerado, serviço anual acima de x da receita ou dívida (sem a do dono) acima de x × receita. */
+  crise_servico: 0.3,
+  crise_divida: 2.5,
 };
 
 /** Fair play da liga: massa salarial até x da receita. Se a folha da liga indicar uma percentagem ("85% da receita"), é esse o balizador. */

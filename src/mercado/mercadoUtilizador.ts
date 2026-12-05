@@ -108,6 +108,7 @@ export class MercadoUtilizador {
     if (tipo !== 'livre' && !m.janelaAberta(c, dia)) throw new Error('A janela de transferências está fechada.');
     if (tipo === 'clausula' && !(m.contratos.clausula[j] > 0)) throw new Error('O jogador não tem cláusula de rescisão.');
     if (tipo === 'emprestimo' && m.contratos.emprestimo.has(j)) throw new Error('O jogador já está emprestado.');
+    if (tipo === 'emprestimo' && st.fimContrato[j] < fimDeEpoca(w, c, dia + 60, 1)) throw new Error('O contrato do jogador acaba antes do fim do empréstimo.');
     const insc = m.podeInscrever(j, c);
     if (insc) throw new Error(`Não o podes inscrever: ${insc}.`);
     // Pedir informação sobre o jogador também o dá a conhecer.

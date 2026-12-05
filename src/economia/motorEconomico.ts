@@ -575,9 +575,11 @@ export class Economia {
   calcularSaude(c: number): number {
     const s = this.clubes;
     const receita = Math.max(1, s.receitaPrevista[c]);
-    const div = s.divida(c);
-    if (s.emFaltaCaixa(c) || div > SA.crise_divida * receita) return 2;
-    if (s.caixa[c] < (SA.apertado_meses * this.despesaAnual(c)) / 12 || div > SA.apertado_divida * receita) return 1;
+    // DECISIONS 265: serviço da dívida e dívida executável (sem a do dono), não o stock total.
+    const div = s.divida(c) - s.dividaDono[c];
+    const serv = this.dividas.servicoAnual(c, true);
+    if (s.emFaltaCaixa(c) || serv > SA.crise_servico * receita || div > SA.crise_divida * receita) return 2;
+    if (s.caixa[c] < (SA.apertado_meses * this.despesaAnual(c)) / 12 || serv > SA.apertado_servico * receita || div > SA.apertado_divida * receita) return 1;
     return 0;
   }
 

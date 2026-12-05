@@ -439,6 +439,9 @@ export class Mercado {
     const rival = this.interessados(n.jogador);
     if (n.estado === 'oferta') {
       if (n.tipo === 'emprestimo' && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} não empresta: plantel no mínimo`);
+      // DECISIONS 265: o empréstimo acaba no fim da época do clube que recebe; não pode ir além do contrato com o dono
+      // (senão o jogador voltaria já sem contrato e ficaria no plantel sem passar pela renovação).
+      if (n.tipo === 'emprestimo' && st.fimContrato[n.jogador] < fimDeEpoca(w, n.comprador, n.dia + 60, 1)) return this.falhar(n, `o contrato de ${st.nomes[n.jogador]} acaba antes do fim do empréstimo`);
       if (n.tipo === 'emprestimo' && this.util && n.vendedor === this.util.clube) {
         const r = this.util.respostaOferta(n);
         if (r === 'aguarda') { n.aguardaUtilizador = true; return; }

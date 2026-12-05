@@ -38,6 +38,14 @@ export function ligaPrincipalDe(w: World, clube: number): string | null {
   return pac ? w.ligas[pac.ligas[0]].regras.id : null;
 }
 
+/** Liga principal (com vagas continentais) do pacote de um país. */
+function ligaDoPais(w: World, pais: string | undefined): string | null {
+  if (!pais) return null;
+  const pac = w.pacotes.find((p) => p.manifest.pais === pais);
+  const id = pac ? w.ligas[pac.ligas[0]].regras.id : null;
+  return id && w.continental?.vagas.vagas[id] ? id : null;
+}
+
 export function atribuirVagas(w: World, entradas: Map<string, EntradaLiga>, ctx: ContextoVagas): Map<string, Qualificado[]> {
   const out = new Map<string, Qualificado[]>();
   const c = w.continental;
@@ -54,7 +62,9 @@ export function atribuirVagas(w: World, entradas: Map<string, EntradaLiga>, ctx:
   for (const d of c.vagas.especiais?.detentores ?? []) {
     const x = ctx.detentores.get(d.de);
     if (x === undefined) continue;
-    const liga = ligaPrincipalDe(w, x);
+    // Um detentor que saiu do jogo (liga < 0) já não tem liga: a vaga desce na liga principal do país dele e, sem esta,
+    // na do 1.º país do ranking (DECISIONS 265; antes a vaga perdia-se e a fase de liga ficava com uma equipa a menos).
+    const liga = ligaPrincipalDe(w, x) ?? ligaDoPais(w, w.clubes[x]?.pais) ?? ctx.bonus[0] ?? Object.keys(c.vagas.vagas).find((l) => entradas.has(l)) ?? null;
     if (liga && activo(x)) {
       usados.add(x);
       out.get(d.para)!.push({ clube: x, pais: w.clubes[x].pais, liga, via: `${prefDet}campeão em título da ${d.de}` });
