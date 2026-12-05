@@ -3,7 +3,8 @@
 import type { Resumo, Zona } from '../jogo/sessao.ts';
 import type { VistaPlantel, VistaJogador, VistaTactica, LinhaJogador } from '../jogo/vistas.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
-import { svg, escudo } from './icones.ts';
+import { svg, escudo, logoCompeticao } from './icones.ts';
+import { urlLogoCompeticao } from './logos.ts';
 import { acoesJogador } from './ecrasA3.ts';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -62,7 +63,7 @@ export function htmlInicio(r: Resumo) {
         <div class="equipa">${escudo(p.coresAdv, 52)}<b>${esc(p.adversario)}</b>${forma(p.formaAdv)}</div></div>` : '<div class="rot">Sem jogos marcados nas próximas semanas (pré-época).</div>'}</section>
     <section class="c s4"><h2>Objectivo da época</h2><div class="num" style="font-size:26px;line-height:1.1">${esc(OBJECTIVO[r.objectivo] ?? r.objectivo ?? '—')}</div><div class="rot" style="margin-top:6px">Definido pelo dono do clube.</div>
       <div class="linha-kv" style="margin-top:10px"><span class="muted">Posição actual</span><b>${r.posicao ?? '–'}.º</b></div><div class="linha-kv"><span class="muted">Reputação</span><b>${r.clube.reputacao}</b></div></section>
-    <section class="c s7"><h2>${esc(r.clube.ligaNome)}<span class="acao" data-ir="classificacao">Ver tabela completa</span></h2>${tabelaLiga(r, false)}</section>
+    <section class="c s7"><h2>${urlLogoCompeticao(r.clube.liga) ? `${logoCompeticao(r.clube.liga, r.clube.ligaNome)} ` : ''}${esc(r.clube.ligaNome)}<span class="acao" data-ir="classificacao">Ver tabela completa</span></h2>${tabelaLiga(r, false)}</section>
     <section class="c s5"><h2>Estado financeiro</h2>${f ? `
       <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="num grande" style="color:${corEstado}">${f.estado}</span>${fp !== null ? `<span class="chip ${fp >= 100 ? 'mau' : fp >= 85 ? 'aviso' : ''}"><span class="pt"></span>Fair play: ${fp}% do limite</span>` : ''}</div>
       <div class="linha-kv" style="margin-top:10px"><span class="muted">Caixa</span><b>${fM(f.caixa)}</b></div>

@@ -2,7 +2,9 @@
 // Competições e Escritório. Só HTML; os eventos são ligados em eventosA4.ts.
 import type { VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
-import { svg, escudo } from './icones.ts';
+import { svg, escudo, logoCompeticao } from './icones.ts';
+import { urlLogoCompeticao } from './logos.ts';
+import { LOGOS } from '../config/logos.ts';
 
 const corN = (v: number) => (v >= 15 ? 'qa' : v >= 13 ? 'qb' : v >= 11 ? 'qc' : 'qd');
 const iniciais = (n: string) => n.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
@@ -64,7 +66,7 @@ const ZONA_TL: Record<string, string> = { ucl: 'ucl', uel: 'uel', uecl: 'uecl', 
 export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   const tabs = ['Classificação', 'Calendário', 'Estatísticas', 'Histórico de campeões', 'Prémios'];
   const nomeSel = v.comps.find((x) => x.id === v.sel)?.nome ?? v.sel;
-  const cab = `<div class="topo"><h1>Competições</h1><span class="sub">${esc(nomeSel)}</span></div>
+  const cab = `<div class="topo"><h1>Competições</h1><span class="sub">${urlLogoCompeticao(v.sel) ? `${logoCompeticao(v.sel, nomeSel)} ` : ''}${esc(nomeSel)}</span></div>
     <div class="filtros"><select data-comp="1" aria-label="Competição">${v.comps.map((x) => `<option value="${x.id}" ${x.id === v.sel ? 'selected' : ''}>${esc(x.nome)}${x.minha ? ' ★' : ''}</option>`).join('')}</select>
     <div class="seg" role="group">${tabs.map((t) => `<button data-tabc="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
   if (ui.tab === 'Calendário') return cab + `<section class="c"><h2>Jogos do teu clube</h2>${v.calendario.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span><b>${esc(x.casa)}</b> – <b>${esc(x.fora)}</b><div class="rot">${esc(x.comp)}</div></span>${x.res ? `<span><b class="num" style="font-size:18px">${x.res}</b> <span class="res ${x.resultado}">${x.resultado}</span></span>` : '<span class="chip info">por jogar</span>'}</div>`).join('') || '<div class="rot">Sem jogos marcados.</div>'}</section>`;
@@ -97,7 +99,7 @@ export function htmlEscritorio(v: VistaEscritorio) {
   const soma = (l: { valor: number }[]) => l.reduce((t, x) => t + x.valor, 0);
   const mc = v.compras[0], mv = v.vendas[0];
   const pctV = k && k.jogos ? Math.round((k.v / k.jogos) * 100) : 0;
-  return `<section class="banner-mercado banner-esc"><img src="./img/escritorio.jpg" alt=""><div class="bm-topo"><h1>Escritório</h1><span>A carreira de ${esc(v.nome)} · Presidente do ${esc(v.clube)} desde ${v.desde}</span></div></section>
+  return `<section class="banner-mercado banner-esc"><img src="./img/escritorio.jpg" alt=""><div class="bm-topo">${escudo(v.cores, LOGOS.tamanho_ficha, ' escudo-ficha')}<h1>Escritório</h1><span>A carreira de ${esc(v.nome)} · Presidente do ${esc(v.clube)} desde ${v.desde}</span></div></section>
   <div class="grelha">
     <section class="c s12"><h2>Resultados</h2><div class="car-res">${kpi(svg('classificacao'), 'Jogos', k?.jogos ?? 0)}${kpi('V', 'Vitórias', k?.v ?? 0, `${pctV}%`)}${kpi('E', 'Empates', k?.e ?? 0)}${kpi('D', 'Derrotas', k?.d ?? 0)}${kpi(svg('taca'), 'Títulos', v.titulos.length, v.titulos.length ? v.titulos.map((x) => `${x.comp} ${x.epoca}`).join(' · ') : 'ainda à espera do primeiro')}</div>
       ${k ? `<div class="rot" style="margin-top:8px">Golos: ${k.gm} marcados, ${k.gs} sofridos${k.maiorVitoria ? ` · maior vitória: ${esc(k.maiorVitoria.texto)}` : ''}</div>` : ''}</section>

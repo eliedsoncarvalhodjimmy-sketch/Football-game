@@ -71,6 +71,7 @@ function clubeDeCsv(l: Record<string, string>, pais: string): Clube {
     pais: l.pais || pais, cidade: l.cidade, cores: [l.cor1 || '#888888', l.cor2 || '#ffffff'],
     reputacao: Number(l.reputacao) || 0, estadio: l.estadio || '', capacidade: Number(l.capacidade) || 0,
     liga: l.liga, rivais: [], origem: (ORIGENS.includes(l.origem as Origem) ? l.origem : 'real') as Origem,
+    ...(l.folhas_id ? { folhas_id: l.folhas_id } : {}),
   };
 }
 

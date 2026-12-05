@@ -1,3 +1,8 @@
+import type { Cores } from '../data/types.ts';
+import { LOGOS } from '../config/logos.ts';
+import { urlLogoClube, urlLogoCompeticao } from './logos.ts';
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 // Ícones (os mesmos do protótipo).
 export const ICON: Record<string, string> = {
   inicio: '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -29,4 +34,30 @@ export const ICON: Record<string, string> = {
 export const svg = (k: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] ?? ''}</svg>`;
 
 /** Escudo gerado com as duas cores do clube. */
-export const escudo = (cores: [string, string], w = 34) => `<svg class="escudo" viewBox="0 0 34 38" width="${w}" aria-hidden="true"><path d="M17 1 L32 6 V18 C32 28 25 34 17 37 C9 34 2 28 2 18 V6 Z" fill="${cores[0]}" stroke="${cores[1]}" stroke-width="2"/><path d="M17 1 V37" stroke="${cores[1]}" stroke-width="5" opacity=".55"/></svg>`;
+/** Prompt 14: escudo genérico com as cores e as iniciais do clube (sem iniciais abaixo de LOGOS.iniciais_min_px). */
+export function escudoGenerico(cores: [string, string], w = 34, extra = ''): string {
+  const ini = (cores as Cores).iniciais ?? '';
+  const txt = ini && w >= LOGOS.iniciais_min_px ? `<text x="17" y="${ini.length > 2 ? 23 : 24}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="${ini.length > 2 ? 9.5 : 12}" fill="${corTexto(cores)}" stroke="${cores[0]}" stroke-width=".6" paint-order="stroke">${esc(ini)}</text>` : '';
+  return `<svg class="escudo${extra}" viewBox="0 0 34 38" width="${w}" aria-hidden="true"><path d="M17 1 L32 6 V18 C32 28 25 34 17 37 C9 34 2 28 2 18 V6 Z" fill="${cores[0]}" stroke="${cores[1]}" stroke-width="2"/><path d="M17 1 V37" stroke="${cores[1]}" stroke-width="5" opacity="${txt ? '.25' : '.55'}"/>${txt}</svg>`;
+}
+
+/** Escudo do clube: o logo (modo fm27, quando o mapa o tem; carregamento preguiçoso) ou o genérico. Se a imagem falhar,
+ *  troca-se pelo genérico (ligarFalhasLogos). */
+export const escudo = (cores: [string, string], w = 34, extra = '') => {
+  const url = urlLogoClube((cores as Cores).logo);
+  const gen = escudoGenerico(cores, w, extra);
+  if (!url) return gen;
+  return `<img class="escudo escudo-logo${extra}" src="${url}" width="${w}" height="${w}" loading="lazy" decoding="async" alt="" data-generico="${gen.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`;
+};
+
+/** Logo da competição (id_liga) ou, sem logo, o nome em texto. */
+export const logoCompeticao = (id: string, nome: string, w = 28) => {
+  const url = urlLogoCompeticao(id);
+  return url ? `<img class="logo-comp" src="${url}" width="${w}" height="${w}" loading="lazy" decoding="async" alt="${esc(nome)}" title="${esc(nome)}">` : `<span class="logo-comp-txt">${esc(nome)}</span>`;
+};
+
+/** Contraste das iniciais: a segunda cor, se se distinguir da primeira; senão preto ou branco. */
+function corTexto(c: [string, string]): string {
+  const lum = (h: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); if (!m) return 0.5; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  return Math.abs(lum(c[0]) - lum(c[1])) > 0.35 ? c[1] : lum(c[0]) > 0.55 ? '#111111' : '#ffffff';
+}

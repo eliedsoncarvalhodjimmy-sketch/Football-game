@@ -1801,3 +1801,22 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
 - **0-0 nas 6 sementes do fm27:** depois da nova escala do intake, o 0-0 ficou em 8,71 % (faixa até 8,7 %). A causa é a mesma diferença estrutural: as ligas do fm27 são mais equilibradas. `SIMULACAO_ONZE.rho` passa de −0,01 a 0, sem mexer no limite. Com isto as 6 sementes ficam dentro das faixas e o determinismo passa nos dois modos.
 - **Nomeação garantida dos GR na Bola de Ouro (erro antigo, apareceu com o mundo do fm27):** para meter os garantidos que faltavam, a lista cortava os últimos lugares. Se um dos garantidos já lá estava nesses lugares, saía. Ficava 1 GR em vez de 2. Agora saem os piores que não são garantidos (`semGarantidos` em `src/premios/premios.ts`), no boletim e na lista final.
 - **Teste do GR de equipa fraca (`tests/premiosPontuacao.test.ts`):** no fm27, o GR escolhido no clube mais fraco da liga tinha jogado a janela noutro clube, de uma liga fora das Big 5, e o teste comparava ligas diferentes. O teste passa a escolher só GR que passaram a janela toda no clube, como já fazia o teste dos avançados.
+
+261. **Prompt 14 — logos dos clubes e das competições.**
+- **Pasta local `logos/`, fora do repositório (`.gitignore`):** são marcas registadas, só para uso privado. A interface lê sempre `logos/logos_mapa.csv` (tipo, id, ficheiro; colunas pelo nome). Trocar o pacote é só substituir a pasta.
+- **Ligação ao clube:** o id do logo é o `id_clube_folhas`, que a importação já grava em `packs-fm27/*/clubes.csv` (`folhas_id`).
+    - Ao montar o mundo, cada clube fica com as cores num array novo, com `iniciais` e, no modo fm27, `logo` (`src/data/escudos.ts`).
+    - As vistas já passavam esse array para a interface. As propriedades viajam com ele do worker (clone estruturado), por isso todos os sítios onde já aparecia o escudo passam a mostrar o logo sem mudar as vistas: listas, tabelas, jogo, mercado, ofertas, juvenis, marcadores.
+- **Escudo (`src/ui/icones.ts`):**
+    - Com logo no mapa: `<img loading="lazy" decoding="async">`, na mesma caixa do escudo. A cache é a do browser; o desenvolvimento serve com `max-age` de um dia.
+    - Sem logo: o escudo genérico com as cores e as iniciais do clube (sem iniciais abaixo de 16 px; cor do texto por contraste).
+    - Se a imagem falhar: troca-se pelo genérico guardado em `data-generico`.
+    - Ficha (escritório do presidente): 96 px. Ficheiros de 128 px.
+- **Competições:** logo pelo `id_liga` na Competições e no Início; sem logo, o nome em texto.
+- **Modo publicável:**
+    - No modo gerado, ou sem a importação, `iniciarLogos` não pede nada à rede e os clubes não levam id de logo.
+    - O plugin do Vite (`logosLocais`) só serve `/logos/` em desenvolvimento e só copia a pasta para `dist/` no modo fm27 com a importação.
+- **Dados do FM27 no pacote publicado (erro do Bloco 2, apanhado aqui):** o `import.meta.glob` de `packs-fm27/` entrava no pacote mesmo nas construções do modo gerado, quando a pasta existia localmente. Passou para `src/data/globFm27.ts`; nas construções do gerado o Vite troca-o por um módulo vazio (`globFm27Vazio.ts`). Verificado: a construção do gerado não tem nomes reais nem a pasta `logos/`.
+- **Números do pacote de 2026-12 (modo fm27):**
+    - 1126 clubes no mundo: 613 com logo, 513 com o genérico. Nas ligas: 874 clubes, 613 com logo.
+    - 13 das 48 ligas têm logo; as competições da UEFA não têm.

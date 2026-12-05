@@ -8,6 +8,7 @@ import { guardar, listar, apagar, ranhuraLivre, type Gravacao } from '../storage
 import { PERFIS_DONO, IDADE_MINIMA_PERFIL, FOTO_PERFIL } from '../config/perfis.ts';
 import { INTERFACE, DICAS, VERSAO_MOTOR } from '../config/interface.ts';
 import { svg, escudo } from './icones.ts';
+import { iniciarLogos, ligarFalhasLogos } from './logos.ts';
 import { abrirJogo2D } from './jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
 import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista } from '../jogo/sessao.ts';
@@ -40,6 +41,9 @@ export const audio = new AudioManager();
 audio.ligarAutomatismos();
 void carregarCatalogoReal(import.meta.env.BASE_URL).then((c) => audio.definirCatalogo(c));
 const playlistGestao = new PlaylistGestao(audio, PLAYLIST_GESTAO);
+/** Prompt 14: mapa dos logos (só no modo fm27; no gerado não pede nada). Os ecrãs esperam por ele antes de desenhar. */
+const logosProntos = iniciarLogos(import.meta.env.BASE_URL).catch(() => null);
+ligarFalhasLogos();
 
 /** Em qual contexto de música estamos (para não recomeçar a mesma faixa/playlist sem necessidade a cada ecrã). */
 let contextoMusica: 'menu' | 'gestao' | null = null;
@@ -124,6 +128,7 @@ function ecraEntrada(contaSel: string | null = null, erro = '') {
 
 /** Carreiras gravadas da conta (continuar, apagar) e nova carreira. */
 async function ecraCarreiras() {
+  await logosProntos;
   entrarMenu();
   const gs = await listar(E.conta!);
   if (!gs.length) { novaCarreira(); return; }
@@ -209,6 +214,7 @@ function ecraFoto() {
 }
 
 async function gerarMundo() {
+  await logosProntos;
   const c = carregamento();
   try {
     const r = await pedir<'paises'>({ tipo: 'novoMundo', semente: SEMENTE_OMISSAO }, c.progresso);
@@ -251,6 +257,7 @@ async function comecarCarreira() {
 }
 
 async function continuar(g: Gravacao) {
+  await logosProntos;
   const aviso = avisoVersao(g.registo);
   if (aviso && !confirm(`${aviso}\n\nAbrir na mesma?`)) return;
   const c = carregamento();
@@ -396,6 +403,7 @@ function conteudoSincrono(r: Resumo): string | null {
 }
 
 async function carregarVista() {
+  await logosProntos;
   const ecra = E.ecra;
   const pedido: PedidoVista = ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }

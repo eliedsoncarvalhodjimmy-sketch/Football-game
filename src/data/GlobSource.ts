@@ -2,9 +2,10 @@
 // Modo fm27 (Prompt 13): os ficheiros de packs-fm27/ (importação local, fora do repositório) sobrepõem-se aos de packs/.
 import type { DataSource } from './DataSource.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
+import { ficheirosFm27 } from './globFm27.ts';
 
 const base = import.meta.glob('/packs/**/*.{json,csv}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const fm27 = import.meta.glob('/packs-fm27/**/*.{json,csv}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const fm27 = ficheirosFm27;
 const cima: Record<string, string> = DATA_SOURCE === 'fm27' ? Object.fromEntries(Object.entries(fm27).map(([k, v]) => [k.replace(/^\/packs-fm27\//, '/packs/'), v])) : {};
 const ficheiros: Record<string, string> = { ...base, ...cima };
 

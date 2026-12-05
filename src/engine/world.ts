@@ -23,6 +23,7 @@ import { gerarTreinadores } from '../coaches/gerador.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
+import { coresComEscudo } from '../data/escudos.ts';
 
 /** Dia absoluto do início do mundo (1 de Julho de 2026). */
 export function diaInicioMundo(): number {
@@ -138,6 +139,7 @@ export class World {
     this.liga = cresce(this.liga, Int16Array);
     novos.forEach((c, k) => {
       const i = n0 + k;
+      c.cores = coresComEscudo(c, DATA_SOURCE === 'fm27');
       this.clubes.push(c);
       this.porId.set(c.id, i);
       this.reputacao[i] = c.reputacao;
