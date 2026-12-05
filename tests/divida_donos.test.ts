@@ -7,7 +7,7 @@ import { Simulador } from '../src/engine/simulador.ts';
 import { Economia } from '../src/economia/motorEconomico.ts';
 import { gerirMes, entrarAdministracao, recuperacaoJudicial, precoClube, trocarDono, racioDivida } from '../src/club/financas.ts';
 import { ATRIBUTOS_DONO } from '../src/config/donos.ts';
-import { ADMINISTRACAO, DIVIDA, RECUPERACAO, PONTOS_CAIXA, INJECCAO_MAXIMA } from '../src/config/divida.ts';
+import { ADMINISTRACAO, DIVIDA, RECUPERACAO, PONTOS_CAIXA, INJECCAO_MAXIMA, INJECCAO_MASSA } from '../src/config/divida.ts';
 import { VENDA } from '../src/config/donos.ts';
 import { CONTRATOS } from '../src/config/economia.ts';
 import { Tabela } from '../src/engine/competitions/table.ts';
@@ -98,15 +98,18 @@ describe('regime de sanções do utilizador', () => {
     const c = v.ligaPorId('FRA1').clubes[6];
     const r = s.receitaPrevista[c];
     s.caixa[c] = 0.5 * r; s.dividaDono[c] = 0;
-    s.dividaBanco[c] = 1.3 * r;
+    // Prompt 13, Bloco 4: o regime é por rácio da dívida total; as outras dívidas do clube (no modo fm27, as das folhas
+    // e as geradas a clubes e ao fisco) contam, por isso o banco completa o rácio pedido.
+    const banco = (x: number) => Math.max(0, x * r - (s.divida(c) - s.dividaBanco[c]));
+    s.dividaBanco[c] = banco(1.3);
     gerirMes(e, c, dia());
     expect(e.eventos.some((x) => x.clube === c && x.tipo === 'aviso')).toBe(true);
     expect(s.banDivida[c]).toBe(0);
-    s.dividaBanco[c] = 1.7 * r;
+    s.dividaBanco[c] = banco(1.7);
     gerirMes(e, c, dia() + 30);
     expect(s.banDivida[c]).toBe(1);
     expect(s.proibidoAte[c]).toBeGreaterThan(dia() + 30);
-    s.dividaBanco[c] = 0.9 * r;
+    s.dividaBanco[c] = banco(0.9);
     gerirMes(e, c, dia() + 60);
     expect(s.banDivida[c]).toBe(0);
   }, 60000);
@@ -134,7 +137,7 @@ describe('regime de sanções do utilizador', () => {
     expect(e.pontosPendentes.get(c)).toBe(PONTOS_CAIXA.pontos[1] + PONTOS_CAIXA.pontos[2]);
   }, 60000);
 
-  it('injecção de capital do dono limitada a 25% da receita por época', async () => {
+  it('injecção de capital do dono limitada a 25% da receita por época, ou à massa salarial acima do alvo (rácio)', async () => {
     const v = await mundo();
     const e = v.economia!, s = e.clubes;
     const c = v.ligaPorId('KSA1').clubes[0];
@@ -142,7 +145,11 @@ describe('regime de sanções do utilizador', () => {
     e.controladores[c] = { ...e.controlador(c), financiamento: () => ['capital_dono'], pedirRecuperacao: () => false } as never;
     s.injeccoes[c] = 0;
     for (let k = 0; k < 12; k++) { s.caixa[c] = -s.receitaPrevista[c]; gerirMes(e, c, dia() + 30 * k); }
-    expect(s.injeccoes[c]).toBeLessThanOrEqual(INJECCAO_MAXIMA * s.receitaPrevista[c] + 1);
+    // Prompt 13, Bloco 4: tecto por rácio — o maior de 25 % da receita e da massa salarial acima de massa_alvo × receita.
+    const r = s.receitaPrevista[c];
+    const tecto = Math.max(INJECCAO_MAXIMA, s.folha[c] / r - INJECCAO_MASSA.massa_alvo) * r;
+    expect(s.injeccoes[c]).toBeLessThanOrEqual(tecto + 1);
+    expect(s.injeccoes[c]).toBeGreaterThan(0);
   }, 60000);
 
   it('pontos deduzidos aparecem na tabela', () => {

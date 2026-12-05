@@ -13,22 +13,24 @@ import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Premio, RegrasLiga } from '../data/types.ts';
-import { CORTES_CRISE } from '../config/divida.ts';
+import { CORTES_CRISE, DIVIDA_INICIAL as DI, RECUPERACAO } from '../config/divida.ts';
 import { INFLACAO, TV_RENEGOCIACAO } from '../config/valor.ts';
 import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, TV, FAIR_PLAY, CONTRATOS as K, HISTORICO_CLUBE, RECEITAS_PROVISORIAS } from '../config/economia.ts';
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS } from '../config/infraestruturas.ts';
 import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
 import { atrasosMes } from './atrasos.ts';
-import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, type EventoClube } from '../club/financas.ts';
+import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, racioDivida, type EventoClube } from '../club/financas.ts';
 import { IAClubes } from '../club/ia.ts';
 import { MercadoTreinadores } from '../coaches/mercado.ts';
 import { StaffMundo, aplicarStaffCsv } from '../staff/staff.ts';
 import { STAFF } from '../config/staff.ts';
 import { MERCADO_TREINADORES } from '../config/mercadoTreinadores.ts';
 import { gerarDono, donoDeCsv, type Dono } from '../donos/dono.ts';
-import { Dividas } from './dividas.ts';
+import { Dividas, prestacao } from './dividas.ts';
+import { DEF_CREDOR } from '../config/dividas.ts';
 import { GestaoDividas } from './gestaoDividas.ts';
+import { adeptosActivos, termoProcura, receitaAdeptos } from './adeptos.ts';
 import { garantirContratos, massaSalarial, salarioMercado, indiceRiqueza, fimDeEpoca } from './contratos.ts';
 
 const EVENTOS_RETENCAO_DIAS = 2 * 365;
@@ -246,6 +248,46 @@ export class Economia {
     if (n0 === 0) this.receitasProvisorias(financas);
     if (n0 === 0) this.calibrarEscalas(dia);
     for (let c = n0; c < n; c++) this.iniciarCaixa(c, dia, financas.get(this.w.clubes[c].id));
+    // Bloco 4: rácio inicial de cada clube (folga herdada nas sanções; ver DIVIDA_INICIAL).
+    if (n0 === 0) this.diaInicial = dia;
+    for (let c = n0; c < n; c++) this.racioInicial[c] = racioDivida(this, c);
+  }
+
+  /** Orçamento salarial anual das folhas reais (referência; Bloco 4). */
+  orcSalariosFolha = new Map<number, number>();
+
+  /** Rácio dívida/receita de cada clube no arranque e dia do arranque (folga herdada, Bloco 4). */
+  racioInicial: number[] = [];
+  diaInicial = 0;
+
+  /** Dívida inicial por rácio (Bloco 4, DIVIDA_INICIAL): banco até ao limite, o excesso ao dono (clubes dos adeptos: fica no
+   *  banco); depois dos contratos criados, juro e prazo por rácio. O total não muda. */
+  private repartirDividaInicial(c: number) {
+    const s = this.clubes, receita = Math.max(1, s.receitaPrevista[c]);
+    const lim = DI.banco_max_racio * receita;
+    if (s.dividaBanco[c] > lim && this.donos[c] && this.donos[c].tipo !== 'adeptos') {
+      s.dividaDono[c] += s.dividaBanco[c] - lim;
+      s.dividaBanco[c] = lim;
+    }
+  }
+
+  private servirDividaInicialPorRacio(c: number) {
+    const s = this.clubes, receita = Math.max(1, s.receitaPrevista[c]);
+    const lim = DI.banco_max_racio * receita, servico = (DI.servico_max * receita) / 12;
+    for (const k of this.dividas.de(c)) {
+      if (k.credor !== 'banco' && k.credor !== 'dono') continue;
+      if (k.credor === 'banco' && k.capital > lim) k.juro = Math.max(RECUPERACAO.juro / 12, (k.juro * lim) / k.capital);
+      if (k.prestacao <= servico) continue;
+      k.meses = Math.max(k.meses, DEF_CREDOR[k.credor].prazo_max);
+      const p = prestacao(k.capital, k.juro, k.meses, 0);
+      if (p > servico) {
+        // O que a prestação máxima não amortiza fica como pagamento final: final = (capital − VA das prestações) × (1+j)^n.
+        const f = Math.pow(1 + k.juro, k.meses);
+        const va = k.juro > 0 ? (servico * (1 - 1 / f)) / k.juro : servico * k.meses;
+        k.final = Math.max(0, (k.capital - va) * f);
+      }
+      k.prestacao = k.prestOriginal = Math.max(0, prestacao(k.capital, k.juro, k.meses, k.final));
+    }
   }
 
   /** Receita comercial a mais dos gigantes (provisória, ver RECEITAS_PROVISORIAS): mantém-se nas renovações do patrocínio. */
@@ -307,9 +349,11 @@ export class Economia {
     s.caixa[c] = receita * FI.caixa_fraccao * Math.exp(rng.normal(0, FI.caixa_ruido));
     s.dividaBanco[c] = rng.chance(FI.divida_prob_zero) ? 0 : receita * FI.divida_max_fraccao * rng.next();
     this.aplicarFinancas(c, f, true);
+    this.repartirDividaInicial(c);
     // Contratos de dívida: o saldo bancário e dívidas geradas a outros credores; dividas.csv substitui os gerados.
     this.dividas.gerarClube(s, c, w.semente, w.clubes[c].id, dia);
     this.dividas.aplicarCsv(s, c, this.dividasCsv.get(w.clubes[c].id) ?? [], dia);
+    if (!this.dividasCsv.get(w.clubes[c].id)?.length) this.servirDividaInicialPorRacio(c);
     this.definirOrcamentos(c);
     this.tvFixa[c] = this.tvFixaPrevista(c);
   }
@@ -334,6 +378,9 @@ export class Economia {
       TIPOS_INFRA.forEach((tipo, k) => set(s.infra, c * N_INFRA + k, `infra_${tipo}`, [1, 10]));
     }
     if (mudou) s.origem[c] = f.origem === 'real' ? 'real' : 'manual';
+    // Bloco 4: orçamento salarial das folhas, só como referência (a massa salarial real é a soma dos salários do FM27).
+    const ref = num('orcamento_salarios_folha');
+    if (!dinheiro && ref && ref > 0) this.orcSalariosFolha.set(c, ref);
   }
 
   private definirOrcamentos(c: number) {
@@ -381,7 +428,13 @@ export class Economia {
     const jogosCasa = (L.clubes.length - 1) * L.regras.formato.voltas / 2 + 2;
     const tv = this.tvFixaPrevista(c) + this.tvDesempenho(L.regras, L.clubes.length, pos);
     const bilhete = jogosCasa * this.receitaJogo(c, -1, 'liga');
-    return tv + bilhete + this.clubes.patrocinio[c] + this.clubes.paraquedas[c];
+    return tv + bilhete + this.clubes.patrocinio[c] + this.comercialAdeptos(c) + this.clubes.paraquedas[c];
+  }
+
+  /** Receita comercial dos adeptos activos (€/ano; Prompt 13, Bloco 4): só nos clubes com as finanças das folhas reais,
+   *  onde o patrocínio é apenas o contrato principal. No modo gerado o patrocínio já é o comercial todo (0 aqui). */
+  comercialAdeptos(c: number): number {
+    return this.clubes.origem[c] === 'real' ? receitaAdeptos(this.clubes.adeptos[c], indiceRiqueza(this.w, c)) : 0;
   }
 
   /** Preço dos bilhetes escolhido pelo utilizador (multiplicador; 1 = o preço base do clube). */
@@ -402,6 +455,7 @@ export class Economia {
     const w = this.w, s = this.clubes;
     const rep = w.reputacao[c];
     let ocup = B.ocupacao.a + (B.ocupacao.b * rep) / 100 + B.ocupacao.fidelidade * (s.fidelidade[c] - 10) + B.forma * ((s.forma[c] || 1.4) - 1.4);
+    ocup += termoProcura(s.adeptos[c], s.capacidade[c]); // Bloco 4: adeptos activos por lugar
     if (adv >= 0) {
       ocup += B.rival * this.intensidadeRival(c, adv);
       if (w.reputacao[adv] > rep + 10) ocup += B.jogo_grande;
@@ -459,7 +513,7 @@ export class Economia {
         }
       }
       this.receber(c, 'tv', this.tvFixa[c] / 52);
-      this.receber(c, 'comercial', (s.patrocinio[c] / 52) * (1 + (marcaPremios?.get(c) ?? 0)));
+      this.receber(c, 'comercial', ((s.patrocinio[c] + this.comercialAdeptos(c)) / 52) * (1 + (marcaPremios?.get(c) ?? 0)));
       if (s.paraquedasAnos[c]) this.receber(c, 'tv', s.paraquedas[c] / 52);
     }
     // Respostas dos credores às renegociações que chegaram esta semana.
@@ -770,7 +824,7 @@ export function razaoDesempenho(r: RegrasLiga): number {
 }
 
 export function valorComercial(rep: number, indice: number, adeptos: number): number {
-  return Math.max(CM.minimo, CM.referencia * Math.pow(indice / 100, CM.expoente_riqueza) * Math.pow(rep / 100, CM.expoente_reputacao) * (0.75 + 0.25 * Math.min(1, adeptos / CM.adeptos_referencia)));
+  return Math.max(CM.minimo, CM.referencia * Math.pow(indice / 100, CM.expoente_riqueza) * Math.pow(rep / 100, CM.expoente_reputacao) * (0.75 + 0.25 * Math.min(1, adeptosActivos(adeptos) / CM.adeptos_referencia)));
 }
 
 function premiosDe(w: World, id: string): Premio[] {

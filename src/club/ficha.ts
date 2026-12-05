@@ -1,4 +1,5 @@
 // Ficha de um clube (Prompt 3): identidade, adeptos, finanças, orçamentos, infraestruturas e últimas épocas.
+import { adeptosActivos } from '../economia/adeptos.ts';
 import type { World } from '../engine/world.ts';
 import { Rng } from '../core/rng.ts';
 import { TIPOS_INFRA, INFRA } from '../config/infraestruturas.ts';
@@ -23,9 +24,9 @@ export function fichaClube(w: World, c: number): string[] {
   const hist = s.historicoReputacao(c);
   if (hist.length) L.push(`Reputação nas últimas épocas: ${hist.map((x) => x.toFixed(1)).join(' → ')}`);
   const rivais = cl.rivais.map((r) => { const b = w.idx(r); return `${w.clubes[b].nome} (${e.intensidadeRival(c, b)})`; });
-  L.push(`Estádio: ${cl.estadio}, ${s.capacidade[c].toLocaleString('pt-PT')} lugares · Adeptos: ${Math.round(s.adeptos[c]).toLocaleString('pt-PT')} mil, fidelidade ${s.fidelidade[c]}/20${rivais.length ? ` · Rivais: ${rivais.join(', ')}` : ''}`);
+  L.push(`Estádio: ${cl.estadio}, ${s.capacidade[c].toLocaleString('pt-PT')} lugares · Adeptos: ${Math.round(s.adeptos[c]).toLocaleString('pt-PT')} mil (activos ${Math.round(adeptosActivos(s.adeptos[c])).toLocaleString('pt-PT')} mil), fidelidade ${s.fidelidade[c]}/20${rivais.length ? ` · Rivais: ${rivais.join(', ')}` : ''}`);
   L.push(`Finanças: caixa ${M(s.caixa[c])}, dívida ${M(s.divida(c))} (banco ${M(s.dividaBanco[c])}), saúde **${SAUDES[s.saude[c]]}** · valores iniciais: ${s.origem[c]}`);
-  L.push(`Orçamentos: salários ${M(s.orcSalarios[c])} (massa actual ${M(s.folha[c])}, limite do fair play ${Math.round(e.limiteFairPlay(c) * 100)}% da receita), transferências ${M(s.orcTransferencias[c])}, infraestruturas ${M(s.orcInfra[c])}, staff ${M(s.orcStaff[c])} · receita prevista ${M(s.receitaPrevista[c])}`);
+  L.push(`Orçamentos: salários ${M(s.orcSalarios[c])} (massa actual ${M(s.folha[c])}, limite do fair play ${Math.round(e.limiteFairPlay(c) * 100)}% da receita${e.orcSalariosFolha.has(c) ? `; orçamento das folhas ${M(e.orcSalariosFolha.get(c)!)}, só referência` : ''}), transferências ${M(s.orcTransferencias[c])}, infraestruturas ${M(s.orcInfra[c])}, staff ${M(s.orcStaff[c])} · receita prevista ${M(s.receitaPrevista[c])}`);
   L.push(`Patrocínio: ${M(s.patrocinio[c])}/ano até ${s.patrocinioFim[c]}${s.paraquedasAnos[c] ? ` · pára-quedas ${M(s.paraquedas[c])}/ano` : ''}`);
   L.push(`Infraestruturas: ${TIPOS_INFRA.map((t, k) => `${INFRA[t].nome} ${s.infra[c * N_INFRA + k]}${s.obraSemanal[c * N_INFRA + k] ? ' (em obra)' : ''}`).join(', ')}`);
   const bs = s.balancos[c];

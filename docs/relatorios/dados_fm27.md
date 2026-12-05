@@ -255,3 +255,72 @@ Estimativa do prompt: ~53 000 (21 400 principais + 18 400 juniores reais + 13 20
 
 A gravação do jogo é o registo (semente, clube, comandos), de poucos KB; a fotografia binária dos jogadores mede o que custaria guardar o estado completo. Em 25 épocas, com o histórico podado e uma fotografia por época, fica bem abaixo de 500 MB.
 
+
+## Bloco 4 — calibração nos dois modos, finanças por rácio e estabilidade
+
+Sem nomes de clubes nem de jogadores. A lista dos clubes cujo orçamento salarial das folhas difere da massa real está no relatório privado (`docs/relatorios/privado/bloco4_financas.md`, fora do repositório). As decisões estão no DECISIONS 260.
+
+### 10 000 jogos por motor (ligas de nível 1, semente fixa)
+
+| Modo | Motor | Golos | Casa | Empates | 0-0 |
+|---|---|---|---|---|---|
+| gerado | rápido | 2,57 | 44,9 % | 24,5 % | 8,0 % |
+| gerado | detalhado | 2,59 | 45,6 % | 24,4 % | 7,3 % |
+| fm27 | rápido | 2,50 | 44,6 % | 26,8 % | 8,3 % |
+| fm27 | detalhado | 2,61 | 44,1 % | 28,8 % | 7,8 % |
+
+- **Bandas dos testes (Prompt 2):** golos 2,4–2,8, casa 41–49 %, empates 22–30 %, 0-0 5–10 %. O detalhado fica a menos de 0,15 golos do rápido. Tudo passa nos dois modos.
+- **Penáltis:** convertidos ~0,79 (banda 0,70–0,84). Nos desempates, ~0,74 (banda 0,68–0,82).
+- **Empates:** o fm27 tem 2–4 pontos percentuais mais do que o gerado. As ligas reais são mais equilibradas: as diferenças de força entre equipas são menores. Não há parâmetros comuns que ponham os dois modos dentro de 25–27 %. Os dois ficam dentro das bandas dos testes.
+
+### Épocas (3 épocas, todas as ligas, semente 2026)
+
+| Modo | Golos | Casa | Empates | 0-0 | 5+ golos |
+|---|---|---|---|---|---|
+| gerado | 2,60 | 45,2 % | 24,7 % | 7,5 % | 12,3 % |
+| fm27 | 2,52 | 44,7 % | 26,3 % | 8,3 % | 11,5 % |
+
+As 6 sementes ficam dentro das bandas de campeões e de resultados da Fase 1 nos dois modos. Antes de mexer em parâmetros mostrei as causas:
+- **5+ golos no gerado:** a base 1,31 dava 13,3 %; voltou a 1,278.
+- **0-0 no fm27:** ficava em 8,71 % (limite 8,7 %); o ρ passou de −0,01 a 0.
+
+### Sensibilidade
+
++6 pontos em cada um dos 59 atributos (50 visíveis e 9 ocultos) mexe na acção ou no efeito certo, no sentido certo. No jogo:
+- +6 em finalização dá mais golos;
+- +6 em reflexos dá menos golos sofridos;
+- as bolas paradas da geração acompanham cantos e livres.
+
+### 20 épocas
+
+| Modo | OVR médio dos 18 melhores (ligas de nível 1) | Integridade, sem NaN | Administrações |
+|---|---|---|---|
+| gerado | deriva ≤ 3 (+1,9) | sim | raras |
+| fm27 | deriva ≤ 3 | sim | raras |
+
+- **Causa da deriva inicial no fm27 (+3,7):** as academias sorteavam o potencial na escala do gerado (p99 89, p99,9 98), muito acima dos juniores reais do FM27 (p99 77, p99,9 85).
+- **Correcção:** o intake do fm27 passa à escala dos juniores reais (`ESCALA_TABELA_FM`). Passa a ficar em p50 51, p90 67, p99 77, p99,9 83, contra 52, 65, 77, 85 dos reais.
+
+### Finanças do fm27 por rácio
+
+Os dados das folhas ficam como vêm; o motor adapta-se:
+- **Adeptos activos:** a base é o número mostrado; as receitas e a assistência usam activos = base até 2 M e 2 M × (base/2 M)^0,5 acima disso.
+- **Massa salarial:** manda a soma dos salários do FM27; o orçamento das folhas fica como referência na ficha.
+    - Em 735 de 870 clubes difere mais de 25 %: em 698 a massa real fica abaixo, em 37 acima. A mediana é 0,51× o orçamento.
+- **Dívida inicial:** o banco fica até 1,2× a receita e o excesso é do dono. O juro e o prazo são por rácio: o serviço anual não passa de 12 % da receita.
+- **Sanções:** por rácio, com uma folga herdada que desce até zero em 10 épocas.
+- **Injecção do dono:** pode cobrir a massa salarial acima de 0,7× a receita.
+
+| Uma época no fm27 | Antes | Depois |
+|---|---|---|
+| Administrações | 46 | 0 |
+| Recuperações judiciais | 36 | 0 |
+| Proibições de contratar | 362 | 24 |
+| Pontos retirados | 171 | 12 |
+| Clubes com caixa negativa | 71 | 19 |
+
+### Modos e ficheiros
+
+- **Sem a importação** (`packs-fm27/` ausente): o modo fm27 corre exactamente como o gerado, com um aviso.
+- **Testes:** os mesmos testes correm em gerado, em fm27 e em fm27 sem os ficheiros.
+- **Fora do repositório (`.gitignore`):** `data/fm27/`, `packs-fm27/`, `docs/relatorios/privado/` e `logos/`.

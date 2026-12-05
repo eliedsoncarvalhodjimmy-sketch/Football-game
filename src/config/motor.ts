@@ -34,10 +34,12 @@ export const DETALHADO = {
   /** Base de cada duelo (sem diferença): a progressão e a criação passam com esta probabilidade. */
   base_progressao: 0.62,
   // Prompt 13, Bloco 3: recalibradas com as acções (o pé fraco baixa os passes e remates de quem ataca): 0,5 → 0,555 e 0,6 → 0,62.
-  base_criacao: 0.555,
+  // Prompt 13, Bloco 4: com os duelos centrados no par médio do mundo (centroDuelos) a criação baixa para 0,502 (o centro
+  // entre os dois modos: no gerado o detalhado fica 0,03–0,14 abaixo do rápido nas ligas fortes, no fm27 até 0,12 acima).
+  base_criacao: 0.502,
   base_penetracao: 0.62,
   /** Empatados a partir deste minuto, as duas equipas atacam menos (fracção). */
-  cautela_empate: { minuto: 58, reducao: 0.3 }, // Prompt 13: 0,2 → 0,3 (empates do detalhado voltam aos 24%)
+  cautela_empate: { minuto: 58, reducao: 0.25 }, // Prompt 13: 0,2 → 0,3 (Bloco 3) → 0,25 com os duelos centrados (Bloco 4)
   /** A partir de 4 golos no jogo, as duas equipas atacam menos (por golo a mais). */
   amortecimento_golos: 0.22,
   /** Ritmo do jogo partilhado pelas duas equipas (lognormal, média 1): jogos mais abertos ou mais fechados. */

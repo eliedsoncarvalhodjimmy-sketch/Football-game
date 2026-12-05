@@ -175,13 +175,22 @@ export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, 
  *  pontos por posição, com vieses pequenos (nacionalidade, liga, narrativa) e um ruído pessoal. Determinístico.
  *  `garantir`: índices de jogadores com nomeação garantida entre os finalistas (ex.: 2 GR na Bola de Ouro), sem qualquer
  *  ajuda no júri — entram no boletim e, se os votos não bastarem, tomam o lugar dos piores candidatos na lista final. */
+/** Os primeiros `n` de uma lista ordenada, guardando sempre os garantidos que já lá estão (saem os piores dos outros). */
+function semGarantidos(lista: Candidato[], garantir: number[], n: number): Candidato[] {
+  const ja = lista.filter((c) => garantir.includes(c.idx));
+  const outros = lista.filter((c) => !garantir.includes(c.idx)).slice(0, Math.max(0, n - ja.length));
+  const ficam = new Set([...ja, ...outros]);
+  return lista.filter((c) => ficam.has(c));
+}
+
 function votar(w: World, premio: IdPremio, lista: Candidato[], ano: number, garantir: number[] = []): ResultadoPremio {
   const st = w.jogadores!;
   let cs = lista.sort((a, b) => b.comp.total - a.comp.total || a.idx - b.idx).slice(0, JURI.candidatos);
   if (garantir.length) {
     const presentes = new Set(cs.map((c) => c.idx));
     const faltamNoBoletim = lista.filter((c) => garantir.includes(c.idx) && !presentes.has(c.idx));
-    if (faltamNoBoletim.length) cs = [...cs.slice(0, Math.max(0, JURI.candidatos - faltamNoBoletim.length)), ...faltamNoBoletim];
+    // Saem os piores que não são garantidos (cortar só a cauda podia tirar um garantido que já lá estava).
+    if (faltamNoBoletim.length) cs = [...semGarantidos(cs, garantir, JURI.candidatos - faltamNoBoletim.length), ...faltamNoBoletim];
   }
   const rng = Rng.de(w.semente, 'juri', premio, ano);
   // Jurados: ligas de 1.ª divisão, com peso pela força desportiva.
@@ -215,7 +224,7 @@ function votar(w: World, premio: IdPremio, lista: Candidato[], ano: number, gara
   let fin = ordenados.slice(0, FINALISTAS[premio]);
   if (garantir.length) {
     const faltamNaLista = garantir.map((idx) => ordenados.find((c) => c.idx === idx)).filter((c): c is Candidato => !!c && !fin.includes(c)).map((c) => ({ ...c, garantido: true }));
-    if (faltamNaLista.length) fin = [...fin.slice(0, Math.max(0, FINALISTAS[premio] - faltamNaLista.length)), ...faltamNaLista].sort((a, b) => b.pontos - a.pontos || b.comp.total - a.comp.total || a.idx - b.idx);
+    if (faltamNaLista.length) fin = [...semGarantidos(fin, garantir, FINALISTAS[premio] - faltamNaLista.length), ...faltamNaLista].sort((a, b) => b.pontos - a.pontos || b.comp.total - a.comp.total || a.idx - b.idx);
   }
   return { candidatos: fin, votacao: { boletins, unanime: !!fin[0] && fin[0].primeiros >= JURI.unanimidade * boletins, margem: fin.length > 1 ? fin[0].pontos - fin[1].pontos : 0, porPais } };
 }

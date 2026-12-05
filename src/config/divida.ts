@@ -72,3 +72,27 @@ export const FAIR_PLAY_AVISO = { perto: 0.05 };
 
 /** Injecção de capital do dono: no máximo 25% da receita por época (capital, sem os empréstimos). */
 export const INJECCAO_MAXIMA = 0.25;
+
+/**
+ * Dívida inicial das folhas (Prompt 13, Bloco 4; decisão do utilizador: os dados ficam como vêm, o motor adapta-se por
+ * rácio). O total da dívida de cada clube não muda; muda a forma como o motor a reparte e serve:
+ *  - o banco fica com a dívida até `banco_max_racio` × receita; o excesso é empréstimo do dono (o dono financiou o clube);
+ *    nos clubes dos adeptos (sem dono que empreste) o excesso fica no banco, reestruturado;
+ *  - juro por rácio: o juro do contrato bancário acima do limite desce na proporção, de modo que a conta de juros seja a de
+ *    um contrato de `banco_max_racio` × receita;
+ *  - prazo por rácio: o serviço anual de cada contrato não passa de `servico_max` × receita (prazo até ao máximo do credor;
+ *    o que faltar fica como pagamento final);
+ *  - sanções: o rácio inicial acima de `folga_referencia` é uma folga herdada que se desconta do rácio das sanções (aviso,
+ *    limite, recuperação judicial e administração) e desce linearmente até zero em `folga_anos`.
+ * No modo gerado a dívida inicial não passa de 0,6× a receita: nada disto actua.
+ */
+export const DIVIDA_INICIAL = {
+  banco_max_racio: 1.2,
+  servico_max: 0.12,
+  folga_referencia: 1.0,
+  folga_anos: 10,
+};
+
+/** Injecção de capital do dono por rácio da massa salarial (Bloco 4): além dos 25 % da receita, o dono pode cobrir a massa
+ *  salarial acima de `massa_alvo` × receita (clubes financiados pelo dono, como os do Estado), dentro da capacidade dele. */
+export const INJECCAO_MASSA = { massa_alvo: 0.7 };

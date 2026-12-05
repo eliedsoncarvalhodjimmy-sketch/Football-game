@@ -148,6 +148,12 @@ export const TABELA_JOVENS: { p: number; ovr: [number, number]; pot: [number, nu
 /** Conversão da escala da tabela para a do mundo (a do Prompt 2): mundo = topo − (topo − tabela) × factor (99 fica 99). */
 export const ESCALA_TABELA = { topo: 99, factor: 2.0 };
 export const daTabela = (u: number) => ESCALA_TABELA.topo - (ESCALA_TABELA.topo - u) * ESCALA_TABELA.factor;
+/**
+ * Modo fm27 com a importação (Prompt 13, Bloco 4): o intake e os juniores gerados passam para a escala dos juniores reais do
+ * FM27 — mundo_fm = a + b × mundo. Ajustado aos quantis do potencial dos reais com menos de 19 anos no CSV
+ * (p10 41, p50 52, p90 65, p99 77, p99,9 85); sem isto o intake dava p99 89 e p99,9 98 e a elite subia ~4 pontos em 20 épocas.
+ */
+export const ESCALA_TABELA_FM = { a: 21.4, b: 0.625 };
 
 /** Distribuição por clube: p(escalão k) ∝ p_tabela × calibração × e^(inclinação × q × x_k), q = qualidade do clube (z),
  *  x_k de −1 (escalão mais baixo) a +1 (mais alto). */

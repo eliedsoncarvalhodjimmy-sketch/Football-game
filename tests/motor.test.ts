@@ -153,6 +153,8 @@ describe('falso 9 (secção 2.5)', () => {
     expect(B.mudou).toBe(false);
     expect(Bad.mudou).toBe(true);
     expect(Bad.plano.includes('finalizador') || !Bad.plano.startsWith('4-3-3F9')).toBe(true);
-    expect(Bad.golos - Bad.sofridos).toBeGreaterThan(B.golos - B.sofridos);
-  }, 60000);
+    // Prompt 13, Bloco 4: o saldo compara-se em 3000 jogos (em 600 a diferença, ~0,07–0,10 golos por jogo, fica no ruído).
+    const B3 = correrFalso9(v, c, adv, 2, 3000, dia), Bad3 = correrFalso9(v, c, adv, 19, 3000, dia);
+    expect(Bad3.golos - Bad3.sofridos).toBeGreaterThan(B3.golos - B3.sofridos);
+  }, 180000);
 });

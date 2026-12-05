@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path';
 import { LocalFileSource } from './LocalFileSource.ts';
 import { CamadaSource } from './CamadaSource.ts';
 import type { DataSource } from './DataSource.ts';
-import { DATA_SOURCE, FICHEIROS_FM27 } from '../config/fm27.ts';
+import { DATA_SOURCE, FONTE_PEDIDA, FICHEIROS_FM27 } from '../config/fm27.ts';
 
 /** Raiz do repositório (a partir deste ficheiro). */
 export const RAIZ_REPO = new URL('../../', import.meta.url).pathname;
@@ -17,8 +17,8 @@ export function temImportacaoFm27(raiz = RAIZ_REPO): boolean {
 let avisado = false;
 export function fontePacotes(raizPacks = join(RAIZ_REPO, 'packs'), raiz = RAIZ_REPO): DataSource {
   const base = new LocalFileSource(raizPacks);
-  if (DATA_SOURCE !== 'fm27') return base;
-  if (!temImportacaoFm27(raiz)) {
+  if (FONTE_PEDIDA !== 'fm27') return base;
+  if (DATA_SOURCE !== 'fm27' || !temImportacaoFm27(raiz)) {
     if (!avisado && !process.env.VITEST) console.warn('[FutCEO] modo fm27 sem importação (packs-fm27/): clubes e jogadores gerados. Corre `npm run fm27:importar`.');
     avisado = true;
     return base;

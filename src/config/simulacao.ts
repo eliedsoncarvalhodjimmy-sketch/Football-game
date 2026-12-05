@@ -34,4 +34,7 @@ export const SIMULACAO = {
  */
 // Prompt 6 (fecho): rho −0,02 → −0,01. O mercado novo deixou o 0-0 em 8,51% (3 sementes, faixa até 8,5%); com −0,01
 // fica em 8,35%, com os golos (2,545), a casa (45,2%), os empates (24,8%) e os 5+ (11,9%) nas faixas.
-export const SIMULACAO_ONZE = { ...SIMULACAO, base: 1.278, casa: 1.17, rho: -0.01, empate_fator: 1.12 };
+// Prompt 13, Bloco 4: empate_fator 1,12 → 1,19 (10 000 jogos nas primeiras divisões, nos dois modos de dados); a base fica
+// em 1,278 (com 1,31 o gerado passava os 12,5 % de jogos com 5+ golos nas épocas). rho −0,01 → 0: as ligas do fm27, mais
+// equilibradas, deixavam o 0-0 em 8,71 % nas 6 sementes (faixa até 8,7 %).
+export const SIMULACAO_ONZE = { ...SIMULACAO, base: 1.278, casa: 1.17, rho: 0, empate_fator: 1.19 };

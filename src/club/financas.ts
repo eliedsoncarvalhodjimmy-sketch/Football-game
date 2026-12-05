@@ -2,7 +2,7 @@
 // Funções chamadas pelo motor económico: mensal (financiamento, amortização, insolvência),
 // fecho de época (amortização bancária, sanções, objectivo do dono, venda, eventos raros) e abertura (objectivo, injecção, pontos).
 import { Rng } from '../core/rng.ts';
-import { DIVIDA as DV, ADMINISTRACAO as AD, RECUPERACAO as RJ, PONTOS_CAIXA as PC, FAIR_PLAY_AVISO as FPA, INJECCAO_MAXIMA } from '../config/divida.ts';
+import { DIVIDA as DV, ADMINISTRACAO as AD, RECUPERACAO as RJ, PONTOS_CAIXA as PC, FAIR_PLAY_AVISO as FPA, INJECCAO_MAXIMA, INJECCAO_MASSA, DIVIDA_INICIAL as DI } from '../config/divida.ts';
 import { liquidar, penalizacaoLiquidacao } from '../economia/liquidacao.ts';
 import { DEF_CREDOR, GERACAO_DIVIDA, ATRASOS as ATR } from '../config/dividas.ts';
 import { DONOS as DN, VENDA as VD, EVENTOS_RAROS as ER } from '../config/donos.ts';
@@ -39,13 +39,29 @@ export function capacidadeRestante(e: Economia, c: number, capital = true): numb
   if (!d) return 0;
   // Bloco 6: dono com prestações em atraso corta nas injecções desta época.
   const cap = capacidadeAnual(d) * (e.donoRetrai.get(c) === Math.floor((e.diaActual || 0) / 365) ? ATR.dono_injeccoes : 1);
-  return Math.max(0, (capital ? Math.min(cap, INJECCAO_MAXIMA * Math.max(1, e.clubes.receitaPrevista[c])) : cap) - e.clubes.injeccoes[c]);
+  // Bloco 4: por rácio — além dos 25 % da receita, o dono pode cobrir a massa salarial acima de massa_alvo × receita.
+  const rec = Math.max(1, e.clubes.receitaPrevista[c]);
+  const tecto = Math.max(INJECCAO_MAXIMA, e.clubes.folha[c] / rec - INJECCAO_MASSA.massa_alvo) * rec;
+  return Math.max(0, (capital ? Math.min(cap, tecto) : cap) - e.clubes.injeccoes[c]);
 }
 
 /** Dívida efectiva ÷ receita: banco + dono + parcelas + caixa negativa (salários e fornecedores em atraso). */
 export function racioDivida(e: Economia, c: number): number {
   const s = e.clubes;
   return (s.divida(c) + Math.max(0, -s.caixa[c])) / Math.max(1, s.receitaPrevista[c]);
+}
+
+/** Folga herdada (Bloco 4): rácio inicial acima da referência, a descer até zero em DI.folga_anos. */
+export function folgaDivida(e: Economia, c: number, dia: number): number {
+  const r0 = e.racioInicial[c] ?? 0;
+  if (r0 <= DI.folga_referencia) return 0;
+  const passou = Math.max(0, dia - e.diaInicial) / (365 * DI.folga_anos);
+  return (r0 - DI.folga_referencia) * Math.max(0, 1 - passou);
+}
+
+/** Rácio das sanções (aviso, limite, recuperação judicial, administração): o rácio da dívida menos a folga herdada. */
+export function racioSancoes(e: Economia, c: number, dia: number): number {
+  return racioDivida(e, c) - folgaDivida(e, c, dia);
 }
 
 /** Meses de salários em atraso (caixa negativa ÷ salários mensais). */
@@ -146,7 +162,7 @@ export function gerirMes(e: Economia, c: number, dia: number) {
     }
     if (pago) evento(e, { dia, clube: c, tipo: 'amortizacao', texto: 'amortiza dívida bancária', valor: pago });
   }
-  const r = racioDivida(e, c);
+  const r = racioSancoes(e, c, dia);
   // 2. Administração (dívida > 3,5×) e saída quando regulariza.
   if (s.administracaoAte[c]) {
     if (r <= AD.regularizado && s.caixa[c] >= 0) {
@@ -161,14 +177,14 @@ export function gerirMes(e: Economia, c: number, dia: number) {
   // 4. Limite de dívida (> 1,5×): proibição de contratar até voltar a 1× (a multa é anual, no fecho de época).
   if (r > DV.limite_sancao && !s.banDivida[c]) {
     s.banDivida[c] = 1;
-    evento(e, { dia, clube: c, tipo: 'limite_divida', texto: `dívida de ${r.toFixed(2)}× a receita: proibição de contratar até voltar a ${DV.saida_proibicao}×` });
+    evento(e, { dia, clube: c, tipo: 'limite_divida', texto: `dívida de ${racioDivida(e, c).toFixed(2)}× a receita: proibição de contratar até voltar a ${DV.saida_proibicao}×` });
   } else if (s.banDivida[c] && r <= DV.saida_proibicao) {
     s.banDivida[c] = 0;
     evento(e, { dia, clube: c, tipo: 'fim_proibicao', texto: 'dívida de volta a 1× a receita: acaba a proibição de contratar' });
   }
   if (s.banDivida[c]) s.proibidoAte[c] = Math.max(s.proibidoAte[c], dia + 31);
   // 5. Avisos: dívida ≥ 1,2× (uma vez por subida), caixa negativa, salários em atraso.
-  if (r >= DV.aviso && !s.avisoDivida[c]) { s.avisoDivida[c] = 1; evento(e, { dia, clube: c, tipo: 'aviso', texto: `aviso: dívida de ${r.toFixed(2)}× a receita` }); }
+  if (r >= DV.aviso && !s.avisoDivida[c]) { s.avisoDivida[c] = 1; evento(e, { dia, clube: c, tipo: 'aviso', texto: `aviso: dívida de ${racioDivida(e, c).toFixed(2)}× a receita` }); }
   else if (r < DV.aviso) s.avisoDivida[c] = 0;
   // 6. Perda de pontos: caixa < −15% da receita ou mais de 2 meses de salários em atraso (um aviso por mês; 2.º −3, 3.º −9, em 12 meses).
   if (s.caixa[c] < -PC.caixa_negativa * receita || mesesAtraso(e, c) > PC.atraso_meses) {

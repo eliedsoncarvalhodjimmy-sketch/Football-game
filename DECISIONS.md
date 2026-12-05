@@ -1736,3 +1736,68 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - Renovações: um contrato que acaba depois do último dia simulado ainda está em vigor (caso a 2 dias do fim).
     - Prémios: "o mesmo rendimento" já não copia a reputação dos adversários (dava ao jogador da liga fraca o calendário da liga forte).
 - **Para o Bloco 4:** no modo gerado, o melhor marcador de ENG1 faz 60–76 golos por época (76 já antes deste bloco). A distribuição dos golos pelos jogadores entra na calibração.
+
+260. **Prompt 13, Bloco 4 — calibração nos dois modos e finanças do fm27 por rácios.**
+- **Faltas no detalhado (regressão do Bloco 3):** a probabilidade de falta num duelo ainda dividia a agressividade por 10, mas no Bloco 3 ela passou a ser o multiplicador `factorFaltas` (~1). Faltas, cartões, livres e penáltis tinham caído 10×. Tira-se o `/ 10`.
+- **Duelos centrados (`centroDuelos`):** as diferenças médias ataque − defesa de cada duelo (progressão−pressão, penetração−marcação, criação−marcação) eram muito diferentes entre os modos. Criação − marcação: −1,06 no gerado e +0,29 no fm27. Cada duelo passa a contar a partir do par médio do mundo, a média dos jogadores de campo do plantel principal, calculada uma vez por época. Quem é melhor do que a média continua a ganhar mais; muda só o ponto zero.
+- **Parâmetros (`src/config/motor.ts`, `src/config/simulacao.ts`):**
+    - `base_criacao` 0,555 → 0,502;
+    - `cautela_empate.reducao` 0,3 → 0,25;
+    - `SIMULACAO_ONZE.base` fica em 1,278. Com 1,31 as ligas de nível 1 ficavam em 2,62 golos, mas nas épocas (todas as ligas) o gerado passava para 13,3 % de jogos com 5+ golos (banda até 12,5 %), e com 1,27 o fm27 descia a 2,51 golos (banda desde 2,5);
+    - `SIMULACAO_ONZE.empate_fator` 1,12 → 1,19.
+- **Diferença estrutural entre os modos (por resolver com parâmetros comuns):** as ligas do fm27 são mais equilibradas (diferenças entre equipas mais pequenas), por isso têm mais empates do que as do gerado. Nas ligas de nível 1 a diferença é de 2–4 pontos percentuais. Não há valores comuns que ponham os dois modos dentro de 25–27 % de empates. Ficam ambos dentro das bandas dos testes do Prompt 2 (22–30 %). O detalhado reage menos à diferença de força do que o rápido: nas 8 ligas fortes fica até 0,14 golos abaixo do rápido no gerado e até 0,12 acima no fm27. `base_criacao` fica no centro.
+- **Finanças do fm27 (decisão do utilizador: os dados das folhas ficam como vêm; quem se adapta é o motor):**
+    - **Adeptos activos** (`ADEPTOS_ACTIVOS`, `src/economia/adeptos.ts`): a base é o número mostrado ao jogador. Receitas e assistência usam activos = base até 2 milhões e, acima disso, 2 M × (base/2 M)^0,5 (120 M → 15,5 M).
+        - Assistência: + 0,05 × log10(activos por lugar ÷ 10), limitado a ±0,05.
+        - Comercial: o factor de adeptos usa os activos.
+        - Angariação: usa os activos.
+        - Nos clubes com finanças das folhas, o patrocínio é só o contrato principal, por isso o motor junta 10 € por adepto activo × (índice/100)^0,5 de comercial dos adeptos. No gerado o patrocínio já é o comercial todo, e isto fica a 0.
+    - **Massa salarial:** no fm27 manda a soma dos salários do FM27. O orçamento salarial das folhas é importado como referência (`orcamento_salarios_folha`) e aparece na ficha.
+        - Em 735 de 870 clubes difere mais de 25 % da massa real. Em 698 a massa fica abaixo; a mediana é 0,51× o orçamento.
+        - Os salários do FM27 são o salário-base do plantel principal. Os orçamentos das folhas parecem ser a massa salarial publicada (prémios, direitos de imagem, outros escalões); é uma leitura minha, as folhas não o dizem.
+        - A lista está em `docs/relatorios/privado/bloco4_financas.md` (`src/cli/fm27-financas.ts`).
+    - **Dívida inicial por rácio (`DIVIDA_INICIAL`):** o total de cada clube não muda.
+        - Repartição: o banco fica com a dívida até 1,2× a receita, o limite a que já emprestava; o excesso é empréstimo do dono. Nos clubes dos adeptos fica no banco, reestruturado.
+        - Juro por rácio: o juro do contrato bancário acima do limite desce na proporção, até ao mínimo da recuperação judicial (2 %/ano).
+        - Prazo por rácio: o serviço anual de cada contrato não passa de 12 % da receita (prazo até ao máximo do credor; o resto como pagamento final).
+        - Sem isto, uma época no fm27 dava 46 administrações e 36 recuperações judiciais logo no 1.º mês. Eram clubes reais com 3,7–11× a receita em dívida, com juros bancários de 8–14 %/ano.
+    - **Sanções por rácio com folga herdada:** o rácio inicial acima de 1× é uma folga que se desconta do rácio das sanções (aviso, proibição, recuperação, administração) e desce linearmente até zero em 10 épocas. Os juros por saúde e a própria saúde continuam no rácio real.
+    - **Injecção de capital do dono por rácio (`INJECCAO_MASSA`):** além dos 25 % da receita, o dono pode cobrir a massa salarial acima de 0,7× a receita, dentro da capacidade dele. É o caso dos clubes do Estado com salários de 2–6× a receita.
+    - No gerado nenhuma destas regras actua (dívida inicial ≤ 0,6×, massa ~0,58×).
+    - **Uma época no fm27:**
+
+      | Evento | Antes | Depois |
+      |---|---|---|
+      | Administrações | 46 | 0 |
+      | Recuperações judiciais | 36 | 0 |
+      | Proibições | 362 | 24 |
+      | Pontos | 171 | 12 |
+      | Caixa negativa | 71 | 19 |
+- **Testes do fm27 passados a rácio (as regras não mudam):**
+    - limite de dívida: fixa o rácio total (as outras dívidas do clube contam);
+    - massa salarial inicial: no fm27 é a soma dos salários reais, com rácio mediano entre 0,3 e 0,9;
+    - instalações: isolam o efeito das instalações do do staff médico;
+    - injecção: tecto por rácio.
+    - falso 9: a regra fica (o treinador adaptável troca o plano e fica com melhor saldo). O saldo passa a comparar-se em 3000 jogos em vez de 600; com 600 as duas médias ficavam dentro do ruído (0,693 contra 0,695).
+
+      | Modo (3000 jogos) | Saldo sem adaptar | Saldo a adaptar |
+      |---|---|---|
+      | gerado | +0,68 | +0,75 |
+      | fm27 | +0,62 | +0,73 |
+- **Novo `tests/bloco4.test.ts`, nos dois modos:**
+    - 10 000 jogos por motor nas bandas do Prompt 2;
+    - penáltis convertidos à volta de 0,76;
+    - sensibilidade: +6 pontos em cada um dos 59 atributos mexe na acção ou no efeito certo; bolas paradas pela geração; finalização e reflexos no jogo;
+    - finanças por rácio;
+    - 20 épocas: OVR médio a menos de 3 pontos, integridade, sem NaN, administrações raras.
+- **Deriva do OVR em 20 épocas (decisão do utilizador: baixar o potencial juvenil do fm27):**
+    - **Causa:** com a importação, a elite subia +3,7 pontos (limite 3). As academias e as missões sorteavam o potencial pela tabela do Prompt 2 na escala do gerado: p99 89 e p99,9 98. Os juniores reais do FM27 (menos de 19 anos) ficam em p99 77 e p99,9 85. Ao fim de 10 épocas, 138 dos 200 melhores eram jogadores novos, com potencial mediano 94.
+    - **Correcção (`ESCALA_TABELA_FM` em `src/config/academia.ts`):** só com a importação, a escala do mundo passa a a + b × mundo, com a = 21,4 e b = 0,625. Os valores foram ajustados aos quantis dos juniores reais do CSV. O intake fica em p10 37, p50 51, p90 67, p99 77, p99,9 83 (reais: 41, 52, 65, 77, 85). Aplica-se também ao OVR aos 18 anos e ao tecto dos juniores. O gerado não muda.
+- **Modo fm27 sem a importação = gerado (decisão do utilizador; muda a regra do Bloco 2 só neste caso):**
+    - Antes, sem `packs-fm27/`, o modo fm27 corria com os clubes gerados, a fórmula de OVR do FM27 e o perfil fm27 dos gerados. O OVR inicial ficava ~7 pontos abaixo (56 contra 63) e o potencial ficava na escala do gerado. Resultado: a elite subia +4,3 em 8 épocas, e já falhavam desde o Bloco 3 dois testes de finanças (massa 44,7 % < 45 %, avisos de dívida 166 > 87).
+    - Agora `DATA_SOURCE` só é `fm27` com a importação feita; sem ela é `gerado` em tudo, incluindo a fonte gravada nos saves. `FONTE_PEDIDA` guarda o pedido para o aviso.
+    - Detecção: no browser e nos testes vem do Vite (`define` em `vite.config.ts`, no arranque); nas CLI em Node lê o disco.
+- **Testes do director e da IA (`tests/dividas.test.ts`):** com a massa salarial real, os primeiros clubes do fm27 com receita de 30–45 M€ ficavam com folga positiva mesmo com o empréstimo de 89,6 M€ do teste. O teste procura agora o primeiro clube que fica em crise com esse empréstimo; no gerado é o mesmo clube de antes. As regras não mudam.
+- **0-0 nas 6 sementes do fm27:** depois da nova escala do intake, o 0-0 ficou em 8,71 % (faixa até 8,7 %). A causa é a mesma diferença estrutural: as ligas do fm27 são mais equilibradas. `SIMULACAO_ONZE.rho` passa de −0,01 a 0, sem mexer no limite. Com isto as 6 sementes ficam dentro das faixas e o determinismo passa nos dois modos.
+- **Nomeação garantida dos GR na Bola de Ouro (erro antigo, apareceu com o mundo do fm27):** para meter os garantidos que faltavam, a lista cortava os últimos lugares. Se um dos garantidos já lá estava nesses lugares, saía. Ficava 1 GR em vez de 2. Agora saem os piores que não são garantidos (`semGarantidos` em `src/premios/premios.ts`), no boletim e na lista final.
+- **Teste do GR de equipa fraca (`tests/premiosPontuacao.test.ts`):** no fm27, o GR escolhido no clube mais fraco da liga tinha jogado a janela noutro clube, de uma liga fora das Big 5, e o teste comparava ligas diferentes. O teste passa a escolher só GR que passaram a janela toda no clube, como já fazia o teste dos avançados.

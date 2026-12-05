@@ -19,6 +19,26 @@ import { abrirCarteira, emprestarAoClube, doarAoClube, doacaoMaxima } from '../s
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 
+/**
+ * Clube com receita entre 30 e 45 M€ que entra em crise (folga mensal negativa) com o empréstimo de 89,6 M€ dos testes.
+ * No modo fm27 a massa salarial real deixa muitos destes clubes com folga mesmo com esse empréstimo (Bloco 4):
+ * procura-se o primeiro que fica em crise; no modo gerado é o mesmo clube de antes.
+ */
+function clubeEmCrise(w: Awaited<ReturnType<typeof mundo>>, extra: (c: number) => boolean = () => true): number {
+  const e = w.economia!, s = e.clubes;
+  const cs = w.ligas.flatMap((l) => l.clubes).filter((x) => s.receitaPrevista[x] > 30e6 && s.receitaPrevista[x] < 45e6 && extra(x));
+  for (const c of cs) {
+    const antes = e.dividas.porClube[c];
+    e.dividas.porClube[c] = [novoContrato(`d${c}-900`, 'banco', 89.6e6, 0.009, 108, dia() - 400, 'gerado')];
+    e.dividas.sincronizar(s, c);
+    const f = folgaMensal(e, c);
+    e.dividas.porClube[c] = antes;
+    e.dividas.sincronizar(s, c);
+    if (f < 0) return c;
+  }
+  return cs[0];
+}
+
 const crise: ContextoReneg = { saude: 2, avisos: 0, reputacaoGestor: 50, director: { nivel: 10, contactos: 10 }, programaFisco: false };
 const dia = () => Math.floor(Date.UTC(2026, 9, 1) / 864e5);
 const banco = () => novoContrato('b', 'banco', 89.6e6, 0.009, 108, 0, 'gerado');
@@ -191,7 +211,7 @@ describe('Bloco 3: Director Financeiro', () => {
   async function caso() {
     const w = await mundo();
     const e = w.economia!, s = e.clubes, g = e.gestaoDividas;
-    const c = w.ligas.flatMap((l) => l.clubes).find((x) => s.receitaPrevista[x] > 30e6 && s.receitaPrevista[x] < 45e6)!;
+    const c = clubeEmCrise(w);
     const preparar = (nivel: number | null, attrs?: Partial<Record<string, number>>) => {
       const k = novoContrato(`d${c}-900`, 'banco', 89.6e6, 0.009, 108, dia() - 400, 'gerado');
       e.dividas.porClube[c] = [k];
@@ -516,7 +536,7 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     const corre = async () => {
       const w = await mundo();
       const e = w.economia!, s = e.clubes, g = e.gestaoDividas;
-      const c = w.ligas.flatMap((l) => l.clubes).find((x) => s.receitaPrevista[x] > 30e6 && s.receitaPrevista[x] < 45e6 && e.controlador(x).tipo === 'ia')!;
+      const c = clubeEmCrise(w, (x) => e.controlador(x).tipo === 'ia');
       e.dividas.porClube[c] = [novoContrato(`d${c}-900`, 'banco', 89.6e6, 0.009, 108, dia() - 400, 'gerado')];
       e.dividas.sincronizar(s, c);
       s.caixa[c] = -1e6;

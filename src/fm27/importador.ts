@@ -161,7 +161,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
       const r = reaisPorId.get(c.id)!;
       const patro = num((r.patrocinio_contrato ?? '').split('|')[0]);
       fin.push([c.id, c.nome, num(r.caixa_inicial_eur), num(r.divida_inicial_eur), '', Math.round(num(r.base_adeptos) / 1000), '', c.capacidade, patro || '',
-        num(r.estadio_nivel_1a10) || '', num(r.ct_nivel_1a10) || '', num(r.academia_nivel_1a10) || '', '', num(r.recrutamento_nivel_1a10) || '', 'real']);
+        num(r.estadio_nivel_1a10) || '', num(r.ct_nivel_1a10) || '', num(r.academia_nivel_1a10) || '', '', num(r.recrutamento_nivel_1a10) || '', 'real', num(r.orcamento_salarios_eur) || '']);
       const tipo = TIPO_DONO_TEXTO[r.tipo_dono?.trim() ?? ''];
       if (tipo) donos.push([`${c.id}_d`, r.dono || c.nome, tipo, c.id, 'real']);
       const a = ARQUETIPO_TEXTO[(r.arquetipo ?? '').split(' e ')[0].trim()];
@@ -188,7 +188,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
       }
     }
     ficheiros[`${pid}/clubes.csv`] = toCsv(CAB_CLUBES, clubes.map((c) => CAB_CLUBES.map((h) => c[h] ?? '')));
-    ficheiros[`${pid}/financas.csv`] = toCsv(['clube', 'nome', 'caixa', 'divida_banco', 'divida_dono', 'adeptos', 'fidelidade', 'capacidade', 'patrocinio', 'infra_estadio', 'infra_treino', 'infra_academia', 'infra_medico', 'infra_recrutamento', 'origem'], fin);
+    ficheiros[`${pid}/financas.csv`] = toCsv(['clube', 'nome', 'caixa', 'divida_banco', 'divida_dono', 'adeptos', 'fidelidade', 'capacidade', 'patrocinio', 'infra_estadio', 'infra_treino', 'infra_academia', 'infra_medico', 'infra_recrutamento', 'origem', 'orcamento_salarios_folha'], fin);
     ficheiros[`${pid}/donos.csv`] = toCsv(['id', 'nome', 'tipo', 'clube', 'origem'], donos);
     ficheiros[`${pid}/arquetipos.csv`] = toCsv(['clube', 'arquetipo', 'origem'], arq);
     ficheiros[`${pid}/rivalidades.csv`] = toCsv(['clube_a', 'clube_b', 'intensidade', 'origem'], riv);

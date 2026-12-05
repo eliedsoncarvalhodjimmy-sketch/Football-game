@@ -2,6 +2,7 @@
 // (vender um jogador, subir os bilhetes, falhar a Europa, renegociar como o director aconselha). As prestações saem dos
 // contratos reais (juros e capital, pagamentos finais incluídos). Também o painel da Direcção: directiva de vendas e
 // pedido de verba extra ao accionista de referência.
+import { adeptosActivos } from './adeptos.ts';
 import { DESPESAS as DP } from '../config/economia.ts';
 import { ECRA_FINANCAS as EF, DIRECCAO as DR, ANGARIACAO as AG, ACCOES_CRISE as AC, ATRASOS as ATR } from '../config/dividas.ts';
 import { Rng } from '../core/rng.ts';
@@ -176,7 +177,7 @@ export function angariar(e: Economia, c: number, dia: number, ordem = 1): number
   const fid = Math.min(1, Math.max(0, (s.fidelidade[c] - 1) / 19));
   const part = Math.min(AG.participacao_max, Math.max(AG.participacao_min, AG.participacao_min + (AG.participacao_max - AG.participacao_min) * fid + AG.participacao_ruido * rng.normal(0, 1)));
   const euros = Math.min(AG.euros_max, Math.max(AG.euros_min, AG.euros_mediana * Math.exp(AG.euros_sigma * rng.normal(0, 1))) * (socios ? AG.multiplicador_50_1 : 1));
-  const v = Math.round(s.adeptos[c] * 1000 * part * euros * (ordem > 1 ? AG.segunda_factor : 1));
+  const v = Math.round(adeptosActivos(s.adeptos[c]) * 1000 * part * euros * (ordem > 1 ? AG.segunda_factor : 1));
   const lista = e.angariacao.get(c) ?? [];
   lista.push(dia);
   e.angariacao.set(c, lista.filter((d) => dia - d < AG.intervalo_dias));

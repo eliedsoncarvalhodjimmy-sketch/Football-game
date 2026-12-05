@@ -203,6 +203,34 @@ function sinergiaF9(st: PlayerStore, lado: Lado): number {
   return s;
 }
 
+/**
+ * Centro dos duelos de campo (Prompt 13, Bloco 4): diferença média (ataque − defesa) de cada duelo nos jogadores de campo
+ * dos plantéis principais do mundo. Subtrai-se em cada duelo: as bases (base_progressao, base_penetracao, base_criacao)
+ * passam a ser a probabilidade de um atacante médio contra um defensor médio, nos dados gerados e nos do FM27 — as escalas
+ * das duas fontes não são iguais (no FM27 o atacante médio fica ~1 ponto mais perto do defensor médio). Calcula-se uma
+ * vez por época (os atributos mudam devagar); determinístico (só depende do estado do mundo).
+ */
+const CENTRO = new WeakMap<World, { epoca: number; prog: number; pen: number; cria: number }>();
+export function centroDuelos(w: World): { prog: number; pen: number; cria: number } {
+  const c = CENTRO.get(w);
+  if (c && c.epoca === w.epoca) return c;
+  const st = w.jogadores!, cache = w.motor?.cache.accoes(st);
+  const m = { prog: 0, press: 0, pen: 0, cria: 0, marc: 0 };
+  let n = 0;
+  for (let k = 0; k < w.plantel.length; k++) {
+    if (w.liga[k] < 0) continue;
+    for (const j of w.plantel[k]) {
+      if (st.clube[j] !== k || st.posNat[j] === 0) continue;
+      m.prog += comp(st, j, COMPOSICAO_DETALHADO.progressao, cache); m.press += comp(st, j, COMPOSICAO_DETALHADO.pressao, cache); m.pen += comp(st, j, COMPOSICAO_DETALHADO.penetracao, cache);
+      m.cria += comp(st, j, COMPOSICAO_DETALHADO.criacao, cache); m.marc += comp(st, j, COMPOSICAO_DETALHADO.marcacao, cache);
+      n++;
+    }
+  }
+  const r = n ? { epoca: w.epoca, prog: (m.prog - m.press) / n, pen: (m.pen - m.marc) / n, cria: (m.cria - m.marc) / n } : { epoca: w.epoca, prog: 0, pen: 0, cria: 0 };
+  CENTRO.set(w, r);
+  return r;
+}
+
 /** Probabilidade de o atacante ganhar o duelo. */
 export function probDuelo(atacante: number, defensor: number): number {
   return 0.5 + D.K * clamp(atacante - defensor, -D.diferenca_max, D.diferenca_max);
@@ -214,6 +242,7 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
   const lados = [casa, fora];
   const nivel = (l: Lado) => (1 + l.mod) * (1 + (l.parcelas.forma_epoca ?? 0)) - 1;
   const cache = w.motor?.cache.accoes(st);
+  const centro = centroDuelos(w);
   const imp = !!opts.importante;
   const eq = [actores(st, casa, nivel(casa), !neutro, rng, imp, cache), actores(st, fora, nivel(fora), false, rng, imp, cache)];
   // Determinação média do onze (reacção em desvantagem) e comunicação do GR (erros colectivos).
@@ -289,13 +318,13 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     // 1. Progressão.
     const port = escolher(rng, A, (a) => a.wProg);
     const pres = escolher(rng, B, (a) => a.wPress);
-    const pProg = probDuelo(port.prog + termo, pres.press) + (D.base_progressao - 0.5);
+    const pProg = probDuelo(port.prog - centro.prog + termo, pres.press) + (D.base_progressao - 0.5);
     if (rng.next() >= pProg) {
       est[t].progressoesPerdidas++;
       if (NOVE.has(port.papel)) est[t].perdasDoNove++;
       emitir({ min, tipo: 'duelo', equipa: t, jogador: port.j, outro: pres.j, x: X(port.x + 10 * dir * 0), y: port.y, info: 'progressão perdida' });
       // Falta do defensor ao ganhar o duelo?
-      if (rng.chance(D.falta_por_duelo * (pres.agr / 10))) {
+      if (rng.chance(D.falta_por_duelo * pres.agr)) {
         est[o].faltas++;
         emitir({ min, tipo: 'falta', equipa: o, jogador: pres.j, outro: port.j, x: X(port.x), y: port.y });
         if (rng.chance(D.amarelo_por_falta * fCart[o])) { est[o].amarelos++; emitir({ min, tipo: 'cartao', equipa: o, jogador: pres.j, x: X(port.x), y: port.y, info: 'amarelo' }); }
@@ -309,7 +338,7 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     // 1b. Penetração no último terço (drible/velocidade contra marcação/posicionamento).
     const pen = escolher(rng, A, (a) => a.wCria + 0.5 * a.wFin);
     const def = escolher(rng, B, (a) => a.wMarc + 0.3 * a.wPress);
-    if (rng.next() >= probDuelo(pen.pen + termo, def.marc) + (D.base_penetracao - 0.5)) {
+    if (rng.next() >= probDuelo(pen.pen - centro.pen + termo, def.marc) + (D.base_penetracao - 0.5)) {
       emitir({ min, tipo: 'duelo', equipa: t, jogador: pen.j, outro: def.j, x: X(68), y: pen.y, info: 'penetração travada' });
       if (rng.chance(D.remate_apos_falha)) rematar('longe', escolher(rng, A, (a) => a.rld * (a.wFin + 0.2)), undefined);
       continue;
@@ -319,7 +348,7 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     const marcador = escolher(rng, B, (a) => a.wMarc);
     // Criatividade: o criador tenta mais vezes o imprevisto (mais variância); com decisões baixas perde mais bolas.
     const fc = factorCriatividade(criador.cri);
-    const pCria = probDuelo(criador.cria + termo + (fc - 1) * 10 * (rng.next() - 0.5) * 2, marcador.marc) + (D.base_criacao - 0.5) - perdaCriatividade(criador.cri, criador.dec);
+    const pCria = probDuelo(criador.cria - centro.cria + termo + (fc - 1) * 10 * (rng.next() - 0.5) * 2, marcador.marc) + (D.base_criacao - 0.5) - perdaCriatividade(criador.cri, criador.dec);
     let criou = rng.next() < pCria;
     // Concentração e decisões do marcador (sobretudo nos últimos 15 minutos), com a comunicação do GR: erro que deixa passar.
     if (!criou && rng.chance(probErro(marcador.con, marcador.dec, min) * comGr[o])) {
@@ -330,11 +359,11 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     if (!criou && sin[t] > 0 && rng.chance(SINERGIA_FALSO9.tabelinha * sin[t])) {
       const nove = A.find((a) => a.papel === F9 && a.ativo)!;
       emitir({ min, tipo: 'passe', equipa: t, jogador: criador.j, outro: nove.j, x: X(72), y: 50, info: 'tabelinha com o falso 9' });
-      criou = rng.next() < probDuelo(nove.cria + termo, marcador.marc) + (D.base_criacao - 0.5);
+      criou = rng.next() < probDuelo(nove.cria - centro.cria + termo, marcador.marc) + (D.base_criacao - 0.5);
     }
     if (!criou) {
       emitir({ min, tipo: 'duelo', equipa: t, jogador: criador.j, outro: marcador.j, x: X(75), y: criador.y, info: 'criação travada' });
-      if (rng.chance(D.falta_por_duelo * (marcador.agr / 10))) {
+      if (rng.chance(D.falta_por_duelo * marcador.agr)) {
         est[o].faltas++;
         if (rng.chance(D.falta_na_area)) {
           est[t].penaltis++;

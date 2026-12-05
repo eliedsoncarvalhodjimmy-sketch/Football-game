@@ -12,11 +12,30 @@ export type FonteDados = 'fm27' | 'gerado';
  * No modo `fm27` o OVR usa a fórmula calibrada contra o CA (config/ovr.ts) e os jogadores gerados desse modo
  * (academias, clubes sem dados) seguem o perfil do FM27; no modo `gerado` fica a fórmula aprovada antes
  * (adequação aos papéis) e nenhum número derivado do FM entra no jogo.
- * Por omissão `fm27` (Bloco 2). Sem a importação feita (`npm run fm27:importar`, pasta packs-fm27/) o modo fm27 corre com
- * os clubes e jogadores gerados e a fórmula do FM27, com um aviso; o modo publicável é sempre `gerado`.
+ * Por omissão `fm27` (Bloco 2). Sem a importação feita (`npm run fm27:importar`, pasta packs-fm27/) o modo fm27 corre
+ * exactamente como o `gerado` (Bloco 4), com um aviso; o modo publicável é sempre `gerado`.
  */
-const doAmbiente = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.FUTCEO_FONTE;
-export const DATA_SOURCE: FonteDados = doAmbiente === 'gerado' || doAmbiente === 'fm27' ? doAmbiente : 'fm27';
+type ProcessoNode = { env?: Record<string, string | undefined>; getBuiltinModule?: (m: string) => { existsSync?: (p: URL) => boolean } | undefined };
+const processo = (globalThis as { process?: ProcessoNode }).process;
+const doAmbiente = processo?.env?.FUTCEO_FONTE;
+/** Fonte pedida (FUTCEO_FONTE; por omissão fm27). */
+export const FONTE_PEDIDA: FonteDados = doAmbiente === 'gerado' || doAmbiente === 'fm27' ? doAmbiente : 'fm27';
+declare const __FUTCEO_FM27_IMPORTADO__: boolean | undefined;
+/**
+ * Há importação do FM27 (packs-fm27/_fm27/assinatura.json)? No browser e nos testes vem do Vite (vite.config.ts, no arranque);
+ * em Node sem Vite (CLI) lê o disco. Sem forma de saber, assume que sim.
+ */
+function haImportacaoFm27(): boolean {
+  if (typeof __FUTCEO_FM27_IMPORTADO__ === 'boolean') return __FUTCEO_FM27_IMPORTADO__;
+  const fs = processo?.getBuiltinModule?.('node:fs');
+  if (fs?.existsSync) return fs.existsSync(new URL('../../packs-fm27/_fm27/assinatura.json', import.meta.url));
+  return true;
+}
+/**
+ * Fonte efectiva. Prompt 13, Bloco 4 (decisão do utilizador): sem a importação, o modo fm27 é o gerado — fórmula do OVR,
+ * perfil dos gerados e tudo o resto como no jogo publicável (com o aviso de que falta a importação).
+ */
+export const DATA_SOURCE: FonteDados = FONTE_PEDIDA === 'fm27' && haImportacaoFm27() ? 'fm27' : 'gerado';
 /** OVR calibrado contra o CA (só no modo fm27). */
 export const OVR_FM = DATA_SOURCE === 'fm27';
 

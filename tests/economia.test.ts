@@ -9,6 +9,9 @@ import { salarioMercado } from '../src/economia/contratos.ts';
 import { N_INFRA } from '../src/club/store.ts';
 import { ControladorIA, custoObra } from '../src/club/controlador.ts';
 import { TV, CONTRATOS } from '../src/config/economia.ts';
+import { massaSalarial } from '../src/economia/contratos.ts';
+import { DATA_SOURCE } from '../src/config/fm27.ts';
+import { temImportacaoFm27 } from '../src/data/fonteNode.ts';
 
 let w: World;
 let sim: Simulador;
@@ -41,9 +44,23 @@ describe('ficha e valores iniciais', () => {
     }
   }, 60000);
 
-  it('massa salarial inicial entre 45% e 75% da receita prevista em todas as ligas (calibração por liga)', async () => {
+  it('massa salarial inicial entre 45% e 75% da receita prevista em todas as ligas (calibração por liga); no fm27 manda a massa real', async () => {
     const v = await mundo();
     const s = v.economia!.clubes;
+    if (DATA_SOURCE === 'fm27' && temImportacaoFm27()) {
+      // Prompt 13, Bloco 4 (decisão do utilizador): no modo fm27 a massa salarial é a soma dos salários do FM27, sem
+      // calibração por liga; o rácio massa/receita fica o que os dados dão (as sanções e injecções trabalham por rácio).
+      const racios: number[] = [];
+      for (const L of v.ligas) for (const c of L.clubes) {
+        expect(s.folha[c]).toBeCloseTo(massaSalarial(v, c), -1);
+        racios.push(s.folha[c] / s.receitaPrevista[c]);
+      }
+      racios.sort((a, b) => a - b);
+      const med = racios[racios.length >> 1];
+      expect(med).toBeGreaterThan(0.3);
+      expect(med).toBeLessThan(0.9);
+      return;
+    }
     for (const L of v.ligas) {
       const rec = L.clubes.reduce((x, c) => x + s.receitaPrevista[c], 0), sal = L.clubes.reduce((x, c) => x + s.folha[c], 0);
       expect(sal / rec).toBeGreaterThan(0.45);
@@ -158,7 +175,9 @@ describe('uma época com a economia ligada', () => {
   it('instalações neutras no nível 5 e com efeito limitado', () => {
     const e = w.economia!;
     for (let c = 0; c < 50; c++) {
-      expect(Math.abs(e.factorLesao(c) - 1)).toBeLessThanOrEqual(0.15 + 1e-9);
+      // Só as instalações (o staff médico tem o seu efeito; no modo fm27 os clubes grandes juntam os dois).
+      const staff = e.staff?.porClube[c] ? e.staff.factorDiasLesao(c) : 1;
+      expect(Math.abs(e.factorLesao(c) / staff - 1)).toBeLessThanOrEqual(0.15 + 1e-9);
       expect(Math.abs(e.bonusTreino(c))).toBeLessThanOrEqual(4 + 1e-9);
     }
   });

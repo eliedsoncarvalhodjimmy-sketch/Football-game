@@ -15,7 +15,7 @@ import { PESOS_PAPEL, PESOS_OVR_POS } from '../players/store.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import {
   ESCALOES, EXCEDENTE as EX, CORTE_RELATIVO, RELATORIO_INTAKE as RI, PERSONALIDADE, PERSONALIDADE_NEUTRA, INTAKE as I, MINUTOS_JUVENIS as MJ, DESENVOLVIMENTO_JUVENIL as DJ, PROMOCAO as PR,
-  ALICIAMENTO as AL, COMPENSACAO as CO, FORCA_JUVENIL as FJ, TABELA_JOVENS as TJ, daTabela,
+  ALICIAMENTO as AL, COMPENSACAO as CO, FORCA_JUVENIL as FJ, TABELA_JOVENS as TJ, daTabela, ESCALA_TABELA_FM,
   INCLINACAO_TABELA, DESLOCAMENTO_FRACOS, TETO_JUNIOR, CRESCIMENTO_ATE_18, POTENCIAL_DINAMICO as PD, CONTRATO_JUNIOR as CJ,
 } from '../config/academia.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
@@ -113,9 +113,10 @@ export class Academia {
   private qMedia = 0;
   private qDesvio = 1;
   /** Tecto de OVR dos juniores (15–18), na escala do mundo. */
-  readonly teto = Math.round(daTabela(TETO_JUNIOR.ovr_tabela));
+  readonly teto: number;
 
   constructor(public w: World) {
+    this.teto = Math.round(this.escala(TETO_JUNIOR.ovr_tabela));
     const dia = diaInicioMundo();
     this.ligas = new LigasJuvenis(w, this);
     this.missoes = new MissoesJovens(w, this);
@@ -251,8 +252,8 @@ export class Academia {
     const t = TJ[k];
     // Clubes abaixo da qualidade média do mundo formam abaixo da tabela; a âncora da liga desloca o potencial.
     const sh = DESLOCAMENTO_FRACOS * Math.min(0, mu - this.qMedia) - (dia === undefined ? 0 : I.ancora.ganho * this.derivaLiga(c, dia));
-    const pot = Math.round(daTabela(t.pot[0] + rng.next() * (t.pot[1] - t.pot[0])) + sh);
-    const ovr18 = Math.min(pot - 1, Math.round(daTabela(t.ovr[0] + rng.next() * (t.ovr[1] - t.ovr[0])) + sh));
+    const pot = Math.round(this.escala(t.pot[0] + rng.next() * (t.pot[1] - t.pot[0])) + sh);
+    const ovr18 = Math.min(pot - 1, Math.round(this.escala(t.ovr[0] + rng.next() * (t.ovr[1] - t.ovr[0])) + sh));
     return { pot: clamp(pot, 1, 99), ovr18: clamp(ovr18, 1, this.teto) };
   }
 
@@ -260,7 +261,13 @@ export class Academia {
   potencialEsperado(c: number, dia?: number): number {
     const mu = this.potencialMedio(c);
     const sh = DESLOCAMENTO_FRACOS * Math.min(0, mu - this.qMedia) - (dia === undefined ? 0 : I.ancora.ganho * this.derivaLiga(c, dia));
-    return sh + this.probTabela((mu - this.qMedia) / this.qDesvio).reduce((a, p, k) => a + p * daTabela((TJ[k].pot[0] + TJ[k].pot[1]) / 2), 0);
+    return sh + this.probTabela((mu - this.qMedia) / this.qDesvio).reduce((a, p, k) => a + p * this.escala((TJ[k].pot[0] + TJ[k].pot[1]) / 2), 0);
+  }
+
+  /** Escala da tabela → escala do mundo; com a importação do FM27, a dos juniores reais (ESCALA_TABELA_FM). */
+  private escala(u: number): number {
+    const v = daTabela(u);
+    return this.w.fm27 ? ESCALA_TABELA_FM.a + ESCALA_TABELA_FM.b * v : v;
   }
 
   /** Potencial médio do intake do clube (nível do clube + factores). */

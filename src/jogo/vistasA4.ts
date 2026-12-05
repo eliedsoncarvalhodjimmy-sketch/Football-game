@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { adeptosActivos } from '../economia/adeptos.ts';
 import { vistaFinancasP12, type VistaFinancasP12 } from './vistaFinancasP12.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -93,7 +94,7 @@ export interface VistaFinancas {
   orcTransferencias: number; orcSalarios: number;
   objectivo: string; objectivoFalhado: number;
   dono: { nome: string; tipo: string; atributos: [string, number][] } | null;
-  adeptos: { base: number; fidelidade: number; capacidade: number; precoFactor: number; receitaJogo: number; receitaBase: number; ocupacao: number; ocupacaoBase: number; patrocinio: number; patrocinioFim: number };
+  adeptos: { base: number; activos: number; comercialAdeptos: number; fidelidade: number; capacidade: number; precoFactor: number; receitaJogo: number; receitaBase: number; ocupacao: number; ocupacaoBase: number; patrocinio: number; patrocinioFim: number };
   bilhete: { minimo: number; maximo: number; passo: number };
   injeccoes: number; epoca: string;
   /** Prompt 12: separadores do ecrã de Finanças e painel da Direcção. */
@@ -129,7 +130,7 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
     orcTransferencias: Math.round(s.orcTransferencias[c]), orcSalarios: Math.round(s.orcSalarios[c]),
     objectivo: OBJECTIVO[e.objectivos[c]] ?? e.objectivos[c] ?? '', objectivoFalhado: s.objectivoFalhado[c],
     dono: d ? { nome: d.nome, tipo: NOME_DONO[d.tipo] ?? d.tipo, atributos: Object.entries(d.atributos).map(([k, v]) => [({ ambicao: 'Ambição', paciencia: 'Paciência', risco: 'Risco', gasto: 'Disposição para gastar', lealdade: 'Lealdade' } as Record<string, string>)[k] ?? k, v as number]) } : null,
-    adeptos: { base: Math.round(s.adeptos[c] * 1000), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
+    adeptos: { base: Math.round(s.adeptos[c] * 1000), activos: Math.round(adeptosActivos(s.adeptos[c]) * 1000), comercialAdeptos: Math.round(e.comercialAdeptos(c)), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
       ocupacao: Math.min(100, ocup(actual, f)), ocupacaoBase: Math.min(100, ocup(base, 1)), patrocinio: Math.round(s.patrocinio[c]), patrocinioFim: s.patrocinioFim[c] },
     bilhete: { minimo: BILHETE_UTILIZADOR.minimo, maximo: BILHETE_UTILIZADOR.maximo, passo: BILHETE_UTILIZADOR.passo },
     injeccoes: Math.round(s.injeccoes[c]), epoca,

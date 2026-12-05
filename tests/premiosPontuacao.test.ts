@@ -49,9 +49,11 @@ describe('pontuação dos prémios (Prompt 8, Bloco B)', () => {
     expect(dif).toBeLessThan(2 * DESEMPENHO.escala * DESEMPENHO.liga_por_20 * (fd('ENG1') - fd('EUR1')) / 20 + 20);
   });
 
+  // Só GR que passaram a janela toda no clube (Prompt 13, Bloco 4: no fm27 o GR do clube mais fraco tinha jogado a janela
+  // noutra liga, fora das Big 5, e o teste comparava ligas diferentes).
   it('guarda-redes: com os mesmos golos evitados, o de equipa fraca não fica para trás por sofrer mais golos', () => {
     const st = w.jogadores!;
-    const gr = (id: string, forte: boolean) => { const cs = [...w.ligaPorId(id).clubes].sort((x, y) => (forte ? w.reputacao[y] - w.reputacao[x] : w.reputacao[x] - w.reputacao[y])); for (const c of cs) { const g = w.plantel[c].filter((j) => st.clube[j] === c && st.posNat[j] === 0).sort((x, y) => st.wMinutos[y] - st.wMinutos[x])[0]; if (g !== undefined && st.wMinutos[g] >= 2500) return g; } return -1; };
+    const gr = (id: string, forte: boolean) => { const cs = [...w.ligaPorId(id).clubes].sort((x, y) => (forte ? w.reputacao[y] - w.reputacao[x] : w.reputacao[x] - w.reputacao[y])); for (const c of cs) { const g = w.plantel[c].filter((j) => st.clube[j] === c && st.posNat[j] === 0 && st.wClube[j * 2] === c && st.wClube[j * 2 + 1] === -1).sort((x, y) => st.wMinutos[y] - st.wMinutos[x])[0]; if (g !== undefined && st.wMinutos[g] >= 2500) return g; } return -1; };
     const a = gr('ESP1', true), b = gr('ESP1', false);
     // Mesma qualidade: 5 golos evitados; o da equipa fraca enfrenta o dobro do xG.
     for (const [j, xg] of [[a, 30], [b, 60]] as const) {

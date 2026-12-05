@@ -131,9 +131,11 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
         <div class="linha-kv"><span class="muted">Capital injectado nesta época</span><span>${fM(v.injeccoes)}</span></div></section>
       <section class="c s6"><h2>Adeptos</h2>
         <div class="linha-kv"><span class="muted">Base de adeptos</span><span>${a.base.toLocaleString('pt-PT')}</span></div>
+        <div class="linha-kv"><span class="muted">Adeptos activos (receitas e assistência)</span><span>${a.activos.toLocaleString('pt-PT')}</span></div>
         <div class="linha-kv"><span class="muted">Fidelidade</span><span>${a.fidelidade}/20</span></div>
         <div class="linha-kv"><span class="muted">Lugares no estádio</span><span>${a.capacidade.toLocaleString('pt-PT')}</span></div>
-        <div class="linha-kv"><span class="muted">Patrocínio principal</span><span>${fM(a.patrocinio)}/ano</span></div></section>
+        <div class="linha-kv"><span class="muted">Patrocínio principal</span><span>${fM(a.patrocinio)}/ano</span></div>${a.comercialAdeptos ? `
+        <div class="linha-kv"><span class="muted">Comercial dos adeptos</span><span>${fM(a.comercialAdeptos)}/ano</span></div>` : ''}</section>
     </div>`;
 }
 

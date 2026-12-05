@@ -104,6 +104,25 @@ export const ADEPTOS = {
   fidelidade_desvio: 3,
 };
 
+/**
+ * Adeptos activos (Prompt 13, Bloco 4; decisão do utilizador na PARAGEM 2). A base de adeptos (`adeptos`, milhares) é o
+ * número total mostrado ao jogador e vem das folhas tal como está (no modo fm27 vai de centenas de milhares a 120 milhões).
+ * Receitas e assistência usam os adeptos activos, uma função monótona e côncava da base:
+ *   activos = base, até à referência; acima, referência × (base / referência) ^ expoente.
+ * No modo gerado quase nenhum clube passa da referência (máx. ~4 milhões), por isso quase nada muda lá.
+ */
+export const ADEPTOS_ACTIVOS = {
+  referencia: 2000,
+  expoente: 0.5,
+  /** Assistência: ocupação + peso × log10(procura / procura de referência), limitado a ±1; procura = activos ÷ lugares. */
+  assistencia_peso: 0.05,
+  procura_referencia: 10,
+  /** Receita comercial dos adeptos (merchandising, quotas, patrocínios secundários), só nos clubes com as finanças das
+   *  folhas: o patrocínio das folhas é só o contrato principal. € por adepto activo × (índice de riqueza / 100) ^ expoente. */
+  euros_por_adepto: 10,
+  expoente_riqueza: 0.5,
+};
+
 export const DESPESAS = {
   /** Staff (até ao Bloco C, onde passa a ser o salário real do staff): fracção da receita prevista. */
   staff_fraccao_receita: 0.06,
