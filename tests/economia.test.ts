@@ -9,6 +9,7 @@ import { salarioMercado } from '../src/economia/contratos.ts';
 import { N_INFRA } from '../src/club/store.ts';
 import { ControladorIA, custoObra } from '../src/club/controlador.ts';
 import { TV, CONTRATOS } from '../src/config/economia.ts';
+import { PROMOCAO } from '../src/config/academia.ts';
 import { massaSalarial } from '../src/economia/contratos.ts';
 import { DATA_SOURCE } from '../src/config/fm27.ts';
 import { temImportacaoFm27 } from '../src/data/fonteNode.ts';
@@ -160,7 +161,10 @@ describe('uma época com a economia ligada', () => {
     // Prompt 4: a lista de livres passou para o mercado.
     const nLivres = w.mercado ? [...w.mercado.livres.values()].reduce((x, y) => x + y.length, 0) : w.economia!.livres.length;
     expect(nLivres).toBeGreaterThan(livresAntes);
-    for (const L of w.ligas) for (const c of L.clubes) expect(w.plantel[c].length).toBeGreaterThanOrEqual(CONTRATOS.plantel_minimo);
+    // Mínimo da academia no fecho: quem usa pouco a academia (comprador de estrelas, magnata) só sobe juniores até
+    // PROMOCAO.minimo_pouca_academia e repõe o resto no mercado (config/academia.ts; DECISIONS 266).
+    const minimo = (c: number) => (w.academia && w.academia.usoAcademia(c) < PROMOCAO.so_titular_uso ? PROMOCAO.minimo_pouca_academia : CONTRATOS.plantel_minimo);
+    for (const L of w.ligas) for (const c of L.clubes) expect(w.plantel[c].length, w.clubes[c].nome).toBeGreaterThanOrEqual(minimo(c));
   });
 
   it('obras: há obras concluídas e em curso; o custo cresce com o nível e é menor em ligas pobres', () => {

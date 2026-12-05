@@ -83,6 +83,16 @@ export class HistoricoMundo {
   /** Clube do mundo com este nome (real), ou null. */
   clubeDoNome(nome: string): number | null { return this.porNome.get(semAcentos(nomeCanonico(nome))) ?? null; }
 
+  /** Vencedor da última época real de cada competição, quando o nome existe no mundo (competição → clube e época). */
+  ultimosVencedores(): Map<string, { clube: number; epoca: string }> {
+    const out = new Map<string, { clube: number; epoca: string }>();
+    for (const [id, L] of this.real) {
+      const u = L.at(-1);
+      if (u?.clube != null) out.set(id, { clube: u.clube, epoca: u.epoca });
+    }
+    return out;
+  }
+
   /** Nomes do histórico real sem clube correspondente no mundo do jogo (relatório para quem importar dados reais). */
   semCorrespondencia(): string[] {
     const s = new Set<string>();

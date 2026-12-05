@@ -203,11 +203,12 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
     w.adicionarClubes(d.fm27.externos.map((e) => ({ id: e.id, nome: e.nome, nome_curto: e.nome.slice(0, 3).toUpperCase(), pais: '', cidade: '', cores: [ESCUDOS.padrao[0], ESCUDOS.padrao[1]] as [string, string], reputacao: 30, estadio: '', capacidade: 0, liga: '', rivais: [], origem: 'real' as const })));
   }
   w.recalcularForca();
-  w.qualificados = vagasIniciais(w);
+  // Histórico real das competições e dos prémios (PDFs do utilizador); as épocas do jogo juntam-se à medida que passam.
+  // Vem antes das vagas: os vencedores reais da última época são os detentores da 1.ª (DECISIONS 266).
+  w.historico = new HistoricoMundo(w, d.historico ?? {});
+  w.qualificados = vagasIniciais(w, w.historico.ultimosVencedores());
   if (op.jogadores !== false) gerarJogadoresMundo(w, d, op.afinar !== false);
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);
-  // Histórico real das competições e dos prémios (PDFs do utilizador); as épocas do jogo juntam-se à medida que passam.
-  w.historico = new HistoricoMundo(w, d.historico ?? {});
   w.janelaPremios = new JanelaPremios(w);
   w.prestigio = new Prestigio(w);
   w.prestigio.registarReais(w.historico.premiosReais, w.epoca);

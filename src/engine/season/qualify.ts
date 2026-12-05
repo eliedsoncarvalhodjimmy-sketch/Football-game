@@ -28,6 +28,8 @@ export interface ContextoVagas {
   prefixo?: string;
   /** Prefixo dos rótulos dos campeões em título (ex.: "gerado (1.ª época)"). */
   prefixoDetentores?: string;
+  /** Época real de cada detentor (1.ª época com o histórico real): o rótulo diz "(2025–26)" em vez do prefixo. */
+  epocaDetentor?: Map<string, string>;
 }
 
 /** Liga principal (nível 1) do pacote de um clube. */
@@ -67,7 +69,7 @@ export function atribuirVagas(w: World, entradas: Map<string, EntradaLiga>, ctx:
     const liga = ligaPrincipalDe(w, x) ?? ligaDoPais(w, w.clubes[x]?.pais) ?? ctx.bonus[0] ?? Object.keys(c.vagas.vagas).find((l) => entradas.has(l)) ?? null;
     if (liga && activo(x)) {
       usados.add(x);
-      out.get(d.para)!.push({ clube: x, pais: w.clubes[x].pais, liga, via: `${prefDet}campeão em título da ${d.de}` });
+      out.get(d.para)!.push({ clube: x, pais: w.clubes[x].pais, liga, via: ctx.epocaDetentor?.has(d.de) ? `campeão em título da ${d.de} (${ctx.epocaDetentor.get(d.de)})` : `${prefDet}campeão em título da ${d.de}` });
     } else if (liga) somarExtra(liga, d.para); // já sem condições: a vaga desce na liga dele
   }
   // 2. Bónus do ranking UEFA.
@@ -107,8 +109,12 @@ export function atribuirVagas(w: World, entradas: Map<string, EntradaLiga>, ctx:
   return out;
 }
 
-/** 1.ª época: não há época anterior. Usa a reputação como classificação; detentores e bónus gerados. */
-export function vagasIniciais(w: World): Map<string, Qualificado[]> {
+/**
+ * 1.ª época: não há época anterior. Usa a reputação como classificação; bónus gerado. Detentores: os vencedores reais
+ * da última época do histórico (`reais`: competição → clube do mundo, DECISIONS 266) quando o clube existe no mundo e
+ * está numa liga do jogo; os outros, os clubes de maior reputação das ligas UEFA que sobram.
+ */
+export function vagasIniciais(w: World, reais: Map<string, { clube: number; epoca: string }> = new Map()): Map<string, Qualificado[]> {
   const c = w.continental;
   if (!c) return new Map();
   const entradas = w.entradasVagas;
@@ -117,12 +123,19 @@ export function vagasIniciais(w: World): Map<string, Qualificado[]> {
     const ordem = [...l1.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]);
     entradas.set(l1.regras.id, { liga: l1.regras.id, ordem, pos: new Map(ordem.map((x, i) => [x, i + 1])), campeao: null, vencedoresTaca: new Map(), inicial: true });
   }
-  // Detentores (gerado): os 3 clubes de maior reputação das ligas UEFA.
   const uefa = w.pacotes.filter((p) => p.manifest.confederacao === 'UEFA').flatMap((p) => w.ligas[p.ligas[0]].clubes).sort((a, b) => w.reputacao[b] - w.reputacao[a]);
   const detentores = new Map<string, number>();
-  (c.vagas.especiais?.detentores ?? []).forEach((d, i) => detentores.set(d.de, uefa[i]));
+  const especiais = c.vagas.especiais?.detentores ?? [];
+  const origem = new Map<string, string>();
+  for (const d of especiais) {
+    const r = reais.get(d.de);
+    if (r && w.liga[r.clube] >= 0 && ![...detentores.values()].includes(r.clube)) { detentores.set(d.de, r.clube); origem.set(d.de, r.epoca); }
+  }
+  // Sem vencedor real no mundo (sempre no modo gerado): os clubes de maior reputação das ligas UEFA que sobram.
+  const livres = uefa.filter((x) => ![...detentores.values()].includes(x));
+  for (const d of especiais) if (!detentores.has(d.de)) detentores.set(d.de, livres.shift()!);
   const bonus = c.vagas.primeira_epoca?.bonus_ranking.valor ?? [];
   w.detentores = detentores;
   w.bonusRanking = bonus;
-  return atribuirVagas(w, entradas, { detentores, bonus, prefixoDetentores: 'gerado (1.ª época)' });
+  return atribuirVagas(w, entradas, { detentores, bonus, prefixoDetentores: 'gerado (1.ª época)', epocaDetentor: origem });
 }
