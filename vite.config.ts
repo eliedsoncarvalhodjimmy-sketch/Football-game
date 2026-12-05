@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
-import { resolve } from 'node:path';
-import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, copyFileSync } from 'node:fs';
+import { resolve, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, writeFileSync, rmSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 /**
@@ -39,16 +39,53 @@ function logosLocais(): Plugin {
   };
 }
 
+/**
+ * Protótipo num link (DECISIONS 267): com FUTCEO_PACOTE_IMAGENS=1 junta rostos/, logos/ (excepto o mapa) e corpo/ em
+ * pacote-rostos.json, pacote-logos.json e pacote-corpo.json (caminho → base64) e apaga os ficheiros soltos, para a página caber no limite de
+ * ficheiros. A interface troca os caminhos ao arrancar (src/ui/pacoteImagens.ts).
+ */
+const PACOTE_IMAGENS = process.env.FUTCEO_PACOTE_IMAGENS === '1';
+function pacoteImagens(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'futceo-pacote-imagens',
+    configResolved(c) { outDir = c.build.outDir; },
+    closeBundle: {
+      order: 'post',
+      handler() {
+        if (!PACOTE_IMAGENS) return;
+        const raiz = resolve(__dirname, outDir);
+        for (const pasta of ['rostos', 'logos', 'corpo']) {
+          const dir = resolve(raiz, pasta);
+          if (!existsSync(dir)) continue;
+          const out: Record<string, string> = {};
+          const andar = (d: string) => {
+            for (const n of readdirSync(d)) {
+              const f = resolve(d, n);
+              if (statSync(f).isDirectory()) { andar(f); continue; }
+              if (!/\.(webp|png|jpg|svg|glb)$/i.test(n)) continue;
+              out[relative(raiz, f).split('\\').join('/')] = readFileSync(f).toString('base64');
+              rmSync(f);
+            }
+          };
+          andar(dir);
+          writeFileSync(resolve(raiz, `pacote-${pasta}.json`), JSON.stringify(out));
+        }
+      },
+    },
+  };
+}
+
 /** Modo fm27 com a importação feita (senão: gerado em tudo, sem dados nem logos do FM27 no pacote). */
 const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json'));
 
 export default defineConfig({
   base: './',
-  plugins: [logosLocais()],
+  plugins: [logosLocais(), pacoteImagens()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).
-  define: { __FUTCEO_FM27_IMPORTADO__: JSON.stringify(FM27_ACTIVO) },
+  define: { __FUTCEO_FM27_IMPORTADO__: JSON.stringify(FM27_ACTIVO), __FUTCEO_PACOTE_IMAGENS__: JSON.stringify(PACOTE_IMAGENS) },
   worker: { format: 'es' },
   // JSX dos componentes React (rostos e página de teste) sem plugin: o esbuild do Vite trata do .tsx.
   esbuild: { jsx: 'automatic' },

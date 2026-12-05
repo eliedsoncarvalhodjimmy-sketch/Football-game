@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as clonarEsqueleto } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { J } from './animacoes.ts';
+import { imagemEmpacotada } from './pacoteImagens.ts';
 
 const PW = 105, GH = 3.66, GBAR = 2.44;
 export interface ModeloCorpo { cena: THREE.Object3D }
@@ -18,7 +19,7 @@ export interface ModeloCorpo { cena: THREE.Object3D }
 /** Lê o corpo (GLB). Sem ficheiro, sem WebGL ou com erro: null (fica o boneco em Canvas 2D). */
 export async function carregarCorpo(baseUrl = ''): Promise<ModeloCorpo | null> {
   try {
-    const g = await new GLTFLoader().loadAsync(`${baseUrl}corpo/jogador.glb`);
+    const g = await new GLTFLoader().loadAsync(imagemEmpacotada('corpo/jogador.glb') ?? `${baseUrl}corpo/jogador.glb`);
     return { cena: g.scene };
   } catch { return null; }
 }

@@ -1,5 +1,6 @@
 // Prompt 14: logos dos clubes e das competições. Opcionais e só no modo fm27: no modo publicável (gerado), ou sem a pasta
 // logos/ (ou sem o mapa), nada é pedido à rede e fica sempre o escudo genérico. Lê sempre logos_mapa.csv.
+import { imagemEmpacotada } from './pacoteImagens.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
 import { LOGOS } from '../config/logos.ts';
 
@@ -46,14 +47,14 @@ async function lerUrl(url: string): Promise<string | null> {
 export function urlLogoClube(id: string | undefined): string | null {
   if (!id || DATA_SOURCE !== 'fm27') return null;
   const f = mapa.clubes.get(id);
-  return f ? `${base}${LOGOS.pasta}/${f}` : null;
+  return f ? imagemEmpacotada(`${LOGOS.pasta}/${f}`) ?? `${base}${LOGOS.pasta}/${f}` : null;
 }
 
 /** Endereço do logo da competição (id_liga), ou null. */
 export function urlLogoCompeticao(id: string | undefined): string | null {
   if (!id || DATA_SOURCE !== 'fm27') return null;
   const f = mapa.competicoes.get(id);
-  return f ? `${base}${LOGOS.pasta}/${f}` : null;
+  return f ? imagemEmpacotada(`${LOGOS.pasta}/${f}`) ?? `${base}${LOGOS.pasta}/${f}` : null;
 }
 
 /** Uma imagem de logo que falhe (ficheiro em falta, pasta trocada) passa ao escudo genérico guardado em data-generico. */

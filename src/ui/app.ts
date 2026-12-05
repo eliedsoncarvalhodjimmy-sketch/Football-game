@@ -1,3 +1,4 @@
+import { iniciarPacoteImagens } from './pacoteImagens.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
 import type { TipoMarcador } from '../config/accoes.ts';
 // App (Prompt 5, Bloco A1): carregamento → entrada (contas predispostas) → carreiras gravadas → perfil → foto → clube → jogo.
@@ -42,7 +43,8 @@ audio.ligarAutomatismos();
 void carregarCatalogoReal(import.meta.env.BASE_URL).then((c) => audio.definirCatalogo(c));
 const playlistGestao = new PlaylistGestao(audio, PLAYLIST_GESTAO);
 /** Prompt 14: mapa dos logos (só no modo fm27; no gerado não pede nada). Os ecrãs esperam por ele antes de desenhar. */
-const logosProntos = iniciarLogos(import.meta.env.BASE_URL).catch(() => null);
+// Protótipo num link (DECISIONS 267): primeiro os pacotes de imagens (se o build os tiver), depois o mapa dos logos.
+const logosProntos = iniciarPacoteImagens(import.meta.env.BASE_URL).catch(() => undefined).then(() => iniciarLogos(import.meta.env.BASE_URL)).catch(() => null);
 ligarFalhasLogos();
 
 /** Em qual contexto de música estamos (para não recomeçar a mesma faixa/playlist sem necessidade a cada ecrã). */

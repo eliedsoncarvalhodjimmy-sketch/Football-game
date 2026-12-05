@@ -1,0 +1,56 @@
+// Protótipo num link (DECISIONS 267): os ~1400 ficheiros de rostos e logos vão em pacotes (pacote-rostos.json,
+// pacote-logos.json: caminho → WebP em base64; o corpo 3D .glb, que a página não serve, em pacote-corpo.json) para caber no limite de ficheiros da página. Só no build com
+// FUTCEO_PACOTE_IMAGENS=1 (vite.config.ts); no jogo normal as imagens continuam a ser ficheiros soltos e isto não faz nada.
+// Os rostos vêm do worker já como texto SVG com o caminho, por isso a troca faz-se nos elementos da página.
+
+declare const __FUTCEO_PACOTE_IMAGENS__: boolean;
+
+const PACOTES = ['pacote-logos.json', 'pacote-rostos.json', 'pacote-corpo.json'];
+const PREFIXOS = /(?:^|\/)((?:logos|rostos|corpo)\/[^?#"']+)$/;
+const mapa = new Map<string, string>();
+
+const tipo = (p: string) => (p.endsWith('.png') ? 'image/png' : p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.jpg') ? 'image/jpeg' : p.endsWith('.glb') ? 'model/gltf-binary' : 'image/webp');
+
+/** URL de uma imagem empacotada (blob:), ou null se não estiver em nenhum pacote. */
+export function imagemEmpacotada(url: string | null | undefined): string | null {
+  if (!url || !mapa.size) return null;
+  const m = PREFIXOS.exec(url);
+  return m ? mapa.get(m[1]) ?? null : null;
+}
+
+function trocar(el: Element) {
+  for (const at of ['src', 'href']) {
+    const v = el.getAttribute(at);
+    const novo = imagemEmpacotada(v);
+    if (novo && novo !== v) el.setAttribute(at, novo);
+  }
+}
+
+function varrer(raiz: ParentNode) {
+  if (raiz instanceof Element && (raiz.tagName === 'IMG' || raiz.tagName.toLowerCase() === 'image')) trocar(raiz);
+  raiz.querySelectorAll?.('img, image').forEach(trocar);
+}
+
+/** Carrega os pacotes (se o build os tiver) e passa a trocar os caminhos nas imagens que entram na página. */
+export async function iniciarPacoteImagens(base: string): Promise<void> {
+  if (typeof __FUTCEO_PACOTE_IMAGENS__ === 'undefined' || !__FUTCEO_PACOTE_IMAGENS__) return;
+  for (const f of PACOTES) {
+    try {
+      const r = await fetch(`${base}${f}`);
+      if (!r.ok) continue;
+      const j = (await r.json()) as Record<string, string>;
+      for (const [k, b64] of Object.entries(j)) {
+        const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        mapa.set(k, URL.createObjectURL(new Blob([bin], { type: tipo(k) })));
+      }
+    } catch { /* sem pacote: ficam os caminhos normais */ }
+  }
+  if (!mapa.size || typeof document === 'undefined') return;
+  varrer(document);
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === 'attributes') trocar(m.target as Element);
+      else m.addedNodes.forEach((n) => { if (n instanceof Element) varrer(n); });
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'href'] });
+}
