@@ -91,12 +91,8 @@ export const ACADEMIA_FM = {
 };
 
 /** Texto das cores (folhas) → cor. As que faltam ficam cinzentas; a segunda cor em falta é o branco (ou o preto, se a 1.ª for branca). */
-export const CORES_TEXTO: Record<string, string> = {
-  branco: '#ffffff', vermelho: '#c8102e', azul: '#1f4fa8', preto: '#111111', amarelo: '#f5d000', verde: '#138a36', 'grená': '#7a1a2e',
-  laranja: '#f07c00', 'azul-marinho': '#0b1f4b', roxo: '#5b2a86', dourado: '#c9a227', ouro: '#c9a227', 'azul-céu': '#6cabdd',
-  'azul-celeste': '#6cabdd', celeste: '#6cabdd', 'azul-claro': '#7fb2e5', 'âmbar': '#ffb000', 'azul escuro': '#0f2a5c', rosa: '#f19cbb',
-  violeta: '#7f3fbf', lilás: '#b39ddb', cinzento: '#8a8d8f', marrom: '#6b3e1e', castanho: '#6b3e1e', 'verde-claro': '#7ac143',
-};
+/** Cores das folhas → hex: passaram para config/logos.ts (Prompt 15, uma tabela só). */
+export { CORES_TEXTO } from './logos.ts';
 
 /** Arquétipo (folhas; "X e Y" fica o primeiro) → arquétipo do jogo. */
 export const ARQUETIPO_TEXTO: Record<string, string> = {

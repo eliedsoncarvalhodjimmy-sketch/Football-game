@@ -1857,3 +1857,18 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - Cada cargo do jogo fica com o melhor do clube (por CA) nas funções correspondentes: adjunto, coach (área pela maior das áreas de treino), treinador de GR, preparador físico, fisioterapeuta/médico, chefe da formação, chefe de recrutamento, olheiros (até 5), treinadores Sub-21 e Sub-18 (os dois melhores principais das equipas secundárias). 7474 membros reais em 811 clubes.
     - Ficam gerados: director financeiro, director comercial, olheiros de jovens e qualquer cargo sem pessoa no FM. Atributos sem equivalente no FM (quantidade do scout) ficam os do membro gerado substituído.
     - Salário: o semanal do save × 52. Contrato: a data do save.
+264. **Escudos genéricos (Prompt 15).**
+- **Seis modelos** (`src/data/escudosModelos.ts`, gerado a partir dos originais `svg/template_0..5.svg`). As cores de exemplo e o texto fixo passaram a marcas: `{P}` cor principal, `{S}` secundária, `{TX}` cor do texto, `{T}` iniciais, `{ID}` recorte. Nenhum modelo tem "FCM".
+- **`gerarEscudo(cores)`** (`src/data/escudos.ts`):
+    - função pura, com cache em memória por modelo, cores, iniciais e tamanho;
+    - cada desenho recebe um id de recorte único, porque há muitos escudos na mesma página;
+    - o texto é branco ou preto, o que tiver mais contraste com a cor onde assenta: a principal no modelo 0, a secundária nos modelos 1–5;
+    - abaixo de `LOGOS.iniciais_min_px` não leva texto.
+- **Modelo:** md5 do id das folhas (ou do id do clube) mod 6, sobre os 128 bits. É um md5 puro em `src/core/md5.ts`, sem dependências, e reproduz a coluna `modelo` do mapa de referência nos 257 clubes.
+- **Cores em texto → hex** (`coresDeTexto`, tabela `CORES_TEXTO` em `config/logos.ts`, com os valores do mapa de referência):
+    - "(confirmar)", vazio ou nenhuma cor conhecida dá azul-escuro e branco (`ESCUDOS.padrao`);
+    - com uma só cor, a segunda é azul-escuro se a primeira for clara (luminância acima de `ESCUDOS.clara_acima`), senão branco;
+    - assim coincide com o mapa nos 257. O importador do FM27 usa a mesma função (antes caía em cinzento).
+- **Ordem de resolução:** logo oficial (só no modo fm27, quando existe no mapa de logos) → escudo genérico → ícone neutro (sem cores). No modo `gerado` todos os clubes usam o genérico e nunca se pede um logo. Os clubes externos do FM27, que não têm cores, usam o padrão.
+- **Clubes gerados ou criados com cores escolhidas:** o escudo usa essas cores. O modelo sai do id, pelo mesmo md5.
+- **Os 257 WebP pré-renderizados** ficam em `assets/escudos-genericos/` como referência visual (são originais, podem ir no repositório). Não se carregam em tempo de execução: o gerador produz o mesmo desenho, verificado lado a lado, sem pedidos à rede. O `genericos_mapa.csv` tem nomes reais e fica em `data/fm27/` (privado); o teste de paridade só corre onde ele existe.

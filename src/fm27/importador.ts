@@ -8,9 +8,10 @@ import { ATRIBUTOS, OCULTOS, N_ATR } from '../config/atributos.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { PAIS_FM, PAIS_NOME_PT, PAIS_CIDADE_REGIONAL } from '../config/paisesFm.ts';
 import {
-  ESPERADO_FM27, SEMANAS_ANO, ESTATUTO_FM, CORES_TEXTO, ARQUETIPO_TEXTO, TIPO_DONO_TEXTO, MAPA_ATRIBUTOS, MAPA_OCULTOS,
+  ESPERADO_FM27, SEMANAS_ANO, ESTATUTO_FM, ARQUETIPO_TEXTO, TIPO_DONO_TEXTO, MAPA_ATRIBUTOS, MAPA_OCULTOS,
 } from '../config/fm27.ts';
 import { converterJogadorFm, ovrFm, potencialDePa, colunasSemCorrespondencia } from './jogador.ts';
+import { coresDeTexto } from '../data/escudos.ts';
 
 /** Correspondências aprovadas mas por confirmar (respostas à PARAGEM 0). */
 
@@ -50,13 +51,7 @@ export function assinatura(textos: string[]): string {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 }
 
-function cores(txt: string): [string, string, boolean] {
-  const partes = txt.replace(/\(confirmar\)/g, '').split(/,| e /).map((x) => x.trim().toLowerCase()).filter(Boolean);
-  const hex = partes.map((p) => CORES_TEXTO[p]).filter(Boolean);
-  const c1 = hex[0] ?? '#888888';
-  const c2 = hex[1] ?? (c1 === '#ffffff' ? '#111111' : '#ffffff');
-  return [c1, c2, hex.length < partes.length || !partes.length];
-}
+const cores = coresDeTexto; // Prompt 15: sem cor conhecida, azul-escuro e branco (ESCUDOS.padrao)
 
 function paisRegional(cidade: string): string | null {
   const m = cidade.match(/\(([^)]+)\)\s*$/);
@@ -149,7 +144,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
     }
     clubesPorPacote.set(m.id, out);
   }
-  if (coresFalta.length) avisos.push(`cores por confirmar ou desconhecidas em ${coresFalta.length} clubes (ficam cinzento/branco)`);
+  if (coresFalta.length) avisos.push(`cores por confirmar ou desconhecidas em ${coresFalta.length} clubes (ficam azul-escuro e branco)`);
 
   // ---- Finanças, donos, arquétipos e rivalidades por pacote.
   const reaisPorId = new Map<string, Record<string, string>>();

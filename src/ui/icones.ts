@@ -1,6 +1,7 @@
 import type { Cores } from '../data/types.ts';
 import { LOGOS } from '../config/logos.ts';
 import { urlLogoClube, urlLogoCompeticao } from './logos.ts';
+import { gerarEscudo, escudoNeutro } from '../data/escudos.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 // Ícones (os mesmos do protótipo).
@@ -33,12 +34,10 @@ export const ICON: Record<string, string> = {
 
 export const svg = (k: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] ?? ''}</svg>`;
 
-/** Escudo gerado com as duas cores do clube. */
-/** Prompt 14: escudo genérico com as cores e as iniciais do clube (sem iniciais abaixo de LOGOS.iniciais_min_px). */
-export function escudoGenerico(cores: [string, string], w = 34, extra = ''): string {
-  const ini = (cores as Cores).iniciais ?? '';
-  const txt = ini && w >= LOGOS.iniciais_min_px ? `<text x="17" y="${ini.length > 2 ? 23 : 24}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="${ini.length > 2 ? 9.5 : 12}" fill="${corTexto(cores)}" stroke="${cores[0]}" stroke-width=".6" paint-order="stroke">${esc(ini)}</text>` : '';
-  return `<svg class="escudo${extra}" viewBox="0 0 34 38" width="${w}" aria-hidden="true"><path d="M17 1 L32 6 V18 C32 28 25 34 17 37 C9 34 2 28 2 18 V6 Z" fill="${cores[0]}" stroke="${cores[1]}" stroke-width="2"/><path d="M17 1 V37" stroke="${cores[1]}" stroke-width="5" opacity="${txt ? '.25' : '.55'}"/>${txt}</svg>`;
+/** Prompt 15: escudo genérico (um dos 6 modelos, com as cores e as iniciais do clube); sem cores, o ícone neutro. */
+export function escudoGenerico(cores: [string, string] | undefined, w = 34, extra = ''): string {
+  if (!cores || !cores[0]) return escudoNeutro(w, `escudo${extra}`);
+  return gerarEscudo(cores, w, `escudo${extra}`, LOGOS.iniciais_min_px);
 }
 
 /** Escudo do clube: o logo (modo fm27, quando o mapa o tem; carregamento preguiçoso) ou o genérico. Se a imagem falhar,
@@ -55,9 +54,3 @@ export const logoCompeticao = (id: string, nome: string, w = 28) => {
   const url = urlLogoCompeticao(id);
   return url ? `<img class="logo-comp" src="${url}" width="${w}" height="${w}" loading="lazy" decoding="async" alt="${esc(nome)}" title="${esc(nome)}">` : `<span class="logo-comp-txt">${esc(nome)}</span>`;
 };
-
-/** Contraste das iniciais: a segunda cor, se se distinguir da primeira; senão preto ou branco. */
-function corTexto(c: [string, string]): string {
-  const lum = (h: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); if (!m) return 0.5; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
-  return Math.abs(lum(c[0]) - lum(c[1])) > 0.35 ? c[1] : lum(c[0]) > 0.55 ? '#111111' : '#ffffff';
-}
