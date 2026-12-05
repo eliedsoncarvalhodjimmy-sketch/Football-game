@@ -168,7 +168,7 @@ export function delegarMes(e: Economia, c: number, dia: number) {
   const nivel = g.director(c)!.nivel;
   const tardio = nivel <= D.nivel_tardio;
   const conselho = aconselhar(e, c, dia);
-  const precisa = tardio ? s.caixa[c] < 0 : conselho.folgaMensal < 0 || e.calcularSaude(c) >= 2;
+  const precisa = tardio ? s.emFaltaCaixa(c) : conselho.folgaMensal < 0 || e.calcularSaude(c) >= 2;
   // Sem aperto: se o mandato deixar, liquida dívida cara com a caixa que sobra (Bloco 4).
   if (!precisa) { liquidarDelegado(e, c, dia); return; }
   if (m.objectivo === 'total' && e.calcularSaude(c) < 2) return;
@@ -213,7 +213,7 @@ export function iaMes(e: Economia, c: number, dia: number) {
   const g = e.gestaoDividas, s = e.clubes;
   const nivel = g.director(c)?.nivel ?? 0;
   const saude = e.calcularSaude(c);
-  const precisa = saude >= 2 || (nivel <= D.nivel_tardio ? s.caixa[c] < 0 : folgaMensal(e, c) < 0);
+  const precisa = saude >= 2 || (nivel <= D.nivel_tardio ? s.emFaltaCaixa(c) : folgaMensal(e, c) < 0);
   if (!precisa) return;
   const m = mandatoIA(e, c);
   if (m.objectivo === 'total' && saude < 2) return;

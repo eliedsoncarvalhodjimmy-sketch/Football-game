@@ -24,6 +24,8 @@ export interface Treinador {
   /** Contrato: salário anual (€), fim (dia), cláusula de rescisão (€). */
   salario?: number;
   contratoFim?: number;
+  /** Contrato real (importação do FM27, DECISIONS 263): substitui o salário e o fim gerados na preparação do contrato. */
+  contratoReal?: { salario?: number; fim?: number };
   clausula?: number;
   /** Pedidos do contrato: orçamento de transferências (fracção da receita), reforços (nº), autonomia (0–1). */
   pedidos?: { orcamento: number; reforcos: number; autonomia: number };

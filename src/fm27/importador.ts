@@ -2,6 +2,7 @@
 // (packs-fm27/<pacote>/clubes.csv, players.csv, financas.csv, ...). Puro: recebe os textos e devolve os ficheiros e o
 // relatório; a CLI (src/cli/fm27-importar.ts) lê e escreve. Nada daqui vai para o repositório (uso pessoal).
 import { parseCsv, toCsv } from '../data/csv.ts';
+import { converterStaffFm, ficheirosStaff, type RelatorioStaff } from './staff.ts';
 import type { Pacote } from '../data/types.ts';
 import { ATRIBUTOS, OCULTOS, N_ATR } from '../config/atributos.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -32,6 +33,7 @@ export interface RelatorioImportacao {
   jogadores: { importados: number; principal: number; secundarios: number; ignorados: number; porConfirmarNac: number; estimados: { salario: number; valor: number; contrato: number }; semPosicao: number };
   emprestimos: { total: number; donoNoJogo: number; donoExterno: number; externosCriados: number; naPrincipal: number; nosSecundarios: number };
   rivais: { ligados: number; semClube: number; foraDoJogo: number };
+  staff?: RelatorioStaff;
 }
 
 const PES = ['direito', 'esquerdo', 'ambos'];
@@ -76,7 +78,7 @@ const num = (s: string | undefined) => { const v = Number((s ?? '').replace(/[^0
  * Converte os três ficheiros do FM27 nos ficheiros do overlay. `pacotes` são os pacotes base (packs/), para as ligas e o
  * tamanho de cada uma. Devolve os ficheiros (caminho relativo ao overlay) e o relatório.
  */
-export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: string, pacotes: Pacote[], dataInicio: string, porConfirmarLista: [string, string][] = []): { ficheiros: Ficheiros; relatorio: RelatorioImportacao } {
+export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: string, pacotes: Pacote[], dataInicio: string, porConfirmarLista: [string, string][] = [], txtStaff = ''): { ficheiros: Ficheiros; relatorio: RelatorioImportacao } {
   const limpar = (t: string) => t.replace(/^﻿/, '');
   const linhas = parseCsv(limpar(txtJogadores));
   const mapa = parseCsv(limpar(txtMapa));
@@ -263,13 +265,24 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
   ficheiros['_fm27/externos.csv'] = toCsv(['id', 'nome'], [...externos].map(([n, id]) => [id, n]));
   if (POSICOES.length !== 12) avisos.push('posições do jogo mudaram');
 
-  const ass = assinatura([txtJogadores, txtMapa, txtClubes]);
+  // Staff real (DECISIONS 263): staff.csv e treinadores.csv por pacote.
+  let staff: RelatorioStaff | undefined;
+  if (txtStaff) {
+    const idPorFolhas = new Map<string, string>(), pacoteDe = new Map<string, string>();
+    for (const [pid, cs] of clubesPorPacote) for (const c of cs) { pacoteDe.set(c.id, pid); if (c.folhas_id) idPorFolhas.set(c.folhas_id, c.id); }
+    const conv = converterStaffFm(txtStaff, idPorFolhas, pacoteDe);
+    Object.assign(ficheiros, ficheirosStaff(conv));
+    staff = conv.relatorio;
+  }
+
+  const ass = assinatura(txtStaff ? [txtJogadores, txtMapa, txtClubes, txtStaff] : [txtJogadores, txtMapa, txtClubes]);
   const relatorio: RelatorioImportacao = {
     assinatura: ass, data: dataInicio, leitura, avisos,
     clubes: { reais: [...clubesPorPacote.values()].reduce((s, c) => s + c.length, 0), porLiga, gerados, semFm, porConfirmar, ignoradosFm },
     jogadores: { importados, principal, secundarios, ignorados, porConfirmarNac, estimados: est, semPosicao },
     emprestimos: emp,
     rivais: { ligados: rivLig, semClube: rivSem, foraDoJogo: rivFora },
+    ...(staff ? { staff } : {}),
   };
   ficheiros['_fm27/assinatura.json'] = JSON.stringify({ fonte: 'fm27', assinatura: ass, jogadores: importados, clubes: relatorio.clubes.reais }, null, 2);
   ficheiros['_fm27/relatorio.json'] = JSON.stringify(relatorio, null, 2);

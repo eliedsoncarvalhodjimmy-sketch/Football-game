@@ -222,11 +222,16 @@ export function aplicarStaffCsv(sm: StaffMundo, w: World, linhas: Record<string,
     if (c < 0 || !CARGOS.includes(cargo)) continue;
     const ms = sm.porClube[c] ?? [];
     const i = ms.findIndex((m) => m.cargo === cargo && m.origem === 'gerado');
+    const antigo = i >= 0 ? ms[i] : undefined;
+    // Atributo em falta: o do membro gerado que substitui (ex.: quantidade do scout, que o FM não tem), senão o nível.
+    const fim = l.contrato_fim ? Math.floor(Date.parse(`${l.contrato_fim}T00:00:00Z`) / 864e5) : NaN;
     const m: MembroStaff = {
       id: l.id || `${l.clube}_${cargo}`, nome: l.nome || cargo, cargo, nivel: clamp(Number(l.nivel) || 10, 1, 20),
-      atributos: Object.fromEntries(CARGO_POR_ID[cargo].atributos.filter((a) => a !== 'estilo').map((a) => [a, clamp(Number(l[a]) || Number(l.nivel) || 10, 1, 20)])), salario: Number(l.salario) || (i >= 0 ? ms[i].salario : 0),
-      contratoFim: dia + 2 * 365, clube: c, idade: Number(l.idade) || 45, origem: l.origem === 'real' ? 'real' : 'manual',
+      atributos: Object.fromEntries(CARGO_POR_ID[cargo].atributos.filter((a) => a !== 'estilo').map((a) => [a, clamp(Number(l[a]) || antigo?.atributos[a] || Number(l.nivel) || 10, 1, 20)])), salario: Number(l.salario) || (antigo?.salario ?? 0),
+      contratoFim: Number.isFinite(fim) && fim > dia ? fim : dia + 2 * 365, clube: c, idade: Number(l.idade) || 45, origem: l.origem === 'real' ? 'real' : 'manual',
     };
+    if (antigo?.estilo) m.estilo = antigo.estilo;
+    if (cargo === 'coach') m.area = (AREAS_COACH as readonly string[]).includes(l.area) ? (l.area as MembroStaff['area']) : antigo?.area;
     if (cargo === 'diretor_financeiro') m.contactosTipo = (['banca', 'estado', 'laboral', 'futebol'] as const).find((t) => t === l.contactos_tipo) ?? 'banca';
     if (i >= 0) ms[i] = m; else ms.push(m);
     sm.porClube[c] = ms;

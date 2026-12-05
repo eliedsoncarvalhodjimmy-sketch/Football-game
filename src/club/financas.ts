@@ -64,10 +64,11 @@ export function racioSancoes(e: Economia, c: number, dia: number): number {
   return racioDivida(e, c) - folgaDivida(e, c, dia);
 }
 
-/** Meses de salários em atraso (caixa negativa ÷ salários mensais). */
+/** Meses de salários em atraso: a caixa abaixo do descoberto tolerado ÷ salários mensais (DESCOBERTO, DECISIONS 263). */
 export function mesesAtraso(e: Economia, c: number): number {
   const s = e.clubes;
-  return s.caixa[c] >= 0 ? 0 : -s.caixa[c] / Math.max(1, s.folha[c] / 12);
+  const falta = -s.caixa[c] - s.descoberto(c);
+  return falta <= 0 ? 0 : falta / Math.max(1, s.folha[c] / 12);
 }
 
 /** Dia em que fecha a próxima janela de transferências da liga do clube (ou a actual, se estiver aberta). */
@@ -165,7 +166,7 @@ export function gerirMes(e: Economia, c: number, dia: number) {
   const r = racioSancoes(e, c, dia);
   // 2. Administração (dívida > 3,5×) e saída quando regulariza.
   if (s.administracaoAte[c]) {
-    if (r <= AD.regularizado && s.caixa[c] >= 0) {
+    if (r <= AD.regularizado && !s.emFaltaCaixa(c)) {
       s.administracaoAte[c] = 0;
       s.proibidoAte[c] = dia;
       s.saude[c] = e.calcularSaude(c);

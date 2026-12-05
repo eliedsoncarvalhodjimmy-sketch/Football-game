@@ -19,7 +19,7 @@ import { PlayerStore } from '../players/store.ts';
 import { gerarPlantel } from '../players/gerador.ts';
 import { importarLinhas } from '../players/csv.ts';
 import { MotorMundo } from '../match/motorMundo.ts';
-import { gerarTreinadores } from '../coaches/gerador.ts';
+import { gerarTreinadores, aplicarTreinadoresCsv } from '../coaches/gerador.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
@@ -224,7 +224,10 @@ export function gerarJogadoresMundo(w: World, d: Dados, afinar = true) {
   w.plantel = w.clubes.map((c, i) => (comFm.has(c.id) || w.liga[i] < 0 ? [] : gerarPlantel(w, st, i, dia, Rng.de(w.semente, 'plantel', c.id))));
   if (linhasFm.length) w.fm27 = carregarJogadoresFm(w, st, linhasFm, dia, d.fm27!.assinatura);
   for (const p of d.pacotes) { const outras = (p.jogadores ?? []).filter((r) => !linhaDoFm(r)); if (outras.length) importarLinhas(w, st, outras); }
-  w.motor = new MotorMundo(gerarTreinadores(w));
+  const treinadores = gerarTreinadores(w);
+  const tCsv = d.pacotes.flatMap((p) => p.treinadoresCsv ?? []);
+  if (tCsv.length) aplicarTreinadoresCsv(w, treinadores, tCsv);
+  w.motor = new MotorMundo(treinadores);
   if (afinar) for (let c = 0; c < w.clubes.length; c++) if (!w.fm27?.comDados[c] && w.liga[c] >= 0) afinarPlantel(w, c, w.motor.treinadores[c], dia + 40, Rng.de(w.semente, 'afinacao', w.clubes[c].id));
   for (let c = 0; c < w.clubes.length; c++) registarReferencia(w, st, c);
   // Jogos pela selecção (Prompt 6B): os que não vieram dos ficheiros estimam-se (e ficam assinalados).

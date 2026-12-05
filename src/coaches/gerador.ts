@@ -26,6 +26,24 @@ export function gerarTreinador(w: World, c: number, rng: Rng, id = `${w.clubes[c
   };
 }
 
+/** treinadores.csv (importação do FM27, DECISIONS 263): o treinador principal real substitui o gerado — nome, país, idade,
+ *  atributos e contrato; o perfil táctico (estilo, formações, instruções) continua o gerado. */
+export function aplicarTreinadoresCsv(w: World, ts: Treinador[], linhas: Record<string, string>[]) {
+  const idx = new Map(w.clubes.map((c, i) => [c.id, i]));
+  for (const l of linhas) {
+    const c = idx.get(l.clube);
+    if (c === undefined || !ts[c]) continue;
+    const t = ts[c];
+    t.nome = l.nome || t.nome;
+    if (l.pais) t.pais = l.pais;
+    if (Number(l.idade) > 0) t.idade = Number(l.idade);
+    for (const a of ATRIBUTOS_TREINADOR) if (Number(l[a]) > 0) t.atributos[a] = clamp(Number(l[a]));
+    const fim = l.contrato_fim ? Math.floor(Date.parse(`${l.contrato_fim}T00:00:00Z`) / 864e5) : NaN;
+    t.contratoReal = { ...(Number(l.salario) > 0 ? { salario: Number(l.salario) } : {}), ...(Number.isFinite(fim) ? { fim } : {}) };
+    t.origem = l.origem === 'manual' ? 'manual' : 'real';
+  }
+}
+
 export function gerarTreinadores(w: World): Treinador[] {
   return w.clubes.map((c, i) => gerarTreinador(w, i, Rng.de(w.semente, 'treinador', c.id)));
 }

@@ -2,6 +2,7 @@
 // Arrays tipados, um elemento (ou bloco) por clube, como os jogadores.
 import { TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { HISTORICO_CLUBE } from '../config/economia.ts';
+import { DESCOBERTO } from '../config/divida.ts';
 
 export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras'] as const;
 export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes'] as const;
@@ -130,6 +131,16 @@ export class ClubStore {
 
   conta(c: number, r: Rubrica): number {
     return this.contas[c * N_RUB + IDX_RUBRICA[r]];
+  }
+
+  /** Descoberto tolerado do clube (€, positivo). */
+  descoberto(c: number): number {
+    return DESCOBERTO.limite_receita * Math.max(1, this.receitaPrevista[c]);
+  }
+
+  /** Crise de caixa: a caixa passou o descoberto tolerado (antes: qualquer caixa negativa). */
+  emFaltaCaixa(c: number): boolean {
+    return this.caixa[c] < -this.descoberto(c);
   }
 
   divida(c: number): number {

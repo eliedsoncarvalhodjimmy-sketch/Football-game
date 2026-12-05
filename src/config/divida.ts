@@ -64,7 +64,13 @@ export const PONTOS_CAIXA = {
   intervalo_dias: 90,
 };
 
-/** Cortes automáticos em crise (caixa negativa): obras suspensas, staff a x, ajuste salarial mais rápido, renova só os N melhores. */
+/** Descoberto tolerado (decisão do utilizador depois do Prompt 14, DECISIONS 263): a caixa pode ficar negativa sem crise
+ *  automática até `limite_receita` × receita prevista; nesse intervalo as prestações pagam-se (a caixa desce mais) e o
+ *  negativo paga `juro_mensal`. Abaixo do limite aplicam-se as regras de crise de caixa (prestações em atraso, saúde 2,
+ *  cortes, perda de pontos). O limite é o mesmo da perda de pontos (PONTOS_CAIXA.caixa_negativa). */
+export const DESCOBERTO = { limite_receita: 0.15, juro_mensal: 0.01 };
+
+/** Cortes automáticos em crise (caixa abaixo do descoberto tolerado): obras suspensas, staff a x, ajuste salarial mais rápido, renova só os N melhores. */
 export const CORTES_CRISE = { staff: 0.7, ajuste_min: 0.85, renovar_melhores: 11 };
 
 /** Fair play salarial: a massa acima do balizador da liga (ou a menos de x p.p. dele) dá aviso. */
@@ -87,6 +93,13 @@ export const INJECCAO_MAXIMA = 0.25;
  * No modo gerado a dívida inicial não passa de 0,6× a receita: nada disto actua.
  */
 export const DIVIDA_INICIAL = {
+  /** Prazos (decisão do utilizador depois do Prompt 14, DECISIONS 263): a dívida das folhas é o total do clube (sem dívida
+   *  gerada a mais) e reparte-se pela receita. A parte que a receita paga em poucos anos — até `curto_servico` × receita por
+   *  ano durante no máximo `curto_meses[1]` meses — é dívida de médio-curto prazo (clubes e atletas, acordos laborais, fisco,
+   *  câmara), com prazo entre `curto_meses`. O resto é de longo prazo (banco e dono), com as regras abaixo. Uma dívida
+   *  pequena fica toda a médio-curto prazo; uma grande tem as duas. */
+  curto_servico: 0.08,
+  curto_meses: [12, 36] as [number, number],
   banco_max_racio: 1.2,
   servico_max: 0.12,
   folga_referencia: 1.0,

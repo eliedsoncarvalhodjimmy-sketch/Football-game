@@ -44,6 +44,8 @@ export const FICHEIROS_FM27 = {
   jogadores: 'futceo_jogadores_fm27.csv',
   mapa_clubes: 'fm27_mapa_clubes.csv',
   clubes_reais: 'clubes_reais_folhas.csv',
+  /** Staff do save, já ligado aos clubes das folhas (id_clube); privado, opcional (DECISIONS 263). */
+  staff: 'futceo_staff_import.csv',
   /** Correspondências por confirmar (liga,nome_no_jogo); privado, opcional. */
   por_confirmar: 'por_confirmar.csv',
   /** Pacotes gerados pelo importador (sobrepõem-se a packs/ no modo fm27). Fora do repositório. */
@@ -148,3 +150,64 @@ export const POTENCIAL_FM = { maximo: 95 };
 
 /** Pé preferido a partir dos dois pés (1–20): ambos quando o mais fraco chega a este valor. */
 export const PE_AMBOS_MIN = 15;
+
+/**
+ * Staff real do FM27 (DECISIONS 263): funções do FM → cargos do jogo e atributos do FM (1–20) → atributos do jogo.
+ * Cada cargo do jogo fica com o melhor do clube nessas funções (por CA), na equipa indicada; os olheiros, até ao número de
+ * olheiros que o jogo gera para o clube. Funções sem cargo no jogo (analistas, directores desportivos, presidentes) e cargos
+ * sem função no FM (director financeiro, director comercial, olheiros de jovens) ficam como estão (o jogo gera-os).
+ * O treinador principal da equipa principal substitui o treinador gerado (nome, país, idade, atributos, salário, contrato);
+ * o perfil táctico (estilo, formações) continua o gerado.
+ */
+export const STAFF_FM = {
+  /** cargo do jogo → funções do FM (por ordem de preferência) e equipa ('principal', 'secundaria' ou qualquer). */
+  cargos: {
+    treinador_assistente: { funcoes: ['treinador adjunto'], equipa: 'principal' },
+    coach: { funcoes: ['treinador', 'treinador de bolas paradas'], equipa: 'principal' },
+    treinador_gr: { funcoes: ['treinador de guarda-redes'], equipa: 'principal' },
+    preparador_fisico: { funcoes: ['preparador físico', 'cientista do desporto'], equipa: 'principal' },
+    fisioterapeuta: { funcoes: ['fisioterapeuta-chefe', 'médico-chefe', 'fisioterapeuta', 'médico'], equipa: 'principal' },
+    chefe_juvenil: { funcoes: ['director da formação'], equipa: 'qualquer' },
+    chefe_recrutamento: { funcoes: ['olheiro-chefe'], equipa: 'qualquer' },
+    olheiro: { funcoes: ['olheiro'], equipa: 'qualquer' },
+    /** Os dois melhores treinadores principais das equipas secundárias: o 1.º é o Sub-21, o 2.º o Sub-18. */
+    treinador_sub21: { funcoes: ['treinador principal'], equipa: 'secundaria' },
+    treinador_sub18: { funcoes: ['treinador principal'], equipa: 'secundaria' },
+  } as Record<string, { funcoes: string[]; equipa: 'principal' | 'secundaria' | 'qualquer' }>,
+  /** Atributo do jogo → média destas colunas do FM (já na escala 1–20). */
+  atributos: {
+    conhecimento_tactico: ['conhecimento_tatico'],
+    trabalho_jovens: ['trabalho_jovens'],
+    gestao_pessoas: ['gestao_pessoas'],
+    motivacao: ['motivacao'],
+    flexibilidade: ['adaptabilidade'],
+    treino: ['ataque', 'defesa', 'fisico', 'posse', 'tecnico', 'tatico'],
+    treino_area: ['ataque', 'defesa', 'posse', 'tatico'],
+    bolas_paradas: ['bolas_paradas'],
+    treino_gr: ['guarda_redes'],
+    condicao_fisica: ['fisico'],
+    prevencao_lesoes: ['ciencia_desporto', 'fisioterapia'],
+    fisioterapia: ['fisioterapia'],
+    recuperacao_lesoes: ['fisioterapia', 'ciencia_desporto'],
+    avaliacao_potencial: ['avaliar_potencial'],
+    avaliacao_habilidade: ['avaliar_capacidade'],
+    avaliacao: ['avaliar_capacidade', 'avaliar_potencial'],
+    adaptabilidade: ['adaptabilidade'],
+    determinacao: ['determinacao'],
+    /** O fmsave não lê a disciplina do FM: usa-se a autoridade. */
+    disciplina: ['autoridade'],
+    negociacao: ['negociacao'],
+  } as Record<string, string[]>,
+  /** Treinador principal: atributo do jogo → colunas do FM. */
+  treinador: {
+    tactica: ['conhecimento_tatico'],
+    motivacao: ['motivacao'],
+    desenvolvimento: ['ataque', 'defesa', 'fisico', 'posse', 'tecnico', 'tatico'],
+    disciplina: ['autoridade'],
+    adaptabilidade: ['adaptabilidade'],
+    gestao: ['gestao_pessoas'],
+    jovens: ['trabalho_jovens'],
+  } as Record<string, string[]>,
+  /** Área do coach: a maior destas colunas. */
+  areas: { ataque: 'ataque', defesa: 'defesa', posse: 'posse', tactica: 'tatico' } as Record<string, string>,
+};

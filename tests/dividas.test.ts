@@ -488,8 +488,9 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     const P = e.dividas.de(c)[0].prestacao;
     const k = (cr: string) => e.dividas.de(c).find((x) => x.credor === cr)!;
     const ev = (de: number) => e.eventos.filter((x) => x.clube === c && x.tipo === 'atraso' && x.dia >= de).map((x) => x.texto);
-    // Mês 1: a caixa chega para laboral e fisco (pagos primeiro); banco, clubes, câmara e dono ficam por pagar → só avisos.
-    s.caixa[c] = 2.5 * P;
+    // Mês 1: a caixa (com o descoberto tolerado, DECISIONS 263) chega para laboral e fisco (pagos primeiro); banco, clubes,
+    // câmara e dono ficam por pagar → só avisos.
+    s.caixa[c] = 2.5 * P - s.descoberto(c);
     const proibido0 = s.proibidoAte[c];
     e.dividas.pagarMes(s, c);
     expect(k('laboral').porPagar).toBe(false);
@@ -502,9 +503,9 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     expect(ev(d).some((t) => t.includes('Banco') && t.includes('penhora das receitas de TV'))).toBe(true);
     expect(s.proibidoAte[c]).toBe(proibido0);
     expect(e.donoRetrai.has(c)).toBe(false);
-    // Mês 2: caixa negativa → sanções nos que já tinham aviso; aviso no laboral e no fisco.
+    // Mês 2: caixa abaixo do descoberto → sanções nos que já tinham aviso; aviso no laboral e no fisco.
     const capBanco = k('banco').capital;
-    s.caixa[c] = -1e6;
+    s.caixa[c] = -1e6 - s.descoberto(c);
     e.dividas.pagarMes(s, c);
     const aposPagar = k('banco').capital;
     atrasosMes(e, c, d + 30);

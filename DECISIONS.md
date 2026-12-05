@@ -1836,3 +1836,24 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
     - Do save: nome, país, id da cidade, reputação, última posição, estádio (capacidade, lugares sentados, construção; o nome quase nunca), id do centro de treino, formação de jovens, recrutamento de jovens, instalações corporativas, saldo, orçamento salarial e massa salarial semanais, presidente (pela tabela do staff).
     - O orçamento de transferências existe, mas vem a 0 em todos os clubes: o save só tem o mês de Junho, antes de o conselho dar o orçamento novo.
     - Não existem no que o fmsave lê: instalações de treino, instalações de jovens, dívida, adeptos, sócios, fundação, rivais, cores, nome da cidade.
+
+263. **Dívida de longo e médio-curto prazo, descoberto tolerado e staff real do FM27 (decisões do utilizador depois do Prompt 14).**
+- **Princípio (utilizador):** a dívida é de longo prazo, em alguns casos de médio-curto prazo ou as duas, e é independente da caixa; amortiza-se em anos em função das receitas, com as regras do Prompt 12 (contratos, prestações, renegociação). A caixa pode ficar negativa.
+- **Descoberto tolerado (`DESCOBERTO` em `config/divida.ts`, em todos os modos):**
+    - A caixa pode ficar negativa até 15 % da receita prevista (o mesmo limite da perda de pontos) sem crise automática: as prestações pagam-se (a caixa desce mais), não há saúde 2 nem cortes, e o negativo paga 1 %/mês de juros.
+    - Abaixo do limite aplicam-se as regras de antes (prestações em atraso, saúde 2, cortes de staff e obras, renovações só dos melhores, perda de pontos, crise da IA).
+    - Os meses de salários em atraso contam só a parte abaixo do limite; a saída da administração exige a caixa acima do limite.
+    - Uma única função decide (`ClubStore.emFaltaCaixa`); o ecrã de Finanças distingue "dentro do descoberto" (aviso) de "abaixo" (mau).
+    - O clube continua a pedir financiamento quando a caixa fica abaixo da reserva; o descoberto é o que sobra quando o dono e o banco não chegam.
+- **Dívida das folhas por prazos (`DIVIDA_INICIAL.curto_servico`, `curto_meses`; só com a linha real das folhas e sem `dividas.csv`):**
+    - A dívida das folhas passa a ser o total do clube: deixa de se gerar dívida a outros credores por cima dela.
+    - A parte que a receita paga em poucos anos (até 8 % da receita por ano, no máximo 36 meses) é de médio-curto prazo: clubes e atletas, acordos laborais, fisco e câmara, sorteados com as probabilidades de `DIVIDA_GERADA` (pelo menos um), com prazo de 12 a 36 meses.
+    - O resto é de longo prazo, no banco e no dono, com as regras do Bloco 4 do Prompt 13 (banco até 1,2× a receita, excesso ao dono, serviço anual até 12 % da receita, o que faltar como pagamento final).
+    - No mundo do FM27: 663 clubes com as duas, 134 só com médio-curto prazo, 1 só com longo prazo.
+    - O modo gerado não tem linhas reais de finanças: não muda.
+- **Folha de clubes nova (`data/fm27/clubes_reais_folhas.csv`, privada):** caixa e orçamento salarial do FM27, instalações, capacidade e treinador revistos; colunas novas `presidente_fm27` e `reputacao_fm27_10000` (lidas mas ainda sem uso). 26 clubes começam com caixa negativa. Os conflitos entre folhas e FM27 estão em `data/fm27/conflitos_clubes.csv` (271; usado o valor do FM27).
+- **Staff real (`data/fm27/futceo_staff_import.csv` → `staff.csv` e `treinadores.csv` de cada pacote; mapa em `STAFF_FM`, `config/fm27.ts`):**
+    - O treinador principal da equipa principal substitui o gerado: nome, país, idade, atributos (táctica, motivação, desenvolvimento pela média das áreas de treino, disciplina pela autoridade, adaptabilidade, gestão, jovens), salário e fim do contrato. O perfil táctico (estilo, formações, instruções) continua o gerado. 790 clubes.
+    - Cada cargo do jogo fica com o melhor do clube (por CA) nas funções correspondentes: adjunto, coach (área pela maior das áreas de treino), treinador de GR, preparador físico, fisioterapeuta/médico, chefe da formação, chefe de recrutamento, olheiros (até 5), treinadores Sub-21 e Sub-18 (os dois melhores principais das equipas secundárias). 7474 membros reais em 811 clubes.
+    - Ficam gerados: director financeiro, director comercial, olheiros de jovens e qualquer cargo sem pessoa no FM. Atributos sem equivalente no FM (quantidade do scout) ficam os do membro gerado substituído.
+    - Salário: o semanal do save × 52. Contrato: a data do save.

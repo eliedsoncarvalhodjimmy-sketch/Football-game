@@ -85,7 +85,7 @@ export class ControladorIA implements ClubController {
 
   renovar(w: World, e: Economia, c: number, p: PedidoRenovacao, folha: number): boolean {
     if (p.idade > K.idade_maxima_renovacao) return false;
-    const melhores = e.clubes.caixa[c] < 0 ? CORTES_CRISE.renovar_melhores : K.renovar_sempre_melhores;
+    const melhores = e.clubes.emFaltaCaixa(c) ? CORTES_CRISE.renovar_melhores : K.renovar_sempre_melhores;
     if (p.ordem < melhores || p.tamanhoPlantel <= K.plantel_minimo) return true;
     return folha + p.salario <= e.clubes.orcSalarios[c];
   }

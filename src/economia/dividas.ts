@@ -4,6 +4,7 @@
 // (e um valor mexido por fora — financas.csv, testes, perdões — é reconciliado nos contratos). Lógica pura e determinística.
 import { Rng } from '../core/rng.ts';
 import { DEF_CREDOR, DIVIDA_GERADA, GERACAO_DIVIDA as G, ATRASOS, type Credor } from '../config/dividas.ts';
+import { DIVIDA_INICIAL as DI } from '../config/divida.ts';
 import type { ClubStore } from '../club/store.ts';
 
 export type Garantia = 'tv' | 'bilheteira' | 'estadio' | 'aval_dono';
@@ -140,7 +141,9 @@ export class Dividas {
   // ---------------------------------------------------------------- geração inicial
 
   /** Contratos iniciais de um clube: o saldo bancário gerado (ou de financas.csv) e as dívidas a outros credores. */
-  gerarClube(s: ClubStore, c: number, semente: number, idClube: string, dia: number) {
+  /** `curtoPrazo` (dívida das folhas, DECISIONS 263): sem dívida gerada a mais; este valor vai para os credores de
+   *  médio-curto prazo (o saldo do banco e do dono já vem sem ele). */
+  gerarClube(s: ClubStore, c: number, semente: number, idClube: string, dia: number, curtoPrazo?: number) {
     const rng = Rng.de(semente, 'dividas', idClube);
     const receita = Math.max(1, s.receitaPrevista[c]);
     const lista: ContratoDivida[] = (this.porClube[c] = []);
@@ -159,12 +162,30 @@ export class Dividas {
       lista.push(k);
     }
     if (s.dividaDono[c] > 0) lista.push(novoContrato(this.novoId(c), 'dono', s.dividaDono[c], G.dono_juro, G.dono_novo_meses, dia, 'manual'));
+    if (curtoPrazo !== undefined) {
+      this.gerarCurtoPrazo(lista, c, curtoPrazo, receita, rng, dia, juro);
+      this.sincronizar(s, c);
+      return;
+    }
     for (const [cr, g] of Object.entries(DIVIDA_GERADA) as [Credor, (typeof DIVIDA_GERADA)['fisco']][]) {
       if (!rng.chance(Math.min(0.95, g.prob * (fragil ? G.fragil_prob : 1)))) continue;
       const v = receita * (g.fraccao[0] + (g.fraccao[1] - g.fraccao[0]) * rng.next()) * (fragil ? G.fragil_valor : 1);
       lista.push(aMeio(novoContrato(this.novoId(c), cr, v, juro(cr), Math.min(DEF_CREDOR[cr].prazo_max, rng.int(g.meses[0], g.meses[1])), dia, 'gerado')));
     }
     this.sincronizar(s, c);
+  }
+
+  /** Médio-curto prazo das folhas: o valor reparte-se pelos credores sorteados (probabilidade de DIVIDA_GERADA; pelo menos
+   *  um), na proporção do valor médio de cada um; prazo para o serviço anual ficar em DI.curto_servico × receita. */
+  private gerarCurtoPrazo(lista: ContratoDivida[], c: number, valor: number, receita: number, rng: Rng, dia: number, juro: (cr: Credor) => number) {
+    if (!(valor > 0)) return;
+    const tipos = Object.entries(DIVIDA_GERADA) as [Credor, (typeof DIVIDA_GERADA)['fisco']][];
+    let escolhidos = tipos.filter(([, g]) => rng.chance(g.prob));
+    if (!escolhidos.length) escolhidos = [tipos.reduce((a, b) => (b[1].prob * (b[1].fraccao[0] + b[1].fraccao[1]) > a[1].prob * (a[1].fraccao[0] + a[1].fraccao[1]) ? b : a))];
+    const peso = (g: (typeof DIVIDA_GERADA)['fisco']) => g.prob * (g.fraccao[0] + g.fraccao[1]);
+    const total = escolhidos.reduce((t, [, g]) => t + peso(g), 0);
+    const meses = Math.max(DI.curto_meses[0], Math.min(DI.curto_meses[1], Math.ceil(valor / ((DI.curto_servico * receita) / 12))));
+    for (const [cr, g] of escolhidos) lista.push(novoContrato(this.novoId(c), cr, (valor * peso(g)) / total, juro(cr), Math.min(DEF_CREDOR[cr].prazo_max, meses), dia, 'manual'));
   }
 
   /** Contratos de dividas.csv (substituem os gerados do clube). Colunas: clube, credor, tipo, capital, juro_mensal, meses, pagamento_final, original, garantias, origem. */
@@ -298,7 +319,7 @@ export class Dividas {
       k.capital = Math.max(0, k.capital - amort);
       k.meses--;
       if (k.meses === 0) { k.capital = 0; k.final = 0; }
-      k.porPagar = s.caixa[c] < 0;
+      k.porPagar = s.emFaltaCaixa(c);
     }
     this.porClube[c] = lista.filter((k) => k.meses > 0 && k.capital > 0.5);
     this.sincronizar(s, c);

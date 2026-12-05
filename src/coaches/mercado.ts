@@ -42,6 +42,12 @@ export class MercadoTreinadores {
     t.moral = 70;
     t.carreira ??= [{ clube: c, desde: dia - rng.int(0, 3) * 365 }];
     this.contrato(t, c, dia, rng);
+    // Contrato real (FM27): o salário e o fim do save; a cláusula segue a regra do jogo sobre os anos que faltam.
+    if (t.contratoReal) {
+      if (t.contratoReal.salario) t.salario = t.contratoReal.salario;
+      if (t.contratoReal.fim && t.contratoReal.fim > dia) t.contratoFim = t.contratoReal.fim;
+      t.clausula = (t.salario ?? 0) * Math.max(1, Math.round(((t.contratoFim ?? dia) - dia) / 365)) * MT.clausula;
+    }
   }
 
   contrato(t: Treinador, c: number, dia: number, rng: Rng) {

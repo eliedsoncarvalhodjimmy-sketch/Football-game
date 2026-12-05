@@ -185,6 +185,8 @@ export interface Pacote {
   /** arquetipos.csv (clube, arquetipo) e staff.csv (Prompt 3, Bloco C). */
   arquetipos?: Record<string, string>[];
   staffCsv?: Record<string, string>[];
+  /** treinadores.csv (DECISIONS 263): treinador principal real de cada clube (importação do FM27). */
+  treinadoresCsv?: Record<string, string>[];
   /** dividas.csv (Prompt 12): contratos de dívida por clube (substituem os gerados). */
   dividas?: Record<string, string>[];
   /** clausulas.csv (jogador, valor): cláusulas de rescisão (Prompt 4). */

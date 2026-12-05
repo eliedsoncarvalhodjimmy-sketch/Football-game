@@ -248,7 +248,7 @@ export class GestaoDividas {
     for (let c = 0; c < this.e.clubes.n; c++) {
       if (w.liga[c] >= 0 && this.e.controlador(c).tipo === 'ia' && !this.e.clubes.administracaoAte[c]) {
         const crise = this.e.calcularSaude(c) >= 2;
-        if (crise || this.e.clubes.caixa[c] < 0) iaCriseFinanceira(this.e, c, dia, crise);
+        if (crise || this.e.clubes.emFaltaCaixa(c)) iaCriseFinanceira(this.e, c, dia, crise);
         if (crise) iaVendasCrise(this.e, c, dia);
       }
       if (w.liga[c] < 0 || ocupados.has(c) || this.modo.has(c) || this.e.clubes.administracaoAte[c] || !this.e.dividas.de(c).length) continue;

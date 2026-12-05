@@ -109,7 +109,8 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   // Alertas.
   const alertas: VistaFinancasP12['geral']['alertas'] = [];
   const saude = e.calcularSaude(c);
-  if (s.caixa[c] < 0) alertas.push({ nivel: 'mau', texto: 'Caixa negativa: se continuar assim no fim do mês, as prestações por pagar ficam em atraso e os credores avisam (no mês seguinte aplicam sanções).' });
+  if (s.emFaltaCaixa(c)) alertas.push({ nivel: 'mau', texto: 'Caixa abaixo do descoberto tolerado: se continuar assim no fim do mês, as prestações por pagar ficam em atraso e os credores avisam (no mês seguinte aplicam sanções).' });
+  else if (s.caixa[c] < 0) alertas.push({ nivel: 'aviso', texto: `Caixa negativa, dentro do descoberto tolerado (até ${(s.descoberto(c) / 1e6).toFixed(1).replace('.', ',')} M€): as prestações pagam-se e o negativo paga juros.` });
   else if (saude === 2) alertas.push({ nivel: 'mau', texto: 'Crise financeira: os credores aceitam pior as renegociações.' });
   else if (saude === 1) alertas.push({ nivel: 'aviso', texto: 'Finanças apertadas: pouca caixa ou dívida alta face à receita.' });
   if (folego !== null && folego < 6) alertas.push({ nivel: folego < 3 ? 'mau' : 'aviso', texto: `Fôlego de caixa de ${folego.toFixed(1).replace('.', ',')} meses ao ritmo actual.` });
