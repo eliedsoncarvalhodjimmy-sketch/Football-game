@@ -1,6 +1,7 @@
 // Testes obrigatórios da secção 11, sobre 10 épocas completas do mundo fictício.
 import { describe, expect, it } from 'vitest';
 import { mundo } from './helpers.ts';
+import { DESEMPENHO } from '../src/config/desempenho.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { verificarIntegridade, verificarVagas, verificarCalendarioEpoca, verificarCalendarioMundo, impressaoDigital } from '../src/engine/verificacoes.ts';
 import type { Temporada } from '../src/engine/season/temporada.ts';
@@ -114,7 +115,7 @@ describe('10 épocas do mundo fictício', async () => {
     const s3 = new Simulador(w3);
     s3.simularEpoca();
     expect(impressaoDigital(s3.historico)).not.toBe(impressaoDigital(H.slice(0, 1)));
-  }, 120000);
+  }, DESEMPENHO.epocas_determinismo_ms);
 
   it('vagas: a vaga da taça e a do campeão em título descem em cascata na liga', () => {
     const ordemEng = [...w.ligaPorId('ENG1').clubes];

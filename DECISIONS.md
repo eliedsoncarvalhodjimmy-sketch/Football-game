@@ -1820,3 +1820,19 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
 - **Números do pacote de 2026-12 (modo fm27):**
     - 1126 clubes no mundo: 613 com logo, 513 com o genérico. Nas ligas: 874 clubes, 613 com logo.
     - 13 das 48 ligas têm logo; as competições da UEFA não têm.
+
+262. **Testes de tempo relaxados e exportação do staff e dos clubes do save FM27 (decisão do utilizador, depois do Prompt 14).**
+- **Não se optimiza agora.** Os três testes de tempo falhavam por ruído da máquina (corridas em paralelo), não por regressão: no mesmo save e na mesma máquina, a semana mais lenta deu 2168/1987 ms antes do Prompt 14 e 1719/1695 ms depois.
+- **Limites em `src/config/desempenho.ts`:**
+    - Semana mundial: a mediana de 3 corridas da mesma época (mesma semente, a semana mais lenta de cada corrida) tem de ficar até 2 s; nenhuma semana pode passar 3,5 s, nem nas 3 corridas nem nas 10 épocas do teste de estabilidade.
+    - 100 rostos: 250 ms (eram 100).
+    - Determinismo das 10 épocas: 240 s (eram 120; o teste demora 120–150 s no modo fm27).
+- **Staff do save (`data/fm27/futceo_staff_fm27.csv`, privado, fora do git):**
+    - Lido pela tabela `staff` do fmsave 0.17.0: 116 336 pessoas no save; 27 382 nos clubes das ligas do jogo (as mesmas regras do ficheiro de jogadores).
+    - Colunas: nome, nascimento, idade, nacionalidade, clube, liga, função (português e código do FM), função secundária, equipa, CA/PA, 21 atributos (escala 1–20 do ecrã), personalidade, aptidões por função, contrato e salário semanal.
+    - A equipa vem do `team_id` cruzado com a lista de equipas do clube (o `team_slot` do staff não é o do clube): 793 clubes com exactamente um treinador principal da equipa principal.
+    - O save não lê o manager humano (não há nenhum neste save).
+- **Clubes do save (`data/fm27/futceo_clubes_fm27.csv` e `_fontes.csv`, privados):**
+    - Do save: nome, país, id da cidade, reputação, última posição, estádio (capacidade, lugares sentados, construção; o nome quase nunca), id do centro de treino, formação de jovens, recrutamento de jovens, instalações corporativas, saldo, orçamento salarial e massa salarial semanais, presidente (pela tabela do staff).
+    - O orçamento de transferências existe, mas vem a 0 em todos os clubes: o save só tem o mês de Junho, antes de o conselho dar o orçamento novo.
+    - Não existem no que o fmsave lê: instalações de treino, instalações de jovens, dívida, adeptos, sócios, fundação, rivais, cores, nome da cidade.

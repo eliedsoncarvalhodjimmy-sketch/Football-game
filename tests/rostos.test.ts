@@ -1,5 +1,6 @@
 // Gerador procedural de rostos: determinismo, variações, presets por nacionalidade, idade, SVG limpo e desempenho.
 import { describe, expect, it } from 'vitest';
+import { DESEMPENHO } from '../src/config/desempenho.ts';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { generatePlayerFaceSemCache as generatePlayerFace, gerarTracos, hashSeed, kitDoClube, type Player } from '../src/players/faceGenerator.ts';
@@ -149,11 +150,11 @@ describe('idade', () => {
 });
 
 describe('desempenho', () => {
-  it('100 rostos em menos de 100 ms', () => {
+  it(`100 rostos em menos de ${DESEMPENHO.rostos_100_ms} ms`, () => {
     const ps = Array.from({ length: 100 }, (_, i) => jog(i + 1000, ['AO', 'BR', 'PT', 'NG', 'AR', 'FR', 'JP', 'DE', 'MA', 'CO'][i % 10], 16 + (i % 22)));
     for (const p of ps.slice(0, 20)) generatePlayerFace(p); // aquecimento
     const t0 = performance.now();
     for (const p of ps) generatePlayerFace(p);
-    expect(performance.now() - t0).toBeLessThan(100);
+    expect(performance.now() - t0).toBeLessThan(DESEMPENHO.rostos_100_ms);
   });
 });
