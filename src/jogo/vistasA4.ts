@@ -174,11 +174,13 @@ export function vistaInfra(w: World, c: number, dia: number): VistaInfra {
 // ---------------------------------------------------------------- Competições
 
 export interface VistaCompeticoes {
-  comps: { id: string; nome: string; tipo: string; minha: boolean }[];
+  comps: { id: string; nome: string; tipo: string; minha: boolean; grupo: string }[];
+  /** Clubes do mundo (para a pesquisa das Competições: abre a ficha do clube). */
+  clubes: { id: string; nome: string; cores: [string, string]; liga: string; ligaId: string; pais: string }[];
   sel: string;
-  tabela: { pos: number; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; gm: number; gs: number; pts: number; zona: string }[] | null;
-  jogos: { ronda: string; data: string; casa: string; fora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean }[];
-  calendario: { data: string; comp: string; casa: string; fora: string; res: string; emCasa: boolean; resultado: string }[];
+  tabela: { pos: number; id: string; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; gm: number; gs: number; pts: number; zona: string }[] | null;
+  jogos: { ronda: string; data: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean }[];
+  calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
   marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number; g: number; a: number; meu: boolean }[];
   assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number; g: number; a: number; meu: boolean }[];
   historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string }[];
@@ -189,7 +191,13 @@ export interface VistaCompeticoes {
 
 export function vistaCompeticoes(w: World, c: number, t: Temporada | null, registos: Parameters<NonNullable<World['historico']>['competicao']>[1], sel?: string): VistaCompeticoes {
   const st = w.jogadores!;
-  const comps = t ? t.comps.map((x) => ({ id: x.id, nome: x.nome, tipo: x.tipo, minha: t.jogos.some((j) => j.comp === x.id && (j.casa === c || j.fora === c)) || (x instanceof CompLiga && x.clubes.includes(c)) })) : [];
+  // Grupo de cada competição no selector: o país do pacote (ligas, taças e play-offs) ou "Continentais".
+  const grupoDe = (id: string, tipo: string) => {
+    if (tipo === 'continental') return 'Continentais';
+    const p = w.pacotes.find((pk) => pk.manifest.piramide?.some((l) => id.startsWith(l)) || pk.manifest.tacas?.includes(id) || pk.ligas.some((li) => w.ligas[li].regras.id === id));
+    return p?.manifest.nome ?? 'Outras';
+  };
+  const comps = t ? t.comps.map((x) => ({ id: x.id, nome: x.nome, tipo: x.tipo, grupo: grupoDe(x.id, x.tipo), minha: t.jogos.some((j) => j.comp === x.id && (j.casa === c || j.fora === c)) || (x instanceof CompLiga && x.clubes.includes(c)) })) : [];
   const ligaMinha = w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.id : '';
   const id = sel && (comps.some((x) => x.id === sel) || w.historico?.competicoes(registos).includes(sel)) ? sel : ligaMinha;
   const comp = t?.comps.find((x) => x.id === id);
@@ -197,11 +205,11 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   if (comp instanceof CompLiga) {
     const li = w.ligas.findIndex((l) => l.regras.id === id);
     const z = li >= 0 ? zonasLiga(w, li) : [];
-    tabela = comp.classificacaoActual().map((x, i) => ({ pos: i + 1, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, gm: x.gm, gs: x.gs, pts: x.pts, zona: z[i] ?? '' }));
+    tabela = comp.classificacaoActual().map((x, i) => ({ pos: i + 1, id: w.clubes[x.clube].id, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, gm: x.gm, gs: x.gs, pts: x.pts, zona: z[i] ?? '' }));
   }
   const res = (j: JogoR) => (j.r ? `${j.r.gc}–${j.r.gf}${j.r.pen ? ` (${j.r.pen[0]}–${j.r.pen[1]} g.p.)` : ''}` : '');
   const dataJ = (j: JogoR) => dataPt(j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0));
-  const jogos = t && comp && !(comp instanceof CompLiga) ? t.jogos.filter((j) => j.comp === id).slice(-60).reverse().map((j) => ({ ronda: `Ronda ${j.ronda}`, data: dataJ(j), casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), meu: j.casa === c || j.fora === c })) : [];
+  const jogos = t && comp && !(comp instanceof CompLiga) ? t.jogos.filter((j) => j.comp === id).slice(-60).reverse().map((j) => ({ ronda: `Ronda ${j.ronda}`, data: dataJ(j), casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), meu: j.casa === c || j.fora === c })) : [];
   // Calendário do clube: jogados e os próximos já sorteados.
   const meus: JogoR[] = [];
   if (t) {
@@ -211,7 +219,7 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const calendario = meus.map((j) => {
     const emCasa = j.casa === c;
     const gm = j.r ? (emCasa ? j.r.gc : j.r.gf) : 0, gs = j.r ? (emCasa ? j.r.gf : j.r.gc) : 0;
-    return { dia: j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0), data: dataJ(j), comp: t?.comps.find((x) => x.id === j.comp)?.nome ?? j.comp, casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, res: res(j), emCasa,
+    return { dia: j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0), data: dataJ(j), comp: t?.comps.find((x) => x.id === j.comp)?.nome ?? j.comp, casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), emCasa,
       resultado: !j.r ? '' : gm > gs ? 'V' : gm < gs ? 'D' : j.r.pen ? ((emCasa ? j.r.pen[0] > j.r.pen[1] : j.r.pen[1] > j.r.pen[0]) ? 'V' : 'D') : 'E' };
   }).sort((a, b) => a.dia - b.dia).map(({ dia: _d, ...x }) => x);
   // Estatísticas (todas as competições) dos jogadores dos clubes da liga seleccionada.
@@ -224,9 +232,10 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const historico = h ? h.competicao(id, registos).map((l) => ({ epoca: l.epoca, campeao: l.campeao, vice: l.vice, terceiro: l.terceiro, marcador: l.melhorMarcador ? `${l.melhorMarcador}${l.clubeMarcador ? ` (${l.clubeMarcador})` : ''}${l.golos ? `, ${l.golos}` : ''}` : '', final: l.final, fonte: l.fonte })) : [];
   const titulos = h ? h.titulos(id, registos).map((x) => ({ clube: x.clube, titulos: x.titulos, anteriores: x.anteriores, vices: x.vices, ultimo: x.epocas[0] ?? '' })) : [];
   const premios = h ? (Object.keys(PREMIOS_HISTORICO) as (keyof typeof PREMIOS_HISTORICO)[]).map((k) => ({ id: k, nome: PREMIOS_HISTORICO[k].nome, lista: h.premios(k).map((p) => ({ ano: p.ano, jogador: p.jogador, clube: p.clube, nota: p.nota, fonte: p.fonte })) })) : [];
-  const comps2: { id: string; nome: string; tipo: string; minha: boolean }[] = [...comps];
-  for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: x, tipo: 'historico', minha: false });
-  return { comps: comps2, sel: id, tabela, jogos, calendario, marcadores, assistentes, historico, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios };
+  const comps2: VistaCompeticoes['comps'] = [...comps];
+  for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
+  const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));
+  return { comps: comps2, clubes: clubesV, sel: id, tabela, jogos, calendario, marcadores, assistentes, historico, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios };
 }
 
 // ---------------------------------------------------------------- Escritório

@@ -1,9 +1,10 @@
 // Verificações testáveis do calendário (secção 9).
 import { diaAbsoluto } from './datas.ts';
 import type { Jogo } from './types.ts';
+import { DESCANSO } from '../../config/calendario.ts';
 
 export interface ProblemaCalendario {
-  tipo: 'mesmo_dia' | 'mais_de_2_por_semana' | 'sequencia' | 'continental_fora_do_meio';
+  tipo: 'mesmo_dia' | 'mais_de_2_por_semana' | 'sequencia' | 'continental_fora_do_meio' | 'descanso';
   msg: string;
 }
 
@@ -28,6 +29,13 @@ export function verificarCalendario(jogos: Jogo[], continentais: Set<string> = n
     if (continentais.has(j.comp) && j.ranhura !== 'meio' && !j.neutro) {
       out.push({ tipo: 'continental_fora_do_meio', msg: `${j.comp} ronda ${j.ronda} na semana ${j.semana} ao fim-de-semana` });
     }
+  }
+  // Descanso mínimo entre dois jogos seguidos da mesma equipa (DECISIONS 268).
+  const porClube = new Map<number, number[]>();
+  for (const j of jogos) for (const c of [j.casa, j.fora]) { const l = porClube.get(c) ?? []; l.push(diaAbsoluto(j.semana, j.dia)); porClube.set(c, l); }
+  for (const [c, l] of porClube) {
+    l.sort((a, b) => a - b);
+    for (let i = 1; i < l.length; i++) if (l[i] > l[i - 1] && l[i] - l[i - 1] - 1 < DESCANSO.minimo_dias) out.push({ tipo: 'descanso', msg: `clube ${c} com ${l[i] - l[i - 1] - 1} dia(s) de descanso antes do dia ${l[i]}` });
   }
   for (const [k, v] of dias) if (v > 1) out.push({ tipo: 'mesmo_dia', msg: `clube ${k.split('|')[0]} joga ${v} vezes no dia ${k.split('|')[1]}` });
   for (const [k, v] of semanas) if (v > LIMITES_CALENDARIO.max_jogos_semana) out.push({ tipo: 'mais_de_2_por_semana', msg: `clube ${k.split('|')[0]} joga ${v} vezes na semana ${k.split('|')[1]}` });

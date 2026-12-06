@@ -1896,3 +1896,26 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
 - Ao arrancar, a interface lê os pacotes e troca os caminhos por imagens já carregadas (`src/ui/pacoteImagens.ts`). Os rostos vêm do worker como texto SVG com o caminho, por isso a troca faz-se nos elementos da página (MutationObserver). `urlLogoClube`, `urlLogoCompeticao` e o corpo 3D pedem a versão empacotada primeiro.
 - Nesse build não se regista o service worker (a página não o aceita).
 - Sem a variável, o build e o jogo ficam iguais. O protótipo é privado: os dados do FM27 e os logos (marcas registadas) não vão para o repositório nem para publicações públicas.
+268. **Descanso mínimo entre jogos, menu do telemóvel, Competições com logos e pesquisa, ficha de clube e calendário (pedido do utilizador).**
+- **Regra do descanso:** o mínimo obrigatório são 2 dias de descanso por equipa entre dois jogos e o ideal são 3 (`DESCANSO` em `src/config/calendario.ts`).
+  - Interpretação: descanso são os dias sem jogo entre os dois jogos. Por isso, 2 dias de descanso pedem 3 dias de intervalo (sábado → terça, domingo → quarta, quinta → domingo), e o ideal pede 4.
+  - O calendário-modelo continua igual: as semanas, os slots fim-de-semana/meio da semana e os dias de cada competição continental (`CALENDARIO.dias`).
+  - O que muda é o dia concreto de cada jogo, escolhido dentro dos dias permitidos do slot (`src/engine/calendar/descanso.ts`). Antes de cada lote, `Temporada.simularSemana` olha para o último jogo de cada equipa e para o próximo já marcado, e escolhe de forma determinística o dia que cumpre o mínimo e se aproxima mais do ideal. Mantém o dia original quando dá o mesmo.
+  - As finais neutras de meio da semana fora das competições continentais podem passar entre terça e quarta. As restantes finais neutras ficam no dia marcado.
+  - Medido em 3 épocas, nos modos gerado e fm27: nenhum intervalo abaixo do mínimo (antes havia 789 intervalos de 2 dias por época). Ficam cerca de 1500 intervalos de exactamente 3 dias por época, quase todos quinta (Liga Europa/Conferência) → domingo, que o calendário não deixa evitar.
+  - `verificarCalendario` passa a acusar `descanso` quando um clube tem menos do que o mínimo, por isso o teste das épocas obriga à regra.
+  - Os dias dos jogos mudam, e com eles os resultados das sementes antigas.
+- **Menu no telemóvel:** o botão "Menu" da barra de baixo já não grava e sai. Abre uma folha com os ecrãs que não cabem na barra (Escritório, Staff, Academia e Recrutamento, Infraestrutura), o Som e o "Menu principal" (que grava e sai, como antes).
+- **Competições:**
+  - O selector nativo dá lugar a um painel com pesquisa. As competições aparecem agrupadas (as minhas, Continentais e depois por país), cada uma com o seu logo.
+  - Com 2 ou mais letras, o painel mostra também os clubes, com o escudo, a liga e o país.
+  - Os nomes dos clubes na classificação, nos jogos e no calendário passam a ser clicáveis.
+- **Ficha de clube** (`vistaClube`, `src/ui/ecraClube.ts`), aberta de qualquer clube do mundo, com três separadores:
+  - **Visão geral:** estádio, reputação, saúde financeira, valor do plantel, idade média, treinador, forma, melhores jogadores, últimos e próximos jogos.
+  - **Plantéis:** Principal, Sub-21 e Sub-18.
+  - **Staff:** treinador e equipa técnica.
+  - Nos outros clubes, o OVR e o potencial são os do scouting (intervalos, como no Mercado). No clube do utilizador são exactos.
+- **Calendário:** novo botão ao lado da gravação. Abre o modal do protótipo (DECISIONS 152) com os dados reais do clube:
+  - Os jogos aparecem com cor por competição, escudo do adversário e Casa/Fora (ou o resultado), mais as paragens de selecções, a janela de transferências e os dias de recuperação.
+  - O painel lateral mostra o próximo jogo e quantos dias faltam para a janela abrir ou fechar.
+  - "Simular até" avança semana a semana até ao dia escolhido e pára quando abre o ecrã de um jogo do utilizador.

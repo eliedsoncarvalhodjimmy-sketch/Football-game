@@ -5,6 +5,7 @@ import { esc, fE, fM } from './ecras.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 import { LOGOS } from '../config/logos.ts';
+import { htmlSeletorComp, nomeClube } from './ecraClube.ts';
 
 const corN = (v: number) => (v >= 15 ? 'qa' : v >= 13 ? 'qb' : v >= 11 ? 'qc' : 'qd');
 const iniciais = (n: string) => n.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
@@ -60,16 +61,16 @@ export function htmlInfra(v: VistaInfra) {
 
 // ---------------------------------------------------------------- Competições
 
-export interface UiComp { comp: string; tab: string; premio: string }
+export interface UiComp { comp: string; tab: string; premio: string; pesq: string; aberto: boolean }
 const ZONA_TL: Record<string, string> = { ucl: 'ucl', uel: 'uel', uecl: 'uecl', cont: 'ucl', sobe: 'ucl', po_sobe: 'uel', po_desce: 'playoff', desce: 'desc' };
 
 export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   const tabs = ['Classificação', 'Calendário', 'Estatísticas', 'Histórico de campeões', 'Prémios'];
   const nomeSel = v.comps.find((x) => x.id === v.sel)?.nome ?? v.sel;
   const cab = `<div class="topo"><h1>Competições</h1><span class="sub">${urlLogoCompeticao(v.sel) ? `${logoCompeticao(v.sel, nomeSel)} ` : ''}${esc(nomeSel)}</span></div>
-    <div class="filtros"><select data-comp="1" aria-label="Competição">${v.comps.map((x) => `<option value="${x.id}" ${x.id === v.sel ? 'selected' : ''}>${esc(x.nome)}${x.minha ? ' ★' : ''}</option>`).join('')}</select>
+    <div class="filtros">${htmlSeletorComp(v, ui)}
     <div class="seg" role="group">${tabs.map((t) => `<button data-tabc="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
-  if (ui.tab === 'Calendário') return cab + `<section class="c"><h2>Jogos do teu clube</h2>${v.calendario.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span><b>${esc(x.casa)}</b> – <b>${esc(x.fora)}</b><div class="rot">${esc(x.comp)}</div></span>${x.res ? `<span><b class="num" style="font-size:18px">${x.res}</b> <span class="res ${x.resultado}">${x.resultado}</span></span>` : '<span class="chip info">por jogar</span>'}</div>`).join('') || '<div class="rot">Sem jogos marcados.</div>'}</section>`;
+  if (ui.tab === 'Calendário') return cab + `<section class="c"><h2>Jogos do teu clube</h2>${v.calendario.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa)} – ${nomeClube(x.idFora, x.fora, x.coresFora)}<div class="rot">${esc(x.comp)}</div></span>${x.res ? `<span><b class="num" style="font-size:18px">${x.res}</b> <span class="res ${x.resultado}">${x.resultado}</span></span>` : '<span class="chip info">por jogar</span>'}</div>`).join('') || '<div class="rot">Sem jogos marcados.</div>'}</section>`;
   if (ui.tab === 'Estatísticas') {
     const t = (l: VistaCompeticoes['marcadores'], k: 'g' | 'a', tit: string) => `<section class="c s6"><h2>${tit}</h2><div class="tab-wrap"><table><thead><tr><th class="r">#</th><th>Jogador</th><th>Clube</th><th>Pos.</th><th class="r">J</th><th class="r">${k === 'g' ? 'Golos' : 'Assist.'}</th><th class="r">${k === 'g' ? 'Assist.' : 'Golos'}</th></tr></thead><tbody>${l.map((x, i) => `<tr class="${x.meu ? 'meu' : ''}"><td class="r">${i + 1}</td><td><b>${esc(x.nome)}</b></td><td><span style="display:inline-flex;align-items:center;gap:6px">${escudo(x.cores, 16)}${esc(x.clube)}</span></td><td>${x.pos}</td><td class="r">${x.j}</td><td class="r"><b class="num" style="font-size:18px">${x[k]}</b></td><td class="r">${k === 'g' ? x.a : x.g}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ainda sem dados.</td></tr>'}</tbody></table></div></section>`;
     return cab + (v.tabela ? `<div class="grelha">${t(v.marcadores, 'g', 'Melhores marcadores')}${t(v.assistentes, 'a', 'Melhores assistentes')}</div><div class="rot" style="margin-top:6px">Golos e assistências em todas as competições da época, dos jogadores dos clubes desta liga.</div>` : '<section class="c"><div class="rot">Estatísticas por liga: escolhe uma liga.</div></section>');
@@ -86,9 +87,9 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   }
   if (v.tabela) return cab + `<section class="tabela-liga">
     <div class="tl-linha tl-cab"><span class="tl-pos">Pos</span><span class="tl-clube"></span><span>J</span><span>V</span><span>E</span><span>D</span><span class="tl-g">GM</span><span class="tl-g">GS</span><span>DG</span><span class="tl-pts">Pts</span></div>
-    ${v.tabela.map((t) => `<div class="tl-linha ${t.meu ? 'meu' : ''}"><span class="tl-pos z-${ZONA_TL[t.zona] ?? 'nada'}">${String(t.pos).padStart(2, '0')}</span><span class="tl-clube">${escudo(t.cores, 16)}<b>${esc(t.clube)}</b></span><span>${t.j}</span><span>${t.v}</span><span>${t.e}</span><span>${t.d}</span><span class="tl-g">${t.gm}</span><span class="tl-g">${t.gs}</span><span>${t.gm - t.gs > 0 ? '+' : ''}${t.gm - t.gs}</span><span class="tl-pts">${t.pts}</span></div>`).join('')}
+    ${v.tabela.map((t) => `<div class="tl-linha ${t.meu ? 'meu' : ''}"><span class="tl-pos z-${ZONA_TL[t.zona] ?? 'nada'}">${String(t.pos).padStart(2, '0')}</span><span class="tl-clube clube-lig" data-clube="${esc(t.id)}" role="link" tabindex="0">${escudo(t.cores, 16)}<b>${esc(t.clube)}</b></span><span>${t.j}</span><span>${t.v}</span><span>${t.e}</span><span>${t.d}</span><span class="tl-g">${t.gm}</span><span class="tl-g">${t.gs}</span><span>${t.gm - t.gs > 0 ? '+' : ''}${t.gm - t.gs}</span><span class="tl-pts">${t.pts}</span></div>`).join('')}
   </section>`;
-  return cab + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${escudo(x.coresCasa, 16)} <b>${esc(x.casa)}</b> – ${escudo(x.coresFora, 16)} <b>${esc(x.fora)}</b></span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
+  return cab + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa)} – ${nomeClube(x.idFora, x.fora, x.coresFora)}</span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
 }
 
 // ---------------------------------------------------------------- Escritório

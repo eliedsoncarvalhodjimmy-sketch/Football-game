@@ -25,7 +25,7 @@ export interface LinhaMercado {
   preco?: number; salario?: number; semanasLivre?: number; emprestimoSalario?: number; clausula?: number; listado?: boolean; shortlist: boolean; negociacao: number | null;
 }
 
-function linhaMercado(w: World, c: number, j: number, dia: number): LinhaMercado {
+export function linhaMercado(w: World, c: number, j: number, dia: number): LinhaMercado {
   const st = w.jogadores!, m = w.mercado!, sc = m.scouting;
   const d = st.clube[j];
   const o = sc.estimarOVR(c, j, dia), p = sc.estimarPotencial(c, j, dia);

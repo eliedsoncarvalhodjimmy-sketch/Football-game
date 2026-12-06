@@ -803,3 +803,27 @@ select[multiple] { min-height: 140px; }
 .bp-grelha { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 16px; }
 .bp-l { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted, #9aa3ad); }
 .bp-l select { width: 100%; min-height: 40px; font-size: 14px; }
+
+/* Competições: selector com logos e pesquisa de clubes; nomes de clubes clicáveis; ficha do clube. */
+.sc { position: relative; }
+.sc-botao { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; max-width: 100%; }
+.sc-botao > span:not(.sc-seta) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-seta { color: var(--suave); }
+.sc-painel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 8; width: min(420px, calc(100vw - 32px)); background: #0f1216; border: 1px solid var(--linha); border-radius: 12px; padding: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+.sc-painel input[type="search"] { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.sc-lista { max-height: min(420px, 60vh); overflow-y: auto; display: grid; gap: 2px; }
+.sc-grupo { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); padding: 8px 6px 4px; }
+.sc-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font: inherit; cursor: pointer; min-height: 40px; }
+.sc-item:hover, .sc-item.on { background: var(--cartao-2); }
+.sc-item > span { display: grid; min-width: 0; } .sc-item small { color: var(--suave); font-size: 11.5px; }
+.sc-item .logo-comp, .sc-item .escudo { flex: none; }
+.sc-sem-logo { flex: none; display: grid; place-items: center; border-radius: 6px; background: var(--cartao-2); color: var(--suave); font-size: 11px; font-weight: 700; }
+.clube-lig { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.clube-lig:hover b, .clube-lig:focus-visible b { text-decoration: underline; }
+.clube-topo { align-items: center; } .clube-topo h1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.clube-topo .sub { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.forma-cl { display: flex; gap: 4px; }
+.linha-kv.clic { cursor: pointer; }
+.menu-mais .nav { min-height: 44px; }
+@media (max-width: 760px) { .clube-topo .escudo-ficha { width: 56px; height: 62px; } .clube-topo h1 { font-size: 24px; } }
+.c2-acoes .btn:disabled { opacity: .45; cursor: not-allowed; }

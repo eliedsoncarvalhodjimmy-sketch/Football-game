@@ -20,6 +20,7 @@ import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.t
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
 import { htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
+import { htmlClube, abrirCalendario, type UiClube } from './ecraClube.ts';
 import { AudioManager } from '../audio/AudioManager.ts';
 import { htmlDefinicoes, ligarDefinicoes } from './ecraSom.ts';
 import { htmlDefinicoesCutscene, ligarDefinicoesCutscene } from './ecraCutscene.ts';
@@ -287,16 +288,19 @@ const ECRAS: [string, string, string][] = [
   ['mercado', 'Mercado', 'A3'], ['financas', 'Finanças', 'A4'], ['infra', 'Infraestrutura', 'A4'], ['classificacao', 'Competições', 'A4'],
 ];
 const INFERIOR = ['inicio', 'plantel', 'mercado', 'financas', 'classificacao'];
+/** Ecrãs da folha "Menu" no telemóvel: os que não cabem na barra de baixo, mais o Som. */
+const MAIS = [...ECRAS.map((x) => x[0]).filter((k) => !INFERIOR.includes(k)), 'definicoes'];
 
 // Estado dos ecrãs da A2.
 const UI: { plantel: UiPlantel; jogador: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
   mercado: UiMercado; academia: UiAcademia; neg: number | null; rascNeg: RascNeg | null; rascNegId: number | null; extra: Vista | null;
-  staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin } = {
+  staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube } = {
   plantel: { tab: 'principal', filtro: 'Todos', pesquisa: '' }, jogador: null, voltar: 'plantel', vista: null, rascunho: null, formacaoVer: null,
   mercado: { tab: 'geral', pesquisa: '', pos: '', idade: '', liga: '', conh: '' },
   academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Avançados', semanas: 4, missao: null, zoom: 'Mundo', excedente: null, ligasScout: null },
   neg: null, rascNeg: null, rascNegId: null, extra: null,
-  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo' }, orcRasc: null, fin: uiFinInicial(),
+  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
+  clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
 };
 ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a) });
 ligarA3({
@@ -308,16 +312,23 @@ function ecraJogo() {
   const r = E.resumo!;
   document.documentElement.style.setProperty('--acento', r.clube.cores[0]);
   document.documentElement.style.setProperty('--acento-2', r.clube.cores[1]);
-  const activo = E.ecra === 'jogador' ? (UI.voltar === 'jogador' ? 'plantel' : UI.voltar) : E.ecra === 'negociacao' ? (['escritorio', 'mercado'].includes(UI.voltar) ? UI.voltar : 'mercado') : E.ecra;
+  const activo = E.ecra === 'clube' || (E.ecra === 'jogador' && UI.voltar === 'clube') ? UI.clube.voltar : E.ecra === 'jogador' ? (UI.voltar === 'jogador' ? 'plantel' : UI.voltar) : E.ecra === 'negociacao' ? (['escritorio', 'mercado'].includes(UI.voltar) ? UI.voltar : 'mercado') : E.ecra;
   const nav = (k: string, t: string) => `<a class="nav ${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}${t}</a>`;
   raiz().innerHTML = `<div class="app">
     <nav class="lateral" aria-label="Navegação principal"><div class="marca">${escudo(r.clube.cores)}<div><b>FutCEO</b><small>${esc(r.clube.nome)}</small></div></div>
       ${ECRAS.map(([k, t]) => nav(k, t)).join('')}<div style="flex:1"></div>${nav('definicoes', 'Som')}<a class="nav" href="#" id="b-menu">${svg('seta')}Menu principal</a></nav>
     <main class="principal" id="principal">${barraTopo(r)}<div id="conteudo">${conteudoSincrono(r) ?? '<div class="rot" style="padding:24px">A carregar…</div>'}</div></main>
-    <nav class="inferior" aria-label="Navegação">${INFERIOR.map((k) => `<a class="${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}<span>${ECRAS.find((x) => x[0] === k)![1].split(' ')[0]}</span></a>`).join('')}<a href="#" id="b-menu2">${svg('mais')}<span>Menu</span></a></nav></div>`;
+    <nav class="inferior" aria-label="Navegação">${INFERIOR.map((k) => `<a class="${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}<span>${ECRAS.find((x) => x[0] === k)![1].split(' ')[0]}</span></a>`).join('')}<a href="#" id="b-menu2" class="${MAIS.includes(activo) ? 'activo' : ''}" aria-expanded="false" aria-controls="menu-mais">${svg('mais')}<span>Menu</span></a></nav>
+    <div class="menu-mais" id="menu-mais" hidden>${MAIS.map((k) => nav(k, k === 'definicoes' ? 'Som' : ECRAS.find((x) => x[0] === k)![1])).join('')}<a class="nav" href="#" id="b-menu3">${svg('seta')}Menu principal</a></div></div>`;
   const el = raiz();
   el.querySelectorAll<HTMLElement>('[data-ecra]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); irPara(a.dataset.ecra!); }));
-  for (const id of ['#b-menu', '#b-menu2']) el.querySelector(id)?.addEventListener('click', async (e) => { e.preventDefault(); await gravar(true); await ecraCarreiras(); });
+  for (const id of ['#b-menu', '#b-menu3']) el.querySelector(id)?.addEventListener('click', async (e) => { e.preventDefault(); await gravar(true); await ecraCarreiras(); });
+  // Telemóvel: o botão "Menu" da barra de baixo abre a folha com os ecrãs que não cabem na barra (Escritório, Staff, …).
+  const mais = el.querySelector<HTMLElement>('#menu-mais')!, bMais = el.querySelector<HTMLElement>('#b-menu2')!;
+  const abrirMais = (abrir: boolean) => { mais.hidden = !abrir; bMais.setAttribute('aria-expanded', String(abrir)); };
+  bMais.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); abrirMais(mais.hidden); });
+  el.addEventListener('click', (e) => { if (!mais.hidden && !mais.contains(e.target as Node) && !bMais.contains(e.target as Node)) abrirMais(false); });
+  el.querySelector('#b-cal')!.addEventListener('click', () => void abrirCal());
   el.querySelector('#b-continuar')!.addEventListener('click', avancar);
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
   ligarConteudo(el.querySelector('#conteudo')!);
@@ -335,6 +346,7 @@ function irPara(ecra: string) {
 
 function barraTopo(r: Resumo) {
   return `<div class="barra-topo"><div class="data"><b>${r.data}</b><span>Época ${r.epoca}</span></div>
+    <button class="icone-btn" id="b-cal" aria-label="Calendário" title="Calendário">${svg('cal')}</button>
     <button class="icone-btn" id="b-guardar" aria-label="Guardar o progresso" title="Guardar o progresso">${svg('guardar')}</button><span class="aviso-gravar" id="gravado" aria-live="polite"></span>
     <button class="btn prim continuar" id="b-continuar" ${E.aAvancar ? 'disabled' : ''}>${E.aAvancar ? 'A simular…' : 'Continuar'} ${svg('seta')}</button></div>`;
 }
@@ -399,7 +411,7 @@ async function avancar() {
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
   if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlCreditosAudio()}`;
-  if (['plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio'].includes(E.ecra)) return null;
+  if (['plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
 }
@@ -407,7 +419,7 @@ function conteudoSincrono(r: Resumo): string | null {
 async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
-  const pedido: PedidoVista = ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
+  const pedido: PedidoVista = ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
@@ -429,7 +441,8 @@ async function carregarVista() {
 function desenharVista(alvo: HTMLElement) {
   const v = UI.vista, x = UI.extra;
   if (!v) return;
-  if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
+  if (v.ecra === 'clube') alvo.innerHTML = htmlClube(v.dados, UI.clube);
+  else if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
   else if (v.ecra === 'financas') alvo.innerHTML = htmlFinancasP12(v.dados, UI.fin, UI.orcRasc);
   else if (v.ecra === 'infra') alvo.innerHTML = htmlInfra(v.dados);
   else if (v.ecra === 'competicoes') alvo.innerHTML = htmlCompeticoes(v.dados, UI.comp);
@@ -450,12 +463,58 @@ function desenharVista(alvo: HTMLElement) {
   }
 }
 
+const SELECTOR_CLUBE = ['clube', 'clube-voltar', 'tabclube', 'plclube', 'comp-abrir', 'comp-sel'].map((k) => `[data-${k}]`).join(',');
+
+/** Abre a ficha de um clube (de qualquer liga). */
+function abrirClube(id: string) {
+  if (E.ecra !== 'clube') UI.clube.voltar = E.ecra === 'jogador' ? UI.voltar : E.ecra;
+  UI.clube = { ...UI.clube, id, tab: 'geral', plantel: 'principal' };
+  UI.comp.aberto = false;
+  UI.voltar = 'clube'; E.ecra = 'clube'; UI.vista = null;
+  ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0);
+}
+
+/** Ficha do clube e selector das Competições. */
+function eventoClube(el: HTMLElement, alvo: HTMLElement): boolean {
+  const d = el.dataset;
+  if (d.clube) { abrirClube(d.clube); return true; }
+  if (d.clubeVoltar) { irPara(UI.clube.voltar || 'classificacao'); return true; }
+  if (d.tabclube) { UI.clube.tab = d.tabclube as UiClube['tab']; desenharVista(alvo); return true; }
+  if (d.plclube) { UI.clube.plantel = d.plclube as UiClube['plantel']; desenharVista(alvo); return true; }
+  if (d.compAbrir) {
+    UI.comp.aberto = !UI.comp.aberto; desenharVista(alvo);
+    if (UI.comp.aberto) alvo.querySelector<HTMLInputElement>('[data-comp-pesq]')?.focus();
+    return true;
+  }
+  if (d.compSel) { UI.comp.comp = d.compSel; UI.comp.aberto = false; UI.comp.pesq = ''; void carregarVista(); return true; }
+  return false;
+}
+
+/** Calendário do clube (botão ao lado da gravação). */
+async function abrirCal() {
+  try {
+    const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } });
+    if (v.vista.ecra !== 'calendario') return;
+    abrirCalendario(v.vista.dados, E.resumo!.clube.cores, (dia) => void simularAte(dia));
+  } catch (e) { alert(`Não foi possível abrir o calendário: ${(e as Error).message}`); }
+}
+
+/** "Simular até à data": avança semana a semana até ao dia escolhido; pára quando abre o ecrã de um jogo. */
+async function simularAte(dia: number) {
+  for (let k = 0; k < 60 && E.resumo && E.resumo.dia < dia; k++) {
+    const visto = jogoVisto, antes = E.resumo.dia;
+    await avancar();
+    if (jogoVisto !== visto || E.resumo.dia === antes) break;
+  }
+}
+
 /** Eventos do conteúdo (delegação): navegação, filtros do plantel, promoções e a táctica. */
 function ligarConteudo(alvo: HTMLElement) {
   alvo.addEventListener('click', async (ev) => {
-    const el = (ev.target as HTMLElement).closest<HTMLElement>(`${SELECTOR},${SELECTOR_A4}`);
+    const el = (ev.target as HTMLElement).closest<HTMLElement>(`${SELECTOR},${SELECTOR_A4},${SELECTOR_CLUBE}`);
     if (!el) return;
     const d = el.dataset;
+    if (eventoClube(el, alvo)) return;
     if (await eventoA3(el, alvo)) return;
     if (await eventoA4(el, alvo)) return;
     if (d.promover) { ev.stopPropagation(); return promover(d.promover, d.nome ?? '', d.para ?? ''); }
@@ -503,6 +562,12 @@ function ligarConteudo(alvo: HTMLElement) {
   });
   alvo.addEventListener('input', (ev) => {
     const t = ev.target as HTMLInputElement;
+    if (t.dataset.compPesq) {
+      UI.comp.pesq = t.value; desenharVista(alvo);
+      const f = alvo.querySelector<HTMLInputElement>('[data-comp-pesq]');
+      if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      return;
+    }
     if (entradaA4(t, alvo) || entradaA3(t, alvo)) return;
     if (t.id !== 'f-pesq') return;
     UI.plantel.pesquisa = t.value;

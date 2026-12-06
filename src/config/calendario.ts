@@ -70,3 +70,13 @@ export const CALENDARIO = {
     // 27/11/2026: calendário único); o modelo ficou sem ligas e foi removido. Ver DECISIONS.md, entradas 206 e 210.
   } as Record<string, ModeloCalendario>,
 };
+
+/**
+ * Descanso entre jogos da mesma equipa (pedido do utilizador, DECISIONS 268): dias sem jogo entre dois jogos seguidos.
+ * Mínimo obrigatório 2 (ex.: sábado → terça; domingo → quarta; quinta → domingo); o ideal é 3 (sábado → quarta).
+ * O dia de cada jogo escolhe-se dentro dos dias da sua ranhura (`CALENDARIO.dias`), no início da semana.
+ */
+export const DESCANSO = {
+  minimo_dias: 2,
+  ideal_dias: 3,
+};

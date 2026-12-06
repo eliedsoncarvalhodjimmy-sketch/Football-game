@@ -1,5 +1,6 @@
 // Uma época do mundo inteiro, semana a semana. Todas as ligas usam o mesmo
 // modo de simulação; os jogos são independentes da ordem (RNG por jogo).
+import { ajustarDescanso } from '../calendar/descanso.ts';
 import { Rng } from '../../core/rng.ts';
 import { CALENDARIO } from '../../config/calendario.ts';
 import type { World, Qualificado, PacoteInfo } from '../world.ts';
@@ -284,10 +285,13 @@ export class Temporada {
       const lote: { c: Competicao; j: JogoR }[] = [];
       for (const c of this.comps) for (const j of c.jogosDaSemana(s)) if (!j.r && (!j.ida || j.ida.r)) lote.push({ c, j });
       if (!lote.length) break;
+      // Descanso mínimo entre jogos (DECISIONS 268): o dia de cada jogo escolhe-se agora, dentro da sua ranhura.
+      ajustarDescanso(lote.map((x) => x.j), s, this.base, this.ultimoJogo, this.jogosSeguintes(s), this.idsContinentais());
       lote.sort((a, b) => a.j.dia - b.j.dia);
       for (const { c, j } of lote) {
         this.simular(j);
         j.diaAbs = this.base + j.semana * 7 + j.dia;
+        this.ultimoJogo.set(j.casa, j.diaAbs); this.ultimoJogo.set(j.fora, j.diaAbs);
         c.registar(j);
         jogados.push(j);
         this.jogos.push(j);
@@ -295,7 +299,33 @@ export class Temporada {
       }
     }
     this.semana++;
+    // Os jogos já marcados da semana seguinte ficam logo com o dia certo (o que a interface mostra como próximo jogo).
+    if (this.semana < CALENDARIO.semanas_por_epoca) {
+      const prox = this.comps.flatMap((c) => c.jogosPrevistos?.(this.semana) ?? []).filter((j) => !j.r);
+      ajustarDescanso(prox, this.semana, this.base, this.ultimoJogo, this.jogosSeguintes(this.semana), this.idsContinentais());
+    }
     return jogados;
+  }
+
+  /** Último dia absoluto jogado por clube nesta época (descanso entre jogos). */
+  private ultimoJogo = new Map<number, number>();
+  private contIds: Set<string> | null = null;
+
+  /** Ids das competições continentais (com as fases a eliminar e os play-offs de acesso). */
+  private idsContinentais(): Set<string> {
+    if (this.contIds && this.fasesUEFACriadas) return this.contIds;
+    const cont = new Set<string>();
+    for (const id of this.continentais.keys()) cont.add(id).add(`${id}_pe`).add(`${id}_ko`);
+    for (const id of this.acesso.keys()) cont.add(id);
+    this.contIds = cont;
+    return cont;
+  }
+
+  /** Jogos já marcados nas duas semanas a seguir a `s` (sem sortear nada). */
+  private jogosSeguintes(s: number): JogoR[] {
+    const out: JogoR[] = [];
+    for (let k = s + 1; k <= s + 2 && k < CALENDARIO.semanas_por_epoca; k++) for (const c of this.comps) for (const j of c.jogosPrevistos?.(k) ?? []) if (!j.r) out.push(j);
+    return out;
   }
 
   private contar(j: JogoR) {
