@@ -56,7 +56,7 @@ export function verificarCalendarioEpoca(t: Temporada): ProblemaCalendario[] {
   const cont = new Set<string>();
   for (const id of t.continentais.keys()) cont.add(id).add(`${id}_pe`).add(`${id}_ko`);
   for (const id of t.acesso.keys()) cont.add(id);
-  return verificarCalendario(t.jogos, cont, new Set(t.ligas.keys()));
+  return verificarCalendario(t.jogos, cont, new Set(t.ligas.keys()), true);
 }
 
 /** Calendário de várias épocas, de todos os calendários, por data absoluta: apanha choques entre ligas de
@@ -76,7 +76,7 @@ export function verificarCalendarioMundo(ts: Temporada[]): ProblemaCalendario[] 
       jogos.push({ ...j, comp: j.comp + suf, semana: Math.floor((d + 3) / 7), dia: (d + 3) % 7 });
     }
   }
-  return verificarCalendario(jogos, cont, ligas);
+  return verificarCalendario(jogos, cont, ligas, true);
 }
 
 /** Impressão digital de todos os resultados (determinismo). */

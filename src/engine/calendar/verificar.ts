@@ -14,8 +14,10 @@ export const LIMITES_CALENDARIO = {
   max_sequencia: 3,
 };
 
-/** `ligas`: competições onde se verificam as sequências casa/fora (por defeito, todas as não continentais). */
-export function verificarCalendario(jogos: Jogo[], continentais: Set<string> = new Set(), ligas?: Set<string>): ProblemaCalendario[] {
+/** `ligas`: competições onde se verificam as sequências casa/fora (por defeito, todas as não continentais).
+ *  `descanso`: verifica também o descanso mínimo. Só faz sentido nos jogos já simulados, porque o dia concreto de cada
+ *  jogo é escolhido na semana em que se joga (DECISIONS 268); o calendário em bruto ainda não o tem. */
+export function verificarCalendario(jogos: Jogo[], continentais: Set<string> = new Set(), ligas?: Set<string>, descanso = false): ProblemaCalendario[] {
   const out: ProblemaCalendario[] = [];
   const dias = new Map<string, number>();
   const semanas = new Map<string, number>();
@@ -32,7 +34,7 @@ export function verificarCalendario(jogos: Jogo[], continentais: Set<string> = n
   }
   // Descanso mínimo entre dois jogos seguidos da mesma equipa (DECISIONS 268).
   const porClube = new Map<number, number[]>();
-  for (const j of jogos) for (const c of [j.casa, j.fora]) { const l = porClube.get(c) ?? []; l.push(diaAbsoluto(j.semana, j.dia)); porClube.set(c, l); }
+  if (descanso) for (const j of jogos) for (const c of [j.casa, j.fora]) { const l = porClube.get(c) ?? []; l.push(diaAbsoluto(j.semana, j.dia)); porClube.set(c, l); }
   for (const [c, l] of porClube) {
     l.sort((a, b) => a - b);
     for (let i = 1; i < l.length; i++) if (l[i] > l[i - 1] && l[i] - l[i - 1] - 1 < DESCANSO.minimo_dias) out.push({ tipo: 'descanso', msg: `clube ${c} com ${l[i] - l[i - 1] - 1} dia(s) de descanso antes do dia ${l[i]}` });
