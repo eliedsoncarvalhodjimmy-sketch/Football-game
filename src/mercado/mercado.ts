@@ -4,6 +4,7 @@
 // A IA nunca percorre todos os jogadores: usa índices por grupo de posições (ordenados por OVR), listados, livres e
 // contratos a acabar, e escolhe de amostras curtas. (O nevoeiro de informação chega no Bloco B.)
 import { Rng } from '../core/rng.ts';
+import { EFEITO_DD } from '../config/direccao.ts';
 import { folgaFinanciamento, cobrirFalta } from '../club/financas.ts';
 import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contratosJogador.ts';
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
@@ -40,6 +41,8 @@ export interface Negocio {
   jogador: number;
   vendedor: number; // −1 = livre
   comprador: number;
+  /** Prompt 16: porquê da abordagem (o DD e a necessidade do plano), para o relatório e as notícias. */
+  porque?: string;
   /** Reforço "estrela" da janela (Bloco C). */
   estrela?: boolean;
   estado: EstadoNegocio;
@@ -952,12 +955,20 @@ export class Mercado {
       const pico = fim - segunda < 7 ? N.pico_ultima_semana : 1;
       // Uma tentativa por necessidade por semana: as mais urgentes e todas as de profundidade (sem tecto rígido).
       const nProf = nec.filter((n) => n.motivo === 'profundidade').length;
+      // Prompt 16: direcção do comprador. Presidente: orçamento; DD: ritmo (planeamento), alvos vistos (rede), jovens,
+      // posição natural (adaptação ao treinador) e negociação (oferta e lance máximo).
+      const dir = e.direccao, ddc = dir?.dd(c);
+      const fPres = dir?.efeito(c).orcamento ?? 1;
+      const dN = (a: Parameters<NonNullable<typeof dir>['ddN']>[1]) => dir?.ddN(c, a) ?? 0;
+      const ritmo = pico > 1 ? 1 : Math.max(0.3, 1 + EFEITO_DD.planeamento_prob * dN('planeamento'));
+      const nCand = Math.max(5, Math.round(EFEITO_DD.candidatos_base + EFEITO_DD.candidatos_por_ponto * dN('rede')));
+      const bNatural = PLANO_PLANTEL.bonus_natural * (1 + EFEITO_DD.adaptacao_natural * dN('adaptacao'));
       for (const n of nec.slice(0, Math.min(PLANO_PLANTEL.tentativas_max, Math.max(PLANO_PLANTEL.tentativas_semana, nProf)))) {
-        if (!rng.chance(Math.min(0.95, IA.prob_abordagem * pico))) continue;
+        if (!rng.chance(Math.min(0.95, IA.prob_abordagem * pico * ritmo))) continue;
         // Orçamento da janela: o maior entre o da caixa e uma fracção da receita (pela ambição), mais as vendas da janela, até ao tecto.
         const amb = e.ia?.ambicao[c] ?? 0.5;
         const PC = this.poderCompra(c), R = s.receitaPrevista[c];
-        const orc = (Math.min(PC.tecto * R, Math.max(s.orcTransferencias[c], PC.janela * (0.5 + amb) * R) + (this.vendasJanela.get(c) ?? 0)) - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[c])] ?? 0);
+        const orc = (Math.min(PC.tecto * R, Math.max(s.orcTransferencias[c], PC.janela * (0.5 + amb) * R) + (this.vendasJanela.get(c) ?? 0)) - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[c])] ?? 0) * fPres;
         const g = grupoPos(IDX_POS[n.pos]);
         const E = PLANO_PLANTEL.estrela;
         // Estrela: o orçamento da janela vai até ao tecto (concentra-se num negócio grande). Num só negócio, nenhum clube
@@ -997,13 +1008,14 @@ export class Mercado {
         // Compra: candidatos que servem a posição, na faixa de nível e de idade da necessidade, dentro do orçamento.
         const cand = this.alvos(c, g, alvoMin, alvoMax, i0, i1, segunda, rng).filter((x) => serve(x.j, n));
         let melhor = -1, mv = -Infinity, mp = 0;
-        for (const { j, est } of cand.slice(0, 15)) {
+        for (const { j, est } of cand.slice(0, nCand)) {
           const pp = precoPedido(w, this, j, c, segunda, 1);
           const clau = this.contratos.clausula[j];
           const custo = Math.min(pp.preco, clau > 0 ? clau : Infinity);
           if (custo > orcN || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
           // A estrela escolhe-se pelo nível (o custo só desempata); as outras pelo nível face ao custo.
-          const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] ? 2 : 0) + (natural(j, n) ? PLANO_PLANTEL.bonus_natural : 0);
+          const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] ? 2 : 0) + (natural(j, n) ? bNatural : 0)
+            + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0);
           if (v > mv) { mv = v; melhor = j; mp = custo; }
         }
         // Livres conhecidos que servem a necessidade: sem custo de transferência, preferidos.
@@ -1014,7 +1026,7 @@ export class Mercado {
           if (id < i0 - 2 || id > i1 + 3) continue;
           const est = sc.estimarOVR(c, j, segunda).estimado;
           if (est < alvoMin - 2 || est > alvoMax) continue;
-          const v = est - n.nivelMin + IA.livre_bonus + (natural(j, n) ? PLANO_PLANTEL.bonus_natural : 0);
+          const v = est - n.nivelMin + IA.livre_bonus + (natural(j, n) ? bNatural : 0);
           if (v > mv) { mv = v; melhor = j; mp = 0; }
         }
         if (melhor < 0) continue;
@@ -1024,13 +1036,14 @@ export class Mercado {
         if (clau > 0 && clau <= pp.preco && clau <= orcN) { const nc = this.abrir('clausula', melhor, c, segunda + rng.int(0, 4), clau, clau, rng); if (nc && n.estrela) nc.estrela = true; continue; }
         // Pré-contrato: jogador nos últimos 6 meses de contrato (sem custo de transferência).
         if ((st.fimContrato[melhor] - segunda) / 30 <= CONTRATO.pre_contrato_meses && this.contratos.preContrato[melhor] < 0) { this.abrir('pre_contrato', melhor, c, segunda + rng.int(0, 4), 0, 0, rng); continue; }
-        const oferta = pp.preco * (IA.oferta_inicial[0] + rng.next() * (IA.oferta_inicial[1] - IA.oferta_inicial[0]));
+        const oferta = pp.preco * (IA.oferta_inicial[0] + rng.next() * (IA.oferta_inicial[1] - IA.oferta_inicial[0])) * (1 - EFEITO_DD.oferta_inicial * dN('negociacao'));
         // Lance máximo: +15% sobre o pedido; a estrela e o desespero (titular em falta nas últimas semanas) vão mais longe.
         const D = PLANO_PLANTEL.desespero;
         const desespero = n.motivo === 'profundidade' && n.urgencia >= PLANO_PLANTEL.urgencia.titular_em_falta && fim - segunda <= D.semanas * 7;
-        const lance = n.estrela ? E.lance_maximo : desespero ? D.lance_maximo : 1.15;
+        const lance = (n.estrela ? E.lance_maximo : desespero ? D.lance_maximo : 1.15) * (1 - EFEITO_DD.lance_maximo * dN('negociacao'));
         const nt = this.abrir('transferencia', melhor, c, segunda + rng.int(0, 4), oferta, Math.min(orcN, mp * lance), rng);
         if (nt && n.estrela) nt.estrela = true;
+        if (nt) nt.porque = `${ddc ? `DD ${ddc.nome}` : 'direcção'}: ${n.texto}`;
       }
     }
   }

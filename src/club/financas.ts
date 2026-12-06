@@ -17,7 +17,7 @@ import type { Economia } from '../economia/motorEconomico.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
 
-export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida' | 'atraso';
+export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida' | 'atraso' | 'direccao';
 
 export interface EventoClube {
   dia: number;
@@ -95,7 +95,8 @@ export function fimProximaJanela(e: Economia, c: number, dia: number): number {
 function tectoBanco(e: Economia, c: number): number {
   const d = e.donos[c];
   const arqDiv = e.ia.arquetipo[c] ? PARAMETROS[e.ia.arquetipo[c]].divida : 0;
-  return Math.min(DV.limite_banco, (d ? politicaDivida(d) : DV.limite_banco) + arqDiv) * Math.max(1, e.clubes.receitaPrevista[c]);
+  // Prompt 16: o presidente soma (ou tira) tolerância à dívida.
+  return Math.min(DV.limite_banco, (d ? politicaDivida(d) : DV.limite_banco) + arqDiv + e.direccao.efeito(c).divida) * Math.max(1, e.clubes.receitaPrevista[c]);
 }
 
 /** Dinheiro de fora que o clube ainda consegue (Prompt 6, fecho): o que o dono pode injectar este ano (capital, pelo
@@ -357,6 +358,7 @@ export function trocarDono(e: Economia, c: number, dia: number, motivo: string, 
   s.orcInfra[c] *= 1 + novo.atributos.ambicao / 20;
   s.objectivoFalhado[c] = 0;
   if (e.w.motor && e.w.jogadores) e.ia.donoNovo(c, dia, rng);
+  e.direccao.donoNovo(c, dia, rng);
   evento(e, { dia, clube: c, tipo: 'venda', texto: `vendido (${motivo}) por ${(preco / 1e6).toFixed(1).replace('.', ',')} M€: ${antigo ? `${antigo.nome} → ` : ''}${novo.nome} (${novo.tipo}); injecção ${(inj / 1e6).toFixed(1).replace('.', ',')} M€${pago ? `, paga ${(pago / 1e6).toFixed(1).replace('.', ',')} M€ de dívida` : ''}`, valor: preco });
 }
 
@@ -367,8 +369,10 @@ export function abrirEpocaFinancas(e: Economia, t: Temporada) {
   for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
     if (!e.donos[c]) e.donos[c] = gerarDono(w, c, Rng.de(w.semente, 'dono', w.clubes[c].id), t.base);
     const d = e.donos[c];
+    e.direccao.garantirClube(c, t.base);
     s.injeccoes[c] = 0;
-    e.objectivos[c] = objectivo(w, c, d);
+    // Prompt 16: o presidente puxa o objectivo para cima (ambicioso, mediático) ou para baixo (prudente).
+    e.objectivos[c] = objectivo(w, c, d, e.direccao.efeito(c).objectivo);
     // Injecção anual de um dono ambicioso.
     if (d.atributos.ambicao > DN.injeccao_limiar_ambicao && !s.administracaoAte[c]) {
       const v = Math.min(capacidadeRestante(e, c), ((d.atributos.ambicao - DN.injeccao_limiar_ambicao) / 10) * DN.injeccao_fraccao_receita * s.receitaPrevista[c]);

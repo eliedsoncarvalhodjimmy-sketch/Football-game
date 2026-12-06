@@ -2,6 +2,7 @@
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
 import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
+import { DD_ACEITA } from '../config/direccao.ts';
 import { configJogo2D, jogarResumir, type Resumo2D } from '../match/jogo2d.ts';
 import { JOGO_2D } from '../config/match2d/fase6.ts';
 import type { Config2D } from '../engine/match2d/Motor2D.ts';
@@ -79,6 +80,9 @@ export type Comando =
   | { tipo: 'liquidar'; pedido: PedidoLiquidacao }
   | { tipo: 'carteira'; accao: 'emprestar' | 'doar'; valor: number; juro?: number; meses?: number }
   | { tipo: 'salarioPresidente'; anual: number }
+  // Prompt 16 A: director desportivo do clube do utilizador
+  | { tipo: 'contratarDD'; dd: string }
+  | { tipo: 'despedirDD' }
   | { tipo: 'renegociar'; contrato: string; proposta: Proposta }
   | { tipo: 'contraproposta'; pedido: number; resposta: 'aceitar' | 'recusar' | Proposta }
   | { tipo: 'delegar'; modo: 'eu' | 'delegar'; mandato?: Mandato; contrato?: string }
@@ -229,6 +233,9 @@ export class Sessao {
       const f = PERFIS_DONO.find((x) => x.id === perfil.perfilDono)?.fortuna ?? (dono ? fortuna(dono) : 0);
       abrirCarteira(w.economia, c, f, this.sim?.segunda ?? 0);
       abrirLivro(w.economia.clubes, c);
+      // Prompt 16 A: o presidente do clube passa a ser o utilizador; o DD actual mantém-se até o utilizador decidir.
+      w.economia.direccao.garantirClube(c, this.sim?.segunda ?? 0);
+      w.economia.direccao.presidenteUtilizador(c, perfil.nome || 'Presidente', this.sim?.segunda ?? 0);
     }
     if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
     this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
@@ -348,6 +355,19 @@ export class Sessao {
         sm.porClube[c] = sm.porClube[c].filter((x) => x !== mb);
         sm.livres.push({ ...mb, clube: -1, salario: 0 });
         e.registar(dia, c, 'staff', `despede ${mb.nome} (${mb.cargo}): indemnização de ${Math.round(custo)} €`, custo);
+        break;
+      }
+      case 'contratarDD': {
+        const dr = w.economia!.direccao, novo = dr.livres.find((x) => x.id === cmd.dd);
+        if (!novo) throw new Error('Esse director desportivo já não está livre.');
+        if (novo.reputacao > w.reputacao[c] + DD_ACEITA) throw new Error(`${novo.nome} não aceita vir para o clube.`);
+        dr.contratarDD(c, cmd.dd, dia, 'escolha do presidente');
+        break;
+      }
+      case 'despedirDD': {
+        const dr = w.economia!.direccao;
+        if (!dr.dd(c)) throw new Error('O clube não tem director desportivo.');
+        dr.despedirDD(c, dia, 'decisão do presidente');
         break;
       }
       case 'despedirTreinador': {

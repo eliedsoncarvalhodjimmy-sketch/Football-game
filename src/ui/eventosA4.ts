@@ -29,6 +29,14 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
       && (await X.comando({ tipo: 'despedirTreinador', motivo: U.staff.motivo, novo: d.contratarTr }))) { U.staff.trocarTreinador = false; void X.carregarVista(); }
     return true;
   }
+  if (d.despedirDd) {
+    if (confirm(`Despedir o director desportivo ${d.nome}?`) && (await X.comando({ tipo: 'despedirDD' }))) void X.carregarVista();
+    return true;
+  }
+  if (d.contratarDd) {
+    if (confirm(`Contratar ${d.nome} para director desportivo?${U.vista?.ecra === 'staff' && U.vista.dados.dd ? ` ${U.vista.dados.dd.nome} sai.` : ''}`) && (await X.comando({ tipo: 'contratarDD', dd: d.contratarDd }))) void X.carregarVista();
+    return true;
+  }
   if (d.despedirStaff) {
     if (confirm(`Despedir ${d.nome}? Indemnização: ${fE(Number(d.custo))}.`) && (await X.comando({ tipo: 'despedirStaff', membro: d.despedirStaff }))) void X.carregarVista();
     return true;

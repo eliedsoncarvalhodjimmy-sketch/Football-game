@@ -1919,3 +1919,45 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - Os jogos aparecem com cor por competição, escudo do adversário e Casa/Fora (ou o resultado), mais as paragens de selecções, a janela de transferências e os dias de recuperação.
   - O painel lateral mostra o próximo jogo e quantos dias faltam para a janela abrir ou fechar.
   - "Simular até" avança semana a semana até ao dia escolhido e pára quando abre o ecrã de um jogo do utilizador.
+
+269. **Direcção dos clubes: Presidente e Director Desportivo (Prompt 16, Bloco A).** Números em `src/config/direccao.ts`; motor em `src/direccao/direccao.ts`.
+- **Todos os clubes das ligas têm presidente e DD.**
+  - No fm27 vêm primeiro do staff real (`futceo_staff_import.csv`):
+    - presidente: funções "presidente" ou "presidente do conselho", com o `presidente_fm27` da folha de clubes à frente;
+    - DD: "director desportivo" e, na falta dele, "director técnico".
+    - A importação escreve `direccao.csv` por pacote (664 presidentes, 647 DD, 85 deles directores técnicos). O que falta é gerado e marcado `gerado`.
+  - No gerado é tudo gerado. Os nomes saem do gerador de pessoas.
+- **Presidente: 5 arquétipos** (ambicioso, financeiro prudente, tradicionalista, vaidoso/mediático, formador).
+  - No fm27 o arquétipo sai da personalidade e dos atributos do FM (o maior dos sinais em `SINAIS_PRESIDENTE_FM`).
+  - Gerado, é sorteado com pesos pelo tipo de dono (`PESOS_ARQ_PRESIDENTE`). Exemplo: o estado e o bilionário puxam para ambicioso e mediático; a família e os sócios, para tradicionalista.
+  - Os efeitos (`EFEITO_PRESIDENTE`) entram nos sistemas que já existiam, sem duplicá-los:
+    - orçamento de transferências da janela (× 0,85–1,15);
+    - tolerância à dívida do dono (± 0,15 da receita);
+    - paciência com o treinador (× 0,75–1,25) e pressão da época (± 0,15);
+    - preço pedido por um ídolo (um dos 5 melhores, há 4+ anos no clube: × 0,9–1,3);
+    - objectivo da época (−1 a +2 lugares).
+- **DD: 5 atributos 1–20** (negociação, rede de scouting, olho para jovens, planeamento, adaptação ao treinador).
+  - No fm27 cada atributo é a média de colunas do FM (`DD_FM`).
+  - Gerado: a média sobe com a reputação do clube (7 + 0,08 × reputação, σ 2,5).
+  - Efeitos no mercado da IA, por (atributo − 10) / 10 (`EFEITO_DD`):
+    - negociação: oferta inicial e lance máximo do comprador (± 8%) e preço pedido do vendedor (± 6%);
+    - rede: candidatos vistos por necessidade (15 ± 6) e bónus às pechinchas;
+    - jovens: bónus aos candidatos até 21 anos;
+    - planeamento: os maus deixam as abordagens para a última semana da janela;
+    - adaptação: peso da posição natural.
+  - Cada abordagem da IA guarda o porquê (`Negocio.porque`: "DD <nome>: <necessidade do plano>"), para os relatórios e para a Imprensa.
+- **Mudanças no fim de cada época**, com histórico por clube (até 30 entradas, cada uma com o porquê, também no registo de eventos da economia):
+  - O presidente despede o DD quando o objectivo falha e o DD tem 2+ anos de casa: probabilidade 0,35 × (2 − paciência), no mínimo × 0,2.
+  - O DD reforma-se a partir dos 67 anos (40% ao ano).
+  - O presidente reforma-se a partir dos 78 (30% ao ano).
+  - Nos clubes de sócios há eleições de 4 em 4 anos; com o objectivo falhado, o presidente perde com 50%.
+  - Um dono novo nomeia o seu presidente.
+  - Os DD despedidos vão para uma lista de livres, com 24 gerados no início e mais 24 por época. O clube contrata o melhor livre que aceita vir (reputação do DD até à do clube + 15, `DD_ACEITA`), nunca o que acabou de despedir; sem nenhum, gera um.
+- **Medido (PARAGEM A, `docs/relatorios/prompt16_paragemA_direccao.md`):** no mesmo mundo, numa época, o DD 18 paga 0,97 do valor nas compras e o DD 4 paga 1,18; nas vendas recebe 1,19 contra 0,97. Em 5 épocas a diferença encolhe (1,08 contra 1,14), porque os DD vão mudando. Regressão das 6 sementes sem alarmes novos; a semana do mundo fica igual.
+- **Clube do utilizador:** não há modo Director. O utilizador é dono e presidente (`origem: utilizador`, efeitos neutros), e as reuniões do modo Director ficam por fazer.
+  - O DD que lá estava fica no clube. O utilizador pode despedi-lo ou contratar um livre no ecrã Staff (comandos `despedirDD` e `contratarDD`, gravados como os outros).
+  - No clube do utilizador o DD não decide nada: as compras são do utilizador. Os conselhos dele chegam com o scouting (Bloco B) e a Imprensa (Bloco C).
+- **Ecrãs:**
+  - A ficha de clube (Visão geral) tem a secção Direcção: presidente (nome, idade, perfil, reputação, desde quando), DD (nível e atributos), a marca "gerado" quando o é, e o histórico.
+  - O ecrã Staff tem o DD do utilizador e a lista dos livres.
+- **Ainda não feito:** as renovações e os empréstimos da IA continuam com as regras do Prompt 6, sem o DD a mexer neles. Fica para quando a Imprensa e o mercado ao vivo (Blocos C e D) os usarem.

@@ -30,4 +30,5 @@ console.log(`  estimados: salário ${r.jogadores.estimados.salario}, valor ${r.j
 console.log(`  empréstimos ${r.emprestimos.total} (dono no jogo ${r.emprestimos.donoNoJogo}, externo ${r.emprestimos.donoExterno}; ${r.emprestimos.externosCriados} donos externos)`);
 console.log(`  rivais ligados ${r.rivais.ligados}, sem clube no mundo ${r.rivais.semClube}, marcados fora do jogo (sem ligação) ${r.rivais.foraDoJogo}`);
 if (r.staff) console.log(`  staff: ${r.staff.linhas} linhas, ${r.staff.clubes} clubes, ${r.staff.semClube} sem clube no jogo; treinadores principais ${r.staff.treinadores}; por cargo ${JSON.stringify(r.staff.porCargo)}`);
+if (r.direccao) console.log(`  direcção: ${r.direccao.presidentes} presidentes, ${r.direccao.dds} directores desportivos (${r.direccao.ddTecnico} são directores técnicos)`);
 for (const a of r.avisos) console.log(`  AVISO ${a}`);

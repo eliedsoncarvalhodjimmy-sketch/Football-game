@@ -244,7 +244,7 @@ export function iniciarEconomia(w: World, d: Dados) {
       if (i >= 0 && Number(e.capacidade) > 0) { w.clubes[i].capacidade = Number(e.capacidade); if (e.nome) w.clubes[i].estadio = e.nome; }
     }
   }
-  w.economia = new Economia(w, d.pacotes.flatMap((p) => p.financas ?? []), d.pacotes.flatMap((p) => p.donos ?? []), { arquetipos: d.pacotes.flatMap((p) => p.arquetipos ?? []), staff: d.pacotes.flatMap((p) => p.staffCsv ?? []), dividas: d.pacotes.flatMap((p) => p.dividas ?? []) });
+  w.economia = new Economia(w, d.pacotes.flatMap((p) => p.financas ?? []), d.pacotes.flatMap((p) => p.donos ?? []), { arquetipos: d.pacotes.flatMap((p) => p.arquetipos ?? []), staff: d.pacotes.flatMap((p) => p.staffCsv ?? []), dividas: d.pacotes.flatMap((p) => p.dividas ?? []), direccao: d.pacotes.flatMap((p) => p.direccao ?? []) });
   w.mercado = new Mercado(w, d.pacotes.flatMap((p) => p.clausulas ?? []));
   w.academia = new Academia(w);
   if (w.fm27) aplicarContratosFm(w, w.fm27, diaInicioMundo());

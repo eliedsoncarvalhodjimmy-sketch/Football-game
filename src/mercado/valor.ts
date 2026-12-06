@@ -1,5 +1,6 @@
 // Valor de mercado e preço pedido (Prompt 4, Bloco A). Todos os factores limitados e em config/valor.ts.
 import { VALOR as V, PRECO as P } from '../config/valor.ts';
+import { IDOLO, EFEITO_DD } from '../config/direccao.ts';
 import { POSICOES, type Posicao } from '../config/papeis.ts';
 import { VALOR_MERCADO, type Curva } from '../config/valorMercado.ts';
 import { PLANO_PLANTEL } from '../config/negociacao.ts';
@@ -74,6 +75,12 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   if (arq === 'vendedor') f.arquetipo = P.arquetipo.vendedor;
   else if (arq === 'formador' && casa) f.arquetipo = P.arquetipo.formador_jovem;
   else if (arq === 'tradicional' && ordem >= 0 && ordem < 5 && dia - m.contratos.chegada[j] >= P.idolo_anos * 365) f.arquetipo = P.arquetipo.tradicional_idolo;
+  // Prompt 16: direcção do vendedor. O presidente protege (ou não) os ídolos; o DD negocia o preço (um bom pede mais).
+  if (vend !== w.motor?.clubeUtilizador && e.direccao) {
+    if (ordem >= 0 && ordem < IDOLO.top && dia - m.contratos.chegada[j] >= IDOLO.anos * 365) { const x = e.direccao.efeito(vend).idolo; if (x !== 1) f.presidente = x; }
+    const n = e.direccao.ddN(vend, 'negociacao');
+    if (n) f.director_desportivo = 1 + EFEITO_DD.preco_pedido * n;
+  }
   // Talento de potencial absurdo num clube de menor expressão: pode sair por mais de 5× o valor.
   const T = P.talento;
   const absurdo = st.idade(j, dia) <= T.idade && st.pot[j] >= T.potencial && w.reputacao[vend] <= w.reputacao[comprador] - T.diferenca_reputacao;

@@ -189,6 +189,8 @@ export interface Pacote {
   treinadoresCsv?: Record<string, string>[];
   /** dividas.csv (Prompt 12): contratos de dívida por clube (substituem os gerados). */
   dividas?: Record<string, string>[];
+  /** Prompt 16: presidente e director desportivo reais (FM27). */
+  direccao?: Record<string, string>[];
   /** clausulas.csv (jogador, valor): cláusulas de rescisão (Prompt 4). */
   clausulas?: Record<string, string>[];
 }

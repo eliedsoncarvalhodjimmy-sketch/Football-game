@@ -1,6 +1,9 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
 import { adeptosActivos } from '../economia/adeptos.ts';
+import { vistaDireccao, type VistaDireccao } from './vistasClube.ts';
+import { ATRIBUTOS_DD, NOME_ATR_DD, DD_ACEITA } from '../config/direccao.ts';
+import { nivelDD } from '../direccao/direccao.ts';
 import { vistaFinancasP12, type VistaFinancasP12 } from './vistaFinancasP12.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -42,6 +45,9 @@ export interface VistaStaff {
   livres: (MembroVista & { salarioPedido: number })[];
   treinadoresLivres: { id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; atributos: [string, number][]; salario: number; aceita: number }[];
   vagas: Record<string, { tem: number; max: number }>;
+  /** Prompt 16 A: director desportivo do clube e os livres que aceitam vir (reputação até à do clube + 15). */
+  dd: VistaDireccao['dd'];
+  ddLivres: { id: string; nome: string; idade: number; nivel: number; reputacao: number; atributos: [string, number][] }[];
 }
 
 const SUB_DEP: Record<Departamento, string> = {
@@ -74,6 +80,9 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)),
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
     custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas,
+    dd: vistaDireccao(w, c).dd,
+    ddLivres: e.direccao.livres.filter((x) => x.reputacao <= w.reputacao[c] + DD_ACEITA).sort((a, b) => nivelDD(b) - nivelDD(a) || a.id.localeCompare(b.id)).slice(0, 12)
+      .map((x) => ({ id: x.id, nome: x.nome, idade: x.idade, nivel: nivelDD(x), reputacao: x.reputacao, atributos: ATRIBUTOS_DD.map((a) => [NOME_ATR_DD[a].split(' ')[0], x.atributos[a]] as [string, number]) })),
   };
 }
 

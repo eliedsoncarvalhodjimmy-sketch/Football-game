@@ -65,12 +65,12 @@ export function gerarDono(w: World, c: number, rng: Rng, dia: number, tipo?: Tip
 }
 
 /** Objectivo da época: pela posição esperada (ordem de reputação na liga) e pela ambição do dono. */
-export function objectivo(w: World, c: number, d: Dono): string {
+export function objectivo(w: World, c: number, d: Dono, ajuste = 0): string {
   const l = w.liga[c];
   if (l < 0) return 'manutenção';
   const L = w.ligas[l];
   const ordem = [...L.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]);
-  const pos = ordem.indexOf(c) + 1 - Math.round((d.atributos.ambicao - 10) / 4);
+  const pos = ordem.indexOf(c) + 1 - Math.round((d.atributos.ambicao - 10) / 4) - ajuste;
   const n = L.clubes.length;
   if (L.regras.nivel > 1 && pos <= 4) return 'subida';
   if (pos <= 1) return 'título';

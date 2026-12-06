@@ -22,6 +22,7 @@ import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/co
 import { atrasosMes } from './atrasos.ts';
 import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, racioDivida, type EventoClube } from '../club/financas.ts';
 import { IAClubes } from '../club/ia.ts';
+import { Direccao } from '../direccao/direccao.ts';
 import { MercadoTreinadores } from '../coaches/mercado.ts';
 import { StaffMundo, aplicarStaffCsv } from '../staff/staff.ts';
 import { STAFF } from '../config/staff.ts';
@@ -100,11 +101,14 @@ export class Economia {
   ia: IAClubes;
   mercadoT: MercadoTreinadores;
   staff: StaffMundo;
+  /** Presidente e director desportivo de cada clube (Prompt 16, Bloco A). */
+  direccao: Direccao;
 
-  constructor(public w: World, financas: LinhaFinancas[] = [], donosCsv: LinhaFinancas[] = [], extra: { arquetipos?: LinhaFinancas[]; staff?: LinhaFinancas[]; dividas?: LinhaFinancas[] } = {}) {
+  constructor(public w: World, financas: LinhaFinancas[] = [], donosCsv: LinhaFinancas[] = [], extra: { arquetipos?: LinhaFinancas[]; staff?: LinhaFinancas[]; dividas?: LinhaFinancas[]; direccao?: LinhaFinancas[] } = {}) {
     this.ia = new IAClubes(w, this);
     this.mercadoT = new MercadoTreinadores(w, this);
     this.staff = new StaffMundo(w);
+    this.direccao = new Direccao(w, this, (extra.direccao ?? []) as Record<string, string>[]);
     this.arquetiposCsv = new Map((extra.arquetipos ?? []).map((l) => [l.clube, l.arquetipo]));
     for (const l of extra.dividas ?? []) { const a = this.dividasCsv.get(l.clube) ?? []; a.push(l); this.dividasCsv.set(l.clube, a); }
     for (const l of w.ligas) {
@@ -704,6 +708,7 @@ export class Economia {
       s.patrocinioFim[c] = ano + rng.int(CM.anos[0], CM.anos[1]);
     }
     fecharEpocaFinancas(this, t, reg);
+    if (t.grupo === 'ago_mai') this.direccao.fecharEpoca(t.base + 51 * 7, t.ano, this.w.motor?.clubeUtilizador ?? -1);
     if (this.w.motor && this.w.jogadores) {
       this.ia.fecharEpoca(t, reg);
       if (t.grupo === 'ago_mai') { const dia = t.base + 51 * 7; this.mercadoT.anual(dia); this.staff.repor(dia); }
@@ -800,6 +805,7 @@ export class Economia {
     }
     if (this.w.motor && this.w.jogadores) this.ia.abrirEpoca(t);
     abrirEpocaFinancas(this, t);
+    this.direccao.garantir(t.base);
     for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) this.definirOrcamentos(c);
   }
 

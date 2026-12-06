@@ -77,6 +77,13 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
       <section class="c s12"><h2>Equipa técnica e departamentos<span class="chip" style="margin-left:8px">${v.staff.length}</span></h2>${v.staff.length ? `<div class="tab-wrap"><table><thead><tr><th>Cargo</th><th>Nome</th><th class="r">Idade</th><th class="r">Nível</th></tr></thead><tbody>${v.staff.map((m) => `<tr><td class="muted">${esc(m.cargo)}</td><td><b>${esc(m.nome)}</b></td><td class="r">${m.idade}</td><td class="r"><span class="ovr ${corN(m.nivel)}">${m.nivel}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="rot">Sem staff registado.</div>'}</section></div>`;
   }
   const kv = (k: string, val: string) => `<div class="linha-kv"><span class="muted">${k}</span><span>${val}</span></div>`;
+  const dr = v.direccao, p = dr.presidente, d = dr.dd;
+  const gerado = (o: string) => (o === 'gerado' ? ' <span class="chip">gerado</span>' : '');
+  const direccao = `<section class="c s12"><h2>Direcção</h2><div class="grelha">
+      <div class="s4"><div class="rot">Presidente</div>${p ? `<b style="font-size:16px">${esc(p.nome)}</b>${gerado(p.origem)}<div class="rot">${p.idade ? `${p.idade} anos · ` : ''}${esc(p.perfil)} · reputação ${p.reputacao} · desde ${new Date(p.desde * 864e5).getUTCFullYear()}</div>` : '<div class="rot">—</div>'}</div>
+      <div class="s4"><div class="rot">Director desportivo</div>${d ? `<b style="font-size:16px">${esc(d.nome)}</b>${gerado(d.origem)} <span class="ovr ${corN(d.nivel)}">${d.nivel}</span><div class="rot">${d.idade} anos · reputação ${d.reputacao} · desde ${new Date(d.desde * 864e5).getUTCFullYear()}</div>${d.atributos.map((a) => kv(esc(a.nome), `<span class="ovr ${corN(a.v)}">${a.v}</span>`)).join('')}` : '<div class="rot">Sem director desportivo.</div>'}</div>
+      <div class="s4"><div class="rot">Histórico</div>${dr.historico.map((h) => `<div class="linha-kv"><span class="muted">${new Date(h.dia * 864e5).getUTCFullYear()}</span><span>${esc(h.texto)}</span></div>`).join('') || '<div class="rot">Sem mudanças.</div>'}</div>
+    </div></section>`;
   return cab + `<div class="grelha">
     <section class="c s4"><h2>Clube</h2>${kv('Estádio', `${esc(v.estadio || '—')}${v.capacidade ? ` · ${v.capacidade.toLocaleString('pt-PT')} lugares` : ''}`)}${kv('Reputação', String(v.reputacao))}${kv('Saúde financeira', v.saude)}${kv('Valor do plantel', fM(v.valorPlantel))}${kv('Idade média', v.idadeMedia ? String(v.idadeMedia).replace('.', ',') : '—')}${kv('Jogadores', `${v.plantel.principal.length} · Sub-21 ${v.plantel.sub21.length} · Sub-18 ${v.plantel.sub18.length}`)}</section>
     <section class="c s4"><h2>Treinador</h2>${v.treinador ? `${kv('Nome', `<b>${esc(v.treinador.nome)}</b>`)}${kv('Idade', String(v.treinador.idade))}${kv('Estilo', esc(v.treinador.estilo))}${kv('Formação', esc(v.treinador.formacao || '—'))}` : '<div class="rot">Sem treinador.</div>'}
@@ -84,6 +91,7 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
     <section class="c s4"><h2>Melhores jogadores</h2>${[...v.plantel.principal].sort((a, b) => b.ovr[0] + b.ovr[1] - a.ovr[0] - a.ovr[1]).slice(0, 6).map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade}</span></span>${ovrN(x.ovr)}</div>`).join('') || '<div class="rot">—</div>'}</section>
     <section class="c s6"><h2>Últimos jogos</h2>${v.ultimos.map(linhaJogo).join('') || '<div class="rot">Ainda sem jogos nesta época.</div>'}</section>
     <section class="c s6"><h2>Próximos jogos</h2>${v.proximos.map(linhaJogo).join('') || '<div class="rot">Sem jogos marcados.</div>'}</section>
+    ${direccao}
   </div>`;
 }
 

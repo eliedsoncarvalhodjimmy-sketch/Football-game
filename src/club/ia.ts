@@ -8,6 +8,7 @@ import { ARQUETIPOS, PARAMETROS, INERCIA, NOME_ARQUETIPO, type Arquetipo } from 
 import { CONFIANCA as CF, FILOSOFIA as FL, DESPEDIMENTO as DP, MERCADO_TREINADORES as MT } from '../config/mercadoTreinadores.ts';
 import { INTERFERENCIA } from '../config/treinadores.ts';
 import { fundacao } from './ficha.ts';
+import { NOME_ARQ_PRESIDENTE } from '../config/direccao.ts';
 import type { World } from '../engine/world.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -107,7 +108,7 @@ export class IAClubes {
         }
         const d = e.donos[c];
         this.ambicao[c] = clamp((d ? d.atributos.ambicao / 20 : 0.5) * (this.arquetipo[c] === 'comprador_estrelas' || this.arquetipo[c] === 'magnata_impaciente' ? 1.2 : 1), 0, 1);
-        this.pressao[c] = clamp(0.3 + 0.5 * this.ambicao[c] + 0.3 * w.reputacao[c] / 100, 0, 1);
+        this.pressao[c] = clamp(0.3 + 0.5 * this.ambicao[c] + 0.3 * w.reputacao[c] / 100 + e.direccao.efeito(c).pressao, 0, 1);
       }
     }
   }
@@ -206,10 +207,12 @@ export class IAClubes {
         const esperada = this.posEsperada.get(c) ?? (a[1] + 1) / 2;
         this.confianca[c] = clamp(this.confianca[c] + (CF.por_desempenho * (esperada - a[0]) * 10) / a[1] - CF.regresso * (this.confianca[c] - 60), 0, 100);
         // Despedimento por resultados: paciência do dono e do arquétipo; lua de mel do dono = paciência máxima.
-        const pac = d ? (dia < d.luaDeMelAte ? 2 : (0.5 + d.atributos.paciencia / 20) * arq.paciencia) : arq.paciencia;
+        // Prompt 16: o presidente multiplica a paciência (tradicionalista e formador aguentam, o mediático não).
+        const pres = e.direccao.presidente(c);
+        const pac = (d ? (dia < d.luaDeMelAte ? 2 : (0.5 + d.atributos.paciencia / 20) * arq.paciencia) : arq.paciencia) * e.direccao.efeito(c).paciencia;
         // Só despede se estiver abaixo do esperado; o limiar tem um tecto (mesmo o dono mais impaciente não despede quem cumpre).
         if (!doUtilizador && a[0] > esperada && this.confianca[c] < Math.min(CF.limiar_maximo, CF.limiar / pac) && rng.chance(CF.prob_despedir)) {
-          e.mercadoT.despedir(c, dia, 'resultados', rng, `${a[0]}.º, esperado ${esperada}.º`);
+          e.mercadoT.despedir(c, dia, 'resultados', rng, `${a[0]}.º, esperado ${esperada}.º${pres?.arquetipo ? `; o presidente ${pres.nome} (${NOME_ARQ_PRESIDENTE[pres.arquetipo].toLowerCase()}) perdeu a paciência` : ''}`);
           continue;
         }
       }

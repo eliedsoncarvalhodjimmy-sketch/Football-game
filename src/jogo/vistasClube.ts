@@ -12,6 +12,8 @@ import { NOME_CARGO } from '../config/staff.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { linhaMercado, type LinhaMercado } from './vistasA3.ts';
+import { ATRIBUTOS_DD, NOME_ATR_DD, NOME_ARQ_PRESIDENTE } from '../config/direccao.ts';
+import { nivelDD } from '../direccao/direccao.ts';
 
 const DIA_MS = 864e5;
 const anoDe = (dia: number) => new Date(dia * DIA_MS).getUTCFullYear();
@@ -32,6 +34,24 @@ export interface VistaClube {
   ultimos: JogoClube[]; proximos: JogoClube[];
   plantel: { principal: LinhaMercado[]; sub21: LinhaMercado[]; sub18: LinhaMercado[] };
   staff: { cargo: string; nome: string; idade: number; nivel: number }[];
+  /** Prompt 16 A: direcção (presidente, director desportivo e histórico). */
+  direccao: VistaDireccao;
+}
+
+export interface VistaDireccao {
+  presidente: { nome: string; idade: number; perfil: string; reputacao: number; desde: number; origem: string } | null;
+  dd: { nome: string; idade: number; nivel: number; reputacao: number; desde: number; origem: string; atributos: { nome: string; v: number }[] } | null;
+  historico: { dia: number; texto: string }[];
+}
+
+export function vistaDireccao(w: World, c: number): VistaDireccao {
+  const dr = w.economia?.direccao;
+  const p = dr?.presidente(c), d = dr?.dd(c);
+  return {
+    presidente: p ? { nome: p.nome, idade: p.idade, perfil: p.arquetipo ? NOME_ARQ_PRESIDENTE[p.arquetipo] : 'Tu (modo Dono)', reputacao: p.reputacao, desde: p.desde, origem: p.origem } : null,
+    dd: d ? { nome: d.nome, idade: d.idade, nivel: nivelDD(d), reputacao: d.reputacao, desde: d.desde, origem: d.origem, atributos: ATRIBUTOS_DD.map((a) => ({ nome: NOME_ATR_DD[a], v: d.atributos[a] })) } : null,
+    historico: [...(dr?.historico.get(c) ?? [])].reverse().slice(0, 12),
+  };
 }
 
 export interface VistaCalendario {
@@ -111,6 +131,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
       sub18: doClube(ac?.sub18[c]).map(linha).sort(ordem),
     },
     staff: (e?.staff.porClube[c] ?? []).map((m) => ({ cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel })),
+    direccao: vistaDireccao(w, c),
   };
 }
 

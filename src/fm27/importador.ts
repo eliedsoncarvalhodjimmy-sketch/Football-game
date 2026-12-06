@@ -3,6 +3,7 @@
 // relatório; a CLI (src/cli/fm27-importar.ts) lê e escreve. Nada daqui vai para o repositório (uso pessoal).
 import { parseCsv, toCsv } from '../data/csv.ts';
 import { converterStaffFm, ficheirosStaff, type RelatorioStaff } from './staff.ts';
+import { converterDireccaoFm } from './direccao.ts';
 import type { Pacote } from '../data/types.ts';
 import { ATRIBUTOS, OCULTOS, N_ATR } from '../config/atributos.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -35,6 +36,7 @@ export interface RelatorioImportacao {
   emprestimos: { total: number; donoNoJogo: number; donoExterno: number; externosCriados: number; naPrincipal: number; nosSecundarios: number };
   rivais: { ligados: number; semClube: number; foraDoJogo: number };
   staff?: RelatorioStaff;
+  direccao?: { presidentes: number; dds: number; ddTecnico: number };
 }
 
 const PES = ['direito', 'esquerdo', 'ambos'];
@@ -262,12 +264,18 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
 
   // Staff real (DECISIONS 263): staff.csv e treinadores.csv por pacote.
   let staff: RelatorioStaff | undefined;
+  let direccao: ReturnType<typeof converterDireccaoFm>['relatorio'] | undefined;
   if (txtStaff) {
     const idPorFolhas = new Map<string, string>(), pacoteDe = new Map<string, string>();
     for (const [pid, cs] of clubesPorPacote) for (const c of cs) { pacoteDe.set(c.id, pid); if (c.folhas_id) idPorFolhas.set(c.folhas_id, c.id); }
     const conv = converterStaffFm(txtStaff, idPorFolhas, pacoteDe);
     Object.assign(ficheiros, ficheirosStaff(conv));
     staff = conv.relatorio;
+    // Prompt 16: presidente e director desportivo reais (direccao.csv).
+    const presFolhas = new Map(reais.filter((r) => r.presidente_fm27).map((r) => [r.id_clube_folhas, r.presidente_fm27.trim()]));
+    const dir = converterDireccaoFm(txtStaff, idPorFolhas, pacoteDe, presFolhas);
+    Object.assign(ficheiros, dir.ficheiros);
+    direccao = dir.relatorio;
   }
 
   const ass = assinatura(txtStaff ? [txtJogadores, txtMapa, txtClubes, txtStaff] : [txtJogadores, txtMapa, txtClubes]);
@@ -278,6 +286,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
     emprestimos: emp,
     rivais: { ligados: rivLig, semClube: rivSem, foraDoJogo: rivFora },
     ...(staff ? { staff } : {}),
+    ...(direccao ? { direccao } : {}),
   };
   ficheiros['_fm27/assinatura.json'] = JSON.stringify({ fonte: 'fm27', assinatura: ass, jogadores: importados, clubes: relatorio.clubes.reais }, null, 2);
   ficheiros['_fm27/relatorio.json'] = JSON.stringify(relatorio, null, 2);
