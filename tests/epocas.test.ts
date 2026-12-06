@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { mundo } from './helpers.ts';
 import { DESEMPENHO } from '../src/config/desempenho.ts';
+import { NXGN } from '../src/config/nxgn.ts';
+import { grupoPos } from '../src/mercado/valor.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { verificarIntegridade, verificarVagas, verificarCalendarioEpoca, verificarCalendarioMundo, impressaoDigital } from '../src/engine/verificacoes.ts';
 import type { Temporada } from '../src/engine/season/temporada.ts';
@@ -104,6 +106,26 @@ describe('10 épocas do mundo fictício', async () => {
     expect(m.saidas).toBe(m.entradas);
     expect(m.ioio).toBeGreaterThan(0);
     expect(m.duplaSubida).toBeGreaterThan(0);
+  });
+
+  it('NXGN 50 (Prompt 16): 10 listas seguidas, uma por Agosto, com mistura realista de países e posições', () => {
+    const nx = w.nxgn!, st = w.jogadores!;
+    expect(nx.listas).toHaveLength(10);
+    for (const l of nx.listas) {
+      expect(l.entradas).toHaveLength(50);
+      const paises = new Map<string, number>(), grupos = new Map<string, number>();
+      for (const e of l.entradas) {
+        const p = st.paises[st.pais[e.j]]; paises.set(p, (paises.get(p) ?? 0) + 1);
+        const g = grupoPos(st.posNat[e.j]); grupos.set(g, (grupos.get(g) ?? 0) + 1);
+      }
+      expect(paises.size, `países em ${l.ano}`).toBeGreaterThanOrEqual(8);
+      expect(Math.max(...paises.values()), `maior país em ${l.ano}`).toBeLessThanOrEqual(NXGN.max_por_pais);
+      for (const g of ['DEF', 'MED', 'AVA']) expect(grupos.get(g) ?? 0, `${g} em ${l.ano}`).toBeGreaterThanOrEqual(4);
+    }
+    // Entre listas há quem fique (movimento) e quem entre.
+    const l2 = nx.listas[1];
+    expect(l2.entradas.some((e) => nx.movimento(l2.ano, e.j) !== 'novo')).toBe(true);
+    expect(l2.entradas.some((e) => nx.movimento(l2.ano, e.j) === 'novo')).toBe(true);
   });
 
   it('determinismo: a mesma semente dá exactamente os mesmos resultados', async () => {

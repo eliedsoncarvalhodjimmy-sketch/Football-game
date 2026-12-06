@@ -1,5 +1,6 @@
 // Valor de mercado e preço pedido (Prompt 4, Bloco A). Todos os factores limitados e em config/valor.ts.
 import { VALOR as V, PRECO as P } from '../config/valor.ts';
+import { NXGN } from '../config/nxgn.ts';
 import { IDOLO, EFEITO_DD } from '../config/direccao.ts';
 import { POSICOES, type Posicao } from '../config/papeis.ts';
 import { VALOR_MERCADO, type Curva } from '../config/valorMercado.ts';
@@ -29,6 +30,8 @@ export function valorBruto(w: World, j: number, dia: number, inflacao = 1): numb
   const anos = st.clube[j] >= 0 ? Math.max(0, (st.fimContrato[j] - dia) / 365) : 0;
   v *= st.clube[j] >= 0 ? V.contrato(anos) : 0.3;
   v *= inflacao;
+  // NXGN 50 (Prompt 16): estar na lista em vigor dá visibilidade.
+  if (w.nxgn?.naLista(j)) v *= 1 + NXGN.valor;
   const K = V.compressao.acima;
   if (v > K) v = K * Math.pow(v / K, V.compressao.expoente);
   return Math.max(V.minimo, Math.round(v / 1000) * 1000);

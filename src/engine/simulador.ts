@@ -2,6 +2,7 @@
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
 import { JOVEM_TITULAR, ANCORA_EVOLUCAO } from '../config/academia.ts';
+import { NXGN } from '../config/nxgn.ts';
 import { EFEITOS_TREINADOR } from '../config/treinadores.ts';
 import type { World } from './world.ts';
 import { Temporada } from './season/temporada.ts';
@@ -121,6 +122,8 @@ export class Simulador {
         const aviso = atribuirPremios(this.w, regs, ano);
         if (aviso) this.avisosPremios.push(aviso);
       }
+      // NXGN 50 (Prompt 16): antes de abrir a janela nova, com os minutos da época que acabou.
+      if (m === NXGN.mes && dd === NXGN.dia) this.w.nxgn?.publicar(d);
       if (m === CALENDARIO_PREMIOS.inicio.mes && dd === CALENDARIO_PREMIOS.inicio.dia) jp.abrir(d);
     }
     this.w.economia?.semana(this.segunda, out);

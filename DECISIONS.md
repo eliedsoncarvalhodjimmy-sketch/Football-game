@@ -1961,3 +1961,32 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - A ficha de clube (Visão geral) tem a secção Direcção: presidente (nome, idade, perfil, reputação, desde quando), DD (nível e atributos), a marca "gerado" quando o é, e o histórico.
   - O ecrã Staff tem o DD do utilizador e a lista dos livres.
 - **Ainda não feito:** as renovações e os empréstimos da IA continuam com as regras do Prompt 6, sem o DD a mexer neles. Fica para quando a Imprensa e o mercado ao vivo (Blocos C e D) os usarem.
+
+270. **NXGN 50 e conselhos dos olheiros (Prompt 16, Bloco B).** Números em `src/config/nxgn.ts` e `src/config/conselhos.ts`; motor em `src/scouting/nxgn.ts` e `src/scouting/conselhos.ts`.
+- **Nomes reais** em `src/config/nomes_reais.json`, cada um com a sua alternativa genérica. O nome real ("NXGN 50") só aparece no modo fm27; no gerado, o único que se publica, a lista chama-se "Next 50". O jornalista do Bloco D usa o mesmo ficheiro.
+- **Publicação:** a 1 de Agosto, no ciclo diário dos prémios, antes de abrir a janela nova. Assim os minutos da época que acabou ainda contam.
+- **Quem entra:** todos os jogadores do mundo com 18 anos ou menos nesse dia: clubes das ligas, academias, livres e clubes fora das ligas.
+- **Pontuação:** potencial + 0,45 × OVR + 0,3 × trajectória (OVR acima do típico para a idade, 2,5 pontos por ano) + 4 × minutos (fracção de 2500) + ruído determinístico (σ 1,5 por jogador e por ano). A lista não é a ordem exacta do potencial.
+- **O potencial nunca é público.** A lista mostra posição no ranking, nome, idade, posição, clube, país e movimento ("novo", ▲, ▼). O potencial aparece só como as estrelas que os olheiros do utilizador conhecem, a partir de conhecimento 40; abaixo disso aparece "?". O potencial e o OVR guardados ficam só para o histórico e os testes.
+- **Histórico:** todas as listas (50 × poucos números por ano). Inclui quem saiu da lista ainda com idade para lá estar, e "não confirmaram": quem esteve numa lista há 4 ou mais anos e tem hoje OVR abaixo de 68.
+- **Visibilidade, até à lista seguinte:**
+  - valor de mercado × 1,08;
+  - +1,5 pontos na escolha de alvos da IA.
+  - As notícias da publicação ficam para a Imprensa (Bloco C).
+- **Conselhos dos olheiros:** só para o clube do utilizador, à segunda-feira, até 4 novos por semana e 60 na caixa. O mesmo conselho sobre o mesmo jogador não se repete.
+  - Qualidade do departamento = média da avaliação dos olheiros e do chefe de recrutamento (1–20).
+  - O olheiro "vê" o OVR com um erro σ = 5 × (1,25 − qualidade/20) + 0,05 × (100 − conhecimento), estável dentro da época. Decide pelo que vê, por isso pode errar. A confiança mostrada (15–95%) sai do mesmo σ.
+  - Tipos:
+    - recomendação: entra no onze e cabe no orçamento, com preço sugerido;
+    - caro demais: só na shortlist, quando o preço pedido é pelo menos 1,4 × o valor que o olheiro estima;
+    - carácter: profissionalismo ou consistência estimados de 7 ou menos;
+    - lesões: 3 ou mais lesões esta época;
+    - alternativa mais barata: nível parecido a no máximo 60% do preço;
+    - plantel a perder valor: 30 anos ou mais, ou contrato a acabar em 12 meses;
+    - oportunidade: contrato a acabar em 6 meses, ou clube em crise.
+  - Cada conselho guarda se acertou, pelos valores reais, mas só para os testes e o relatório: a vista nunca o mostra.
+  - Precisão medida (72 clubes, conselhos de opinião): gerado 58% com olheiros a 4, 67% a 12, 85% a 20; fm27 54% → 80%.
+- **Ecrã Scouting:**
+  - Caixa de conselhos com filtros (posição, idade, país, orçamento) e acções: Seguir (shortlist), Propor ao treinador (o treinador responde se seria titular, alternativa ou se não acrescenta) e Abrir negociação (ficha do jogador).
+  - Secção NXGN 50 com o ano, o movimento, quem saiu e quem não confirmou.
+- O "relatório semanal" de scouting é a própria caixa. Os relatórios por jogador continuam a ser os do Prompt 4, com intervalos que estreitam com o conhecimento. Limite de 10 jogadores por país (`max_por_pais`): sem ele, no fm27, um país chegou a 21 dos 50 em 2035; com o limite, o seguinte na ordem entra no lugar.

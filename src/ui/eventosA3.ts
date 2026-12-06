@@ -96,6 +96,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.mpais) { A.pais = d.mpais; X.desenharVista(alvo); return true; }
   if (d.zoom) { A.zoom = d.zoom; X.desenharVista(alvo); return true; }
   if (d.missao) { A.missao = Number(d.missao); X.desenharVista(alvo); return true; }
+  if (d.verTr) { A.verTr = A.verTr === Number(d.verTr) ? null : Number(d.verTr); X.desenharVista(alvo); return true; }
   if (d.missaoEnviar) {
     const v = U.vista?.ecra === 'scouting' ? U.vista.dados : null;
     const p = v?.paises.find((x) => x.codigo === A.pais);
@@ -126,6 +127,8 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
 export function mudancaA3(t: HTMLElement, alvo: HTMLElement) {
   const U = X.UI, el = t as HTMLSelectElement & HTMLInputElement;
   if (el.dataset.filtrom) { (U.mercado as unknown as Record<string, string>)[el.dataset.filtrom] = el.value; X.desenharVista(alvo); return; }
+  if (el.dataset.cf) { (U.academia as unknown as Record<string, string>)[el.dataset.cf] = el.value; X.desenharVista(alvo); return; }
+  if (el.dataset.nxano) { U.academia.nxAno = Number(el.value); X.desenharVista(alvo); return; }
   if (el.dataset.troca && U.rascNeg) { U.rascNeg.troca = el.value || null; X.desenharVista(alvo); return; }
   if (el.dataset.exc) {
     const v = U.vista?.ecra === 'academia' ? U.vista.dados : null;

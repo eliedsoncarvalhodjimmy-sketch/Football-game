@@ -5,6 +5,8 @@
 // contratos a acabar, e escolhe de amostras curtas. (O nevoeiro de informação chega no Bloco B.)
 import { Rng } from '../core/rng.ts';
 import { EFEITO_DD } from '../config/direccao.ts';
+import { NXGN } from '../config/nxgn.ts';
+import { Conselhos } from '../scouting/conselhos.ts';
 import { folgaFinanciamento, cobrirFalta } from '../club/financas.ts';
 import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contratosJogador.ts';
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
@@ -93,6 +95,8 @@ export class Mercado {
   reforcosJanela = new Map<number, string[]>();
   /** Clubes que já contrataram a estrela da janela (Bloco C: uma por janela). */
   estrelaJanela = new Map<number, number>();
+  /** Conselhos dos olheiros ao utilizador (Prompt 16, Bloco B). */
+  conselhos: Conselhos;
   negocios: Negocio[] = [];
   concluidos: Negocio[] = [];
   parcelas: Parcela[] = [];
@@ -123,6 +127,7 @@ export class Mercado {
   constructor(public w: World, clausulasCsv: Record<string, string>[] = []) {
     const st = w.jogadores!;
     this.scouting = new Scouting(w);
+    this.conselhos = new Conselhos(w, this);
     this.direitos = new Direitos(w);
     this.planos = new PlanosPlantel(w, this);
     this.contratos.garantir(st.cap);
@@ -782,6 +787,7 @@ export class Mercado {
     const w = this.w;
     const rng = Rng.de(w.semente, 'mercado', segunda);
     this.scouting.semana(segunda, jogos);
+    this.conselhos.semana(segunda);
     this.direitos.caducar(segunda);
     // Parcelas que vencem.
     const s = w.economia!.clubes;
@@ -1015,7 +1021,7 @@ export class Mercado {
           if (custo > orcN || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
           // A estrela escolhe-se pelo nível (o custo só desempata); as outras pelo nível face ao custo.
           const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] ? 2 : 0) + (natural(j, n) ? bNatural : 0)
-            + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0);
+            + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0);
           if (v > mv) { mv = v; melhor = j; mp = custo; }
         }
         // Livres conhecidos que servem a necessidade: sem custo de transferência, preferidos.

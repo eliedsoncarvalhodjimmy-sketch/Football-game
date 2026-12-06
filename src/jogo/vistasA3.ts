@@ -1,6 +1,9 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
 import type { World } from '../engine/world.ts';
+import { NXGN } from '../config/nxgn.ts';
+import { grupoPos } from '../mercado/valor.ts';
+import { nomeReal } from '../config/nomesReais.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { NEG_CLUBE, NEG_JOGADOR, NEG_EMPRESTIMO } from '../config/negociacaoUtilizador.ts';
 import { PAISES_SCOUT, PERFIS_PAIS, MISSOES } from '../config/scoutingJovem.ts';
@@ -161,6 +164,63 @@ export interface VistaScouting {
   paises: { codigo: string; nome: string; zona: string; custoSemana: number; perfil: string[] }[];
   olheirosJovens: number; olheirosJovensLivres: number;
   duracoes: number[]; posicoes: readonly string[];
+  /** Prompt 16, Bloco B. */
+  nxgn: VistaNxgn;
+  conselhos: VistaConselhos;
+}
+
+export interface LinhaNxgn { rank: number; id: string; nome: string; idade: number; pos: string; clube: string; clubeId: string; pais: string; mov: string; estrelas: [number, number] | null; meu: boolean }
+export interface VistaNxgn {
+  nome: string; data: string;
+  listas: { ano: number; entradas: LinhaNxgn[]; sairam: { id: string; nome: string; clube: string }[] }[];
+  falharam: { id: string; nome: string; lista: number; clube: string; idade: number }[];
+}
+export interface VistaConselhos {
+  qualidade: number; olheiros: number;
+  itens: { id: number; tipo: string; tipoNome: string; jogador: string; nome: string; pos: string; grupo: string; idade: number; pais: string; clube: string; meu: boolean;
+    preco: number | null; confianca: number; texto: string; data: string; treinador: string; seguido: boolean }[];
+}
+
+const NOME_CONSELHO: Record<string, string> = { recomendar: 'Recomendação', caro: 'Aviso: caro', oculto: 'Aviso: carácter', lesoes: 'Aviso: lesões', alternativa: 'Alternativa mais barata', perder_valor: 'Plantel: a perder valor', oportunidade: 'Oportunidade' };
+
+export function vistaNxgn(w: World, c: number, dia: number): VistaNxgn {
+  const st = w.jogadores!, sc = w.mercado!.scouting, nx = w.nxgn;
+  const nomeClube = (k: number) => (k >= 0 ? w.clubes[k]?.nome ?? '—' : 'Sem clube');
+  const estrela = (p: number) => Math.max(0.5, Math.min(5, Math.round((p / 20) * 2) / 2));
+  const listas = (nx?.listas ?? []).slice().reverse().map((l) => ({
+    ano: l.ano,
+    entradas: l.entradas.map((e) => {
+      const mv = nx!.movimento(l.ano, e.j);
+      // Nunca o potencial exacto: só as estrelas que os meus olheiros conhecem (intervalo), e só com conhecimento suficiente.
+      const conh = sc.nivel(c, e.j, dia);
+      const pt = conh >= NXGN.conhecimento_potencial ? sc.estimarPotencial(c, e.j, dia) : null;
+      return { rank: e.rank, id: st.ids[e.j], nome: st.nomes[e.j], idade: e.idade, pos: POSICOES[st.posNat[e.j]], clube: nomeClube(e.clube), clubeId: e.clube >= 0 ? w.clubes[e.clube].id : '',
+        pais: st.paises[st.pais[e.j]] ?? '', mov: mv === 'novo' ? 'novo' : mv > 0 ? `+${mv}` : mv < 0 ? `${mv}` : '=', estrelas: pt ? [estrela(pt.min), estrela(pt.max)] as [number, number] : null, meu: st.clube[e.j] === c };
+    }),
+    sairam: nx!.sairam(l.ano).map((e) => ({ id: st.ids[e.j], nome: st.nomes[e.j], clube: nomeClube(st.clube[e.j]) })),
+  }));
+  return {
+    nome: nomeReal('nxgn', w.fonte), data: `${NXGN.dia} de Agosto`, listas,
+    falharam: (nx?.falharam(dia) ?? []).slice(0, 20).map((x) => ({ id: st.ids[x.e.j], nome: st.nomes[x.e.j], lista: x.lista, clube: nomeClube(st.clube[x.e.j]), idade: Math.floor(st.idade(x.e.j, dia)) })),
+  };
+}
+
+export function vistaConselhos(w: World, c: number, dia: number): VistaConselhos {
+  const st = w.jogadores!, m = w.mercado!, sc = m.scouting, cs = m.conselhos;
+  const meus = w.plantel[c].filter((x) => st.clube[x] === c);
+  const pior = (g: string) => { const n = { GR: 1, DEF: 4, MED: 3, AVA: 3 }[g] ?? 3; return meus.filter((x) => grupoPos(st.posNat[x]) === g).map((x) => st.ovrNat(x)).sort((a, b) => b - a)[n - 1] ?? 0; };
+  const sl = new Set(m.util?.shortlist ?? []);
+  return {
+    qualidade: Math.round(cs.qualidade(c) * 10) / 10,
+    olheiros: (w.economia!.staff.porClube[c] ?? []).filter((x) => x.cargo === 'olheiro').length,
+    itens: cs.caixa.slice().reverse().map((x) => {
+      const j = x.jogador, g = grupoPos(st.posNat[j]), meu = st.clube[j] === c;
+      const est = sc.estimarOVR(c, j, dia).estimado, p = pior(g);
+      const treinador = meu ? 'É do teu plantel.' : est >= p + 1 ? 'O treinador: "Seria titular."' : est >= p - 3 ? 'O treinador: "Dava jeito como alternativa no plantel."' : 'O treinador: "Não acrescenta ao que temos."';
+      return { id: x.id, tipo: x.tipo, tipoNome: NOME_CONSELHO[x.tipo] ?? x.tipo, jogador: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], grupo: g, idade: Math.floor(st.idade(j, dia)),
+        pais: st.paises[st.pais[j]] ?? '', clube: st.clube[j] >= 0 ? w.clubes[st.clube[j]].nome : 'Sem clube', meu, preco: x.preco ?? null, confianca: x.confianca, texto: x.texto, data: dataPt(x.semana), treinador, seguido: sl.has(j) };
+    }),
+  };
 }
 
 const NOME_CARGO: Record<string, string> = { olheiro: 'Olheiro', olheiro_jovens: 'Olheiro de jovens', chefe_recrutamento: 'Chefe de recrutamento' };
@@ -196,6 +256,7 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
     paises: Object.entries(PAISES_SCOUT).map(([codigo, p]) => ({ codigo, nome: p.nome, zona: p.zona, custoSemana: mj.custoSemana(c, codigo), perfil: [...(PERFIS_PAIS[p.perfil] ?? [])] })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')),
     olheirosJovens: mj.olheiros(c).length, olheirosJovensLivres: mj.livres(c).length,
     duracoes: [...MISSOES.duracoes], posicoes: MISSOES.posicoes,
+    nxgn: vistaNxgn(w, c, dia), conselhos: vistaConselhos(w, c, dia),
   };
 }
 

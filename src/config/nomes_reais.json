@@ -1,0 +1,5 @@
+{
+  "_nota": "Prompt 16: nomes reais (só no modo fm27, uso privado) e a alternativa genérica usada no modo gerado e em qualquer build publicável.",
+  "nxgn": { "real": "NXGN 50", "generico": "Next 50" },
+  "jornalista": { "real": "Fabrizio Romano", "generico": "Fabio Rossi", "descricao": "jornalista de mercado" }
+}

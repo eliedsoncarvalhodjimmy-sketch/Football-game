@@ -175,7 +175,9 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
 
 // ---------------------------------------------------------------- Academia e Recrutamento
 
-export interface UiAcademia { ala: 'academia' | 'scouting'; tab: string; escJ: number; tabJ: string; pais: string; posicao: string; semanas: number; missao: number | null; zoom: string; excedente: string[] | null; ligasScout: string[] | null }
+export interface UiAcademia { ala: 'academia' | 'scouting'; tab: string; escJ: number; tabJ: string; pais: string; posicao: string; semanas: number; missao: number | null; zoom: string; excedente: string[] | null; ligasScout: string[] | null;
+  /** Prompt 16, Bloco B: filtros da caixa de conselhos, ano da NXGN e conselho com a opinião do treinador aberta. */
+  cfPos?: string; cfIdade?: string; cfPais?: string; cfOrc?: string; nxAno?: number; verTr?: number | null }
 
 function cabAcademia(ui: UiAcademia) {
   return `<div class="topo"><h1>Academia e Recrutamento</h1></div><div class="filtros"><div class="seg" role="group">${([['academia', 'Academia'], ['scouting', 'Departamento de scouting']] as const).map(([k, t]) => `<button data-ala="${k}" class="${k === ui.ala ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
@@ -241,12 +243,51 @@ export function htmlScouting(v: VistaScouting, ui: UiAcademia, shortlist: LinhaM
           <div class="rot">Mais semanas trazem mais nomes (2 a 10); um olheiro melhor dá intervalos mais estreitos.</div></div></div></section>
     <section class="c s5"><h2>Missões</h2>${v.missoes.map((m) => `<button class="missao ${ab && m.id === ab.id ? 'on' : ''}" data-missao="${m.id}"><b>${esc(m.paisNome)} · ${m.posicao}</b><small>${m.semanas} semanas · ${fE(m.custo)} · ${m.estado === 'em curso' ? `regressa a ${m.fim}` : `concluída a ${m.fim} · ${m.relatorio.length} nomes`}</small><span class="chip ${m.estado === 'em curso' ? 'aviso' : 'bom'}">${m.estado}</span></button>`).join('') || '<div class="rot">Ainda não enviaste nenhuma missão.</div>'}</section>
     <section class="c s7"><h2>Relatório${ab && ab.estado !== 'em curso' ? ` · ${esc(ab.paisNome)} · ${ab.posicao}` : ''}</h2>${ab && ab.estado !== 'em curso' ? `<div class="relj">${ab.relatorio.map((x) => `<div class="relj-l"><span class="avatar avatar-ini" style="width:40px;height:40px;font-size:15px">${iniciais(x.nome)}</span><div><b>${esc(x.nome)}</b>${x.destaque ? ` <span class="chip info">${esc(x.destaque)}</span>` : ''}<div class="rot">${x.pos} · ${x.nascimento} · ${x.altura} cm · ${x.peso} kg · ${esc(x.clube)}</div></div><div class="relj-n"><span>OVR <b>${x.ovr[0]}–${x.ovr[1]}</b></span><span>PT <b>${x.pt[0]}–${x.pt[1]}</b></span></div>${x.estado === 'disponivel' ? `<button class="btn" data-contratar-jovem="${x.id}" data-nome="${esc(x.nome)}" data-valor="${x.compensacao}">Contratar · ${fM(x.compensacao)}</button>` : `<span class="chip ${x.estado === 'contratado' ? 'bom' : ''}">${x.estado === 'contratado' ? 'contratado' : 'indisponível'}</span>`}</div>`).join('')}</div><div class="rot" style="margin-top:6px">Contratar um jovem paga a compensação de formação e leva-o para o Sub-18.</div>` : '<div class="rot">Escolhe uma missão concluída.</div>'}</section>
+    ${htmlConselhos(v, ui)}
+    ${htmlNxgn(v, ui)}
     <section class="c s6"><h2>Ligas a observar <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">${ligasSel.length}/${v.maxLigas}</span></h2>
       ${v.atribuicao.map((x) => `<div class="linha-kv"><span>${esc(x.nome)} <span class="muted">${esc(x.pais)}</span></span><span>familiaridade ${String(x.familiaridade).replace('.', ',')}</span></div>`).join('') || '<div class="rot">Os olheiros ainda não têm ligas atribuídas.</div>'}
       <label class="np-campo" style="padding:8px 0 0"><span>Mudar as ligas (a familiaridade com uma liga nova demora semanas a subir)</span><select data-ligas-scout="1" multiple size="6">${v.ligasDisponiveis.map((l) => `<option value="${l.id}" ${ligasSel.includes(l.id) ? 'selected' : ''}>${esc(l.pais)} · ${esc(l.nome)}</option>`).join('')}</select></label>
       <button class="btn prim" style="margin-top:8px" data-ligas-gravar="1">Atribuir</button></section>
     <section class="c s6"><h2>Shortlist</h2>${shortlist.length ? shortlist.map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} · ${esc(x.clube)}</span></span><span>${ovrN(x.ovr)} ${conh(x.conh)}</span></div>`).join('') : '<div class="rot">Vazia. Marca jogadores com ☆ no Mercado ou na ficha.</div>'}</section>
   </div>`;
+}
+
+// ---------------------------------------------------------------- Prompt 16, Bloco B: conselhos dos olheiros e NXGN 50
+
+function htmlConselhos(v: VistaScouting, ui: UiAcademia) {
+  const c = v.conselhos;
+  const orc = Number(ui.cfOrc || 0) * 1e6, idade = Number(ui.cfIdade || 0), pais = (ui.cfPais ?? '').trim().toUpperCase();
+  const itens = c.itens.filter((x) => (!ui.cfPos || x.grupo === ui.cfPos) && (!idade || x.idade <= idade) && (!pais || x.pais.toUpperCase().startsWith(pais)) && (!orc || x.preco === null || x.preco <= orc));
+  const paises = [...new Set(c.itens.map((x) => x.pais))].sort();
+  const cor = (t: string) => (t === 'recomendar' || t === 'alternativa' || t === 'oportunidade' ? 'bom' : t === 'perder_valor' ? 'info' : 'aviso');
+  return `<section class="c s12"><h2>Conselhos dos olheiros <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">qualidade do departamento ${String(c.qualidade).replace('.', ',')}/20 · os conselhos podem estar errados: a confiança mostra quanto</span></h2>
+    <div class="filtros">
+      <select data-cf="cfPos" aria-label="Posição"><option value="">Todas as posições</option>${['GR', 'DEF', 'MED', 'AVA'].map((g) => `<option ${ui.cfPos === g ? 'selected' : ''}>${g}</option>`).join('')}</select>
+      <select data-cf="cfIdade" aria-label="Idade máxima"><option value="">Qualquer idade</option>${[19, 21, 23, 25, 28, 31].map((a) => `<option value="${a}" ${ui.cfIdade === String(a) ? 'selected' : ''}>até ${a} anos</option>`).join('')}</select>
+      <select data-cf="cfPais" aria-label="País"><option value="">Todos os países</option>${paises.map((p) => `<option ${ui.cfPais === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+      <select data-cf="cfOrc" aria-label="Orçamento"><option value="">Qualquer preço</option>${[1, 5, 10, 25, 50].map((m) => `<option value="${m}" ${ui.cfOrc === String(m) ? 'selected' : ''}>até ${m} M€</option>`).join('')}</select>
+      <span class="muted">${itens.length} de ${c.itens.length}</span></div>
+    ${itens.length ? `<div class="caixa-cons">${itens.map((x) => `<div class="cons">
+      <div class="cons-topo"><span class="chip ${cor(x.tipo)}">${esc(x.tipoNome)}</span><b class="clic" data-jogador="${x.jogador}">${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos · ${esc(x.pais)} · ${esc(x.clube)}</span><span class="cons-conf" title="Confiança do olheiro">${x.confianca}%</span></div>
+      <div>${esc(x.texto)}</div>
+      ${ui.verTr === x.id ? `<div class="rot" style="margin-top:4px">${esc(x.treinador)}</div>` : ''}
+      <div class="cons-acoes"><span class="rot">${x.data}</span>${x.meu ? '' : `<button class="btn" data-short="${x.jogador}:${x.seguido ? 0 : 1}">${x.seguido ? 'Deixar de seguir' : 'Seguir'}</button><button class="btn" data-ver-tr="${x.id}">Propor ao treinador</button><button class="btn prim" data-jogador="${x.jogador}">Abrir negociação</button>`}</div>
+    </div>`).join('')}</div>` : `<div class="rot">${c.itens.length ? 'Nenhum conselho com estes filtros.' : 'Sem conselhos ainda: chegam à segunda-feira, depois de os olheiros verem jogadores.'}</div>`}
+  </section>`;
+}
+
+function htmlNxgn(v: VistaScouting, ui: UiAcademia) {
+  const n = v.nxgn;
+  if (!n.listas.length) return `<section class="c s12"><h2>${esc(n.nome)}</h2><div class="rot">A primeira lista sai a ${n.data}: os 50 jovens mais promissores do mundo (até 18 anos).</div></section>`;
+  const l = n.listas.find((x) => x.ano === ui.nxAno) ?? n.listas[0];
+  const mv = (m: string) => (m === 'novo' ? '<span class="chip info">novo</span>' : m.startsWith('+') ? `<span class="pos-sobe">▲ ${m.slice(1)}</span>` : m === '=' ? '<span class="muted">=</span>' : `<span class="pos-desce">▼ ${m.slice(1)}</span>`);
+  return `<section class="c s12"><h2>${esc(n.nome)} <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">publicada a ${n.data} · o potencial não é público: as estrelas são o que os teus olheiros sabem</span></h2>
+    <div class="filtros"><select data-nxano="1" aria-label="Ano da lista">${n.listas.map((x) => `<option value="${x.ano}" ${x.ano === l.ano ? 'selected' : ''}>${x.ano}</option>`).join('')}</select></div>
+    <div class="tab-wrap"><table><thead><tr><th class="r">#</th><th></th><th>Jogador</th><th>Pos.</th><th class="r">Idade</th><th>Clube</th><th>País</th><th>Potencial (olheiros)</th></tr></thead><tbody>${l.entradas.map((x) => `<tr class="clic${x.meu ? ' meu' : ''}" data-jogador="${x.id}"><td class="r"><b>${x.rank}</b></td><td>${mv(x.mov)}</td><td><b>${esc(x.nome)}</b></td><td>${x.pos}</td><td class="r">${x.idade}</td><td>${x.clubeId ? `<span data-clube="${x.clubeId}" class="clic">${esc(x.clube)}</span>` : esc(x.clube)}</td><td>${esc(x.pais)}</td><td class="estrelas">${x.estrelas ? estrelas(x.estrelas[0], x.estrelas[1]) : '<span class="muted">?</span>'}</td></tr>`).join('')}</tbody></table></div>
+    ${l.sairam.length ? `<div class="rot" style="margin-top:8px"><b>Saíram da lista:</b> ${l.sairam.map((x) => `${esc(x.nome)} (${esc(x.clube)})`).join(' · ')}</div>` : ''}
+    ${n.falharam.length ? `<div class="rot" style="margin-top:6px"><b>Não confirmaram:</b> ${n.falharam.map((x) => `${esc(x.nome)} (lista de ${x.lista}, hoje ${x.idade} anos, ${esc(x.clube)})`).join(' · ')}</div>` : ''}
+  </section>`;
 }
 
 // ---------------------------------------------------------------- Ficha de jogador (acções do mercado)

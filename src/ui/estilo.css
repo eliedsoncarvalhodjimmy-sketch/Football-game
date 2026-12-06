@@ -827,3 +827,13 @@ select[multiple] { min-height: 140px; }
 .menu-mais .nav { min-height: 44px; }
 @media (max-width: 760px) { .clube-topo .escudo-ficha { width: 56px; height: 62px; } .clube-topo h1 { font-size: 24px; } }
 .c2-acoes .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Prompt 16, Bloco B: caixa de conselhos dos olheiros e NXGN */
+.caixa-cons { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto; }
+.cons { border: 1px solid var(--linha, #262b33); border-radius: 10px; padding: 10px 12px; }
+.cons-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.cons-conf { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cons-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.cons-acoes .rot { margin-right: auto; }
+.pos-sobe { color: var(--bom, #3ecf8e); font-weight: 700; }
+.pos-desce { color: var(--mau, #ef5b5b); font-weight: 700; }
