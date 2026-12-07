@@ -1,6 +1,7 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
 import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
 import { DD_ACEITA } from '../config/direccao.ts';
 import { configJogo2D, jogarResumir, type Resumo2D } from '../match/jogo2d.ts';
@@ -99,11 +100,11 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' };
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number };
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario };
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'imprensa'; dados: VistaImprensa };
 
 /** Gravações (Prompt 13): a origem dos dados e a assinatura do FM27 têm de bater com as do jogo; senão recusa-se, com aviso. */
 export function avisoOrigem(r: Pick<RegistoJogo, 'fonte' | 'assinaturaFm27'>, d: Dados): string | null {
@@ -127,6 +128,8 @@ export interface RegistoJogo {
   comandos: ComandoRegistado[];
   /** Jogos do utilizador jogados no motor 2D (Fase 6), pela chave do jogo: ao carregar não se voltam a simular. */
   jogos2d?: Record<string, Resumo2D>;
+  /** Último item da Imprensa visto (Prompt 16, Bloco C): o contador de novos sobrevive à gravação. Não mexe na simulação. */
+  imprensaLida?: number;
 }
 
 export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
@@ -155,6 +158,8 @@ export interface Resumo {
    *  Champions/Liga Europa (Prompt 11, Bloco 5): a interface decide se mostra, pela frequência escolhida nas
    *  Definições e por `primeiraFase` (mesma fase já vista = ida/volta da mesma eliminatória, ou jornada seguinte
    *  da fase de liga). */
+  /** Itens novos na Imprensa (Prompt 16, Bloco C), desde a última vez que o ecrã foi aberto. */
+  imprensaNovos: number;
   jogo2d: { chave: string; texto: string; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } | null } | null;
 }
 
@@ -176,6 +181,8 @@ export class Sessao {
   w: World | null = null;
   sim: Simulador | null = null;
   clube = -1;
+  /** Último item da Imprensa visto (guardado no registo, fora dos comandos). */
+  imprensaLida = 0;
   registo: RegistoJogo | null = null;
   private dados: Dados | null = null;
 
@@ -476,6 +483,12 @@ export class Sessao {
     if (p.ecra === 'staff') return { ecra: 'staff', dados: vistaStaff(w, this.clube, dia) };
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
+    if (p.ecra === 'imprensa') {
+      const dados = vistaImprensa(w, this.clube, [...this.sim!.temporadas.values()], this.imprensaLida, { comp: p.comp, ronda: p.ronda });
+      this.imprensaLida = w.imprensa?.ultimoId() ?? 0;
+      if (this.registo) this.registo.imprensaLida = this.imprensaLida;
+      return { ecra: 'imprensa', dados };
+    }
     if (p.ecra === 'competicoes') return { ecra: 'competicoes', dados: vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp) };
     if (p.ecra === 'jogo') return { ecra: 'jogo', dados: this.vistaJogo2D() };
     if (p.ecra === 'escritorio') return { ecra: 'escritorio', dados: vistaEscritorio(w, this.clube, dia, this.registo?.perfil.nome ?? '', this.carreira, this.sim!.historico) };
@@ -560,6 +573,7 @@ export class Sessao {
     }
     aplicarAte(n);
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, comandos: validos, jogos2d: this.registo!.jogos2d };
+    this.imprensaLida = r.imprensaLida ?? 0; // o que já tinha sido visto antes de gravar
     prog('pronto', 1, 'Pronto');
   }
 
@@ -632,6 +646,7 @@ export class Sessao {
       tarefas,
       ultimos: t ? meus.filter((j) => j.r).slice(-5).reverse().map((j) => this.jogoResumo(t, j)) : [],
       semanas: this.registo?.semanas ?? 0,
+      imprensaNovos: (w.imprensa?.itens ?? []).filter((x) => x.id > this.imprensaLida).length,
       jogo2d: this.ultimoJogo2D ? { chave: this.ultimoJogo2D.chave, texto: `${w.clubes[this.ultimoJogo2D.casa].nome} ${this.ultimoJogo2D.resumo.golos[0]}–${this.ultimoJogo2D.resumo.golos[1]} ${w.clubes[this.ultimoJogo2D.fora].nome}`, cutscene: this.infoCutscene(this.ultimoJogo2D.chave) } : null,
     };
   }

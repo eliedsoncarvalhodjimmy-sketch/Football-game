@@ -269,6 +269,7 @@ export class Temporada {
     const det = (k: 0 | 1) => d2 ? { marcadores: d2.marcadores[k], assistencias: d2.assistencias[k], rematesPor: d2.rematesPor[k], amarelos: d2.amarelos[k], vermelhos: d2.vermelhos[k], minutos: d2.minutos[k] } : undefined;
     const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC);
     const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF);
+    j.ev = { m: [rc.marcadores, rf.marcadores], v: [rc.vermelhos, rf.vermelhos] };
     j.est = { xg: [Math.round(xgTot[0] * 100) / 100, Math.round(xgTot[1] * 100) / 100], remates: [rc.remates, rf.remates] };
     if (d2) j.detalhado = true;
   }

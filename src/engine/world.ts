@@ -3,6 +3,7 @@
 import { JanelaPremios } from '../premios/janela.ts';
 import { Prestigio } from '../premios/prestigio.ts';
 import { Nxgn } from '../scouting/nxgn.ts';
+import { Imprensa } from '../imprensa/imprensa.ts';
 import { iniciarInternacionalizacoes } from '../players/selecoes.ts';
 import type { Dados, Continental } from '../data/load.ts';
 import type { Clube, Manifest, RegrasLiga, RegrasTaca } from '../data/types.ts';
@@ -100,6 +101,8 @@ export class World {
   prestigio: Prestigio | null = null;
   /** NXGN 50 (Prompt 16, Bloco B). */
   nxgn: Nxgn | null = null;
+  /** Imprensa (Prompt 16, Bloco C): feed, rumores e relatório semanal do clube do utilizador. */
+  imprensa: Imprensa | null = null;
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
   fonte: 'gerado' | 'fm27' = DATA_SOURCE;
   assinaturaFm27 = '';
@@ -214,7 +217,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);
   w.janelaPremios = new JanelaPremios(w);
   w.prestigio = new Prestigio(w);
-  if (op.jogadores !== false) w.nxgn = new Nxgn(w);
+  if (op.jogadores !== false) { w.nxgn = new Nxgn(w); w.imprensa = new Imprensa(w); }
   w.prestigio.registarReais(w.historico.premiosReais, w.epoca);
   return w;
 }

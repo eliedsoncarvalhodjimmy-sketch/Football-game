@@ -22,6 +22,8 @@ export interface JogoR extends Jogo {
   detalhado?: boolean;
   /** Dia absoluto (dias desde 1970-01-01), preenchido quando o jogo é simulado. */
   diaAbs?: number;
+  /** Marcadores e expulsos de cada lado [casa, fora] (modo com jogadores; para a imprensa, Prompt 16). */
+  ev?: { m: [number[], number[]]; v: [number[], number[]] };
 }
 
 export interface Competicao {

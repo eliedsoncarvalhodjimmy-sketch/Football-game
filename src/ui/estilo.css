@@ -837,3 +837,20 @@ select[multiple] { min-height: 140px; }
 .cons-acoes .rot { margin-right: auto; }
 .pos-sobe { color: var(--bom, #3ecf8e); font-weight: 700; }
 .pos-desce { color: var(--mau, #ef5b5b); font-weight: 700; }
+
+/* Imprensa (Prompt 16, Bloco C) */
+.imp-item { padding: 10px 12px; border-radius: 10px; background: var(--cartao-2, rgba(127,127,127,.06)); margin: 8px 0; line-height: 1.4; }
+.imp-item.clic { cursor: pointer; }
+.imp-item.clic:hover { outline: 1px solid var(--acento); }
+.imp-topo { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 2px; }
+.imp-topo .muted { margin-left: auto; font-size: 12px; }
+.imp-rumor { border-left: 3px dashed var(--c-uel, #e0a030); }
+.imp-meu_clube { border-left: 3px solid var(--acento); }
+.imp-hat_trick, .imp-goleada, .imp-recorde { border-left: 3px solid var(--bom, #2a9d5b); }
+.imp-expulsao, .imp-crise, .imp-despedido, .imp-lesao { border-left: 3px solid var(--mau, #d04040); }
+.badge-n { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--acento); color: var(--acento-2); font-size: 11px; font-weight: 700; }
+.chip.tom-elogio { background: rgba(42,157,91,.18); }
+.chip.tom-critica { background: rgba(224,160,48,.2); }
+.chip.tom-pressao { background: rgba(208,64,64,.2); }
+.jogo-l.meu { font-weight: 600; }
+.imp-conf { opacity: .8; }

@@ -128,6 +128,7 @@ export class Simulador {
     }
     this.w.economia?.semana(this.segunda, out);
     this.w.mercado?.semana(this.segunda, out);
+    this.w.imprensa?.semana(this.segunda, out, this.temporadas.values());
     this.segunda += 7;
     return out;
   }

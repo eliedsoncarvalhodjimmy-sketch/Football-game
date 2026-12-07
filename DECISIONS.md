@@ -1990,3 +1990,35 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - Caixa de conselhos com filtros (posição, idade, país, orçamento) e acções: Seguir (shortlist), Propor ao treinador (o treinador responde se seria titular, alternativa ou se não acrescenta) e Abrir negociação (ficha do jogador).
   - Secção NXGN 50 com o ano, o movimento, quem saiu e quem não confirmou.
 - O "relatório semanal" de scouting é a própria caixa. Os relatórios por jogador continuam a ser os do Prompt 4, com intervalos que estreitam com o conhecimento. Limite de 10 jogadores por país (`max_por_pais`): sem ele, no fm27, um país chegou a 21 dos 50 em 2035; com o limite, o seguinte na ordem entra no lugar.
+
+271. **Imprensa no jogo (Prompt 16, Bloco C).** Números em `src/config/imprensaFeed.ts`; motor em `src/imprensa/imprensa.ts`; vista em `src/jogo/vistaImprensa.ts`; ecrã em `src/ui/ecraImprensa.ts`.
+- **Botão Imprensa** ao lado do Calendário, com contador de itens novos desde a última visita. O último item visto fica guardado no registo da gravação, fora dos comandos, e não mexe na simulação.
+- **Separadores:** Notícias, Rumores, Relatório semanal, Resultados da jornada e Destaques. Cada item liga ao jogador, ao clube, à classificação ou ao mercado.
+- **Só factos do motor.** Cada jogo guarda agora os marcadores e os expulsos de cada lado (`JogoR.ev`), que o motor já calculava. As outras fontes já existiam:
+  - tabelas;
+  - registo de transferências;
+  - negócios em curso (rumores);
+  - dias de lesão;
+  - eventos dos clubes (despedimentos);
+  - histórico da direcção (presidente e DD).
+- **Rumores:** são negócios em curso que ainda não fecharam, marcados "Rumor: … Nada confirmado." Nunca inventam um interessado.
+- **Relatório semanal** (uma vez por semana, da liga do utilizador):
+  - equipa da semana: maior vitória, com bónus por ganhar a quem tem mais reputação;
+  - jogador da semana: mais golos na jornada, pelo menos 2;
+  - resultado surpresa: o vencedor tem 12 ou mais pontos de reputação a menos;
+  - luta pelo título e manutenção;
+  - treinadores em risco: 4 ou mais derrotas nos últimos 5, no máximo 2 por semana;
+  - direcção, mercado (transferências da liga, ou de 25 M€ ou mais no mundo) e lesões graves (28 dias ou mais);
+  - fecha com a avaliação do meu clube.
+- **Semanas sem jornada:** fora de época e paragens ficam com no máximo 3 itens.
+- **Tom sobre o meu clube** (Prompt 5, secção 3): forma dos últimos 5 jogos da liga (pontos − 7) + 0,8 × lugares acima da posição esperada pelo objectivo da época. Resultado: elogio a partir de 4, crítica até −3, pressão até −7, e neutro entre os dois. O texto cita os números (V/E/D, lugar, objectivo).
+- **Resultados da jornada:** todos os jogos de qualquer liga, taça ou continental já jogados, com selector de competição e de jornada. Os destaques da jornada são:
+  - goleada (4 ou mais golos de diferença);
+  - hat-trick, ou 4 ou mais golos;
+  - expulsões e derbis;
+  - surpresa;
+  - golo decisivo em eliminatória;
+  - recorde (maior vitória da época na competição);
+  - treinadores despedidos nesses dias.
+- **Conferências de imprensa:** só o gancho, por decisão do utilizador. A secção existe no ecrã e diz que os guiões (`data/imprensa/guioes.md`) se vão ligar aqui.
+- **Custo:** cerca de 0,65 ms por semana; só corre com clube do utilizador.
