@@ -100,7 +100,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number };
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string };
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
@@ -130,6 +130,8 @@ export interface RegistoJogo {
   jogos2d?: Record<string, Resumo2D>;
   /** Último item da Imprensa visto (Prompt 16, Bloco C): o contador de novos sobrevive à gravação. Não mexe na simulação. */
   imprensaLida?: number;
+  /** Último item do jornalista de mercado já visto (Bloco D). */
+  romanoLido?: number;
 }
 
 export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
@@ -160,6 +162,8 @@ export interface Resumo {
    *  da fase de liga). */
   /** Itens novos na Imprensa (Prompt 16, Bloco C), desde a última vez que o ecrã foi aberto. */
   imprensaNovos: number;
+  /** "Here we go!" novos (notificação). */
+  hereWeGo: { n: number; texto: string };
   jogo2d: { chave: string; texto: string; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } | null } | null;
 }
 
@@ -183,6 +187,7 @@ export class Sessao {
   clube = -1;
   /** Último item da Imprensa visto (guardado no registo, fora dos comandos). */
   imprensaLida = 0;
+  romanoLido = 0;
   registo: RegistoJogo | null = null;
   private dados: Dados | null = null;
 
@@ -484,9 +489,10 @@ export class Sessao {
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
     if (p.ecra === 'imprensa') {
-      const dados = vistaImprensa(w, this.clube, [...this.sim!.temporadas.values()], this.imprensaLida, { comp: p.comp, ronda: p.ronda });
+      const dados = vistaImprensa(w, this.clube, [...this.sim!.temporadas.values()], this.imprensaLida, { comp: p.comp, ronda: p.ronda, janela: p.janela }, this.romanoLido, dia);
       this.imprensaLida = w.imprensa?.ultimoId() ?? 0;
-      if (this.registo) this.registo.imprensaLida = this.imprensaLida;
+      this.romanoLido = w.romano?.ultimoId() ?? 0;
+      if (this.registo) { this.registo.imprensaLida = this.imprensaLida; this.registo.romanoLido = this.romanoLido; }
       return { ecra: 'imprensa', dados };
     }
     if (p.ecra === 'competicoes') return { ecra: 'competicoes', dados: vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp) };
@@ -573,7 +579,8 @@ export class Sessao {
     }
     aplicarAte(n);
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, comandos: validos, jogos2d: this.registo!.jogos2d };
-    this.imprensaLida = r.imprensaLida ?? 0; // o que já tinha sido visto antes de gravar
+    this.imprensaLida = r.imprensaLida ?? 0;
+    this.romanoLido = r.romanoLido ?? 0; // o que já tinha sido visto antes de gravar
     prog('pronto', 1, 'Pronto');
   }
 
@@ -646,7 +653,8 @@ export class Sessao {
       tarefas,
       ultimos: t ? meus.filter((j) => j.r).slice(-5).reverse().map((j) => this.jogoResumo(t, j)) : [],
       semanas: this.registo?.semanas ?? 0,
-      imprensaNovos: (w.imprensa?.itens ?? []).filter((x) => x.id > this.imprensaLida).length,
+      imprensaNovos: (w.imprensa?.itens ?? []).filter((x) => x.id > this.imprensaLida).length + (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && (!x.errado || x.caiu)).length,
+      hereWeGo: (() => { const h = (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && x.fase === 'here_we_go'); return { n: h.length, texto: h.length ? h[h.length - 1].texto : '' }; })(),
       jogo2d: this.ultimoJogo2D ? { chave: this.ultimoJogo2D.chave, texto: `${w.clubes[this.ultimoJogo2D.casa].nome} ${this.ultimoJogo2D.resumo.golos[0]}–${this.ultimoJogo2D.resumo.golos[1]} ${w.clubes[this.ultimoJogo2D.fora].nome}`, cutscene: this.infoCutscene(this.ultimoJogo2D.chave) } : null,
     };
   }

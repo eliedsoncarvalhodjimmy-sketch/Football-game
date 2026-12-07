@@ -3,7 +3,8 @@
 // → termos pessoais → exames → registo; rivais e leilão; falhas por rival, lesão, orçamento ou falta de tempo.
 // A IA nunca percorre todos os jogadores: usa índices por grupo de posições (ordenados por OVR), listados, livres e
 // contratos a acabar, e escolhe de amostras curtas. (O nevoeiro de informação chega no Bloco B.)
-import { Rng } from '../core/rng.ts';
+import { Rng, hash32 } from '../core/rng.ts';
+import { DEADLINE } from '../config/romano.ts';
 import { EFEITO_DD } from '../config/direccao.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { Conselhos } from '../scouting/conselhos.ts';
@@ -51,6 +52,8 @@ export interface Negocio {
   oferta: number;
   pedido: number;
   maximo: number;
+  /** Deadline Day (Prompt 16, Bloco D): o negócio espera pelo último dia da janela para ser registado. */
+  esperaAte?: number;
   salario: number;
   estatuto: Estatuto;
   dia: number;
@@ -110,7 +113,10 @@ export class Mercado {
   private vendasJanela = new Map<number, number>();
   private seq = 0;
   /** Registo compacto dos negócios fechados (relatórios e calibração). */
-  registo: { dia: number; tipo: TipoNegocio; jogador: number; de: number; para: number; fee: number; valor: number; idade: number; ovr: number }[] = [];
+  /** Transferências concluídas. `neg` = id do negócio; `anos` = anos de contrato (Prompt 16: Top 50 e jornalista). */
+  /** Negócios que caíram ao fecho da janela (Deadline Day; Prompt 16, Bloco D). */
+  caidosFecho: { dia: number; jogador: number; de: number; para: number; tipo: TipoNegocio; motivo: string }[] = [];
+  registo: { dia: number; tipo: TipoNegocio; jogador: number; de: number; para: number; fee: number; valor: number; idade: number; ovr: number; neg?: number; anos?: number }[] = [];
   /** Contadores (relatórios e testes). */
   estat = { transferencias: 0, livres: 0, emprestimos: 0, clausulas: 0, preContratos: 0, renovacoes: 0, falhados: 0, faltaTempo: 0, renovSemFolga: 0, renovRecusadas: 0, expirados: 0, rescisoes: 0 };
 
@@ -418,10 +424,19 @@ export class Mercado {
 
   // ---------------------------------------------------------------- negociação
 
+  private caiuNoFecho(n: Negocio, dia: number, motivo: string) {
+    this.caidosFecho.push({ dia, jogador: n.jogador, de: n.vendedor, para: n.comprador, tipo: n.tipo, motivo });
+    if (this.caidosFecho.length > 2000) this.caidosFecho.splice(0, 1000);
+  }
+
   abrir(tipo: TipoNegocio, j: number, comprador: number, dia: number, oferta: number, maximo: number, rng: Rng): Negocio | null {
     const st = this.w.jogadores!;
     if (this.negocios.some((n) => n.jogador === j && n.comprador === comprador)) return null;
     const vend = tipo === 'livre' ? -1 : st.clube[j];
+    // Deadline Day: nos últimos dias da janela a IA entra em pânico e paga mais (oferta e lance máximo).
+    if (tipo === 'transferencia' && this.janelaAberta(comprador, dia) && this.fimJanela(comprador, dia) - dia <= DEADLINE.panico_dias) {
+      oferta = Math.round((oferta * DEADLINE.panico_lance) / 1e4) * 1e4; maximo = Math.round((maximo * DEADLINE.panico_lance) / 1e4) * 1e4;
+    }
     const n: Negocio = {
       id: ++this.seq, tipo, jogador: j, vendedor: vend, comprador, estado: tipo === 'livre' || tipo === 'pre_contrato' ? 'termos' : 'oferta',
       oferta, pedido: 0, maximo, salario: 0, estatuto: 'rotacao', dia, inicio: dia, rondas: [],
@@ -559,6 +574,16 @@ export class Mercado {
     if (n.estado === 'registo') {
       if (n.tipo === 'pre_contrato') { this.contratos.preContrato[n.jogador] = n.comprador; this.contratos.salarioPreContrato.set(n.jogador, n.salario); n.estado = 'concluido'; this.estat.preContratos++; n.rondas.push({ dia: n.dia, texto: `pré-contrato assinado: muda-se no fim do contrato (${data(st.fimContrato[n.jogador])})` }); this.concluidos.push(n); return; }
       if (n.tipo !== 'livre' && !this.janelaAberta(n.comprador, n.dia)) return this.falhar(n, 'a janela fechou');
+      // Deadline Day: parte dos negócios das últimas semanas fica para o último dia (e alguns caem ao fecho).
+      if ((n.tipo === 'transferencia' || n.tipo === 'emprestimo') && !n.util && n.comprador !== (w.motor?.clubeUtilizador ?? -1)) {
+        const fim = this.fimJanela(n.comprador, n.dia);
+        if (n.esperaAte === undefined && fim > n.dia && fim - n.dia <= DEADLINE.adiar_dias && hash32('dd-adiar', w.semente, n.id) / 4294967296 < DEADLINE.adiar_prob) {
+          n.esperaAte = fim;
+          n.rondas.push({ dia: n.dia, texto: 'tudo acertado; o registo fica para o último dia da janela' });
+          return;
+        }
+        if (n.esperaAte === n.dia && hash32('dd-colapso', w.semente, n.id) / 4294967296 < DEADLINE.colapso) { this.caiuNoFecho(n, n.dia, 'os papéis não chegaram antes do fecho'); return this.falhar(n, 'falta de tempo: os papéis não chegaram antes do fecho'); }
+      }
       if (n.vendedor >= 0 && n.tipo !== 'emprestimo' && this.contratos.listado[n.jogador] !== 3 && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} ficaria abaixo do plantel mínimo`);
       const insc = this.podeInscrever(n.jogador, n.comprador);
       if (insc) return this.falhar(n, `não pode inscrever: ${insc}`);
@@ -747,7 +772,7 @@ export class Mercado {
     }
     n.estado = 'concluido';
     this.concluidos.push(n);
-    this.registo.push({ dia: n.dia, tipo: n.tipo, jogador: j, de, para, fee: n.tipo === 'livre' || n.tipo === 'emprestimo' ? 0 : n.oferta, valor: valorAntes, idade: Math.floor(st.idade(j, n.dia)), ovr: st.ovrNat(j) });
+    this.registo.push({ dia: n.dia, tipo: n.tipo, jogador: j, de, para, fee: n.tipo === 'livre' || n.tipo === 'emprestimo' ? 0 : n.oferta, valor: valorAntes, idade: Math.floor(st.idade(j, n.dia)), ovr: st.ovrNat(j), neg: n.id, anos: Math.max(0, Math.round((st.fimContrato[j] - n.dia) / 365)) });
     // Avisos ao utilizador (Bloco D): saídas que não decidiu e os direitos que vêm com um jogador comprado.
     const u = this.util;
     if (u && de === u.clube && n.tipo === 'clausula') u.avisar(n.dia, `${st.nomes[j]} sai para o ${w.clubes[para].nome}: pagaram a cláusula de rescisão (${M(n.oferta)}).`);
@@ -809,15 +834,17 @@ export class Mercado {
       const activo = (x: Negocio) => x.estado !== 'concluido' && x.estado !== 'falhou';
       while (activo(n) && n.dia < segunda + 7) {
         this.ronda(n, r);
-        n.dia += r.int(N.dias_ronda[0], N.dias_ronda[1]);
+        n.dia = n.esperaAte !== undefined && n.dia < n.esperaAte ? n.esperaAte : n.dia + r.int(N.dias_ronda[0], N.dias_ronda[1]);
         // Último dia da janela: o que não fechou cai por falta de tempo (com probabilidade).
         if (activo(n) && n.tipo !== 'livre' && n.tipo !== 'pre_contrato' && !this.janelaAberta(n.comprador, n.dia)) {
-          if (r.chance(N.falta_tempo)) { this.estat.faltaTempo++; this.falhar(n, 'falta de tempo: a janela fechou'); }
+          if (r.chance(N.falta_tempo)) { this.estat.faltaTempo++; let d = n.dia; while (d > n.dia - 14 && !this.janelaAberta(n.comprador, d)) d--; this.caiuNoFecho(n, d, 'a janela fechou'); this.falhar(n, 'falta de tempo: a janela fechou'); }
           else n.dia = this.fimJanela(n.comprador, n.dia - 3);
           break;
         }
       }
     }
+    // Prompt 16, Bloco D: o jornalista de mercado lê os estados reais da semana (antes de se apagarem os que caíram).
+    w.romano?.semana(segunda);
     this.negocios = this.negocios.filter((n) => n.estado !== 'concluido' && n.estado !== 'falhou');
     this.util?.semana(segunda);
     if (this.concluidos.length > 4000) this.concluidos = this.concluidos.slice(-2000);

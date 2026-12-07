@@ -36,28 +36,29 @@ describe('imprensa', () => {
 
   it('não inventa factos: hat-tricks, expulsões e transferências existem no motor; rumores vêm marcados', () => {
     const st = w.jogadores!, jogos = todos(), im = w.imprensa!;
-    const nomeJ = new Map<string, number[]>();
-    for (let j = 0; j < st.n; j++) { const a = nomeJ.get(st.nomes[j]) ?? []; a.push(j); nomeJ.set(st.nomes[j], a); }
-    const jogadorDe = (texto: string) => [...nomeJ.keys()].filter((n) => texto.startsWith(n)).sort((a, b) => b.length - a.length)[0];
+    // O jogador de cada item é o da ligação (as frases variam; ver frases.ts).
+    const porId = new Map<string, number>();
+    for (let j = 0; j < st.n; j++) porId.set(st.ids[j], j);
+    const idsDe = (x: { ligacao: unknown; texto: string }) => { const l = x.ligacao as { ecra: string; id: string }; expect(l.ecra).toBe('jogador'); const j = porId.get(l.id)!; expect(x.texto).toContain(st.nomes[j]); return [j]; };
     const comEv = (pred: (j: JogoR) => boolean) => jogos.some(pred);
     let hat = 0, exp = 0, merc = 0, rum = 0;
     for (const x of im.itens) {
       if (x.cat === 'hat_trick') {
         hat++;
-        const ids = nomeJ.get(jogadorDe(x.texto))!;
+        const ids = idsDe(x);
         expect(comEv((j) => !!j.ev && [0, 1].some((k) => ids.some((id) => j.ev!.m[k].filter((m) => m === id).length >= IMPRENSA_FEED.hat_trick)))).toBe(true);
       }
       if (x.cat === 'expulsao') {
         exp++;
-        const ids = nomeJ.get(jogadorDe(x.texto))!;
+        const ids = idsDe(x);
         expect(comEv((j) => !!j.ev && [0, 1].some((k) => ids.some((id) => j.ev!.v[k].includes(id))))).toBe(true);
       }
       if (x.cat === 'mercado') {
         merc++;
-        const ids = nomeJ.get(jogadorDe(x.texto))!;
+        const ids = idsDe(x);
         expect(w.mercado!.registo.some((r) => ids.includes(r.jogador) && x.texto.includes(w.clubes[r.para].nome))).toBe(true);
       }
-      if (x.tipo === 'rumor') { rum++; expect(x.texto.startsWith('Rumor:')).toBe(true); expect(x.texto).toMatch(/Nada confirmado/); }
+      if (x.tipo === 'rumor') { rum++; expect(x.titulo.startsWith('Rumor')).toBe(true); expect(x.texto).toMatch(/Nada confirmado/); }
       if (x.cat === 'rumor') expect(x.tipo).toBe('rumor');
     }
     console.log(`feed: ${im.itens.length} itens · hat-tricks ${hat} · expulsões ${exp} · mercado ${merc} · rumores ${rum} · ${(ms / semanas).toFixed(2)} ms/semana`);

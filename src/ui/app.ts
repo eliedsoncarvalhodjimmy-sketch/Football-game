@@ -302,7 +302,7 @@ const UI: { plantel: UiPlantel; jogador: string | null; voltar: string; vista: V
   neg: null, rascNeg: null, rascNegId: null, extra: null,
   staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
   clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
-  imprensa: { tab: 'Notícias', comp: '', ronda: null },
+  imprensa: { tab: 'Notícias', comp: '', ronda: null, janela: '', emprestimos: false },
 };
 ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a) });
 ligarA3({
@@ -332,6 +332,7 @@ function ecraJogo() {
   el.addEventListener('click', (e) => { if (!mais.hidden && !mais.contains(e.target as Node) && !bMais.contains(e.target as Node)) abrirMais(false); });
   el.querySelector('#b-cal')!.addEventListener('click', () => void abrirCal());
   el.querySelector('#b-imp')!.addEventListener('click', () => irPara('imprensa'));
+  el.querySelector('#b-hwg')?.addEventListener('click', () => { UI.imprensa.tab = 'Mercado'; irPara('imprensa'); });
   el.querySelector('#b-continuar')!.addEventListener('click', avancar);
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
   ligarConteudo(el.querySelector('#conteudo')!);
@@ -351,6 +352,7 @@ function barraTopo(r: Resumo) {
   return `<div class="barra-topo"><div class="data"><b>${r.data}</b><span>Época ${r.epoca}</span></div>
     <button class="icone-btn" id="b-cal" aria-label="Calendário" title="Calendário">${svg('cal')}</button>
     <button class="icone-btn" id="b-imp" aria-label="Imprensa${r.imprensaNovos ? ` (${r.imprensaNovos} novos)` : ''}" title="Imprensa">${svg('imprensa')}${r.imprensaNovos ? `<span class="badge">${r.imprensaNovos > 99 ? '99+' : r.imprensaNovos}</span>` : ''}</button>
+    ${r.hereWeGo?.n ? `<button class="hwg-aviso" id="b-hwg" title="${esc(r.hereWeGo.texto)}" aria-live="polite">HERE WE GO!${r.hereWeGo.n > 1 ? ` ×${r.hereWeGo.n}` : ''}</button>` : ''}
     <button class="icone-btn" id="b-guardar" aria-label="Guardar o progresso" title="Guardar o progresso">${svg('guardar')}</button><span class="aviso-gravar" id="gravado" aria-live="polite"></span>
     <button class="btn prim continuar" id="b-continuar" ${E.aAvancar ? 'disabled' : ''}>${E.aAvancar ? 'A simular…' : 'Continuar'} ${svg('seta')}</button></div>`;
 }
@@ -423,7 +425,7 @@ function conteudoSincrono(r: Resumo): string | null {
 async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
-  const pedido: PedidoVista = ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
+  const pedido: PedidoVista = ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
@@ -499,14 +501,16 @@ function eventoClube(el: HTMLElement, alvo: HTMLElement): boolean {
 function eventoImprensa(el: HTMLElement): boolean {
   const d = el.dataset;
   if (d.impTab) { UI.imprensa.tab = d.impTab as TabImprensa; const a = document.getElementById('conteudo'); if (a) desenharVista(a); return true; }
+  if (d.impEmp) { UI.imprensa.emprestimos = !UI.imprensa.emprestimos; const a = document.getElementById('conteudo'); if (a) desenharVista(a); return true; }
   if (d.impCompVer) { UI.comp.comp = d.impCompVer; UI.comp.tab = 'Classificação'; irPara('classificacao'); return true; }
-  if (d.impRes) { const [c, r] = d.impRes.split(':'); UI.imprensa = { tab: 'Resultados da jornada', comp: c, ronda: Number(r) }; void carregarVista(); return true; }
+  if (d.impRes) { const [c, r] = d.impRes.split(':'); UI.imprensa = { ...UI.imprensa, tab: 'Resultados da jornada', comp: c, ronda: Number(r) }; void carregarVista(); return true; }
   return false;
 }
 
 /** Ao abrir a Imprensa, o contador da barra de cima volta a zero. */
 function actualizarBadgeImprensa(n: number) {
-  if (E.resumo) E.resumo.imprensaNovos = n;
+  if (E.resumo) { E.resumo.imprensaNovos = n; E.resumo.hereWeGo = { n: 0, texto: '' }; }
+  document.getElementById('b-hwg')?.remove();
   document.querySelector('#b-imp .badge')?.remove();
 }
 
@@ -579,6 +583,7 @@ function ligarConteudo(alvo: HTMLElement) {
       void comando({ tipo: 'marcador', marcador: t.dataset.marcador as TipoMarcador, jogador: t.value || null }).then((ok) => { if (ok) void carregarVista(); });
       return;
     }
+    if (t instanceof HTMLSelectElement && t.dataset.impJanela !== undefined) { UI.imprensa.janela = t.value; void carregarVista(); return; }
     if (t instanceof HTMLSelectElement && (t.dataset.impComp !== undefined || t.dataset.impRonda !== undefined)) {
       if (t.dataset.impComp !== undefined) { UI.imprensa.comp = t.value; UI.imprensa.ronda = null; } else UI.imprensa.ronda = Number(t.value);
       void carregarVista();

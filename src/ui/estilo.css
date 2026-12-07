@@ -854,3 +854,30 @@ select[multiple] { min-height: 140px; }
 .chip.tom-pressao { background: rgba(208,64,64,.2); }
 .jogo-l.meu { font-weight: 600; }
 .imp-conf { opacity: .8; }
+
+/* Prompt 16, Bloco D: mercado em directo (jornalista, Top 50, Deadline Day). */
+.imp-jorn { display: flex; gap: 12px; align-items: center; }
+.imp-foto, .imp-hwg-img { position: relative; flex: none; display: inline-block; border-radius: 50%; overflow: hidden; background: var(--superficie-2, #2a2f3a); color: var(--texto-2, #8a93a6); }
+.imp-foto { width: 56px; height: 56px; }
+.imp-hwg-img { width: 72px; height: 72px; border-radius: 10px; }
+.imp-foto img, .imp-hwg-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.imp-sil { width: 100%; height: 100%; display: block; }
+.imp-hwg { border-left: 4px solid #2fbf71; }
+.imp-hwg-l { display: flex; gap: 12px; align-items: flex-start; }
+.imp-hwg-t { font-weight: 800; letter-spacing: .04em; color: #2fbf71; font-size: 1.1em; }
+.imp-caiu > div:not(.imp-topo) { opacity: .6; text-decoration: line-through; }
+.imp-r-caiu > div { text-decoration: none !important; opacity: 1 !important; }
+.imp-cartao { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--superficie-2, rgba(127,127,127,.12)); cursor: pointer; font-size: .92em; }
+.imp-rec { margin: 8px 0; }
+.imp-top td, .imp-top th { white-space: nowrap; }
+.imp-contagem { font-size: 1.2em; margin: 8px 0; }
+.imp-dd-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+.imp-dd-res > div { display: flex; flex-direction: column; padding: 8px; border-radius: 8px; background: var(--superficie-2, rgba(127,127,127,.12)); }
+.imp-dd-res b { font-size: 1.3em; }
+.imp-dd-res span { font-size: .85em; opacity: .8; }
+.imp-dd-l { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(127,127,127,.15); }
+.imp-dd-l.meu { font-weight: 700; }
+.imp-dd-l.panico span:last-child { color: #e0a030; }
+.imp-dd-caiu span:last-child { color: #d9534f; }
+.imp-dd-l.fim { font-weight: 700; border-bottom: none; }
+.hwg-aviso { border: 0; border-radius: 999px; padding: 4px 10px; background: #2fbf71; color: #fff; font-weight: 800; font-size: .8em; cursor: pointer; white-space: nowrap; }

@@ -40,6 +40,36 @@ function logosLocais(): Plugin {
 }
 
 /**
+ * Prompt 16, Bloco D: fotos do jornalista de mercado (romano/web/*.webp, 256 px, feitas por scripts/romano-webp.py a partir
+ * de romano/*.jpg). Pasta fora do repositório, uso privado: só no modo fm27 com a importação; no gerado nunca entram
+ * (a interface mostra uma silhueta e o nome genérico).
+ */
+function fotosJornalista(): Plugin {
+  const pasta = resolve(__dirname, 'romano/web');
+  const activo = () => process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json')) && existsSync(pasta);
+  let outDir = 'dist';
+  return {
+    name: 'futceo-fotos-jornalista',
+    configResolved(c) { outDir = c.build.outDir; },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /\/romano\/([a-z0-9_]+\.webp)/.exec(req.url ?? '');
+        if (!m || !activo()) return next();
+        const f = resolve(pasta, m[1]);
+        if (!existsSync(f)) { res.statusCode = 404; res.end(); return; }
+        res.setHeader('Content-Type', 'image/webp');
+        res.end(readFileSync(f));
+      });
+    },
+    closeBundle() {
+      if (!activo()) return;
+      mkdirSync(resolve(__dirname, outDir, 'romano'), { recursive: true });
+      for (const n of readdirSync(pasta)) if (n.endsWith('.webp')) copyFileSync(resolve(pasta, n), resolve(__dirname, outDir, 'romano', n));
+    },
+  };
+}
+
+/**
  * Protótipo num link (DECISIONS 267): com FUTCEO_PACOTE_IMAGENS=1 junta rostos/, logos/ (excepto o mapa) e corpo/ em
  * pacote-rostos.json, pacote-logos.json e pacote-corpo.json (caminho → base64) e apaga os ficheiros soltos, para a página caber no limite de
  * ficheiros. A interface troca os caminhos ao arrancar (src/ui/pacoteImagens.ts).
@@ -55,7 +85,7 @@ function pacoteImagens(): Plugin {
       handler() {
         if (!PACOTE_IMAGENS) return;
         const raiz = resolve(__dirname, outDir);
-        for (const pasta of ['rostos', 'logos', 'corpo']) {
+        for (const pasta of ['rostos', 'logos', 'corpo', 'romano']) {
           const dir = resolve(raiz, pasta);
           if (!existsSync(dir)) continue;
           const out: Record<string, string> = {};
@@ -81,7 +111,7 @@ const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(
 
 export default defineConfig({
   base: './',
-  plugins: [logosLocais(), pacoteImagens()],
+  plugins: [logosLocais(), fotosJornalista(), pacoteImagens()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).

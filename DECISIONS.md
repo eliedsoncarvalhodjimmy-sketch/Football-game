@@ -2022,3 +2022,45 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - treinadores despedidos nesses dias.
 - **Conferências de imprensa:** só o gancho, por decisão do utilizador. A secção existe no ecrã e diz que os guiões (`data/imprensa/guioes.md`) se vão ligar aqui.
 - **Custo:** cerca de 0,65 ms por semana; só corre com clube do utilizador.
+
+272. **Mercado em directo: jornalista, Top 50 e Deadline Day (Prompt 16, Bloco D).** Números em `src/config/romano.ts` (`ROMANO`, `DEADLINE`, `TOP50`); jornalista em `src/imprensa/romano.ts`; Top 50 e Deadline Day em `src/imprensa/janelas.ts`; frases em `src/imprensa/frases.ts`; vista em `src/jogo/vistaImprensa.ts` (`mercadoDirecto`); ecrã com os separadores Mercado, Top 50 e Deadline Day em `src/ui/ecraImprensa.ts`.
+- **Nome:** real ("Fabrizio Romano") só no fm27; no gerado o genérico ("Fabio Rossi"), em `config/nomes_reais.json`.
+- **Fotos:** ficam em `romano/` (fora do repositório), convertidas para 256 px WebP por `scripts/romano-webp.py` em `romano/web/`. O plugin `fotosJornalista` do Vite só as serve e copia com o fm27 activo. No gerado, e sempre que falte o ficheiro, aparece uma silhueta.
+- **O que publica:** lê, uma vez por semana, os estados reais das negociações da IA:
+  - interesse ou conversas (com 7 dias ou mais);
+  - acordo entre clubes (termos, exames, registo);
+  - acordo total;
+  - "Here we go!";
+  - oficial;
+  - "caiu" quando um negócio que noticiou falha.
+
+  Cobre jogadores com OVR ≥ 80, preço ≥ 20 M€, os da liga do utilizador com OVR ≥ 68, e todos os que cumprem o critério do Here we go!.
+- **Rumores errados:** taxa declarada de 12 % das primeiras notícias.
+  - É sempre outro clube da liga do comprador, que não está a negociar o jogador.
+  - Cai entre 10 e 24 dias depois.
+  - A vista só o mostra depois de cair (antes disso o utilizador não o distingue de um rumor verdadeiro, mas também não o vê marcado).
+  - As confirmações finais (Here we go! e oficial) são sempre verdadeiras: só saem com o negócio concluído e batem com o registo de transferências.
+- **Here we go!:** OVR > 84, ou jovem (≤ 21 anos) com potencial real ≥ 86 a ir para um clube com reputação ≥ 78.
+  - Data: o dia em que o jogador aceitou os termos (acordo pessoal).
+  - Máximo de 4 por semana, os maiores primeiro; os restantes saem como "acordo total".
+  - Notificação: botão "HERE WE GO!" na barra de cima, que abre o separador Mercado, e contagem no botão da Imprensa.
+  - Nos negócios do próprio utilizador não há Here we go! (saem como oficial).
+- **Negociações do utilizador:** o jornalista descobre-as com pelo menos 7 dias e probabilidade de 35 % por semana.
+  - O texto não tem valores.
+  - Se a negociação ainda está na fase do clube, o vendedor sobe o pedido e o piso em 6 % (fica no histórico da negociação).
+- **Top 50:**
+  - Janelas: Verão (Jun–Set) e Inverno (Dez–Fev), desde 2026; selector por janela e época; recorde absoluto.
+  - Fonte: o registo de transferências, ordenado pelo preço fixo. Os bónus garantidos não existem nos negócios da IA, por isso o valor é só o fixo.
+  - Os empréstimos ficam numa lista à parte.
+  - A coluna "OVR (o que sabes)" é a estimativa dos olheiros do utilizador (nevoeiro).
+- **Deadline Day:** o motor é semanal com negociações dia a dia. A vista do último dia é uma reconstrução determinística dos negócios desse dia (registo e negócios caídos ao fecho), cada um com uma hora entre as 9h e a meia-noite.
+  - Antes do dia: contagem decrescente. Depois: linha hora a hora e resumo.
+  - **Pico real (alteração ao motor de mercado):**
+    - Os negócios da IA (transferências e empréstimos) que chegam ao registo nos últimos 30 dias da janela ficam para o último dia, com probabilidade de 55 % (determinística pelo id).
+    - No último dia, 8 % desses caem ("os papéis não chegaram antes do fecho").
+    - Nos últimos 6 dias, as abordagens da IA oferecem e aceitam pagar mais 20 % (pânico).
+    - Os que já caíam por falta de tempo (`falta_tempo`) passam a aparecer no dia como caídos.
+  - Faixa esperada do último dia: 8 % a 30 % dos negócios com preço da janela. Medido: 11–14 %.
+  - Os negócios do utilizador não são adiados: pode fechá-los até ao fim, mas o registo tem de cair antes do fecho, como já acontecia.
+- **Variedade das frases (Bloco C, item 6):** cada categoria (imprensa e jornalista) tem 2 ou 3 formas. A forma roda com a semana (ou a semana do jogo) e com a posição do item nessa semana, por isso a mesma categoria nunca usa a mesma frase em duas semanas seguidas. Os testes da imprensa passaram a identificar o jogador pela ligação do item e já não pelo início do texto.
+- **Custo:** semana mundial com a janela aberta: média de 0,44 s no gerado (máx. 0,71 s) e 0,74 s no fm27 (máx. 1,46 s), abaixo do limite de 2 s.

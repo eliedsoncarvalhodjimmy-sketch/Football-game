@@ -7,6 +7,7 @@ import { IMPRENSA_FEED as K, POSICAO_OBJECTIVO } from '../config/imprensaFeed.ts
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { saoRivais } from '../match/rapido.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
+import { frase } from './frases.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 
@@ -33,27 +34,33 @@ export function destaquesJogos(w: World, jogos: JogoR[], compNome: string, anter
   const st = w.jogadores, out: Omit<ItemImprensa, 'id' | 'dia' | 'tipo'>[] = [];
   const jog = (j: number) => ({ ecra: 'jogador' as const, id: st!.ids[j] });
   const maxAnt = anteriores.reduce((m, j) => (j.r ? Math.max(m, Math.abs(j.r.gc - j.r.gf)) : m), 0);
+  // Variedade: a forma da frase roda com a semana do jogo e com quantas da mesma categoria já saíram.
+  const vezes = new Map<string, number>();
+  let per = 0;
+  const f = (cat: string, p: Record<string, string | number>) => { const i = vezes.get(cat) ?? 0; vezes.set(cat, i + 1); return frase(cat, per, p, i); };
   for (const j of jogos) {
     if (!j.r) continue;
+    per = Math.floor((j.diaAbs ?? 0) / 7);
+    const pc = placar(w, j);
     const margem = Math.abs(j.r.gc - j.r.gf), [v, p] = vencedor(j);
-    if (margem >= K.goleada_margem) out.push({ cat: 'goleada', titulo: 'Goleada', texto: `${placar(w, j)} (${compNome}).`, ligacao: { ecra: 'clube', id: w.clubes[v].id } });
-    if (margem >= K.goleada_margem && anteriores.length && margem > maxAnt) out.push({ cat: 'recorde', titulo: 'Recorde da época', texto: `${placar(w, j)} é a maior vitória da época na ${compNome} (${margem} golos de diferença).`, ligacao: { ecra: 'clube', id: w.clubes[v].id } });
+    if (margem >= K.goleada_margem) out.push({ cat: 'goleada', titulo: 'Goleada', texto: f('goleada', { placar: pc, comp: compNome, margem }), ligacao: { ecra: 'clube', id: w.clubes[v].id } });
+    if (margem >= K.goleada_margem && anteriores.length && margem > maxAnt) out.push({ cat: 'recorde', titulo: 'Recorde da época', texto: f('recorde', { placar: pc, comp: compNome, margem }), ligacao: { ecra: 'clube', id: w.clubes[v].id } });
     if (st && j.ev) for (const k of [0, 1] as const) {
       const conta = new Map<number, number>();
       for (const x of j.ev.m[k]) conta.set(x, (conta.get(x) ?? 0) + 1);
-      for (const [x, n] of conta) if (n >= K.hat_trick) out.push({ cat: 'hat_trick', titulo: n >= 4 ? `${n} golos` : 'Hat-trick', texto: `${st.nomes[x]} marca ${n} golos no ${placar(w, j)}.`, ligacao: jog(x) });
-      for (const x of j.ev.v[k]) out.push({ cat: 'expulsao', titulo: 'Expulsão', texto: `${st.nomes[x]} (${w.clubes[k ? j.fora : j.casa].nome}) é expulso no ${placar(w, j)}.`, ligacao: jog(x) });
+      for (const [x, n] of conta) if (n >= K.hat_trick) out.push({ cat: 'hat_trick', titulo: n >= 4 ? `${n} golos` : 'Hat-trick', texto: f('hat_trick', { nome: st.nomes[x], n, placar: pc }), ligacao: jog(x) });
+      for (const x of j.ev.v[k]) out.push({ cat: 'expulsao', titulo: 'Expulsão', texto: f('expulsao', { nome: st.nomes[x], clube: w.clubes[k ? j.fora : j.casa].nome, placar: pc }), ligacao: jog(x) });
     }
-    if (saoRivais(w, j.casa, j.fora)) out.push({ cat: 'derbi', titulo: 'Derbi', texto: `${placar(w, j)}${v >= 0 ? `: o ${w.clubes[v].nome} fica com o derbi.` : ': o derbi acaba empatado.'}`, ligacao: { ecra: 'clube', id: w.clubes[j.casa].id } });
-    if (v >= 0 && w.reputacao[p] - w.reputacao[v] >= K.surpresa_reputacao) out.push({ cat: 'surpresa', titulo: 'Surpresa', texto: `O ${w.clubes[v].nome} vence o ${w.clubes[p].nome}: ${placar(w, j)}.`, ligacao: { ecra: 'clube', id: w.clubes[v].id } });
+    if (saoRivais(w, j.casa, j.fora)) out.push({ cat: 'derbi', titulo: 'Derbi', texto: f('derbi', { placar: pc, vence: v >= 0 ? w.clubes[v].nome : '' }), ligacao: { ecra: 'clube', id: w.clubes[j.casa].id } });
+    if (v >= 0 && w.reputacao[p] - w.reputacao[v] >= K.surpresa_reputacao) out.push({ cat: 'surpresa', titulo: 'Surpresa', texto: f('surpresa', { vence: w.clubes[v].nome, perde: w.clubes[p].nome, placar: pc }), ligacao: { ecra: 'clube', id: w.clubes[v].id } });
     if (st && j.decisivo && v >= 0 && j.ev && !j.r.pen && margem === 1) {
       const k = v === j.casa ? 0 : 1, ms = j.ev.m[k];
-      if (ms.length) out.push({ cat: 'decisivo', titulo: 'Golo decisivo', texto: `${st.nomes[ms[ms.length - 1]]} marca no ${placar(w, j)} e põe o ${w.clubes[v].nome} na ronda seguinte.`, ligacao: jog(ms[ms.length - 1]) });
+      if (ms.length) out.push({ cat: 'decisivo', titulo: 'Golo decisivo', texto: f('decisivo', { nome: st.nomes[ms[ms.length - 1]], placar: pc, vence: w.clubes[v].nome }), ligacao: jog(ms[ms.length - 1]) });
     }
   }
   // Treinadores despedidos nos dias destes jogos (clubes da competição).
   if (dias && clubes) for (const e of w.economia?.eventos ?? []) if (e.tipo === 'treinador_despedido' && e.dia >= dias[0] && e.dia <= dias[1] && clubes.has(e.clube))
-    out.push({ cat: 'despedido', titulo: 'Treinador despedido', texto: `${w.clubes[e.clube].nome}: ${e.texto.split(':')[0]}.`, ligacao: { ecra: 'clube', id: w.clubes[e.clube].id } });
+    out.push({ cat: 'despedido', titulo: 'Treinador despedido', texto: frase('despedido', Math.floor(e.dia / 7), { clube: w.clubes[e.clube].nome, texto: e.texto.split(':')[0] }), ligacao: { ecra: 'clube', id: w.clubes[e.clube].id } });
   return out;
 }
 
@@ -76,7 +83,7 @@ export class Imprensa {
   }
 
   /** Tom da imprensa sobre o clube: forma (últimos 5 da liga) e posição face à esperada pelo objectivo. */
-  tom(c: number, comp: CompLiga): { tom: Tom; pontos: number; texto: string } {
+  tom(c: number, comp: CompLiga, periodo = 0): { tom: Tom; pontos: number; texto: string } {
     const w = this.w, tab = comp.classificacaoActual(), pos = tab.findIndex((x) => x.clube === c), n = tab.length;
     const jogos = comp.jogos.filter((j) => j.r && (j.casa === c || j.fora === c)).slice(-5);
     let pts = 0, v = 0, e = 0, d = 0;
@@ -88,10 +95,7 @@ export class Imprensa {
     const forma = jogos.length ? `${v}V ${e}E ${d}D nos últimos ${jogos.length}` : 'sem jogos ainda';
     const lugar = jogos.length ? `${pos + 1}.º lugar${obj ? ` (objectivo: ${obj})` : ''}` : `objectivo: ${obj || '—'}`;
     const nome = w.clubes[c].nome, tr = w.motor?.treinadores[c]?.nome;
-    const texto = tom === 'elogio' ? `A imprensa elogia o ${nome}: ${forma}, ${lugar}.`
-      : tom === 'pressao' ? `Pressão sobre o ${nome}${tr ? ` e sobre ${tr}` : ''}: ${forma}, ${lugar}. Pede-se uma reacção já.`
-        : tom === 'critica' ? `A imprensa critica o ${nome}: ${forma}, ${lugar}, abaixo do esperado.`
-          : jogos.length ? `O ${nome} segue dentro do esperado: ${forma}, ${lugar}.` : `A época do ${nome} ainda não começou (${lugar}).`;
+    const texto = !jogos.length ? `A época do ${nome} ainda não começou (${lugar}).` : frase(`tom_${tom}`, periodo, { nome, forma, lugar, tr: tr ? ` e sobre ${tr}` : '' });
     return { tom, pontos: Math.round(s * 10) / 10, texto };
   }
 
@@ -109,29 +113,31 @@ export class Imprensa {
     const daLiga = jogados.filter((j) => j.comp === comp.id && j.r);
     const comecou = comp.jogos.some((j) => j.r), pausa = !daLiga.length && comecou && !comp.terminada();
     const foraEpoca = !daLiga.length && !pausa;
-    const crises: Relatorio['itens'] = [];
+    const crises: { d: number; k: number; tr: string }[] = [];
     const itens: Relatorio['itens'] = [];
     const clubeL = (k: number) => ({ ecra: 'clube' as const, id: w.clubes[k].id });
+    const sem = Math.floor(segunda / 7), vezes = new Map<string, number>();
+    const f = (cat: string, p: Record<string, string | number>) => { const i = vezes.get(cat) ?? 0; vezes.set(cat, i + 1); return frase(cat, sem, p, i); };
     if (!foraEpoca) {
       // Equipa da semana: a maior vitória (com bónus por ganhar a quem tem mais reputação).
       let best: JogoR | null = null, bs = -Infinity;
       for (const j of daLiga) { const [v, p] = vencedor(j); if (v < 0) continue; const s = Math.abs(j.r!.gc - j.r!.gf) + Math.max(0, w.reputacao[p] - w.reputacao[v]) / 10; if (s > bs) { bs = s; best = j; } }
-      if (best) { const [v] = vencedor(best); itens.push({ cat: 'equipa', titulo: 'Equipa da semana', texto: `${w.clubes[v].nome}: ${placar(w, best)}.`, ligacao: clubeL(v) }); }
+      if (best) { const [v] = vencedor(best); itens.push({ cat: 'equipa', titulo: 'Equipa da semana', texto: f('equipa', { clube: w.clubes[v].nome, placar: placar(w, best) }), ligacao: clubeL(v) }); }
       // Jogador da semana: mais golos na jornada (pelo menos 2).
       const golos = new Map<number, number>();
       for (const j of daLiga) if (j.ev) for (const x of [...j.ev.m[0], ...j.ev.m[1]]) golos.set(x, (golos.get(x) ?? 0) + 1);
       const top = [...golos].sort((a, b) => b[1] - a[1] || w.reputacao[st.clube[a[0]]] - w.reputacao[st.clube[b[0]]] || a[0] - b[0])[0];
-      if (top && top[1] >= 2) itens.push({ cat: 'jogador', titulo: 'Jogador da semana', texto: `${st.nomes[top[0]]} (${w.clubes[st.clube[top[0]]]?.nome ?? '—'}) marca ${top[1]} golos na jornada.`, ligacao: { ecra: 'jogador', id: st.ids[top[0]] } });
+      if (top && top[1] >= 2) itens.push({ cat: 'jogador', titulo: 'Jogador da semana', texto: f('jogador', { nome: st.nomes[top[0]], clube: w.clubes[st.clube[top[0]]]?.nome ?? '—', n: top[1] }), ligacao: { ecra: 'jogador', id: st.ids[top[0]] } });
       for (const x of destaquesJogos(w, daLiga, comp.nome).filter((x) => x.cat === 'surpresa').slice(0, 1)) itens.push(x);
       // Luta pelo título, Europa e descida.
       const tab = comp.classificacaoActual();
       if (tab.length >= 2 && tab[0].pj >= 3) {
         const d = tab[0].pts - tab[1].pts;
-        itens.push({ cat: 'titulo', titulo: 'Luta pelo título', texto: d === 0 ? `${w.clubes[tab[0].clube].nome} e ${w.clubes[tab[1].clube].nome} empatados em pontos no topo.` : d <= K.titulo_diferenca ? `${w.clubes[tab[0].clube].nome} e ${w.clubes[tab[1].clube].nome} separados por ${d} ponto${d === 1 ? '' : 's'}.` : `${w.clubes[tab[0].clube].nome} lidera com ${d} pontos de vantagem.`, ligacao: { ecra: 'classificacao', comp: comp.id } });
+        itens.push({ cat: 'titulo', titulo: 'Luta pelo título', texto: f(d === 0 ? 'titulo_empate' : d <= K.titulo_diferenca ? 'titulo_perto' : 'titulo_longe', { a: w.clubes[tab[0].clube].nome, b: w.clubes[tab[1].clube].nome, d }), ligacao: { ecra: 'classificacao', comp: comp.id } });
         const desc = w.ligas[w.liga[c]].regras.descidas?.directas ?? 0;
         if (desc > 0 && tab.length > desc) {
           const ult = tab[tab.length - desc], salvo = tab[tab.length - desc - 1];
-          itens.push({ cat: 'descida', titulo: 'Manutenção', texto: `${w.clubes[ult.clube].nome} está na zona de descida, a ${salvo.pts - ult.pts} ponto${salvo.pts - ult.pts === 1 ? '' : 's'} do ${w.clubes[salvo.clube].nome}.`, ligacao: { ecra: 'classificacao', comp: comp.id } });
+          itens.push({ cat: 'descida', titulo: 'Manutenção', texto: f('descida', { ult: w.clubes[ult.clube].nome, salvo: w.clubes[salvo.clube].nome, d: salvo.pts - ult.pts }), ligacao: { ecra: 'classificacao', comp: comp.id } });
         }
       }
       // Crises: treinador em risco (derrotas recentes).
@@ -140,27 +146,27 @@ export class Imprensa {
         const derrotas = js.filter((j) => { const [v] = vencedor(j); return v >= 0 && v !== k; }).length;
         if (js.length >= 5 && derrotas >= K.risco_derrotas && daLiga.some((j) => (j.casa === k || j.fora === k) && vencedor(j)[1] === k)) {
           const tr = w.motor?.treinadores[k]?.nome;
-          crises.push({ cat: 'crise', titulo: 'Treinador em risco', texto: `${derrotas} derrotas nos últimos 5 jogos: ${tr ? `${tr} está` : 'o treinador está'} em risco no ${w.clubes[k].nome}.`, ligacao: clubeL(k) });
+          crises.push({ d: derrotas, k, tr: tr ?? 'o treinador' });
         }
       }
     }
-    crises.sort((a, b) => Number(b.texto[0]) - Number(a.texto[0]));
-    itens.push(...crises.slice(0, K.crises_max));
+    crises.sort((a, b) => b.d - a.d || a.k - b.k);
+    for (const x of crises.slice(0, K.crises_max)) itens.push({ cat: 'crise', titulo: 'Treinador em risco', texto: f('crise', { derrotas: x.d, tr: x.tr, clube: w.clubes[x.k].nome }), ligacao: clubeL(x.k) });
     // Presidente e direcção (eventos da semana nos clubes da liga).
     for (const k of clubes) for (const r of w.economia?.direccao.historico.get(k) ?? []) if (r.dia >= segunda && r.dia <= dia)
-      itens.push({ cat: 'presidente', titulo: 'Direcção', texto: `${w.clubes[k].nome}: ${r.texto}.`, ligacao: clubeL(k) });
+      itens.push({ cat: 'presidente', titulo: 'Direcção', texto: f('presidente', { clube: w.clubes[k].nome, texto: r.texto }), ligacao: clubeL(k) });
     // Mercado: transferências da semana na liga, ou grandes no mundo.
     const regs = (w.mercado?.registo ?? []).filter((r) => r.dia >= segunda && r.dia <= dia && (clubes.has(r.para) || clubes.has(r.de) || r.fee >= K.transferencia_minima)).sort((a, b) => b.fee - a.fee).slice(0, 3);
     const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1).replace('.', ',')} M€` : x > 0 ? `${Math.round(x / 1e3)} mil €` : 'a custo zero');
-    for (const r of regs) itens.push({ cat: 'mercado', titulo: 'Mercado', texto: `${st.nomes[r.jogador]} troca o ${r.de >= 0 ? w.clubes[r.de].nome : 'estatuto de livre'} pelo ${w.clubes[r.para].nome} (${M(r.fee)}).`, ligacao: { ecra: 'jogador', id: st.ids[r.jogador] } });
+    for (const r of regs) itens.push({ cat: 'mercado', titulo: 'Mercado', texto: f('mercado', { nome: st.nomes[r.jogador], de: r.de >= 0 ? w.clubes[r.de].nome : 'estatuto de livre', para: w.clubes[r.para].nome, fee: M(r.fee) }), ligacao: { ecra: 'jogador', id: st.ids[r.jogador] } });
     // Lesões graves (novas) nos clubes da liga: as mais importantes.
     for (const j of this.lesoes) if (st.lesaoDias[j] === 0) this.lesoes.delete(j);
     const novas: number[] = [];
     for (const k of clubes) for (const j of w.plantel[k] ?? []) if (st.clube[j] === k && st.lesaoDias[j] >= K.lesao_grave_dias && !this.lesoes.has(j)) { this.lesoes.add(j); novas.push(j); }
     novas.sort((a, b) => (st.clube[b] === c ? 1 : 0) - (st.clube[a] === c ? 1 : 0) || st.ovrNat(b) - st.ovrNat(a) || a - b);
-    for (const j of novas.slice(0, 2)) itens.push({ cat: 'lesao', titulo: 'Lesão grave', texto: `${st.nomes[j]} (${w.clubes[st.clube[j]].nome}) fica de fora cerca de ${Math.round(st.lesaoDias[j] / 7)} semanas.`, ligacao: { ecra: 'jogador', id: st.ids[j] } });
+    for (const j of novas.slice(0, 2)) itens.push({ cat: 'lesao', titulo: 'Lesão grave', texto: f('lesao', { nome: st.nomes[j], clube: w.clubes[st.clube[j]].nome, sem: Math.round(st.lesaoDias[j] / 7) }), ligacao: { ecra: 'jogador', id: st.ids[j] } });
     // Como a imprensa avalia o meu clube.
-    const tm = this.tom(c, comp);
+    const tm = this.tom(c, comp, sem);
     itens.push({ cat: 'meu_clube', titulo: 'O teu clube na imprensa', texto: tm.texto, ligacao: clubeL(c) });
     const final = foraEpoca || pausa ? [...itens.filter((x) => x.cat !== 'meu_clube').slice(0, K.fora_epoca_itens - 1), itens[itens.length - 1]] : itens;
     this.relatorios.push({ id: ++this.seq, segunda, foraEpoca, pausa, tom: tm.tom, itens: final });
@@ -178,7 +184,7 @@ export class Imprensa {
     for (const n of emCurso) {
       this.rumores.add(n.id);
       const meu = st.clube[n.jogador] === c;
-      this.add(dia, 'rumor', { cat: 'rumor', titulo: meu ? 'Rumor: interesse num jogador teu' : 'Rumor', texto: `Rumor: o ${w.clubes[n.comprador].nome} estará interessado em ${st.nomes[n.jogador]}${n.vendedor >= 0 ? ` (${w.clubes[n.vendedor].nome})` : ' (livre)'}. Nada confirmado.`, ligacao: { ecra: 'jogador', id: st.ids[n.jogador] } });
+      this.add(dia, 'rumor', { cat: 'rumor', titulo: meu ? 'Rumor: interesse num jogador teu' : 'Rumor', texto: f('rumor', { para: w.clubes[n.comprador].nome, nome: st.nomes[n.jogador], de: n.vendedor >= 0 ? w.clubes[n.vendedor].nome : '' }), ligacao: { ecra: 'jogador', id: st.ids[n.jogador] } });
     }
     if (this.itens.length > K.guardar_itens) this.itens.splice(0, this.itens.length - K.guardar_itens);
   }
