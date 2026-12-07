@@ -1,4 +1,5 @@
 // Carregamento dos pacotes através de uma DataSource.
+import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
 import type { DataSource } from './DataSource.ts';
 import type { Clube, Manifest, Pacote, RegrasLiga, RegrasTaca, Origem } from './types.ts';
 import { parseCsv } from './csv.ts';
@@ -46,7 +47,7 @@ export interface Dados {
   /** Contagens de registos por pacote e origem, para o validate-pack. */
   contagens: Record<string, Record<string, Record<Origem | 'sem_origem', number>>>;
   /** Importação do FM27 (Prompt 13): assinatura dos ficheiros e clubes donos fora do mundo (empréstimos). */
-  fm27?: { assinatura: string; externos: { id: string; nome: string }[] } | null;
+  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null } | null;
 }
 
 const ORIGENS: Origem[] = ['real', 'gerado', 'teste', 'manual'];
@@ -102,7 +103,9 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
     if (id === '_fm27') {
       const a = json<{ assinatura: string }>(await ds.lerTexto(id, 'assinatura.json'), `${id}/assinatura.json`, erros);
       const ext = await ds.lerTexto(id, 'externos.csv');
-      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [] };
+      // Edições do Editor de base de dados (DECISIONS 273; uso pessoal, só no fm27).
+      const edTxt = await ds.lerTexto(id, 'edicoes.json');
+      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null };
       continue;
     }
     if (id.startsWith('_')) continue;
@@ -133,6 +136,14 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
     const overrides = json<Record<string, Partial<Clube>>>(await ds.lerTexto(id, 'overrides.json') ?? '{}', `${id}/overrides.json`, erros) ?? {};
     tacas.sort((a, b) => manifest.tacas.indexOf(a.id) - manifest.tacas.indexOf(b.id));
     pacotes.push({ manifest, ligas, tacas, clubes, overrides, jogadores, financas: extra.financas, estadios: extra.estadios, rivalidades: extra.rivalidades, donos: extra.donos, arquetipos: extra.arquetipos, staffCsv: extra.staff, treinadoresCsv: extra.treinadores, clausulas: extra.clausulas, dividas: extra.dividas, direccao: extra.direccao });
+  }
+  // Mudanças de nome do staff (Editor de base de dados): treinadores principais pelo nome original, staff pelo id fm<uid>.
+  for (const [uid, e] of Object.entries(fm27?.edicoes?.staff ?? {})) {
+    if (typeof e.nome !== 'string' || !e.nome || e.nome === e.nome_original) continue;
+    for (const pk of pacotes) {
+      for (const r of pk.treinadoresCsv ?? []) if (e.nome_original && r.nome === e.nome_original) r.nome = e.nome;
+      for (const r of pk.staffCsv ?? []) if (r.id === `fm${uid}`) r.nome = e.nome;
+    }
   }
   return { pacotes, continental, historico, erros, contagens, fm27 };
 }

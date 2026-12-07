@@ -22,6 +22,8 @@ const { ficheiros, relatorio: r } = importarFm27(ler(F.jogadores), ler(F.mapa_cl
 const saida = join(RAIZ_REPO, F.overlay);
 rmSync(saida, { recursive: true, force: true });
 for (const [cam, txt] of Object.entries(ficheiros)) { const p = join(saida, cam); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, txt); }
+// Edições do Editor de base de dados (DECISIONS 273): voltam a entrar no pacote refeito.
+if (existsSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'))) writeFileSync(join(saida, '_fm27/edicoes.json'), JSON.stringify(JSON.parse(readFileSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'), 'utf8'))));
 console.log(`Importação FM27 (${Math.round(performance.now() - t0)} ms) → ${F.overlay}/  assinatura ${r.assinatura}`);
 console.log(`  leitura: ${Object.entries(r.leitura).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 console.log(`  clubes reais ${r.clubes.reais}; gerados ${JSON.stringify(r.clubes.gerados)}; sem FM27 ${r.clubes.semFm.length}; FM27 ignorados ${r.clubes.ignoradosFm.length}`);

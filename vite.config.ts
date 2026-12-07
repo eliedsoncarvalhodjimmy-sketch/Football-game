@@ -85,7 +85,7 @@ function pacoteImagens(): Plugin {
       handler() {
         if (!PACOTE_IMAGENS) return;
         const raiz = resolve(__dirname, outDir);
-        for (const pasta of ['rostos', 'logos', 'corpo', 'romano']) {
+        for (const pasta of ['rostos', 'logos', 'corpo', 'romano', 'edicoes']) {
           const dir = resolve(raiz, pasta);
           if (!existsSync(dir)) continue;
           const out: Record<string, string> = {};
@@ -106,12 +106,45 @@ function pacoteImagens(): Plugin {
   };
 }
 
+/**
+ * Editor de base de dados (DECISIONS 273): fotos de data/fm27/edicoes/fotos/ (fora do repositório, uso pessoal), servidas em
+ * /edicoes/ e copiadas para dist/edicoes/ só no modo fm27 com a importação. No gerado nunca entram.
+ */
+function fotosEditadas(): Plugin {
+  const pasta = resolve(__dirname, 'data/fm27/edicoes/fotos');
+  const activo = () => process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json')) && existsSync(pasta);
+  let outDir = 'dist';
+  const tipos: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
+  return {
+    name: 'futceo-fotos-editadas',
+    configResolved(c) { outDir = c.build.outDir; },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /\/edicoes\/([a-z]\/[A-Za-z0-9_-]+\.(webp|jpg|png))/.exec(req.url ?? '');
+        if (!m || !activo()) return next();
+        const f = resolve(pasta, m[1]);
+        if (!existsSync(f)) { res.statusCode = 404; res.end(); return; }
+        res.setHeader('Content-Type', tipos[m[2]]);
+        res.end(readFileSync(f));
+      });
+    },
+    closeBundle() {
+      if (!activo()) return;
+      for (const s of readdirSync(pasta)) {
+        if (!statSync(resolve(pasta, s)).isDirectory()) continue;
+        mkdirSync(resolve(__dirname, outDir, 'edicoes', s), { recursive: true });
+        for (const n of readdirSync(resolve(pasta, s))) copyFileSync(resolve(pasta, s, n), resolve(__dirname, outDir, 'edicoes', s, n));
+      }
+    },
+  };
+}
+
 /** Modo fm27 com a importação feita (senão: gerado em tudo, sem dados nem logos do FM27 no pacote). */
 const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json'));
 
 export default defineConfig({
   base: './',
-  plugins: [logosLocais(), fotosJornalista(), pacoteImagens()],
+  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), pacoteImagens()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).

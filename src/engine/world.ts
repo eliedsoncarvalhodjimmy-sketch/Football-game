@@ -26,6 +26,7 @@ import { gerarTreinadores, aplicarTreinadoresCsv } from '../coaches/gerador.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
+import { definirFotosEditadas } from '../players/fotosEditadas.ts';
 import { coresComEscudo } from '../data/escudos.ts';
 import { ESCUDOS } from '../config/logos.ts';
 
@@ -209,6 +210,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   // FM27: clubes donos fora do mundo (só para o regresso dos emprestados), sem liga, sem plantel.
   if (d.fm27) {
     w.assinaturaFm27 = d.fm27.assinatura;
+    definirFotosEditadas(d.fm27.edicoes);
     w.adicionarClubes(d.fm27.externos.map((e) => ({ id: e.id, nome: e.nome, nome_curto: e.nome.slice(0, 3).toUpperCase(), pais: '', cidade: '', cores: [ESCUDOS.padrao[0], ESCUDOS.padrao[1]] as [string, string], reputacao: 30, estadio: '', capacidade: 0, liga: '', rivais: [], origem: 'real' as const })));
   }
   w.recalcularForca();

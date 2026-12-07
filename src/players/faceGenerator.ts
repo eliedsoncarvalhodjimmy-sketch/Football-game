@@ -22,6 +22,7 @@ import { desenharCamisola, desenharGola, GOLAS } from './faceParts/Jersey.tsx';
 import { PRESET_GLOBAL, presetDe } from './nationalityPresets.ts';
 import { generatePlayerFaceSemCache as rostoV1Congelado } from './rostosV1/faceGenerator.ts';
 
+import { fotoJogador } from './fotosEditadas.ts';
 export { hashSeed, mulberry32 };
 export type { ClubKit, FaceTraits };
 
@@ -223,6 +224,9 @@ export const tamanhoCacheRostos = () => cache.size;
 /** Rosto completo de um jogador em SVG (texto). Função pura: o mesmo jogador dá sempre o mesmo texto.
  *  viewBox 0 0 200 240, fundo transparente. */
 export function generatePlayerFace(player: Player, opcoes: OpcoesRosto = {}): string {
+  // Foto do Editor de base de dados (uso pessoal, só no fm27; DECISIONS 273).
+  const foto = fotoJogador(player.id);
+  if (foto) { const k = `fe${player.id.replace(/\W/g, '')}`; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"${opcoes.largura ? ` width="${opcoes.largura}" height="${Math.round(opcoes.largura * 1.2)}"` : ''} role="img"><defs><clipPath id="${k}"><rect width="200" height="240" rx="18"/></clipPath></defs><image href="${foto}" width="200" height="240" preserveAspectRatio="xMidYMid slice" clip-path="url(#${k})"/></svg>`; }
   const versao = player.faceVersion ?? FACE_VERSAO_ATUAL;
   const algoritmo = ALGORITMOS[versao];
   if (!algoritmo) throw new Error(`Versão de rosto desconhecida: ${versao}`);

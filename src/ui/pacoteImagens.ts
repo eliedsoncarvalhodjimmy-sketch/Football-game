@@ -5,8 +5,8 @@
 
 declare const __FUTCEO_PACOTE_IMAGENS__: boolean;
 
-const PACOTES = ['pacote-logos.json', 'pacote-rostos.json', 'pacote-corpo.json'];
-const PREFIXOS = /(?:^|\/)((?:logos|rostos|corpo)\/[^?#"']+)$/;
+const PACOTES = ['pacote-logos.json', 'pacote-rostos.json', 'pacote-corpo.json', 'pacote-romano.json', 'pacote-edicoes.json'];
+const PREFIXOS = /(?:^|\/)((?:logos|rostos|corpo|romano|edicoes)\/[^?#"']+)$/;
 const mapa = new Map<string, string>();
 
 const tipo = (p: string) => (p.endsWith('.png') ? 'image/png' : p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.jpg') ? 'image/jpeg' : p.endsWith('.glb') ? 'model/gltf-binary' : 'image/webp');
