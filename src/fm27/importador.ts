@@ -43,6 +43,26 @@ const PES = ['direito', 'esquerdo', 'ambos'];
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Assinatura (FNV-1a 64 bits, em hex) dos três ficheiros: identifica a versão dos dados num save. */
+/** Jogador novo do Editor de base de dados (DECISIONS 274): linha de players.csv a partir das colunas do FM27, sem empréstimo. */
+export function linhaJogadorNovoFm(r: Record<string, string>, clube: string, paisClube: string): Record<string, string | number> | null {
+  const j = converterJogadorFm(r);
+  if (!j) return null;
+  const marcas = ['editor_novo'];
+  let pais = PAIS_FM[r.nacionalidade?.trim() ?? ''];
+  if (!pais) { pais = paisClube; marcas.push('nacionalidade_por_confirmar'); }
+  const sal = num(r.salario_semanal);
+  if (!sal) marcas.push('salario_estimado');
+  const valor = (r.valor_transferencia ?? '').trim();
+  if (!valor) marcas.push('valor_estimado');
+  const v: (string | number)[] = [
+    `fm${r.fm_uid}`, r.nome, r.data_nascimento, pais, clube, j.posNat, j.secundarias.join(';'), PES[j.pe], potencialDePa(j.pa, ovrFm(j)),
+    ...Array.from(j.atr.subarray(0, N_ATR)), ...Array.from(j.ocu), j.peEsq, j.peDir,
+    r.equipa === 'principal' ? 'principal' : 'secundaria', '', sal ? Math.round(sal * SEMANAS_ANO) : '', r.contrato_inicio ?? '', r.contrato_fim ?? '',
+    ESTATUTO_FM[r.estatuto_plantel] ?? 'suplente', r.estatuto_plantel ?? '', valor ? Math.round(num(valor)) : '', marcas.join(';'), r.fm_uid, 'editor',
+  ];
+  return Object.fromEntries(CABECALHO_FM.map((k, i) => [k, v[i]]));
+}
+
 export function assinatura(textos: string[]): string {
   let h1 = 0x811c9dc5 >>> 0, h2 = 0x01000193 >>> 0;
   for (const t of textos) for (let i = 0; i < t.length; i++) {

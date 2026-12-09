@@ -2,6 +2,7 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
+import { escalaoEditado } from '../players/fotosEditadas.ts';
 import { PLANO_PLANTEL } from '../config/negociacao.ts';
 import { Rng } from '../core/rng.ts';
 import { POSICOES, PAPEIS_DA_POSICAO, type Posicao } from '../config/papeis.ts';
@@ -337,11 +338,14 @@ export class Academia {
     const q = (v: number[], p: number, d: number) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length * p)] : d; };
     const med21 = q(c21.map((j) => st.ovrNat(j)), PR.fora_da_curva_sub21, 99), p75 = q(c18.map((j) => st.pot[j]), PR.fora_da_curva_percentil, 99);
     for (const j of c18) if (idade(j) < 18 && st.ovrNat(j) >= med21 && st.pot[j] >= p75) { c21.push(j); this.foraDaCurva.push({ dia, clube: c, jogador: j, idade: Math.floor(idade(j)), ovr: st.ovrNat(j), pot: st.pot[j], para: 'sub-21' }); }
-    c18 = c18.filter((j) => !c21.includes(j));
+    // Jogadores novos do editor com escalão fixo (DECISIONS 274).
+    for (const j of todos) { const e = escalaoEditado(st.ids[j]); if (e === 'sub18' && !c18.includes(j)) { c18.push(j); c21 = c21.filter((x) => x !== j); } else if (e === 'sub21' && !c21.includes(j)) c21.push(j); }
+    c18 = c18.filter((j) => !c21.includes(j) || escalaoEditado(st.ids[j]) === 'sub18');
+    c21 = c21.filter((j) => escalaoEditado(st.ids[j]) !== 'sub18');
     const escolher = (cand: number[], p: { ovr: number; pot: number }) => {
       const pont = (j: number) => p.ovr * st.ovrNat(j) + p.pot * st.pot[j];
       const ord = [...cand].sort((a, b) => pont(b) - pont(a));
-      const sel: number[] = [];
+      const sel: number[] = ord.filter((j) => escalaoEditado(st.ids[j]));
       for (const [g, n] of Object.entries(A.quotas)) sel.push(...ord.filter((j) => GRUPO[POSICOES[st.posNat[j]]] === g).slice(0, n));
       for (const j of ord) { if (sel.length >= ESCALOES.sub18.maximo) break; if (!sel.includes(j)) sel.push(j); }
       return { sel: sel.slice(0, ESCALOES.sub18.maximo), resto: ord.filter((j) => !sel.includes(j)) };

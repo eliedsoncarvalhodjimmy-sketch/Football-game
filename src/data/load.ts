@@ -145,5 +145,14 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
       for (const r of pk.staffCsv ?? []) if (r.id === `fm${uid}`) r.nome = e.nome;
     }
   }
+  // Jogadores novos do Editor de base de dados (DECISIONS 274), no pacote do clube; não substituem ids existentes.
+  for (const n of Object.values(fm27?.edicoes?.novos ?? {})) {
+    const pk = pacotes.find((p) => p.manifest.id === n.pacote);
+    const id = String(n.linha.id);
+    if (!pk) continue;
+    pk.jogadores ??= [];
+    if (pk.jogadores.some((r) => r.id === id)) continue;
+    pk.jogadores.push(Object.fromEntries(Object.entries(n.linha).map(([k, v]) => [k, String(v)])));
+  }
   return { pacotes, continental, historico, erros, contagens, fm27 };
 }

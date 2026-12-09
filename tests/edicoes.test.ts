@@ -36,5 +36,13 @@ describe('edições do Editor de base de dados', () => {
     }
     // Fotos por nome (treinadores que ainda não existem na base).
     for (const e of Object.values(ind.staffPorNome)) expect(fotoPorNome(e.nome as string)).toMatch(/^\/edicoes\//);
+    // Jogadores novos (DECISIONS 274): existem, no clube e escalão pedidos, com a foto.
+    for (const [uid, n] of Object.entries(ind.novos ?? {})) {
+      const j = st.ids.indexOf(`fm${uid}`);
+      expect(j).toBeGreaterThanOrEqual(0);
+      const c = w.clubes.findIndex((x) => x.id === n.linha.clube);
+      if (n.escalao === 'sub18') expect(w.academia!.sub18[c]).toContain(j);
+      if (n.foto) expect(fotoJogador(`fm${uid}`)).toMatch(/edicoes\/j\//);
+    }
   }, 300000);
 });
