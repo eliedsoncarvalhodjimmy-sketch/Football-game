@@ -3,4 +3,7 @@
 export const fisicoEditado = new Map<string, { altura?: number; peso?: number }>();
 export const fotosGaleria = new Map<string, string>();
 
-export function limparRuntime() { fisicoEditado.clear(); fotosGaleria.clear(); }
+/** Originais dos campos editados (Paragem 3): `${alvo}:${id}` → campo → valor antes da primeira edição. */
+export const originais = new Map<string, Record<string, string | number>>();
+
+export function limparRuntime() { fisicoEditado.clear(); fotosGaleria.clear(); originais.clear(); }

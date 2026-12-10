@@ -41,6 +41,8 @@ export interface CamadaEdicoes {
   treinador?: Record<string, EdicaoPlana>;
   staff?: Record<string, EdicaoPlana>;
   clube?: Record<string, EdicaoPlana>;
+  /** Registo de alterações feitas antes da carreira (Paragem 3; src/editor/historico.ts). */
+  registo?: import('./historico.ts').Alteracao[];
 }
 
 export const camadaVazia = (): CamadaEdicoes => ({ versao: 1, tipo: 'futceo_edicoes_app', jogador: {} });

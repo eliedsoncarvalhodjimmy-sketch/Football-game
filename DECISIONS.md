@@ -2153,3 +2153,34 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - Os ids são `tx_<id do jogador>` (treinador) e `sx_<id do jogador>` (staff), e o campo `exJogador` guarda o id do jogador.
 - **Reservas de livres.** Têm um tecto de 1,3 × o tamanho-alvo. Acima disso, os livres de menor reputação (treinadores) ou de menor nível (staff) deixam a profissão.
 - **Fotos (DECISIONS 276).** O treinador ou staff ex-jogador é a mesma pessoa. Mostra a foto editada do jogador pelo id em `exJogador`, e só essa. A foto não passa para mais ninguém. No modo gerado não há fotos.
+
+## 279. Editor, Paragem 3: exportar e importar edições, registo de alterações, reposição e benchmark
+
+- **Originais e reposição** (`src/editor/historico.ts`).
+  - A primeira vez que uma edição toca num campo, guarda-se o valor que esse campo tinha: o da base ou, em carreira, o desse momento. O mapa vive no worker (`runtime.ts`). Reconstrói-se ao montar o mundo, porque a camada e os comandos voltam a correr pela mesma ordem, por isso a reposição é determinística.
+  - Pode-se repor um campo, uma pessoa ou clube ("repor original"), ou tudo ("apagar todas as edições"). O comando é `reporEdicao`.
+  - Antes da carreira, repor também tira esses campos da camada guardada no aparelho. Em carreira, fica no registo de comandos.
+  - Repor em carreira volta ao valor que o campo tinha quando foi editado, não a um valor "evoluído" desde então.
+- **Conflito com a base reimportada.** A edição ganha. O painel "Campos editados" da ficha mostra ao lado o original, que depois de reimportar dados é o valor novo da base, para decidir se se repõe.
+- **Registo de alterações.**
+  - Cada linha tem quando, quem (editor, importação ou reposição), onde (base ou carreira), tipo, id, nome, campo, antes e depois. As fotos aparecem como "foto nova" ou "sem foto".
+  - O registo de antes da carreira fica na camada (`camada.registo`) e o de carreira fica no save (`registo.alteracoes`). Guardam-se no máximo 5000 entradas (`EDITOR.registoMaximo`).
+  - Pesquisa-se por nome, id, campo ou valor e mostra as mais recentes primeiro.
+- **Exportar** (`src/editor/ficheiro.ts`). Gera `edicoes.json` do tipo `futceo_edicoes_app`, versão 1, com:
+  - o estado actual das edições: os campos editados com o valor de agora, com as fotos em data URL só no modo fm27;
+  - as entradas em quarentena (não se perdem);
+  - o registo.
+  - Pessoas geradas levam a semente (DECISIONS 277). O ficheiro é de uso pessoal e vai para fora do repositório.
+- **Importar.** Aceita o formato da app e o do Editor em artefacto (`futceo_edicoes`: jogadores e staff por fm_uid → `fm<uid>`, clubes por `id_clube_folhas`, com `altura_cm`, `peso_kg` e `foto`).
+  - Primeiro valida o ficheiro: JSON, tipo, versão (uma mais recente do que a do jogo é recusada), campos e fotos (só data URL WebP, JPG ou PNG). Mostra contagens, erros e avisos antes de aplicar.
+  - `staff_por_nome` e `jogadores_novos` do artefacto são ignorados com aviso: entram pela importação dos dados do FM27 (`scripts/edicoes-importar.ts`).
+  - Depois o comando `importarEdicoes` aplica entrada a entrada. Um id que não existe, ou uma pessoa gerada noutra semente, vai para a quarentena. Uma entrada inválida no mundo (campo desconhecido, valor fora do limite) conta como erro. As outras aplicam-se e ganham às edições actuais nos mesmos campos.
+  - Em carreira, o potencial importado é ignorado, porque está bloqueado em carreira (DECISIONS 275).
+  - O relatório final mostra aplicadas, quarentena e erros.
+  - Antes da carreira, as aplicadas e as que ficaram em quarentena entram na camada. Em carreira, a quarentena fica em `registo.quarentenaEdicoes`: não se aplica ao reconstruir, mas não se perde e sai no export.
+- **Interface.** Repor, importar e apagar contam como guardar: fecham o editor, que volta a trancar.
+- **Save editado.** `conquistasPermitidas(registo)` dá falso em qualquer save com edições, comandos do editor ou camada inicial. É o gancho para as conquistas e o Hall da Fama.
+- **Benchmark** (`scripts/benchmark-editor.ts`, com 1000 jogadores e 100 treinadores, staff e clubes editados).
+  - Aplicar a camada, já com os originais para repor, demora cerca de 70 ms no gerado e 78 ms no fm27.
+  - A semana mundial não muda: medianas de 532 e 454 ms no gerado, 631 e 598 ms no fm27, sem e com edições. A diferença é ruído.
+  - A camada só se aplica na hidratação e nos comandos. Não corre nada por semana.

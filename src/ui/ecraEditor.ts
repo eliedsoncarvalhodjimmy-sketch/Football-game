@@ -10,6 +10,10 @@ import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { EdicaoJogador } from '../editor/camada.ts';
 import type { VistaEditorJogador, VistaEditorLista, FiltrosEditor } from '../editor/vistas.ts';
 import type { AlvoEntidade, CampoFicha, FichaEntidade, ListaEntidades } from '../editor/entidades.ts';
+import type { AlvoEditor } from '../editor/historico.ts';
+import type { VistaEditorRegisto, VistaEditorOriginais, RelatorioImportacao } from '../jogo/sessao.ts';
+import type { CamadaEdicoes } from '../editor/camada.ts';
+import { exportarCamada, lerFicheiroEdicoes } from '../editor/ficheiro.ts';
 import { escudoGenerico } from './icones.ts';
 
 export interface ContextoEditor {
@@ -89,7 +93,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
     const v = (await vista<'editorLista'>({ ecra: 'editorLista', filtros })).dados as VistaEditorLista;
     const num = (n: number | undefined) => (n === undefined ? '' : String(n));
     fundo.innerHTML = `<div class="ed-topo"><h2>Editor de base de dados</h2>${ctx.carreira ? '<span class="chip aviso" title="As edições em carreira marcam o save como editado (sem conquistas nem Hall da Fama).">Em carreira: save editado</span>' : '<span class="chip">Antes da carreira</span>'}
-      <span style="flex:1"></span><button class="btn" id="ed-senha">Mudar palavra-passe</button><button class="btn" id="ed-fechar">Fechar</button></div>
+      <span style="flex:1"></span><button class="btn" id="ed-senha">Mudar palavra-passe</button><button class="btn" id="ed-fechar">Fechar</button></div>${ferramentas()}
       <div class="ed-filtros">
         <input id="f-q" type="search" placeholder="Nome…" value="${esc(filtros.q ?? '')}" aria-label="Nome">
         ${selTipo()}
@@ -106,6 +110,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
       <div class="ed-nav"><button class="btn" id="ed-ant" ${v.pagina === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn" id="ed-seg" ${v.pagina >= v.paginas - 1 ? 'disabled' : ''}>Seguinte ›</button></div>`;
     fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
     fundo.querySelector('#ed-senha')!.addEventListener('click', mudarSenhaUi);
+    ligarFerramentas();
     ligarTipo();
     const txt = (id: string) => (fundo.querySelector<HTMLInputElement>(id)!).value.trim();
     const int = (id: string) => { const t = txt(id); return t ? Number(t) : undefined; };
@@ -138,7 +143,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
     const nivel = alvo === 'treinador' ? 'Reputação' : alvo === 'staff' ? 'Nível' : 'Reputação';
     const sub = alvo === 'treinador' ? 'Estilo' : alvo === 'staff' ? 'Função' : 'Liga';
     fundo.innerHTML = `<div class="ed-topo"><h2>Editor de base de dados</h2>${ctx.carreira ? '<span class="chip aviso">Em carreira: save editado</span>' : '<span class="chip">Antes da carreira</span>'}
-      <span style="flex:1"></span><button class="btn" id="ed-senha">Mudar palavra-passe</button><button class="btn" id="ed-fechar">Fechar</button></div>
+      <span style="flex:1"></span><button class="btn" id="ed-senha">Mudar palavra-passe</button><button class="btn" id="ed-fechar">Fechar</button></div>${ferramentas()}
       <div class="ed-filtros">
         <input id="f-q" type="search" placeholder="Nome…" value="${esc(filtros.q ?? '')}" aria-label="Nome">
         ${selTipo()}
@@ -154,6 +159,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
       <div class="ed-nav"><button class="btn" id="ed-ant" ${v.pagina === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn" id="ed-seg" ${v.pagina >= v.paginas - 1 ? 'disabled' : ''}>Seguinte ›</button></div>`;
     fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
     fundo.querySelector('#ed-senha')!.addEventListener('click', mudarSenhaUi);
+    ligarFerramentas();
     ligarTipo();
     const val = (id: string) => (fundo.querySelector<HTMLInputElement>(id)?.value ?? '').trim();
     const int = (id: string) => { const t = val(id); return t ? Number(t) : undefined; };
@@ -196,6 +202,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
     fundo.innerHTML = `<div class="ed-topo"><button class="btn" id="ed-volta">‹ Lista</button><h2>${esc(v.titulo)}</h2><span class="rot">${esc(v.subtitulo)}</span><span style="flex:1"></span><button class="btn" id="ed-fechar">Fechar</button></div>
       <div class="ed-ficha">
         <div class="ed-form">
+          <section class="ed-sec ed-orig" id="ed-orig" hidden></section>
           <section class="ed-sec"><h3>${esc(v.fotoRot)}</h3><div class="ed-foto"><div class="ed-fotoprev" id="ed-fp">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : `<span class="rot">sem ${alvo === 'clube' ? 'escudo carregado' : 'foto'}</span>`}</div>
             ${alvo === 'clube' ? '<div><div class="rot">Escudo genérico (cores)</div><div id="ed-escudo"></div></div>' : ''}
             <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar ${alvo === 'clube' ? 'escudo' : 'foto'}<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-tirafoto">Remover</button>` : '<span class="rot">As imagens só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos e escudos genéricos.</span>'}</div></div></section>
@@ -207,6 +214,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
     // O original é o que o campo mostra depois de desenhado (o browser normaliza cores, datas e números): assim só conta
     // como edição o que o utilizador mudou.
     fundo.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-k]').forEach((el) => orig.set(el.dataset.k!, el.value));
+    void painelOriginais(alvo, id);
     escudoPrev();
     fundo.querySelectorAll('[data-k="cor1"],[data-k="cor2"]').forEach((el) => el.addEventListener('input', escudoPrev));
     fundo.querySelector('#ed-ficheiro')?.addEventListener('change', async (e) => {
@@ -246,6 +254,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
     fundo.innerHTML = `<div class="ed-topo"><button class="btn" id="ed-volta">‹ Lista</button><h2>${esc(v.nome)}</h2><span class="rot">${esc(v.clube)}</span><span style="flex:1"></span><button class="btn" id="ed-fechar">Fechar</button></div>
       <div class="ed-ficha">
         <div class="ed-form">
+          <section class="ed-sec ed-orig" id="ed-orig" hidden></section>
           <section class="ed-sec"><h3>Foto</h3><div class="ed-foto"><div class="ed-fotoprev" id="ed-fp">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : '<span class="rot">sem foto</span>'}</div>
             <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar foto<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-tirafoto">Remover foto</button>` : '<span class="rot">As fotos só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos genéricos.</span>'}</div></div></section>
           <section class="ed-sec"><h3>Dados</h3><div class="ed-grelha">
@@ -307,6 +316,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
       }, 150);
     };
     desenharRes(v);
+    void painelOriginais('jogador', id);
     fundo.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('input', () => { fundo.querySelector<HTMLElement>('#ed-erro')!.hidden = true; prever(); }));
     fundo.querySelector('#ed-potlivre')?.addEventListener('change', (e) => {
       potLivre = (e.target as HTMLInputElement).checked;
@@ -330,6 +340,79 @@ export async function abrirEditor(ctx: ContextoEditor) {
       // Guardar volta a trancar: fecha o editor; a edição seguinte pede de novo a palavra-passe.
       if (await ctx.comandar({ tipo: 'editarJogador', id, campos, ...(potLivre ? { potencialLivre: true } : {}) })) { fechar(); alert('Edição guardada. O editor voltou a trancar.'); }
     });
+  }
+
+  // ------------------------------------------------------------------ Paragem 3: registo, exportar/importar, repor
+  function ferramentas() {
+    return `<div class="ed-ferr"><button class="btn" id="ed-registo">Registo de alterações</button><button class="btn" id="ed-exporta">Exportar edições</button>
+      <label class="btn" style="cursor:pointer">Importar edições<input type="file" accept="application/json,.json" id="ed-importa" hidden></label><button class="btn perigo" id="ed-apaga">Apagar todas as edições</button></div>`;
+  }
+  /** Repor, importar e apagar gravam: fecham o editor (volta a trancar), como guardar uma edição. */
+  async function gravarEFechar(c: Comando, msg: string) {
+    if (ctx.carreira && !confirm('Isto fica no registo da carreira e o save continua marcado como editado. Continuar?')) return false;
+    if (!(await ctx.comandar(c))) return false;
+    fechar(); alert(`${msg} O editor voltou a trancar.`);
+    return true;
+  }
+  function ligarFerramentas() {
+    fundo.querySelector('#ed-registo')!.addEventListener('click', () => void registo());
+    fundo.querySelector('#ed-exporta')!.addEventListener('click', async () => {
+      const c = (await vista<'editorExportar'>({ ecra: 'editorExportar' })).dados as CamadaEdicoes;
+      const n = Object.keys(c.jogador).length + (['treinador', 'staff', 'clube'] as const).reduce((t, a) => t + Object.keys(c[a] ?? {}).length, 0);
+      if (!n && !c.registo?.length) { alert('Não há edições para exportar.'); return; }
+      const url = URL.createObjectURL(new Blob([exportarCamada(c)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'edicoes.json'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      alert(`Exportadas ${n} pessoas e clubes com edições (fotos incluídas) para edicoes.json. Guarda o ficheiro fora do repositório: é de uso pessoal.`);
+    });
+    fundo.querySelector('#ed-importa')!.addEventListener('change', async (e) => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      (e.target as HTMLInputElement).value = '';
+      if (!f) return;
+      const l = lerFicheiroEdicoes(await f.text());
+      const n = l.contagem.jogador + l.contagem.treinador + l.contagem.staff + l.contagem.clube;
+      const lista = (t: string, xs: string[]) => (xs.length ? `\n\n${t} (${xs.length}):\n${xs.slice(0, 12).join('\n')}${xs.length > 12 ? `\n… e mais ${xs.length - 12}` : ''}` : '');
+      if (!n) { alert(`Nada para importar.${lista('Erros', l.erros)}${lista('Avisos', l.avisos)}`); return; }
+      const resumo = `Ficheiro ${l.formato === 'artefacto' ? 'do Editor (artefacto)' : 'da app'}: ${l.contagem.jogador} jogadores, ${l.contagem.treinador} treinadores, ${l.contagem.staff} staff, ${l.contagem.clube} clubes.${lista('Erros (estas entradas não entram)', l.erros)}${lista('Avisos', l.avisos)}\n\nAs edições importadas ganham às actuais nos mesmos campos. Ids que não existam ficam em quarentena. Importar?`;
+      if (!confirm(resumo)) return;
+      if (ctx.carreira && !confirm('Importar em carreira marca este save como editado (sem conquistas nem Hall da Fama). Continuar?')) return;
+      if (!(await ctx.comandar({ tipo: 'importarEdicoes', camada: l.camada }))) return;
+      const r = (await vista<'editorRelatorio'>({ ecra: 'editorRelatorio' })).dados as RelatorioImportacao | null;
+      fechar();
+      alert(`Importação concluída: ${r?.aplicadas ?? 0} aplicadas, ${r?.quarentena.length ?? 0} em quarentena, ${(r?.erros.length ?? 0) + l.erros.length} com erros.${lista('Quarentena (ids que não existem neste mundo; ficam guardadas)', r?.quarentena ?? [])}${lista('Erros', [...l.erros, ...(r?.erros ?? [])])}\n\nO editor voltou a trancar.`);
+    });
+    fundo.querySelector('#ed-apaga')!.addEventListener('click', async () => {
+      if (!confirm('Apagar TODAS as edições? Cada campo editado volta ao valor original (o da base, ou o que tinha quando o editaste em carreira).')) return;
+      if (!confirm('Tens a certeza? Exporta antes as edições se as quiseres guardar.')) return;
+      await gravarEFechar({ tipo: 'reporEdicao' }, 'Todas as edições foram apagadas.');
+    });
+  }
+  async function painelOriginais(alvo: AlvoEditor, id: string) {
+    const d = (await vista<'editorOriginais'>({ ecra: 'editorOriginais', alvo, id })).dados as VistaEditorOriginais;
+    const el = fundo.querySelector<HTMLElement>('#ed-orig');
+    if (!el || !d.campos.length) return;
+    el.hidden = false;
+    el.innerHTML = `<h3>Campos editados</h3><div class="rot" style="margin-bottom:8px">Original: o valor da base (depois de reimportar dados, o novo valor da base); a edição ganha até a repores.</div>
+      <table class="ed-origt"><thead><tr><th>Campo</th><th>Original</th><th>Agora</th><th></th></tr></thead><tbody>
+      ${d.campos.map((c) => `<tr><td>${esc(c.nome)}</td><td>${esc(String(c.original))}</td><td><b>${esc(String(c.actual))}</b></td><td class="r"><button class="btn" data-repor="${esc(c.campo)}" title="Repor este campo">↺ Repor</button></td></tr>`).join('')}
+      </tbody></table><div class="ed-nav"><button class="btn" id="ed-repor-tudo">Repor original (tudo)</button></div>`;
+    el.querySelectorAll<HTMLElement>('[data-repor]').forEach((b) => b.addEventListener('click', () => void gravarEFechar({ tipo: 'reporEdicao', alvo, id, campos: [b.dataset.repor!] }, 'Campo reposto.')));
+    el.querySelector('#ed-repor-tudo')!.addEventListener('click', () => { if (confirm('Repor todos os campos editados desta ficha?')) void gravarEFechar({ tipo: 'reporEdicao', alvo, id }, 'Valores originais repostos.'); });
+  }
+  async function registo(q = '') {
+    const d = (await vista<'editorRegisto'>({ ecra: 'editorRegisto', q })).dados as VistaEditorRegisto;
+    const data = (iso: string) => { const t = new Date(iso); return Number.isNaN(+t) ? iso : t.toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }); };
+    fundo.innerHTML = `<div class="ed-topo"><button class="btn" id="ed-volta">‹ Lista</button><h2>Registo de alterações</h2><span class="rot">${d.total.toLocaleString('pt-PT')} entradas · ${d.edicoes} pessoas e clubes com edições activas</span><span style="flex:1"></span><button class="btn" id="ed-fechar">Fechar</button></div>
+      <div class="ed-filtros"><input id="r-q" type="search" placeholder="Pesquisar nome, campo, valor…" value="${esc(q)}" aria-label="Pesquisar no registo"></div>
+      ${d.quarentena.length ? `<section class="ed-sec"><h3>Em quarentena (${d.quarentena.length})</h3><div class="rot">Edições a ids que não existem neste mundo. Não se aplicam nem se ligam a outra pessoa; ficam guardadas e voltam a valer se o id voltar (por exemplo, com outros dados).</div><div class="ed-quar">${d.quarentena.slice(0, 200).map((x) => `<span class="chip">${esc(x)}</span>`).join(' ')}</div></section>` : ''}
+      <div class="ed-tabela"><table><thead><tr><th>Quando</th><th>Quem</th><th>Tipo</th><th>Nome</th><th>Campo</th><th>Antes</th><th>Depois</th></tr></thead><tbody>
+      ${d.linhas.map((a) => `<tr><td>${esc(data(a.quando))}</td><td>${esc(a.quem)}${a.onde === 'carreira' ? ' <span class="chip aviso">carreira</span>' : ''}</td><td>${esc(a.alvo)}</td><td><b>${esc(a.nome)}</b></td><td>${esc(a.campo)}</td><td>${esc(String(a.antes))}</td><td>${esc(String(a.depois))}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Sem alterações registadas.</td></tr>'}
+      </tbody></table></div>`;
+    fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
+    fundo.querySelector('#ed-volta')!.addEventListener('click', () => void lista());
+    let t = 0;
+    fundo.querySelector('#r-q')!.addEventListener('input', (e) => { clearTimeout(t); const v = (e.target as HTMLInputElement).value; t = window.setTimeout(() => void registo(v).then(() => { const i = fundo.querySelector<HTMLInputElement>('#r-q'); i?.focus(); i?.setSelectionRange(v.length, v.length); }), 300); });
   }
 
   if (ctx.entidade) await fichaEnt(ctx.entidade.alvo, ctx.entidade.id);

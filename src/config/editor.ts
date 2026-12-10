@@ -17,4 +17,9 @@ export const EDITOR = {
   porPagina: 50,
   /** Em carreira, o potencial só se edita depois de desbloquear à parte (decisão do utilizador). */
   potencialBloqueadoEmCarreira: true,
+  /** Registo de alterações (Paragem 3): entradas guardadas (as mais antigas saem) e linhas mostradas por pesquisa. */
+  registoMaximo: 5000,
+  registoLinhas: 300,
+  /** Ficheiro de edições: versão do formato da app e tipos aceites na importação. */
+  ficheiro: { versao: 1, tipoApp: 'futceo_edicoes_app', tipoArtefacto: 'futceo_edicoes' },
 } as const;

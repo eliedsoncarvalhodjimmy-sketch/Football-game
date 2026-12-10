@@ -2,12 +2,12 @@
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
-import { aplicarJogador, aplicarCamada } from '../editor/aplicar.ts';
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
-import { aplicarEntidade, entidadeGerada, fichaEntidade, listaEntidades, type AlvoEntidade, type CamposPlanos, type FichaEntidade, type FiltrosEntidade } from '../editor/entidades.ts';
+import { entidadeGerada, existeEntidade, fichaEntidade, listaEntidades, type AlvoEntidade, type CamposPlanos, type FichaEntidade, type FiltrosEntidade } from '../editor/entidades.ts';
 import { idReal } from '../players/fotosEditadas.ts';
 import { diaInicioMundo } from '../engine/world.ts';
 import { limparRuntime } from '../editor/runtime.ts';
+import { editarComHistorico, reporOriginais, retirarDaCamada, juntarRegisto, pesquisarRegisto, editadosDe, plano, nomeCampo, originais, aplicarCamadaComHistorico, camadaActual, type Alteracao, type AlvoEditor } from '../editor/historico.ts';
 import { EDITOR } from '../config/editor.ts';
 import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
 import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
@@ -100,7 +100,15 @@ export type Comando =
   // Prompt 17: editor de base de dados. Antes da carreira vai para a camada de edições; em carreira fica no registo e marca o save como editado.
   | { tipo: 'editarJogador'; id: string; campos: EdicaoJogador; potencialLivre?: boolean }
   // Paragem 2: treinador, staff e clube (campos planos; `foto` é a foto da pessoa ou o escudo do clube).
-  | { tipo: 'editarEntidade'; alvo: AlvoEntidade; id: string; campos: CamposPlanos; foto?: string };
+  | { tipo: 'editarEntidade'; alvo: AlvoEntidade; id: string; campos: CamposPlanos; foto?: string }
+  // Paragem 3: repor originais (campos de uma pessoa, a pessoa toda ou, sem id, todas as edições) e importar um ficheiro.
+  | { tipo: 'reporEdicao'; alvo?: AlvoEditor; id?: string; campos?: string[] }
+  | { tipo: 'importarEdicoes'; camada: CamadaEdicoes };
+const COMANDOS_EDITOR = new Set<Comando['tipo']>(['editarJogador', 'editarEntidade', 'reporEdicao', 'importarEdicoes']);
+/** Conquistas e Hall da Fama só valem em saves sem edições (Prompt 17, secção 2b). */
+export const conquistasPermitidas = (r: Pick<RegistoJogo, 'editado'> | null | undefined) => !r?.editado;
+/** Relatório de uma importação de edições. */
+export interface RelatorioImportacao { aplicadas: number; quarentena: string[]; erros: string[] }
 
 /** Carreira do Presidente (acumulada nas semanas jogadas; reconstrói-se com a gravação). */
 export interface Carreira {
@@ -114,13 +122,18 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
   | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
-  | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string };
+  | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
+  | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' };
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
   | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'imprensa'; dados: VistaImprensa }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
-  | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade };
+  | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
+  | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
+  | { ecra: 'editorRelatorio'; dados: RelatorioImportacao | null };
+export interface VistaEditorRegisto { total: number; linhas: Alteracao[]; quarentena: string[]; emCarreira: boolean; edicoes: number }
+export interface VistaEditorOriginais { campos: { campo: string; nome: string; original: string | number; actual: string | number }[] }
 
 /** Gravações (Prompt 13): a origem dos dados e a assinatura do FM27 têm de bater com as do jogo; senão recusa-se, com aviso. */
 export function avisoOrigem(r: Pick<RegistoJogo, 'fonte' | 'assinaturaFm27'>, d: Dados): string | null {
@@ -151,6 +164,9 @@ export interface RegistoJogo {
   /** Prompt 17: camada de edições com que a carreira começou (a gravação é auto-suficiente) e marca de save editado. */
   edicoes?: CamadaEdicoes;
   editado?: boolean;
+  /** Paragem 3: registo das alterações feitas em carreira e edições importadas que ficaram em quarentena (não se perdem). */
+  alteracoes?: Alteracao[];
+  quarentenaEdicoes?: CamadaEdicoes;
 }
 
 export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
@@ -230,7 +246,7 @@ export class Sessao {
     // Editor (Prompt 17): a camada de edições aplica-se logo à hidratação do registo, antes de qualquer simulação.
     limparRuntime();
     const camada = camadaComEdicoes(edicoes) ? edicoes! : null;
-    this.foraDaCamada = camada ? aplicarCamada(this.w, camada, diaInicioMundo()) : [];
+    this.foraDaCamada = camada ? aplicarCamadaComHistorico(this.w, camada, diaInicioMundo()) : [];
     prog('motor', 0.85, 'A preparar o calendário e o motor');
     this.sim = new Simulador(this.w);
     this.clube = -1;
@@ -293,19 +309,57 @@ export class Sessao {
 
   /** Aplica um comando do utilizador e guarda-o no registo. Lança erro se não for válido (nada muda). */
   comando(cmd: Comando) {
+    this.ultimasAlteracoes = [];
     this.aplicar(cmd);
-    if ((cmd.tipo === 'editarJogador' || cmd.tipo === 'editarEntidade') && this.clube < 0) {
+    const editor = COMANDOS_EDITOR.has(cmd.tipo);
+    // Registo de alterações (quem, o quê, antes, depois). As fotos aparecem como "foto nova"/"sem foto" (não o ficheiro).
+    const quem: Alteracao['quem'] = cmd.tipo === 'reporEdicao' ? 'reposição' : cmd.tipo === 'importarEdicoes' ? 'importação' : 'editor';
+    const onde: Alteracao['onde'] = this.clube < 0 ? 'base' : 'carreira', quando = new Date().toISOString();
+    const curto = (campo: string, v: string | number) => (campo === 'foto' ? (v ? 'foto nova' : 'sem foto') : typeof v === 'string' && v.length > 120 ? `${v.slice(0, 117)}…` : v);
+    const linhas: Alteracao[] = this.ultimasAlteracoes.map((a) => ({ quando, quem, onde, alvo: a.alvo, id: a.id, nome: a.nome, campo: a.campo, antes: curto(a.campo, a.antes), depois: curto(a.campo, a.depois) }));
+    if (editor && this.clube < 0) {
       // Antes da carreira: a edição entra na camada que a carreira vai levar consigo. Uma pessoa gerada pelo motor leva a
       // semente: noutra semente o mesmo id é outra pessoa e a edição fica em quarentena (DECISIONS 277).
-      const w = this.w!, base = this.registo!.edicoes ?? camadaVazia();
-      if (cmd.tipo === 'editarJogador') this.registo!.edicoes = fundirJogador(base, cmd.id, { ...cmd.campos, ...(idReal(cmd.id) ? {} : { _semente: w.semente }) });
-      else this.registo!.edicoes = fundirPlano(base, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}), ...(entidadeGerada(w, cmd.alvo, cmd.id) ? { _semente: w.semente } : {}) });
-      this.registo!.editado = true;
+      const w = this.w!;
+      let base = this.registo!.edicoes ?? camadaVazia();
+      if (cmd.tipo === 'editarJogador') base = fundirJogador(base, cmd.id, { ...cmd.campos, ...(idReal(cmd.id) ? {} : { _semente: w.semente }) });
+      else if (cmd.tipo === 'editarEntidade') base = fundirPlano(base, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}), ...(entidadeGerada(w, cmd.alvo, cmd.id) ? { _semente: w.semente } : {}) });
+      else if (cmd.tipo === 'reporEdicao') {
+        if (!cmd.id || !cmd.alvo) { base = { ...camadaVazia(), registo: base.registo }; this.foraDaCamada = []; }
+        else base = retirarDaCamada(base, cmd.alvo, cmd.id, cmd.campos);
+      } else {
+        // Importação: as entradas aceites e as que ficaram em quarentena entram na camada (as com erros não).
+        for (const [id, e] of Object.entries(this.importadas.jogador)) base = fundirJogador(base, id, e);
+        for (const alvo of ['treinador', 'staff', 'clube'] as const) for (const [id, e] of Object.entries(this.importadas[alvo] ?? {})) base = fundirPlano(base, alvo, id, e);
+        this.foraDaCamada = [...new Set([...this.foraDaCamada, ...this.relatorio!.quarentena])];
+      }
+      base = { ...base, registo: juntarRegisto(base.registo, linhas) };
+      this.registo!.edicoes = base;
+      this.registo!.editado = camadaComEdicoes(base) || !!this.registo!.comandos.some((c) => COMANDOS_EDITOR.has(c.tipo));
       return;
     }
     this.registo!.comandos.push({ semana: this.registo!.semanas, tipo: cmd.tipo, dados: cmd });
-    if (cmd.tipo === 'editarJogador' || cmd.tipo === 'editarEntidade') this.registo!.editado = true;
+    if (editor) {
+      this.registo!.editado = true;
+      this.registo!.alteracoes = juntarRegisto(this.registo!.alteracoes, linhas);
+      if (cmd.tipo === 'importarEdicoes' && this.relatorio?.quarentena.length) {
+        // Em carreira, as entradas em quarentena guardam-se à parte (não se aplicam ao reconstruir, mas não se perdem).
+        let q = this.registo!.quarentenaEdicoes ?? camadaVazia();
+        for (const k of this.relatorio.quarentena) {
+          const [alvo, id] = k.includes(':') ? [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)] : ['jogador', k];
+          if (alvo === 'jogador') q = fundirJogador(q, id, cmd.camada.jogador[id]);
+          else q = fundirPlano(q, alvo as AlvoEntidade, id, cmd.camada[alvo as AlvoEntidade]![id]);
+        }
+        this.registo!.quarentenaEdicoes = q;
+      }
+    }
   }
+
+  /** Alterações do último comando do editor (para o registo). */
+  private ultimasAlteracoes: { alvo: AlvoEditor; id: string; nome: string; campo: string; antes: string | number; depois: string | number }[] = [];
+  /** Última importação: relatório e entradas aplicadas ou em quarentena (as com erros ficam de fora). */
+  relatorio: RelatorioImportacao | null = null;
+  private importadas: CamadaEdicoes = camadaVazia();
 
   private aplicar(cmd: Comando) {
     const w = this.w!, st = w.jogadores!, c = this.clube, m = w.motor!;
@@ -314,11 +368,37 @@ export class Sessao {
     switch (cmd.tipo) {
       case 'editarJogador': {
         if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira && cmd.campos.potencial !== undefined && !cmd.potencialLivre) throw new Error('O potencial está bloqueado em carreira: desbloqueia-o no editor para o alterar.');
-        aplicarJogador(w, cmd.id, cmd.campos);
+        this.ultimasAlteracoes = editarComHistorico(w, 'jogador', cmd.id, cmd.campos, dia).map((a) => ({ ...a, alvo: 'jogador' as const, id: cmd.id }));
         break;
       }
       case 'editarEntidade': {
-        aplicarEntidade(w, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}) }, dia);
+        this.ultimasAlteracoes = editarComHistorico(w, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}) }, dia).map((a) => ({ ...a, alvo: cmd.alvo, id: cmd.id }));
+        break;
+      }
+      case 'reporEdicao': {
+        if ((cmd.alvo === undefined) !== (cmd.id === undefined)) throw new Error('Repor: indica o tipo e o id, ou nenhum (repor tudo).');
+        this.ultimasAlteracoes = reporOriginais(w, dia, cmd.alvo, cmd.id, cmd.campos);
+        break;
+      }
+      case 'importarEdicoes': {
+        // Cada entrada: id que não existe (ou pessoa gerada noutra semente) → quarentena; inválida → erro; senão aplica-se.
+        const rel: RelatorioImportacao = { aplicadas: 0, quarentena: [], erros: [] };
+        const ok = camadaVazia();
+        const alts: typeof this.ultimasAlteracoes = [];
+        for (const [id, e] of Object.entries(cmd.camada.jogador ?? {})) {
+          if (st.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente)) { rel.quarentena.push(id); ok.jogador[id] = e; continue; }
+          if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira && e.potencial !== undefined) { rel.erros.push(`jogador ${id}: o potencial está bloqueado em carreira (campo ignorado).`); }
+          const { _semente: _s, ...sem } = e;
+          if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira) delete sem.potencial;
+          try { alts.push(...editarComHistorico(w, 'jogador', id, sem, dia).map((a) => ({ ...a, alvo: 'jogador' as const, id }))); rel.aplicadas++; ok.jogador[id] = e; }
+          catch (x) { rel.erros.push(`jogador ${id}: ${(x as Error).message}`); }
+        }
+        for (const alvo of ['clube', 'treinador', 'staff'] as const) for (const [id, e] of Object.entries(cmd.camada[alvo] ?? {})) {
+          if (!existeEntidade(w, alvo, id, e)) { rel.quarentena.push(`${alvo}:${id}`); (ok[alvo] ??= {})[id] = e; continue; }
+          try { alts.push(...editarComHistorico(w, alvo, id, { campos: e.campos, ...(e.foto !== undefined ? { foto: e.foto } : {}) }, dia).map((a) => ({ ...a, alvo, id }))); rel.aplicadas++; (ok[alvo] ??= {})[id] = e; }
+          catch (x) { rel.erros.push(`${alvo} ${id}: ${(x as Error).message}`); }
+        }
+        this.relatorio = rel; this.importadas = ok; this.ultimasAlteracoes = alts;
         break;
       }
       case 'sugerir': {
@@ -539,6 +619,18 @@ export class Sessao {
       if (this.registo) { this.registo.imprensaLida = this.imprensaLida; this.registo.romanoLido = this.romanoLido; }
       return { ecra: 'imprensa', dados };
     }
+    if (p.ecra === 'editorRegisto') {
+      const reg = [...(this.registo?.edicoes?.registo ?? []), ...(this.registo?.alteracoes ?? [])];
+      const q = Object.keys(this.registo?.quarentenaEdicoes?.jogador ?? {}).concat(...(['treinador', 'staff', 'clube'] as const).map((a) => Object.keys(this.registo?.quarentenaEdicoes?.[a] ?? {}).map((id) => `${a}:${id}`)));
+      return { ecra: 'editorRegisto', dados: { total: reg.length, linhas: pesquisarRegisto(reg, p.q ?? '', EDITOR.registoLinhas), quarentena: [...new Set([...this.foraDaCamada, ...q])], emCarreira: this.clube >= 0, edicoes: originais.size } };
+    }
+    if (p.ecra === 'editorOriginais') {
+      const o = editadosDe(p.alvo, p.id), act = plano(w, p.alvo, p.id, dia);
+      const curto = (k: string, v: string | number) => (k === 'foto' ? (v ? 'com foto' : 'sem foto') : v);
+      return { ecra: 'editorOriginais', dados: { campos: Object.keys(o).sort().map((k) => ({ campo: k, nome: nomeCampo(k), original: curto(k, o[k]), actual: curto(k, act[k] ?? '') })) } };
+    }
+    if (p.ecra === 'editorExportar') return { ecra: 'editorExportar', dados: camadaActual(w, dia, this.registo) };
+    if (p.ecra === 'editorRelatorio') return { ecra: 'editorRelatorio', dados: this.relatorio };
     if (p.ecra === 'editorLista') return { ecra: 'editorLista', dados: vistaEditorLista(w, p.filtros, dia, this.registo?.edicoes ?? null) };
     if (p.ecra === 'editorEntidades') return { ecra: 'editorEntidades', dados: listaEntidades(w, p.alvo, p.filtros, this.registo?.edicoes?.[p.alvo]) };
     if (p.ecra === 'editorEntidade') return { ecra: 'editorEntidade', dados: fichaEntidade(w, p.alvo, p.id, dia, this.registo?.edicoes?.[p.alvo]?.[p.id]) };
