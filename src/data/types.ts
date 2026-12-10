@@ -147,7 +147,7 @@ export interface RegrasTaca {
  * Cores do clube (principal, secundária). Prompt 14: o mesmo array leva as iniciais do escudo genérico e, no modo fm27,
  * o id do logo (id_clube_folhas) e, desde o Prompt 15, o modelo do escudo genérico (0–5); as propriedades passam do worker para a interface com o array (clone estruturado).
  */
-export type Cores = [string, string] & { iniciais?: string; logo?: string; modelo?: number };
+export type Cores = [string, string] & { iniciais?: string; logo?: string; modelo?: number; /** Escudo carregado no editor (data URL; só fm27). */ img?: string };
 
 export interface Clube {
   id: string;

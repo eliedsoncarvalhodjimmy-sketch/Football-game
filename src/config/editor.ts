@@ -11,6 +11,8 @@ export const EDITOR = {
   avisos: { altura: [150, 205], idade: [15, 45], imc: [17, 30], atributoAcimaDoClube: 6 },
   /** Limites absolutos dos campos. */
   limites: { atributo: [1, 20], altura: [120, 230], peso: [35, 150], potencial: [1, 100], pe: [1, 20] },
+  /** Treinador, staff e clube (Paragem 2): máximo dos valores em euros e da capacidade do estádio. */
+  limitesEntidade: { dinheiro: 5e9, capacidade: 150_000 },
   /** Resultados por página na lista (a lista é paginada, não renderiza o mundo todo). */
   porPagina: 50,
   /** Em carreira, o potencial só se edita depois de desbloquear à parte (decisão do utilizador). */

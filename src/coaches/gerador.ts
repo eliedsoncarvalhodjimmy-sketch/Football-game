@@ -41,6 +41,8 @@ export function aplicarTreinadoresCsv(w: World, ts: Treinador[], linhas: Record<
     const fim = l.contrato_fim ? Math.floor(Date.parse(`${l.contrato_fim}T00:00:00Z`) / 864e5) : NaN;
     t.contratoReal = { ...(Number(l.salario) > 0 ? { salario: Number(l.salario) } : {}), ...(Number.isFinite(fim) ? { fim } : {}) };
     t.origem = l.origem === 'manual' ? 'manual' : 'real';
+    t.confirmados = [...(l.nome ? ['nome'] : []), ...(l.pais ? ['pais'] : []), ...(Number(l.idade) > 0 ? ['nascimento'] : []), ...(Number(l.salario) > 0 ? ['salario'] : []), ...(Number.isFinite(fim) ? ['contratoFim'] : []),
+      ...ATRIBUTOS_TREINADOR.filter((a) => Number(l[a]) > 0).map((a) => `atr:${a}`)];
   }
 }
 

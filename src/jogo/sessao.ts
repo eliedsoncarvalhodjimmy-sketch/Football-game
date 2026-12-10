@@ -3,7 +3,10 @@
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
 import { aplicarJogador, aplicarCamada } from '../editor/aplicar.ts';
-import { camadaVazia, fundirJogador, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
+import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
+import { aplicarEntidade, entidadeGerada, fichaEntidade, listaEntidades, type AlvoEntidade, type CamposPlanos, type FichaEntidade, type FiltrosEntidade } from '../editor/entidades.ts';
+import { idReal } from '../players/fotosEditadas.ts';
+import { diaInicioMundo } from '../engine/world.ts';
 import { limparRuntime } from '../editor/runtime.ts';
 import { EDITOR } from '../config/editor.ts';
 import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
@@ -95,7 +98,9 @@ export type Comando =
   | { tipo: 'aprovar'; id: number; sim: boolean }
   | { tipo: 'pedirVerba'; valor: number; destino: 'transferencias' | 'salarios' | 'infra' }
   // Prompt 17: editor de base de dados. Antes da carreira vai para a camada de edições; em carreira fica no registo e marca o save como editado.
-  | { tipo: 'editarJogador'; id: string; campos: EdicaoJogador; potencialLivre?: boolean };
+  | { tipo: 'editarJogador'; id: string; campos: EdicaoJogador; potencialLivre?: boolean }
+  // Paragem 2: treinador, staff e clube (campos planos; `foto` é a foto da pessoa ou o escudo do clube).
+  | { tipo: 'editarEntidade'; alvo: AlvoEntidade; id: string; campos: CamposPlanos; foto?: string };
 
 /** Carreira do Presidente (acumulada nas semanas jogadas; reconstrói-se com a gravação). */
 export interface Carreira {
@@ -108,12 +113,14 @@ export interface ComandoRegistado { semana: number; tipo: Comando['tipo']; dados
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
   | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string }
-  | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador };
+  | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
+  | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string };
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
   | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'imprensa'; dados: VistaImprensa }
-  | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador };
+  | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
+  | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade };
 
 /** Gravações (Prompt 13): a origem dos dados e a assinatura do FM27 têm de bater com as do jogo; senão recusa-se, com aviso. */
 export function avisoOrigem(r: Pick<RegistoJogo, 'fonte' | 'assinaturaFm27'>, d: Dados): string | null {
@@ -222,8 +229,8 @@ export class Sessao {
     this.w = construirMundo(this.dados, { semente, modo: 'teste' });
     // Editor (Prompt 17): a camada de edições aplica-se logo à hidratação do registo, antes de qualquer simulação.
     limparRuntime();
-    const camada = edicoes && Object.keys(edicoes.jogador).length ? edicoes : null;
-    this.foraDaCamada = camada ? aplicarCamada(this.w, camada) : [];
+    const camada = camadaComEdicoes(edicoes) ? edicoes! : null;
+    this.foraDaCamada = camada ? aplicarCamada(this.w, camada, diaInicioMundo()) : [];
     prog('motor', 0.85, 'A preparar o calendário e o motor');
     this.sim = new Simulador(this.w);
     this.clube = -1;
@@ -287,14 +294,17 @@ export class Sessao {
   /** Aplica um comando do utilizador e guarda-o no registo. Lança erro se não for válido (nada muda). */
   comando(cmd: Comando) {
     this.aplicar(cmd);
-    if (cmd.tipo === 'editarJogador' && this.clube < 0) {
-      // Antes da carreira: a edição entra na camada que a carreira vai levar consigo.
-      this.registo!.edicoes = fundirJogador(this.registo!.edicoes ?? camadaVazia(), cmd.id, cmd.campos);
+    if ((cmd.tipo === 'editarJogador' || cmd.tipo === 'editarEntidade') && this.clube < 0) {
+      // Antes da carreira: a edição entra na camada que a carreira vai levar consigo. Uma pessoa gerada pelo motor leva a
+      // semente: noutra semente o mesmo id é outra pessoa e a edição fica em quarentena (DECISIONS 277).
+      const w = this.w!, base = this.registo!.edicoes ?? camadaVazia();
+      if (cmd.tipo === 'editarJogador') this.registo!.edicoes = fundirJogador(base, cmd.id, { ...cmd.campos, ...(idReal(cmd.id) ? {} : { _semente: w.semente }) });
+      else this.registo!.edicoes = fundirPlano(base, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}), ...(entidadeGerada(w, cmd.alvo, cmd.id) ? { _semente: w.semente } : {}) });
       this.registo!.editado = true;
       return;
     }
     this.registo!.comandos.push({ semana: this.registo!.semanas, tipo: cmd.tipo, dados: cmd });
-    if (cmd.tipo === 'editarJogador') this.registo!.editado = true;
+    if (cmd.tipo === 'editarJogador' || cmd.tipo === 'editarEntidade') this.registo!.editado = true;
   }
 
   private aplicar(cmd: Comando) {
@@ -305,6 +315,10 @@ export class Sessao {
       case 'editarJogador': {
         if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira && cmd.campos.potencial !== undefined && !cmd.potencialLivre) throw new Error('O potencial está bloqueado em carreira: desbloqueia-o no editor para o alterar.');
         aplicarJogador(w, cmd.id, cmd.campos);
+        break;
+      }
+      case 'editarEntidade': {
+        aplicarEntidade(w, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}) }, dia);
         break;
       }
       case 'sugerir': {
@@ -526,6 +540,8 @@ export class Sessao {
       return { ecra: 'imprensa', dados };
     }
     if (p.ecra === 'editorLista') return { ecra: 'editorLista', dados: vistaEditorLista(w, p.filtros, dia, this.registo?.edicoes ?? null) };
+    if (p.ecra === 'editorEntidades') return { ecra: 'editorEntidades', dados: listaEntidades(w, p.alvo, p.filtros, this.registo?.edicoes?.[p.alvo]) };
+    if (p.ecra === 'editorEntidade') return { ecra: 'editorEntidade', dados: fichaEntidade(w, p.alvo, p.id, dia, this.registo?.edicoes?.[p.alvo]?.[p.id]) };
     if (p.ecra === 'editorJogador') return { ecra: 'editorJogador', dados: vistaEditorJogador(w, p.id, dia, this.registo?.edicoes ?? null, p.previa ?? null, this.clube >= 0) };
     if (p.ecra === 'competicoes') return { ecra: 'competicoes', dados: vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp) };
     if (p.ecra === 'jogo') return { ecra: 'jogo', dados: this.vistaJogo2D() };

@@ -905,6 +905,7 @@ body.ed-aberto { overflow: hidden; }
 .ed-c { display: grid; gap: 3px; font-size: 12px; color: var(--suave); }
 .ed-c small { color: var(--fraco); }
 .ed-c input:disabled { opacity: .55; }
+.ed-c input[type=color] { height: 42px; padding: 3px; cursor: pointer; }
 .ed-pl { display: flex; gap: 6px; align-items: center; font-size: 12px; margin-top: 4px; }
 .ed-pl input { width: auto; }
 .ed-res { position: sticky; top: 8px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; }

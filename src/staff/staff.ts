@@ -27,6 +27,10 @@ export interface MembroStaff {
   clube: number;
   idade: number;
   origem: 'gerado' | 'real' | 'manual';
+  /** Nacionalidade (editor); sem ela, a do clube. */
+  pais?: string;
+  /** Campos com dados reais na importação (editor: os outros ficam "a confirmar"). */
+  confirmados?: string[];
 }
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
@@ -230,6 +234,8 @@ export function aplicarStaffCsv(sm: StaffMundo, w: World, linhas: Record<string,
       atributos: Object.fromEntries(CARGO_POR_ID[cargo].atributos.filter((a) => a !== 'estilo').map((a) => [a, clamp(Number(l[a]) || antigo?.atributos[a] || Number(l.nivel) || 10, 1, 20)])), salario: Number(l.salario) || (antigo?.salario ?? 0),
       contratoFim: Number.isFinite(fim) && fim > dia ? fim : dia + 2 * 365, clube: c, idade: Number(l.idade) || 45, origem: l.origem === 'real' ? 'real' : 'manual',
     };
+    m.confirmados = [...(l.nome ? ['nome'] : []), ...(l.idade ? ['nascimento'] : []), 'cargo', ...(Number(l.salario) ? ['salario'] : []), ...(Number.isFinite(fim) ? ['contratoFim'] : []),
+      ...CARGO_POR_ID[cargo].atributos.filter((a) => Number(l[a]) > 0).map((a) => `atr:${a}`)];
     if (antigo?.estilo) m.estilo = antigo.estilo;
     if (cargo === 'coach') m.area = (AREAS_COACH as readonly string[]).includes(l.area) ? (l.area as MembroStaff['area']) : antigo?.area;
     if (cargo === 'diretor_financeiro') m.contactosTipo = (['banca', 'estado', 'laboral', 'futebol'] as const).find((t) => t === l.contactos_tipo) ?? 'banca';

@@ -24,16 +24,38 @@ export interface EdicaoJogador {
   fam?: Record<string, number>;
   /** Foto em data URL WebP (256×256). Só vale no modo fm27. */
   foto?: string;
+  /** Jogador gerado pelo motor: semente do mundo em que foi editado (noutra semente o id é outra pessoa; DECISIONS 277). */
+  _semente?: number;
 }
+
+/** Treinador, staff e clube (Paragem 2): campos planos (chave → valor); ver src/editor/entidades.ts. */
+export interface EdicaoPlana { campos: Record<string, string | number>; foto?: string; _semente?: number }
+export type AlvoEntidade = 'treinador' | 'staff' | 'clube';
 
 export interface CamadaEdicoes {
   versao: 1;
   tipo: 'futceo_edicoes_app';
   /** Por id do jogador (fm_uid com prefixo 'fm' nos jogadores do FM27). */
   jogador: Record<string, EdicaoJogador>;
+  /** Por id (treinadores e staff) e por id do clube. Opcionais: as camadas da Paragem 1 não os têm. */
+  treinador?: Record<string, EdicaoPlana>;
+  staff?: Record<string, EdicaoPlana>;
+  clube?: Record<string, EdicaoPlana>;
 }
 
 export const camadaVazia = (): CamadaEdicoes => ({ versao: 1, tipo: 'futceo_edicoes_app', jogador: {} });
+/** A camada tem alguma edição? */
+export const camadaComEdicoes = (c: CamadaEdicoes | null | undefined): boolean =>
+  !!c && [c.jogador, c.treinador, c.staff, c.clube].some((m) => m && Object.keys(m).length > 0);
+
+/** Junta uma edição plana (treinador, staff ou clube) à camada. Devolve uma camada nova. */
+export function fundirPlano(c: CamadaEdicoes, alvo: AlvoEntidade, id: string, e: EdicaoPlana): CamadaEdicoes {
+  const mapa = c[alvo] ?? {}, antes = mapa[id];
+  const junto: EdicaoPlana = { ...antes, ...e, campos: { ...antes?.campos, ...e.campos } };
+  if (junto.foto === undefined) delete junto.foto;
+  if (junto._semente === undefined) delete junto._semente;
+  return { ...c, [alvo]: { ...mapa, [id]: junto } };
+}
 
 const fund = <T extends Record<string, number> | undefined>(a: T, b: T): T => (a || b ? ({ ...a, ...b } as T) : a);
 

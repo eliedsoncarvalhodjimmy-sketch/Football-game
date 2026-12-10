@@ -1,3 +1,4 @@
+import { DATA_SOURCE } from '../config/fm27.ts';
 import type { Cores } from '../data/types.ts';
 import { LOGOS } from '../config/logos.ts';
 import { urlLogoClube, urlLogoCompeticao } from './logos.ts';
@@ -43,6 +44,9 @@ export function escudoGenerico(cores: [string, string] | undefined, w = 34, extr
 /** Escudo do clube: o logo (modo fm27, quando o mapa o tem; carregamento preguiçoso) ou o genérico. Se a imagem falhar,
  *  troca-se pelo genérico (ligarFalhasLogos). */
 export const escudo = (cores: [string, string], w = 34, extra = '') => {
+  // Escudo carregado no editor (Prompt 17; só no modo fm27): ganha ao logo e ao genérico.
+  const img = (cores as Cores).img;
+  if (img && DATA_SOURCE === 'fm27') return `<img class="escudo escudo-img${extra}" src="${img}" width="${w}" height="${w}" alt="">`;
   const url = urlLogoClube((cores as Cores).logo);
   const gen = escudoGenerico(cores, w, extra);
   if (!url) return gen;

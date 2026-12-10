@@ -2099,3 +2099,43 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - o dono de uma foto reforma-se, os regens do clube ficam sem ela e ele mantém-na;
   - um id inexistente vai para a quarentena;
   - no modo gerado a camada fica vazia.
+
+277. **Editor de base de dados, Paragem 2: treinador, staff e clube (Prompt 17).** Os limites estão em `src/config/editor.ts` (`limitesEntidade`) e o código em `src/editor/entidades.ts`.
+- **Formato:** as edições são planas (chave → valor) e ficam na mesma camada dos jogadores (`treinador`, `staff` e `clube`, por id). Antes da carreira entram na camada; em carreira são o comando `editarEntidade`, que vai para o registo e marca o save como editado. O worker descreve a ficha (secções e campos) e a interface desenha-a de forma genérica. Uma edição inválida é recusada e não muda nada.
+- **Treinador:**
+  - campos editáveis: foto, nome, nacionalidade, data de nascimento (dá a idade no dia da edição; a idade dos treinadores ainda não avança no jogo), estilo táctico preferido, os 7 atributos de treinador, reputação, salário e fim do contrato;
+  - mudar o estilo traz as formações, instruções e papéis desse estilo, como num treinador gerado com ele;
+  - o contrato editado substitui o contrato real da importação;
+  - o clube muda-se pelo mercado de treinadores, não no editor.
+- **Staff:**
+  - campos editáveis: foto, nome, nacionalidade, data de nascimento, função, estilo (nos cargos de treinador), atributos da função, salário e fim do contrato;
+  - o nível é a média dos atributos e recalcula ao guardar;
+  - ao mudar de função, os atributos novos começam no nível da pessoa.
+- **"A confirmar":** os treinadores e o staff reais guardam na importação os campos que tinham dados reais (`confirmados`). No editor, os outros campos (por exemplo, o estilo e a reputação de um treinador real) aparecem "a confirmar" até serem editados. Nada é inventado.
+- **Clube:**
+  - campos editáveis: nome, nome curto, cores (o escudo genérico do Prompt 15 actualiza em directo), escudo carregado, reputação, estádio e capacidade, as 5 infraestruturas, orçamento de mercado e salarial, caixa, dívida (banca, dono e outros credores), presidente e director desportivo (nome, idade, nacionalidade, reputação, arquétipo e atributos);
+  - "instalações corporativas" não existem no jogo e a ficha diz isso.
+- **Infraestruturas:** mudar o nível define o estado, não cobra obra e não mexe nas obras em curso. Em carreira, as obras normais continuam a existir.
+- **Dívida (respeita o Prompt 12):** o saldo editado da banca ou do dono passa para os contratos pela reconciliação existente: a mais, reforça ou abre um contrato; a menos, reduz todos na mesma proporção. Nos outros credores, todos os contratos escalam na mesma proporção. Um clube sem contratos com outros credores não pode receber dívida nova nesse campo, só na banca ou no dono.
+- **Fotos e escudos (regra 276):**
+  - ficam ligados ao id exacto (`treinador:<id>`, `staff:<id>`, `clube:<id>`) e só se usam no modo fm27;
+  - no modo publicável ficam os rostos e escudos genéricos;
+  - o escudo carregado ganha ao logo e ao genérico.
+- **Pessoas geradas e semente:**
+  - uma edição antes da carreira de uma pessoa gerada pelo motor guarda a semente: jogadores sem id `fm<uid>`, e treinadores ou staff sem origem real ou manual;
+  - noutra semente o mesmo id é outra pessoa, por isso a edição vai para a quarentena (`foraDaCamada`), não se perde e não passa para outra pessoa;
+  - os clubes têm ids estáveis (vêm dos pacotes) e aplicam-se sempre.
+- **Acesso:**
+  - no editor, o filtro "Tipo" passa a ter Jogador, Treinador, Staff e Clube, com pesquisa e filtros (país, liga, clube e idade) e paginação;
+  - há botões "Editar" no treinador e em cada membro do ecrã de Staff, e na ficha de qualquer clube;
+  - todos pedem a palavra-passe, e guardar volta a trancar.
+- **Desempenho:** a camada aplica-se só ao construir o mundo e nos comandos. Não acrescenta nada à semana mundial.
+- **Testes:** `tests/editorEntidades.test.ts`, nos dois modos:
+  - lista e ficha;
+  - validação sem efeitos;
+  - treinador (estilo e idade), staff (nível) e clube (infraestrutura sem obra nem custo, cores, orçamento, dívida nos contratos);
+  - a camada noutra carreira;
+  - comandos em carreira, gravar e carregar com o mesmo resultado;
+  - quarentena noutra semente;
+  - "a confirmar" num treinador real;
+  - foto e escudo só no fm27.

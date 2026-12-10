@@ -344,6 +344,13 @@ function ecraJogo() {
   ligarConteudo(el.querySelector('#conteudo')!);
   if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); }
   el.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-editar-jogador]'); if (b) void abrirEditor({ ...ctxEditorCarreira(), jogador: b.dataset.editarJogador }); });
+  // Paragem 2: "Editar" na ficha do treinador, do staff e do clube (data-editar="alvo:id").
+  el.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-editar]');
+    if (!b) return;
+    const [alvo, ...resto] = b.dataset.editar!.split(':');
+    void abrirEditor({ ...ctxEditorCarreira(), entidade: { alvo: alvo as 'treinador' | 'staff' | 'clube', id: resto.join(':') } });
+  });
   if (conteudoSincrono(r) === null) void carregarVista();
 }
 

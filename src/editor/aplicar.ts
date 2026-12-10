@@ -10,6 +10,7 @@ import type { PlayerStore } from '../players/store.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { fisicoEditado, fotosGaleria } from './runtime.ts';
 import { validarJogador, type CamadaEdicoes, type EdicaoJogador } from './camada.ts';
+import { aplicarEntidade, existeEntidade } from './entidades.ts';
 
 const diaDe = (iso: string) => Math.round(new Date(`${iso}T00:00:00Z`).getTime() / 86400000);
 const isoDe = (dia: number) => new Date(dia * 86400000).toISOString().slice(0, 10);
@@ -47,18 +48,25 @@ export function aplicarJogador(w: World, id: string, e: EdicaoJogador): number {
   return j;
 }
 
-/** Aplica toda a camada (ao construir o mundo). Ids que já não existem ficam de fora e são devolvidos (quarentena). */
-export function aplicarCamada(w: World, c: CamadaEdicoes | null | undefined): string[] {
+/** Aplica toda a camada (ao construir o mundo). Ids que já não existem, ou pessoas geradas noutra semente, ficam de fora e
+ *  são devolvidos (quarentena: ficam na camada, não se perdem nem se ligam a outra pessoa). */
+export function aplicarCamada(w: World, c: CamadaEdicoes | null | undefined, dia: number): string[] {
   const fora: string[] = [];
   for (const [id, e] of Object.entries(c?.jogador ?? {})) {
-    if (w.jogadores!.idx(id) === undefined) { fora.push(id); continue; }
-    aplicarJogador(w, id, e);
+    if (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente)) { fora.push(id); continue; }
+    const { _semente: _s, ...sem } = e;
+    aplicarJogador(w, id, sem);
+  }
+  // Clubes primeiro (as pessoas não dependem deles, mas a ordem fica fixa para o determinismo).
+  for (const alvo of ['clube', 'treinador', 'staff'] as const) for (const [id, e] of Object.entries(c?.[alvo] ?? {})) {
+    if (!existeEntidade(w, alvo, id, e)) { fora.push(`${alvo}:${id}`); continue; }
+    aplicarEntidade(w, alvo, id, e, dia);
   }
   return fora;
 }
 
 /** Valores actuais do jogador, no formato da edição (para o formulário e para repor). */
-export function valoresJogador(w: World, j: number): Required<Omit<EdicaoJogador, 'foto'>> {
+export function valoresJogador(w: World, j: number): Required<Omit<EdicaoJogador, 'foto' | '_semente'>> {
   const st = w.jogadores!;
   const atr: Record<string, number> = {}, ocu: Record<string, number> = {}, fam: Record<string, number> = {};
   for (const a of ATRIBUTOS) atr[a.id] = st.atr[j * N_ATR + IDX[a.id]];

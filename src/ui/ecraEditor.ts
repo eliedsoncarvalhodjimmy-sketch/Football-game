@@ -9,6 +9,8 @@ import { EDITOR } from '../config/editor.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { EdicaoJogador } from '../editor/camada.ts';
 import type { VistaEditorJogador, VistaEditorLista, FiltrosEditor } from '../editor/vistas.ts';
+import type { AlvoEntidade, CampoFicha, FichaEntidade, ListaEntidades } from '../editor/entidades.ts';
+import { escudoGenerico } from './icones.ts';
 
 export interface ContextoEditor {
   /** Em carreira (comando que fica no registo e marca o save) ou antes dela (camada de edições). */
@@ -19,7 +21,11 @@ export interface ContextoEditor {
   jogador?: string;
   /** A palavra-passe já foi pedida nesta abertura (antes de montar o mundo): não a pedir duas vezes seguidas. */
   desbloqueado?: boolean;
+  /** Abrir directamente a ficha de um treinador, staff ou clube (Paragem 2). */
+  entidade?: { alvo: AlvoEntidade; id: string };
 }
+type TipoEditor = 'jogador' | AlvoEntidade;
+const NOME_TIPO: Record<TipoEditor, [string, string]> = { jogador: ['Jogador', 'jogadores'], treinador: ['Treinador', 'treinadores'], staff: ['Staff', 'membros do staff'], clube: ['Clube', 'clubes'] };
 
 const NOME_GRUPO: Record<string, string> = { tecnico: 'Técnicos', bolas_paradas: 'Bolas paradas', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' };
 const fE = (v: number) => `€${Math.round(v).toLocaleString('pt-PT')}`;
@@ -73,18 +79,20 @@ export async function abrirEditor(ctx: ContextoEditor) {
   const fechar = () => { fundo.remove(); document.body.classList.remove('ed-aberto'); };
 
   const filtros: FiltrosEditor = { tipo: 'jogador', pagina: 0 };
+  let tipo: TipoEditor = ctx.entidade?.alvo ?? 'jogador';
   const vista = async <T extends Vista['ecra']>(pedido: Parameters<typeof pedir<'vista'>>[0] extends infer P ? P extends { pedido: infer Q } ? Q : never : never) =>
     (await pedir<'vista'>({ tipo: 'vista', pedido })).vista as Extract<Vista, { ecra: T }>;
 
   // ------------------------------------------------------------------ lista
   async function lista() {
+    if (tipo !== 'jogador') return listaEnt(tipo);
     const v = (await vista<'editorLista'>({ ecra: 'editorLista', filtros })).dados as VistaEditorLista;
     const num = (n: number | undefined) => (n === undefined ? '' : String(n));
     fundo.innerHTML = `<div class="ed-topo"><h2>Editor de base de dados</h2>${ctx.carreira ? '<span class="chip aviso" title="As edições em carreira marcam o save como editado (sem conquistas nem Hall da Fama).">Em carreira: save editado</span>' : '<span class="chip">Antes da carreira</span>'}
       <span style="flex:1"></span><button class="btn" id="ed-senha">Mudar palavra-passe</button><button class="btn" id="ed-fechar">Fechar</button></div>
       <div class="ed-filtros">
         <input id="f-q" type="search" placeholder="Nome…" value="${esc(filtros.q ?? '')}" aria-label="Nome">
-        <select id="f-tipo" aria-label="Tipo"><option>Jogador</option><option disabled>Treinador (em breve)</option><option disabled>Staff (em breve)</option><option disabled>Clube (em breve)</option></select>
+        ${selTipo()}
         <select id="f-pais" aria-label="País"><option value="">País</option>${v.paises.map((p) => `<option ${p === filtros.pais ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
         <select id="f-liga" aria-label="Liga"><option value="">Liga</option>${v.ligas.map((l) => `<option value="${esc(l.id)}" ${l.id === filtros.liga ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>
         <input id="f-clube" type="search" placeholder="Clube…" value="${esc(filtros.clube ?? '')}" aria-label="Clube">
@@ -98,6 +106,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
       <div class="ed-nav"><button class="btn" id="ed-ant" ${v.pagina === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn" id="ed-seg" ${v.pagina >= v.paginas - 1 ? 'disabled' : ''}>Seguinte ›</button></div>`;
     fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
     fundo.querySelector('#ed-senha')!.addEventListener('click', mudarSenhaUi);
+    ligarTipo();
     const txt = (id: string) => (fundo.querySelector<HTMLInputElement>(id)!).value.trim();
     const int = (id: string) => { const t = txt(id); return t ? Number(t) : undefined; };
     let tempo = 0;
@@ -113,6 +122,115 @@ export async function abrirEditor(ctx: ContextoEditor) {
     fundo.querySelector('#ed-ant')!.addEventListener('click', () => { filtros.pagina = (filtros.pagina ?? 0) - 1; void lista(); });
     fundo.querySelector('#ed-seg')!.addEventListener('click', () => { filtros.pagina = (filtros.pagina ?? 0) + 1; void lista(); });
     fundo.querySelectorAll<HTMLElement>('[data-edita]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); void ficha(b.dataset.edita!); }));
+  }
+
+  function selTipo() {
+    return `<select id="f-tipo" aria-label="Tipo">${(Object.keys(NOME_TIPO) as TipoEditor[]).map((t) => `<option value="${t}" ${t === tipo ? 'selected' : ''}>${NOME_TIPO[t][0]}</option>`).join('')}</select>`;
+  }
+  function ligarTipo() {
+    fundo.querySelector('#f-tipo')!.addEventListener('change', (e) => { tipo = (e.target as HTMLSelectElement).value as TipoEditor; filtros.pagina = 0; void lista(); });
+  }
+
+  // ------------------------------------------------------------------ lista de treinadores, staff e clubes (Paragem 2)
+  async function listaEnt(alvo: AlvoEntidade) {
+    const v = (await vista<'editorEntidades'>({ ecra: 'editorEntidades', alvo, filtros: { q: filtros.q, pais: filtros.pais, liga: filtros.liga, clube: filtros.clube, idadeMin: filtros.idadeMin, idadeMax: filtros.idadeMax, pagina: filtros.pagina } })).dados as ListaEntidades;
+    const num = (n: number | undefined) => (n === undefined ? '' : String(n));
+    const nivel = alvo === 'treinador' ? 'Reputação' : alvo === 'staff' ? 'Nível' : 'Reputação';
+    const sub = alvo === 'treinador' ? 'Estilo' : alvo === 'staff' ? 'Função' : 'Liga';
+    fundo.innerHTML = `<div class="ed-topo"><h2>Editor de base de dados</h2>${ctx.carreira ? '<span class="chip aviso">Em carreira: save editado</span>' : '<span class="chip">Antes da carreira</span>'}
+      <span style="flex:1"></span><button class="btn" id="ed-senha">Mudar palavra-passe</button><button class="btn" id="ed-fechar">Fechar</button></div>
+      <div class="ed-filtros">
+        <input id="f-q" type="search" placeholder="Nome…" value="${esc(filtros.q ?? '')}" aria-label="Nome">
+        ${selTipo()}
+        <select id="f-pais" aria-label="País"><option value="">País</option>${v.paises.map((p) => `<option ${p === filtros.pais ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+        <select id="f-liga" aria-label="Liga"><option value="">Liga</option>${v.ligas.map((l) => `<option value="${esc(l.id)}" ${l.id === filtros.liga ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>
+        ${alvo === 'clube' ? '' : `<input id="f-clube" type="search" placeholder="Clube…" value="${esc(filtros.clube ?? '')}" aria-label="Clube">
+        <input id="f-imin" type="number" min="14" max="90" placeholder="Idade ≥" value="${num(filtros.idadeMin)}" aria-label="Idade mínima"><input id="f-imax" type="number" min="14" max="90" placeholder="Idade ≤" value="${num(filtros.idadeMax)}" aria-label="Idade máxima">`}
+      </div>
+      <div class="ed-conta">${v.total.toLocaleString('pt-PT')} ${NOME_TIPO[alvo][1]} · página ${v.pagina + 1} de ${v.paginas}</div>
+      <div class="ed-tabela"><table><thead><tr><th>${NOME_TIPO[alvo][0]}</th><th>${sub}</th>${alvo === 'clube' ? '' : '<th class="r">Idade</th>'}<th class="r">${nivel}</th>${alvo === 'clube' ? '' : '<th>Clube</th>'}<th>País</th><th></th></tr></thead><tbody>
+      ${v.linhas.map((l) => `<tr class="clic" data-edita="${esc(l.id)}"><td><b>${esc(l.nome)}</b>${l.editado ? ' <span class="chip aviso">editado</span>' : ''}${l.foto ? ` <span class="chip">${alvo === 'clube' ? 'escudo' : 'foto'}</span>` : ''}</td><td>${esc(l.sub)}</td>${alvo === 'clube' ? '' : `<td class="r">${l.idade ?? '—'}</td>`}<td class="r">${l.nivel}</td>${alvo === 'clube' ? '' : `<td>${esc(l.clube)}</td>`}<td>${esc(l.pais)}</td><td class="r"><button class="btn" data-edita="${esc(l.id)}">Editar</button></td></tr>`).join('') || `<tr><td colspan="7" class="muted">Nenhum resultado com estes filtros.</td></tr>`}
+      </tbody></table></div>
+      <div class="ed-nav"><button class="btn" id="ed-ant" ${v.pagina === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn" id="ed-seg" ${v.pagina >= v.paginas - 1 ? 'disabled' : ''}>Seguinte ›</button></div>`;
+    fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
+    fundo.querySelector('#ed-senha')!.addEventListener('click', mudarSenhaUi);
+    ligarTipo();
+    const val = (id: string) => (fundo.querySelector<HTMLInputElement>(id)?.value ?? '').trim();
+    const int = (id: string) => { const t = val(id); return t ? Number(t) : undefined; };
+    let tempo = 0;
+    const refiltrar = (agora = false) => {
+      clearTimeout(tempo);
+      tempo = window.setTimeout(() => {
+        Object.assign(filtros, { q: val('#f-q') || undefined, pais: val('#f-pais') || undefined, liga: val('#f-liga') || undefined, clube: val('#f-clube') || undefined, idadeMin: int('#f-imin'), idadeMax: int('#f-imax'), pagina: 0 });
+        void lista().then(() => { if (!agora) (fundo.querySelector('#f-q') as HTMLInputElement | null)?.focus(); });
+      }, agora ? 0 : 300);
+    };
+    for (const id of ['#f-q', '#f-clube', '#f-imin', '#f-imax']) fundo.querySelector(id)?.addEventListener('input', () => refiltrar());
+    for (const id of ['#f-pais', '#f-liga']) fundo.querySelector(id)!.addEventListener('change', () => refiltrar(true));
+    fundo.querySelector('#ed-ant')!.addEventListener('click', () => { filtros.pagina = (filtros.pagina ?? 0) - 1; void lista(); });
+    fundo.querySelector('#ed-seg')!.addEventListener('click', () => { filtros.pagina = (filtros.pagina ?? 0) + 1; void lista(); });
+    fundo.querySelectorAll<HTMLElement>('[data-edita]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); void fichaEnt(alvo, b.dataset.edita!); }));
+  }
+
+  // ------------------------------------------------------------------ ficha de treinador, staff ou clube (Paragem 2)
+  async function fichaEnt(alvo: AlvoEntidade, id: string) {
+    const v = (await vista<'editorEntidade'>({ ecra: 'editorEntidade', alvo, id })).dados as FichaEntidade;
+    let foto: string | undefined;
+    const emFm = v.fonte === 'fm27';
+    const orig = new Map<string, string>();
+    const input = (c: CampoFicha) => {
+      const val = String(c.valor);
+      const a = `data-k="${esc(c.k)}"`;
+      if (c.tipo === 'sel') return `<select ${a}>${(c.opcoes ?? []).map((o) => `<option value="${esc(o.v)}" ${o.v === val ? 'selected' : ''}>${esc(o.t)}</option>`).join('')}${(c.opcoes ?? []).some((o) => o.v === val) ? '' : `<option value="${esc(val)}" selected>${esc(val || '—')}</option>`}</select>`;
+      if (c.tipo === 'data') return `<input type="date" ${a} value="${esc(val)}">`;
+      if (c.tipo === 'cor') return `<input type="color" ${a} value="${esc(val)}">`;
+      if (c.tipo === 'texto') return `<input type="text" ${a} value="${esc(val)}" maxlength="60">`;
+      return `<input type="number" ${a} value="${esc(val)}" ${c.min !== undefined ? `min="${c.min}"` : ''} ${c.max !== undefined ? `max="${c.max}"` : ''} ${c.tipo === 'dinheiro' ? 'step="1000"' : ''} inputmode="numeric">`;
+    };
+    const rot = (c: CampoFicha) => `${esc(c.rot)}${c.aConfirmar ? ' <span class="chip aviso" title="Sem dados reais na importação: confirma e edita.">a confirmar</span>' : ''}${c.editado ? ' <span class="chip">editado</span>' : ''}`;
+    const escudoPrev = () => {
+      const c1 = fundo.querySelector<HTMLInputElement>('[data-k="cor1"]')?.value, c2 = fundo.querySelector<HTMLInputElement>('[data-k="cor2"]')?.value;
+      const el = fundo.querySelector('#ed-escudo');
+      if (el && c1 && c2) el.innerHTML = escudoGenerico([c1, c2], 64);
+    };
+    fundo.innerHTML = `<div class="ed-topo"><button class="btn" id="ed-volta">‹ Lista</button><h2>${esc(v.titulo)}</h2><span class="rot">${esc(v.subtitulo)}</span><span style="flex:1"></span><button class="btn" id="ed-fechar">Fechar</button></div>
+      <div class="ed-ficha">
+        <div class="ed-form">
+          <section class="ed-sec"><h3>${esc(v.fotoRot)}</h3><div class="ed-foto"><div class="ed-fotoprev" id="ed-fp">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : `<span class="rot">sem ${alvo === 'clube' ? 'escudo carregado' : 'foto'}</span>`}</div>
+            ${alvo === 'clube' ? '<div><div class="rot">Escudo genérico (cores)</div><div id="ed-escudo"></div></div>' : ''}
+            <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar ${alvo === 'clube' ? 'escudo' : 'foto'}<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-tirafoto">Remover</button>` : '<span class="rot">As imagens só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos e escudos genéricos.</span>'}</div></div></section>
+          ${v.seccoes.map((sec) => `<section class="ed-sec"><h3>${esc(sec.titulo)}</h3>${sec.nota ? `<div class="rot" style="margin-bottom:8px">${esc(sec.nota)}</div>` : ''}<div class="ed-grelha">${sec.campos.map((c) => `<label class="ed-c"><span>${rot(c)}</span>${input(c)}</label>`).join('')}</div></section>`).join('')}
+        </div>
+        <aside class="ed-res"><h4>Só leitura</h4>${v.leitura.map(([k, x]) => `<div class="ed-lin">${esc(k)} <b>${esc(x)}</b></div>`).join('')}${v.real ? '' : ''}</aside>
+      </div>
+      <div class="ed-nav ed-fim"><span class="en-erro" id="ed-erro" role="alert" hidden></span><button class="btn" id="ed-cancela">Cancelar</button><button class="btn prim" id="ed-grava">Guardar</button></div>`;
+    // O original é o que o campo mostra depois de desenhado (o browser normaliza cores, datas e números): assim só conta
+    // como edição o que o utilizador mudou.
+    fundo.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-k]').forEach((el) => orig.set(el.dataset.k!, el.value));
+    escudoPrev();
+    fundo.querySelectorAll('[data-k="cor1"],[data-k="cor2"]').forEach((el) => el.addEventListener('input', escudoPrev));
+    fundo.querySelector('#ed-ficheiro')?.addEventListener('change', async (e) => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      (e.target as HTMLInputElement).value = '';
+      if (!f) return;
+      const url = await recortarFoto(f);
+      if (url) { foto = url; fundo.querySelector('#ed-fp')!.innerHTML = `<img src="${url}" alt="">`; }
+    });
+    fundo.querySelector('#ed-tirafoto')?.addEventListener('click', () => { foto = ''; fundo.querySelector('#ed-fp')!.innerHTML = '<span class="rot">sem imagem</span>'; });
+    fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
+    for (const b of ['#ed-volta', '#ed-cancela']) fundo.querySelector(b)!.addEventListener('click', () => void lista());
+    fundo.querySelector('#ed-grava')!.addEventListener('click', async () => {
+      const campos: Record<string, string | number> = {};
+      fundo.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-k]').forEach((el) => {
+        const k = el.dataset.k!;
+        if (el.value === orig.get(k)) return;
+        campos[k] = el.type === 'number' ? Number(el.value) : el.value;
+      });
+      if (!Object.keys(campos).length && foto === undefined) { void lista(); return; }
+      if (ctx.carreira && !confirm('Editar em carreira marca este save como editado (sem conquistas nem Hall da Fama). Continuar?')) return;
+      // Guardar volta a trancar: fecha o editor; a edição seguinte pede de novo a palavra-passe.
+      if (await ctx.comandar({ tipo: 'editarEntidade', alvo, id, campos, ...(foto !== undefined ? { foto } : {}) })) { fechar(); alert('Edição guardada. O editor voltou a trancar.'); }
+    });
   }
 
   // ------------------------------------------------------------------ ficha
@@ -214,14 +332,15 @@ export async function abrirEditor(ctx: ContextoEditor) {
     });
   }
 
-  if (ctx.jogador) await ficha(ctx.jogador); else await lista();
+  if (ctx.entidade) await fichaEnt(ctx.entidade.alvo, ctx.entidade.id);
+  else if (ctx.jogador) await ficha(ctx.jogador); else await lista();
 }
 
 export { EDITOR };
 
 /** Definições → Editor: abrir o editor (em carreira) e mudar a palavra-passe. */
 export const htmlDefinicoesEditor = () => `<section class="c s12 ed-def"><h3>Editor de base de dados</h3>
-  <p class="rot">Altera jogadores (atributos, dados, foto) por cima da base. As edições marcam o save como editado. Pede a palavra-passe sempre que abres o editor; guardar ou sair volta a trancar.</p>
+  <p class="rot">Altera jogadores, treinadores, staff e clubes (dados, atributos, fotos, infraestruturas e finanças) por cima da base. As edições marcam o save como editado. Pede a palavra-passe sempre que abres o editor; guardar ou sair volta a trancar.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn prim" id="ed-abrir">Abrir o editor</button><button class="btn" id="ed-mudar">Mudar a palavra-passe</button></div></section>`;
 
 export function ligarDefinicoesEditor(el: HTMLElement, ctx: ContextoEditor, depois: () => void) {
