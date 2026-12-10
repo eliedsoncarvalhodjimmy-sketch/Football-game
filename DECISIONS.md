@@ -2184,3 +2184,21 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - Aplicar a camada, já com os originais para repor, demora cerca de 70 ms no gerado e 78 ms no fm27.
   - A semana mundial não muda: medianas de 532 e 454 ms no gerado, 631 e 598 ms no fm27, sem e com edições. A diferença é ruído.
   - A camada só se aplica na hidratação e nos comandos. Não corre nada por semana.
+
+## 280. Livres do FM27 fora da camada de jogo; lista própria de livres
+
+- **Regra.** Na importação do FM27 só entram pessoas com contrato com um clube ou selecção. Os livres ficam numa lista própria, só para consulta e mercado de livres. No modo gerado nada muda.
+- **Quem é livre.**
+  - Jogador: sem clube no save, ou presente na lista de livres.
+  - Staff: sem clube nenhum, nem no save nem no jogo, ou presente na lista de livres.
+  - O staff de um clube do save que não está no jogo não é livre. Continua contado como "sem clube no jogo".
+- **Lista própria.** `data/fm27/livres_fm27.json` é privado e opcional. O importador copia-o para `packs-fm27/_fm27/livres.json`, também fora do repositório. A lista não entra nos plantéis nem no staff dos clubes. A assinatura dos dados não muda por haver lista.
+- **Relatório de importação** (`livres`), com três contagens por tipo (jogadores, treinadores, staff):
+  - retirados na importação;
+  - tamanho da lista própria;
+  - livres que já tinham ficado fora na extração do save.
+- **Extração** (ferramenta privada, fora do repositório; critérios dentro do próprio JSON):
+  - **Jogadores:** só homens confirmados, ordenados por CA, depois PA.
+  - **Treinadores:** pela nota de treinador principal (as 7 áreas de `STAFF_FM.treinador`), depois CA. A reputação de staff não é legível no save.
+  - **Staff:** a função é deduzida dos atributos e marcada `funcao_deduzida`. Ficam de fora os perfis mais parecidos com presidente, dono ou director do conselho (k-NN com 25 vizinhos sobre o staff empregado do save). No máximo 150 por função.
+  - **Selecionadores:** os actuais (lista do utilizador, que prevalece sobre o save) saem dos livres.

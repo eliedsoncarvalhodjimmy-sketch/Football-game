@@ -18,7 +18,8 @@ const t0 = performance.now();
 // Lista privada (data/fm27/, fora do repositório): os nomes dos clubes reais não ficam no código.
 const porConfirmar = existsSync(join(pasta, F.por_confirmar)) ? parseCsv(ler(F.por_confirmar)).map((x) => [x.liga, x.nome_no_jogo] as [string, string]) : [];
 const txtStaff = existsSync(join(pasta, F.staff)) ? ler(F.staff) : '';
-const { ficheiros, relatorio: r } = importarFm27(ler(F.jogadores), ler(F.mapa_clubes), ler(F.clubes_reais), base.pacotes, MUNDO.inicio, porConfirmar, txtStaff);
+const txtLivres = existsSync(join(pasta, F.livres)) ? ler(F.livres) : '';
+const { ficheiros, relatorio: r } = importarFm27(ler(F.jogadores), ler(F.mapa_clubes), ler(F.clubes_reais), base.pacotes, MUNDO.inicio, porConfirmar, txtStaff, txtLivres);
 const saida = join(RAIZ_REPO, F.overlay);
 rmSync(saida, { recursive: true, force: true });
 for (const [cam, txt] of Object.entries(ficheiros)) { const p = join(saida, cam); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, txt); }
@@ -33,4 +34,6 @@ console.log(`  empréstimos ${r.emprestimos.total} (dono no jogo ${r.emprestimos
 console.log(`  rivais ligados ${r.rivais.ligados}, sem clube no mundo ${r.rivais.semClube}, marcados fora do jogo (sem ligação) ${r.rivais.foraDoJogo}`);
 if (r.staff) console.log(`  staff: ${r.staff.linhas} linhas, ${r.staff.clubes} clubes, ${r.staff.semClube} sem clube no jogo; treinadores principais ${r.staff.treinadores}; por cargo ${JSON.stringify(r.staff.porCargo)}`);
 if (r.direccao) console.log(`  direcção: ${r.direccao.presidentes} presidentes, ${r.direccao.dds} directores desportivos (${r.direccao.ddTecnico} são directores técnicos)`);
+console.log(`  livres retirados da camada de jogo: jogadores ${r.livres.retirados.jogadores}, treinadores ${r.livres.retirados.treinadores}, staff ${r.livres.retirados.staff}; lista própria (consulta e mercado): ${r.livres.lista.jogadores} jogadores, ${r.livres.lista.treinadores} treinadores, ${r.livres.lista.staff} staff`);
+if (r.livres.foraNaExtracao) console.log(`  livres do save que já ficaram fora na extração: jogadores ${r.livres.foraNaExtracao.jogadores}, treinadores ${r.livres.foraNaExtracao.treinadores}, staff ${r.livres.foraNaExtracao.staff}`);
 for (const a of r.avisos) console.log(`  AVISO ${a}`);

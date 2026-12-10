@@ -48,6 +48,8 @@ export const FICHEIROS_FM27 = {
   staff: 'futceo_staff_import.csv',
   /** Correspondências por confirmar (liga,nome_no_jogo); privado, opcional. */
   por_confirmar: 'por_confirmar.csv',
+  /** Livres do save (sem contrato com clube ou selecção): lista própria, privada, opcional. Não entram na camada de jogo. */
+  livres: 'livres_fm27.json',
   /** Pacotes gerados pelo importador (sobrepõem-se a packs/ no modo fm27). Fora do repositório. */
   overlay: 'packs-fm27',
   /** Pasta (dentro do overlay) com a assinatura dos ficheiros e os donos externos. */

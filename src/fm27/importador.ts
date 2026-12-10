@@ -4,6 +4,7 @@
 import { parseCsv, toCsv } from '../data/csv.ts';
 import { converterStaffFm, ficheirosStaff, type RelatorioStaff } from './staff.ts';
 import { converterDireccaoFm } from './direccao.ts';
+import { lerLivresFm27, jogadorLivre, filtrarStaffLivre, uidsJogadoresLivres, ficheiroLivres, foraNaExtracao, type RetiradosLivres } from './livres.ts';
 import type { Pacote } from '../data/types.ts';
 import { ATRIBUTOS, OCULTOS, N_ATR } from '../config/atributos.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -37,6 +38,8 @@ export interface RelatorioImportacao {
   rivais: { ligados: number; semClube: number; foraDoJogo: number };
   staff?: RelatorioStaff;
   direccao?: { presidentes: number; dds: number; ddTecnico: number };
+  /** Livres retirados da camada de jogo, por tipo, e tamanho da lista própria (só consulta e mercado de livres). */
+  livres: { retirados: RetiradosLivres; lista: RetiradosLivres; foraNaExtracao?: RetiradosLivres };
 }
 
 const PES = ['direito', 'esquerdo', 'ambos'];
@@ -95,13 +98,16 @@ const num = (s: string | undefined) => { const v = Number((s ?? '').replace(/[^0
  * Converte os três ficheiros do FM27 nos ficheiros do overlay. `pacotes` são os pacotes base (packs/), para as ligas e o
  * tamanho de cada uma. Devolve os ficheiros (caminho relativo ao overlay) e o relatório.
  */
-export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: string, pacotes: Pacote[], dataInicio: string, porConfirmarLista: [string, string][] = [], txtStaff = ''): { ficheiros: Ficheiros; relatorio: RelatorioImportacao } {
+export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: string, pacotes: Pacote[], dataInicio: string, porConfirmarLista: [string, string][] = [], txtStaff = '', txtLivres = ''): { ficheiros: Ficheiros; relatorio: RelatorioImportacao } {
   const limpar = (t: string) => t.replace(/^﻿/, '');
   const linhas = parseCsv(limpar(txtJogadores));
   const mapa = parseCsv(limpar(txtMapa));
   const reais = parseCsv(limpar(txtClubes));
   const avisos: string[] = [];
   const ficheiros: Ficheiros = {};
+  const listaLivres = lerLivresFm27(txtLivres);
+  const jogLivres = uidsJogadoresLivres(listaLivres);
+  const retirados: RetiradosLivres = { jogadores: 0, treinadores: 0, staff: 0 };
   const cab = limpar(txtJogadores).split(/\r?\n/, 1)[0].split(',');
 
   // ---- Validação da leitura (números do enunciado).
@@ -239,6 +245,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
   const emp = { total: 0, donoNoJogo: 0, donoExterno: 0, externosCriados: 0, naPrincipal: 0, nosSecundarios: 0 };
   let importados = 0, principal = 0, secundarios = 0, ignorados = 0, porConfirmarNac = 0, semPosicao = 0;
   for (const r of linhas) {
+    if (jogadorLivre(r, jogLivres)) { retirados.jogadores++; continue; }
     const clube = fmParaJogo.get(`${r.liga_futceo}|${r.clube}`);
     if (!clube) { ignorados++; continue; }
     const j = converterJogadorFm(r);
@@ -286,14 +293,17 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
   let staff: RelatorioStaff | undefined;
   let direccao: ReturnType<typeof converterDireccaoFm>['relatorio'] | undefined;
   if (txtStaff) {
+    const fs = filtrarStaffLivre(txtStaff, listaLivres);
+    retirados.treinadores = fs.retirados.treinadores; retirados.staff = fs.retirados.staff;
+    const txtStaffJogo = fs.txt;
     const idPorFolhas = new Map<string, string>(), pacoteDe = new Map<string, string>();
     for (const [pid, cs] of clubesPorPacote) for (const c of cs) { pacoteDe.set(c.id, pid); if (c.folhas_id) idPorFolhas.set(c.folhas_id, c.id); }
-    const conv = converterStaffFm(txtStaff, idPorFolhas, pacoteDe);
+    const conv = converterStaffFm(txtStaffJogo, idPorFolhas, pacoteDe);
     Object.assign(ficheiros, ficheirosStaff(conv));
     staff = conv.relatorio;
     // Prompt 16: presidente e director desportivo reais (direccao.csv).
     const presFolhas = new Map(reais.filter((r) => r.presidente_fm27).map((r) => [r.id_clube_folhas, r.presidente_fm27.trim()]));
-    const dir = converterDireccaoFm(txtStaff, idPorFolhas, pacoteDe, presFolhas);
+    const dir = converterDireccaoFm(txtStaffJogo, idPorFolhas, pacoteDe, presFolhas);
     Object.assign(ficheiros, dir.ficheiros);
     direccao = dir.relatorio;
   }
@@ -307,7 +317,9 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
     rivais: { ligados: rivLig, semClube: rivSem, foraDoJogo: rivFora },
     ...(staff ? { staff } : {}),
     ...(direccao ? { direccao } : {}),
+    livres: { retirados, lista: { jogadores: listaLivres.jogadores.length, treinadores: listaLivres.treinadores.length, staff: listaLivres.staff.length }, ...(foraNaExtracao(listaLivres) ? { foraNaExtracao: foraNaExtracao(listaLivres) } : {}) },
   };
+  if (txtLivres) ficheiros['_fm27/livres.json'] = ficheiroLivres(listaLivres);
   ficheiros['_fm27/assinatura.json'] = JSON.stringify({ fonte: 'fm27', assinatura: ass, jogadores: importados, clubes: relatorio.clubes.reais }, null, 2);
   ficheiros['_fm27/relatorio.json'] = JSON.stringify(relatorio, null, 2);
   return { ficheiros, relatorio };
