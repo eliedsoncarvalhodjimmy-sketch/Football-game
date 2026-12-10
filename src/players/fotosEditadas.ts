@@ -39,7 +39,8 @@ import { fotosGaleria } from '../editor/runtime.ts';
 /** Foto de um jogador: só a ligada ao seu id exacto (nunca herdada, sorteada nem copiada; DECISIONS 276). */
 export const fotoJogador = (id: string): string | null => fotosGaleria.get(id) ?? jog.get(id) ?? null;
 /** Foto de um treinador ou staff carregada no editor: só a ligada ao id exacto dessa pessoa (DECISIONS 276/277). */
-export const fotoPessoa = (alvo: 'treinador' | 'staff', id: string | undefined): string | null => (id ? fotosGaleria.get(`${alvo}:${id}`) ?? null : null);
+export const fotoPessoa = (alvo: 'treinador' | 'staff', id: string | undefined, exJogador?: string): string | null =>
+  (id ? fotosGaleria.get(`${alvo}:${id}`) ?? null : null) ?? (exJogador ? fotoJogador(exJogador) : null);
 /** Foto de um treinador/staff pelo nome (staff_por_nome): só para pessoas reais do FM27 (`origem === 'real'`), nunca para um
  *  gerado ou manual com o mesmo nome ou parecido (DECISIONS 276). */
 export const fotoPorNome = (nome: string | null | undefined, origem: string | undefined): string | null =>

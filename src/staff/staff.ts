@@ -5,6 +5,8 @@ import { CARGOS, STAFF as S, EFEITOS_STAFF as EF, type Cargo } from '../config/s
 import { CARGO_POR_ID, AREAS_COACH, type AtributoStaff } from '../config/cargos.ts';
 import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { nomePessoa } from '../players/nomesPessoas.ts';
+import { reformaSe } from '../pessoas/carreira.ts';
+import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
 import type { World } from '../engine/world.ts';
 import type { Treinador } from '../coaches/store.ts';
 import type { AtributoTreinador } from '../config/treinadores.ts';
@@ -31,6 +33,8 @@ export interface MembroStaff {
   pais?: string;
   /** Campos com dados reais na importação (editor: os outros ficam "a confirmar"). */
   confirmados?: string[];
+  /** Ex-jogador (id do jogador que se reformou e passou a staff: a mesma pessoa; DECISIONS 278). */
+  exJogador?: string;
 }
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
@@ -206,10 +210,35 @@ export class StaffMundo {
     return novo;
   }
 
-  /** Reforma do staff livre muito velho e reposição da reserva. */
+  /** Reformas do staff de um clube (70–75; casos especiais até 80). `repor`: o cargo é ocupado por um livre ou por alguém gerado. */
+  reformar(c: number, dia: number, repor: boolean, rng: Rng): MembroStaff[] {
+    const ms = this.porClube[c] ?? [];
+    const sai = ms.filter((m) => reformaSe(this.w.semente, m.id, m.idade, rng));
+    if (!sai.length) return sai;
+    this.porClube[c] = ms.filter((m) => !sai.includes(m));
+    for (const m of sai) {
+      m.clube = -1; m.salario = 0;
+      if (!repor) continue;
+      const i = this.livres.reduce((b, x, k) => (x.cargo === m.cargo && x.idade < 68 && (b < 0 || x.nivel > this.livres[b].nivel) ? k : b), -1);
+      const receita = this.w.economia?.clubes.receitaPrevista[c] ?? 0;
+      const novo = i >= 0 ? this.livres.splice(i, 1)[0] : this.gerarMembro(m.cargo, this.w.reputacao[c] - 5, this.w.clubes[c].pais, rng, dia, c, receita);
+      novo.clube = c; novo.salario = this.salario(c, novo.cargo, novo.nivel, receita); novo.contratoFim = dia + rng.int(S.anos[0], S.anos[1]) * 365;
+      this.porClube[c].push(novo);
+    }
+    return sai;
+  }
+
+  /** Reforma do staff livre (70–75) e reposição da reserva. */
   repor(dia: number) {
-    this.livres = this.livres.filter((m) => m.idade < 68);
+    const rng = Rng.de(this.w.semente, 'staff-reforma', dia);
+    this.livres = this.livres.filter((m) => !reformaSe(this.w.semente, m.id, m.idade, rng));
     for (const m of this.livres) m.idade++;
+    // Reserva acima do limite (ex-jogadores que entram todos os anos): os de menor nível deixam a profissão.
+    const max = Math.round(S.livres * EX_JOGADORES.limite_livres);
+    if (this.livres.length > max) {
+      const fora = new Set([...this.livres].sort((a, b) => a.nivel - b.nivel || a.id.localeCompare(b.id)).slice(0, this.livres.length - max));
+      this.livres = this.livres.filter((m) => !fora.has(m));
+    }
     if (this.livres.length < S.livres) this.gerarLivres(dia, S.livres - this.livres.length);
   }
 

@@ -4,6 +4,7 @@
 // A IA nunca percorre todos os jogadores: usa índices por grupo de posições (ordenados por OVR), listados, livres e
 // contratos a acabar, e escolhe de amostras curtas. (O nevoeiro de informação chega no Bloco B.)
 import { Rng, hash32 } from '../core/rng.ts';
+import { exJogador } from '../pessoas/carreira.ts';
 import { DEADLINE } from '../config/romano.ts';
 import { EFEITO_DD } from '../config/direccao.ts';
 import { NXGN } from '../config/nxgn.ts';
@@ -1178,7 +1179,7 @@ export class Mercado {
     }
     // Livres muito velhos deixam o futebol.
     // E os que passam mais de N dias sem clube também (Bloco C: os juniores libertados enchiam a lista).
-    for (const g of GRUPOS) this.livres.set(g, this.livres.get(g)!.filter((j) => { if (st.idade(j, dia) >= 36 || dia - this.contratos.livreDesde[j] > IA.livre_dias_maximo) { st.clube[j] = -2; this.contratos.salarioAnterior.delete(j); return false; } return true; }));
+    for (const g of GRUPOS) this.livres.set(g, this.livres.get(g)!.filter((j) => { if (st.idade(j, dia) >= 36 || dia - this.contratos.livreDesde[j] > IA.livre_dias_maximo) { st.clube[j] = -2; this.contratos.salarioAnterior.delete(j); if (st.idade(j, dia) >= 30) exJogador(w, st, j, -1, dia); return false; } return true; }));
     void VALOR;
   }
 

@@ -59,7 +59,7 @@ const SUB_DEP: Record<Departamento, string> = {
 export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
   const e = w.economia!, sm = e.staff, t = w.motor!.treinadores[c], mt = e.mercadoT;
   const vista = (m: (typeof sm.porClube)[number][number]): MembroVista => ({
-    foto: fotoPessoa('staff', m.id) ?? fotoPorNome(m.nome, m.origem),
+    foto: fotoPessoa('staff', m.id, m.exJogador) ?? fotoPorNome(m.nome, m.origem),
     id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, cargoId: m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel,
     atributos: Object.entries(m.atributos).filter(([k]) => k !== 'estilo').map(([k, v]) => [ATRIBUTOS_STAFF[k as keyof typeof ATRIBUTOS_STAFF]?.split(' (')[0].split(':')[0] ?? k, v as number]),
     salario: Math.round(m.salario), fim: anoDe(m.contratoFim), extra: m.estilo ? `${ESTILO_POR_ID[m.estilo.estilo]?.nome ?? ''} · ${m.estilo.esquema}` : m.area ? `Área: ${m.area}` : '',
@@ -74,11 +74,11 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
   const estiloT = (p: string) => ESTILO_POR_ID[p as IdEstilo]?.nome ?? p;
   const atrT = (x: typeof t) => ATRIBUTOS_TREINADOR.map((a) => [NOME_ATRIBUTO_TREINADOR[a].split(' e ')[0], x.atributos[a]] as [string, number]);
   const treinadoresLivres = [...mt.livres].sort((a, b) => (b.reputacao ?? 0) - (a.reputacao ?? 0)).slice(0, 25).map((x) => ({
-    foto: fotoPessoa('treinador', x.id) ?? fotoPorNome(x.nome, x.origem), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), formacao: x.formacoes[0], atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
+    foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), formacao: x.formacoes[0], atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
   }));
   return {
     departamentos: deps,
-    treinador: { id: t.id, foto: fotoPessoa('treinador', t.id) ?? fotoPorNome(t.nome, t.origem), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), formacoes: t.formacoes, atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
+    treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), formacoes: t.formacoes, atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)),
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
     custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas,

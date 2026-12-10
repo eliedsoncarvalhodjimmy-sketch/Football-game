@@ -13,6 +13,7 @@ import { gerarPlantel } from '../../players/gerador.ts';
 import { gerarTreinador } from '../../coaches/gerador.ts';
 import { afinarPlantel, corrigirDeriva } from '../../players/afinacao.ts';
 import { renovarPlantel, registarReferencia } from '../../players/evolucao.ts';
+import { exJogador } from '../../pessoas/carreira.ts';
 import { bandaReputacao, gerarClube, clamp } from '../../gen/mundoFicticio.ts';
 import { empacotarJogos, textoResultado, type Movimento, type RegistoEpoca, type RegistoContinental } from '../history.ts';
 import { FaseLigaUEFA } from '../competitions/leaguePhase.ts';
@@ -241,7 +242,9 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
     else w.economia?.renovarContratos(t, dia);
     const rngJ = Rng.de(w.semente, 'renovacao', grupo, ep);
     for (const li of t.pacotes.flatMap((p) => p.ligas)) for (const c of w.ligas[li].clubes) {
-      renovarPlantel(w, w.jogadores, c, dia, rngJ, ep, !w.academia);
+      const { aposentados } = renovarPlantel(w, w.jogadores, c, dia, rngJ, ep, !w.academia);
+      // Alguns reformados continuam no futebol como treinadores ou staff (livres; DECISIONS 278).
+      for (const j of aposentados) exJogador(w, w.jogadores, j, c, dia);
       w.academia?.fimDeEpoca(c, dia);
     }
     w.academia?.limparExterior(dia);

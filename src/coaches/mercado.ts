@@ -3,6 +3,8 @@ import { Rng } from '../core/rng.ts';
 import { MERCADO_TREINADORES as MT, DESPEDIMENTO as DP } from '../config/mercadoTreinadores.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import { gerarTreinador } from './gerador.ts';
+import { reformaSe, idadeLimite } from '../pessoas/carreira.ts';
+import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
 import { fimDeEpoca } from '../economia/contratos.ts';
 import type { Treinador } from './store.ts';
 import type { World } from '../engine/world.ts';
@@ -166,7 +168,7 @@ export class MercadoTreinadores {
     const ult = t.carreira?.at(-1);
     if (ult && ult.clube === c && ult.ate === undefined) { ult.ate = dia; ult.saida = motivo; }
     t.clube = -1;
-    if (motivo === 'reforma' || (t.idade ?? 50) >= MT.reforma_fim) { t.estado = 'reformado'; this.reformados++; return; }
+    if (motivo === 'reforma' || (t.idade ?? 50) >= idadeLimite(this.w.semente, t.id, t.reputacao)) { t.estado = 'reformado'; this.reformados++; return; }
     t.estado = 'livre';
     t.salario = 0;
     t.moral = 60;
@@ -213,12 +215,16 @@ export class MercadoTreinadores {
     for (const t of this.livres) t.idade = (t.idade ?? 50) + 1;
     const antes = this.livres.length;
     this.livres = this.livres.filter((t) => {
-      const i = t.idade ?? 50;
-      if (i < MT.reforma_inicio) return true;
-      const p = (i - MT.reforma_inicio + 1) / (MT.reforma_fim - MT.reforma_inicio + 1);
-      if (rng.chance(p)) { t.estado = 'reformado'; return false; }
+      if (reformaSe(this.w.semente, t.id, t.idade ?? 50, rng, t.reputacao)) { t.estado = 'reformado'; return false; }
       return true;
     });
+    // Reserva acima do limite (ex-jogadores que entram todos os anos): os de menor reputação deixam a profissão.
+    const max = Math.round(MT.livres * EX_JOGADORES.limite_livres);
+    if (this.livres.length > max) {
+      const fora = new Set([...this.livres].sort((a, b) => (a.reputacao ?? 50) - (b.reputacao ?? 50) || a.id.localeCompare(b.id)).slice(0, this.livres.length - max));
+      for (const t of fora) t.estado = 'reformado';
+      this.livres = this.livres.filter((t) => !fora.has(t));
+    }
     this.reformados += antes - this.livres.length;
     // Os livres esquecidos perdem reputação devagar.
     for (const t of this.livres) t.reputacao = clamp((t.reputacao ?? 50) - 1, 1, 100);

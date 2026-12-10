@@ -3,6 +3,7 @@
 //   mensal: confiança no treinador e despedimentos, choque de filosofia, justa causa, conflito com o utilizador, reacção à crise;
 //   por evento: título, subida, descida, título continental, dono novo.
 // A IA só usa o que o utilizador também veria (atributos visíveis, resultados, finanças).
+import { reformaSe } from '../pessoas/carreira.ts';
 import { Rng } from '../core/rng.ts';
 import { ARQUETIPOS, PARAMETROS, INERCIA, NOME_ARQUETIPO, type Arquetipo } from '../config/arquetipos.ts';
 import { CONFIANCA as CF, FILOSOFIA as FL, DESPEDIMENTO as DP, MERCADO_TREINADORES as MT } from '../config/mercadoTreinadores.ts';
@@ -147,9 +148,9 @@ export class IAClubes {
     for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
       const rng = Rng.de(w.semente, 'ia-fecho', w.clubes[c].id, t.ano);
       const tr = ts[c];
-      // Reforma (65–70) ou fim de contrato: renova se o clube confiar nele (e ele aceitar continuar).
+      // Reforma (70–75; casos especiais até 80) ou fim de contrato: renova se o clube confiar nele (e ele aceitar continuar).
       const idade = tr.idade ?? 50;
-      if (idade >= MT.reforma_inicio && rng.chance((idade - MT.reforma_inicio + 1) / (MT.reforma_fim - MT.reforma_inicio + 1))) {
+      if (reformaSe(w.semente, tr.id, idade, rng, tr.reputacao)) {
         e.registar(dia, c, 'treinador_sai', `${tr.nome} reforma-se aos ${idade} anos`);
         e.mercadoT.sair(c, tr, dia, 'reforma');
         e.mercadoT.procurar(c, dia, rng);
@@ -161,6 +162,8 @@ export class IAClubes {
           e.mercadoT.procurar(c, dia, rng);
         }
       }
+      // Staff: reformas (70–75); nos clubes da IA o cargo é reposto, no do utilizador fica vago.
+      for (const m of e.staff.reformar(c, dia, w.motor!.clubeUtilizador !== c, rng)) e.registar(dia, c, 'staff', `${m.nome} (${m.cargo}) reforma-se aos ${m.idade} anos`);
       // Staff: renovações e melhoria de um cargo.
       // Clube do utilizador: só renovações e idade (as contratações de staff são dele).
       const novo = e.staff.epoca(c, dia, e.clubes.receitaPrevista[c], w.motor!.clubeUtilizador === c ? -Infinity : e.clubes.orcStaff[c] - e.custoTreinador(c), rng, (cl, v, origem) => {

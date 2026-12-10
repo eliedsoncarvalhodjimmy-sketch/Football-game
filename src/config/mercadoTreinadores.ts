@@ -2,9 +2,7 @@
 export const MERCADO_TREINADORES = {
   /** Treinadores livres no mundo (gerados; a reserva é reposta todos os anos). */
   livres: 1500,
-  /** Reforma: a partir dos 65 anos, probabilidade anual a subir até 1 aos 70. */
-  reforma_inicio: 65,
-  reforma_fim: 70,
+  // Reforma: src/config/carreiraPessoas.ts (70–75, casos especiais até 80; DECISIONS 278).
   /** Idade dos treinadores gerados (livres novos: mais novos). */
   idade: [38, 64] as [number, number],
   idade_novos: [34, 48] as [number, number],

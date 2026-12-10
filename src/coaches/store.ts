@@ -37,4 +37,6 @@ export interface Treinador {
   /** Livre, empregado ou reformado; clubes por onde passou. */
   estado?: 'livre' | 'empregado' | 'reformado';
   carreira?: { clube: number; desde: number; ate?: number; saida?: string }[];
+  /** Ex-jogador (id do jogador que se reformou e passou a treinador: a mesma pessoa; DECISIONS 278). */
+  exJogador?: string;
 }

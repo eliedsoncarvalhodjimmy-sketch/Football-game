@@ -2139,3 +2139,17 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - quarentena noutra semente;
   - "a confirmar" num treinador real;
   - foto e escudo só no fm27.
+
+## 278. Idade e reforma de treinadores e staff; ex-jogadores passam a treinadores ou staff
+
+- **Idade.** Treinadores (empregados e livres) e staff (empregados e livres) ganham um ano por época, no fecho da época do seu calendário.
+- **Reforma aos 70–75** (`src/config/carreiraPessoas.ts`, `src/pessoas/carreira.ts`). Antes dos 70 ninguém se reforma. Dos 70 aos 75, a probabilidade anual sobe: (idade − 70 + 1)/6. Aos 75 a reforma é obrigatória. Aplica-se a treinadores empregados, treinadores livres, staff empregado e staff livre. Isto substitui as regras antigas: 65–70 nos treinadores e corte aos 68 no staff livre.
+- **Casos especiais.** 4 % das pessoas são longevas e têm a janela adiada 5 anos (75–80). A escolha é fixa pela semente e pelo id, por isso é determinística. Treinadores de topo (reputação ≥ 88) também contam como longevos.
+- **Staff que se reforma.** Nos clubes da IA, o cargo é reposto pelo melhor livre do mesmo cargo ou, se não houver, por alguém gerado. No clube do utilizador, o cargo fica vago: a contratação é do utilizador. A notícia aparece no registo do clube.
+- **Ex-jogadores.** Um jogador que se reforma continua no futebol com probabilidade 0,12 + 0,006 × max(0, OVR − 55) + 0,015 × (liderança − 10), com um máximo de 0,6. Isto vale para quem se reforma no plantel e para livres com 30 anos ou mais que deixam o futebol.
+  - Destes, uma parte vai para treinador principal: 0,3 + 0,03 × (liderança − 10), entre 0,05 e 0,7. Os outros vão para o staff: assistente, coach, sub-21, sub-18, olheiro, olheiro de jovens, chefe juvenil ou preparador físico. Os guarda-redes vão sobretudo para treinador de GR (70 %).
+  - Entram como livres, com o nome, o país e a idade do jogador. Os atributos misturam, a 50 %, os do jogador (táctica ← decisões, posicionamento, antecipação e visão; motivação ← liderança e determinação; …) com os gerados ao nível do clube onde acabou a carreira, menos 1,5 por falta de experiência.
+  - A reputação inicial do treinador é 20 + 0,6 × (OVR − 50).
+  - Os ids são `tx_<id do jogador>` (treinador) e `sx_<id do jogador>` (staff), e o campo `exJogador` guarda o id do jogador.
+- **Reservas de livres.** Têm um tecto de 1,3 × o tamanho-alvo. Acima disso, os livres de menor reputação (treinadores) ou de menor nível (staff) deixam a profissão.
+- **Fotos (DECISIONS 276).** O treinador ou staff ex-jogador é a mesma pessoa. Mostra a foto editada do jogador pelo id em `exJogador`, e só essa. A foto não passa para mais ninguém. No modo gerado não há fotos.
