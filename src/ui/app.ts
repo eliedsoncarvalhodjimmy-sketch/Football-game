@@ -630,7 +630,7 @@ async function abrirEditorAntes() {
   try { await pedir<'paises'>({ tipo: 'novoMundo', semente: SEMENTE_OMISSAO, edicoes: await lerCamada() }, c.progresso); }
   catch (e) { c.fechar(); alert(`Não foi possível abrir o editor: ${(e as Error).message}`); return; }
   c.fechar();
-  await abrirEditor({ carreira: false, comandar: async (cmd) => {
+  await abrirEditor({ carreira: false, desbloqueado: true, comandar: async (cmd) => {
     try { const r = await pedir<'edicoes'>({ tipo: 'comando', comando: cmd }); if (r.edicoes) await guardarCamada(r.edicoes); return true; }
     catch (e) { alert((e as Error).message); return false; }
   } });

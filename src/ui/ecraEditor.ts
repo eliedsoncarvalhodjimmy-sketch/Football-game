@@ -17,6 +17,8 @@ export interface ContextoEditor {
   comandar: (c: Comando) => Promise<boolean>;
   /** Abrir directamente a ficha deste jogador. */
   jogador?: string;
+  /** A palavra-passe já foi pedida nesta abertura (antes de montar o mundo): não a pedir duas vezes seguidas. */
+  desbloqueado?: boolean;
 }
 
 const NOME_GRUPO: Record<string, string> = { tecnico: 'Técnicos', bolas_paradas: 'Bolas paradas', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' };
@@ -62,7 +64,7 @@ export function mudarSenhaUi() {
 }
 
 export async function abrirEditor(ctx: ContextoEditor) {
-  if (!(await garantirDesbloqueio())) return;
+  if (!ctx.desbloqueado && !(await garantirDesbloqueio())) return;
   const fundo = document.createElement('div');
   fundo.className = 'ed-folha';
   fundo.setAttribute('role', 'dialog'); fundo.setAttribute('aria-label', 'Editor de base de dados');
