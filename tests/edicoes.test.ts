@@ -13,7 +13,7 @@ describe('edições do Editor de base de dados', () => {
     const w = await mundo();
     if (w.fonte !== 'fm27' || !existsSync(fInd)) {
       expect(fotoJogador('fm85138953')).toBeNull();
-      expect(fotoPorNome('Carlo Ancelotti')).toBeNull();
+      expect(fotoPorNome('Carlo Ancelotti', 'real')).toBeNull();
       return;
     }
     const ind = JSON.parse(readFileSync(fInd, 'utf8')) as IndiceEdicoes;
@@ -32,10 +32,11 @@ describe('edições do Editor de base de dados', () => {
       const nomes = w.motor!.treinadores.map((t) => t?.nome);
       expect(nomes).toContain(e.nome);
       expect(nomes).not.toContain(e.nome_original);
-      expect(fotoPorNome(e.nome)).toMatch(/edicoes\/s\//);
+      expect(fotoPorNome(e.nome, 'real')).toMatch(/edicoes\/s\//);
+      expect(fotoPorNome(e.nome, 'gerado')).toBeNull();
     }
     // Fotos por nome (treinadores que ainda não existem na base).
-    for (const e of Object.values(ind.staffPorNome)) expect(fotoPorNome(e.nome as string)).toMatch(/^\/edicoes\//);
+    for (const e of Object.values(ind.staffPorNome)) { expect(fotoPorNome(e.nome as string, 'real')).toMatch(/^\/edicoes\//); expect(fotoPorNome(e.nome as string, 'gerado')).toBeNull(); }
     // Jogadores novos (DECISIONS 274): existem, no clube e escalão pedidos, com a foto.
     for (const [uid, n] of Object.entries(ind.novos ?? {})) {
       const j = st.ids.indexOf(`fm${uid}`);

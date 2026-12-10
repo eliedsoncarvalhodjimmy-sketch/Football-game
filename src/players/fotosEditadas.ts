@@ -17,21 +17,40 @@ export interface IndiceEdicoes {
 export const chaveNome = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 let jog = new Map<string, string>();
+/** Fotos cujo dono (id) já não existe no mundo (DECISIONS 276): ficam aqui, fora de qualquer ligação ou sorteio. */
+let quarentena = new Map<string, string>();
+/** Id de uma pessoa real do FM27 (fm<uid>). Os ids gerados pelo motor nunca têm esta forma. */
+export const idReal = (id: string) => /^fm\d+$/.test(id);
 let porNome = new Map<string, string>();
 let escaloes = new Map<string, string>();
 
 export function definirFotosEditadas(ind: IndiceEdicoes | null | undefined) {
-  jog = new Map(); porNome = new Map(); escaloes = new Map();
+  jog = new Map(); porNome = new Map(); escaloes = new Map(); quarentena = new Map();
   if (!ind) return;
-  for (const [uid, e] of Object.entries(ind.jogador ?? {})) if (e.foto) jog.set(`fm${uid}`, `/${e.foto}`);
-  for (const [uid, n] of Object.entries(ind.novos ?? {})) { if (n.foto) jog.set(`fm${uid}`, `/${n.foto}`); if (n.escalao) escaloes.set(`fm${uid}`, n.escalao); }
+  const ligar = (uid: string, foto: string) => { const id = `fm${uid}`; if (idReal(id)) jog.set(id, `/${foto}`); else quarentena.set(id, `/${foto}`); };
+  for (const [uid, e] of Object.entries(ind.jogador ?? {})) if (e.foto) ligar(uid, e.foto);
+  for (const [uid, n] of Object.entries(ind.novos ?? {})) { if (n.foto) ligar(uid, n.foto); if (n.escalao) escaloes.set(`fm${uid}`, n.escalao); }
   for (const e of Object.values(ind.staffPorNome ?? {})) if (e.foto && e.nome) porNome.set(chaveNome(e.nome), `/${e.foto}`);
   // As fotos por fm_uid ganham às por nome (o nome final, depois de uma mudança de nome).
   for (const e of Object.values(ind.staff ?? {})) { const n = e.nome ?? e.nome_original; if (e.foto && n) porNome.set(chaveNome(n), `/${e.foto}`); }
 }
 
 import { fotosGaleria } from '../editor/runtime.ts';
+/** Foto de um jogador: só a ligada ao seu id exacto (nunca herdada, sorteada nem copiada; DECISIONS 276). */
 export const fotoJogador = (id: string): string | null => fotosGaleria.get(id) ?? jog.get(id) ?? null;
-export const fotoPorNome = (nome: string | null | undefined): string | null => (nome ? porNome.get(chaveNome(nome)) ?? null : null);
+/** Foto de um treinador/staff pelo nome (staff_por_nome): só para pessoas reais do FM27 (`origem === 'real'`), nunca para um
+ *  gerado ou manual com o mesmo nome ou parecido (DECISIONS 276). */
+export const fotoPorNome = (nome: string | null | undefined, origem: string | undefined): string | null =>
+  (nome && origem === 'real' ? porNome.get(chaveNome(nome)) ?? null : null);
+/** Põe em quarentena as fotos de jogadores cujo id já não existe no mundo. Devolve esses ids. */
+export function quarentenaFotos(existe: (id: string) => boolean): string[] {
+  const fora: string[] = [];
+  for (const [id, f] of jog) if (!existe(id)) { jog.delete(id); quarentena.set(id, f); fora.push(id); }
+  return fora;
+}
+export const fotosEmQuarentena = (): ReadonlyMap<string, string> => quarentena;
+/** Todos os caminhos de fotos da camada de edições (para confirmar que nenhum entra num pool de rostos). */
+export const caminhosFotosEditadas = (): Set<string> =>
+  new Set([...jog.values(), ...porNome.values(), ...quarentena.values(), ...fotosGaleria.values()]);
 /** Escalão de entrada de um jogador novo do editor ('sub18', 'sub21') ou null. */
 export const escalaoEditado = (id: string): string | null => escaloes.get(id) ?? null;

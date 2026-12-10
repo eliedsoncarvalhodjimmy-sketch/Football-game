@@ -2086,3 +2086,16 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
 - **Fotos:** o botão "Mudar foto" abre o selector do sistema (galeria ou câmara), com recorte (arrastar e zoom, sem esticar), pré-visualização nos três tamanhos e forma quadrada ou redonda; guarda WebP 256×256. Só valem no modo fm27: no gerado (publicável) a camada de fotos é ignorada e o jogo usa os rostos genéricos.
 - **Save editado:** `registo.editado` fica a verdadeiro com qualquer edição (a camada inicial ou um comando) e a barra de topo mostra "Save editado". Hoje não existem conquistas nem ecrã de Hall da Fama (só o cálculo em `prestigio.ts`), por isso a marca fica pronta para as desligar quando existirem.
 - **Fora desta paragem:** treinador, staff e clube (Paragem 2); exportar e importar edições, registo de alterações, repor original, quarentena e benchmark (Paragem 3).
+
+276. **Fotos editadas são exclusivas da pessoa (regra do utilizador).** Vale para todas as fotos da camada de edições: `edicoes.json` (jogadores, novos, staff, staff_por_nome), as fotos do editor e as da galeria. Ainda não existe troca em lote; quando existir, segue a mesma regra.
+- **Ligação só pelo id exacto:** `fotoJogador(id)` só devolve a foto ligada a esse id. A camada importada só liga ids `fm<uid>` (`idReal`), e o motor nunca gera ids com essa forma: academia `<clube>_a<n>`, regens `<clube>_r<época>_<n>`, livres `livre_…`, missões `m…`, staff `st<n>`, treinadores `tl…`, `tn…` e `<clube>_t`. O store só acrescenta e nunca reaproveita ids.
+- **Ninguém gerado herda nem sorteia:** os rostos sorteados (jovens, regens, staff e treinadores gerados, selecções, clubes e ligas fictícios) vêm só dos rostos genéricos dos pacotes (`rostosIlustrados.json`, Prompt 9/9B). Esse pool não contém nenhuma foto editada, e as fotos editadas nunca entram nele.
+- **Reforma ou saída:** o jogador reformado fica no store com o mesmo id e leva a foto com ele. Os regens que o substituem têm ids novos e não têm foto.
+- **Quarentena:** ao construir o mundo fm27, as fotos de ids que já não existem saem do mapa de ligação para a quarentena (`fotosEmQuarentena`) e não voltam a nenhum pool. As edições da camada do editor com ids inexistentes já iam para a quarentena (275).
+- **staff_por_nome:** `fotoPorNome(nome, origem)` só liga a foto quando `origem === 'real'`, ou seja, ao treinador ou staff real do FM27 com esse nome. Um gerado ou manual com o mesmo nome, ou com um nome parecido, não a recebe.
+- **Modo gerado:** `construirMundo` limpa sempre a camada de fotos, mesmo que um mundo fm27 anterior a tenha deixado no mesmo processo. A camada do editor só aplica fotos no fm27, e o modo gerado ignora todas as fotos.
+- **Testes:** `tests/fotosExclusivas.test.ts` nos dois modos:
+  - mais de 1000 jovens gerados pelo intake e 100 treinadores gerados, nenhum com foto da camada, nem com o nome de um treinador real;
+  - o dono de uma foto reforma-se, os regens do clube ficam sem ela e ele mantém-na;
+  - um id inexistente vai para a quarentena;
+  - no modo gerado a camada fica vazia.
