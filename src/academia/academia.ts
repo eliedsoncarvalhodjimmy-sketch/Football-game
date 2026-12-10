@@ -350,7 +350,7 @@ export class Academia {
       const pont = (j: number) => p.ovr * st.ovrNat(j) + p.pot * st.pot[j];
       const ord = [...cand].sort((a, b) => pont(b) - pont(a));
       const sel: number[] = ord.filter((j) => escalaoEditado(st.ids[j]));
-      for (const [g, n] of Object.entries(A.quotas)) sel.push(...ord.filter((j) => GRUPO[POSICOES[st.posNat[j]]] === g).slice(0, n));
+      for (const [g, n] of Object.entries(A.quotas)) sel.push(...ord.filter((j) => GRUPO[POSICOES[st.posNat[j]]] === g && !sel.includes(j)).slice(0, n));
       for (const j of ord) { if (sel.length >= ESCALOES.sub18.maximo) break; if (!sel.includes(j)) sel.push(j); }
       return { sel: sel.slice(0, ESCALOES.sub18.maximo), resto: ord.filter((j) => !sel.includes(j)) };
     };
