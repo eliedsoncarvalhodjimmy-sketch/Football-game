@@ -14,6 +14,7 @@ import { abrirJogo2D } from './jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
 import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista } from '../jogo/sessao.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
+import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
 import { htmlInicio, htmlPlantel, htmlJogador, htmlTactica, tabelaLiga, type UiPlantel, type Rascunho } from './ecras.ts';
 import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicial, type UiMercado, type UiAcademia, type RascNeg } from './ecrasA3.ts';
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
@@ -292,7 +293,7 @@ async function gravar(automatica: boolean) {
 
 const ECRAS: [string, string, string][] = [
   ['inicio', 'Início', ''], ['plantel', 'Plantel', 'A2'], ['escritorio', 'Escritório', 'A4'], ['staff', 'Staff', 'A4'], ['academia', 'Academia e Recrutamento', 'A3'],
-  ['mercado', 'Mercado', 'A3'], ['financas', 'Finanças', 'A4'], ['infra', 'Infraestrutura', 'A4'], ['classificacao', 'Competições', 'A4'],
+  ['mercado', 'Mercado', 'A3'], ['financas', 'Finanças', 'A4'], ['infra', 'Infraestrutura', 'A4'], ['classificacao', 'Competições', 'A4'], ['selecoes', 'Selecções', ''],
 ];
 const INFERIOR = ['inicio', 'plantel', 'mercado', 'financas', 'classificacao'];
 /** Ecrãs da folha "Menu" no telemóvel: os que não cabem na barra de baixo, mais o Som. */
@@ -301,13 +302,14 @@ const MAIS = [...ECRAS.map((x) => x[0]).filter((k) => !INFERIOR.includes(k)), 'd
 // Estado dos ecrãs da A2.
 const UI: { plantel: UiPlantel; jogador: string | null; papelFicha?: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
   mercado: UiMercado; academia: UiAcademia; neg: number | null; rascNeg: RascNeg | null; rascNegId: number | null; extra: Vista | null;
-  staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube; imprensa: UiImprensa } = {
+  staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube; imprensa: UiImprensa; selecoes: UiSelecoes } = {
   plantel: { tab: 'principal', filtro: 'Todos', pesquisa: '' }, jogador: null, voltar: 'plantel', vista: null, rascunho: null, formacaoVer: null,
   mercado: { tab: 'geral', pesquisa: '', pos: '', idade: '', liga: '', conh: '' },
   academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Avançados', semanas: 4, missao: null, zoom: 'Mundo', excedente: null, ligasScout: null },
   neg: null, rascNeg: null, rascNegId: null, extra: null,
   staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
   clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
+  selecoes: { sel: '', livres: false },
   imprensa: { tab: 'Notícias', comp: '', ronda: null, janela: '', emprestimos: false },
 };
 ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a) });
@@ -431,7 +433,7 @@ async function avancar() {
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
   if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesEditor()}${htmlCreditosAudio()}`;
-  if (['plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa'].includes(E.ecra)) return null;
+  if (['plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
 }
@@ -439,7 +441,7 @@ function conteudoSincrono(r: Resumo): string | null {
 async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
-  const pedido: PedidoVista = ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
+  const pedido: PedidoVista = ecra === 'selecoes' ? { ecra: 'selecoes' } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
@@ -461,7 +463,8 @@ async function carregarVista() {
 function desenharVista(alvo: HTMLElement) {
   const v = UI.vista, x = UI.extra;
   if (!v) return;
-  if (v.ecra === 'imprensa') { alvo.innerHTML = htmlImprensa(v.dados, UI.imprensa); actualizarBadgeImprensa(0); }
+  if (v.ecra === 'selecoes') alvo.innerHTML = htmlSelecoes(v.dados, UI.selecoes);
+  else if (v.ecra === 'imprensa') { alvo.innerHTML = htmlImprensa(v.dados, UI.imprensa); actualizarBadgeImprensa(0); }
   else if (v.ecra === 'clube') alvo.innerHTML = htmlClube(v.dados, UI.clube);
   else if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
   else if (v.ecra === 'financas') alvo.innerHTML = htmlFinancasP12(v.dados, UI.fin, UI.orcRasc);
@@ -561,6 +564,11 @@ function ligarConteudo(alvo: HTMLElement) {
       const [k, id] = d.titular.split(':');
       UI.rascunho!.trocas[Number(k)] = id;
       return void carregarVista();
+    }
+    if (d.selecao !== undefined || d.selecoesLivres !== undefined) {
+      if (d.selecao !== undefined) UI.selecoes.sel = d.selecao;
+      if (d.selecoesLivres !== undefined) UI.selecoes.livres = d.selecoesLivres === '1';
+      const alvoS = document.getElementById('conteudo'); if (alvoS) desenharVista(alvoS); return;
     }
     if (d.papelFicha !== undefined) { UI.papelFicha = d.papelFicha; const alvoV = document.getElementById('conteudo'); if (alvoV) desenharVista(alvoV); return; }
     if (d.jogador) { UI.jogador = d.jogador; UI.papelFicha = undefined; if (E.ecra !== 'jogador') UI.voltar = E.ecra; E.ecra = 'jogador'; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); return; }

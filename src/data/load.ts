@@ -3,6 +3,7 @@ import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
 import type { DataSource } from './DataSource.ts';
 import type { Clube, Manifest, Pacote, RegrasLiga, RegrasTaca, Origem } from './types.ts';
 import { parseCsv } from './csv.ts';
+import { lerSeleccionadoresFm27, lerTreinadoresLivresFm27, type DadosSelecoesFm27 } from '../players/selecoesNacionais.ts';
 
 export interface CompContinental {
   id: string;
@@ -47,7 +48,7 @@ export interface Dados {
   /** Contagens de registos por pacote e origem, para o validate-pack. */
   contagens: Record<string, Record<string, Record<Origem | 'sem_origem', number>>>;
   /** Importação do FM27 (Prompt 13): assinatura dos ficheiros e clubes donos fora do mundo (empréstimos). */
-  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null } | null;
+  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null } | null;
 }
 
 const ORIGENS: Origem[] = ['real', 'gerado', 'teste', 'manual'];
@@ -105,7 +106,13 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
       const ext = await ds.lerTexto(id, 'externos.csv');
       // Edições do Editor de base de dados (DECISIONS 273; uso pessoal, só no fm27).
       const edTxt = await ds.lerTexto(id, 'edicoes.json');
-      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null };
+      // Seleccionadores e treinadores livres (DECISIONS 282; privados, só no fm27).
+      const selTxt = await ds.lerTexto(id, 'selecoes.json'), livTxt = await ds.lerTexto(id, 'livres.json');
+      let selecoes: DadosSelecoesFm27 | null = null;
+      try {
+        if (selTxt || livTxt) selecoes = { seleccionadores: selTxt ? lerSeleccionadoresFm27(selTxt) : [], treinadoresLivres: livTxt ? lerTreinadoresLivresFm27(livTxt) : [] };
+      } catch (e) { erros.push(`${id}/selecoes.json ou livres.json: ${(e as Error).message}`); }
+      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes };
       continue;
     }
     if (id.startsWith('_')) continue;

@@ -942,3 +942,6 @@ body.ed-aberto { overflow: hidden; }
 .papeis .papel.on { outline: 2px solid #57c26a; outline-offset: 2px; }
 .btn.mini { padding: 2px 8px; font-size: 12px; }
 .btn.mini.on { background: var(--suave, #444); }
+/* Selecções nacionais (DECISIONS 282) */
+.sel-lista { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.sel-lista .btn.on { outline: 2px solid var(--acento, #4aa3f0); }

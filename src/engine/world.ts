@@ -27,6 +27,7 @@ import { MUNDO } from '../config/mundo.ts';
 import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
 import { definirFotosEditadas, quarentenaFotos } from '../players/fotosEditadas.ts';
+import { definirSelecoesFm27 } from '../players/selecoesNacionais.ts';
 import { coresComEscudo } from '../data/escudos.ts';
 import { ESCUDOS } from '../config/logos.ts';
 
@@ -209,6 +210,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   for (const pk of pacotes) w.adicionarClubes(completarPacote(pk, ctx, op));
   // Fotos da camada de edições: só no fm27; o modo gerado limpa qualquer camada que um mundo anterior tenha deixado.
   definirFotosEditadas(d.fm27?.edicoes ?? null);
+  definirSelecoesFm27(d.fm27?.selecoes ?? null);
   // FM27: clubes donos fora do mundo (só para o regresso dos emprestados), sem liga, sem plantel.
   if (d.fm27) {
     w.assinaturaFm27 = d.fm27.assinatura;

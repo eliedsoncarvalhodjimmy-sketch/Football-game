@@ -2214,3 +2214,28 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - "Sem papel" retira todos os destaques.
   - Um papel sem lista também não destaca nada.
 - **Âmbito.** O destaque é só apresentação e não muda simulação nem dados. É igual nos dois modos.
+
+## 282. Selecções nacionais: convocatória, seleccionador e staff
+
+- **Lista.** `src/config/selecoesNacionais.ts` tem 86 selecções:
+  - as 48 do Mundial 2026, pela ordem da lista do utilizador;
+  - 38 outras selecções principais.
+  - Cada selecção tem o código FIFA com que o mundo guarda a nacionalidade dos jogadores.
+- **Convocatória.** São 26 jogadores do país, com clube e pelo menos 17 anos: os 3 melhores guarda-redes e os 23 melhores jogadores de campo, por OVR natural.
+  - Os jogadores são referências ao registo do clube: índice, id e `fm_uid` quando o id é `fm<uid>`. Nada é copiado.
+  - Cada jogador tem uma só nacionalidade, por isso não fica em duas selecções.
+  - É a convocatória do jogo, assinalada como tal: as listas oficiais do Mundial 2026 (projecto futceo-mundial2026) não estão disponíveis nesta sessão. Quando houver ficheiro com as listas, entram por `fm_uid` e substituem esta regra.
+  - Com menos de 26 jogadores, a convocatória fica marcada "incompleta". No modo gerado só há jogadores de 47 países, por isso algumas selecções ficam vazias e assinaladas.
+- **Seleccionador.**
+  - Modo fm27: vem de `data/fm27/selecoes_fm27.json` (privado). O importador copia-o para `packs-fm27/_fm27/selecoes.json`.
+  - Sem perfil no save (Turquia, Japão, México), fica só o nome, com idade, CA e PA "a confirmar".
+  - As 6 vagas do Mundial e todas as selecções fora do Mundial ficam com a vaga assinalada.
+  - Modo gerado: todas ficam com a vaga assinalada.
+  - Adjuntos e staff: "a confirmar" (não existem no save).
+- **Treinadores disponíveis.** São os 1000 treinadores da lista própria de livres (DECISIONS 280), sem os seleccionadores já nomeados. Só existem no modo fm27; no gerado a lista fica vazia.
+- **Ecrã "Selecções".** Mostra:
+  - a lista de selecções, com a marca "vaga";
+  - a ficha da selecção (seleccionador, adjuntos e staff);
+  - a convocatória, com ligação à ficha de cada jogador;
+  - a lista dos treinadores disponíveis, que abre a pedido.
+- **Âmbito.** As selecções calculam-se a pedido, a partir do mundo. Não entram no estado, na simulação, nos saves nem na assinatura. O modo gerado não muda.
