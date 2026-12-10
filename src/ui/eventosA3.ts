@@ -22,7 +22,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
-export const SELECTOR = ['jogador', 'ir', 'tabp', 'filtro', 'promover', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
+export const SELECTOR = ['jogador', 'papel-ficha', 'ir', 'tabp', 'filtro', 'promover', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
   'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar']
   .map((k) => `[data-${k}]`).join(',');
 

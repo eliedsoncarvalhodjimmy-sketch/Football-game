@@ -299,7 +299,7 @@ const INFERIOR = ['inicio', 'plantel', 'mercado', 'financas', 'classificacao'];
 const MAIS = [...ECRAS.map((x) => x[0]).filter((k) => !INFERIOR.includes(k)), 'definicoes'];
 
 // Estado dos ecrãs da A2.
-const UI: { plantel: UiPlantel; jogador: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
+const UI: { plantel: UiPlantel; jogador: string | null; papelFicha?: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
   mercado: UiMercado; academia: UiAcademia; neg: number | null; rascNeg: RascNeg | null; rascNegId: number | null; extra: Vista | null;
   staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube; imprensa: UiImprensa } = {
   plantel: { tab: 'principal', filtro: 'Todos', pesquisa: '' }, jogador: null, voltar: 'plantel', vista: null, rascunho: null, formacaoVer: null,
@@ -475,7 +475,7 @@ function desenharVista(alvo: HTMLElement) {
   } else if (v.ecra === 'academia') alvo.innerHTML = htmlAcademia(v.dados, UI.academia);
   else if (v.ecra === 'scouting') alvo.innerHTML = htmlScouting(v.dados, UI.academia, x?.ecra === 'mercado' ? x.dados.shortlist : []);
   else if (v.ecra === 'plantel') alvo.innerHTML = htmlPlantel(v.dados, UI.plantel);
-  else if (v.ecra === 'jogador') alvo.innerHTML = htmlJogador(v.dados);
+  else if (v.ecra === 'jogador') alvo.innerHTML = htmlJogador(v.dados, UI.papelFicha);
   else if (v.ecra === 'tactica') {
     const t = v.dados;
     if (!UI.rascunho) UI.rascunho = { estilo: null, formacao: t.formacao, instrucoes: { ...t.instrucoes }, onze: null, trocas: {} };
@@ -562,7 +562,8 @@ function ligarConteudo(alvo: HTMLElement) {
       UI.rascunho!.trocas[Number(k)] = id;
       return void carregarVista();
     }
-    if (d.jogador) { UI.jogador = d.jogador; if (E.ecra !== 'jogador') UI.voltar = E.ecra; E.ecra = 'jogador'; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); return; }
+    if (d.papelFicha !== undefined) { UI.papelFicha = d.papelFicha; const alvoV = document.getElementById('conteudo'); if (alvoV) desenharVista(alvoV); return; }
+    if (d.jogador) { UI.jogador = d.jogador; UI.papelFicha = undefined; if (E.ecra !== 'jogador') UI.voltar = E.ecra; E.ecra = 'jogador'; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); return; }
     if (d.ir) { if (d.ir === 'tactica') { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } else irPara(d.ir); return; }
     if (d.voltar) { E.ecra = UI.voltar; ecraJogo(); return; }
     if (d.tabp) { UI.plantel.tab = d.tabp as UiPlantel['tab']; return void carregarVista(); }

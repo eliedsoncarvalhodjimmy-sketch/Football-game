@@ -2,7 +2,7 @@
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
 import type { World } from '../engine/world.ts';
 import type { PlayerStore } from '../players/store.ts';
-import { ATRIBUTOS, N_ATR, IDX, OCULTOS, type GrupoAtributo } from '../config/atributos.ts';
+import { ATRIBUTOS, N_ATR, IDX, OCULTOS, type GrupoAtributo, type IdAtributo } from '../config/atributos.ts';
 import { MARCADORES, type IdAccao, type TipoMarcador } from '../config/accoes.ts';
 import { valorAccao, escolherMarcador } from '../match/accoes.ts';
 import { PAPEIS, POSICOES, PAPEIS_DA_POSICAO, NOME_POSICAO, N_POS, IDX_PAPEL, type Posicao } from '../config/papeis.ts';
@@ -42,8 +42,10 @@ export interface VistaJogador {
   /** Pés 1–20 (Prompt 13) e marca de que a altura é gerada (não vem dos dados). */
   peEsq: number; peDir: number; alturaGerada: true;
   posicoes: { pos: Posicao; nome: string; nivel: 'natural' | 'competente' | 'aprende' }[];
-  grupos: { grupo: GrupoAtributo; nome: string; atributos: { nome: string; v: number; int?: [number, number] }[] }[];
-  papeis: { nome: string; v: number }[];
+  grupos: { grupo: GrupoAtributo; nome: string; atributos: { id?: IdAtributo; nome: string; v: number; int?: [number, number] }[] }[];
+  papeis: { id?: string; nome: string; v: number }[];
+  /** Papel seleccionado ao abrir a ficha (o papel preferido do jogador); null = sem papel, sem destaque. */
+  papel?: string | null;
   potencial: [number, number];
   minutos: number; notaMedia: number | null; lesoesEpoca: number;
   valor: number | null;
@@ -154,7 +156,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const gr = linha.pos === 'GR';
   const grupos = (['tecnico', 'bolas_paradas', 'mental', 'fisico', 'guarda_redes'] as GrupoAtributo[])
     .filter((g) => (gr ? g !== 'tecnico' : g !== 'guarda_redes') || (gr && g === 'tecnico'))
-    .map((g) => ({ grupo: g, nome: GRUPO_NOME[g], atributos: ATRIBUTOS.map((a, k) => ({ a, k })).filter((x) => x.a.grupo === g).map((x) => ({ nome: x.a.nome as string, v: st.atr[j * N_ATR + x.k], int: undefined as [number, number] | undefined })) }));
+    .map((g) => ({ grupo: g, nome: GRUPO_NOME[g], atributos: ATRIBUTOS.map((a, k) => ({ a, k })).filter((x) => x.a.grupo === g).map((x) => ({ id: x.a.id as IdAtributo, nome: x.a.nome as string, v: st.atr[j * N_ATR + x.k], int: undefined as [number, number] | undefined })) }));
   const posicoes: VistaJogador['posicoes'] = [];
   for (let p = 0; p < N_POS; p++) {
     const f = st.fam[j * N_POS + p];
@@ -162,7 +164,8 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     else if (f >= 14) posicoes.push({ pos: POSICOES[p], nome: NOME_POSICAO[POSICOES[p]], nivel: 'competente' });
     else if (f >= 10) posicoes.push({ pos: POSICOES[p], nome: NOME_POSICAO[POSICOES[p]], nivel: 'aprende' });
   }
-  const papeis = PAPEIS_DA_POSICAO[linha.pos].map((r) => ({ nome: PAPEIS[r].nome, v: Math.round(st.adequacao(j, r)) })).sort((a, b) => b.v - a.v);
+  const papeis = PAPEIS_DA_POSICAO[linha.pos].map((r) => ({ id: PAPEIS[r].id, nome: PAPEIS[r].nome, v: Math.round(st.adequacao(j, r)) })).sort((a, b) => b.v - a.v);
+  const papel = PAPEIS[st.papelPref[j]]?.id ?? null;
   const valor = Math.round(valorMercado(w, j, dia));
   const meu = c === clubeUtilizador;
   const m = w.mercado;
@@ -185,7 +188,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j) } : null;
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
-    altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: true, posicoes, grupos, papeis, potencial: pot,
+    altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: true, posicoes, grupos, papeis, papel, potencial: pot,
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     accoes, ocultos, marcador,

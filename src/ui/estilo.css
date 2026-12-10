@@ -934,3 +934,11 @@ body.ed-aberto { overflow: hidden; }
 .ed-origt { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ed-origt td, .ed-origt th { padding: 4px 6px; border-bottom: 1px solid var(--linha, #ddd); text-align: left; word-break: break-word; }
 .ed-quar { display: flex; flex-wrap: wrap; gap: 4px; max-height: 160px; overflow: auto; }
+
+/* Destaque dos atributos do papel na ficha (como no FM): verde = chave, azul = importante. */
+.atrib .dest-chave, .rot .dest-chave { color: #57c26a; font-weight: 700; }
+.atrib .dest-imp, .rot .dest-imp { color: #4aa3f0; font-weight: 600; }
+.papeis .papel.clic { cursor: pointer; border-radius: 6px; }
+.papeis .papel.on { outline: 2px solid #57c26a; outline-offset: 2px; }
+.btn.mini { padding: 2px 8px; font-size: 12px; }
+.btn.mini.on { background: var(--suave, #444); }

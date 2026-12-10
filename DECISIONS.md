@@ -2202,3 +2202,15 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - **Treinadores:** pela nota de treinador principal (as 7 áreas de `STAFF_FM.treinador`), depois CA. A reputação de staff não é legível no save.
   - **Staff:** a função é deduzida dos atributos e marcada `funcao_deduzida`. Ficam de fora os perfis mais parecidos com presidente, dono ou director do conselho (k-NN com 25 vizinhos sobre o staff empregado do save). No máximo 150 por função.
   - **Selecionadores:** os actuais (lista do utilizador, que prevalece sobre o save) saem dos livres.
+
+## 281. Destaque dos atributos do papel na ficha do jogador
+
+- **Listas por papel.** Os 20 papéis do motor táctico (`PAPEIS`) têm duas listas em `src/config/destaquePapel.ts`:
+  - **chave:** a verde, em negrito;
+  - **importantes:** a azul.
+  - As listas seguem os pesos de cada papel. Exemplo: o ponta-de-lança finalizador tem finalização, movimentação sem bola, compostura e antecipação como chave; técnica, primeiro toque, cabeceamento, aceleração e velocidade como importantes.
+- **Papel mostrado.** Por omissão, a ficha mostra o papel preferido do jogador (`papelPref`).
+  - Carregar noutro papel da secção "Papéis" muda o destaque logo, sem chamar o motor. É só visual: não altera o papel do jogador na táctica.
+  - "Sem papel" retira todos os destaques.
+  - Um papel sem lista também não destaca nada.
+- **Âmbito.** O destaque é só apresentação e não muda simulação nem dados. É igual nos dois modos.

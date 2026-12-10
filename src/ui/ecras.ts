@@ -6,6 +6,8 @@ import type { Instrucoes } from '../config/tacticas.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 import { acoesJogador } from './ecrasA3.ts';
+import { destaqueDoPapel } from '../config/destaquePapel.ts';
+import type { IdAtributo } from '../config/atributos.ts';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export const fE = (v: number) => `€${Math.round(v).toLocaleString('pt-PT')}`;
@@ -113,14 +115,21 @@ export function htmlPlantel(v: VistaPlantel, ui: UiPlantel) {
 
 const POS_CAMPO: Record<string, [number, number]> = { GR: [6, 50], DC: [24, 50], DD: [28, 84], DE: [28, 16], ALD: [44, 88], ALE: [44, 12], MDC: [42, 50], MC: [54, 50], MO: [66, 50], ED: [74, 84], EE: [74, 16], PL: [86, 50] };
 
-export function htmlJogador(v: VistaJogador) {
+/** Papel escolhido na ficha: undefined = o da vista (papel preferido); '' = sem papel. */
+export function papelDaFicha(v: VistaJogador, escolhido?: string | null): string | null {
+  return escolhido === undefined ? (v.papel ?? null) : escolhido || null;
+}
+
+export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
+  const papelSel = papelDaFicha(v, papelEscolhido);
+  const dest = destaqueDoPapel(papelSel);
   const p = v.linha;
   const partes = p.nome.split(' ');
   const ovrCor = p.ovr >= 75 ? '#57c26a' : p.ovr >= 68 ? '#d7e04a' : p.ovr >= 60 ? '#f2c230' : '#f08a3c';
   const moral = p.moral >= 15 ? 'Muito boa' : p.moral >= 11 ? 'Boa' : p.moral >= 7 ? 'Normal' : 'Má';
   const campo = `<svg viewBox="0 0 100 64" width="160" role="img" aria-label="Posições"><rect width="100" height="64" rx="3" fill="#2f8a4a"/><g stroke="rgba(255,255,255,.7)" fill="none" stroke-width=".8"><rect x="2" y="2" width="96" height="60"/><path d="M50 2V62"/><circle cx="50" cy="32" r="8"/><rect x="2" y="18" width="12" height="28"/><rect x="86" y="18" width="12" height="28"/></g>${[...v.posicoes].reverse().map((x) => { const [cx, cy] = POS_CAMPO[x.pos] ?? [50, 50]; return `<circle cx="${cx}" cy="${cy * 0.64}" r="${x.nivel === 'natural' ? 4 : 3.4}" fill="${x.nivel === 'natural' ? '#57c26a' : x.nivel === 'competente' ? '#f2c230' : '#f08a3c'}" stroke="#fff"><title>${x.nome}</title></circle>`; }).join('')}</svg>`;
   const est = (rot: string, val: string | number) => `<div class="hj-est"><span>${rot}</span><b>${val}</b></div>`;
-  const cel = (a: { nome: string; v: number; int?: [number, number] }) => `<span>${a.nome}</span><span class="v ${a.int ? '' : a.v >= 16 ? 'v20' : a.v >= 13 ? 'v15' : a.v >= 9 ? 'v10' : 'v5'}">${a.int ? (a.int[0] === a.int[1] ? a.int[0] : `<span class="intervalo">${a.int[0]}–${a.int[1]}</span>`) : a.v}</span>`;
+  const cel = (a: { id?: IdAtributo; nome: string; v: number; int?: [number, number] }) => `<span${a.id && dest[a.id] ? ` class="dest-${dest[a.id] === 'chave' ? 'chave' : 'imp'}" title="Atributo ${dest[a.id] === 'chave' ? 'chave' : 'importante'} do papel"` : ''}>${a.nome}</span><span class="v ${a.int ? '' : a.v >= 16 ? 'v20' : a.v >= 13 ? 'v15' : a.v >= 9 ? 'v10' : 'v5'}">${a.int ? (a.int[0] === a.int[1] ? a.int[0] : `<span class="intervalo">${a.int[0]}–${a.int[1]}</span>`) : a.v}</span>`;
   const sc = v.scouting;
   const ovrTxt = sc && sc.ovr[0] !== sc.ovr[1] ? `${sc.ovr[0]}–${sc.ovr[1]}` : `${p.ovr}`;
   return `<div class="topo"><h1>Ficha do jogador</h1>${sc ? `<span class="sub">Conhecimento do scouting: <span class="chip ${sc.conhecimento >= 80 ? 'bom' : sc.conhecimento >= 50 ? 'aviso' : 'mau'}">${sc.conhecimento}%</span>${sc.vies ? ` · o olheiro ${esc(sc.vies)}` : ''}</span>` : ''}<div class="direita" style="display:flex;gap:8px;flex-wrap:wrap">${acoesJogador(v.mercado, p.id, v.meu)}<button class="btn" data-editar-jogador="${esc(p.id)}" title="Editor de base de dados (pede a palavra-passe)">Editar</button><button class="btn" data-voltar="1">‹ Voltar</button></div></div>
@@ -146,7 +155,7 @@ export function htmlJogador(v: VistaJogador) {
     ${v.accoes ? `<section class="c s6"><h2>Acções em jogo (1–20)</h2><div class="atrib">${v.accoes.map((a) => `<span>${esc(a.nome)}</span><span class="v ${a.v >= 16 ? 'v20' : a.v >= 13 ? 'v15' : a.v >= 9 ? 'v10' : 'v5'}">${a.v.toFixed(1)}</span>`).join('')}</div>
       ${v.marcador.length ? `<div class="rot" style="margin-top:8px">Marcador escolhido por ti: ${esc(v.marcador.join(', '))}</div>` : ''}</section>` : ''}
     <section class="c s${v.accoes ? 6 : 4}"><h2>Personalidade</h2>${v.ocultos ? `<div class="atrib">${v.ocultos.map(cel).join('')}</div>` : '<div class="rot">Por descobrir: o scouting precisa de conhecer melhor o jogador.</div>'}</section>
-    ${sc ? '' : `<section class="c s6"><h2>Adequação aos papéis (1–20)</h2><div class="papeis">${v.papeis.map((r) => `<div class="papel"><span>${esc(r.nome)}</span><div class="barra"><i style="width:${r.v * 5}%"></i></div><b class="num" style="font-size:17px;text-align:right">${r.v}</b></div>`).join('')}</div>
+    ${sc ? '' : `<section class="c s6"><h2>Adequação aos papéis (1–20)</h2><div class="rot" style="margin-bottom:6px">Escolhe um papel para destacar os atributos: <span class="dest-chave">chave</span> · <span class="dest-imp">importantes</span> · <button class="btn mini${papelSel ? '' : ' on'}" data-papel-ficha="">Sem papel</button></div><div class="papeis">${v.papeis.map((r) => `<div class="papel clic${r.id === papelSel ? ' on' : ''}" data-papel-ficha="${esc(r.id ?? '')}" role="button" aria-pressed="${r.id === papelSel}"><span>${esc(r.nome)}</span><div class="barra"><i style="width:${r.v * 5}%"></i></div><b class="num" style="font-size:17px;text-align:right">${r.v}</b></div>`).join('')}</div>
       <div class="rot" style="margin-top:10px">Posições: ${v.posicoes.map((x) => `${x.nome} (${x.nivel === 'natural' ? 'natural' : x.nivel === 'competente' ? 'competente' : 'a aprender'})`).join(', ')}</div></section>`}
     <section class="c s3"><h2>Estado</h2>
       <div class="linha-kv"><span class="muted">Moral</span><span>${moral} (${p.moral}/20)</span></div>
