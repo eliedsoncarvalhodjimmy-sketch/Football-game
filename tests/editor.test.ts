@@ -5,14 +5,18 @@ import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { camadaVazia, fundirJogador, avisosJogador, validarJogador, sha256 } from '../src/editor/camada.ts';
 import { EDITOR_SENHA_SHA256 } from '../src/config/editor.ts';
+import { verificarSenhaEditor } from '../src/storage/edicoes.ts';
 import { fotoJogador } from '../src/players/fotosEditadas.ts';
 
 const FOTO = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
 
 describe('editor de base de dados: jogador', () => {
-  it('palavra-passe só como hash; validação e avisos não bloqueiam', async () => {
-    expect(await sha256('@editar')).toBe(EDITOR_SENHA_SHA256);
-    expect(await sha256('outra')).not.toBe(EDITOR_SENHA_SHA256);
+  it('palavra-passe só como hash, pedida sempre (a antiga já não abre); validação e avisos não bloqueiam', async () => {
+    expect(await sha256('@editar091122')).toBe(EDITOR_SENHA_SHA256);
+    expect(await verificarSenhaEditor('@editar091122')).toBe(true);
+    expect(await verificarSenhaEditor('@editar')).toBe(false);
+    // Nada fica desbloqueado: cada verificação é independente e uma errada a seguir a uma certa falha.
+    expect(await verificarSenhaEditor('outra')).toBe(false);
     expect(validarJogador({ atr: { fin: 25 } })).toHaveLength(1);
     expect(validarJogador({ altura_cm: 180, atr: { fin: 15 } })).toHaveLength(0);
     expect(avisosJogador({ altura_cm: 210, peso_kg: 72, idade: 16 }).length).toBeGreaterThanOrEqual(2);

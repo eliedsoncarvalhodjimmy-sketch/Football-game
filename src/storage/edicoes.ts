@@ -40,26 +40,20 @@ export async function guardarCamada(c: CamadaEdicoes): Promise<void> {
   });
 }
 
-// ---- Tranca do editor
-const SESSAO = 'futceo.editor.aberto', SENHA = 'futceo.editor.senha';
-const ler = (s: Storage, k: string) => { try { return s.getItem(k); } catch { return null; } };
-const gravar = (s: Storage, k: string, v: string) => { try { s.setItem(k, v); } catch { /* sem armazenamento: vale só nesta sessão */ } };
+// ---- Tranca do editor: a palavra-passe pede-se sempre (nada fica desbloqueado, nem por sessão). Só o hash se guarda.
+const SENHA = 'futceo.editor.senha';
+const ler = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const gravar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento: vale a de config */ } };
+const hashCerto = () => ler(SENHA) ?? EDITOR_SENHA_SHA256;
 
-/** Editor desbloqueado nesta sessão (a palavra-passe pede-se uma vez por sessão). */
-export const editorDesbloqueado = () => ler(sessionStorage, SESSAO) === '1';
-export const bloquearEditor = () => { try { sessionStorage.removeItem(SESSAO); } catch { /* nada */ } };
-
-export async function desbloquearEditor(senha: string): Promise<boolean> {
-  const certo = ler(localStorage, SENHA) ?? EDITOR_SENHA_SHA256;
-  if ((await sha256(senha)) !== certo) return false;
-  gravar(sessionStorage, SESSAO, '1');
-  return true;
+/** Confere a palavra-passe do editor (não guarda nenhum desbloqueio). */
+export async function verificarSenhaEditor(senha: string): Promise<boolean> {
+  return (await sha256(senha)) === hashCerto();
 }
 
 /** Muda a palavra-passe (guarda-se só o hash). Devolve false se a antiga estiver errada. */
 export async function mudarSenhaEditor(antiga: string, nova: string): Promise<boolean> {
-  const certo = ler(localStorage, SENHA) ?? EDITOR_SENHA_SHA256;
-  if ((await sha256(antiga)) !== certo || nova.length < 4) return false;
-  gravar(localStorage, SENHA, await sha256(nova));
+  if (!(await verificarSenhaEditor(antiga)) || nova.length < 4) return false;
+  gravar(SENHA, await sha256(nova));
   return true;
 }

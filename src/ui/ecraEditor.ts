@@ -4,7 +4,7 @@
 import { pedir } from './motor.ts';
 import { esc } from './ecras.ts';
 import { recortarFoto } from './recorteFoto.ts';
-import { desbloquearEditor, editorDesbloqueado, mudarSenhaEditor } from '../storage/edicoes.ts';
+import { verificarSenhaEditor, mudarSenhaEditor } from '../storage/edicoes.ts';
 import { EDITOR } from '../config/editor.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { EdicaoJogador } from '../editor/camada.ts';
@@ -23,14 +23,13 @@ const NOME_GRUPO: Record<string, string> = { tecnico: 'Técnicos', bolas_paradas
 const fE = (v: number) => `€${Math.round(v).toLocaleString('pt-PT')}`;
 const fM = (v: number) => (Math.abs(v) >= 1e6 ? `€${(v / 1e6).toFixed(1).replace('.', ',')} M` : fE(v));
 
-/** Pede a palavra-passe uma vez por sessão. Devolve true se o editor ficou desbloqueado. */
+/** Pede a palavra-passe (sempre: o desbloqueio vale só para esta edição). Devolve true se estiver certa. */
 export async function garantirDesbloqueio(): Promise<boolean> {
-  if (editorDesbloqueado()) return true;
   return new Promise((ok) => {
     const fundo = document.createElement('div');
     fundo.className = 'ed-modal';
     const desenhar = (erro = '') => {
-      fundo.innerHTML = `<form class="ed-caixa" autocomplete="off"><h3>Editor de base de dados</h3><p class="rot">Palavra-passe do editor (pedida uma vez por sessão).</p>
+      fundo.innerHTML = `<form class="ed-caixa" autocomplete="off"><h3>Editor de base de dados</h3><p class="rot">Palavra-passe do editor (pedida sempre; guardar ou sair volta a trancar).</p>
         <input type="password" id="ed-senha" required autocomplete="off" aria-label="Palavra-passe do editor">${erro ? `<div class="en-erro" role="alert">${erro}</div>` : ''}
         <div class="ed-nav"><button type="button" class="btn" id="ed-cancela">Cancelar</button><button class="btn prim" type="submit">Abrir</button></div></form>`;
       const senha = fundo.querySelector<HTMLInputElement>('#ed-senha')!;
@@ -38,7 +37,7 @@ export async function garantirDesbloqueio(): Promise<boolean> {
       fundo.querySelector('#ed-cancela')!.addEventListener('click', () => { fundo.remove(); ok(false); });
       fundo.querySelector('form')!.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (await desbloquearEditor(senha.value)) { fundo.remove(); ok(true); } else desenhar('Palavra-passe errada.');
+        if (await verificarSenhaEditor(senha.value)) { fundo.remove(); ok(true); } else desenhar('Palavra-passe errada.');
       });
     };
     document.body.appendChild(fundo);
@@ -208,7 +207,8 @@ export async function abrirEditor(ctx: ContextoEditor) {
       const campos = ler();
       if (!Object.keys(campos).length) { void lista(); return; }
       if (ctx.carreira && !confirm('Editar em carreira marca este save como editado (sem conquistas nem Hall da Fama). Continuar?')) return;
-      if (await ctx.comandar({ tipo: 'editarJogador', id, campos, ...(potLivre ? { potencialLivre: true } : {}) })) void lista();
+      // Guardar volta a trancar: fecha o editor; a edição seguinte pede de novo a palavra-passe.
+      if (await ctx.comandar({ tipo: 'editarJogador', id, campos, ...(potLivre ? { potencialLivre: true } : {}) })) { fechar(); alert('Edição guardada. O editor voltou a trancar.'); }
     });
   }
 
@@ -219,10 +219,10 @@ export { EDITOR };
 
 /** Definições → Editor: abrir o editor (em carreira) e mudar a palavra-passe. */
 export const htmlDefinicoesEditor = () => `<section class="c s12 ed-def"><h3>Editor de base de dados</h3>
-  <p class="rot">Altera jogadores (atributos, dados, foto) por cima da base. As edições marcam o save como editado. Pede a palavra-passe do editor uma vez por sessão.</p>
+  <p class="rot">Altera jogadores (atributos, dados, foto) por cima da base. As edições marcam o save como editado. Pede a palavra-passe sempre que abres o editor; guardar ou sair volta a trancar.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn prim" id="ed-abrir">Abrir o editor</button><button class="btn" id="ed-mudar">Mudar a palavra-passe</button></div></section>`;
 
 export function ligarDefinicoesEditor(el: HTMLElement, ctx: ContextoEditor, depois: () => void) {
   el.querySelector('#ed-abrir')?.addEventListener('click', () => void abrirEditor(ctx));
-  el.querySelector('#ed-mudar')?.addEventListener('click', async () => { if (await garantirDesbloqueio()) { mudarSenhaUi(); depois(); } });
+  el.querySelector('#ed-mudar')?.addEventListener('click', () => { mudarSenhaUi(); depois(); });
 }

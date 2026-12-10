@@ -1,7 +1,8 @@
 // Editor de base de dados (Prompt 17; DECISIONS 275). Números, limites e avisos.
 
-/** Palavra-passe do editor: só o hash SHA-256 (nunca o texto). É uma tranca contra toques acidentais, não segurança real. */
-export const EDITOR_SENHA_SHA256 = '8ca93f808c34dbd9f5b1c99c9f7676d495bce0272ec0b5a082e3d523e9f70e45';
+/** Palavra-passe do editor: só o hash SHA-256 (nunca o texto). Pede-se sempre, ao abrir o editor; guardar ou sair volta a
+ *  trancar. É uma tranca contra toques acidentais, não segurança real. */
+export const EDITOR_SENHA_SHA256 = '7714d19d0dae30cd54dbcab1d527ac41c5df06ad23ca57844c6e77871861d4bf';
 
 export const EDITOR = {
   /** Foto: quadrado em WebP (lado em px e qualidade). */
