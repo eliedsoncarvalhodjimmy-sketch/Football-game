@@ -1,9 +1,10 @@
 // Mensagens entre a interface e o Web Worker (Prompt 5, Bloco A). A interface só lê vistas e envia comandos.
+import type { CamadaEdicoes } from '../editor/camada.ts';
 import type { Etapa, PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista } from '../jogo/sessao.ts';
 
 export type Pedido =
   | { id: number; tipo: 'preparar' }
-  | { id: number; tipo: 'novoMundo'; semente: number }
+  | { id: number; tipo: 'novoMundo'; semente: number; edicoes?: CamadaEdicoes | null }
   | { id: number; tipo: 'comecar'; clube: string; perfil: RegistoJogo['perfil'] }
   | { id: number; tipo: 'carregar'; registo: RegistoJogo }
   | { id: number; tipo: 'avancar'; semanas: number }
@@ -17,4 +18,5 @@ export type Resposta =
   | { id: number; tipo: 'estado'; resumo: Resumo; registo: RegistoJogo }
   | { id: number; tipo: 'vista'; vista: Vista }
   | { id: number; tipo: 'ok' }
+  | { id: number; tipo: 'edicoes'; edicoes: CamadaEdicoes | null }
   | { id: number; tipo: 'erro'; msg: string };

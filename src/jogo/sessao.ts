@@ -1,6 +1,11 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
+import { aplicarJogador, aplicarCamada } from '../editor/aplicar.ts';
+import { camadaVazia, fundirJogador, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
+import { limparRuntime } from '../editor/runtime.ts';
+import { EDITOR } from '../config/editor.ts';
 import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
 import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
 import { DD_ACEITA } from '../config/direccao.ts';
@@ -88,7 +93,9 @@ export type Comando =
   | { tipo: 'contraproposta'; pedido: number; resposta: 'aceitar' | 'recusar' | Proposta }
   | { tipo: 'delegar'; modo: 'eu' | 'delegar'; mandato?: Mandato; contrato?: string }
   | { tipo: 'aprovar'; id: number; sim: boolean }
-  | { tipo: 'pedirVerba'; valor: number; destino: 'transferencias' | 'salarios' | 'infra' };
+  | { tipo: 'pedirVerba'; valor: number; destino: 'transferencias' | 'salarios' | 'infra' }
+  // Prompt 17: editor de base de dados. Antes da carreira vai para a camada de edições; em carreira fica no registo e marca o save como editado.
+  | { tipo: 'editarJogador'; id: string; campos: EdicaoJogador; potencialLivre?: boolean };
 
 /** Carreira do Presidente (acumulada nas semanas jogadas; reconstrói-se com a gravação). */
 export interface Carreira {
@@ -100,11 +107,13 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string };
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string }
+  | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador };
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'imprensa'; dados: VistaImprensa };
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'imprensa'; dados: VistaImprensa }
+  | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador };
 
 /** Gravações (Prompt 13): a origem dos dados e a assinatura do FM27 têm de bater com as do jogo; senão recusa-se, com aviso. */
 export function avisoOrigem(r: Pick<RegistoJogo, 'fonte' | 'assinaturaFm27'>, d: Dados): string | null {
@@ -132,6 +141,9 @@ export interface RegistoJogo {
   imprensaLida?: number;
   /** Último item do jornalista de mercado já visto (Bloco D). */
   romanoLido?: number;
+  /** Prompt 17: camada de edições com que a carreira começou (a gravação é auto-suficiente) e marca de save editado. */
+  edicoes?: CamadaEdicoes;
+  editado?: boolean;
 }
 
 export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
@@ -190,6 +202,8 @@ export class Sessao {
   romanoLido = 0;
   registo: RegistoJogo | null = null;
   private dados: Dados | null = null;
+  /** Ids da camada de edições que já não existem no mundo (quarentena; ficam na camada, não se perdem). */
+  foraDaCamada: string[] = [];
 
   constructor(private fonte: DataSource) {}
 
@@ -201,16 +215,20 @@ export class Sessao {
   }
 
   /** Gera o mundo de uma semente (sem clube escolhido ainda). */
-  async novoMundo(semente: number, prog: Progresso = () => {}): Promise<PaisEscolha[]> {
+  async novoMundo(semente: number, prog: Progresso = () => {}, edicoes?: CamadaEdicoes | null): Promise<PaisEscolha[]> {
     prog('dados', 0.05, 'A ler os pacotes de dados');
     this.dados ??= await carregarDados(this.fonte);
     prog('mundo', 0.25, 'A gerar o mundo, os plantéis e a economia');
     this.w = construirMundo(this.dados, { semente, modo: 'teste' });
+    // Editor (Prompt 17): a camada de edições aplica-se logo à hidratação do registo, antes de qualquer simulação.
+    limparRuntime();
+    const camada = edicoes && Object.keys(edicoes.jogador).length ? edicoes : null;
+    this.foraDaCamada = camada ? aplicarCamada(this.w, camada) : [];
     prog('motor', 0.85, 'A preparar o calendário e o motor');
     this.sim = new Simulador(this.w);
     this.clube = -1;
     this.carreira = null;
-    this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [] };
+    this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [], ...(camada ? { edicoes: camada, editado: true } : {}) };
     prog('pronto', 1, 'Mundo pronto');
     return this.paises();
   }
@@ -269,7 +287,14 @@ export class Sessao {
   /** Aplica um comando do utilizador e guarda-o no registo. Lança erro se não for válido (nada muda). */
   comando(cmd: Comando) {
     this.aplicar(cmd);
+    if (cmd.tipo === 'editarJogador' && this.clube < 0) {
+      // Antes da carreira: a edição entra na camada que a carreira vai levar consigo.
+      this.registo!.edicoes = fundirJogador(this.registo!.edicoes ?? camadaVazia(), cmd.id, cmd.campos);
+      this.registo!.editado = true;
+      return;
+    }
     this.registo!.comandos.push({ semana: this.registo!.semanas, tipo: cmd.tipo, dados: cmd });
+    if (cmd.tipo === 'editarJogador') this.registo!.editado = true;
   }
 
   private aplicar(cmd: Comando) {
@@ -277,6 +302,11 @@ export class Sessao {
     const dia = this.sim!.segunda;
     const idx = (id: string) => { const j = st.idx(id); if (j === undefined || st.clube[j] !== c) throw new Error('Jogador fora do clube.'); return j; };
     switch (cmd.tipo) {
+      case 'editarJogador': {
+        if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira && cmd.campos.potencial !== undefined && !cmd.potencialLivre) throw new Error('O potencial está bloqueado em carreira: desbloqueia-o no editor para o alterar.');
+        aplicarJogador(w, cmd.id, cmd.campos);
+        break;
+      }
       case 'sugerir': {
         if (cmd.formacao && !FORMACAO_POR_ID[cmd.formacao]) throw new Error('Formação desconhecida.');
         const onze = cmd.onze?.map(idx);
@@ -495,6 +525,8 @@ export class Sessao {
       if (this.registo) { this.registo.imprensaLida = this.imprensaLida; this.registo.romanoLido = this.romanoLido; }
       return { ecra: 'imprensa', dados };
     }
+    if (p.ecra === 'editorLista') return { ecra: 'editorLista', dados: vistaEditorLista(w, p.filtros, dia, this.registo?.edicoes ?? null) };
+    if (p.ecra === 'editorJogador') return { ecra: 'editorJogador', dados: vistaEditorJogador(w, p.id, dia, this.registo?.edicoes ?? null, p.previa ?? null, this.clube >= 0) };
     if (p.ecra === 'competicoes') return { ecra: 'competicoes', dados: vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp) };
     if (p.ecra === 'jogo') return { ecra: 'jogo', dados: this.vistaJogo2D() };
     if (p.ecra === 'escritorio') return { ecra: 'escritorio', dados: vistaEscritorio(w, this.clube, dia, this.registo?.perfil.nome ?? '', this.carreira, this.sim!.historico) };
@@ -554,7 +586,7 @@ export class Sessao {
     this.dados ??= await carregarDados(this.fonte);
     const aviso = avisoOrigem(r, this.dados);
     if (aviso) throw new Error(aviso);
-    await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t));
+    await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes);
     this.comecar(r.clube, r.perfil);
     this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };
     const n = r.semanas;

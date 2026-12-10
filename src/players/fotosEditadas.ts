@@ -30,7 +30,8 @@ export function definirFotosEditadas(ind: IndiceEdicoes | null | undefined) {
   for (const e of Object.values(ind.staff ?? {})) { const n = e.nome ?? e.nome_original; if (e.foto && n) porNome.set(chaveNome(n), `/${e.foto}`); }
 }
 
-export const fotoJogador = (id: string): string | null => jog.get(id) ?? null;
+import { fotosGaleria } from '../editor/runtime.ts';
+export const fotoJogador = (id: string): string | null => fotosGaleria.get(id) ?? jog.get(id) ?? null;
 export const fotoPorNome = (nome: string | null | undefined): string | null => (nome ? porNome.get(chaveNome(nome)) ?? null : null);
 /** Escalão de entrada de um jogador novo do editor ('sub18', 'sub21') ou null. */
 export const escalaoEditado = (id: string): string | null => escaloes.get(id) ?? null;

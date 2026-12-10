@@ -41,7 +41,7 @@ export function potencialDePa(pa: number, ovr: number): number {
 }
 
 /** Atributos derivados (passe longo, jogo com os pés, bolas paradas) a partir dos do CSV. */
-function derivar(atr: Uint8Array) {
+export function derivar(atr: Uint8Array) {
   for (const [id, pesos] of Object.entries(DERIVADOS_ATR) as [IdAtributo, Record<string, number>][]) {
     let s = 0;
     for (const [k, w] of Object.entries(pesos)) s += w * atr[IDX[k as IdAtributo]];

@@ -7,6 +7,7 @@ import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 import { acoesJogador } from './ecrasA3.ts';
 
+import { editorDesbloqueado } from '../storage/edicoes.ts';
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export const fE = (v: number) => `€${Math.round(v).toLocaleString('pt-PT')}`;
 export const fM = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1).replace('.', ',')} M€` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1000)} mil €` : `${Math.round(v)} €`);
@@ -123,7 +124,7 @@ export function htmlJogador(v: VistaJogador) {
   const cel = (a: { nome: string; v: number; int?: [number, number] }) => `<span>${a.nome}</span><span class="v ${a.int ? '' : a.v >= 16 ? 'v20' : a.v >= 13 ? 'v15' : a.v >= 9 ? 'v10' : 'v5'}">${a.int ? (a.int[0] === a.int[1] ? a.int[0] : `<span class="intervalo">${a.int[0]}–${a.int[1]}</span>`) : a.v}</span>`;
   const sc = v.scouting;
   const ovrTxt = sc && sc.ovr[0] !== sc.ovr[1] ? `${sc.ovr[0]}–${sc.ovr[1]}` : `${p.ovr}`;
-  return `<div class="topo"><h1>Ficha do jogador</h1>${sc ? `<span class="sub">Conhecimento do scouting: <span class="chip ${sc.conhecimento >= 80 ? 'bom' : sc.conhecimento >= 50 ? 'aviso' : 'mau'}">${sc.conhecimento}%</span>${sc.vies ? ` · o olheiro ${esc(sc.vies)}` : ''}</span>` : ''}<div class="direita" style="display:flex;gap:8px;flex-wrap:wrap">${acoesJogador(v.mercado, p.id, v.meu)}<button class="btn" data-voltar="1">‹ Voltar</button></div></div>
+  return `<div class="topo"><h1>Ficha do jogador</h1>${sc ? `<span class="sub">Conhecimento do scouting: <span class="chip ${sc.conhecimento >= 80 ? 'bom' : sc.conhecimento >= 50 ? 'aviso' : 'mau'}">${sc.conhecimento}%</span>${sc.vies ? ` · o olheiro ${esc(sc.vies)}` : ''}</span>` : ''}<div class="direita" style="display:flex;gap:8px;flex-wrap:wrap">${acoesJogador(v.mercado, p.id, v.meu)}${editorDesbloqueado() ? `<button class="btn" data-editar-jogador="${esc(p.id)}">Editar</button>` : ''}<button class="btn" data-voltar="1">‹ Voltar</button></div></div>
   <div class="grelha">
     <section class="c s12 hero-jog">
       <div class="hj-cab"><div class="hj-nome"><b>${esc(partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1].toUpperCase()}` : p.nome.toUpperCase())}</b><span>${esc(p.nome)} · ${esc(v.pais)} · ${v.peso} kg · <span title="Altura gerada (a partir da impulsão e da posição)">${v.altura} cm*</span> · ${p.idade} anos</span></div><span class="hj-pos">${p.pos}</span>

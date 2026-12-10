@@ -14,12 +14,12 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
   try {
     switch (p.tipo) {
       case 'preparar': await sessao.preparar(prog); responder({ id: p.id, tipo: 'ok' }); break;
-      case 'novoMundo': responder({ id: p.id, tipo: 'paises', paises: await sessao.novoMundo(p.semente, prog) }); break;
+      case 'novoMundo': responder({ id: p.id, tipo: 'paises', paises: await sessao.novoMundo(p.semente, prog, p.edicoes) }); break;
       case 'comecar': sessao.comecar(p.clube, p.perfil); estado(); break;
       case 'carregar': await sessao.carregar(p.registo, prog); estado(); break;
       case 'avancar': for (let k = 0; k < p.semanas; k++) sessao.avancar(); estado(); break;
       case 'resumo': estado(); break;
-      case 'comando': sessao.comando(p.comando); estado(); break;
+      case 'comando': sessao.comando(p.comando); if (sessao.clube < 0) responder({ id: p.id, tipo: 'edicoes', edicoes: sessao.registo!.edicoes ?? null }); else estado(); break;
       case 'vista': responder({ id: p.id, tipo: 'vista', vista: sessao.vista(p.pedido) }); break;
     }
   } catch (e) {

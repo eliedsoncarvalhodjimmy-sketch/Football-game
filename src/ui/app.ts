@@ -24,6 +24,8 @@ import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA
 import { htmlClube, abrirCalendario, type UiClube } from './ecraClube.ts';
 import { AudioManager } from '../audio/AudioManager.ts';
 import { htmlDefinicoes, ligarDefinicoes } from './ecraSom.ts';
+import { abrirEditor, garantirDesbloqueio, htmlDefinicoesEditor, ligarDefinicoesEditor, type ContextoEditor } from './ecraEditor.ts';
+import { lerCamada, guardarCamada } from '../storage/edicoes.ts';
 import { htmlDefinicoesCutscene, ligarDefinicoesCutscene } from './ecraCutscene.ts';
 import { htmlCreditosAudio } from './ecraCreditosAudio.ts';
 import { abrirCutscene } from './cutscene.ts';
@@ -118,7 +120,9 @@ function ecraEntrada(contaSel: string | null = null, erro = '') {
   const cs = contas();
   const el = painel(0, `<h2>Quem vai jogar?</h2>
     <div class="contas">${cs.map((c) => { const p = lerPerfil(c.id); return `<button class="conta ${c.id === contaSel ? 'on' : ''}" data-conta="${c.id}">${avatarHtml(p?.nome ?? c.nome, p?.foto, 56)}<b>${esc(c.nome)}</b><small>${p ? esc(p.nome) : 'Sem perfil ainda'}</small></button>`; }).join('')}</div>
-    ${contaSel ? `<form id="en-form" autocomplete="off"><label>Palavra-passe de ${esc(cs.find((c) => c.id === contaSel)!.nome)}<input id="en-pass" type="password" required autocomplete="current-password"></label>${erro ? `<div class="en-erro" role="alert">${erro}</div>` : ''}<button class="btn prim en-btn" type="submit">Entrar</button></form>` : '<div class="rot">Escolhe a tua conta. Cada uma tem o seu perfil e as suas carreiras gravadas.</div>'}`);
+    ${contaSel ? `<form id="en-form" autocomplete="off"><label>Palavra-passe de ${esc(cs.find((c) => c.id === contaSel)!.nome)}<input id="en-pass" type="password" required autocomplete="current-password"></label>${erro ? `<div class="en-erro" role="alert">${erro}</div>` : ''}<button class="btn prim en-btn" type="submit">Entrar</button></form>` : '<div class="rot">Escolhe a tua conta. Cada uma tem o seu perfil e as suas carreiras gravadas.</div>'}
+    <button class="btn" id="en-editar0" style="margin-top:14px">Editar base de dados</button>`);
+  el.querySelector('#en-editar0')!.addEventListener('click', () => void abrirEditorAntes());
   el.querySelectorAll<HTMLElement>('[data-conta]').forEach((b) => b.addEventListener('click', () => ecraEntrada(b.dataset.conta!)));
   const pass = el.querySelector<HTMLInputElement>('#en-pass');
   pass?.focus();
@@ -142,6 +146,7 @@ async function ecraCarreiras() {
     <div class="ranhuras">${gs.map((g) => `<div class="ranhura">${escudo(g.cores, 30)}<div><b>${esc(g.clube)}</b><small>${esc(g.liga)} · ${g.epoca} · ${g.data}</small><small>Ranhura ${g.ranhura} · gravado ${quando(g.gravadoEm)}${g.automatica ? ' (automática)' : ''}${g.registo.versaoMotor !== VERSAO_MOTOR ? ' · gravado noutra versão do motor' : ''}${(g.registo.fonte ?? 'gerado') !== DATA_SOURCE ? ` · dados "${g.registo.fonte ?? 'gerado'}" (não carrega neste modo)` : ''}</small></div>
       <div class="acoes"><button class="btn prim" data-cont="${g.ranhura}">Continuar</button><button class="btn" data-apag="${g.ranhura}" aria-label="Apagar a carreira da ranhura ${g.ranhura}">Apagar</button></div></div>`).join('')}</div>
     <button class="btn prim en-btn" id="en-nova" ${gs.length >= INTERFACE.ranhuras ? 'disabled' : ''}>Nova carreira${gs.length >= INTERFACE.ranhuras ? ' (apaga uma para libertar uma ranhura)' : ''}</button>
+    <button class="btn en-btn" id="en-editar">Editar base de dados</button>
     <button class="btn en-btn" id="en-sair">Mudar de conta</button>`);
   el.querySelectorAll<HTMLElement>('[data-cont]').forEach((b) => b.addEventListener('click', () => continuar(gs.find((g) => g.ranhura === Number(b.dataset.cont))!)));
   el.querySelectorAll<HTMLElement>('[data-apag]').forEach((b) => b.addEventListener('click', async () => {
@@ -149,6 +154,7 @@ async function ecraCarreiras() {
     await apagar(E.conta!, Number(b.dataset.apag)); await ecraCarreiras();
   }));
   el.querySelector('#en-nova')!.addEventListener('click', novaCarreira);
+  el.querySelector('#en-editar')!.addEventListener('click', () => void abrirEditorAntes());
   el.querySelector('#en-sair')!.addEventListener('click', () => { E.conta = null; ecraEntrada(); });
 }
 
@@ -221,7 +227,7 @@ async function gerarMundo() {
   await logosProntos;
   const c = carregamento();
   try {
-    const r = await pedir<'paises'>({ tipo: 'novoMundo', semente: SEMENTE_OMISSAO }, c.progresso);
+    const r = await pedir<'paises'>({ tipo: 'novoMundo', semente: SEMENTE_OMISSAO, edicoes: await lerCamada() }, c.progresso);
     E.paises = r.paises;
     E.pais = E.pais || (r.paises.find((p) => p.id === 'por') ?? r.paises[0]).id;
     E.liga = '';
@@ -336,7 +342,8 @@ function ecraJogo() {
   el.querySelector('#b-continuar')!.addEventListener('click', avancar);
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
   ligarConteudo(el.querySelector('#conteudo')!);
-  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); }
+  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); }
+  el.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-editar-jogador]'); if (b) void abrirEditor({ ...ctxEditorCarreira(), jogador: b.dataset.editarJogador }); });
   if (conteudoSincrono(r) === null) void carregarVista();
 }
 
@@ -349,7 +356,7 @@ function irPara(ecra: string) {
 }
 
 function barraTopo(r: Resumo) {
-  return `<div class="barra-topo"><div class="data"><b>${r.data}</b><span>Época ${r.epoca}</span></div>
+  return `<div class="barra-topo"><div class="data"><b>${r.data}</b><span>Época ${r.epoca}</span></div>${E.registo?.editado ? '<span class="chip aviso" title="Este save tem edições do editor de base de dados: sem conquistas nem Hall da Fama.">Save editado</span>' : ''}
     <button class="icone-btn" id="b-cal" aria-label="Calendário" title="Calendário">${svg('cal')}</button>
     <button class="icone-btn" id="b-imp" aria-label="Imprensa${r.imprensaNovos ? ` (${r.imprensaNovos} novos)` : ''}" title="Imprensa">${svg('imprensa')}${r.imprensaNovos ? `<span class="badge">${r.imprensaNovos > 99 ? '99+' : r.imprensaNovos}</span>` : ''}</button>
     ${r.hereWeGo?.n ? `<button class="hwg-aviso" id="b-hwg" title="${esc(r.hereWeGo.texto)}" aria-live="polite">HERE WE GO!${r.hereWeGo.n > 1 ? ` ×${r.hereWeGo.n}` : ''}</button>` : ''}
@@ -416,7 +423,7 @@ async function avancar() {
 /** Ecrãs que só precisam do resumo (os outros pedem uma vista ao worker). */
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
-  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlCreditosAudio()}`;
+  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesEditor()}${htmlCreditosAudio()}`;
   if (['plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
@@ -608,6 +615,25 @@ function ligarConteudo(alvo: HTMLElement) {
       f.focus(); f.setSelectionRange(f.value.length, f.value.length);
     }
   });
+}
+
+/** Editor de base de dados em carreira: o comando fica no registo (marca o save como editado) e a vista actual recarrega. */
+function ctxEditorCarreira(): ContextoEditor {
+  return { carreira: true, comandar: async (c) => { const ok = await comando(c); if (ok) void carregarVista(); return ok; } };
+}
+
+/** Editor antes da carreira (menu): gera um mundo com a camada guardada e edita-o; as edições vão para a camada do aparelho. */
+async function abrirEditorAntes() {
+  if (!(await garantirDesbloqueio())) return;
+  await logosProntos;
+  const c = carregamento();
+  try { await pedir<'paises'>({ tipo: 'novoMundo', semente: SEMENTE_OMISSAO, edicoes: await lerCamada() }, c.progresso); }
+  catch (e) { c.fechar(); alert(`Não foi possível abrir o editor: ${(e as Error).message}`); return; }
+  c.fechar();
+  await abrirEditor({ carreira: false, comandar: async (cmd) => {
+    try { const r = await pedir<'edicoes'>({ tipo: 'comando', comando: cmd }); if (r.edicoes) await guardarCamada(r.edicoes); return true; }
+    catch (e) { alert((e as Error).message); return false; }
+  } });
 }
 
 /** Envia um comando ao motor (fica no registo da gravação). */
