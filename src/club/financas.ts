@@ -17,7 +17,7 @@ import type { Economia } from '../economia/motorEconomico.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
 
-export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida' | 'atraso' | 'direccao';
+export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida' | 'atraso' | 'direccao' | 'desvio';
 
 export interface EventoClube {
   dia: number;

@@ -125,6 +125,9 @@ export class World {
     this.liga = new Int16Array(0);
   }
 
+  /** Índice do clube ou −1 (sem lançar: rivais que não estão no mundo). */
+  idxOu(id: string): number { return this.porId.get(id) ?? -1; }
+
   idx(id: string): number {
     const i = this.porId.get(id);
     if (i === undefined) throw new Error(`clube desconhecido: ${id}`);

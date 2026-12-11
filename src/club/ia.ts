@@ -4,7 +4,7 @@
 //   por evento: título, subida, descida, título continental, dono novo.
 // A IA só usa o que o utilizador também veria (atributos visíveis, resultados, finanças).
 import { reformaSe } from '../pessoas/carreira.ts';
-import { Rng } from '../core/rng.ts';
+import { Rng, hash32 } from '../core/rng.ts';
 import { ARQUETIPOS, PARAMETROS, INERCIA, NOME_ARQUETIPO, type Arquetipo } from '../config/arquetipos.ts';
 import { CONFIANCA as CF, FILOSOFIA as FL, DESPEDIMENTO as DP, MERCADO_TREINADORES as MT } from '../config/mercadoTreinadores.ts';
 import { INTERFERENCIA } from '../config/treinadores.ts';
@@ -14,6 +14,7 @@ import type { World } from '../engine/world.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
+import { MenteClubes } from './desvios.ts';
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
@@ -33,8 +34,10 @@ export class IAClubes {
   /** Intenções de venda registadas para o Prompt 4 (clube-vendedor, analítico). */
   intencoes: { dia: number; clube: number; jogador: number; motivo: string }[] = [];
   private posEsperada = new Map<number, number>();
+  /** Prompt 18, Bloco 1: estado do momento, desvios ao arquétipo, tácticas e memória entre clubes. */
+  mente: MenteClubes;
 
-  constructor(public w: World, public e: Economia) {}
+  constructor(public w: World, public e: Economia) { this.mente = new MenteClubes(w, e); }
 
   garantir(n: number, csv = new Map<string, string>()) {
     if (n <= this.confianca.length) return;
@@ -137,6 +140,7 @@ export class IAClubes {
         tr.reputacao = clamp(Math.round((tr.reputacao ?? 50) + clamp(dr, -MT.reputacao_max_variacao, MT.reputacao_max_variacao)), 1, 100);
         tr.idade = (tr.idade ?? 50) + 1;
         // Confiança: eventos.
+        if (campeoes.has(c) || subidos.has(c) || continental.has(c)) this.mente.euforico(c, dia);
         if (campeoes.has(c)) this.confianca[c] += CF.titulo;
         if (subidos.has(c)) { this.confianca[c] += CF.subida; this.evento[c] = 1; }
         if (descidos.has(c)) { this.confianca[c] += CF.descida; this.evento[c] = 1; }
@@ -182,11 +186,13 @@ export class IAClubes {
     this.garantir(w.clubes.length);
     // Posição actual em cada liga a decorrer.
     const actual = new Map<number, [number, number, number]>(); // clube → [posição, nº, jogos]
+    const atras = new Map<number, number>(); // clube → pontos atrás do 1.º
     for (const t of e.temporadas?.values() ?? []) for (const comp of t.ligas.values()) {
       if (comp.terminada()) continue;
       const tab = comp.tabela.ordenar(comp.regras.desempates);
-      tab.forEach((l, i) => actual.set(l.clube, [i + 1, tab.length, l.pj]));
+      tab.forEach((l, i) => { actual.set(l.clube, [i + 1, tab.length, l.pj]); atras.set(l.clube, tab[0].pts - l.pts); });
     }
+    this.mente.mes(dia, actual, (c, n) => this.posEsperada.get(c) ?? (n + 1) / 2, atras);
     const ts = w.motor!.treinadores;
     for (let c = 0; c < this.confianca.length; c++) {
       if (w.liga[c] < 0) continue;
@@ -214,9 +220,21 @@ export class IAClubes {
         const pres = e.direccao.presidente(c);
         const pac = (d ? (dia < d.luaDeMelAte ? 2 : (0.5 + d.atributos.paciencia / 20) * arq.paciencia) : arq.paciencia) * e.direccao.efeito(c).paciencia;
         // Só despede se estiver abaixo do esperado; o limiar tem um tecto (mesmo o dono mais impaciente não despede quem cumpre).
-        if (!doUtilizador && a[0] > esperada && this.confianca[c] < Math.min(CF.limiar_maximo, CF.limiar / pac) && rng.chance(CF.prob_despedir)) {
+        const limiar = Math.min(CF.limiar_maximo, CF.limiar / pac);
+        if (!doUtilizador && a[0] > esperada && this.confianca[c] < limiar && rng.chance(CF.prob_despedir)) {
+          // Prompt 18: em vez de despedir, aguenta mais uma jornada (euforia recente, luta pelo título, mudança recente).
+          const ctx = this.mente.contextos(c, dia);
+          if (this.mente.decidir(c, 'despedir', dia, ctx, ['euforia', 'titulo', 'mudanca'], tr.id ? hash32(tr.id) : 0, `aguenta ${tr.nome} mais uma jornada`).desvia) continue;
           e.mercadoT.despedir(c, dia, 'resultados', rng, `${a[0]}.º, esperado ${esperada}.º${pres?.arquetipo ? `; o presidente ${pres.nome} (${NOME_ARQ_PRESIDENTE[pres.arquetipo].toLowerCase()}) perdeu a paciência` : ''}`);
           continue;
+        }
+        // Prompt 18: abaixo do esperado e perto do limiar, um clube paciente pode despedir antes do tempo (pressão, crise).
+        if (!doUtilizador && a[0] > esperada && this.confianca[c] < limiar * 1.3 && this.confianca[c] >= limiar) {
+          const ctx = this.mente.contextos(c, dia);
+          if (this.mente.decidir(c, 'despedir', dia, ctx, ['pressao', 'crise'], 1 + (tr.id ? hash32(tr.id) : 0), `despede ${tr.nome} antes do tempo`).desvia) {
+            e.mercadoT.despedir(c, dia, 'resultados', rng, `${a[0]}.º, esperado ${esperada}.º; a pressão antecipou a decisão`);
+            continue;
+          }
         }
       }
       // 3. Justa causa (indisciplina, escândalo), rara.
@@ -283,8 +301,9 @@ export class IAClubes {
 
   // ---------------------------------------------------------------- eventos
 
-  novoTreinador(c: number, _dia: number) {
+  novoTreinador(c: number, dia: number) {
     this.garantir(this.w.clubes.length);
+    this.mente.mudou(c, dia);
     this.confianca[c] = CF.inicial;
   }
 
@@ -293,6 +312,7 @@ export class IAClubes {
     this.garantir(this.w.clubes.length);
     this.evento[c] = 1;
     this.arqDesde[c] = 0;
+    this.mente.mudou(c, dia);
     const d = this.e.donos[c];
     if (d && this.confianca[c] < 70 && rng.chance((d.atributos.interferencia / 20) * CF.dono_novo)) this.e.mercadoT.despedir(c, dia, 'resultados', rng, 'escolha do dono novo');
   }

@@ -1,6 +1,7 @@
 // Controlador do clube (Prompt 3): cada clube é controlado pela IA ou pelo utilizador.
 // A economia chama o controlador para as decisões; o controlo manual (UI) chega no Prompt 5,
 // que só tem de implementar esta interface (ex.: devolvendo as escolhas feitas no ecrã).
+import { DESVIOS } from '../config/desvios.ts';
 import { FINANCAS_INICIAIS as F, CONTRATOS as K } from '../config/economia.ts';
 import { CORTES_CRISE } from '../config/divida.ts';
 import { INFRA, OBRAS_IA, TIPOS_INFRA, CUSTO_INFRA_RIQUEZA, type TipoInfra } from '../config/infraestruturas.ts';
@@ -70,7 +71,16 @@ export class ControladorIA implements ClubController {
     // Arquétipo do clube: massa alvo, disposição de arriscar o balizador do fair play, peso das obras.
     const arq = e.ia?.arquetipo[c] ? PARAMETROS[e.ia.arquetipo[c]] : null;
     const massa = m.alvo + (arq?.massa ?? 0);
-    const arrisca = m.arriscaFFP || !!arq?.arriscaFFP;
+    let arrisca = m.arriscaFFP || !!arq?.arriscaFFP;
+    // Prompt 18: desvios no endividamento (arriscar o fair play na euforia ou sob pressão; recuar numa crise) e nas obras.
+    const mt = e.ia?.mente, dia = mt?.hoje ?? 0;
+    let fObras = 1;
+    if (mt && w.liga[c] >= 0) {
+      const ctx = mt.contextos(c, dia);
+      if (mt.decidir(c, 'endividar', dia, ctx, arrisca ? ['crise'] : ['euforia', 'pressao'], 0, arrisca ? 'recua no fair play e não se endivida mais' : 'arrisca o fair play para reforçar a equipa').desvia) arrisca = !arrisca;
+      const relObras = ctx.euforia && !ctx.crise ? (['euforia'] as const) : (['crise'] as const);
+      if (mt.decidir(c, 'obras', dia, ctx, relObras, 1, relObras[0] === 'euforia' ? 'acelera as obras' : 'adia as obras').desvia) fObras = relObras[0] === 'euforia' ? DESVIOS.efeito.obras_euforia : DESVIOS.efeito.obras_crise;
+    }
     const alvo = arrisca ? Math.min(massa, limite + 0.05) : Math.min(massa, limite - 0.03);
     const amb = (d ? d.atributos.ambicao / 10 : 1) * (arq?.infra ?? 1);
     // Inércia: os orçamentos não variam mais de 25% por época, excepto em eventos (dono novo, subida, descida).
@@ -78,7 +88,7 @@ export class ControladorIA implements ClubController {
     return {
       salarios: lim(alvo * receita, s.orcSalarios[c]),
       transferencias: Math.max(0, (s.caixa[c] - reserva) * F.transferencias_fraccao_caixa),
-      infra: lim(F.orcamento_infra * receita * amb, s.orcInfra[c]),
+      infra: lim(F.orcamento_infra * receita * amb * fObras, s.orcInfra[c]),
       staff: e.custoStaffPrevisto(c, receita),
     };
   }

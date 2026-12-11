@@ -2239,3 +2239,37 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
   - a convocatória, com ligação à ficha de cada jogador;
   - a lista dos treinadores disponíveis, que abre a pedido.
 - **Âmbito.** As selecções calculam-se a pedido, a partir do mundo. Não entram no estado, na simulação, nos saves nem na assinatura. O modo gerado não muda.
+
+## 283. IA dos clubes: arquétipo com desvios por contexto, tácticas, memória e estado do momento
+
+Prompt 18, Bloco 1. Números em `src/config/desvios.ts`; motor em `src/club/desvios.ts` (`MenteClubes`, dentro de `IAClubes`).
+
+- **Decisões que podem desviar-se.** São sete: vender, comprar, emprestar, renovar, despedir, endividar e obras. Cada uma tem uma alternativa ao arquétipo, por exemplo:
+  - o formador vende uma jóia por um preço excepcional;
+  - o analítico paga acima do máximo por quem completa o plantel;
+  - o tradicional vende um ídolo envelhecido numa crise;
+  - o magnata aguenta o treinador mais uma jornada;
+  - o comprador de estrelas aposta num jovem;
+  - o clube-vendedor recusa vender um titular na luta pelo título.
+- **Só há desvio com contexto.** Os contextos são crise, euforia, pressão, mudança de dono ou treinador, oportunidade rara, fim de janela, rival a mexer-se, lesão grave de um titular e luta pelo título.
+  - Cada decisão só considera os contextos que abrem a sua alternativa. Sem nenhum desses contextos, o clube segue sempre o arquétipo.
+  - A intensidade é a soma ponderada dos contextos, limitada a 1. A probabilidade é ganho × alvo × intensidade ÷ intensidade média do arquétipo nessa decisão, com máximo 0,85.
+- **Interpretação de "≈10% das decisões".**
+  - Conta-se uma decisão por jogador em cada último ano de contrato (renovar), por necessidade em cada janela (comprar), por jogador em cada janela (emprestar), por proposta (vender), por avaliação do treinador (despedir) e por época (endividar e obras).
+  - Revisões semanais ou mensais repetem a escolha já tomada e não voltam a contar.
+- **Alvos.** 10% para todos, excepto magnata 12% e analítico 8% (decisão do utilizador).
+  - Um ganho adaptativo por arquétipo, ganho ×= exp(0,01 × (alvo − desviou)), mantém a taxa no alvo, porque os contextos fortes são raros. Um arquétipo com menos de 30 clubes nas ligas tem o passo multiplicado por 30 ÷ clubes; no fm27 isto só acontece ao magnata, que tem um único clube.
+  - Para haver contexto suficiente, a pressão conta a partir de 10% da tabela abaixo do esperado. Uma época acima do esperado dá euforia leve (até 0,6).
+- **Determinismo.** O sorteio do desvio é um hash da semente, do clube, da decisão, do dia e de uma chave. Não gasta o Rng do motor, e os saves reconstroem-se pela repetição.
+- **Registo.** Cada desvio fica nos eventos do clube (tipo `desvio`, com o texto e o motivo) e em `mente.registos` (os últimos 3000), para auditoria. A imprensa publica até 2 por semana ("Decisão inesperada"). Os clubes do utilizador nunca passam por aqui.
+- **Tácticas de negociação.** Cada arquétipo tem 2 ou 3: oferta baixa e subida lenta, oferta forte e rápida, preço maior em parcelas, ultimato e bluff. A escolha depende da urgência e da paciência; empates decidem-se pela semente.
+  - O ultimato falha se o vendedor recusa ou contrapropõe acima do máximo.
+  - O bluff funciona uma vez, conforme a impaciência do vendedor (o pedido desce 5%). Se falha, a relação desce 3.
+- **Memória entre clubes.** A relação vai de −100 a 100 e guarda-se só para pares com historial, até 20 000 pares. Rivais partem de −30.
+  - Negócio feito: +8. Oferta de desrespeito (abaixo de 60% do pedido): −6. Leilão perdido: −4.
+  - A relação mexe no preço até ±8% e no limiar de contraproposta.
+  - Esquece 2% por mês.
+- **Reputação como contraparte.** Começa em 50.
+  - Sobe com negócios cumpridos (+2) e parcelas pagas (+0,5). Desce quando o comprador fica sem orçamento (−3).
+  - Mexe no preço até ±5%.
+- **Estado do momento.** Paciência, pressão, euforia e urgência calculam-se todos os meses, a partir da tabela e da saúde financeira. Mexem na agressividade das ofertas, no número de rondas e no preço que o vendedor aceita.
