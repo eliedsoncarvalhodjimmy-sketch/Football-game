@@ -4,36 +4,36 @@
 
 | Arquétipo | Alvo | Decisões | Desvios | Taxa | Por decisão (desvios/decisões) |
 |---|---|---|---|---|---|
-| Formador | 10.0% | 22964 | 2291 | **10.0%** | vender 149/1390 · comprar 769/6767 · emprestar 210/2592 · renovar 935/8751 · despedir 11/60 · endividar 126/1702 · obras 91/1702 |
-| Comprador de estrelas | 10.0% | 13639 | 1354 | **9.9%** | vender 87/693 · comprar 302/3816 · emprestar 205/1901 · renovar 624/4903 · despedir 81/488 · endividar 2/919 · obras 53/919 |
-| Analítico | 8.0% | 12901 | 1041 | **8.1%** | vender 87/848 · comprar 318/3873 · emprestar 102/1276 · renovar 418/4791 · despedir 18/179 · endividar 57/967 · obras 41/967 |
-| Magnata impaciente | 12.0% | 10556 | 1240 | **11.7%** | vender 91/624 · comprar 252/2889 · emprestar 173/1421 · renovar 588/3633 · despedir 99/563 · endividar 5/713 · obras 32/713 |
-| Tradicional | 10.0% | 23821 | 2386 | **10.0%** | vender 156/1491 · comprar 696/7101 · emprestar 229/2344 · renovar 1039/9174 · despedir 24/141 · endividar 132/1785 · obras 110/1785 |
-| Clube-vendedor | 10.0% | 16135 | 1616 | **10.0%** | vender 102/1043 · comprar 443/4691 · emprestar 185/1740 · renovar 694/6061 · despedir 28/208 · endividar 87/1196 · obras 77/1196 |
+| Formador | 10.0% | 23988 | 2359 | **9.8%** | vender 138/1268 · comprar 731/6527 · emprestar 333/3948 · renovar 919/8774 · despedir 11/59 · endividar 125/1706 · obras 102/1706 |
+| Comprador de estrelas | 10.0% | 14286 | 1397 | **9.8%** | vender 89/712 · comprar 348/3801 · emprestar 228/2514 · renovar 613/4914 · despedir 64/511 · endividar 0/917 · obras 55/917 |
+| Analítico | 8.0% | 13679 | 1105 | **8.1%** | vender 61/734 · comprar 308/3832 · emprestar 171/2036 · renovar 443/4973 · despedir 18/164 · endividar 58/970 · obras 46/970 |
+| Magnata impaciente | 12.0% | 10490 | 1228 | **11.7%** | vender 80/560 · comprar 249/2788 · emprestar 186/1581 · renovar 587/3567 · despedir 98/564 · endividar 2/715 · obras 26/715 |
+| Tradicional | 10.0% | 24554 | 2412 | **9.8%** | vender 159/1576 · comprar 656/6865 · emprestar 330/3531 · renovar 1024/8895 · despedir 19/169 · endividar 117/1759 · obras 107/1759 |
+| Clube-vendedor | 10.0% | 17270 | 1727 | **10.0%** | vender 105/911 · comprar 453/4620 · emprestar 291/2784 · renovar 697/6309 · despedir 29/216 · endividar 72/1215 · obras 80/1215 |
 
 ### Histograma da taxa de desvio por arquétipo
 
 ```
-Formador               | ████████████████████ 10.0%
-Comprador de estrelas  | ████████████████████ 9.9%
+Formador               | ████████████████████ 9.8%
+Comprador de estrelas  | ████████████████████ 9.8%
 Analítico              | ████████████████ 8.1%
 Magnata impaciente     | ███████████████████████ 11.7%
-Tradicional            | ████████████████████ 10.0%
+Tradicional            | ████████████████████ 9.8%
 Clube-vendedor         | ████████████████████ 10.0%
 ```
 
 ### Motivos registados (últimos 3000 desvios)
 
 ```
-pressão do dono ou dos adeptos         | ████████████████████████████████████████ 1479
-luta pelo título                       | ████████████ 462
-euforia (título, subida ou Europa)     | ██████████ 386
-crise financeira ou desportiva         | ██████████ 385
-mudança de dono ou de treinador        | ██████████ 366
-fim da janela                          | █████████ 330
-oportunidade rara                      | ██ 63
-rival a mexer-se                       | █ 55
-lesão grave de um titular              | █ 24
+pressão do dono ou dos adeptos         | ████████████████████████████████████████ 1384
+luta pelo título                       | ██████████████ 488
+crise financeira ou desportiva         | ██████████████ 476
+mudança de dono ou de treinador        | █████████████ 452
+euforia (título, subida ou Europa)     | ██████████ 347
+fim da janela                          | ████████ 267
+rival a mexer-se                       | ██ 79
+oportunidade rara                      | █ 48
+lesão grave de um titular              | █ 26
 ```
 
 Desvios sem motivo registado: **0**.
@@ -42,82 +42,82 @@ Desvios sem motivo registado: **0**.
 
 | Arquétipo | Compras | Idade média das compras | Gasto médio | Vendas de sub-21 (das vendas) | Compras parceladas | Vendas com cláusula | Tácticas usadas |
 |---|---|---|---|---|---|---|---|
-| Formador | 268 | 23.4 | 1,8 M€ | 105/509 (20.6%) | 0.0% | 101 | oferta inicial baixa e subida lenta 228 |
-| Comprador de estrelas | 575 | 26.2 | 11,2 M€ | 34/257 (13.2%) | 12.5% | 31 | bluff com interesse noutro jogador 262; oferta forte e rápida para fechar 212; preço maior em parcelas 39 |
-| Analítico | 257 | 24.5 | 2,3 M€ | 42/294 (14.3%) | 0.8% | 41 | oferta inicial baixa e subida lenta 186; ultimato: uma oferta final 37 |
-| Magnata impaciente | 255 | 27.4 | 1,5 M€ | 11/153 (7.2%) | 0.0% | 9 | oferta forte e rápida para fechar 125; ultimato: uma oferta final 85; preço maior em parcelas 32 |
-| Tradicional | 574 | 24.6 | 3,7 M€ | 103/561 (18.4%) | 2.4% | 100 | oferta inicial baixa e subida lenta 400; oferta forte e rápida para fechar 98 |
-| Clube-vendedor | 281 | 23.2 | 2,3 M€ | 89/436 (20.4%) | 0.4% | 94 | oferta inicial baixa e subida lenta 124; bluff com interesse noutro jogador 105; preço maior em parcelas 6 |
+| Formador | 224 | 22.8 | 2,3 M€ | 91/466 (19.5%) | 0.4% | 62 | oferta inicial baixa e subida lenta 156; preço maior em parcelas 1 |
+| Comprador de estrelas | 571 | 26.4 | 11,6 M€ | 33/248 (13.3%) | 10.9% | 19 | bluff com interesse noutro jogador 241; oferta forte e rápida para fechar 235; preço maior em parcelas 31 |
+| Analítico | 226 | 24.2 | 2,9 M€ | 35/250 (14.0%) | 1.3% | 26 | oferta inicial baixa e subida lenta 149; ultimato: uma oferta final 29 |
+| Magnata impaciente | 239 | 27.1 | 1,7 M€ | 19/149 (12.8%) | 0.4% | 13 | oferta forte e rápida para fechar 121; ultimato: uma oferta final 76; preço maior em parcelas 30 |
+| Tradicional | 470 | 24.4 | 4,5 M€ | 87/507 (17.2%) | 2.6% | 73 | oferta inicial baixa e subida lenta 313; oferta forte e rápida para fechar 77 |
+| Clube-vendedor | 293 | 23.3 | 2,4 M€ | 76/403 (18.9%) | 1.0% | 66 | bluff com interesse noutro jogador 109; oferta inicial baixa e subida lenta 109; preço maior em parcelas 8 |
 
 ## 3. Exemplos: um clube por arquétipo (decisões típicas e desvios explicados)
 
-### Formador: Jinwon Hawks
+### Formador: Netherby Athletic
 
-- Decisões típicas: 2 compras (idade média 24.0, 1,9 M€), 4 vendas (1 de sub-21, 5,9 M€).
+- Decisões típicas: 2 compras (idade média 21.0, 1,7 M€), 3 vendas (1 de sub-21, 3,1 M€).
 - Desvios:
-  - 2030-01-07 · emprestar: Formador desvia-se: fica com Yim Sung-min em vez de o emprestar (luta pelo título) (p = 0.74)
-  - 2030-01-28 · comprar: Formador desvia-se: compra um jogador feito (defesa direito) (luta pelo título, euforia (título, subida ou Europa), pressão do dono ou dos adeptos) (p = 0.26)
-  - 2030-01-28 · emprestar: Formador desvia-se: fica com Joi Do-yun em vez de o emprestar (luta pelo título) (p = 0.85)
-  - 2030-01-28 · vender: Formador desvia-se: aceita 2.2 M€ por Daan SmitDijk, abaixo do pedido (fim da janela) (p = 0.28)
-  - 2030-06-01 · endividar: Formador desvia-se: arrisca o fair play para reforçar a equipa (euforia (título, subida ou Europa), pressão do dono ou dos adeptos) (p = 0.57)
+  - 2029-12-31 · emprestar: Formador desvia-se: fica com George Lingson em vez de o emprestar (mudança de dono ou de treinador) (p = 0.85)
+  - 2030-01-07 · comprar: Formador desvia-se: compra um jogador feito (médio centro) (pressão do dono ou dos adeptos) (p = 0.22)
+  - 2030-01-07 · emprestar: Formador desvia-se: fica com Jack Bradford em vez de o emprestar (mudança de dono ou de treinador) (p = 0.85)
+  - 2030-01-14 · emprestar: Formador desvia-se: fica com James Whitham em vez de o emprestar (mudança de dono ou de treinador) (p = 0.43)
+  - 2030-01-21 · comprar: Formador desvia-se: compra um jogador feito (ponta de lança) (pressão do dono ou dos adeptos) (p = 0.21)
 
-### Comprador de estrelas: Polisportiva Borgovecchio
+### Comprador de estrelas: Eintracht Grünheim
 
-- Decisões típicas: 5 compras (idade média 28.0, 21,7 M€), 2 vendas (0 de sub-21, 10,7 M€).
+- Decisões típicas: 3 compras (idade média 27.3, 39,7 M€), 0 vendas (0 de sub-21, 0,0 M€).
 - Desvios:
-  - 2029-12-31 · comprar: Comprador de estrelas desvia-se: aposta num jovem (guarda-redes) (crise financeira ou desportiva) (p = 0.43)
-  - 2030-07-01 · comprar: Comprador de estrelas desvia-se: aposta num jovem (guarda-redes) (crise financeira ou desportiva, mudança de dono ou de treinador) (p = 0.85)
-  - 2030-07-01 · comprar: Comprador de estrelas desvia-se: aposta num jovem (ala direito) (crise financeira ou desportiva, mudança de dono ou de treinador) (p = 0.85)
-  - 2030-07-08 · renovar: Comprador de estrelas desvia-se: deixa Kevin JanMeer sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.55)
-  - 2030-07-08 · renovar: Comprador de estrelas desvia-se: deixa Lorenzo Capini sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.50)
+  - 2029-12-31 · comprar: Comprador de estrelas desvia-se: aposta num jovem (ponta de lança) (crise financeira ou desportiva) (p = 0.85)
+  - 2029-12-31 · comprar: Comprador de estrelas desvia-se: aposta num jovem (médio centro) (crise financeira ou desportiva) (p = 0.85)
+  - 2030-01-07 · comprar: Comprador de estrelas desvia-se: aposta num jovem (defesa central) (crise financeira ou desportiva) (p = 0.85)
+  - 2030-07-01 · comprar: Comprador de estrelas desvia-se: aposta num jovem (médio defensivo) (crise financeira ou desportiva) (p = 0.71)
+  - 2030-07-01 · comprar: Comprador de estrelas desvia-se: aposta num jovem (ponta de lança) (crise financeira ou desportiva) (p = 0.61)
 
-### Analítico: Slavoj Kostov
+### Analítico: AC Fontefranco
 
-- Decisões típicas: 0 compras (idade média 0.0, 0,0 M€), 4 vendas (0 de sub-21, 26,9 M€).
+- Decisões típicas: 5 compras (idade média 24.6, 11,7 M€), 2 vendas (0 de sub-21, 35,6 M€).
 - Desvios:
-  - 2029-11-08 · renovar: Analítico desvia-se: renova Pavel Pokorera, que o plano dispensava (luta pelo título, euforia (título, subida ou Europa)) (p = 0.29)
-  - 2030-08-08 · vender: Analítico desvia-se: aceita 3.9 M€ por Matěj Dvořý, abaixo do pedido (oportunidade rara) (p = 0.85)
-  - 2030-10-08 · renovar: Analítico desvia-se: renova Julian Kelz, que o plano dispensava (euforia (título, subida ou Europa)) (p = 0.23)
-  - 2030-12-30 · comprar: Analítico desvia-se: paga acima do máximo por um médio centro (luta pelo título, fim da janela) (p = 0.25)
-  - 2030-12-30 · emprestar: Analítico desvia-se: fica com Michal Svoboda em vez de o emprestar (luta pelo título) (p = 0.85)
+  - 2030-02-08 · renovar: Analítico desvia-se: deixa Riccardo Vitato sair no fim do contrato (pressão do dono ou dos adeptos, crise financeira ou desportiva) (p = 0.29)
+  - 2030-07-08 · renovar: Analítico desvia-se: deixa Paolo Ferotti sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.43)
+  - 2030-07-08 · renovar: Analítico desvia-se: deixa Paolo Rosato sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.39)
+  - 2030-07-08 · renovar: Analítico desvia-se: deixa Alessandro Belese sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.30)
+  - 2030-07-08 · renovar: Analítico desvia-se: deixa Magnus Lindstrøm sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.24)
 
-### Magnata impaciente: Ain Thuraya FC
+### Magnata impaciente: CD Tarrariza
 
-- Decisões típicas: 4 compras (idade média 28.5, 8,2 M€), 2 vendas (1 de sub-21, 12,8 M€).
+- Decisões típicas: 8 compras (idade média 27.5, 42,9 M€), 1 vendas (0 de sub-21, 19,3 M€).
 - Desvios:
-  - 2030-01-01 · despedir: Magnata impaciente desvia-se: despede Víctor Benández antes do tempo (pressão do dono ou dos adeptos) (p = 0.12)
-  - 2029-12-31 · comprar: Magnata impaciente desvia-se: aposta num jovem (guarda-redes) (mudança de dono ou de treinador) (p = 0.85)
-  - 2030-01-07 · comprar: Magnata impaciente desvia-se: aposta num jovem (médio defensivo) (mudança de dono ou de treinador) (p = 0.85)
-  - 2030-01-14 · comprar: Magnata impaciente desvia-se: aposta num jovem (ponta de lança) (mudança de dono ou de treinador) (p = 0.85)
-  - 2030-01-26 · vender: Magnata impaciente desvia-se: aceita 390 mil € por Sebastián Villizo, abaixo do pedido (fim da janela) (p = 0.32)
+  - 2029-11-01 · despedir: Magnata impaciente desvia-se: despede Vüqar Hüsrov antes do tempo (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.30)
+  - 2029-12-31 · comprar: Magnata impaciente desvia-se: aposta num jovem (defesa esquerdo) (mudança de dono ou de treinador) (p = 0.85)
+  - 2029-12-31 · comprar: Magnata impaciente desvia-se: aposta num jovem (ponta de lança) (mudança de dono ou de treinador) (p = 0.85)
+  - 2029-12-31 · emprestar: Magnata impaciente desvia-se: fica com Rubén Serados em vez de o emprestar (mudança de dono ou de treinador) (p = 0.42)
+  - 2030-07-01 · comprar: Magnata impaciente desvia-se: aposta num jovem (extremo direito) (crise financeira ou desportiva, mudança de dono ou de treinador) (p = 0.85)
 
 ### Tradicional: Falstadter SV
 
-- Decisões típicas: 2 compras (idade média 26.5, 3,6 M€), 2 vendas (2 de sub-21, 1,3 M€).
+- Decisões típicas: 2 compras (idade média 26.5, 3,7 M€), 3 vendas (1 de sub-21, 8,6 M€).
 - Desvios:
-  - 2029-12-31 · comprar: Tradicional desvia-se: paga acima do máximo por um defesa central (luta pelo título) (p = 0.73)
-  - 2030-05-08 · renovar: Tradicional desvia-se: deixa Tim Kuhner sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.31)
-  - 2030-06-01 · endividar: Tradicional desvia-se: arrisca o fair play para reforçar a equipa (euforia (título, subida ou Europa), pressão do dono ou dos adeptos) (p = 0.37)
-  - 2030-07-08 · renovar: Tradicional desvia-se: deixa Kevin Sterberg sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.47)
-  - 2030-07-08 · renovar: Tradicional desvia-se: deixa Yonatan Barvi sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.39)
+  - 2030-01-28 · comprar: Tradicional desvia-se: paga acima do máximo por um defesa direito (fim da janela) (p = 0.14)
+  - 2030-06-01 · endividar: Tradicional desvia-se: arrisca o fair play para reforçar a equipa (pressão do dono ou dos adeptos) (p = 0.17)
+  - 2030-07-01 · emprestar: Tradicional desvia-se: fica com Niklas Reinhardt em vez de o emprestar (mudança de dono ou de treinador) (p = 0.85)
+  - 2030-07-08 · renovar: Tradicional desvia-se: deixa Leon Bauner sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.53)
+  - 2030-07-08 · renovar: Tradicional desvia-se: deixa Kevin Sterberg sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.48)
 
-### Clube-vendedor: KAS Ronsevelde
+### Clube-vendedor: AJ Sauvemont
 
-- Decisões típicas: 0 compras (idade média 0.0, 0,0 M€), 4 vendas (2 de sub-21, 2,0 M€).
+- Decisões típicas: 0 compras (idade média 0.0, 0,0 M€), 1 vendas (0 de sub-21, 0,5 M€).
 - Desvios:
-  - 2029-11-08 · renovar: Formador desvia-se: deixa Sem van den Berg sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.41)
-  - 2029-12-31 · comprar: Formador desvia-se: compra um jogador feito (defesa central) (pressão do dono ou dos adeptos) (p = 0.21)
-  - 2030-06-01 · endividar: Clube-vendedor desvia-se: arrisca o fair play para reforçar a equipa (pressão do dono ou dos adeptos) (p = 0.20)
-  - 2030-06-01 · obras: Clube-vendedor desvia-se: adia as obras (crise financeira ou desportiva) (p = 0.76)
-  - 2030-07-01 · emprestar: Clube-vendedor desvia-se: fica com Mathis Belet em vez de o emprestar (mudança de dono ou de treinador) (p = 0.57)
+  - 2029-12-31 · emprestar: Clube-vendedor desvia-se: fica com Clément Lecard em vez de o emprestar (mudança de dono ou de treinador) (p = 0.67)
+  - 2030-01-07 · emprestar: Clube-vendedor desvia-se: fica com Lucas Lamon em vez de o emprestar (mudança de dono ou de treinador) (p = 0.48)
+  - 2030-06-01 · obras: Clube-vendedor desvia-se: adia as obras (crise financeira ou desportiva) (p = 0.55)
+  - 2030-07-08 · renovar: Clube-vendedor desvia-se: deixa Mathis Belière sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.85)
+  - 2030-07-08 · renovar: Clube-vendedor desvia-se: deixa Mathis Favault sair no fim do contrato (crise financeira ou desportiva, pressão do dono ou dos adeptos) (p = 0.78)
 
 ## 4. Memória entre clubes
 
-Pares com historial guardado: 3021 (só pares com negócios, ofertas de desrespeito, leilões ou bluffs).
+Pares com historial guardado: 5107 (só pares com negócios, ofertas de desrespeito, leilões ou bluffs).
 
 ## 5. Benchmark
 
 | Semana | Média | p95 | Máx | Limite |
 |---|---|---|---|---|
-| fora da janela | 338 ms | 491 ms | 897 ms | 2 000 ms |
-| com janela | 509 ms | 747 ms | 886 ms | 5 000 ms |
+| fora da janela | 344 ms | 508 ms | 975 ms | 2 000 ms |
+| com janela | 538 ms | 788 ms | 940 ms | 5 000 ms |

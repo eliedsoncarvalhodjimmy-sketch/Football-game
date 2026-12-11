@@ -2273,3 +2273,44 @@ Prompt 18, Bloco 1. Números em `src/config/desvios.ts`; motor em `src/club/desv
   - Sobe com negócios cumpridos (+2) e parcelas pagas (+0,5). Desce quando o comprador fica sem orçamento (−3).
   - Mexe no preço até ±5%.
 - **Estado do momento.** Paciência, pressão, euforia e urgência calculam-se todos os meses, a partir da tabela e da saúde financeira. Mexem na agressividade das ofertas, no número de rondas e no preço que o vendedor aceita.
+
+## 284. Tempo de jogo dos jogadores (sobretudo sub-21): necessidade, expectativa, défice e empréstimos
+
+Prompt 18, Bloco 2. Números em `src/config/minutos.ts`; cálculo em `src/mercado/minutos.ts` (`MinutosJogadores`, dentro do mercado). É mensal (dia 8, com o mercado) e só para quem está num plantel. A decisão do jogador e os empréstimos usam os valores guardados.
+
+- **Bug corrigido.** O mercado lia `minMes` no dia 8, mas a evolução zera-o no dia 1. O descontentamento via só os minutos da primeira semana. No dia 1 copiam-se agora os minutos do mês fechado (`minutos.ultimo`), e é isso que o mercado lê.
+- **Necessidade.** Fracção dos minutos que o jogador quer:
+  - sub-21: 0,85;
+  - até 23 anos: 0,65, ou 0,8 com potencial ≥ OVR + 8;
+  - até 27: 0,55;
+  - até 31: 0,45;
+  - depois: 0,3.
+
+  A ambição soma 0,01 por ponto acima de 10.
+- **Expectativa no clube.** Vem do lugar no plano de plantel: titular 0,85, profundidade 0,35, sem lugar 0,1.
+  - Nos sub-21, o treinador soma 0,015 por ponto de "trabalho com jovens" acima de 10, e o arquétipo também ajusta: formador +0,1, comprador de estrelas −0,08.
+  - Nos meses com jogos, é metade plano e metade minutos reais.
+- **Expectativa num destino.** Compara o OVR na posição natural com o titular mais fraco dessa posição no plano do destino:
+  - até 1 ponto abaixo: titular (0,8);
+  - até 5 pontos abaixo: rotação (0,45);
+  - mais abaixo: banco (0,15).
+
+  Sem plano, usa a ordem no plantel.
+- **Défice.** Acumula todos os meses: défice × 0,75 + a falta de minutos face à necessidade. Com contrato a acabar, a falta pesa 1,2×.
+  - A partir de 1,2, a moral desce 1 por mês.
+  - A partir de 1,8, um jogador até 23 anos pede saída. Nos clubes da IA, passa a procurar empréstimo.
+- **Decisão do jogador.**
+  - Nos jovens (necessidade ≥ 0,75), a expectativa actual vem dos minutos reais e do plano. O peso dos minutos sobe até 3× (sub-21) e o profissionalismo reforça-o.
+  - Condição: um destino com menos de 0,3 de minutos, e pior do que a situação actual, leva uma penalização de −5. Na prática, recusa mesmo com o dobro do salário.
+  - Os outros jogadores mantêm a regra anterior (minutos do estatuto do contrato).
+- **Empréstimos.**
+  - O jogador decide. O salário não muda, e a ligação (×0,3), o prestígio (×0,5) e o projecto (×0,5) pesam menos, por ser temporário.
+  - Os grandes (reputação ≥ 70) emprestam, além dos jovens sem lugar no plano:
+    - os sub-21 de potencial sem lugar de titular que esperam menos de 40% dos minutos (os que têm lugar de profundidade só metade das vezes, numa escolha fixa por jogador e época);
+    - os jovens com défice persistente.
+  - O destino escolhe-se entre os clubes amostrados que servem: falta gente na posição, ou o jovem seria lá titular. Neste segundo caso, o destino tem de ter menos de 4 jogadores dessa posição natural, para não encher posições. Ganha o melhor por 3 × minutos esperados + força da liga + treinador que aposta em jovens.
+  - Com expectativa ≥ 0,6 no destino, o empréstimo leva minutos mínimos prometidos. Dois meses seguidos 0,25 abaixo do prometido: moral −2 e relação entre os clubes −5 (memória do Bloco 1).
+- **Evolução.** Sem mudança na fórmula. Medido em 3 épocas (gerado): os sub-21 dos grandes fora, com pelo menos 50% dos minutos, sobem mais do que os que ficam com menos de 15%, apesar de terem menos margem até ao potencial. Nenhum passa o potencial. As faixas da evolução dos jovens não mexeram (pendência 3: nada a reportar).
+- **Utilizador.** Um jovem do seu clube com necessidade alta e 3, 6, 9… meses sem minutos gera o aviso "sem minutos há N meses: risco de pedir saída", com a sugestão de empréstimo. Um clube que não cumpre os minutos prometidos a um jogador emprestado pelo utilizador também gera aviso.
+- **Ajuste ao Bloco 1.** Com o mercado novo, o magnata do fm27 subiu para 15% de desvios (o limite é 13%; o alvo, 12%). A causa: o ganho adaptativo não corrige depressa o bastante em ~1000 decisões, a maioria renovações em euforia. `ganho_passo` passa de 0,01 para 0,03 (`src/config/desvios.ts`); com 0,02 ainda ficava em 13,2%. O teste de desvios passa nos dois modos. O relatório da Paragem B foi regenerado.
+- **Rumores errados (Prompt 16).** Com o mercado novo, o fm27 teve só 20 primeiras notícias no teste, e a sorte deu 1 errada (5%). A taxa declarada (12%) passa a cumprir-se com um acumulador determinístico (`src/imprensa/romano.ts`): cada notícia real soma a probabilidade e sai um rumor errado quando a soma passa 1. O ponto de partida vem da semente.

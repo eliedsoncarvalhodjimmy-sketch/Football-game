@@ -26,7 +26,7 @@ export const DESVIOS = {
   intensidade_media_inicial: 0.25,
   /** Ganho adaptativo por arquétipo (multiplica a probabilidade): após cada decisão, ganho ×= exp(passo × (alvo − desviou)).
    *  Converge para a taxa alvo quando os contextos são raros e a probabilidade bate no máximo. */
-  ganho_passo: 0.01,
+  ganho_passo: 0.03,
   ganho_min: 0.25,
   ganho_max: 12,
   /** Arquétipos com menos de x clubes nas ligas corrigem mais depressa: passo × x ÷ clubes. */

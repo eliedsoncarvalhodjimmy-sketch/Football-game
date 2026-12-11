@@ -40,6 +40,8 @@ export class Romano {
   private descobertas = new Set<number>();
   /** Here we go! por semana (limite). */
   private hwgSemana = 0;
+  /** Rumores errados em dívida (acumulador determinístico: cumpre a taxa declarada mesmo com poucas notícias). */
+  private dividaErrado = -1;
 
   constructor(public w: World) {}
 
@@ -158,7 +160,9 @@ export class Romano {
   private talvezErrado(n: Negocio, segunda: number) {
     const w = this.w, m = w.mercado!;
     const p = K.taxa_errados / (1 - K.taxa_errados);
-    if (u01('errado', w.semente, n.id) >= p) return;
+    if (this.dividaErrado < 0) this.dividaErrado = u01('errado', w.semente, 0);
+    this.dividaErrado = Math.min(this.dividaErrado + p, 2);
+    if (this.dividaErrado < 1) return;
     const li = n.comprador >= 0 ? w.liga[n.comprador] : -1;
     if (li < 0) return;
     const negociam = new Set(m.negocios.filter((x) => x.jogador === n.jogador).map((x) => x.comprador));
@@ -166,6 +170,7 @@ export class Romano {
     if (!outros.length) return;
     outros.sort((a, b) => w.reputacao[b] - w.reputacao[a] || a - b);
     const k = outros[hash32('romano-clube', w.semente, n.id) % Math.min(4, outros.length)];
+    this.dividaErrado -= 1;
     const it = this.add({ dia: n.inicio, fase: 'interesse', jogador: n.jogador, de: n.vendedor, para: k, errado: true, texto: frase('r_interesse_outro', Math.floor(segunda / 7), { para: w.clubes[k].nome, nome: w.jogadores!.nomes[n.jogador] }, n.id) });
     const [d0, d1] = K.cai_dias;
     this.porCair.set(it.id, n.inicio + d0 + (hash32('romano-cai', w.semente, n.id) % (d1 - d0 + 1)));

@@ -93,6 +93,7 @@ export class Simulador {
             ajuste: ac ? (i) => -ANCORA_EVOLUCAO.ganho * ac.derivaLiga(st.clube[i], d) : undefined,
           }, ac ? (i) => ac.escalao[i] === 0 : undefined);
           ac?.aplicarTeto(d);
+          this.w.mercado?.minutos.fecharMes(); // o mercado lê-os no dia 8 (Prompt 18: o contador já estava a zero)
           st.minMes.fill(0);
           m?.cache.limpar();
           this.w.economia?.mes(d);

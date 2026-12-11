@@ -37,6 +37,8 @@ import { DIREITOS } from '../config/contratosJogador.ts';
 import { LIVRES_INICIAIS } from '../config/mundo.ts';
 import { gerarJogador, ovrAlvoClube } from '../players/gerador.ts';
 import type { POSICOES as POSICOES_J } from '../config/papeis.ts';
+import { MinutosJogadores } from './minutos.ts';
+import { MINUTOS as MIN } from '../config/minutos.ts';
 
 export type TipoNegocio = 'transferencia' | 'livre' | 'emprestimo' | 'clausula' | 'pre_contrato' | 'formacao';
 export type EstadoNegocio = 'oferta' | 'recompra' | 'termos' | 'exames' | 'registo' | 'concluido' | 'falhou';
@@ -86,6 +88,9 @@ export interface Negocio {
   desrespeito?: boolean;
   joia?: boolean;
   idolo?: boolean;
+  /** Prompt 18, Bloco 2: minutos esperados no destino e no clube de origem, no momento dos termos (auditoria). */
+  minDestino?: number;
+  minOrigem?: number;
 }
 
 export interface Parcela { pagador: number; recebedor: number; valor: number; dia: number }
@@ -140,6 +145,8 @@ export class Mercado {
   private hoje = 0;
   /** Mercado do clube do utilizador (Prompt 5): negociações, ofertas recebidas, shortlist. */
   util: MercadoUtilizador | null = null;
+  /** Prompt 18, Bloco 2: necessidade, expectativa e défice de minutos (mensal). */
+  minutos: MinutosJogadores;
 
   constructor(public w: World, clausulasCsv: Record<string, string>[] = []) {
     const st = w.jogadores!;
@@ -147,7 +154,9 @@ export class Mercado {
     this.conselhos = new Conselhos(w, this);
     this.direitos = new Direitos(w);
     this.planos = new PlanosPlantel(w, this);
+    this.minutos = new MinutosJogadores(w, this);
     this.contratos.garantir(st.cap);
+    this.minutos.garantir(st.cap);
     for (const g of GRUPOS) this.livres.set(g, []);
     const dia = Math.floor(Date.UTC(w.epoca, 6, 1) / 864e5);
     const csv = new Map(clausulasCsv.map((l) => [l.jogador, Number(l.valor)]));
@@ -579,14 +588,19 @@ export class Mercado {
       const dn = e.donos[n.comprador];
       if (n.tipo !== 'emprestimo' && dn && PREMIO_SALARIAL_DONO[dn.tipo]) sal *= 1 + PREMIO_SALARIAL_DONO[dn.tipo] * Math.max(0, dn.atributos.ambicao - 10) / 10;
       n.salario = Math.round(sal / 1000) * 1000;
-      const prop = { clube: n.comprador, salario: n.salario, minutos: CONTRATO.minutos_prometidos[n.estatuto] };
-      if (n.tipo === 'emprestimo' || aceita(w, this, n.jogador, prop, n.dia, rng)) {
+      // Prompt 18, Bloco 2: o jovem avalia os minutos que teria no destino; o empréstimo também precisa do sim do jogador.
+      const jovemMin = this.minutos.necessidade(n.jogador, n.dia) >= MIN.condicao_necessidade;
+      const minDest = jovemMin ? this.minutos.expectativaDestino(n.jogador, n.comprador, n.dia) : CONTRATO.minutos_prometidos[n.estatuto];
+      const prop = { clube: n.comprador, salario: n.salario, minutos: minDest, emprestimo: n.tipo === 'emprestimo' };
+      n.minDestino = minDest; n.minOrigem = n.jogador < this.minutos.cap ? this.minutos.expectativa[n.jogador] : 0;
+      if (aceita(w, this, n.jogador, prop, n.dia, rng)) {
         n.rondas.push({ dia: n.dia, texto: `${st.nomes[n.jogador]} aceita os termos: ${M(n.salario)}/ano, ${n.estatuto}` });
         n.estado = n.tipo === 'pre_contrato' ? 'registo' : 'exames';
         return;
       }
       // Uma segunda tentativa com +15% de salário.
       const p2 = { ...prop, salario: n.salario * 1.15 };
+      if (n.tipo === 'emprestimo') return this.falhar(n, `${st.nomes[n.jogador]} recusa o empréstimo ao ${cn}${jovemMin && minDest < MIN.condicao_destino ? ' (teria poucos minutos)' : ''}`);
       if (n.rondas.filter((r) => r.texto.includes('recusa os termos')).length === 0 && aceita(w, this, n.jogador, p2, n.dia, rng)) {
         n.salario = Math.round(p2.salario / 1000) * 1000;
         n.rondas.push({ dia: n.dia, texto: `${st.nomes[n.jogador]} recusa os termos; aceita com +15% (${M(n.salario)}/ano)` });
@@ -735,7 +749,9 @@ export class Mercado {
     const j = n.jogador, de = n.vendedor, para = n.comprador;
     const valorAntes = valorMercado(w, j, n.dia, e.inflacao);
     if (n.tipo === 'emprestimo') {
-      k.emprestimo.set(j, { dono: de, ate: fimDeEpoca(w, para, n.dia + 60, 1), salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: 0 });
+      // Empréstimo com minutos mínimos (Prompt 18): prometidos quando o destino espera pô-lo a jogar.
+      const expD = this.minutos.expectativaDestino(j, para, n.dia);
+      k.emprestimo.set(j, { dono: de, ate: fimDeEpoca(w, para, n.dia + 60, 1), salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
       this.mover(j, de, para, n.dia);
       this.recalcularFolha(de); this.recalcularFolha(para);
       this.estat.emprestimos++;
@@ -944,8 +960,26 @@ export class Mercado {
       if (w.liga[c] < 0) continue;
       const rng = Rng.de(w.semente, 'mercado-mes', w.clubes[c].id, dia);
       const pl = this.plantel(c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
+      // Prompt 18, Bloco 2: minutos do mês fechado (guardados no dia 1; o contador do mês já vai no dia 8).
+      const mn = this.minutos, comJogos = pl.some((x) => mn.ultimo[x] > 0), doUtil = this.util?.clube === c;
       pl.forEach((j, i) => {
-        if (i < 30) actualizarDescontentamento(w, this, j, Math.min(1, st.minMes[j] / 380));
+        if (i < 30) actualizarDescontentamento(w, this, j, Math.min(1, mn.ultimo[j] / 380));
+        const r = mn.actualizar(j, dia, comJogos);
+        // Jovem com défice persistente pede saída (ou empréstimo); o utilizador recebe o aviso com a sugestão.
+        if (r.pedeSaida && st.idade(j, dia) <= 23 && this.contratos.listado[j] === 0 && !doUtil) this.contratos.listado[j] = 2;
+        if (doUtil && r.semMinutos >= MIN.aviso_meses && r.semMinutos % MIN.aviso_meses === 0 && mn.necessidade(j, dia) >= MIN.condicao_necessidade)
+          this.util!.avisar(dia, `${st.nomes[j]} está sem minutos há ${r.semMinutos} meses: risco de pedir saída. Sugestão: emprestá-lo a um clube onde jogue.`);
+        // Empréstimo com minutos mínimos: promessa quebrada baixa a moral e a relação entre os clubes.
+        const em = this.contratos.emprestimo.get(j);
+        if (em && em.minutos > 0 && comJogos) {
+          if (mn.parteUltimo(j) < em.minutos - MIN.promessa_falha) mn.promessaFalhada[j]++; else mn.promessaFalhada[j] = 0;
+          if (mn.promessaFalhada[j] >= MIN.promessa_meses) {
+            mn.promessaFalhada[j] = 0;
+            st.moral[j] = Math.max(1, st.moral[j] - MIN.promessa_moral);
+            e.ia.mente.mexerRelacao(em.dono, c, MIN.promessa_relacao);
+            if (this.util?.clube === em.dono) this.util.avisar(dia, `O ${w.clubes[c].nome} não está a dar a ${st.nomes[j]} os minutos prometidos no empréstimo.`);
+          }
+        }
         // Primeiro contrato de jovem: aumento depois de N jogos na equipa principal.
         const n = this.contratos.aumentoJogos[j];
         if (n && st.eJogos[j] >= n) { st.salario[j] += Math.round(CONTRATO.jovem_aumento * Math.max(0, this.salarioMercado(j, c, dia) - st.salario[j])); this.contratos.aumentoJogos[j] = 0; }
@@ -1211,6 +1245,15 @@ export class Mercado {
     for (const [c, plano] of this.planos.porClube) {
       // Os jovens a emprestar e os excedentes novos (até x anos).
       const lista = [...plano.emprestar, ...plano.excedentes.filter((x) => !x.motivo.startsWith('não encaixa') && st.idade(x.j, segunda) <= P.colocar_idade_excedente).map((x) => x.j)];
+      // Prompt 18: jovens com défice de minutos persistente (sem lugar de titular) também procuram empréstimo.
+      // Nos grandes, também os sub-21 de potencial sem lugar de titular que esperam poucos minutos.
+      const grandeC = w.reputacao[c] >= MIN.grande_reputacao;
+      for (const x of this.plantel(c)) {
+        if (lista.includes(x) || plano.lugar.get(x)?.titular || x >= this.minutos.cap) continue;
+        const idade = st.idade(x, segunda);
+        if ((this.minutos.defice[x] >= MIN.defice_pede_saida && idade <= 23) || (grandeC && idade <= P.jovem_emprestar && st.pot[x] >= st.ovrNat(x) + 5 && this.minutos.expectativa[x] < MIN.emprestar_expectativa
+          && (!plano.lugar.has(x) || hash32('emprestar-prof', w.semente, st.ids[x], new Date(segunda * 864e5).getUTCFullYear()) / 4294967296 < MIN.emprestar_profundidade))) lista.push(x);
+      }
       if (!lista.length || e.controlador(c).tipo === 'utilizador' || !this.janelaAberta(c, segunda + 3)) continue;
       if ((cedidos.get(c) ?? 0) >= EMPRESTIMOS.max_cedidos || !rng.chance(P.colocar_prob)) continue;
       const j = lista.find((x) => st.clube[x] === c && !this.contratos.emprestimo.has(x) && !this.ficaJanela.has(x) && !this.negocios.some((n) => n.jogador === x));
@@ -1219,16 +1262,24 @@ export class Mercado {
       { const mt = e.ia.mente, ctx = mt.contextos(c, segunda), g = this.grupo(j);
         if (this.plantel(c).some((x) => x !== j && this.grupo(x) === g && st.indisponivelAte[x] > segunda + CTX.lesao_dias && plano.lugar.get(x)?.titular)) ctx.lesao = 1;
         if (mt.decidirUmaVez(`e${j}|${c}`, this.fimJanela(c, segunda), c, 'emprestar', segunda, ctx, ['lesao', 'mudanca', 'titulo'], j, `fica com ${st.nomes[j]} em vez de o emprestar`).desvia) { this.ficaJanela.add(j); continue; } }
+      // Prompt 18: dos destinos amostrados que servem, escolhe o mais adequado (minutos esperados, força da liga,
+      // treinador que aposta em jovens); o destino pesa mais do que as condições.
+      let melhor = -1, mv = -Infinity;
       for (let k = 0; k < P.colocar_amostra; k++) {
         const d = emJogo[rng.int(0, emJogo.length - 1)];
         // Quem luta pela permanência não quer jovens emprestados (quer jogadores feitos).
         if (d === c || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.janelaAberta(d, segunda + 3)) continue;
         const n = this.planos.porClube.get(d)?.necessidades.find((x) => x.motivo === 'profundidade' && st.fam[j * NP + IDX_POS[x.pos]] >= FAMILIARIDADE.natural && st.ovrNat(j) >= x.nivelMin);
-        if (!n) continue;
-        this.scouting.conhecer(d, j, CONHECIMENTO.ganho_proposta, segunda);
-        const ne = this.abrir('emprestimo', j, d, segunda + rng.int(0, 4), 0, 0, rng);
+        // Prompt 18: também serve um destino onde ele seria titular (o clube menor ganha valor ao garantir minutos).
+        const expD = this.minutos.expectativaDestino(j, d, segunda);
+        if (!n && (expD < MIN.destino.titular || this.plantel(d).filter((x) => st.posNat[x] === st.posNat[j]).length >= MIN.destino_max_posicao)) continue;
+        const v = MIN.destino_peso_minutos * expD + MIN.destino_peso_liga * w.ligas[w.liga[d]].regras.forca_desportiva / 100 + MIN.destino_peso_treinador * ((w.motor?.treinadores[d]?.atributos.jovens ?? 10) - 10);
+        if (v > mv) { mv = v; melhor = d; }
+      }
+      if (melhor >= 0) {
+        this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
+        const ne = this.abrir('emprestimo', j, melhor, segunda + rng.int(0, 4), 0, 0, rng);
         if (ne) ne.emprestimo = this.termosEmprestimo(j, segunda, rng);
-        break;
       }
     }
   }

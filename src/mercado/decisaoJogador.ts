@@ -4,6 +4,7 @@ import { DECISAO as D } from '../config/decisaoJogador.ts';
 import { GIGANTES } from '../config/negociacao.ts';
 import { CONTRATO } from '../config/contratosJogador.ts';
 import { IDADE_DECISAO } from '../config/scouting.ts';
+import { MINUTOS as MIN } from '../config/minutos.ts';
 import type { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
@@ -11,7 +12,9 @@ import type { Mercado } from './mercado.ts';
 export interface PropostaJogador {
   clube: number;
   salario: number;
-  minutos: number; // fracção prometida
+  minutos: number; // fracção prometida (ou esperada no destino)
+  /** Empréstimo (Prompt 18): temporário; o salário não muda, a ligação, o prestígio e o projecto pesam menos. */
+  emprestimo?: boolean;
 }
 
 /** Pontuação de uma proposta face a ficar (> limiar → aceita). Devolve também as parcelas, para o relato. */
@@ -30,16 +33,24 @@ export function pontuarProposta(w: World, m: Mercado, j: number, p: PropostaJoga
   // Os mais velhos pesam mais o salário e menos o prestígio.
   const da = st.idade(j, dia) - IDADE_DECISAO.referencia;
   const fSal = Math.max(0.5, 1 + IDADE_DECISAO.salario_por_ano * da), fPre = Math.max(0.2, 1 - IDADE_DECISAO.prestigio_por_ano * da);
+  // Prompt 18, Bloco 2: nos jovens (necessidade alta), a expectativa actual vem dos minutos reais e do plano, e o peso
+  // dos minutos sobe muito; em casos fortes é condição (recusa um destino sem minutos, mesmo com mais salário).
+  const mn = m.minutos, nec = mn.necessidade(j, dia);
+  const jovem = nec >= MIN.condicao_necessidade;
+  const expAct = actual < 0 ? 0 : jovem && j < mn.cap && mn.expectativa[j] > 0 ? mn.expectativa[j] : minutosEsperados(w, m, j);
+  const fMin = jovem ? mn.pesoMinutos(j, dia) : 1;
+  const emp = p.emprestimo ? { lig: MIN.emprestimo_ligacao, pre: MIN.emprestimo_prestigio, pro: MIN.emprestimo_projecto } : { lig: 1, pre: 1, pro: 1 };
   const parcelas: Record<string, number> = {
     salario: fSal * D.salario * Math.log(Math.max(0.2, p.salario / salAct)),
-    projecto: D.projecto * (1 + D.ambicao * (amb - 10)) * (((e.ia?.ambicao[p.clube] ?? 0.5) - (actual >= 0 ? e.ia?.ambicao[actual] ?? 0.5 : 0)) * 1.5),
+    projecto: emp.pro * D.projecto * (1 + D.ambicao * (amb - 10)) * (((e.ia?.ambicao[p.clube] ?? 0.5) - (actual >= 0 ? e.ia?.ambicao[actual] ?? 0.5 : 0)) * 1.5),
     // Exigência de projecto: um jogador premiado pesa mais a grandeza do clube (Prompt 8, Bloco C).
-    prestigio: fPre * D.prestigio * (w.prestigio?.exigencia(j, dia) ?? 1) * (1 + D.ambicao * (amb - 10)) * ((rep(p.clube) - rep(actual)) / 25 + (fd(p.clube) - fd(actual)) / 60 + 0.4 * (europa(p.clube) - europa(actual))),
-    minutos: D.minutos * (p.minutos - minutosEsperados(w, m, j)),
-    ligacao: -D.ligacao * (1 + D.profissionalismo * (prof - 10)) * (actual >= 0 ? Math.min(1.5, (dia - m.contratos.chegada[j]) / 1460) : 0),
+    prestigio: emp.pre * fPre * D.prestigio * (w.prestigio?.exigencia(j, dia) ?? 1) * (1 + D.ambicao * (amb - 10)) * ((rep(p.clube) - rep(actual)) / 25 + (fd(p.clube) - fd(actual)) / 60 + 0.4 * (europa(p.clube) - europa(actual))),
+    minutos: fMin * D.minutos * (p.minutos - expAct),
+    ligacao: -emp.lig * D.ligacao * (1 + D.profissionalismo * (prof - 10)) * (actual >= 0 ? Math.min(1.5, (dia - m.contratos.chegada[j]) / 1460) : 0),
     descontentamento: actual >= 0 ? m.contratos.descontentamento[j] / 100 : 0,
     agente: D.agente * 0.3,
     descida: descida(w, m, j, p, dia, salAct),
+    condicao: jovem && p.minutos < MIN.condicao_destino && p.minutos < expAct ? -5 : 0,
   };
   return { total: Object.values(parcelas).reduce((a, b) => a + b, 0), parcelas };
 }
