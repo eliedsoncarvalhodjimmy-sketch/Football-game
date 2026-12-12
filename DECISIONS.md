@@ -2314,3 +2314,42 @@ Prompt 18, Bloco 2. Números em `src/config/minutos.ts`; cálculo em `src/mercad
 - **Utilizador.** Um jovem do seu clube com necessidade alta e 3, 6, 9… meses sem minutos gera o aviso "sem minutos há N meses: risco de pedir saída", com a sugestão de empréstimo. Um clube que não cumpre os minutos prometidos a um jogador emprestado pelo utilizador também gera aviso.
 - **Ajuste ao Bloco 1.** Com o mercado novo, o magnata do fm27 subiu para 15% de desvios (o limite é 13%; o alvo, 12%). A causa: o ganho adaptativo não corrige depressa o bastante em ~1000 decisões, a maioria renovações em euforia. `ganho_passo` passa de 0,01 para 0,03 (`src/config/desvios.ts`); com 0,02 ainda ficava em 13,2%. O teste de desvios passa nos dois modos. O relatório da Paragem B foi regenerado.
 - **Rumores errados (Prompt 16).** Com o mercado novo, o fm27 teve só 20 primeiras notícias no teste, e a sorte deu 1 errada (5%). A taxa declarada (12%) passa a cumprir-se com um acumulador determinístico (`src/imprensa/romano.ts`): cada notícia real soma a probabilidade e sai um rumor errado quando a soma passa 1. O ponto de partida vem da semente.
+
+## 285. Atractividade e fluxos de transferências
+
+Os fluxos emergem da decisão do jogador e da riqueza de quem compra. Não há regras fixas por país. Os números estão em `src/config/atractividade.ts`; a lógica, em `src/mercado/atractividade.ts`.
+
+- **Peso continental do clube.** Cálculo mensal, guardado em cache. Conta a competição em que o clube está apurado (Champions 1; play-off 0,8; Liga Europa 0,55; Conference 0,3; Libertadores 0,45; Liga dos Campeões da Ásia 0,3). Senão, conta a vaga provável pela posição de reputação na liga (× 0,6). O valor de Abril fica guardado para comparar com a época seguinte.
+- **Parcela "europa" na decisão do jogador.** Substitui o antigo "+0,4 se o clube é grande e de 1.ª divisão". Sobe com a ambição e com a juventude: aos 19 anos, a Champions vale 2,7× o salário; aos 31, 1,2×.
+- **Parcela "região".** Nove regiões: topo 5, trampolim (Portugal, Países Baixos, Bélgica, Escócia), resto da Europa, América do Sul, América do Norte, Golfo, Ásia Oriental, África e outra.
+  - **Ir para a Europa**: forte nos jovens, nula aos 32 anos.
+  - **Sair da Europa**: muito negativo até aos 29, porque um relevante só sai por dinheiro excepcional; fraco depois dos 31. As estrelas (OVR ≥ 82) têm penalização extra.
+  - **Mudanças entre regiões fora da Europa**: negativas até aos 27 anos (−0,4).
+  - **MLS**: atrai veteranos a partir dos 30.
+  - **Regresso a casa**: a partir dos 31.
+  - **Montra**: um jovem de potencial pesa quanto cada liga vende a ligas mais fortes.
+  O Golfo atrai pelo salário, que já está na decisão.
+- **Empréstimos e aliciamento.** Os empréstimos ficam do mesmo lado do mundo (Europa ou fora dela). O aliciamento de juniores soma a preferência de região, com peso 3. Com peso 10, a Arábia Saudita chegava a 6,8 títulos asiáticos em 10.
+- **Perder a Europa.** Em Agosto, os 5 melhores de um clube que caiu ≥ 0,4 no peso continental ganham +18 × ambição/10 de descontentamento, e podem pedir para sair.
+- **Clube-vendedor.** Pede 0,85 do preço pelos jovens até aos 21 anos (0,95 pelos outros). Em Junho põe à venda o jovem de potencial (pot ≥ OVR + 5) mais valioso que não esteja entre os 3 melhores do plantel. Só percorre o próprio plantel, uma vez por ano. Sem isto, no fm27 o comprador de estrelas vendia mais jovens do que o clube-vendedor, e o teste dos arquétipos (DECISIONS 283) falhava.
+- **Metas (Paragem D, fixadas com o utilizador; `METAS_FLUXOS`; teste de 5 épocas).**
+  - Jovens (≤ 23) que saem da América do Sul: ≥ 55% para a Europa (aprovados 60%; descidos com o utilizador, ver abaixo).
+  - Jovens de potencial (pot ≥ 70) de fora da Europa: ≥ 55% para a Europa.
+  - Transferências intercontinentais: ≥ 35% para a Europa.
+  - Saídas relevantes (OVR ≥ 65) da Europa com ≥ 28 anos: ≥ 50% no gerado, ≥ 30% no fm27. No fm27, o Brasil e a MLS compram na Europa jogadores de 22–27 anos por 3 a 30× o salário; foi aceite como realista.
+  - Estrelas que saem da Europa: no máximo 1.
+  - Pedidos de saída dos 5 melhores: quem perdeu a Europa pede pelo menos 1,4× mais do que quem manteve a Champions (aprovado 1,5×; descido com o utilizador).
+  - Os jogadores de carreira de ligas menores que saem por salário ficam fora das metas, mas aparecem no relatório.
+- **Metas descidas com o utilizador.** A única configuração que cumpriu as faixas da regressão falhava por pouco duas metas, medidas em 5 épocas: 58,4% dos jovens sul-americanos para a Europa no fm27 (meta 60%), e 1,49× no rácio perdeu/manteve no gerado (meta 1,5×). Os ajustes que acertavam nelas punham a Arábia Saudita em 5,7–5,8 títulos asiáticos. Com 6 sementes, essa média tem ruído de ±0,8, e a base do Bloco 2 já estava em 5,2. O utilizador escolheu descer as duas metas para 55% e 1,4×.
+- **Reconstrução.** O primeiro código do Bloco 3 perdeu-se numa mudança de contentor antes do commit. Foi reescrito a partir deste desenho, com os mesmos valores, e voltou a ser medido (teste de fluxos e regressão abaixo).
+- **Relatório:** `docs/relatorios/prompt18_blocoD_fluxos.md` (gerado). O do fm27 fica fora do repositório.
+
+**Montra das ligas de topo (correcção na verificação).** As ligas de topo quase não vendem a ligas mais fortes, por isso a
+montra medida pelas vendas saía baixa e a parcela empurrava jovens de potencial para segundas divisões que vendem para
+cima (caso real: 19 anos, potencial 90, da ESP1 para a GER2). Uma liga a menos de `montra_forca_dif` da mais forte conta
+com montra máxima (hoje ENG1, ESP1, ITA1, GER1).
+
+**Títulos continentais sem meta (decisão do utilizador).** A quota inglesa dos títulos europeus e os títulos asiáticos da
+Arábia não são metas fixas: são consequência da simulação. `scripts/analisar-regressao.py` mostra-os como observação, sem
+alarme, e o mercado não se ajusta para os acertar. Medido no gerado (6 sementes, 10 épocas): ENG cerca de 35% e KSA
+cerca de 6,5 dos 10 asiáticos.

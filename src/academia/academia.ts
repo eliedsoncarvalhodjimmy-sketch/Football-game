@@ -15,6 +15,7 @@ const ATR_BASE = Array.from({ length: N_ATR_BASE }, (_, k) => k);
 import { GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
 import { PESOS_PAPEL, PESOS_OVR_POS } from '../players/store.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
+import { ATRACTIVIDADE as ATR } from '../config/atractividade.ts';
 import {
   ESCALOES, EXCEDENTE as EX, CORTE_RELATIVO, RELATORIO_INTAKE as RI, PERSONALIDADE, PERSONALIDADE_NEUTRA, INTAKE as I, MINUTOS_JUVENIS as MJ, DESENVOLVIMENTO_JUVENIL as DJ, PROMOCAO as PR,
   ALICIAMENTO as AL, COMPENSACAO as CO, FORCA_JUVENIL as FJ, TABELA_JOVENS as TJ, daTabela, ESCALA_TABELA_FM,
@@ -806,7 +807,10 @@ export class Academia {
       if (melhor < 0) continue;
       const d = st.clube[melhor];
       // O jovem (e a família) aceita se o clube grande o atrai mais do que ficar (reputação, ambição).
-      const atraccao = w.reputacao[c] - w.reputacao[d] - AL.diferenca_reputacao + (st.oculto(melhor, 'amb') - 10) + rng.normal(0, AL.ruido);
+      // Prompt 18, Bloco 3: a família também pesa a região (ir para a Europa, ficar do mesmo lado, montra).
+      m.atractividade.actualizar(dia);
+      const reg = ATR.aliciamento_regiao * m.atractividade.regiaoParcela(melhor, d, c, st.idade(melhor, dia), st.ovrNat(melhor));
+      const atraccao = w.reputacao[c] - w.reputacao[d] - AL.diferenca_reputacao + (st.oculto(melhor, 'amb') - 10) + reg + rng.normal(0, AL.ruido);
       if (atraccao <= 0) continue;
       if (e.controlador(d).tipo === 'utilizador') continue; // o utilizador decide (Prompt 5)
       if (e.clubes.caixa[c] < this.compensacao(melhor, c, dia)) continue;

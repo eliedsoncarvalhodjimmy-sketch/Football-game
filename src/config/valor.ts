@@ -45,8 +45,13 @@ export const PRECO = {
   rivalidade: 0.15,
   /** Vender a um clube mais forte da mesma liga (reforçar um concorrente directo): × x. */
   mesma_liga: 1.15,
-  /** Arquétipo do vendedor: clube-vendedor vende depressa por bom preço; formador resiste a vender jovens da casa; tradicional resiste a vender ídolos. */
-  arquetipo: { vendedor: 0.95, formador_jovem: 1.3, tradicional_idolo: 1.3 } as Record<string, number>,
+  /** Arquétipo do vendedor: clube-vendedor vende depressa por bom preço (e faz montra dos jovens até `vendedor_jovem_idade`);
+   *  formador resiste a vender jovens da casa; tradicional resiste a vender ídolos. */
+  arquetipo: { vendedor: 0.95, vendedor_jovem: 0.85, formador_jovem: 1.3, tradicional_idolo: 1.3 } as Record<string, number>,
+  vendedor_jovem_idade: 21,
+  /** Clube-vendedor: no mês x (0 = Janeiro) põe à venda o jovem (≤ idade, potencial ≥ OVR + margem) de mais valor fora dos
+   *  `fora_top` melhores do plantel. */
+  vendedor_montra: { mes: 5, idade: 21, margem: 5, fora_top: 3 },
   /** Ídolo: há 5+ anos no clube e OVR entre os 5 melhores. */
   idolo_anos: 5,
   /** Faixa realista da razão preço/valor (os extremos ficam raros): o preço final é limitado a isto. */

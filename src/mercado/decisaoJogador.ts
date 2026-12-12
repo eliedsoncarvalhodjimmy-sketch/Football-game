@@ -5,6 +5,7 @@ import { GIGANTES } from '../config/negociacao.ts';
 import { CONTRATO } from '../config/contratosJogador.ts';
 import { IDADE_DECISAO } from '../config/scouting.ts';
 import { MINUTOS as MIN } from '../config/minutos.ts';
+import { ATRACTIVIDADE as ATR } from '../config/atractividade.ts';
 import type { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
@@ -24,7 +25,10 @@ export function pontuarProposta(w: World, m: Mercado, j: number, p: PropostaJoga
   const amb = st.oculto(j, 'amb'), prof = st.oculto(j, 'prof');
   const rep = (c: number) => (c >= 0 ? w.reputacao[c] : 0);
   const fd = (c: number) => (c >= 0 && w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.forca_desportiva : 0);
-  const europa = (c: number) => (c >= 0 && w.liga[c] >= 0 && w.ligas[w.liga[c]].regras.nivel === 1 && rep(c) >= 70 ? 1 : 0);
+  // Prompt 18, Bloco 3: peso continental (Champions > Liga Europa > Conference; apurado ou provável), calculado no mês.
+  const at = m.atractividade;
+  at.actualizar(dia);
+  const europa = (c: number) => (c >= 0 ? at.europa[c] : 0);
   // Livre: compara com o último salário, que desce com os meses sem clube (até ao mínimo); sem histórico, metade da oferta.
   const ant = actual < 0 ? m.contratos.salarioAnterior.get(j) : undefined;
   const meses = actual < 0 ? Math.max(0, dia - m.contratos.livreDesde[j]) / 30 : 0;
@@ -44,7 +48,10 @@ export function pontuarProposta(w: World, m: Mercado, j: number, p: PropostaJoga
     salario: fSal * D.salario * Math.log(Math.max(0.2, p.salario / salAct)),
     projecto: emp.pro * D.projecto * (1 + D.ambicao * (amb - 10)) * (((e.ia?.ambicao[p.clube] ?? 0.5) - (actual >= 0 ? e.ia?.ambicao[actual] ?? 0.5 : 0)) * 1.5),
     // Exigência de projecto: um jogador premiado pesa mais a grandeza do clube (Prompt 8, Bloco C).
-    prestigio: emp.pre * fPre * D.prestigio * (w.prestigio?.exigencia(j, dia) ?? 1) * (1 + D.ambicao * (amb - 10)) * ((rep(p.clube) - rep(actual)) / 25 + (fd(p.clube) - fd(actual)) / 60 + 0.4 * (europa(p.clube) - europa(actual))),
+    prestigio: emp.pre * fPre * D.prestigio * (w.prestigio?.exigencia(j, dia) ?? 1) * (1 + D.ambicao * (amb - 10)) * ((rep(p.clube) - rep(actual)) / 25 + (fd(p.clube) - fd(actual)) / 60),
+    // A Europa pesa mais nos jovens e nos ambiciosos; a região (ir ou sair da Europa, regresso a casa, montra) à parte.
+    europa: emp.pre * D.prestigio * ATR.peso_europa * at.factorEuropa(st.idade(j, dia), amb) * (europa(p.clube) - europa(actual)),
+    regiao: emp.pre * at.regiaoParcela(j, actual, p.clube, st.idade(j, dia), st.ovrNat(j)),
     minutos: fMin * D.minutos * (p.minutos - expAct),
     ligacao: -emp.lig * D.ligacao * (1 + D.profissionalismo * (prof - 10)) * (actual >= 0 ? Math.min(1.5, (dia - m.contratos.chegada[j]) / 1460) : 0),
     descontentamento: actual >= 0 ? m.contratos.descontentamento[j] / 100 : 0,

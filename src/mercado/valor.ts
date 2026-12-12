@@ -75,7 +75,7 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   // Arquétipo do vendedor.
   const arq = e.ia?.arquetipo[vend];
   f.arquetipo = 1;
-  if (arq === 'vendedor') f.arquetipo = P.arquetipo.vendedor;
+  if (arq === 'vendedor') f.arquetipo = st.idade(j, dia) <= P.vendedor_jovem_idade ? P.arquetipo.vendedor_jovem : P.arquetipo.vendedor;
   else if (arq === 'formador' && casa) f.arquetipo = P.arquetipo.formador_jovem;
   else if (arq === 'tradicional' && ordem >= 0 && ordem < 5 && dia - m.contratos.chegada[j] >= P.idolo_anos * 365) f.arquetipo = P.arquetipo.tradicional_idolo;
   // Prompt 16: direcção do vendedor. O presidente protege (ou não) os ídolos; o DD negocia o preço (um bom pede mais).

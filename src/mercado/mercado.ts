@@ -39,6 +39,9 @@ import { gerarJogador, ovrAlvoClube } from '../players/gerador.ts';
 import type { POSICOES as POSICOES_J } from '../config/papeis.ts';
 import { MinutosJogadores } from './minutos.ts';
 import { MINUTOS as MIN } from '../config/minutos.ts';
+import { Atractividade, europeia } from './atractividade.ts';
+import { ATRACTIVIDADE as ATR } from '../config/atractividade.ts';
+import { DECISAO } from '../config/decisaoJogador.ts';
 
 export type TipoNegocio = 'transferencia' | 'livre' | 'emprestimo' | 'clausula' | 'pre_contrato' | 'formacao';
 export type EstadoNegocio = 'oferta' | 'recompra' | 'termos' | 'exames' | 'registo' | 'concluido' | 'falhou';
@@ -147,6 +150,8 @@ export class Mercado {
   util: MercadoUtilizador | null = null;
   /** Prompt 18, Bloco 2: necessidade, expectativa e défice de minutos (mensal). */
   minutos: MinutosJogadores;
+  /** Prompt 18, Bloco 3: atractividade dos clubes (peso continental, região, montra), calculada no mês. */
+  atractividade: Atractividade;
 
   constructor(public w: World, clausulasCsv: Record<string, string>[] = []) {
     const st = w.jogadores!;
@@ -155,6 +160,7 @@ export class Mercado {
     this.direitos = new Direitos(w);
     this.planos = new PlanosPlantel(w, this);
     this.minutos = new MinutosJogadores(w, this);
+    this.atractividade = new Atractividade(w, () => this.registo);
     this.contratos.garantir(st.cap);
     this.minutos.garantir(st.cap);
     for (const g of GRUPOS) this.livres.set(g, []);
@@ -939,6 +945,8 @@ export class Mercado {
     const w = this.w, st = w.jogadores!, e = w.economia!;
     this.reindexar(dia);
     this.scouting.actualizarTopo();
+    const at = this.atractividade;
+    at.actualizar(dia);
     // Os scouts são reatribuídos no início de cada janela (Julho e Janeiro).
     const mes = new Date(dia * 864e5).getUTCMonth();
     if (mes === 0 || mes === 6) for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && !this.scouting.fixas.has(c)) this.scouting.atribuir(c, Rng.de(w.semente, 'scouts', w.clubes[c].id, dia));
@@ -964,6 +972,13 @@ export class Mercado {
       const mn = this.minutos, comJogos = pl.some((x) => mn.ultimo[x] > 0), doUtil = this.util?.clube === c;
       pl.forEach((j, i) => {
         if (i < 30) actualizarDescontentamento(w, this, j, Math.min(1, mn.ultimo[j] / 380));
+        // Prompt 18, Bloco 3: o clube perdeu a Europa (queda do peso continental desde Abril): em Agosto, os melhores
+        // ficam descontentes (mais os ambiciosos) e podem pedir para sair.
+        if (mes === 7 && i < ATR.perda_europa_top && !doUtil && at.abril[c] - at.europa[c] >= ATR.perda_europa_queda && st.idade(j, dia) <= 31) {
+          const ct = this.contratos;
+          ct.descontentamento[j] = Math.min(100, ct.descontentamento[j] + (ATR.perda_europa_descontentamento * st.oculto(j, 'amb')) / 10);
+          if (ct.descontentamento[j] >= DECISAO.pede_saida && ct.listado[j] === 0) ct.listado[j] = 2;
+        }
         const r = mn.actualizar(j, dia, comJogos);
         // Jovem com défice persistente pede saída (ou empréstimo); o utilizador recebe o aviso com a sugestão.
         if (r.pedeSaida && st.idade(j, dia) <= 23 && this.contratos.listado[j] === 0 && !doUtil) this.contratos.listado[j] = 2;
@@ -990,6 +1005,19 @@ export class Mercado {
       const plano = this.planos.calcular(c, dia);
       if (!doUtilizador) for (const x of plano.excedentes) if (!this.contratos.listado[x.j]) this.contratos.listado[x.j] = 1;
       if (!doUtilizador) for (const j of e.controlador(c).listarParaVenda?.(w, e, c) ?? []) if (st.clube[j] === c && !this.contratos.listado[j]) this.contratos.listado[j] = 1;
+      // Clube-vendedor (Prompt 18, Bloco 3): antes da janela de Verão põe à venda o jovem de potencial mais valioso fora dos
+      // melhores do plantel (faz montra e vende). Só o plantel do próprio clube, uma vez por ano.
+      const VJ = PRECO.vendedor_montra;
+      if (!doUtilizador && mes === VJ.mes && e.ia?.arquetipo[c] === 'vendedor') {
+        let melhor = -1, mv = 0;
+        for (let i = VJ.fora_top; i < pl.length; i++) {
+          const j = pl[i];
+          if (st.idade(j, dia) > VJ.idade || st.pot[j] < st.ovrNat(j) + VJ.margem || this.contratos.listado[j] || this.contratos.emprestimo.has(j)) continue;
+          const v = valorMercado(w, j, dia, e.inflacao);
+          if (v > mv) { mv = v; melhor = j; }
+        }
+        if (melhor >= 0) this.contratos.listado[melhor] = 1;
+      }
       // Renovações (último ano de contrato): os melhores e os jovens de potencial.
       for (const [i, j] of pl.entries()) {
         if (doUtilizador) break; // as renovações do utilizador fazem-se no Escritório
@@ -1269,6 +1297,8 @@ export class Mercado {
         const d = emJogo[rng.int(0, emJogo.length - 1)];
         // Quem luta pela permanência não quer jovens emprestados (quer jogadores feitos).
         if (d === c || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.janelaAberta(d, segunda + 3)) continue;
+        // Prompt 18, Bloco 3: os empréstimos ficam do mesmo lado do mundo (Europa ou fora dela).
+        if (europeia(this.atractividade.regiao[d] ?? 'outra') !== europeia(this.atractividade.regiao[c] ?? 'outra')) continue;
         const n = this.planos.porClube.get(d)?.necessidades.find((x) => x.motivo === 'profundidade' && st.fam[j * NP + IDX_POS[x.pos]] >= FAMILIARIDADE.natural && st.ovrNat(j) >= x.nivelMin);
         // Prompt 18: também serve um destino onde ele seria titular (o clube menor ganha valor ao garantir minutos).
         const expD = this.minutos.expectativaDestino(j, d, segunda);
