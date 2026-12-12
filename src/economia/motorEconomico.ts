@@ -14,13 +14,18 @@ import type { RegistoEpoca } from '../engine/history.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Premio, RegrasLiga } from '../data/types.ts';
 import { CORTES_CRISE, DESCOBERTO, DIVIDA_INICIAL as DI, RECUPERACAO } from '../config/divida.ts';
-import { INFLACAO, TV_RENEGOCIACAO } from '../config/valor.ts';
-import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, TV, FAIR_PLAY, CONTRATOS as K, HISTORICO_CLUBE, RECEITAS_PROVISORIAS } from '../config/economia.ts';
+import { INFLACAO } from '../config/valor.ts';
+import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, HISTORICO_CLUBE, CONTRATOS as K } from '../config/economia.ts';
+import { RECEITAS_CLUBE as RC } from '../config/receitas.ts';
+import { LIGAS_ECONOMIA, COMPONENTES_FIXOS, calcularDistribuicao, renegociarContrato, paraquedasDescida, poolParaquedas, factorAjusteSalarial, arredondarSalario, AJUSTE_SALARIAL, type EntradaDistribuicao, type LigaEconomia } from './ligasEconomia.ts';
+import { premiosTaca, multiplicadorCicloUEFA, ehCompeticaoUEFA, bonusValorUCL, pontosCoeficiente, PREMIOS_CONTINENTAIS, COEFICIENTE_UEFA } from './premiosCompeticoes.ts';
+import { lerAncoras, ligarAncoras, classesDaLiga, alvosPorClasse, type Ancora, type Classe, type Ligacao } from './receitasReais.ts';
+import { limiteSquadCost } from './fairPlay.ts';
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS } from '../config/infraestruturas.ts';
 import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
 import { atrasosMes } from './atrasos.ts';
-import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, racioDivida, type EventoClube } from '../club/financas.ts';
+import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, racioDivida, solvenciaMes, type EventoClube } from '../club/financas.ts';
 import { IAClubes } from '../club/ia.ts';
 import { Direccao } from '../direccao/direccao.ts';
 import { MercadoTreinadores } from '../coaches/mercado.ts';
@@ -83,15 +88,61 @@ export class Economia {
   /** Renegociações em curso, programas do fisco e reputação do gestor. */
   gestaoDividas: GestaoDividas = new GestaoDividas(this);
   private dividasCsv = new Map<string, LinhaFinancas[]>();
-  private limiteLiga = new Map<string, number>();
   private arquetiposCsv = new Map<string, string>();
-  /** Índice de inflação de valores e salários (Prompt 4: 2% a cada 2 anos) e multiplicador da TV de cada liga (renegociada a cada 3 anos). */
+  /** Índice de inflação de valores e salários (Prompt 4: 2% a cada 2 anos). */
   inflacao = 1;
+  /** Prompt 20, Bloco 2.16: multiplicador do contrato de TV de cada liga (renegociado por ciclos de 3 ou 5 anos) e ano
+   *  da próxima renegociação. As divisões com `contrato_de` seguem o contrato da liga indicada. */
   tvMult = new Map<string, number>();
+  tvProxima = new Map<string, number>();
+  tvRenegociadas = new Set<string>();
 
-  tvTotal(r: RegrasLiga): number {
-    return (r.tv.total_eur ?? 0) * (this.tvMult.get(r.id) ?? 1);
+  /** Configuração económica de uma liga (ligas_economia.json). */
+  cfgLiga(id: string): LigaEconomia | undefined {
+    return LIGAS_ECONOMIA[id];
   }
+
+  multContrato(id: string): number {
+    const cfg = LIGAS_ECONOMIA[id];
+    return cfg?.contrato_de ? this.multContrato(cfg.contrato_de) : this.tvMult.get(id) ?? 1;
+  }
+
+  /** Pote de TV da liga na época (contrato em vigor; sem inflação anual). */
+  tvTotal(r: RegrasLiga): number {
+    const cfg = LIGAS_ECONOMIA[r.id];
+    return (cfg ? cfg.pote_tv_eur : r.tv.total_eur ?? 0) * this.multContrato(r.id);
+  }
+
+  /** Apoio fixo por clube (Arábia Saudita: Ministério; Coreia: subsídios municipais), pago como "outras". */
+  apoioClube(c: number): number {
+    const l = this.w.liga[c];
+    return l >= 0 ? (LIGAS_ECONOMIA[this.w.ligas[l].regras.id]?.apoio_por_clube_eur ?? 0) * this.multContrato(this.w.ligas[l].regras.id) : 0;
+  }
+
+  // ---- Prompt 20, Bloco 1: receitas calibradas, âncoras e classes.
+  /** Ligações das âncoras (para o relatório e o ecrã de Finanças) e âncora por clube. */
+  ligacoes: Ligacao[] = [];
+  ancoraDe = new Map<number, Ancora>();
+  classe: Classe[] = [];
+  /** Alvo da receita recorrente (sem prémios continentais) de cada clube no arranque e comercial calibrado (ano base). */
+  alvoReceita = new Map<number, number>();
+  comercialBase = new Map<number, { valor: number; ano: number; rep: number }>();
+  /** Factor do preço do bilhete por clube (calibração do matchday das âncoras). */
+  factorBilhete = new Map<number, number>();
+  /** Quota de TV da liga recebida na última época (base dos pára-quedas proporcionais). */
+  quotaTV = new Map<number, number>();
+  /** Pára-quedas dos anos seguintes ao actual. */
+  paraquedasFila = new Map<number, number[]>();
+  /** Coeficiente europeu: pontos das últimas 10 épocas por clube (Bloco 4.1-B). */
+  coefHist = new Map<number, number[]>();
+  /** Fair play (Bloco 6): anos das infracções, lista UEFA reduzida e restrição de mercado (até ao ano). */
+  infraccoesFFP = new Map<number, number[]>();
+  listaUEFA = new Map<number, number>();
+  restricaoMercado = new Map<number, number>();
+  /** Listas das provas europeias da época (Bloco 5.1). */
+  listasEuropeias = new Map<number, import('../regras/listaEuropeia.ts').ListaEuropeia>();
+  /** Cache da distribuição da TV prevista por liga (limpa na abertura de época). */
+  private cacheTV = new Map<string, { fixa: Map<number, number>; total: Map<number, number> }>();
 
   /** Escala salarial de cada liga (calibrada no arranque). */
   escalaSalarial = new Map<string, number>();
@@ -113,7 +164,8 @@ export class Economia {
     for (const l of extra.dividas ?? []) { const a = this.dividasCsv.get(l.clube) ?? []; a.push(l); this.dividasCsv.set(l.clube, a); }
     for (const l of w.ligas) {
       this.ligaIds.add(l.regras.id);
-      this.limiteLiga.set(l.regras.id, limiteFairPlayLiga(l.regras));
+      const ct = LIGAS_ECONOMIA[l.regras.id]?.contrato;
+      if (ct) this.tvProxima.set(l.regras.id, ct.proxima_renegociacao);
     }
     w.clubes.forEach((cl, a) => {
       for (const r of cl.rivais) {
@@ -157,9 +209,9 @@ export class Economia {
     return this.ligaIds.has(id) ? this.w.ligaPorId(id).regras.nivel : 99;
   }
 
+  /** Limite do fair play (Bloco 6.3, decisão do utilizador): Squad Cost Ratio de 80% para todos. */
   limiteFairPlay(c: number): number {
-    const l = this.w.liga[c];
-    return l >= 0 ? this.limiteLiga.get(this.w.ligas[l].regras.id) ?? FAIR_PLAY.padrao : FAIR_PLAY.padrao;
+    return limiteSquadCost(this.w.clubes[c]?.pais ?? '', false);
   }
 
   /** Multiplicador do salário de mercado no clube: escala da liga × capacidade salarial do clube. */
@@ -249,7 +301,8 @@ export class Economia {
     const dia = this.w.jogadores ? diaReferencia(this.w) : 0;
     for (let c = n0; c < n; c++) this.iniciarClube(c, financas.get(this.w.clubes[c].id));
     for (let c = n0; c < n; c++) this.clubes.receitaPrevista[c] = this.estimarReceita(c);
-    if (n0 === 0) this.receitasProvisorias(financas);
+    this.cacheTV.clear();
+    this.calibrarReceitas(n0, n, financas);
     if (n0 === 0) this.calibrarEscalas(dia);
     for (let c = n0; c < n; c++) this.iniciarCaixa(c, dia, financas.get(this.w.clubes[c].id));
     // Bloco 4: rácio inicial de cada clube (folga herdada nas sanções; ver DIVIDA_INICIAL).
@@ -291,26 +344,6 @@ export class Economia {
         k.final = Math.max(0, (k.capital - va) * f);
       }
       k.prestacao = k.prestOriginal = Math.max(0, prestacao(k.capital, k.juro, k.meses, k.final));
-    }
-  }
-
-  /** Receita comercial a mais dos gigantes (provisória, ver RECEITAS_PROVISORIAS): mantém-se nas renovações do patrocínio. */
-  comercialExtra = new Map<number, number>();
-  private receitasProvisorias(financas: Map<string, LinhaFinancas>) {
-    const w = this.w, s = this.clubes;
-    for (const [id, alvos] of Object.entries(RECEITAS_PROVISORIAS)) {
-      const L = w.ligas.find((l) => l.regras.id === id);
-      if (!L) continue;
-      const ordem = [...L.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]);
-      alvos.forEach((alvo, k) => {
-        const c = ordem[k];
-        // Só uma edição manual das finanças desliga o reforço; as linhas das folhas reais (modo fm27) não trazem receitas.
-        if (c === undefined || financas.get(w.clubes[c].id)?.origem === 'manual') return;
-        const extra = Math.max(0, alvo - s.receitaPrevista[c]);
-        this.comercialExtra.set(c, extra);
-        s.patrocinio[c] += extra;
-        s.receitaPrevista[c] = this.estimarReceita(c);
-      });
     }
   }
 
@@ -408,41 +441,154 @@ export class Economia {
 
   // ---------------------------------------------------------------- receitas: estimativas
 
-  /** Parte fixa anual da TV de um clube (igual + comercial) na liga actual. */
+  /** Entradas da distribuição da TV de uma liga: com a tabela final (fim de época) ou prevista pela reputação. */
+  entradasTV(clubes: number[], tabela?: { clube: number; v: number; e: number; pts: number }[]): EntradaDistribuicao[] {
+    const w = this.w, s = this.clubes, st = w.jogadores;
+    const pos = new Map<number, number>();
+    if (tabela) tabela.forEach((l, i) => pos.set(l.clube, i + 1));
+    else [...clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a] || a - b).forEach((c, i) => pos.set(c, i + 1));
+    const lin = new Map((tabela ?? []).map((l) => [l.clube, l]));
+    const dia = this.diaActual || diaReferencia(w);
+    return clubes.map((c) => {
+      // Histórico: a reputação média das últimas 5 épocas fechadas (sobe e desce com os resultados) e a actual.
+      const h = (s.balancos[c] ?? []).slice(-5).map((b) => b.reputacao);
+      const historico = (h.reduce((a, b) => a + b, 0) + w.reputacao[c]) / (h.length + 1);
+      let jovens = 0;
+      if (st) for (const j of w.plantel[c] ?? []) if (st.clube[j] === c && st.idade(j, dia) < 23 && st.paises[st.pais[j]] === w.clubes[c].pais) jovens++;
+      const l = lin.get(c);
+      return { clube: c, posicao: pos.get(c) ?? clubes.length, audiencia: w.reputacao[c], historico, pontos: l?.pts ?? 0, vitorias: l?.v ?? 0, empates: l?.e ?? 0, jovens };
+    });
+  }
+
+  /** Distribuição prevista (reputação) da TV de uma liga: parte fixa (paga ao longo da época) e total. Em cache. */
+  private tvPrevista(li: number): { fixa: Map<number, number>; total: Map<number, number> } {
+    const L = this.w.ligas[li], id = L.regras.id;
+    let r = this.cacheTV.get(id);
+    if (r) return r;
+    const cfg = LIGAS_ECONOMIA[id], pote = this.tvTotal(L.regras), es = this.entradasTV(L.clubes);
+    if (cfg) {
+      const fixa = calcularDistribuicao(cfg, es, pote, COMPONENTES_FIXOS).total, total = calcularDistribuicao(cfg, es, pote).total;
+      r = { fixa: new Map(es.map((e, i) => [e.clube, fixa[i]])), total: new Map(es.map((e, i) => [e.clube, total[i]])) };
+    } else r = { fixa: new Map(es.map((e) => [e.clube, pote / es.length])), total: new Map(es.map((e) => [e.clube, pote / es.length])) };
+    this.cacheTV.set(id, r);
+    return r;
+  }
+
+  /** Parte fixa anual da TV de um clube na liga actual (componentes que não dependem da classificação). */
   tvFixaPrevista(c: number): number {
     const l = this.w.liga[c];
-    if (l < 0) return 0;
-    const L = this.w.ligas[l];
-    const p = partesTV(L.regras);
-    const total = this.tvTotal(L.regras);
-    let somaRep = 0;
-    for (const x of L.clubes) somaRep += Math.pow(this.w.reputacao[x], TV.expoente_comercial);
-    return (total * p.igual) / L.clubes.length + (total * p.comercial * Math.pow(this.w.reputacao[c], TV.expoente_comercial)) / Math.max(1, somaRep);
+    return l < 0 ? 0 : this.tvPrevista(l).fixa.get(c) ?? 0;
   }
 
-  /** Parte de desempenho para uma posição final. */
-  tvDesempenho(regras: RegrasLiga, n: number, pos: number): number {
-    const p = partesTV(regras);
-    const total = this.tvTotal(regras) * p.desempenho;
-    const k = razaoDesempenho(regras);
-    const peso = (q: number) => 1 + ((k - 1) * (n - q)) / Math.max(1, n - 1);
-    let soma = 0;
-    for (let q = 1; q <= n; q++) soma += peso(q);
-    return (total * peso(pos)) / soma;
+  /** TV total prevista de um clube (fixa + desempenho pela posição de reputação). */
+  tvPrevistaTotal(c: number): number {
+    const l = this.w.liga[c];
+    return l < 0 ? 0 : this.tvPrevista(l).total.get(c) ?? 0;
   }
 
-  /** Receita prevista de um clube (TV, bilheteira média, comercial; sem prémios). */
+  /** Receita prevista de um clube (TV, bilheteira média, comercial, apoios, pára-quedas; sem prémios). */
   estimarReceita(c: number): number {
     const w = this.w;
     const l = w.liga[c];
     if (l < 0) return this.clubes.patrocinio[c];
-    const L = w.ligas[l];
-    const ordem = [...L.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]);
-    const pos = Math.max(1, ordem.indexOf(c) + 1);
-    const jogosCasa = (L.clubes.length - 1) * L.regras.formato.voltas / 2 + 2;
-    const tv = this.tvFixaPrevista(c) + this.tvDesempenho(L.regras, L.clubes.length, pos);
-    const bilhete = jogosCasa * this.receitaJogo(c, -1, 'liga');
-    return tv + bilhete + this.clubes.patrocinio[c] + this.comercialAdeptos(c) + this.clubes.paraquedas[c];
+    return this.tvPrevistaTotal(c) + this.bilheteiraPrevista(c) + this.clubes.patrocinio[c] + this.comercialAdeptos(c) + this.apoioClube(c) + this.clubes.paraquedas[c];
+  }
+
+  /** Bilheteira prevista da liga (jogos em casa × receita de um jogo médio, mais 2 jogos de taça). */
+  bilheteiraPrevista(c: number): number {
+    const l = this.w.liga[c];
+    if (l < 0) return 0;
+    const L = this.w.ligas[l];
+    return ((L.clubes.length - 1) * L.regras.formato.voltas / 2 + 2) * this.receitaJogo(c, -1, 'liga');
+  }
+
+  /** Ordem de cada clube europeu no ranking de 10 anos (1 = melhor). */
+  rankingCoeficiente(): Map<number, number> {
+    const o = [...this.coefHist.entries()].map(([c, h]) => [c, h.reduce((a, b) => a + b, 0)] as [number, number]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    return new Map(o.map(([c], i) => [c, i + 1]));
+  }
+
+  private ehLigaUEFA(id: string): boolean {
+    return (COEFICIENTE_UEFA.ligas_uefa ?? []).includes(id.slice(0, 3));
+  }
+
+  /** Coeficiente inicial (Bloco 4.1-B, sem a tabela real): pontos por época pela reputação, nas ligas da UEFA. */
+  private iniciarCoeficiente(n0: number, n: number) {
+    const I = COEFICIENTE_UEFA.inicial;
+    for (let c = n0; c < n; c++) {
+      const l = this.w.liga[c];
+      if (l < 0 || !this.ehLigaUEFA(this.w.ligas[l].regras.id)) continue;
+      const p = I.max_pontos_epoca * Math.pow(this.w.reputacao[c] / 100, I.expoente_reputacao);
+      this.coefHist.set(c, Array(COEFICIENTE_UEFA.janela_anos).fill(p));
+    }
+  }
+
+  /** Receita europeia esperada de um clube com âncora (parte da âncora que o motor paga como prémios). */
+  private europaEsperada(c: number, ordem: Map<number, number>): number {
+    const l = this.w.liga[c];
+    if (l < 0) return 0;
+    const id = this.w.ligas[l].regras.id;
+    if (this.ehLigaUEFA(id)) { const o = ordem.get(c) ?? 999; return RC.europa_esperada.find((x) => o <= x.ate)?.eur ?? 0; }
+    return id === 'BRA1' || id === 'ARG1' ? RC.america_esperada_eur : 0;
+  }
+
+  /**
+   * Bloco 1: classes, ligação das âncoras (nome; depois reputação, com coerência de classe) e calibração do comercial
+   * (e do bilhete, se a âncora traz o matchday) para a receita recorrente prevista ficar no alvo (±10%). Valores editados
+   * à mão (financas.csv "manual") mantêm-se.
+   */
+  private calibrarReceitas(n0: number, n: number, financas: Map<string, LinhaFinancas>) {
+    const w = this.w, s = this.clubes;
+    if (n0 === 0) this.iniciarCoeficiente(0, n);
+    else this.iniciarCoeficiente(n0, n);
+    const ordemCoef = this.rankingCoeficiente();
+    // Classes por liga (todas as ligas; os clubes novos recebem a classe da sua posição).
+    const mediaLiga = new Map<string, number>();
+    for (const L of w.ligas) {
+      const cfg = LIGAS_ECONOMIA[L.regras.id];
+      const media = cfg?.receita_media_eur ?? (L.clubes.reduce((a, c) => a + s.receitaPrevista[c], 0) / Math.max(1, L.clubes.length));
+      mediaLiga.set(L.regras.id, media);
+      const cl = classesDaLiga(L.clubes.map((c) => w.reputacao[c]));
+      L.clubes.forEach((c, i) => (this.classe[c] = cl[i]));
+    }
+    if (n0 === 0) {
+      const clubes = [];
+      for (const L of w.ligas) for (const c of L.clubes) clubes.push({ idx: c, nome: w.clubes[c].nome, pais: w.clubes[c].pais, liga: L.regras.id, reputacao: w.reputacao[c], classe: this.classe[c], mediaLiga: mediaLiga.get(L.regras.id)! });
+      this.ligacoes = ligarAncoras(lerAncoras(), clubes);
+      for (const lg of this.ligacoes) if (lg.clube !== null && financas.get(w.clubes[lg.clube].id)?.origem !== 'manual') this.ancoraDe.set(lg.clube, lg.ancora);
+    }
+    for (const L of w.ligas) {
+      const alvos = alvosPorClasse(mediaLiga.get(L.regras.id)!, L.clubes.map((c) => this.classe[c]));
+      L.clubes.forEach((c, i) => {
+        if (c < n0 || financas.get(w.clubes[c].id)?.origem === 'manual') return;
+        const a = this.ancoraDe.get(c);
+        // Âncora: a parte europeia (prémios esperados pelo escalão do coeficiente e a bilheteira dos jogos europeus em
+        // casa) paga-se à parte; o resto é o alvo da receita recorrente prevista.
+        const euPremios = a ? this.europaEsperada(c, ordemCoef) : 0;
+        const jogosEu = euPremios > 0 && this.ehLigaUEFA(L.regras.id) ? RC.jogos_europa_casa : 0;
+        const euBilhete = () => jogosEu * this.receitaJogo(c, -1, 'continental');
+        if (a?.matchday_eur) {
+          this.factorBilhete.delete(c);
+          const base = this.bilheteiraPrevista(c) + euBilhete();
+          if (base > 0) this.factorBilhete.set(c, clamp(a.matchday_eur / base, RC.factor_bilhete[0], RC.factor_bilhete[1]));
+        }
+        const alvo = a ? a.receita_recorrente_eur - euPremios - euBilhete() : alvos[i];
+        if (!a?.matchday_eur) {
+          // Sem matchday na âncora: a bilheteira não passa de uma fracção do alvo (estádios pequenos de ligas ricas).
+          const base = this.bilheteiraPrevista(c);
+          if (base > RC.matchday_max_fraccao * alvo) this.factorBilhete.set(c, Math.max(RC.factor_bilhete[0], (RC.matchday_max_fraccao * alvo) / base));
+        }
+        this.alvoReceita.set(c, alvo);
+        for (let k = 0; k < RC.iteracoes; k++) {
+          const resto = alvo - (this.estimarReceita(c) - s.patrocinio[c]);
+          const novo = Math.max(CM.minimo, resto);
+          if (Math.abs(novo - s.patrocinio[c]) <= 1) break;
+          s.patrocinio[c] = novo;
+        }
+        this.comercialBase.set(c, { valor: s.patrocinio[c], ano: epocaDoClube(w, c), rep: w.reputacao[c] });
+      });
+    }
+    for (let c = n0; c < n; c++) s.receitaPrevista[c] = this.estimarReceita(c);
   }
 
   /** Receita comercial dos adeptos activos (€/ano; Prompt 13, Bloco 4): só nos clubes com as finanças das folhas reais,
@@ -492,6 +638,7 @@ export class Economia {
     else if (tipo === 'playoff') preco *= B.preco_playoff;
     const f = this.precoBilhete.get(c);
     if (f) preco *= f;
+    preco *= this.factorBilhete.get(c) ?? 1;
     return s.capacidade[c] * this.ocupacaoJogo(c, adv, tipo) * preco;
   }
 
@@ -528,7 +675,8 @@ export class Economia {
       }
       this.receber(c, 'tv', this.tvFixa[c] / 52);
       this.receber(c, 'comercial', ((s.patrocinio[c] + this.comercialAdeptos(c)) / 52) * (1 + (marcaPremios?.get(c) ?? 0)));
-      if (s.paraquedasAnos[c]) this.receber(c, 'tv', s.paraquedas[c] / 52);
+      const apoio = this.apoioClube(c);
+      if (apoio) this.receber(c, 'outras', apoio / 52);
     }
     // Respostas dos credores às renegociações que chegaram esta semana.
     this.gestaoDividas.processar(segunda + 6);
@@ -548,8 +696,12 @@ export class Economia {
     const w = this.w, s = this.clubes;
     this.diaActual = dia;
     this.clubes.diaLivro = dia;
+    // Pára-quedas: 4 prestações trimestrais (Setembro, Dezembro, Março, Junho).
+    const mesAno = new Date(dia * 86400000).getUTCMonth();
+    const trimestre = mesAno === 8 || mesAno === 11 || mesAno === 2 || mesAno === 5;
     for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
+      if (trimestre && s.paraquedasAnos[c]) this.receber(c, 'tv', s.paraquedas[c] / 4);
       s.saude[c] = Math.max(s.saude[c] === 3 ? 3 : 0, this.calcularSaude(c));
       // Em crise de caixa (abaixo do descoberto tolerado) suspende as obras em curso.
       if (s.emFaltaCaixa(c)) for (let k = 0; k < N_INFRA; k++) if (s.obraSemanal[c * N_INFRA + k]) { s.obraSemanal[c * N_INFRA + k] = 0; s.obraFim[c * N_INFRA + k] = 0; }
@@ -562,6 +714,7 @@ export class Economia {
       this.dividas.pagarMes(s, c);
       gerirMes(this, c, dia);
       if (!s.administracaoAte[c]) atrasosMes(this, c, dia);
+      solvenciaMes(this, c, dia);
     }
     carteiraMes(this, dia);
     this.gestaoDividas.mensal(dia);
@@ -627,67 +780,103 @@ export class Economia {
   fecharEpoca(t: Temporada, reg: RegistoEpoca) {
     const w = this.w, s = this.clubes;
     this.garantir(w.clubes.length);
-    // TV por posição (e prémios de liga, se a folha os tiver).
+    this.cacheTV.clear();
+    // TV da liga (Bloco 2): distribuição com a tabela final; paga-se o que falta à parte fixa já paga durante a época.
+    // Prémios de liga, se a folha os tiver.
     for (const [id, tab] of Object.entries(reg.tabelas)) {
-      const L = w.ligaPorId(id);
+      const L = w.ligaPorId(id), cfg = LIGAS_ECONOMIA[id];
+      const clubes = tab.map((l) => l.clube);
+      const total = cfg ? calcularDistribuicao(cfg, this.entradasTV(clubes, tab), this.tvTotal(L.regras)).total : clubes.map(() => this.tvTotal(L.regras) / clubes.length);
       tab.forEach((linha, i) => {
-        this.receber(linha.clube, 'tv', this.tvDesempenho(L.regras, tab.length, i + 1));
+        const c = linha.clube;
+        this.receber(c, 'tv', total[i] - (c < this.tvFixa.length ? this.tvFixa[c] : 0));
+        this.quotaTV.set(c, total[i]);
         const pr = L.regras.premios?.find((x) => x.posicao === i + 1);
-        if (pr) this.receber(linha.clube, 'premios', pr.valor_eur);
+        if (pr) this.receber(c, 'premios', pr.valor_eur);
       });
     }
-    // Taças: prémio por ronda alcançada (cumulativo), contando do fim da tabela (finalista = final, campeão à parte).
+    // Taças (Bloco 3): prémio por ronda jogada e extra do campeão; acompanham o contrato de TV da liga do país.
     for (const [id, tc] of t.tacas) {
-      const premios = tc.regras.premios ?? [];
-      if (!premios.length) continue;
+      let R = 0, R0 = Infinity;
       const ronda = new Map<number, Set<number>>();
-      let R = 0;
       for (const j of t.jogos) if (j.comp === id) {
-        R = Math.max(R, j.ronda);
+        R = Math.max(R, j.ronda); R0 = Math.min(R0, j.ronda);
         for (const c of [j.casa, j.fora]) { if (!ronda.has(c)) ronda.set(c, new Set()); ronda.get(c)!.add(j.ronda); }
       }
-      const P = premios.length;
+      if (!ronda.size) continue;
+      const liga1 = `${id.split('-')[0]}1`, cfg1 = LIGAS_ECONOMIA[liga1];
+      const pote1 = cfg1?.pote_tv_eur ?? (tc.regras.premios?.length ? 0 : 0);
+      const nR = R - R0 + 1;
+      const tab = premiosTaca(id, nR, pote1, this.multContrato(liga1));
       for (const [c, rs] of ronda) {
         let v = 0;
-        for (const r of rs) { const i = P - 2 - (R - r); if (i >= 0) v += premios[i].por_equipa_eur ?? 0; }
-        if (reg.tacas[id]?.vencedor === c) v += premios[P - 1].por_equipa_eur ?? 0;
+        for (const r of rs) v += tab.porRonda[r - R0] ?? 0;
+        if (reg.tacas[id]?.vencedor === c) v += tab.campeaoExtra;
         this.receber(c, 'premios', v);
       }
     }
     // Continentais (guarda-se quanto cada clube recebeu, para o cenário "falhar a Europa" do ecrã de Finanças).
     const iP = IDX_RUBRICA.premios, antesEuropa = Array.from({ length: s.n }, (_, c) => s.contas[c * N_RUB + iP]);
-    for (const [id, rc] of Object.entries(reg.continentais)) this.premiosContinentais(id, rc, t);
+    const ordemCoef = this.rankingCoeficiente();
+    const pontosEpoca = new Map<number, number>();
+    for (const [id, rc] of Object.entries(reg.continentais)) this.premiosContinentais(id, rc, t, ordemCoef, pontosEpoca);
     for (const [id, a] of Object.entries(reg.acesso)) {
       const base = id.replace('_PO', '');
       const pr = premiosDe(w, base).find((p) => p.fase.startsWith('Play-off de acesso'));
-      if (pr?.por_equipa_eur) for (const c of a.participantes) this.receber(c, 'premios', pr.por_equipa_eur);
+      const m = ehCompeticaoUEFA(base) ? multiplicadorCicloUEFA(t.ano) : 1;
+      if (pr?.por_equipa_eur) for (const c of a.participantes) this.receber(c, 'premios', m * pr.por_equipa_eur);
     }
+    // Coeficiente de 10 anos: sai a época mais antiga, entra a que acabou (só no calendário europeu).
+    if (t.grupo === 'ago_mai') for (const [c, h] of this.coefHist) { h.push(pontosEpoca.get(c) ?? 0); if (h.length > COEFICIENTE_UEFA.janela_anos) h.shift(); }
     this.europaUltima.clear();
     for (let c = 0; c < s.n; c++) { const v = s.contas[c * N_RUB + iP] - antesEuropa[c]; if (v > 0) this.europaUltima.set(c, v); }
     // Patrocínio: bónus de título; descida corta o contrato.
     const ano = t.ano;
     for (const c of Object.values(reg.campeoes)) this.receber(c, 'comercial', CM.bonus_titulo * s.patrocinio[c]);
-    // Pára-quedas: avança um ano; os descidos das ligas com pára-quedas começam a receber.
-    const descidos = new Map<number, string>();
-    for (const m of reg.movimentos) if (m.via !== 'exterior' && this.ligaIds.has(m.de) && this.ligaIds.has(m.para) && w.ligaPorId(m.para).regras.nivel > w.ligaPorId(m.de).regras.nivel) descidos.set(m.clube, m.de);
-    const subidos = new Set(reg.movimentos.filter((m) => this.ligaIds.has(m.de) && this.ligaIds.has(m.para) && w.ligaPorId(m.para).regras.nivel < w.ligaPorId(m.de).regras.nivel).map((m) => m.clube));
+    // Movimentos entre divisões do mesmo país (inclui play-offs e descidas administrativas).
+    const descidos = new Map<number, [string, string]>(), subidos = new Map<number, [string, string]>();
+    for (const m of reg.movimentos) {
+      if (m.via === 'exterior' || !this.ligaIds.has(m.de) || !this.ligaIds.has(m.para)) continue;
+      const nd = w.ligaPorId(m.de).regras.nivel, np = w.ligaPorId(m.para).regras.nivel;
+      if (np > nd) descidos.set(m.clube, [m.de, m.para]); else if (np < nd) subidos.set(m.clube, [m.de, m.para]);
+    }
+    // Pára-quedas (Bloco 2.14): avança um ano; quem sobe perde o resto.
     for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
-      if (subidos.has(c)) { s.paraquedasAnos[c] = 0; continue; }
-      if (s.paraquedasAnos[c]) { s.paraquedasAnos[c]--; s.paraquedas[c] = s.paraquedasProx[c]; s.paraquedasProx[c] = 0; }
+      if (subidos.has(c)) { s.paraquedasAnos[c] = 0; s.paraquedas[c] = 0; s.paraquedasProx[c] = 0; this.paraquedasFila.delete(c); continue; }
+      if (s.paraquedasAnos[c]) {
+        s.paraquedasAnos[c]--;
+        const fila = this.paraquedasFila.get(c) ?? [];
+        s.paraquedas[c] = s.paraquedasAnos[c] ? fila.shift() ?? 0 : 0;
+        s.paraquedasProx[c] = fila[0] ?? 0;
+        if (!fila.length) this.paraquedasFila.delete(c);
+      }
     }
-    for (const [c, de] of descidos) {
+    const pools = new Map<string, number[]>();
+    for (const [c, [de, para]] of descidos) {
       s.patrocinio[c] *= 1 - CM.malus_descida;
-      // Cláusula de descida nos salários.
-      const st = w.jogadores;
-      if (st) { let f = 0; for (const j of w.plantel[c]) if (st.clube[j] === c) { st.salario[j] = Math.round(st.salario[j] * (1 - K.corte_descida)); f += st.salario[j]; } s.folha[c] = f; }
-      const pct = TV.paraquedas[de];
-      if (!pct) continue;
-      const L = w.ligaPorId(de);
-      const igual = (this.tvTotal(L.regras) * partesTV(L.regras).igual) / L.clubes.length;
-      s.paraquedas[c] = pct[0] * igual;
-      s.paraquedasProx[c] = (pct[1] ?? 0) * igual;
-      s.paraquedasAnos[c] = pct.length;
+      const cfg = LIGAS_ECONOMIA[de], Lde = w.ligaPorId(de), Lpara = w.ligaPorId(para);
+      if (cfg?.paraquedas?.tipo === 'pool') { pools.set(de, [...(pools.get(de) ?? []), c]); continue; }
+      const hist = (s.balancos[c] ?? []).map((b) => b.liga);
+      const na = (k: number) => 1 + hist.slice(-(k - 1)).filter((x) => x === de).length;
+      const v = paraquedasDescida(cfg?.paraquedas, {
+        quotaAnterior: this.quotaTV.get(c) ?? 0, poteLiga: this.tvTotal(Lde.regras), multContrato: this.multContrato(de),
+        mediaQuotaCima: this.tvTotal(Lde.regras) / Math.max(1, Lde.clubes.length), mediaQuotaBaixo: this.tvTotal(Lpara.regras) / Math.max(1, Lpara.clubes.length),
+        epocasUltimas3: na(3), epocasUltimas4: na(4), umaEpoca: hist.length > 0 && hist[hist.length - 1] !== de,
+      });
+      this.definirParaquedas(c, v);
     }
+    for (const [de, cs] of pools) {
+      const P = LIGAS_ECONOMIA[de].paraquedas!, m = this.multContrato(de);
+      const v = poolParaquedas((P.pote_eur ?? 0) * m, (P.min_eur ?? 0) * m, (P.max_eur ?? Infinity) * m, cs.map((c) => this.quotaTV.get(c) ?? 0));
+      cs.forEach((c, i) => this.definirParaquedas(c, [v[i]]));
+    }
+    // Bónus de subida explícito (Brasil: prémio CBF de acesso).
+    for (const [c, [de]] of subidos) {
+      const b = LIGAS_ECONOMIA[de]?.bonus_subida_eur;
+      if (b) this.receber(c, 'premios', (reg.campeoes[de] === c ? b.campeao : b.outros) * this.multContrato(de));
+    }
+    // Ajuste salarial ao mudar de divisão (Bloco 2.15): plantel principal, treinador e staff; moral.
+    for (const [c, [de, para]] of [...descidos, ...subidos]) this.ajustarSalariosDivisao(c, w.ligaPorId(de).regras.nivel, w.ligaPorId(para).regras.nivel);
     // Balanço da época e histórico.
     const posicao = new Map<number, [string, number]>();
     for (const [id, tab] of Object.entries(reg.tabelas)) tab.forEach((l, i) => posicao.set(l.clube, [id, i + 1]));
@@ -704,7 +893,7 @@ export class Economia {
     for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
       if (s.patrocinioFim[c] > ano) continue;
       const rng = Rng.de(w.semente, 'patrocinio', w.clubes[c].id, ano);
-      s.patrocinio[c] = valorComercial(w.reputacao[c], indiceRiqueza(w, c), s.adeptos[c]) * Math.exp(rng.normal(0, CM.ruido_renovacao)) + (this.comercialExtra.get(c) ?? 0);
+      s.patrocinio[c] = this.comercialRenovado(c, ano) * Math.exp(rng.normal(0, CM.ruido_renovacao));
       s.patrocinioFim[c] = ano + rng.int(CM.anos[0], CM.anos[1]);
     }
     fecharEpocaFinancas(this, t, reg);
@@ -718,19 +907,96 @@ export class Economia {
       const anos = t.ano + 1 - 2026;
       // Inflação de valores e salários: 2% a cada 2 anos.
       if (anos > 0 && anos % INFLACAO.anos === 0) this.inflacao *= 1 + INFLACAO.taxa;
-      // TV renegociada a cada 3 anos: sobe 5–25% ou desce 5%.
-      if (anos > 0 && anos % TV_RENEGOCIACAO.anos === 0) for (const L of w.ligas) {
-        const rng = Rng.de(w.semente, 'tv', L.regras.id, t.ano);
-        const f = rng.chance(TV_RENEGOCIACAO.sobe_prob) ? 1 + TV_RENEGOCIACAO.sobe[0] + rng.next() * (TV_RENEGOCIACAO.sobe[1] - TV_RENEGOCIACAO.sobe[0]) : 1 - TV_RENEGOCIACAO.desce;
-        this.tvMult.set(L.regras.id, (this.tvMult.get(L.regras.id) ?? 1) * f);
-        this.registar(t.base + 51 * 7, L.clubes[0] ?? 0, 'tv', `${L.regras.id}: contrato de TV renegociado (${f >= 1 ? '+' : ''}${Math.round(100 * (f - 1))}%)`, f);
-      }
+      // Contratos de TV (Bloco 2.16): no fim do ciclo, ±10–20% (sinal pela força da liga), ou o valor já conhecido.
+      this.renegociarTV(t.ano + 1, t.base + 51 * 7);
     }
   }
 
-  private premiosContinentais(id: string, rc: RegistoEpoca['continentais'][string], t: Temporada) {
+  /** Renegocia os contratos de TV que acabam antes da época que começa em `anoNovo`. */
+  renegociarTV(anoNovo: number, dia: number) {
+    const w = this.w;
+    const forca = this.forcaLigas();
+    for (const L of w.ligas) {
+      const id = L.regras.id, cfg = LIGAS_ECONOMIA[id];
+      const ct = cfg?.contrato, prox = this.tvProxima.get(id);
+      if (!ct || prox === undefined || anoNovo < prox) continue;
+      const rng = Rng.de(w.semente, 'tv', id, anoNovo);
+      const antes = this.tvTotal(L.regras);
+      const r = renegociarContrato(ct, antes, anoNovo, () => rng.next(), forca.get(id) ?? 0, !this.tvRenegociadas.has(id));
+      this.tvRenegociadas.add(id);
+      this.tvMult.set(id, r.novoPote / cfg.pote_tv_eur);
+      this.tvProxima.set(id, r.proxima);
+      const pct = Math.round(100 * r.variacao);
+      this.registar(dia, L.clubes[0] ?? 0, 'tv', `Novo contrato de TV da ${L.regras.nome ?? id}: ${pct >= 0 ? '+' : ''}${pct}% (${(r.novoPote / 1e6).toFixed(1).replace('.', ',')} M€/época até ${r.proxima - 1}/${String(r.proxima).slice(2)})`, r.novoPote / antes);
+    }
+    this.cacheTV.clear();
+  }
+
+  /** Força de cada liga ∈ [−1, 1]: reputação média dos clubes face às outras 1.ªs divisões e prémios continentais da
+   *  última época por clube face à média. */
+  forcaLigas(): Map<string, number> {
+    const w = this.w, out = new Map<string, number>();
+    const reps: number[] = [], eur: number[] = [];
+    const dados = w.ligas.filter((L) => L.regras.nivel === 1).map((L) => {
+      const r = L.clubes.reduce((a, c) => a + w.reputacao[c], 0) / Math.max(1, L.clubes.length);
+      const e = L.clubes.reduce((a, c) => a + (this.europaUltima.get(c) ?? 0), 0) / Math.max(1, L.clubes.length);
+      reps.push(r); eur.push(e);
+      return { L, r, e };
+    });
+    const mr = reps.reduce((a, b) => a + b, 0) / Math.max(1, reps.length), me = eur.reduce((a, b) => a + b, 0) / Math.max(1, eur.length) || 1;
+    const fd = new Map<string, number>();
+    for (const d of dados) fd.set(d.L.regras.id.slice(0, 3), clamp(0.6 * (d.r - mr) / 20 + 0.4 * clamp(d.e / me - 1, -1, 1), -1, 1));
+    for (const L of w.ligas) out.set(L.regras.id, fd.get(L.regras.id.slice(0, 3)) ?? 0);
+    return out;
+  }
+
+  /** Comercial na renovação do patrocínio: base calibrada × (1 + g)^anos × variação de reputação (limitada). */
+  comercialRenovado(c: number, ano: number): number {
+    const b = this.comercialBase.get(c), w = this.w, s = this.clubes;
+    if (!b) return valorComercial(w.reputacao[c], indiceRiqueza(w, c), s.adeptos[c]);
+    const fRep = clamp(valorComercial(w.reputacao[c], 100, 0) / Math.max(1, valorComercial(b.rep, 100, 0)), 0.5, 2);
+    return Math.max(CM.minimo, b.valor * Math.pow(1 + RC.g_comercial, Math.max(0, ano - b.ano)) * fRep);
+  }
+
+  private definirParaquedas(c: number, v: number[]) {
+    const s = this.clubes;
+    const vs = v.filter((x) => x > 0);
+    s.paraquedas[c] = vs[0] ?? 0;
+    s.paraquedasAnos[c] = vs.length;
+    s.paraquedasProx[c] = vs[1] ?? 0;
+    if (vs.length > 1) this.paraquedasFila.set(c, vs.slice(1)); else this.paraquedasFila.delete(c);
+  }
+
+  /** Bloco 2.15: salários × factor (−50%/+50% entre 1.ª e 2.ª; ∓25% abaixo) no plantel principal, treinador e staff;
+   *  orçamento salarial idem; moral −1 (descida, e −1 a mais nos 10 melhores) ou +1 (subida). Igual para todos. */
+  ajustarSalariosDivisao(c: number, de: number, para: number) {
+    const f = factorAjusteSalarial(de, para);
+    if (f === 1) return;
+    const w = this.w, s = this.clubes, st = w.jogadores, M = AJUSTE_SALARIAL.moral;
+    if (st) {
+      let folha = 0;
+      const plantel = w.plantel[c].filter((j) => st.clube[j] === c);
+      for (const j of plantel) { st.salario[j] = arredondarSalario(st.salario[j] * f); folha += st.salario[j]; }
+      s.folha[c] = folha;
+      const topo = new Set([...plantel].sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, M.top_n));
+      for (const j of plantel) {
+        const d = para > de ? M.descida_colectiva - (topo.has(j) ? M.descida_vontade_sair_top : 0) : M.subida_colectiva;
+        st.moral[j] = clamp(st.moral[j] + d, 1, 20);
+      }
+    }
+    const t = w.motor?.treinadores[c];
+    if (t?.salario) t.salario = arredondarSalario(t.salario * f);
+    for (const m of this.staff?.porClube[c] ?? []) if (m.salario) m.salario = arredondarSalario(m.salario * f);
+    s.orcSalarios[c] *= f;
+    this.registar(this.diaActual, c, 'aviso', `${para > de ? 'Subida' : 'Descida'} de divisão: salários ${f > 1 ? '+' : ''}${Math.round(100 * (f - 1))}% (massa salarial ${(s.folha[c] / 1e6).toFixed(1).replace('.', ',')} M€/ano)`, f);
+  }
+
+  private premiosContinentais(id: string, rc: RegistoEpoca['continentais'][string], t: Temporada, ordemCoef = new Map<number, number>(), pontosEpoca = new Map<number, number>()) {
     const premios = premiosDe(this.w, id);
     if (!premios.length) return;
+    // Bloco 4.7: valores UEFA × 1,03 por ciclo de 5 anos (a partir de 2027/28). Bloco 4.1-B: pilar "valor" da UCL.
+    const mCiclo = ehCompeticaoUEFA(id) ? multiplicadorCicloUEFA(t.ano) : 1;
+    const valor = id === 'UCL' ? bonusValorUCL(Object.keys(rc.fases).map(Number), (c) => ordemCoef.get(c) ?? 999, PREMIOS_CONTINENTAIS.pote_ucl_eur * mCiclo) : null;
     // Posição na fase de liga (UEFA) ou no grupo.
     const pos = new Map<number, number>();
     for (const g of rc.tabela) g.forEach((l, i) => pos.set(l.clube, i + 1));
@@ -768,7 +1034,8 @@ export class Economia {
       if (o >= 4) add(val('Meias'));
       if (o >= 5) add(val('Finalista'));
       if (o >= 6) add(val('Campeão'));
-      this.receber(c, 'premios', v);
+      this.receber(c, 'premios', v * mCiclo + (valor?.get(c) ?? 0));
+      if (this.coefHist.has(c) && ehCompeticaoUEFA(id)) pontosEpoca.set(c, (pontosEpoca.get(c) ?? 0) + pontosCoeficiente(id, vit.get(c) ?? 0, emp.get(c) ?? 0, o, id === 'UCL'));
     }
   }
 
@@ -824,23 +1091,9 @@ export class Economia {
   }
 }
 
+/** Limite do fair play de uma liga: 80% para todas (Bloco 6.3; os valores reais ficam só como referência). */
 export function limiteFairPlayLiga(r: RegrasLiga): number {
-  const t = typeof r.tecto_salarial === 'string' ? r.tecto_salarial : '';
-  const m = t.match(/(\d+(?:[.,]\d+)?)\s*%/);
-  if (m) return Number(m[1].replace(',', '.')) / 100;
-  return r.fair_play?.massa_salarial_max_receita ?? FAIR_PLAY.padrao;
-}
-
-export function partesTV(r: RegrasLiga): { igual: number; desempenho: number; comercial: number } {
-  const igual = r.tv.pct_igual ?? 0, desempenho = r.tv.pct_desempenho ?? 0, comercial = r.tv.pct_comercial ?? 0;
-  const s = igual + desempenho + comercial;
-  return { igual: igual + Math.max(0, 1 - s), desempenho, comercial };
-}
-
-/** "linear: 1º recebe 5x o último" → 5. */
-export function razaoDesempenho(r: RegrasLiga): number {
-  const m = (r.tv.regra_desempenho ?? '').match(/(\d+(?:[.,]\d+)?)\s*x/);
-  return m ? Number(m[1].replace(',', '.')) : 2;
+  return limiteSquadCost(r.pais ?? '', false);
 }
 
 export function valorComercial(rep: number, indice: number, adeptos: number): number {

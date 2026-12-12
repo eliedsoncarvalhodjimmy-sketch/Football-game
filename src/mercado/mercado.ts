@@ -14,7 +14,7 @@ import { Conselhos } from '../scouting/conselhos.ts';
 import { folgaFinanciamento, cobrirFalta } from '../club/financas.ts';
 import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contratosJogador.ts';
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
-import { NEGOCIACAO as N, INSCRICAO, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES } from '../config/negociacao.ts';
+import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES } from '../config/negociacao.ts';
 import { PlanosPlantel, type Necessidade } from './planoPlantel.ts';
 import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
@@ -24,6 +24,7 @@ import { Scouting } from '../scouting/conhecimento.ts';
 import { PROMOCAO } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
+import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
 import { valorMercado, valorBruto, precoPedido, grupoPos } from './valor.ts';
 import { aceita, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
 import { salarioMercado, indiceRiqueza, fimDeEpoca } from '../economia/contratos.ts';
@@ -438,14 +439,36 @@ export class Mercado {
     const pl = this.plantel(c);
     const max = r.plantel?.max ?? 35;
     if (pl.length + 1 > max) return `plantel cheio (${max})`;
-    const minNac = INSCRICAO.minimo_nacionais[r.id] ?? 0;
-    if (minNac && !this.nacional(j, c)) {
-      const nac = pl.filter((x) => this.nacional(x, c)).length;
-      if (max - (pl.length + 1) < minNac - nac) return `faltam nacionais (mínimo ${minNac})`;
+    // Prompt 20, Bloco 5: regras do país (regras_inscricao.json). O motivo volta ao utilizador como aviso ("vaga de
+    // estrangeiro": a oferta fica condicionada a libertar vaga); a IA não fecha o negócio.
+    const R = regrasDoPais(w.clubes[c].pais), ano = w.epoca, st = w.jogadores!, dia = this.diaRef();
+    const nac = (x: number) => this.nacional(x, c);
+    const minNac = R.min_nacionais_lista ?? 0;
+    if (minNac && !nac(j)) {
+      const n = pl.filter(nac).length;
+      if (max - (pl.length + 1) < minNac - n) return `faltam nacionais (mínimo ${minNac})`;
     }
-    const maxEst = INSCRICAO.maximo_estrangeiros[r.id];
-    if (maxEst !== undefined && this.estrangeiro(j, c) && pl.filter((x) => this.estrangeiro(x, c)).length + 1 > maxEst) return `máximo de estrangeiros (${maxEst})`;
+    if (R.max_nao_formados != null && !nac(j) && !(R.isencao_sub21 && st.idade(j, dia) < 21)) {
+      const n = pl.filter((x) => !nac(x) && !(R.isencao_sub21 && st.idade(x, dia) < 21)).length;
+      if (n + 1 > R.max_nao_formados) return `máximo de ${R.max_nao_formados} não formados localmente: liberte uma vaga`;
+    }
+    if (R.max_nao_UE != null && this.estrangeiro(j, c) && pl.filter((x) => this.estrangeiro(x, c)).length + 1 > R.max_nao_UE) return `vaga de extracomunitário (máximo ${R.max_nao_UE}): liberte uma vaga`;
+    const me = maxEstrangeirosLista(R, ano);
+    if (me != null && !nac(j)) {
+      const est = pl.filter((x) => !nac(x));
+      if (est.length + 1 > me) return `vaga de estrangeiro (máximo ${me}): liberte uma vaga`;
+      if (R.min_estrangeiros_jovens && R.nascidos_depois_de) {
+        const lim = Math.floor(Date.parse(R.nascidos_depois_de) / 86400000);
+        const velho = (x: number) => st.nasc[x] < lim;
+        if (velho(j) && est.filter(velho).length + 1 > me - R.min_estrangeiros_jovens) return `regra ${me - R.min_estrangeiros_jovens}+${R.min_estrangeiros_jovens}: só ${me - R.min_estrangeiros_jovens} estrangeiros nascidos antes de ${R.nascidos_depois_de.slice(0, 4)}`;
+      }
+    }
     return null;
+  }
+
+  /** Dia de referência para idades nas inscrições (início da época corrente). */
+  private diaRef(): number {
+    return Math.floor(Date.UTC(this.w.epoca, 7, 1) / 86400000);
   }
 
   // ---------------------------------------------------------------- negociação
@@ -1143,7 +1166,9 @@ export class Mercado {
         // Orçamento da janela: o maior entre o da caixa e uma fracção da receita (pela ambição), mais as vendas da janela, até ao tecto.
         const amb = e.ia?.ambicao[c] ?? 0.5;
         const PC = this.poderCompra(c), R = s.receitaPrevista[c];
-        const orc = (Math.min(PC.tecto * R, Math.max(s.orcTransferencias[c], PC.janela * (0.5 + amb) * R) + (this.vendasJanela.get(c) ?? 0)) - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[c])] ?? 0) * fPres;
+        let orc = (Math.min(PC.tecto * R, Math.max(s.orcTransferencias[c], PC.janela * (0.5 + amb) * R) + (this.vendasJanela.get(c) ?? 0)) - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[c])] ?? 0) * fPres;
+        // Prompt 20, Bloco 6: restrição de mercado do fair play (reincidência grave): só gasta o que vender.
+        if ((e.restricaoMercado.get(c) ?? -1) >= this.w.epoca) orc = Math.min(orc, (this.vendasJanela.get(c) ?? 0) - (this.gastoJanela.get(c) ?? 0));
         const g = grupoPos(IDX_POS[n.pos]);
         const E = PLANO_PLANTEL.estrela;
         // Estrela: o orçamento da janela vai até ao tecto (concentra-se num negócio grande). Num só negócio, nenhum clube

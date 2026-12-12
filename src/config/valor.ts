@@ -68,5 +68,3 @@ export const PRECO = {
 /** Inflação de valores e salários: 2% a cada dois anos (decisão do utilizador). */
 export const INFLACAO = { taxa: 0.02, anos: 2 };
 
-/** TV: renegociada a cada 3 anos, sobe 5–25% (probabilidade p) ou desce 5% (decisão do utilizador). */
-export const TV_RENEGOCIACAO = { anos: 3, sobe_prob: 0.8, sobe: [0.05, 0.25] as [number, number], desce: 0.05 };

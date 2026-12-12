@@ -4,7 +4,6 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import { diaInicioMundo, type World } from '../src/engine/world.ts';
 import { GIGANTES } from '../src/config/negociacao.ts';
-import { RECEITAS_PROVISORIAS } from '../src/config/economia.ts';
 import { PRECO } from '../src/config/valor.ts';
 import { pontuarProposta } from '../src/mercado/decisaoJogador.ts';
 import { valorMercado } from '../src/mercado/valor.ts';
@@ -17,11 +16,14 @@ const gigante = (id: string) => [...w.ligaPorId(id).clubes].sort((a, b) => w.rep
 beforeAll(async () => { w = await mundo(); m = w.mercado!; }, 60000);
 
 describe('mercado, fecho do Prompt 6', () => {
-  it('receitas provisórias: Real Madrid ~1 050 M€, Barcelona ~900 M€, Bayern e PSG ~825 M€ (ao nível dos ingleses de topo)', () => {
-    const s = w.economia!.clubes;
-    for (const [id, alvos] of Object.entries(RECEITAS_PROVISORIAS)) {
-      const ordem = [...w.ligaPorId(id).clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]);
-      alvos.forEach((alvo, k) => expect(s.receitaPrevista[ordem[k]]).toBeGreaterThanOrEqual(alvo * 0.97));
+  it('receitas (Prompt 20, Bloco 1): os clubes ligados às âncoras de Real Madrid, Barcelona, Bayern e PSG ficam a ±10% da âncora', () => {
+    const e = w.economia!, s = e.clubes;
+    for (const nome of ['Real Madrid', 'Barcelona', 'Bayern', 'PSG']) {
+      const lg = e.ligacoes.find((x) => x.ancora.clube_id === nome)!;
+      expect(lg.clube).not.toBeNull();
+      const a = lg.ancora.receita_recorrente_eur;
+      const modelo = s.receitaPrevista[lg.clube!] + (a - e.alvoReceita.get(lg.clube!)!);
+      expect(Math.abs(modelo / a - 1)).toBeLessThanOrEqual(0.1);
     }
     // O poder de compra vem do clube: o gigante espanhol está no mesmo escalão do maior inglês (ou acima).
     expect(m.poderCompra(gigante('ESP1')).tecto).toBeGreaterThanOrEqual(m.poderCompra(gigante('ENG1')).tecto);

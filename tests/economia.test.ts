@@ -4,11 +4,12 @@ import { mundo, dados } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
 import { construirMundo, diaInicioMundo } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
-import { Economia, limiteFairPlayLiga, partesTV } from '../src/economia/motorEconomico.ts';
+import { Economia, limiteFairPlayLiga } from '../src/economia/motorEconomico.ts';
+import { LIGAS_ECONOMIA } from '../src/economia/ligasEconomia.ts';
 import { salarioMercado } from '../src/economia/contratos.ts';
 import { N_INFRA } from '../src/club/store.ts';
 import { ControladorIA, custoObra } from '../src/club/controlador.ts';
-import { TV, CONTRATOS } from '../src/config/economia.ts';
+import { CONTRATOS } from '../src/config/economia.ts';
 import { PROMOCAO } from '../src/config/academia.ts';
 import { massaSalarial } from '../src/economia/contratos.ts';
 import { DATA_SOURCE } from '../src/config/fm27.ts';
@@ -83,11 +84,8 @@ describe('ficha e valores iniciais', () => {
     expect(salarioMercado(st, ord[0], 100, dia)).toBeGreaterThan(salarioMercado(st, ord[0], 10, dia));
   });
 
-  it('fair play: a percentagem da folha da liga é o balizador; senão 80%', () => {
-    expect(limiteFairPlayLiga(w.ligaPorId('ENG1').regras)).toBeCloseTo(0.85);
-    expect(limiteFairPlayLiga(w.ligaPorId('ESP1').regras)).toBeCloseTo(0.7);
-    expect(limiteFairPlayLiga(w.ligaPorId('ESP2').regras)).toBeCloseTo(0.8);
-    expect(limiteFairPlayLiga(w.ligaPorId('USA1').regras)).toBeCloseTo(0.8);
+  it('fair play (Prompt 20, Bloco 6.3): 80% para todas as ligas', () => {
+    for (const id of ['ENG1', 'ESP1', 'ESP2', 'USA1']) expect(limiteFairPlayLiga(w.ligaPorId(id).regras)).toBeCloseTo(0.8);
   });
 
   it('financas.csv: os valores editados à mão têm prioridade', async () => {
@@ -104,17 +102,13 @@ describe('ficha e valores iniciais', () => {
 });
 
 describe('uma época com a economia ligada', () => {
-  it('TV: a soma das partes de cada liga é o total da folha', () => {
+  it('TV (Prompt 20): a soma da parte fixa e da prevista de cada liga é o pote de ligas_economia.json', () => {
     const e = w.economia!;
-    for (const id of ['ENG1', 'ESP1', 'NED1', 'KOR1']) {
+    for (const id of ['ENG1', 'ESP1', 'NED1', 'KOR1', 'BRA1']) {
       const L = w.ligaPorId(id);
-      const n = L.clubes.length;
-      let soma = 0;
-      for (const c of L.clubes) soma += e.tvFixaPrevista(c);
-      for (let p = 1; p <= n; p++) soma += e.tvDesempenho(L.regras, n, p);
-      expect(soma / (L.regras.tv.total_eur ?? 1)).toBeCloseTo(1, 6);
-      const pt = partesTV(L.regras);
-      expect(pt.igual + pt.desempenho + pt.comercial).toBeCloseTo(1, 9);
+      const total = L.clubes.reduce((a, c) => a + e.tvPrevistaTotal(c), 0);
+      expect(total / e.tvTotal(L.regras)).toBeCloseTo(1, 6);
+      expect(e.tvTotal(L.regras) / (LIGAS_ECONOMIA[id].pote_tv_eur * e.multContrato(id))).toBeCloseTo(1, 9);
     }
   });
 
@@ -135,13 +129,17 @@ describe('uma época com a economia ligada', () => {
     expect(pr).toBeGreaterThan(2 * s.balancos[Number(fase[0])].at(-1)!.receitas.premios);
   });
 
-  it('pára-quedas para os descidos da Premier League (2 anos) e de La Liga; não para os de outras ligas', () => {
-    const s = w.economia!.clubes;
+  it('pára-quedas (Prompt 20, Bloco 2.14): Premier League 55/45/20 (2 anos se só esteve uma época), Espanha pelo fundo, Itália 1 ano, Brasil nenhum', () => {
+    const e = w.economia!, s = e.clubes;
     const reg = sim.historico.find((r) => r.grupo === 'ago_mai')!;
     const desc = (de: string) => reg.movimentos.filter((m) => m.de === de && m.via !== 'exterior').map((m) => m.clube);
-    for (const c of desc('ENG1')) { expect(s.paraquedasAnos[c]).toBe(TV.paraquedas.ENG1.length); expect(s.paraquedas[c]).toBeGreaterThan(30e6); }
-    for (const c of desc('ESP1')) expect(s.paraquedas[c]).toBeGreaterThan(0);
-    for (const c of desc('ITA1')) expect(s.paraquedasAnos[c]).toBe(0);
+    const base = 103.2e6 * e.multContrato('ENG1');
+    for (const c of desc('ENG1')) {
+      expect([2, 3]).toContain(s.paraquedasAnos[c]);
+      expect(s.paraquedas[c]).toBeCloseTo(0.55 * base, -3);
+    }
+    for (const c of desc('ESP1')) { expect(s.paraquedas[c]).toBeGreaterThanOrEqual(9e6 * e.multContrato('ESP1') - 1); expect(s.paraquedas[c]).toBeLessThanOrEqual(18.5e6 * e.multContrato('ESP1') + 1); }
+    for (const c of desc('ITA1')) expect(s.paraquedasAnos[c]).toBe(1);
   });
 
   it('contratos que acabaram: renovados (com nova data) ou o jogador sai para a lista de livres', () => {

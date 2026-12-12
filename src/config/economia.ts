@@ -41,19 +41,12 @@ export const CONTRATOS = {
   plantel_minimo: 22,
   /** Acima desta idade não renova (o jogador sai). */
   idade_maxima_renovacao: 35,
-  /** Cláusula de descida (prática comum): os salários do plantel descem esta fracção quando o clube desce. */
-  corte_descida: 0.3,
+  /** (A cláusula de descida passou ao ajuste salarial do Prompt 20, Bloco 2.15: ajuste_salarial.json.) */
   /** Comissão de agentes sobre transferências (Prompt 4). */
   comissao_agentes: 0.05,
 };
 
-/** Receita de TV: pela regra de cada liga (pacotes). Pagamentos de pára-quedas aos descidos (fracção da parte igual da liga de cima). */
-export const TV = {
-  /** Decisão do utilizador: Inglaterra 55% e 45%; Espanha e Alemanha metade (27,5% e 22,5%). Restantes: nenhum. */
-  paraquedas: { ENG1: [0.55, 0.45], ESP1: [0.275, 0.225], GER1: [0.275, 0.225] } as Record<string, number[]>,
-  /** Parte "comercial" da TV: repartida pela reputação ^ isto. */
-  expoente_comercial: 2,
-};
+/** Receita de TV: Prompt 20, Bloco 2 (src/config/ligas_economia.json e src/economia/ligasEconomia.ts). */
 
 export const BILHETEIRA = {
   /** Preço médio (€) numa liga de índice 100, para um clube de reputação 100. */
@@ -167,14 +160,7 @@ export const SAUDE = {
   crise_divida: 2.5,
 };
 
-/** Fair play da liga: massa salarial até x da receita. Se a folha da liga indicar uma percentagem ("85% da receita"), é esse o balizador. */
-export const FAIR_PLAY = { padrao: 0.8 };
+/** Fair play: Prompt 20, Bloco 6 (src/config/fair_play.json: 80% para todos). */
 
 /** Reputação: histórico guardado (épocas). */
 export const HISTORICO_CLUBE = { anos: 10 };
-
-/** RECEITAS PROVISÓRIAS (Prompt 6, fecho; decisão do utilizador: só para teste, a substituir pelos ficheiros de clubes).
- *  Os gigantes de fora de Inglaterra com receitas realistas (€/época), por liga e por ordem de reputação na liga:
- *  Espanha 1.º ~1 050 M€ (Real Madrid), 2.º ~900 M€ (Barcelona); Alemanha 1.º e França 1.º ~825 M€ (Bayern, PSG).
- *  Só se aplicam a clubes sem linha em financas.csv; a diferença entra como receita comercial (patrocínio). */
-export const RECEITAS_PROVISORIAS: Record<string, number[]> = { ESP1: [1_050_000_000, 900_000_000], GER1: [825_000_000], FRA1: [825_000_000] };

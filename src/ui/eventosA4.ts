@@ -18,7 +18,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
+export const SELECTOR_A4 = ['trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -94,6 +94,7 @@ async function eventoFin(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const v = U.vista?.ecra === 'financas' ? U.vista.dados.p12 : null;
   const redesenha = () => { X.desenharVista(alvo); return true; };
   const feito = async (ok: boolean) => { if (ok) { F.reneg = null; F.liq = null; await X.carregarVista(); } return true; };
+  if (d.finAncora) { F.ancora = !F.ancora; return redesenha(); }
   if (d.finTab) { F.tab = d.finTab as TabFin; F.reneg = null; F.liq = null; return redesenha(); }
   if (d.finCen) { F.cen ^= Number(d.finCen); return redesenha(); }
   if (d.finFechar) { F.reneg = null; F.liq = null; return redesenha(); }

@@ -2416,3 +2416,46 @@ cerca de 6,5 dos 10 asiáticos.
 - **Músicas.** Qualquer `mus_gestao_N` do manifesto (`RE_FAIXA_GESTAO`; a lista fixa `PLAYLIST_GESTAO` saiu). O
   `preparar.ts` passou a acumular o manifesto (mantém os sons já tratados cuja fonte não está na pasta — este contentor
   só tinha as 6 novas). Orçamento do pacote 30 → 50 MB (fica em 39,8 MB); cache de áudio do service worker 30 → 60 MB.
+
+## 289. Receitas por âncora, economia das ligas, prémios, inscrição e fair play a 80% (Prompt 20)
+
+- **Âncoras: primeiro pelo nome (pedido do utilizador e anexo).** O nome é normalizado: minúsculas, sem acentos nem
+  pontuação, sem FC/CF/SC/AC/SL/SE/CR/VfB (e AFC, SSC, AS, Club…), com as abreviaturas expandidas (Man → Manchester,
+  Utd → United, Munich → München, Atl → Atlético, St → Saint). A âncora só liga se o país também bater, e prefere o
+  clube da liga da âncora. Equipas B, reservas, sub-x e femininas nunca recebem âncora. Os nomes aceites estão na
+  coluna `nomes_aceites` do CSV (as armadilhas do anexo ficam de fora porque o país não bate ou não estão na lista).
+- **Reputação só para quem o nome não identifica.** As âncoras que sobram de cada liga vão pela ordem da receita real
+  (a do Bloco 1.2) para os clubes livres pela ordem da reputação. Cada ligação fica "a confirmar". Se a classe do clube
+  estiver a mais de 1 passo da classe implícita da âncora (ex.: âncora gigante, clube topo), a âncora não se aplica e
+  o clube usa o Bloco 1.4. Não há duplicados. No modo `gerado` os nomes são inventados, por isso tudo liga por
+  reputação: 23 ligadas; Juventus, Botafogo e São Paulo ficam sem âncora (classe incoerente). Correr com fm27 para ver a
+  ligação por nome.
+- **Classes e receita média.** cauda 0,6 · meio 0,9 · topo 1,3 · candidato 2,0 · gigante 3,5 da média da liga
+  (`config/receitas.ts`), com chão de 0,35. As médias por liga ficam em `ligas_economia.json`. Nas ligas pequenas a TV
+  pesa menos do que os 40–60% sugeridos: para bater a receita real conhecida, prevaleceu a receita média.
+- **Calibração.** O comercial é calibrado para que a receita prevista + a Europa esperada (escalão do coeficiente, com
+  5 jogos europeus em casa) dê a âncora. O preço do bilhete é calibrado ao `matchday_eur` da âncora (incluindo os jogos
+  europeus). Sem âncora, a bilheteira fica limitada a 35% do alvo. Resultado: Real Madrid 1 186 M€ de média em 3 épocas,
+  Barcelona 967 M€. Os desvios de uma época isolada passam os 10% quando o clube ganha (Inter campeão europeu +22%).
+- **TV.** A soma da distribuição é igual ao pote em todas as 48 ligas: parte fixa paga ao longo da época, o resto no
+  fecho com a tabela final. Renegociação no fecho de Agosto–Maio do último ano do ciclo (5 anos nas grandes, 3 nas
+  outras), com o valor conhecido quando há (Turquia 302,7 M€ em 2027).
+- **Pára-quedas.** Pagos por trimestre (Set, Dez, Mar, Jun). Alemanha e Portugal sem pára-quedas (não há na liga). Os
+  restantes como em `ligas_economia.json`. Cancelam-se ao subir.
+- **Salários ao subir ou descer.** Ajuste no fecho da época (`ajuste_salarial.json`), arredondado a 1 000 €. A moral
+  vai para `st.moral` (o sistema de moral do Prompt 19 ainda não existe).
+- **Prémios.** As tabelas de prémios do pacote são dados do utilizador e ficam como base: o campeão da UECL continua com
+  3 M€. A UEFA cresce 3% por ciclo de 5 anos a partir de 2027. O pilar "valor" da UCL é 35% do pote. As taças sem
+  tabela própria usam o método de escala (marcadas "estimado").
+- **Inscrição e lista europeia.** O mercado avisa e a IA desiste quando uma regra do país falha. A lista europeia é
+  feita no primeiro jogo UEFA de cada época (com aviso ao clube do utilizador) e aceita até 3 trocas. Com menos de
+  11 inscritos usa o plantel inteiro, para não deixar o clube sem equipa.
+- **Fair play a 80% para todos.** Custo do plantel = salários + amortizações (aproximadas: custo do plantel do mercado
+  menos a folha, em 4 anos) sobre a receita sem transferências mais 50% do lucro das vendas. Sanções: multa
+  proporcional e escalada; lista UEFA de 22 a partir da 2.ª infracção; restrição de mercado (só gasta o que vende) da
+  3.ª com excesso ≥ 10%; −6 pontos só em Inglaterra acima de 115%. Solvência verificada a 15/07, 15/10 e 15/01.
+- **Editor (Bloco 7).** As tabelas económicas são da compilação: o editor mostra, valida, importa e exporta o CSV (e o
+  JSON) num rascunho local, mas não muda um mundo já criado. Para aplicar, coloca-se o ficheiro em `src/config/` (o
+  CSV das âncoras regenera-se com `scripts/receitas-csv.ts`). O botão "validar moedas" percorre todas as tabelas.
+- **Privacidade.** O CSV das âncoras só tem nomes públicos de clubes e números publicados. Se o jogo for publicado, só
+  vai o modo `gerado`; o CSV pode sair do pacote se for preciso.

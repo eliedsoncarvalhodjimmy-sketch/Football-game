@@ -1,5 +1,6 @@
 // Uma época do mundo inteiro, semana a semana. Todas as ligas usam o mesmo
 // modo de simulação; os jogos são independentes da ordem (RNG por jogo).
+import { ehProvaEuropeia, plantelEuropeu } from '../../regras/listaEuropeia.ts';
 import { ajustarDescanso } from '../calendar/descanso.ts';
 import { Rng } from '../../core/rng.ts';
 import { CALENDARIO } from '../../config/calendario.ts';
@@ -232,7 +233,9 @@ export class Temporada {
     const w = this.w;
     const dia = this.base + j.semana * 7 + j.dia;
     const rng = Rng.de(w.semente, 'jogo', this.ano, j.comp, j.ronda, j.casa, j.fora, j.ida ? 2 : 1);
-    const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng);
+    // Prompt 20, Bloco 5.1: nos jogos UEFA só joga a lista europeia de cada clube.
+    const pl: [number[], number[]] | undefined = ehProvaEuropeia(j.comp) ? [plantelEuropeu(w, j.casa, this.ano, dia), plantelEuropeu(w, j.fora, this.ano, dia)] : undefined;
+    const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl);
     // Fase 6 do motor 2D: o jogo do clube do utilizador corre no motor 2D (modo detalhado); os outros no modo rápido.
     const u = w.motor!.clubeUtilizador;
     const d2 = w.motor!.jogo2d && (j.casa === u || j.fora === u)

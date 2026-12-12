@@ -1,0 +1,21 @@
+{
+ "_nota": "Prompt 20, Bloco 7: euros por 1 unidade de moeda, média de 2025 (BCE; [B] = estimado). Fixos (sem evolução), editáveis. A conversão faz-se uma só vez, ao importar dados; o jogo só calcula e mostra euros.",
+ "cambios": [
+  {"ano": 2025, "moeda": "USD", "eur_por_unidade": 0.885, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "GBP", "eur_por_unidade": 1.167, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "CHF", "eur_por_unidade": 1.067, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "JPY", "eur_por_unidade": 0.00591, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "SEK", "eur_por_unidade": 0.0904, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "DKK", "eur_por_unidade": 0.134, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "CZK", "eur_por_unidade": 0.0405, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "PLN", "eur_por_unidade": 0.236, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "HUF", "eur_por_unidade": 0.002514, "fonte": "BCE", "confianca": "A"},
+  {"ano": 2025, "moeda": "NOK", "eur_por_unidade": 0.0855, "fonte": "estimado", "confianca": "B"},
+  {"ano": 2025, "moeda": "TRY", "eur_por_unidade": 0.023, "fonte": "estimado", "confianca": "B"},
+  {"ano": 2025, "moeda": "BRL", "eur_por_unidade": 0.1587, "fonte": "estimado (6,3 reais por euro)", "confianca": "B"},
+  {"ano": 2025, "moeda": "KRW", "eur_por_unidade": 0.000625, "fonte": "estimado", "confianca": "B"},
+  {"ano": 2025, "moeda": "MXN", "eur_por_unidade": 0.0457, "fonte": "estimado", "confianca": "B"},
+  {"ano": 2025, "moeda": "SAR", "eur_por_unidade": 0.236, "fonte": "ligado ao USD", "confianca": "A"},
+  {"ano": 2025, "moeda": "AED", "eur_por_unidade": 0.241, "fonte": "ligado ao USD", "confianca": "A"}
+ ]
+}

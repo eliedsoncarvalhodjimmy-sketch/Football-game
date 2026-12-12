@@ -9,15 +9,16 @@ import { DONOS as DN, VENDA as VD, EVENTOS_RAROS as ER } from '../config/donos.t
 import { CONTRATOS as K } from '../config/economia.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
-import { N_INFRA } from './store.ts';
+import { N_INFRA, type BalancoEpoca } from './store.ts';
 import { factorCustoInfra } from './controlador.ts';
 import { indiceRiqueza } from '../economia/contratos.ts';
 import { gerarDono, fortuna, capacidadeAnual, politicaDivida, objectivo, cumpriu, sortearTipo, type Dono } from '../donos/dono.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
+import { FAIR_PLAY_CFG, sancaoFairPlay, squadCostRatio, datasSolvencia } from '../economia/fairPlay.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
 
-export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida' | 'atraso' | 'direccao' | 'desvio';
+export type TipoEvento = 'capital_dono' | 'emprestimo_dono' | 'emprestimo_banco' | 'amortizacao' | 'administracao' | 'saida_administracao' | 'recuperacao_judicial' | 'aviso' | 'aviso_ffp' | 'limite_divida' | 'fim_proibicao' | 'venda' | 'evento_raro' | 'injeccao_anual' | 'pontos' | 'treinador_contratado' | 'treinador_despedido' | 'treinador_sai' | 'treinador_demite' | 'arquetipo' | 'crise' | 'conflito' | 'staff' | 'tv' | 'divida' | 'atraso' | 'direccao' | 'desvio' | 'fair_play' | 'solvencia';
 
 export interface EventoClube {
   dia: number;
@@ -273,11 +274,8 @@ export function fecharEpocaFinancas(e: Economia, t: Temporada, reg: RegistoEpoca
     const receita = Math.max(1, b?.receita ?? s.receitaPrevista[c]);
     // (O capital da dívida paga-se nas prestações mensais dos contratos: src/economia/dividas.ts.)
     // Fair play salarial: a massa acima do balizador da liga (ou perto dele) dá aviso.
-    if (b) {
-      const limite = e.limiteFairPlay(c);
-      const m = b.massaSalarial / receita;
-      if (m > limite - FPA.perto) evento(e, { dia, clube: c, tipo: 'aviso_ffp', texto: `${id}: aviso do fair play (massa salarial ${Math.round(100 * m)}% da receita, balizador ${Math.round(100 * limite)}%)` });
-    }
+    // Prompt 20, Bloco 6: Squad Cost Ratio (salários + amortizações + agentes ÷ receita + lucro de jogadores) ≤ 80%.
+    if (b) fairPlayEpoca(e, c, b, dia, t.ano, id);
     // Limite de dívida: multa anual de 2% da receita enquanto durar a proibição.
     if (s.banDivida[c]) {
       s.lancar(c, 'multas', DV.multa_limite * receita);
@@ -291,6 +289,60 @@ export function fecharEpocaFinancas(e: Economia, t: Temporada, reg: RegistoEpoca
     if (d.idade) d.idade++;
     avaliarVenda(e, c, dia, rng);
   }
+}
+
+/** Squad Cost Ratio do clube na época fechada (Bloco 6.3). */
+export function squadCostClube(e: Economia, c: number, b: BalancoEpoca, dia: number): { ratio: number; salarios: number; amortizacoes: number; agentes: number; receita: number; lucro: number } {
+  const S = FAIR_PLAY_CFG.sancoes;
+  const amortizacoes = Math.max(0, (e.w.mercado?.custoPlantel(c, dia) ?? 0) - e.clubes.folha[c]);
+  const salarios = b.despesas.salarios ?? 0;
+  const agentes = b.despesas.agentes ?? 0;
+  const receita = Math.max(1, b.receita - (b.receitas.transferencias ?? 0));
+  const lucro = S.lucro_fraccao_vendas * (b.receitas.transferencias ?? 0);
+  return { ratio: squadCostRatio({ salarios, amortizacoes, agentes, receita, lucroJogadores: lucro }), salarios, amortizacoes, agentes, receita, lucro };
+}
+
+function fairPlayEpoca(e: Economia, c: number, b: BalancoEpoca, dia: number, ano: number, id: string) {
+  const s = e.clubes, S = FAIR_PLAY_CFG.sancoes;
+  const limite = e.limiteFairPlay(c);
+  const x = squadCostClube(e, c, b, dia);
+  if (x.ratio <= limite) {
+    if (x.ratio > limite - FPA.perto) evento(e, { dia, clube: c, tipo: 'aviso_ffp', texto: `${id}: aviso do fair play (custo do plantel ${Math.round(100 * x.ratio)}% da receita, limite ${Math.round(100 * limite)}%)` });
+    return;
+  }
+  const anteriores = (e.infraccoesFFP.get(c) ?? []).filter((a) => ano - a < S.janela_anos);
+  const sc = sancaoFairPlay(x.ratio, limite, x.receita, anteriores.length, e.w.clubes[c].pais)!;
+  e.infraccoesFFP.set(c, [...anteriores, ano]);
+  s.ffpSeguidas[c] = Math.min(255, s.ffpSeguidas[c] + 1);
+  if (sc.multa > 0) s.lancar(c, 'multas', sc.multa, 'multa do fair play');
+  if (sc.listaUEFA) e.listaUEFA.set(c, sc.listaUEFA); else e.listaUEFA.delete(c);
+  if (sc.restricaoMercado) e.restricaoMercado.set(c, ano + 1);
+  if (sc.pontos) e.penalizar(c, sc.pontos, 'fair play', dia);
+  evento(e, { dia, clube: c, tipo: 'fair_play', texto: `${id}: ${sc.texto}`, valor: sc.multa });
+}
+
+/**
+ * Solvência (Bloco 6.1/6.3): nas datas de verificação (15/7, 15/10, 15/1), dívidas em atraso a credores geram a mesma
+ * escala de sanções (multa); no mês anterior o director financeiro avisa. Chamado no fim de cada mês.
+ */
+export function solvenciaMes(e: Economia, c: number, dia: number) {
+  if (!FAIR_PLAY_CFG.GLOBAL.solvencia) return;
+  const mes = new Date(dia * 86400000).getUTCMonth();
+  const datas = datasSolvencia();
+  const atraso = e.dividas.soma(c, (k) => k.atrasos > 0) > 0;
+  if (!atraso) return;
+  const S = FAIR_PLAY_CFG.sancoes, s = e.clubes;
+  // Fim do mês anterior à verificação: aviso. Fim do mês da verificação (depois do dia 15): sanção.
+  const d = datas.find(([m]) => (m + 11) % 12 === mes);
+  if (d) evento(e, { dia, clube: c, tipo: 'aviso_ffp', texto: `solvência: há prestações em atraso; a verificação é a ${d[1]}/${d[0] + 1}. Regularize antes dessa data.` });
+  if (!datas.some(([m]) => m === mes)) return;
+  const ano = Math.floor(dia / 365.25) + 1970;
+  const anteriores = (e.infraccoesFFP.get(c) ?? []).filter((a) => ano - a < S.janela_anos);
+  const esc = S.escala_infraccao[Math.min(anteriores.length + 1, S.escala_infraccao.length) - 1];
+  const multa = Math.round(S.multa_solvencia_receita * esc * Math.max(1, s.receitaPrevista[c]));
+  e.infraccoesFFP.set(c, [...anteriores, ano]);
+  s.lancar(c, 'multas', multa, 'multa de solvência');
+  evento(e, { dia, clube: c, tipo: 'solvencia', texto: `solvência: dívidas em atraso na data de verificação (${anteriores.length + 1}.ª infracção); multa de ${(multa / 1e6).toFixed(1).replace('.', ',')} M€`, valor: multa });
 }
 
 /** Preço do clube = múltiplo × receita + instalações + caixa − dívida (mínimo: fracção da receita). */

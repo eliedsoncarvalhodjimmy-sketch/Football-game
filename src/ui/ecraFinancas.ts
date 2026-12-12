@@ -6,7 +6,7 @@ import { amortizarContrato, totalAPagar } from '../economia/dividas.ts';
 import { penalizacaoLiquidacao } from '../economia/liquidacao.ts';
 import { esc, fM } from './ecras.ts';
 
-export const TABS_FIN = ['Visão geral', 'Receitas e despesas', 'Transacções', 'Projecções', 'Dívidas'] as const;
+export const TABS_FIN = ['Visão geral', 'Receitas e despesas', 'Receita', 'Transacções', 'Projecções', 'Dívidas'] as const;
 export type TabFin = (typeof TABS_FIN)[number];
 
 export interface UiFin {
@@ -19,6 +19,8 @@ export interface UiFin {
   mandato: boolean;
   /** Objectivo escolhido no editor do mandato (antes de delegar). */
   mobj: 'caixa' | 'total' | null;
+  /** Separador "Receita": mostrar a âncora real (Prompt 20). */
+  ancora?: boolean;
 }
 export const uiFinInicial = (): UiFin => ({ tab: 'Visão geral', cen: 0, filtro: { cat: '', mes: '', min: 0 }, reneg: null, liq: null, mandato: false, mobj: null });
 
@@ -149,6 +151,31 @@ function receitasDespesas(p: VistaFinancasP12): string {
     <section class="c s5"><h2>Financiamento e dívida <span class="rot" style="text-transform:none;letter-spacing:0">fora do resultado</span></h2>${p.financiamento.length ? p.financiamento.map((x) => `<div class="linha-kv"><span class="muted">${esc(x.nome)}</span><span style="color:${cor(x.valor)}">${sinal(x.valor)}</span></div>`).join('') : '<div class="rot">Sem empréstimos, capital nem amortizações nesta época.</div>'}
       <div class="rot" style="margin-top:10px">A caixa mexe com o resultado e com estes movimentos.</div></section>
   </div>`;
+}
+
+/** Prompt 20, Bloco 7: decomposição da receita recorrente e comparação com a âncora real. */
+function receitaAncora(p: VistaFinancasP12, ver: boolean): string {
+  const r = p.receita, a = r.ancora;
+  const tot = r.partes.reduce((s, x) => s + x.epoca, 0), totAnt = r.partes.every((x) => x.anterior === null) ? null : r.partes.reduce((s, x) => s + (x.anterior ?? 0), 0);
+  const ref: Record<string, number | null> = a ? { comercial: a.comercial, bilheteira: a.matchday, tv: a.tv } : {};
+  const desvio = (v: number, alvo: number | null | undefined) => (alvo ? `${v >= alvo ? '+' : '−'}${Math.abs(Math.round((100 * (v - alvo)) / alvo))}%` : '—');
+  const linhas = r.partes.map((x) => `<tr><td>${esc(x.nome)}</td><td class="r num">${fM(x.epoca)}</td><td class="r num">${x.anterior === null ? '—' : fM(x.anterior)}</td>${a ? `<td class="r num">${ref[x.cat] ? fM(ref[x.cat]!) : '—'}</td><td class="r num">${x.anterior !== null && ref[x.cat] ? desvio(x.anterior, ref[x.cat]) : '—'}</td>` : ''}</tr>`).join('');
+  const tabela = `<div class="tab-wrap"><table class="tab-trans"><thead><tr><th>Parte</th><th class="r num">Esta época</th><th class="r num">Época passada</th>${a ? '<th class="r num">Âncora</th><th class="r num">Desvio</th>' : ''}</tr></thead><tbody>${linhas}
+    <tr><td><b>Total</b></td><td class="r num"><b>${fM(tot)}</b></td><td class="r num"><b>${totAnt === null ? '—' : fM(totAnt)}</b></td>${a ? `<td class="r num"><b>${fM(a.total)}</b></td><td class="r num"><b>${totAnt !== null ? desvio(totAnt, a.total) : '—'}</b></td>` : ''}</tr></tbody></table></div>`;
+  const det = a && ver ? `<section class="c s12"><h2>Âncora real</h2>
+      <div class="linha-kv"><span class="muted">Clube</span><span>${esc(a.nome)}</span></div>
+      <div class="linha-kv"><span class="muted">Ligação</span><span>${a.metodo === 'nome' ? 'pelo nome' : 'pela reputação'}${a.aConfirmar ? ' (a confirmar)' : ''}</span></div>
+      <div class="linha-kv"><span class="muted">Época fiscal</span><span>${esc(a.ano)}</span></div>
+      <div class="linha-kv"><span class="muted">Receita recorrente</span><span>${fM(a.total)} (${Math.round(a.original / 1e6).toLocaleString('pt-PT')} M ${esc(a.moeda)})</span></div>
+      <div class="linha-kv"><span class="muted">Fonte</span><span>${esc(a.fonte)} · confiança ${esc(a.confianca)}</span></div></section>` : '';
+  return `<div class="grelha">
+    <section class="c s4"><h2>Receita recorrente</h2><div class="fin-tot">
+      <div><span class="rot">Classe de receita</span><b>${esc(r.classe)}</b></div>
+      <div><span class="rot">Alvo no arranque</span><b class="r num">${fM(r.alvo)}</b></div>
+      <div><span class="rot">Prevista para a época</span><b class="r num">${fM(r.prevista)}</b></div></div>
+      ${a ? `<button class="btn" data-fin-ancora="1" style="margin-top:10px">${ver ? 'Esconder âncora real' : 'Ver âncora real'}</button>` : '<div class="rot" style="margin-top:10px">Sem âncora real: receita pela classe na liga.</div>'}</section>
+    <section class="c s8" style="padding:0"><h2 style="padding:16px 16px 0">Decomposição (sem transferências)</h2>${tabela}</section>
+    ${det}</div>`;
 }
 
 function transaccoes(p: VistaFinancasP12, f: UiFin['filtro']): string {
@@ -282,6 +309,6 @@ export function htmlFinancasP12(v: VistaFinancas, ui: UiFin, transfRasc: number 
   const corS = v.saude === 'Crise' ? 'mau' : v.saude === 'Apertada' ? 'aviso' : 'bom';
   const cab = `<div class="topo"><h1>Finanças</h1><span class="sub">Época ${esc(v.epoca)}</span><div class="direita"><span class="chip ${corS}"><span class="pt"></span>${v.saude}</span>${v.fairPlay !== null ? `<span class="chip ${v.fairPlay >= 100 ? 'mau' : v.fairPlay >= 85 ? 'aviso' : ''}"><span class="pt"></span>Fair play: ${v.fairPlay}% do limite</span>` : ''}</div></div>
     <div class="tabs-fin" role="tablist">${TABS_FIN.map((t) => `<button role="tab" aria-selected="${t === ui.tab}" data-fin-tab="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  const corpo = ui.tab === 'Receitas e despesas' ? receitasDespesas(p) : ui.tab === 'Transacções' ? transaccoes(p, ui.filtro) : ui.tab === 'Projecções' ? projeccoes(p, ui.cen) : ui.tab === 'Dívidas' ? dividas(p, ui) : geral(v, p, transfRasc);
+  const corpo = ui.tab === 'Receitas e despesas' ? receitasDespesas(p) : ui.tab === 'Receita' ? receitaAncora(p, !!ui.ancora) : ui.tab === 'Transacções' ? transaccoes(p, ui.filtro) : ui.tab === 'Projecções' ? projeccoes(p, ui.cen) : ui.tab === 'Dívidas' ? dividas(p, ui) : geral(v, p, transfRasc);
   return cab + corpo;
 }

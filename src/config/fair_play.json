@@ -1,0 +1,39 @@
+{
+ "_nota": "Prompt 20, Bloco 6.3 (decisão do utilizador): Squad Cost Ratio 80% para todos os clubes e ligas. Os valores reais ficam só como referência (modo_realista false).",
+ "modo_realista": false,
+ "GLOBAL": {
+  "squad_cost_max": 0.8,
+  "sancao": "multa+restricao_lista_UEFA+restricao_mercado",
+  "solvencia": true,
+  "datas": [
+   "15-07",
+   "15-10",
+   "15-01"
+  ]
+ },
+ "REFERENCIA_REAL": {
+  "UEFA": 0.7,
+  "ENG": 0.85,
+  "GER": 0.7,
+  "ESP": "limite_individual",
+  "FRA": "DNCG"
+ },
+ "sancoes": {
+  "janela_anos": 4,
+  "multa_por_ponto_receita": 0.002,
+  "escala_infraccao": [
+   1,
+   2,
+   3
+  ],
+  "lista_uefa_reduzida": 22,
+  "restricao_mercado_a_partir_de": 3,
+  "restricao_mercado_excesso_min": 0.1,
+  "deducao_pontos_eng": 6,
+  "deducao_pontos_eng_ratio": 1.15,
+  "anos_amortizacao": 4,
+  "aviso_antes_dias": 14,
+  "lucro_fraccao_vendas": 0.5,
+  "multa_solvencia_receita": 0.005
+ }
+}

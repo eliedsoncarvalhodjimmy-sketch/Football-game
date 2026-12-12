@@ -56,6 +56,12 @@ export interface VistaFinancasP12 {
     conselho: { resumo: string; recomendacoes: { texto: string; prob: [number, number]; riscos: string[]; grave: boolean }[]; liquidarPrimeiro: string[] } | null;
     carteira: { saldo: number; salario: number; salarioMax: number; doacaoMax: number; juroMax: number; movimentos: { dia: string; texto: string; valor: number }[] } | null;
   };
+  /** Prompt 20, Bloco 7: decomposição da receita recorrente e comparação com a âncora real (se houver). */
+  receita: {
+    classe: string; alvo: number; prevista: number;
+    partes: { cat: string; nome: string; epoca: number; anterior: number | null }[];
+    ancora: { nome: string; metodo: string; aConfirmar: boolean; total: number; comercial: number | null; matchday: number | null; tv: number | null; ano: string; fonte: string; confianca: string; moeda: string; original: number } | null;
+  };
   direccao: { meta: string; directiva: { nivel: string; valor: number; texto: string }; capacidade: number; verbaPedida: boolean; verbaTexto: string; accionista: string | null };
 }
 
@@ -158,6 +164,26 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
       conselho: dirM ? { resumo: conselho.resumo, recomendacoes: conselho.recomendacoes.map((r) => ({ texto: r.texto, prob: [Math.round(r.probabilidade[0]), Math.round(r.probabilidade[1])] as [number, number], riscos: r.riscos, grave: r.grave })), liquidarPrimeiro: conselho.liquidarPrimeiro.map((x) => x.motivo) } : null,
       carteira: wc ? { saldo: Math.round(wc.saldo), salario: wc.salarioAnual, salarioMax: Math.round(CARTEIRA.salario_max * s.receitaPrevista[c]), doacaoMax: Math.round(Math.min(wc.saldo, doacaoMaxima(e, c))), juroMax: CARTEIRA.juro_max, movimentos: wc.movimentos.slice(-8).reverse().map((m) => ({ dia: data(m.dia), texto: m.texto, valor: Math.round(m.valor) })) } : null,
     },
+    receita: receitaClube(w, c),
     direccao: { meta, directiva: dv, capacidade: Math.round(capacidadeRestante(e, c)), verbaPedida: e.verbaPedida.get(c) === epoca, verbaTexto: e.verbaTexto.get(c) ?? '', accionista: d ? d.nome : null },
+  };
+}
+
+/** Receita recorrente por parte (comercial, matchday, TV, prémios, outras) na época actual e na anterior, mais a âncora. */
+function receitaClube(w: World, c: number): VistaFinancasP12['receita'] {
+  const e = w.economia!, s = e.clubes;
+  const ult = (s.balancos[c] ?? []).at(-1);
+  const partes = (['comercial', 'bilheteira', 'tv', 'premios', 'outras'] as const).map((r) => ({
+    cat: r, nome: r === 'bilheteira' ? 'Matchday (bilheteira)' : NOME_CAT[r],
+    epoca: Math.round(s.contas[c * N_RUB + RUBRICAS.indexOf(r)]), anterior: ult ? Math.round(ult.receitas[r] ?? 0) : null,
+  }));
+  const lg = e.ligacoes.find((x) => x.clube === c), a = e.ancoraDe.get(c);
+  return {
+    classe: e.classe[c] ?? '—', alvo: Math.round(e.alvoReceita.get(c) ?? 0), prevista: Math.round(s.receitaPrevista[c]), partes,
+    ancora: a ? {
+      nome: a.nomes[0] ?? a.clube_id, metodo: lg?.metodo ?? 'nome', aConfirmar: !!lg?.aConfirmar, total: a.receita_recorrente_eur,
+      comercial: a.comercial_eur ?? null, matchday: a.matchday_eur ?? null, tv: a.tv_eur ?? null, ano: a.ano_fiscal, fonte: a.fonte, confianca: a.confianca,
+      moeda: a.moeda_original, original: a.receita_recorrente_original,
+    } : null,
   };
 }

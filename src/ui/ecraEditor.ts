@@ -15,6 +15,7 @@ import type { VistaEditorRegisto, VistaEditorOriginais, RelatorioImportacao } fr
 import type { CamadaEdicoes } from '../editor/camada.ts';
 import { exportarCamada, lerFicheiroEdicoes } from '../editor/ficheiro.ts';
 import { escudoGenerico } from './icones.ts';
+import { TABELAS_ECO, tabelaParaCsv, importarCsvTabela, validarMoedasTabelas, type TabelaEco, type ResultadoTabela } from '../editor/tabelasEconomia.ts';
 
 export interface ContextoEditor {
   /** Em carreira (comando que fica no registo e marca o save) ou antes dela (camada de edições). */
@@ -344,7 +345,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
 
   // ------------------------------------------------------------------ Paragem 3: registo, exportar/importar, repor
   function ferramentas() {
-    return `<div class="ed-ferr"><button class="btn" id="ed-registo">Registo de alterações</button><button class="btn" id="ed-exporta">Exportar edições</button>
+    return `<div class="ed-ferr"><button class="btn" id="ed-registo">Registo de alterações</button><button class="btn" id="ed-eco">Tabelas económicas</button><button class="btn" id="ed-exporta">Exportar edições</button>
       <label class="btn" style="cursor:pointer">Importar edições<input type="file" accept="application/json,.json" id="ed-importa" hidden></label><button class="btn perigo" id="ed-apaga">Apagar todas as edições</button></div>`;
   }
   /** Repor, importar e apagar gravam: fecham o editor (volta a trancar), como guardar uma edição. */
@@ -356,6 +357,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
   }
   function ligarFerramentas() {
     fundo.querySelector('#ed-registo')!.addEventListener('click', () => void registo());
+    fundo.querySelector('#ed-eco')!.addEventListener('click', () => tabelasEco('receitas_reais'));
     fundo.querySelector('#ed-exporta')!.addEventListener('click', async () => {
       const c = (await vista<'editorExportar'>({ ecra: 'editorExportar' })).dados as CamadaEdicoes;
       const n = Object.keys(c.jogador).length + (['treinador', 'staff', 'clube'] as const).reduce((t, a) => t + Object.keys(c[a] ?? {}).length, 0);
@@ -387,6 +389,57 @@ export async function abrirEditor(ctx: ContextoEditor) {
       if (!confirm('Tens a certeza? Exporta antes as edições se as quiseres guardar.')) return;
       await gravarEFechar({ tipo: 'reporEdicao' }, 'Todas as edições foram apagadas.');
     });
+  }
+  // ------------------------------------------------------------------ tabelas económicas (Prompt 20, Bloco 7)
+  /** Rascunhos por tabela (só neste browser; a configuração do jogo é da compilação, DECISIONS 289). */
+  const CHAVE_ECO = 'futceo_tabelas_eco';
+  const lerRasc = (): Partial<Record<TabelaEco, string>> => { try { return JSON.parse(localStorage.getItem(CHAVE_ECO) ?? '{}'); } catch { return {}; } };
+  const gravarRasc = (r: Partial<Record<TabelaEco, string>>) => { try { localStorage.setItem(CHAVE_ECO, JSON.stringify(r)); } catch { /* sem armazenamento */ } };
+  const descarregar = (nome: string, texto: string, tipo: string) => {
+    const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
+    const a = document.createElement('a');
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+  function tabelasEco(id: TabelaEco, res: ResultadoTabela | null = null, msg = '') {
+    const rasc = lerRasc(), csv = rasc[id] ?? tabelaParaCsv(id);
+    const linhas = csv.trim().split(/\r?\n/);
+    const bloco = (t: string, xs: string[], cls: string) => (xs.length ? `<div class="chip ${cls}" style="display:block;white-space:normal;margin:6px 0">${t} (${xs.length}): ${xs.slice(0, 20).map(esc).join(' · ')}${xs.length > 20 ? ` … e mais ${xs.length - 20}` : ''}</div>` : '');
+    fundo.innerHTML = `<div class="ed-topo"><button class="btn" id="ed-volta">‹ Lista</button><h2>Tabelas económicas</h2><span class="rot">${rasc[id] ? 'rascunho editado' : 'valores do jogo'} · ${linhas.length - 1} linhas</span><span style="flex:1"></span><button class="btn" id="ed-fechar">Fechar</button></div>
+      <div class="ed-filtros"><select id="eco-t" aria-label="Tabela">${(Object.keys(TABELAS_ECO) as TabelaEco[]).map((k) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(TABELAS_ECO[k])}</option>`).join('')}</select>
+        <button class="btn" id="eco-validar">Validar</button><button class="btn" id="eco-moedas">Validar moedas</button>
+        <button class="btn" id="eco-exp">Exportar CSV</button><label class="btn" style="cursor:pointer">Importar CSV<input type="file" accept=".csv,text/csv" id="eco-imp" hidden></label>
+        ${id === 'receitas_reais' ? '' : '<button class="btn" id="eco-json">Exportar JSON</button>'}<button class="btn perigo" id="eco-repor">Repor valores do jogo</button></div>
+      <div class="rot" style="margin:6px 0">Edita a coluna "valor" (ou as colunas das âncoras). Linhas [C] e âncoras fora de ±10% dão aviso. Estas tabelas entram no jogo na compilação: exporta e coloca o ficheiro em src/config/. Uso pessoal: não publiques o CSV das âncoras.</div>
+      ${msg ? `<div class="chip" style="display:block;white-space:normal;margin:6px 0">${esc(msg)}</div>` : ''}
+      ${res ? bloco('Erros', res.erros, 'mau') + bloco('Avisos', res.avisos, 'aviso') + bloco('Moedas não-euro', res.moedas.map((m) => `${m.origem} ${m.caminho}: ${m.valor}`), 'mau') + (res.erros.length ? '' : `<div class="rot">${res.alteradas} valores alterados.</div>`) : ''}
+      <textarea id="eco-csv" spellcheck="false" style="width:100%;min-height:55vh;font:12px/1.4 ui-monospace,monospace" aria-label="CSV da tabela">${esc(csv)}</textarea>`;
+    const txt = () => (fundo.querySelector('#eco-csv') as HTMLTextAreaElement).value;
+    const guardar = () => { const r = lerRasc(); if (txt() === tabelaParaCsv(id)) delete r[id]; else r[id] = txt(); gravarRasc(r); };
+    fundo.querySelector('#ed-volta')!.addEventListener('click', () => { guardar(); void lista(); });
+    fundo.querySelector('#ed-fechar')!.addEventListener('click', () => { guardar(); fechar(); });
+    fundo.querySelector('#eco-t')!.addEventListener('change', (e) => { guardar(); tabelasEco((e.target as HTMLSelectElement).value as TabelaEco); });
+    fundo.querySelector('#eco-validar')!.addEventListener('click', () => { guardar(); tabelasEco(id, importarCsvTabela(id, txt())); });
+    fundo.querySelector('#eco-moedas')!.addEventListener('click', () => {
+      guardar();
+      const p = validarMoedasTabelas({ origem: TABELAS_ECO[id], texto: txt(), csv: true });
+      tabelasEco(id, { erros: [], avisos: [], moedas: p, alteradas: 0, json: null, csv: txt() }, p.length ? '' : 'Moedas: todos os valores estão em euros.');
+    });
+    fundo.querySelector('#eco-exp')!.addEventListener('click', () => { guardar(); descarregar(`${id}.csv`, txt(), 'text/csv'); });
+    fundo.querySelector('#eco-json')?.addEventListener('click', () => {
+      const r = importarCsvTabela(id, txt());
+      if (!r.json) { tabelasEco(id, r, 'Corrige os erros antes de exportar.'); return; }
+      descarregar(`${id}.json`, JSON.stringify(r.json, null, 1), 'application/json');
+    });
+    fundo.querySelector('#eco-imp')!.addEventListener('change', async (e) => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      (e.target as HTMLInputElement).value = '';
+      if (!f) return;
+      const t = await f.text(), r = importarCsvTabela(id, t);
+      if (!r.erros.length) { const x = lerRasc(); x[id] = r.csv; gravarRasc(x); }
+      tabelasEco(id, r, r.erros.length ? 'Importação recusada: corrige os erros.' : 'CSV importado para o rascunho.');
+    });
+    fundo.querySelector('#eco-repor')!.addEventListener('click', () => { if (!confirm('Repor esta tabela com os valores do jogo?')) return; const r = lerRasc(); delete r[id]; gravarRasc(r); tabelasEco(id); });
   }
   async function painelOriginais(alvo: AlvoEditor, id: string) {
     const d = (await vista<'editorOriginais'>({ ecra: 'editorOriginais', alvo, id })).dados as VistaEditorOriginais;

@@ -80,11 +80,11 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
   return { total, parcelas: p };
 }
 
-export function prepararLado(w: World, c: number, dia: number, rng: Rng): Lado {
+export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c]): Lado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[c];
-  const sug = c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, w.plantel[c], dia, rng) : null;
-  const escolha = sug ? sug.escolha : escolherOnze(st, w.plantel[c], t, dia, rng, undefined, w.motor!.cache);
+  const sug = c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng) : null;
+  const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache);
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia);
   const corr = w.motor!.correcao[c] ?? 0;
@@ -96,8 +96,8 @@ export function prepararLado(w: World, c: number, dia: number, rng: Rng): Lado {
 }
 
 /** Prepara os dois lados de um jogo e aplica os estilos tácticos (adequação e neutralização). */
-export function prepararLados(w: World, c: number, f: number, dia: number, rng: Rng): [Lado, Lado] {
-  const casa = prepararLado(w, c, dia, rng), fora = prepararLado(w, f, dia, rng);
+export function prepararLados(w: World, c: number, f: number, dia: number, rng: Rng, planteis?: [number[], number[]]): [Lado, Lado] {
+  const casa = prepararLado(w, c, dia, rng, planteis?.[0]), fora = prepararLado(w, f, dia, rng, planteis?.[1]);
   const tr = w.motor!.treinadores;
   aplicarEstilos(w.jogadores!, casa, fora, estiloDe(tr[c]?.perfil), estiloDe(tr[f]?.perfil));
   return [casa, fora];

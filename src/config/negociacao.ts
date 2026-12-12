@@ -18,11 +18,7 @@ export const NEGOCIACAO = {
 };
 
 
-/** Inscrições: mínimo de nacionais (formados no país) e máximo de estrangeiros (fora da confederação do clube). */
-export const INSCRICAO = {
-  minimo_nacionais: { GER1: 12, GER2: 12, GER3: 12, ENG1: 8, ENG2: 8, ENG3: 8, ENG4: 8, ITA1: 8, ITA2: 8 } as Record<string, number>,
-  maximo_estrangeiros: {} as Record<string, number>,
-};
+/** Inscrições: Prompt 20, Bloco 5 (src/config/regras_inscricao.json e src/regras/inscricao.ts). */
 
 /** IA de mercado (versão do Bloco A; o nevoeiro e o scouting chegam no Bloco B). */
 export const IA_MERCADO = {

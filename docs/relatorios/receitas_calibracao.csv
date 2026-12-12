@@ -1,0 +1,27 @@
+ancora,pais,liga,clube_do_jogo,metodo,a_confirmar,motivo,ancora_eur,europa_esperada_eur,receita_prevista_eur,total_modelo_eur,desvio
+Real Madrid,ESP,ESP1,"Olmedosa CF",reputacao,sim,"1.º livre por reputação em ESP1 (classe gigante, âncora gigante)",1161000000,143481955,1017518045,1161000000,0.0000
+Barcelona,ESP,ESP1,"CF Alcormonte",reputacao,sim,"2.º livre por reputação em ESP1 (classe candidato, âncora gigante)",974800000,71704506,903095494,974800000,0.0000
+Bayern,GER,GER1,"SV Mühlwangen",reputacao,sim,"1.º livre por reputação em GER1 (classe gigante, âncora gigante)",860600000,114352361,746247639,860600000,0.0000
+PSG,FRA,FRA1,"AS Fonteville",reputacao,sim,"1.º livre por reputação em FRA1 (classe gigante, âncora gigante)",837000000,105845371,731154629,837000000,0.0000
+Liverpool,ENG,ENG1,"Brackcombe Town",reputacao,sim,"1.º livre por reputação em ENG1 (classe gigante, âncora candidato)",836100000,137200235,698899765,836100000,0.0000
+Manchester City,ENG,ENG1,"Carnley Albion",reputacao,sim,"2.º livre por reputação em ENG1 (classe candidato, âncora candidato)",829300000,78190122,751109878,829300000,0.0000
+Arsenal,ENG,ENG1,"Quendale Athletic",reputacao,sim,"3.º livre por reputação em ENG1 (classe topo, âncora candidato)",821700000,80243037,741456963,821700000,0.0000
+Manchester United,ENG,ENG1,"Stourmercombe City",reputacao,sim,"4.º livre por reputação em ENG1 (classe topo, âncora candidato)",793100000,83621598,709478402,793100000,0.0000
+Tottenham,ENG,ENG1,"Hathercombe United",reputacao,sim,"5.º livre por reputação em ENG1 (classe topo, âncora candidato)",672600000,51587406,621012594,672600000,0.0000
+Chelsea,ENG,ENG1,"Brombury United",reputacao,sim,"6.º livre por reputação em ENG1 (classe topo, âncora candidato)",584100000,62713874,521386126,584100000,0.0000
+Inter,ITA,ITA1,"FC Casteldorato",reputacao,sim,"1.º livre por reputação em ITA1 (classe gigante, âncora gigante)",537500000,128386768,409113232,537500000,0.0000
+Dortmund,GER,GER1,"Eintracht Steiningen",reputacao,sim,"2.º livre por reputação em GER1 (classe candidato, âncora gigante)",531300000,74595811,456704189,531300000,0.0000
+Atlético de Madrid,ESP,ESP1,"UD Mirallosa",reputacao,sim,"3.º livre por reputação em ESP1 (classe topo, âncora candidato)",454500000,80554584,373945416,454500000,0.0000
+Aston Villa,ENG,ENG1,"Caldale Albion",reputacao,sim,"7.º livre por reputação em ENG1 (classe topo, âncora topo)",450200000,31190098,419009902,450200000,0.0000
+Milan,ITA,ITA1,"AS Torrefranco",reputacao,sim,"2.º livre por reputação em ITA1 (classe candidato, âncora gigante)",410400000,77006630,333393370,410400000,0.0000
+Juventus,ITA,ITA1,,nenhum,,"classe incoerente: âncora "gigante", clube AC Valfiore "topo" (usa o Bloco 1.4)",401700000,,,,
+Newcastle,ENG,ENG1,"Stourmerport City",reputacao,sim,"8.º livre por reputação em ENG1 (classe meio, âncora topo)",398400000,23881928,374518072,398400000,0.0000
+Stuttgart,GER,GER1,"FC Grüntal",reputacao,sim,"3.º livre por reputação em GER1 (classe topo, âncora candidato)",296300000,81407488,214892512,296300000,0.0000
+Benfica,POR,POR1,"Atlético de Torre de Carvide",reputacao,sim,"1.º livre por reputação em POR1 (classe gigante, âncora gigante)",283400000,72234014,211165986,283400000,0.0000
+West Ham,ENG,ENG1,"Dunbury Wanderers",reputacao,sim,"9.º livre por reputação em ENG1 (classe meio, âncora meio)",276000000,28453112,247546888,276000000,0.0000
+Flamengo,BRA,BRA1,"Atlético Pouso das Pedras",reputacao,sim,"1.º livre por reputação em BRA1 (classe candidato, âncora gigante)",332000000,6000000,326000000,332000000,0.0000
+Palmeiras,BRA,BRA1,"Rio do Angico Futebol Clube",reputacao,sim,"2.º livre por reputação em BRA1 (classe candidato, âncora gigante)",269000000,6000000,263000000,269000000,0.0000
+Botafogo,BRA,BRA1,,nenhum,,"classe incoerente: âncora "gigante", clube Esporte Clube Ribeirão da Cascata "topo" (usa o Bloco 1.4)",220000000,,,,
+São Paulo,BRA,BRA1,,nenhum,,"classe incoerente: âncora "gigante", clube Clube Atlético Pouso das Pedras "topo" (usa o Bloco 1.4)",172000000,,,,
+Fluminense,BRA,BRA1,"Grêmio Campo do Cajueiro",reputacao,sim,"5.º livre por reputação em BRA1 (classe topo, âncora candidato)",162000000,6000000,156000000,162000000,0.0000
+Corinthians,BRA,BRA1,"América de Campo do Cedro",reputacao,sim,"6.º livre por reputação em BRA1 (classe topo, âncora candidato)",154000000,6000000,148000000,154000000,0.0000

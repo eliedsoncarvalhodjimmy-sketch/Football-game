@@ -16,7 +16,8 @@ import { sigmaPasse } from '../src/engine/match2d/portador.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { verificarIntegridade } from '../src/engine/verificacoes.ts';
 import { adeptosActivos, termoProcura } from '../src/economia/adeptos.ts';
-import { ADEPTOS_ACTIVOS, FAIR_PLAY } from '../src/config/economia.ts';
+import { ADEPTOS_ACTIVOS } from '../src/config/economia.ts';
+import { FAIR_PLAY_CFG } from '../src/economia/fairPlay.ts';
 import { DIVIDA_INICIAL, DIVIDA } from '../src/config/divida.ts';
 import { racioDivida, racioSancoes, folgaDivida } from '../src/club/financas.ts';
 import type { Estado2D, Jogador2D } from '../src/engine/match2d/tipos.ts';
@@ -213,7 +214,7 @@ describe('Bloco 4: finanças por rácio (adeptos activos, dívida inicial, folga
     const c0 = e.racioInicial.findIndex((x) => x > DIVIDA_INICIAL.folga_referencia);
     if (c0 >= 0) expect(folgaDivida(e, c0, e.diaInicial + 365 * DIVIDA_INICIAL.folga_anos + 1)).toBe(0);
     expect(comFolga).toBeGreaterThanOrEqual(0);
-    expect(FAIR_PLAY.padrao).toBeGreaterThan(0);
+    expect(FAIR_PLAY_CFG.GLOBAL.squad_cost_max).toBeGreaterThan(0);
   });
 });
 

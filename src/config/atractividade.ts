@@ -1,9 +1,16 @@
 // Atractividade de um clube para o jogador (Prompt 18, Bloco 3; DECISIONS 285): peso continental (Champions > Liga Europa
 // > Conference, ou o equivalente noutras confederações), preferência de região e montra para os jovens. Só números; a
 // lógica está em src/mercado/atractividade.ts e entra na decisão do jogador (src/mercado/decisaoJogador.ts).
+import CONT from './premios_continentais.json';
+
+/** Prompt 20, Bloco 4.6: o peso de cada competição vem de premios_continentais.json (UCL 1 · UEL 0,55 · UECL 0,35 ·
+ *  Libertadores 0,45 · ACL Elite 0,3); os play-offs de acesso valem esta fracção do da competição. */
+const PO = 0.8;
+const PESO = CONT.peso_competicao as Record<string, number>;
+
 export const ATRACTIVIDADE = {
   /** Peso de cada competição continental em que o clube está apurado (1 = Champions). */
-  competicao: { UCL: 1, UCL_PO: 0.8, UEL: 0.55, UEL_PO: 0.45, UECL: 0.3, UECL_PO: 0.25, CLI: 0.45, ACLE: 0.3 } as Record<string, number>,
+  competicao: { ...PESO, UCL_PO: PO * PESO.UCL, UEL_PO: PO * PESO.UEL, UECL_PO: PO * PESO.UECL } as Record<string, number>,
   /** Sem apuramento conhecido: a vaga provável pela posição de reputação na liga vale x do peso da competição. */
   provavel: 0.6,
   /** Peso da parcela "europa" na decisão (× prestígio da decisão do jogador). */

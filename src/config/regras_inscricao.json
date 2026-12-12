@@ -1,0 +1,20 @@
+{
+ "_nota": "Prompt 20, Bloco 5. O motor valida a lista e a convocatória e AVISA (nunca bloqueia em silêncio). null = sem limite. 'formado localmente' = 3 épocas entre os 15 e os 21 anos no país (clube = no próprio clube). Itens [C] ficam com o defeito.",
+ "defeito": {"max_plantel_lista": 30, "max_nao_UE": null, "max_estrangeiros_lista": null, "max_estrangeiros_jogo": null, "min_nacionais_lista": 0, "min_formados_localmente": 8, "min_formados_clube": 0, "isencao_sub21": false, "nota_fonte": "defeito do Prompt 20 (sem limite de estrangeiros, 25–30 na lista, 8 formados localmente)", "confianca": "C"},
+ "ligas": {
+  "ENG": {"max_plantel_lista": 25, "max_nao_formados": 17, "min_formados_localmente": 8, "isencao_sub21": true, "nota_fonte": "Premier League: 25 seniores, máx. 17 não Home Grown; sub-21 fora da lista", "confianca": "A"},
+  "ESP": {"max_plantel_lista": 25, "max_nao_UE": 3, "isencao_sub21": false, "excecoes": ["Cotonou"], "nota_fonte": "LaLiga: 25 fichas, 3 extracomunitários", "confianca": "A"},
+  "GER": {"max_plantel_lista": 30, "min_nacionais_lista": 12, "min_formados_localmente": 8, "min_formados_clube": 4, "nota_fonte": "mínimo 12 alemães (confirmado pelo utilizador) + 8 formados localmente (4 do clube)", "confianca": "A"},
+  "ITA": {"max_plantel_lista": 25, "max_nao_UE": 3, "min_formados_localmente": 8, "nota_fonte": "quota federal de novos extracomunitários [C: número]", "confianca": "C"},
+  "FRA": {"max_plantel_lista": 30, "max_nao_UE": 4, "nota_fonte": "máx. 4 contingentados [C]", "confianca": "C"},
+  "POR": {"max_plantel_lista": 30, "min_formados_localmente": 8, "nota_fonte": "sem limite formal de estrangeiros [C: formados]", "confianca": "A/C"},
+  "TUR": {"max_plantel_lista": 30, "max_estrangeiros_lista": 14, "min_estrangeiros_jovens": 4, "nascidos_depois_de": "2003-01-01", "nota_fonte": "regra 10+4 (2026/27)", "confianca": "A"},
+  "BRA": {"max_plantel_lista": 50, "max_estrangeiros_jogo_por_ano": {"2026": 9, "2027": 8, "2028": 7, "2029": 6, "2030": 5}, "min_formados_localmente": 0, "nota_fonte": "CBF: 9 estrangeiros por jogo em 2026, até 5 em 2030", "confianca": "A"},
+  "KSA": {"max_plantel_lista": 25, "max_estrangeiros_lista": 10, "max_estrangeiros_jogo": 8, "max_estrangeiros_lista_desde": {"2028": 16}, "min_formados_localmente": 0, "nota_fonte": "10 na lista (8 + 2 sub-21), 8 por jogo", "confianca": "A"},
+  "JPN": {"max_plantel_lista": null, "max_estrangeiros_jogo": 5, "min_formados_localmente": 4, "nota_fonte": "J1: sem limite de registo, 5 por jogo, ≥ 4 Home Grown", "confianca": "A"},
+  "KOR": {"max_plantel_lista": null, "max_estrangeiros_jogo": 5, "min_formados_localmente": 0, "nota_fonte": "K1: sem limite de registo desde 2026, 5 por jogo", "confianca": "A"},
+  "USA": {"max_plantel_lista": 30, "min_formados_localmente": 0, "nota_fonte": "MLS: plantel de 30 [C: vagas internacionais]", "confianca": "A/C"},
+  "MEX": {"max_plantel_lista": 30, "min_formados_localmente": 0, "nota_fonte": "sistema de pontos [C]", "confianca": "C"}
+ },
+ "europa": {"max_lista": 25, "min_guarda_redes": 2, "min_formados_localmente": 8, "min_formados_clube": 4, "trocas_apos_fase_liga": 3, "sem_limite_estrangeiros": true, "competicoes": ["UCL", "UEL", "UECL"]}
+}
