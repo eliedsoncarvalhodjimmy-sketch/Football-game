@@ -75,8 +75,12 @@ export const PROMOCAO = {
   /** ... e, nesses clubes, o júnior sem lugar sai cedo (a partir desta idade): sobe ao plantel para ser emprestado
    *  (potencial ≥ OVR + 5) ou vendido a um clube menor, antes de se estrear. */
   sair_cedo_idade: 19,
-  /** Mínimo do plantel que obriga a subir juniores sem nível nesses clubes (o resto faz o mercado). */
-  minimo_pouca_academia: 20,
+  /** Mínimo do plantel que obriga a subir juniores sem nível nesses clubes (o resto faz o mercado). Prompt 18, Bloco 5:
+   *  22 (era 20), o mesmo mínimo com que o mercado deixa vender; com 20 esses clubes passavam épocas abaixo de 22. */
+  minimo_pouca_academia: 22,
+  /** Nesses clubes, a reposição de emergência (grupo de posições ou plantel abaixo do mínimo) só sobe juniores a partir
+   *  desta idade: os mais novos ganhavam minutos num grande e concentravam a NXGN nos países das ligas ricas. */
+  emergencia_idade: 19,
   /** Fora da curva: um sub-18 sobe ao sub-21 se o potencial ≥ este percentil do sub-18 ... */
   fora_da_curva_percentil: 0.9,
   /** ... e OVR ≥ este percentil do sub-21 (só com menos de 18 anos). */

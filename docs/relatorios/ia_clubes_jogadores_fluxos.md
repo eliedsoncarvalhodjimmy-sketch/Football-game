@@ -73,13 +73,13 @@ Um jovem ambicioso aceita quase três vezes menos salário para jogar a Champion
 
 | Semente | Campeões distintos (média / mín.) | Ligas 10/10 | ENG % europeus | KSA asiáticos | BRA Libertadores |
 |---|---|---|---|---|---|
-| 7 | 3,75 / 1 | 1 | 37% | 7/10 | 6/10 |
-| 11 | 3,50 / 2 | 0 | 47% | 6/10 | 8/10 |
-| 23 | 3,12 / 2 | 0 | 33% | 6/10 | 9/10 |
-| 42 | 3,88 / 3 | 0 | 33% | 8/10 | 6/10 |
-| 99 | 3,50 / 2 | 0 | 27% | 3/10 | 6/10 |
-| 2026 | 3,75 / 3 | 0 | 33% | 9/10 | 9/10 |
-| **média** | **3,58** | 0,17 | **35,0%** | **6,5** | 7,3 |
+| 7 | 4,00 / 1 | 1 | 17% | 6/10 | 4/10 |
+| 11 | 3,62 / 2 | 0 | 47% | 4/10 | 6/10 |
+| 23 | 3,12 / 2 | 0 | 37% | 5/10 | 8/10 |
+| 42 | 4,00 / 3 | 0 | 30% | 7/10 | 8/10 |
+| 99 | 2,62 / 2 | 0 | 33% | 3/10 | 4/10 |
+| 2026 | 3,50 / 3 | 0 | 37% | 8/10 | 7/10 |
+| **média** | **3,48** | 0,17 | **33,3%** | **5,5** | 6,2 |
 
 - Bandas de campeões: dentro (testes verdes).
 - Inglaterra e Arábia: **sem meta** por decisão tua; são consequência da simulação e aparecem só como observação.
@@ -87,18 +87,24 @@ Um jovem ambicioso aceita quase três vezes menos salário para jogar a Champion
 
 ## 6. Estabilidade de 20 épocas e benchmark
 
-| Medida | Antes do Prompt 18 | Depois do Bloco 2 | Depois do Bloco 3 (final) | Alvo |
-|---|---|---|---|---|
-| Maior deriva do OVR médio de uma 1.ª liga (em qualquer época) | 3,00 | 4,42 | **3,80** | ≤ 3 |
-| Grupos de posições abaixo do mínimo, pior época | 39 | 49 | **49** | 0 |
-| Plantel mais curto, pior época | 20 | 20 | **20** | ≥ 22 |
-| Semana mundial (média) | 307 ms | 333 ms | **332 ms** | < 2 s |
+| Medida | Antes do Prompt 18 | Depois do Bloco 2 | Depois do Bloco 3 | **Final (com a correcção dos plantéis)** | Alvo |
+|---|---|---|---|---|---|
+| Maior deriva do OVR médio de uma 1.ª liga (em qualquer época) | 3,00 | 4,42 | 3,80 | **4,22** | ≤ 3 |
+| Grupos de posições abaixo do mínimo, pior época | 39 | 49 | 49 | **13** | 0 |
+| Plantel mais curto, pior época | 20 | 20 | 20 | **22** | ≥ 22 |
+| Semana mundial (média) | 307 ms | 333 ms | 332 ms | **335 ms** | < 2 s |
 
-- No código final, a deriva no fim das 20 épocas fica em 2,61 (KSA1); 3,80 é o pico de uma liga numa época intermédia.
-- Os dois alvos de plantel **já falhavam antes do Prompt 18** (39 grupos, plantel de 20). O Bloco 2 (mais empréstimos
-  de jovens) agravou para 49. É uma pendência (secção 9), não corrigida neste prompt.
-- Semana mundial: p99 658 ms, máximo 752 ms (Node, nesta máquina); com o factor ×3 a ×6 do tablet, 1,0 a 2,0 s em média.
-- Testes: suite do gerado com 600 verdes e 3 ignorados.
+- **Correcção dos plantéis** (DECISIONS 287): a causa eram os clubes que usam pouco a academia (comprador de estrelas e
+  magnata), dispensados da reposição por grupo de posições e obrigados só a 20 jogadores; o mercado não repunha o 2.º
+  guarda-redes nem os médios. Agora a reposição por grupo vale para todos os arquétipos e o mínimo deles sobe para 22.
+- Nesses clubes, a subida de emergência só usa juniores com 19 anos ou mais. Com 16+, a diversidade de países no NXGN
+  caía para 7 em 2035 (o teste pede ≥ 8); com 19+ fica ≥ 8 em todas as épocas.
+- As faltas que sobram (até 13 numa época) são quase todas de um 2.º guarda-redes, em clubes sem guarda-redes júnior
+  com 19 anos ou mais.
+- Deriva: 4,22 é o pico de uma liga numa época intermédia; varia muito entre corridas (3,77 a 4,22 com mudanças
+  pequenas); no fim das 20 épocas a maior queda é 3,37 (SUI1).
+- Semana mundial: p99 693 ms, máximo 796 ms (Node); com o factor ×3 a ×6 do tablet, 1,0 a 2,0 s em média.
+- Testes: suite completa do gerado (secção 8).
 
 ## 7. fps das animações (Bloco 4)
 
@@ -120,8 +126,9 @@ aproximação da fotografia) liga-se sozinho abaixo de 40 fps; não chegou a lig
 
 ## 9. Pendências
 
-1. **Plantéis curtos e grupos de posições abaixo do mínimo** (secção 6). Já falhava antes do Prompt 18 e o Bloco 2
-   agravou. Proposta: o plano de plantel repõe o mínimo por grupo antes de emprestar um jovem e no fecho da janela.
-2. **Deriva do OVR**: o pico de 3,80 numa época intermédia passa o alvo de 3; o fim das 20 épocas fica em 2,61.
+1. **2.º guarda-redes**: até 13 clubes por época ficam com um só guarda-redes quando não há júnior para subir; o mercado
+   da IA podia dar prioridade ao grupo em falta.
+2. **Deriva do OVR**: o pico de 4,22 numa época intermédia passa o alvo de 3 (já estava em 3,00 antes do Prompt 18); no fim
+   das 20 épocas, 3,37 (SUI1).
 3. **Correr o fm27** (suite e regressão) quando os dados voltarem.
 4. **Fotografias próprias ou licenciadas** antes de qualquer publicação (`docs/creditos_imagens.md`).

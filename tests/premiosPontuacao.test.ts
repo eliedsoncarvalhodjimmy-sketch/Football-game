@@ -31,9 +31,10 @@ describe('pontuação dos prémios (Prompt 8, Bloco B)', () => {
     return todos.get(`${premio}|${j}`);
   };
 
+  // Só quem fez a época toda no clube actual (um avançado vendido em Julho de uma Big 5 para a EUR1 ainda conta como da Big 5).
   it('o mesmo rendimento vale mais na liga forte (ENG1) do que na fraca (EUR1)', () => {
     const st = w.jogadores!;
-    const avancado = (id: string) => w.ligaPorId(id).clubes.flatMap((c) => w.plantel[c].filter((j) => st.clube[j] === c && st.posNat[j] === 11 && st.wMinutos[j] >= 2500 && st.wClube[j * 2 + 1] === -1)).sort((a, b) => st.wGolos[b] - st.wGolos[a])[0];
+    const avancado = (id: string) => w.ligaPorId(id).clubes.flatMap((c) => w.plantel[c].filter((j) => st.clube[j] === c && st.posNat[j] === 11 && st.wMinutos[j] >= 2500 && st.wClube[j * 2] === c && st.wClube[j * 2 + 1] === -1)).sort((a, b) => st.wGolos[b] - st.wGolos[a])[0];
     const a = avancado('ENG1'), b = avancado('EUR1');
     copiar(a, b);
     const ca = comp(a, 'melhor_do_mundo'), cb = comp(b, 'melhor_do_mundo');

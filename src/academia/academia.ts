@@ -556,9 +556,12 @@ export class Academia {
     const porG: Record<string, number> = { GR: 0, DEF: 0, MED: 0, AVA: 0 };
     for (const j of w.plantel[c]) if (st.clube[j] === c) porG[grupo(j)]++;
     const cand = ord([...this.sub21[c], ...this.sub18[c].filter((x) => idade(x) >= 16)]);
+    // Prompt 18 (Bloco 5): também quem usa pouco a academia — o mercado não repunha o 2.º guarda-redes nem os médios,
+    // e esses clubes passavam épocas abaixo do mínimo. Só sobe quem falta para o mínimo do grupo; nesses clubes, só
+    // juniores a partir de `emergencia_idade` (os mais novos ganhavam minutos num grande e enviesavam a NXGN).
+    const candEmerg = poucaAcademia ? cand.filter((j) => idade(j) >= PR.emergencia_idade) : cand;
     for (const g of Object.keys(porG)) {
-      if (poucaAcademia) break; // quem usa pouco a academia repõe no mercado (a profundidade do plano não tem tecto)
-      for (const j of cand) {
+      for (const j of candEmerg) {
         if (porG[g] >= PR.minimos_posicao[g]) break;
         if (grupo(j) !== g || !this.escalao[j]) continue;
         this.promover(j, dia, false, 'posicao'); porG[g]++;
@@ -566,7 +569,7 @@ export class Academia {
     }
     // Plantel abaixo do mínimo: sobem os melhores juniores, tenham ou não o nível.
     const minimo = poucaAcademia ? PR.minimo_pouca_academia : PR.plantel_minimo;
-    for (const j of cand) { if (plantel() >= minimo) break; if (this.escalao[j]) this.promover(j, dia, false, 'minimo'); }
+    for (const j of candEmerg) { if (plantel() >= minimo) break; if (this.escalao[j]) this.promover(j, dia, false, 'minimo'); }
 
     planos?.invalidar(c); // o plantel mudou: o plano (empréstimos, excedentes) recalcula-se
     // 2. Sub-18: aos 19 passam ao sub-21 (ou saem); fora da curva sobem antes.

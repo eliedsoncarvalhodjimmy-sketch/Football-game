@@ -2379,3 +2379,22 @@ cerca de 6,5 dos 10 asiáticos.
   worker para offline. Abaixo de 40 fps nas primeiras 30 frames, modo leve (sem aproximação da fotografia).
 - **Capturas** (PARAGEM E): `scripts/motion-dados.ts` joga uma sessão no modo gerado e tira os dados reais; 60 fps no
   Chromium sem aceleração, a 390 px e em tablet. Não foi medido num tablet real.
+
+## 287. Plantéis curtos: reposição por grupo para todos os arquétipos (Prompt 18, Bloco 5)
+
+- **Diagnóstico.** Na estabilidade de 20 épocas, 39 grupos de posições abaixo do mínimo e plantéis de 20 já antes do
+  Prompt 18 (49 depois do Bloco 2). Quase todos eram de clubes que usam pouco a academia (comprador de estrelas e
+  magnata): a academia dispensava-os da reposição por grupo ("repõem no mercado") e só os obrigava a 20 jogadores, mas o
+  mercado não repunha o 2.º guarda-redes nem os médios.
+- **Correcção (pedida pelo utilizador).** No fim de Julho, um grupo abaixo do mínimo (GR 2, DEF 6, MED 6, AVA 4) sobe o
+  melhor júnior desse grupo em todos os arquétipos, só até ao mínimo. `PROMOCAO.minimo_pouca_academia` passa de 20
+  para 22, o mesmo mínimo com que o mercado deixa vender.
+- **Idade da promoção de emergência.** Nos clubes de pouca academia, a subida de emergência só usa juniores com 19+
+  (`PROMOCAO.emergencia_idade`). Com 16+, esses clubes ficavam com os juniores de 16–17 anos e o mercado de jovens
+  estrangeiros secava: a diversidade de países no NXGN caía para 7 em 2035 (o teste pede ≥ 8).
+- **Resultado (20 épocas, semente 2026):** grupos abaixo do mínimo 49 → 13 (pior época), plantel mais curto 20 → 22;
+  NXGN volta a ≥ 8 países em todas as épocas. Sobram casos de 2.º guarda-redes em clubes sem guarda-redes júnior de
+  19+. A deriva da força mede 4,22 no pico (era 3,80 no Bloco 3; varia muito a meio da corrida; 3,37 no fim, SUI1).
+- **Teste dos prémios (ENG1 vs EUR1).** Com o mundo mexido, o avançado escolhido na EUR1 tinha sido vendido em Julho por
+  um clube da Big 5 e a pontuação (bem) contava-o como da Big 5. O teste passa a escolher só quem fez a época no clube
+  actual; a pontuação não muda.
