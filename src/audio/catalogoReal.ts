@@ -10,7 +10,7 @@ export async function carregarCatalogoReal(baseUrl = ''): Promise<Catalogo> {
     if (!r.ok) return CATALOGO_VAZIO;
     const itens = (await r.json()) as ItemCatalogo[];
     const mapa = new Map(itens.map((i) => [i.id, { ...i, ficheiro: `${baseUrl}audio/${i.ficheiro}` }]));
-    return { obter: (id) => mapa.get(id) };
+    return { obter: (id) => mapa.get(id), ids: () => [...mapa.keys()] };
   } catch {
     return CATALOGO_VAZIO;
   }

@@ -4,6 +4,7 @@
 // (testes) nenhum dos dois existe: a lógica de estado/volumes continua toda testável, a reprodução é um não-faz-nada.
 import { AUDIO, CANAIS, type Canal } from '../config/audio.ts';
 import { lerDefinicoes, gravarDefinicoes, type Armazenamento } from './persistencia.ts';
+import { faixasGestao } from './playlist.ts';
 import { CATALOGO_VAZIO, type Catalogo, type ContextoMusica, type IdCutscene, type DefinicoesAudio } from './tipos.ts';
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -180,6 +181,19 @@ export class AudioManager {
       this.tocarNoCanal('cutscene', catalogoId, false, volumeExtra, () => this.terminarCutscene());
     }, AUDIO.fade.cutscene_entrada_ms);
   }
+
+  /** Prompt 11B: a Champions com vídeo traz o som no próprio <video>: aqui só se baixam a música e o ambiente antes
+   *  (o `cutsceneFechou()` volta a subi-los no fim ou ao saltar). */
+  abafarParaCutscene() {
+    this.fadeCanal('musica', 0, AUDIO.fade.cutscene_entrada_ms);
+    this.fadeCanal('ambiente', 0, AUDIO.fade.cutscene_entrada_ms);
+  }
+
+  /** Volume final (0–1) de um canal: geral × canal, 0 com tudo silenciado (Prompt 11B: o volume do <video>). */
+  volumeEfectivo(canal: Canal): number { return this.def.silenciado ? 0 : this.def.geral * this.def.volume[canal]; }
+
+  /** Prompt 11B: as faixas de gestão (`mus_gestao_N`) presentes no catálogo, por ordem numérica. */
+  faixasGestao(): string[] { return faixasGestao(this.catalogo.ids?.() ?? []); }
 
   /** O utilizador saltou a cutscene (o fecho visual, de outro prompt, chama isto): corta o áudio com fade curto. */
   saltarCutscene() {

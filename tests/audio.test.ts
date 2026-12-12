@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { AudioManager } from '../src/audio/AudioManager.ts';
 import { definicoesPorDefeito, lerDefinicoes, gravarDefinicoes, type Armazenamento } from '../src/audio/persistencia.ts';
 import { CATALOGO_VAZIO, type Catalogo, type ItemCatalogo } from '../src/audio/tipos.ts';
-import { AUDIO, CANAIS, PLAYLIST_GESTAO } from '../src/config/audio.ts';
+import { AUDIO, CANAIS, RE_FAIXA_GESTAO } from '../src/config/audio.ts';
 import { embaralhar, PlaylistGestao, type TocadorMusica } from '../src/audio/playlist.ts';
 import { carregarCatalogoReal } from '../src/audio/catalogoReal.ts';
 
@@ -249,19 +249,19 @@ describe('catálogo real (Prompt 10, Bloco 2)', () => {
 });
 
 describe('manifesto gerado (public/audio/audio.json) — se existir, respeita os orçamentos do Bloco 2', () => {
-  it('cada item tem a forma certa; pesos dentro do orçamento por categoria; total ≤ 30 MB', () => {
+  it('cada item tem a forma certa; pesos dentro do orçamento por categoria; total ≤ 50 MB (Prompt 11B)', () => {
     let bruto: string;
     try { bruto = readFileSync('public/audio/audio.json', 'utf8'); } catch { return; } // ainda não gerado: nada a verificar
     const itens = JSON.parse(bruto) as (ItemCatalogo & { peso: number })[];
     const LIMITE: Record<ItemCatalogo['categoria'], number> = { ambiente: 800 * 1024, musica: 5 * 1024 * 1024, cutscene: 1024 * 1024 };
     let total = 0;
     for (const i of itens) {
-      expect(PLAYLIST_GESTAO.includes(i.id) || /^amb_|^mus_|^cut_/.test(i.id), i.id).toBe(true);
+      expect(RE_FAIXA_GESTAO.test(i.id) || /^amb_|^mus_|^cut_/.test(i.id), i.id).toBe(true);
       expect(i.duracao, i.id).toBeGreaterThan(0);
       expect(i.peso, i.id).toBeLessThanOrEqual(LIMITE[i.categoria]);
       total += i.peso;
     }
-    expect(total).toBeLessThanOrEqual(30 * 1024 * 1024);
+    expect(total).toBeLessThanOrEqual(50 * 1024 * 1024);
   });
 });
 

@@ -13,6 +13,13 @@ const CREDITOS: CreditoAudio[] = [
   { ficheiro: 'mus_gestao_2.mp3', fonte: 'Música comercial', licenca: 'sem licença — uso privado' },
   { ficheiro: 'mus_gestao_3.mp3', fonte: 'Música comercial', licenca: 'sem licença — uso privado' },
   { ficheiro: 'mus_gestao_4.mp3', fonte: 'Música comercial', licenca: 'sem licença — uso privado' },
+  { ficheiro: 'mus_gestao_5.mp3', fonte: 'Anselmo Ralph — Fanatismo', licenca: 'sem licença — uso privado' },
+  { ficheiro: 'mus_gestao_6.mp3', fonte: 'Studio Bros — Trust feat. Tayra', licenca: 'sem licença — uso privado' },
+  { ficheiro: 'mus_gestao_7.mp3', fonte: 'LSD — Genius', licenca: 'sem licença — uso privado' },
+  { ficheiro: 'mus_gestao_8.mp3', fonte: "Jay-Z & Beyoncé — '03 Bonnie & Clyde", licenca: 'sem licença — uso privado' },
+  { ficheiro: 'mus_gestao_9.mp3', fonte: 'Tems — Higher (ao vivo)', licenca: 'sem licença — uso privado' },
+  { ficheiro: 'mus_gestao_10.mp3', fonte: 'Tems — Me & U', licenca: 'sem licença — uso privado' },
+  { ficheiro: 'cut_champions.mp4 (som do vídeo)', fonte: 'UEFA Champions League 2026/27 Short Intro', licenca: 'sem licença — uso privado (oficial/comercial)' },
 ];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

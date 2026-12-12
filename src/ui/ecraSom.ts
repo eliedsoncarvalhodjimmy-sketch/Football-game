@@ -4,6 +4,7 @@
 import type { AudioManager } from '../audio/AudioManager.ts';
 import { CANAIS, type Canal } from '../config/audio.ts';
 import { svg } from './icones.ts';
+import { guardarNaCache, urlsPacoteAudio } from './cacheOffline.ts';
 
 const NOME_CANAL: Record<Canal, string> = { musica: 'Música', ambiente: 'Ambiente (estádio, imprensa)', cutscene: 'Cutscenes' };
 
@@ -19,6 +20,8 @@ export function htmlDefinicoes(audio: AudioManager): string {
       ${slider('geral', 'Volume geral', d.geral, false)}
       ${CANAIS.map((c) => slider(c, NOME_CANAL[c], d.volume[c], d.silenciado)).join('')}
       <div class="rot" style="margin-top:14px">O volume fica guardado neste dispositivo; não entra nas gravações da carreira.</div>
+      <button class="btn" id="som-pacote" style="margin-top:12px">Descarregar pacote de áudio</button>
+      <div class="rot" id="som-pacote-estado" aria-live="polite">Guarda todas as músicas, sons e o vídeo da Champions neste dispositivo, para tocarem sem rede.</div>
     </section>
   </div>`;
 }
@@ -26,6 +29,12 @@ export function htmlDefinicoes(audio: AudioManager): string {
 /** Liga os sliders e o botão de silenciar; `redesenhar` volta a chamar `htmlDefinicoes` e a substituir o HTML (mais
  *  simples do que actualizar nó a nó, e o ecrã é pequeno). */
 export function ligarDefinicoes(el: HTMLElement, audio: AudioManager, redesenhar: () => void) {
+  el.querySelector('#som-pacote')?.addEventListener('click', async () => {
+    const estado = el.querySelector('#som-pacote-estado');
+    const urls = await urlsPacoteAudio(import.meta.env.BASE_URL);
+    const ok = guardarNaCache(urls);
+    if (estado) estado.textContent = ok ? `A guardar ${urls.length} ficheiros (músicas, sons e o vídeo da Champions) em segundo plano.` : 'Sem modo offline neste navegador (service worker inactivo): os ficheiros ficam guardados à medida que tocam.';
+  });
   el.querySelector('#som-silenciar')?.addEventListener('click', () => { audio.silenciarTudo(!audio.definicoesActuais().silenciado); redesenhar(); });
   el.querySelectorAll<HTMLInputElement>('[data-som]').forEach((input) => {
     input.addEventListener('input', () => {

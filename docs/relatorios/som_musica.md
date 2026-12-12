@@ -67,3 +67,16 @@ Playlist de gestão (`src/audio/playlist.ts`, `PlaylistGestao`): ordem aleatóri
 `tests/audio.test.ts` (29 testes) + `tests/motor2d-fase6.test.ts` (lotação/jogo importante) + `tests/economia.test.ts` (sem regressão em `receitaJogo`/`ocupacaoJogo`). Cobre: pasta vazia sem erro; ficheiro em falta = silêncio; volumes/silenciar persistem fora do save; a cutscene corta o áudio e a música volta a subir; a playlist (sem repetir, reembaralha, nunca pára de vez, respeita `parar()`); o catálogo real (manifesto válido, em falta, ou a rede a falhar); o service worker (cache-first, limite, só `mus_menu` pré-cacheado); `preDecodificar`/`libertarBuffers`; e as duas regras de ouro (só `AudioManager.ts` toca em `AudioContext`/`GainNode`; o motor de simulação/2D nunca importa de `src/audio/`).
 
 **Suite completa do projecto: 378 testes, todos a passar** (44 ficheiros). Tempo de simulação semanal sem alteração perceptível (as mudanças em `Sessao.vistaJogo2D()` e `MotorEconomico.ocupacaoJogo()` são cálculos simples sobre dados já carregados).
+
+## Prompt 11B — seis músicas novas
+
+- **Feito.** `mus_gestao_5…10` tratadas por `scripts/audio/preparar.ts` (loudnorm −16 LUFS, corte de silêncios, mp3
+  128 kbps) e juntas ao manifesto; a playlist lê qualquer `mus_gestao_N` do manifesto (ordem aleatória sem repetir,
+  crossfade e pausa como antes). Agora são 10 faixas de gestão; pacote total 39,8 MB.
+- **Níveis depois da normalização** (LUFS integrados): 1 −16,0 · 4 −16,1 · 5 −14,6 · 6 −15,9 · 7 −15,1 · 8 −16,0 ·
+  **9 (ao vivo) −15,3** · 10 −15,0. A 9 fica ao nível das outras (dentro de 1 LU); a 5 é a mais alta (1,4 LU acima).
+- **Decisões tomadas sozinho:** o manifesto passou a acumular (o contentor não tinha as fontes 1–4, do menu e das
+  cutscenes, que ficaram como estavam); orçamento do pacote 30 → 50 MB e cache de áudio 30 → 60 MB; o som da Champions
+  vem do vídeo (−14,4 LUFS, perto dos −14 das cutscenes).
+- **Não testado em dispositivo real:** ouvir a 9 ao lado das outras num telemóvel; crossfade com faixas novas.
+- **Ficheiros em falta:** nenhum. Créditos em `docs/audio_creditos.md` ("sem licença — uso privado").

@@ -2398,3 +2398,21 @@ cerca de 6,5 dos 10 asiáticos.
 - **Teste dos prémios (ENG1 vs EUR1).** Com o mundo mexido, o avançado escolhido na EUR1 tinha sido vendido em Julho por
   um clube da Big 5 e a pontuação (bem) contava-o como da Big 5. O teste passa a escolher só quem fez a época no clube
   actual; a pontuação não muda.
+
+## 288. Champions com vídeo de abertura e músicas de gestão do manifesto (Prompt 11B)
+
+- **Vídeo.** `public/cutscene/cut_champions.mp4` (o original, sem recomprimir nem mudar fps) num `<video>` visível por
+  baixo do canvas transparente; o canvas só desenha a gráfica do fim (fase, escudos, VS, rodapé) e fica escondido de
+  0,7 s até 0,2 s antes do zoom final. Linha de tempo `TL_CHAMPIONS_VIDEO` igual a `TL_BASE.champions` do protótipo;
+  números em `VIDEO_CHAMPIONS` (`config/cutscene.ts`). Relógio: `currentTime`; depois do fim, 31,28 s + o tempo decorrido.
+- **Reservas.** Vídeo em falta, sem primeiro fotograma em 6 s, ou `play()` recusado mesmo sem som → a animada
+  (`TL_CHAMPIONS`, com `cut_champions.mp3`); sem nada → o dia segue (`cutscene/reserva.ts`). Movimento reduzido usa o
+  cartaz estático de sempre (o vídeo não abre).
+- **Som.** O do próprio vídeo, ao volume geral × canal cutscene (0 se tudo silenciado); música e ambiente fazem fade out
+  antes e voltam ao fechar. Na véspera da Champions já não se decodifica o mp3 (é só reserva).
+- **Cache.** Cache própria do vídeo no service worker, nunca na instalação: a página pede para guardar na véspera e no
+  botão novo "Descarregar pacote de áudio" (Definições → Som; não existia: criado aqui). Os pedidos com Range são
+  servidos da cache (206); sem cache, vão à rede sem guardar (um 206 não se pode guardar).
+- **Músicas.** Qualquer `mus_gestao_N` do manifesto (`RE_FAIXA_GESTAO`; a lista fixa `PLAYLIST_GESTAO` saiu). O
+  `preparar.ts` passou a acumular o manifesto (mantém os sons já tratados cuja fonte não está na pasta — este contentor
+  só tinha as 6 novas). Orçamento do pacote 30 → 50 MB (fica em 39,8 MB); cache de áudio do service worker 30 → 60 MB.

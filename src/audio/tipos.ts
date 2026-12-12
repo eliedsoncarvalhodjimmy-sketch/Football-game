@@ -19,6 +19,8 @@ export interface ItemCatalogo {
 /** O catálogo é só uma forma de encontrar o ficheiro de um id; sem ficheiro = silêncio (nunca erro). */
 export interface Catalogo {
   obter(id: string): ItemCatalogo | undefined;
+  /** Prompt 11B: os ids presentes (para a playlist de gestão ler as faixas do manifesto). */
+  ids?(): string[];
 }
 
 /** Catálogo vazio (antes do Bloco 2, ou se o manifesto falhar a carregar): tudo em silêncio, sem rebentar. */

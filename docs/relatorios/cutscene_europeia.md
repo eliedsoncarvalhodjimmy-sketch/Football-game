@@ -75,3 +75,19 @@ Suite completa do projecto: **354 testes, todos a passar** (tempo de simulação
 ## Verificação visual
 
 Capturas feitas em Chromium headless (Playwright) com dados de exemplo em `test-cutscene/`, nos 6 instantes pedidos (0 s, 7 s, 12 s, 18 s, 24 s, 35 s), para Champions e Liga Europa, incluindo o modo leve forçado. Enviadas ao utilizador durante os Blocos 3/4; nada mudou visualmente desde então, excepto o pedido explícito de tirar a cidade e a hora do rodapé (fica só o nome do estádio).
+
+## Prompt 11B — Champions com vídeo de abertura
+
+- **Feito.** A Champions abre com `cut_champions.mp4` (original, 25 fps, 6,9 MB, ficheiro normal) num `<video>` por baixo
+  do canvas; a gráfica do jogo entra aos 27,6 s; o último fotograma fica parado até ao fade (35 s). Liga Europa igual.
+- **Medido no Chromium (dados reais: 1.ª jornada da fase de liga, Racing Club de Saint-Court × Atlético de Torre de
+  Carvide, gerado, semente 2026):** duração 35,1–35,2 s em 390×844 e 1024×768; canvas escondido aos 15 s; ecrã largo em
+  `cover` sem transformação; vertical em `contain` com `scale(3,85)` no fim; Saltar fecha em 313 ms; vídeo em falta →
+  reserva animada. Sem erros na consola.
+- **Decisões tomadas sozinho:** tempo limite de 6 s para o primeiro fotograma; o botão "Descarregar pacote de áudio" não
+  existia e foi criado; o mp3 da Champions deixa de ser decodificado na véspera; movimento reduzido mantém o cartaz.
+- **Não testado em dispositivo real:** fluidez do vídeo num telemóvel, `play()` com som recusado num iOS/Android a sério
+  (o Chromium deste contentor não o recusou; ficou coberto por teste com um vídeo falso), o service worker offline.
+- **Ficheiros em falta:** nenhum (os 3 zips chegaram).
+- Capturas aos 15 s e 33,5 s (390×844 e 1024×768) enviadas na conversa; não vão para o repositório (marcas UEFA).
+- Testes: `tests/cutsceneVideo.test.ts` (22).

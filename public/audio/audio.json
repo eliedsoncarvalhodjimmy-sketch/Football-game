@@ -72,6 +72,60 @@
     "volumeBase": 1
   },
   {
+    "id": "mus_gestao_5",
+    "ficheiro": "mus_gestao_5.mp3",
+    "categoria": "musica",
+    "duracao": 278.928,
+    "peso": 4463277,
+    "loop": true,
+    "volumeBase": 1
+  },
+  {
+    "id": "mus_gestao_6",
+    "ficheiro": "mus_gestao_6.mp3",
+    "categoria": "musica",
+    "duracao": 311.592,
+    "peso": 4985901,
+    "loop": true,
+    "volumeBase": 1
+  },
+  {
+    "id": "mus_gestao_7",
+    "ficheiro": "mus_gestao_7.mp3",
+    "categoria": "musica",
+    "duracao": 210.912,
+    "peso": 3375021,
+    "loop": true,
+    "volumeBase": 1
+  },
+  {
+    "id": "mus_gestao_8",
+    "ficheiro": "mus_gestao_8.mp3",
+    "categoria": "musica",
+    "duracao": 203.592,
+    "peso": 3257901,
+    "loop": true,
+    "volumeBase": 1
+  },
+  {
+    "id": "mus_gestao_9",
+    "ficheiro": "mus_gestao_9.mp3",
+    "categoria": "musica",
+    "duracao": 210.84,
+    "peso": 3373869,
+    "loop": true,
+    "volumeBase": 1
+  },
+  {
+    "id": "mus_gestao_10",
+    "ficheiro": "mus_gestao_10.mp3",
+    "categoria": "musica",
+    "duracao": 200.808,
+    "peso": 3213357,
+    "loop": true,
+    "volumeBase": 1
+  },
+  {
     "id": "mus_menu",
     "ficheiro": "mus_menu.mp3",
     "categoria": "musica",

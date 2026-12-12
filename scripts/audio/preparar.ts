@@ -4,7 +4,7 @@
 // escreve `public/audio/audio.json`. Nunca apaga nem altera `assets/audio-fonte/`; nomes desconhecidos só avisam.
 // Pasta vazia (ou inexistente): escreve um manifesto vazio e não falha — o jogo arranca em silêncio.
 // Uso: npx tsx scripts/audio/preparar.ts [pasta-de-origem]
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const ORIGEM = process.argv[2] ?? new URL('../../assets/audio-fonte/', import.meta.url).pathname;
@@ -22,16 +22,16 @@ const CATALOGO: Record<string, Definicao> = {
   amb_estadio_tensao: { categoria: 'ambiente', loop: true, lufs: -18, pesoMaximo: 800 * 1024 },
   amb_imprensa: { categoria: 'ambiente', loop: true, lufs: -18, pesoMaximo: 800 * 1024 },
   mus_menu: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
-  mus_gestao_1: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
-  mus_gestao_2: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
-  mus_gestao_3: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
-  mus_gestao_4: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
-  mus_gestao_5: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
   mus_partida: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
   cut_champions: { categoria: 'cutscene', loop: false, lufs: -14, pesoMaximo: 1024 * 1024 },
   cut_europa: { categoria: 'cutscene', loop: false, lufs: -14, pesoMaximo: 1024 * 1024 },
 };
-const PESO_TOTAL_MAXIMO = 30 * 1024 * 1024;
+/** Prompt 11B: música de gestão é qualquer `mus_gestao_N` (N = 1, 2, …), sem lista fixa — juntar uma faixa nova é
+ *  só pôr o ficheiro na pasta de origem e voltar a correr este script. */
+const DEF_GESTAO: Definicao = { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 };
+const RE_GESTAO = /^mus_gestao_\d+$/;
+const definicao = (id: string): Definicao | undefined => CATALOGO[id] ?? (RE_GESTAO.test(id) ? DEF_GESTAO : undefined);
+const PESO_TOTAL_MAXIMO = 50 * 1024 * 1024; // Prompt 11B: 10 músicas de gestão (era 30 MB com 4)
 const EXT = /\.(mp3|wav|m4a|aac|ogg|flac)$/i;
 const FADE_LOOP_S = 0.2; // ~200 ms: fade nas duas pontas de um loop, para não dar estalido ao repetir.
 
@@ -90,13 +90,19 @@ mkdirSync(DESTINO, { recursive: true });
 mkdirSync(TEMP, { recursive: true });
 
 const ficheiros = existsSync(ORIGEM) ? readdirSync(ORIGEM, { withFileTypes: true }).filter((e) => e.isFile() && EXT.test(e.name)) : [];
-const manifesto: ManifestoItem[] = [];
+// Prompt 11B: o manifesto acumula — os sons já tratados que não vêm agora na pasta de origem (e cujo .mp3 ainda está
+// em public/audio/) ficam como estavam; só os ficheiros presentes na origem são (re)tratados.
+const idsOrigem = new Set(ficheiros.map((f) => f.name.replace(/\.[^.]+$/, '')));
+const anteriores: ManifestoItem[] = (() => {
+  try { return JSON.parse(readFileSync(MANIFESTO, 'utf8')) as ManifestoItem[]; } catch { return []; }
+})().filter((m) => !idsOrigem.has(m.id) && existsSync(`${DESTINO}${m.ficheiro}`));
+const manifesto: ManifestoItem[] = [...anteriores];
 const desconhecidos: string[] = [];
 let falhas = 0;
 
 for (const f of ficheiros) {
   const id = f.name.replace(/\.[^.]+$/, '');
-  const def = CATALOGO[id];
+  const def = definicao(id);
   if (!def) { desconhecidos.push(f.name); continue; }
   console.log(`A tratar ${f.name}…`);
   const item = converter(`${ORIGEM}${f.name}`, id, def);
@@ -104,6 +110,7 @@ for (const f of ficheiros) {
 }
 
 rmSync(TEMP, { recursive: true, force: true });
+manifesto.sort((a, b) => a.id.localeCompare(b.id, 'pt', { numeric: true }));
 writeFileSync(MANIFESTO, `${JSON.stringify(manifesto, null, 2)}\n`);
 
 const pesoTotal = manifesto.reduce((s, m) => s + m.peso, 0);

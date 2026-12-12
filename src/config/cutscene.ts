@@ -5,6 +5,21 @@ export const PALETA_CUTSCENE = {
   europa: { nome: 'LIGA EUROPA', glow: '255,138,31', acc: '#ff8a1f' },
 } as const;
 
+/** Prompt 11B: a Champions com o vídeo de abertura (`public/cutscene/cut_champions.mp4`, 1280×720, 25 fps). */
+export const VIDEO_CHAMPIONS = {
+  pasta: 'cutscene/',
+  ficheiro: 'cut_champions.mp4',
+  /** Duração do vídeo; depois disto o último fotograma fica parado até ao fade (TL_CHAMPIONS_VIDEO). */
+  duracao_s: 31.28,
+  /** O canvas fica escondido (o vídeo corre sozinho) de `canvas_escondido_desde_s` até `canvas_volta_antes_s` antes do zoom final. */
+  canvas_escondido_desde_s: 0.7,
+  canvas_volta_antes_s: 0.2,
+  /** Logótipo no último fotograma, em fracções do vídeo: centro (cx, cy), largura w (x 41–59 %) e altura h (y 34–65 %). */
+  logo: { cx: 0.5, cy: 0.4985, w: 0.192, h: 0.311 },
+  /** Tempo máximo à espera do primeiro fotograma; depois disto usa a reserva animada. */
+  carregar_limite_ms: 6000,
+};
+
 export type FrequenciaCutscene = 'sempre' | 'primeira_fase' | 'nunca';
 /** Ordem de apresentação no ecrã de Definições. */
 export const FREQUENCIAS_CUTSCENE: readonly FrequenciaCutscene[] = ['sempre', 'primeira_fase', 'nunca'];

@@ -29,6 +29,6 @@ export const AUDIO = {
   tensao_golo_ms: 6000,
 };
 
-/** Faixas de música de gestão (Bloco 4), na ordem em que `preparar.ts` as regista; as que faltarem no catálogo são
- *  saltadas sozinhas (silêncio), sem precisar de mudar esta lista. */
-export const PLAYLIST_GESTAO = ['mus_gestao_1', 'mus_gestao_2', 'mus_gestao_3', 'mus_gestao_4', 'mus_gestao_5'];
+/** Prompt 11B: a música de gestão é qualquer `mus_gestao_N` que esteja no manifesto (sem lista fixa) — juntar uma
+ *  faixa é só pô-la em `assets/audio-fonte/` e correr `scripts/audio/preparar.ts`. */
+export const RE_FAIXA_GESTAO = /^mus_gestao_\d+$/;

@@ -40,14 +40,19 @@ import { idCutsceneDaCompeticao } from '../cutscene/dados.ts';
 import type { DadosCutscene } from '../cutscene/tipos.ts';
 import { carregarCatalogoReal } from '../audio/catalogoReal.ts';
 import { PlaylistGestao } from '../audio/playlist.ts';
-import { AUDIO, PLAYLIST_GESTAO } from '../config/audio.ts';
+import { AUDIO } from '../config/audio.ts';
+import { abrirCutsceneVideo, urlVideoChampions } from './cutsceneVideo.ts';
+import { guardarNaCache } from './cacheOffline.ts';
+import { abrirComReserva, type PassoCutscene } from '../cutscene/reserva.ts';
 
 /** Prompt 10: único gestor de áudio da aplicação. Definições em localStorage, nunca no save; ligado ao primeiro
  *  toque (desbloqueio em iOS/Android) e a pausar/retomar em segundo plano. */
 export const audio = new AudioManager();
 audio.ligarAutomatismos();
-void carregarCatalogoReal(import.meta.env.BASE_URL).then((c) => audio.definirCatalogo(c));
-const playlistGestao = new PlaylistGestao(audio, PLAYLIST_GESTAO);
+// Prompt 11B: a playlist de gestão lê as faixas do manifesto (qualquer número de `mus_gestao_N`); se já estávamos na
+// gestão antes de o manifesto chegar, arranca agora.
+const playlistGestao = new PlaylistGestao(audio, () => audio.faixasGestao());
+void carregarCatalogoReal(import.meta.env.BASE_URL).then((c) => { audio.definirCatalogo(c); if (contextoMusica === 'gestao') playlistGestao.iniciar(); });
 /** Prompt 14: mapa dos logos (só no modo fm27; no gerado não pede nada). Os ecrãs esperam por ele antes de desenhar. */
 // Protótipo num link (DECISIONS 267): primeiro os pacotes de imagens (se o build os tiver), depois o mapa dos logos.
 const logosProntos = iniciarPacoteImagens(import.meta.env.BASE_URL).catch(() => undefined).then(() => iniciarLogos(import.meta.env.BASE_URL)).catch(() => null);
@@ -384,15 +389,17 @@ async function abrirCutsceneEuropeia(dados: DadosCutscene, escudoCasaId: string,
     void libertarEscudosReais(escudoCasaId, escudoForaId, base);
     audio.libertarBuffers([AUDIO.cutscenes[dados.competicao]]); // Prompt 10, Bloco 5: liberta o buffer decodificado
   };
-  try {
-    const [imagens, escudos] = await Promise.all([carregarImagensCompeticao(dados.competicao, base), carregarEscudosReais(escudoCasaId, escudoForaId, base)]);
+  const escudosP = carregarEscudosReais(escudoCasaId, escudoForaId, base);
+  // Prompt 11B: a Champions abre com o vídeo (som do próprio vídeo); sem vídeo ou com erro, a animada com
+  // `cut_champions.mp3` fica de reserva; sem nada (ou qualquer erro), o dia segue. A Liga Europa não muda.
+  const video: PassoCutscene = async (fim) => abrirCutsceneVideo({ dados, escudos: await escudosP, url: urlVideoChampions(base), audio }, fim);
+  const animada: PassoCutscene = async (fim) => {
+    const [imagens, escudos] = await Promise.all([carregarImagensCompeticao(dados.competicao, base), escudosP]);
     const tl = dados.competicao === 'champions' ? TL_CHAMPIONS : TL_EUROPA;
-    abrirCutscene({ idComp: dados.competicao, tl, dados, desenhar: criarCenaEuropeia(imagens, escudos), audio }, () => { libertar(); aoFechar(); });
-  } catch (e) {
-    console.warn('Cutscene europeia não pôde correr:', e);
-    libertar();
-    aoFechar();
-  }
+    abrirCutscene({ idComp: dados.competicao, tl, dados, desenhar: criarCenaEuropeia(imagens, escudos), audio }, fim);
+    return true;
+  };
+  await abrirComReserva(dados.competicao === 'champions' ? [video, animada] : [animada], () => { libertar(); aoFechar(); });
 }
 
 async function avancar() {
@@ -405,7 +412,9 @@ async function avancar() {
     // europeu) — toca sem atraso quando chegar a vez; nunca pré-cacheia na instalação, só quando é mesmo preciso.
     const proxComp = r.resumo.proximo?.comp;
     const proxIdCutscene = proxComp ? idCutsceneDaCompeticao(proxComp) : null;
-    if (proxIdCutscene) audio.preDecodificar(AUDIO.cutscenes[proxIdCutscene]);
+    // Prompt 11B: na véspera da Champions, o vídeo vai para a cache (cache-first); o mp3 é só reserva, não se decodifica.
+    if (proxIdCutscene === 'champions') guardarNaCache([urlVideoChampions(import.meta.env.BASE_URL)]);
+    else if (proxIdCutscene) audio.preDecodificar(AUDIO.cutscenes[proxIdCutscene]);
     // Fase 6 do motor 2D: houve um jogo do utilizador esta semana → abre o ecrã do jogo (por lances).
     // Prompt 11, Bloco 5: se for um jogo europeu (Champions/Liga Europa) e a frequência escolhida mandar mostrar,
     // a cutscene entra primeiro; o ecrã do jogo só abre quando ela fechar (ou nunca, se não houver cutscene).

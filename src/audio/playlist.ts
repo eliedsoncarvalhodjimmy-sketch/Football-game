@@ -2,6 +2,14 @@
 // entre faixas (o crossfade em si já é o `AudioManager` a trocar de som no canal "música"). Uma só faixa: toca,
 // acaba, a pausa e a mesma faixa volta a tocar (nunca pára de vez); nenhuma faixa: nunca chama `tocarFaixaMusica`
 // (silêncio). `aleatorio` é injectável, para o baralhar ser determinístico nos testes.
+import { RE_FAIXA_GESTAO } from '../config/audio.ts';
+
+/** Prompt 11B: as faixas de gestão (`mus_gestao_N`) entre estes ids, por ordem numérica. */
+export function faixasGestao(ids: readonly string[]): string[] {
+  const n = (id: string) => Number(id.slice(id.lastIndexOf('_') + 1));
+  return ids.filter((id) => RE_FAIXA_GESTAO.test(id)).sort((a, b) => n(a) - n(b));
+}
+
 export interface TocadorMusica { tocarFaixaMusica(id: string, aoAcabar: () => void): void }
 export interface OpcoesPlaylist { pausaMinMs: number; pausaMaxMs: number; aleatorio: () => number }
 
@@ -25,9 +33,12 @@ export class PlaylistGestao {
 
   constructor(
     private tocador: TocadorMusica,
-    private faixas: readonly string[],
+    /** Lista fixa, ou uma função lida a cada volta (Prompt 11B: as faixas vêm do manifesto, que carrega depois). */
+    private fonteFaixas: readonly string[] | (() => readonly string[]),
     private op: OpcoesPlaylist = OPCOES_PLAYLIST_DEFEITO,
   ) {}
+
+  private get faixas(): readonly string[] { return typeof this.fonteFaixas === 'function' ? this.fonteFaixas() : this.fonteFaixas; }
 
   /** Começa a tocar (ou continua, se já estava activa — idempotente). Sem faixas: não faz nada (silêncio). */
   iniciar() {

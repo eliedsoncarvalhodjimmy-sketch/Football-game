@@ -13,6 +13,7 @@ mantendo os mesmos nomes de ficheiro.
 | `el_trofeu.jpg` | Liga Europa | Fundo (troféu, fotografia) | sem licença — uso privado |
 | `el_multidao.jpg` | Liga Europa | Faixa de multidão (máscara) | sem licença — uso privado |
 | `el_logo.png` | Liga Europa | Logótipo (já recolorido para fundo escuro) | sem licença — uso privado |
+| `cut_champions.mp4` | Champions League | Vídeo de abertura ("UEFA Champions League 2026/27 Short Intro", 1280×720, 25 fps, 31,3 s; Prompt 11B) — com som; as imagens acima ficam só para a reserva animada | sem licença — uso privado |
 
 ## Escudos dos clubes
 

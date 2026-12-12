@@ -4,6 +4,8 @@
 import '../../ui/estilo.css';
 import { AudioManager } from '../../audio/AudioManager.ts';
 import { abrirCutscene } from '../../ui/cutscene.ts';
+import { abrirCutsceneVideo, urlVideoChampions } from '../../ui/cutsceneVideo.ts';
+import { abrirComReserva } from '../reserva.ts';
 import { TL_CHAMPIONS } from '../timelines/champions.ts';
 import { TL_EUROPA } from '../timelines/europa.ts';
 import { carregarImagensCompeticao, criarCenaEuropeia } from '../cena.ts';
@@ -79,3 +81,19 @@ function abrir(reduzidoForcado = false, modoLeveForcado = false) {
 $('#bPlay').addEventListener('click', () => abrir(false));
 $('#bReduzido').addEventListener('click', () => abrir(true));
 $('#bLeve')?.addEventListener('click', () => abrir(false, true));
+
+// Prompt 11B: a Champions com vídeo (e a reserva animada se o vídeo falhar), como no jogo. `?dados=<json>` troca os
+// dados de exemplo pelos de um jogo real (capturas); `?video=<url>` troca o ficheiro (ex.: um que não existe).
+async function abrirVideo() {
+  const q = new URLSearchParams(location.search);
+  const dados: DadosCutscene = q.get('dados') ? JSON.parse(q.get('dados')!) : dadosExemplo('champions');
+  const url = q.get('video') ?? urlVideoChampions(import.meta.env.BASE_URL);
+  const t0 = performance.now();
+  const passo = await abrirComReserva([
+    (fim) => abrirCutsceneVideo({ dados, escudos: { casa: null, fora: null }, url, audio }, fim),
+    async (fim) => { abrirCutscene({ idComp: 'champions', tl: TL_CHAMPIONS, dados, desenhar: criarCenaEuropeia(imagens.champions ?? {}, { casa: null, fora: null }), audio }, fim); return true; },
+  ], () => { (window as unknown as { fimCutscene: number }).fimCutscene = (performance.now() - t0) / 1000; estado('Cutscene terminou (ou foi saltada).'); });
+  (window as unknown as { passoCutscene: number }).passoCutscene = passo;
+  estado(passo === 0 ? 'Champions com vídeo.' : passo === 1 ? 'Vídeo indisponível: reserva animada.' : 'Sem cutscene.');
+}
+$('#bVideo').addEventListener('click', () => { void abrirVideo(); });
