@@ -2353,3 +2353,29 @@ com montra máxima (hoje ENG1, ESP1, ITA1, GER1).
 Arábia não são metas fixas: são consequência da simulação. `scripts/analisar-regressao.py` mostra-os como observação, sem
 alarme, e o mercado não se ajusta para os acertar. Medido no gerado (6 sementes, 10 épocas): ENG cerca de 35% e KSA
 cerca de 6,5 dos 10 asiáticos.
+
+## 286. Motion graphics das negociações (Prompt 18, Bloco 4)
+
+- **Porte do protótipo aprovado** (`futceo-motion-negociacoes.html`) para `src/ui/motion/`, em módulos: `estilo.ts` (o CSS
+  do protótipo, prefixo `mo-`), `cenas.ts` (texto e imagem de cada momento), `momentos.ts` (que momento tocar, puro),
+  `leitor.ts` (sobreposição, Saltar, `prefers-reduced-motion`, modo leve), `definicoes.ts` e `index.ts`. O aspecto é o do
+  protótipo: fundo quase preto, aproximação lenta da fotografia com saturação 0,7 e brilho 0,8, linha fina, textos em escada.
+- **Dados reais** vêm do motor em `src/jogo/motionNeg.ts` (vista da negociação, campo `motion`): clubes, jogador, posição,
+  valor e pedido, parcelas, % de venda futura, duração do contrato. O motor de simulação não importa nada de
+  `src/ui/motion/` (teste).
+- **Barra de interesse/humor**: 100 − tensão real da negociação, mais 0,25 × relação entre os clubes (Bloco 1), mais a
+  urgência (+12) e menos a euforia (−10) do clube do outro lado; a resposta provável usa a mesma avaliação que o clube
+  aplica à proposta (deve aceitar, perto do acordo, contraproposta dura, pode romper à próxima).
+- **Momentos**: abrir a conversa → mesa; nova ronda na mesma fase → contraproposta; o clube aceita → mesa com o agente;
+  rival real (negócio activo da IA pelo mesmo jogador) → leilão, com contagem até ao fecho da janela; acordo → assinatura e
+  negócio fechado; grande contratação → apresentação (até 6 s); proposta ao credor → renegociação de dívida, com o
+  Director Financeiro e a probabilidade estimada. Redesenhar sem mudança não repete a animação.
+- **Definição** "Animações de negociação" (Sempre / Só negócios importantes / Nunca), por omissão só importantes; a dívida
+  conta sempre como importante. Importante: valor ≥ 15 M€ ou ≥ 25% do orçamento de transferências, jogador ao nível dos 5
+  melhores do plantel, ou rival real. Grande: ≥ 40 M€ ou ≥ 60% do orçamento. Em localStorage, nunca no save.
+- **Cor de destaque**: a cor principal do clube do utilizador (a secundária se a principal for escura demais; o dourado
+  do protótipo se as duas o forem). Os rótulos pequenos usam o mesmo tom aclarado para se lerem sobre o fundo escuro.
+- **Imagens**: WebP ≤ 120 KB (a maior tem 55 KB), carregadas só quando a animação vai tocar e pré-guardadas pelo service
+  worker para offline. Abaixo de 40 fps nas primeiras 30 frames, modo leve (sem aproximação da fotografia).
+- **Capturas** (PARAGEM E): `scripts/motion-dados.ts` joga uma sessão no modo gerado e tira os dados reais; 60 fps no
+  Chromium sem aceleração, a 390 px e em tablet. Não foi medido num tablet real.

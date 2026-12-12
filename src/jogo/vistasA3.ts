@@ -14,6 +14,7 @@ import { salarioPedido } from '../mercado/decisaoJogador.ts';
 import type { NegUtilizador, EventoMercado } from '../mercado/mercadoUtilizador.ts';
 import { linhaJogador, type LinhaJogador } from './vistas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
+import { dadosMotionNeg, type DadosMotionNeg } from './motionNeg.ts';
 
 const DIA_MS = 864e5;
 const dataPt = (dia: number) => { const d = new Date(dia * DIA_MS); return `${d.getUTCDate()} ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
@@ -128,6 +129,8 @@ export interface VistaNegociacao {
   papeis: readonly string[]; anos: number[]; bonusTipos: readonly string[]; bonusModos: readonly string[]; bonusN: number[];
   emprestimo: { exigido: number; opcaoMinima: number; opcoes: number[] } | null;
   posicao: string;
+  /** Prompt 18, Bloco 4: dados reais para os motion graphics. */
+  motion: DadosMotionNeg;
 }
 
 export function vistaNegociacao(w: World, c: number, id: number, dia: number): VistaNegociacao {
@@ -149,6 +152,7 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
     papeis: NEG_JOGADOR.papeis, anos: NEG_JOGADOR.anos_opcoes, bonusTipos: NEG_JOGADOR.bonus_tipos, bonusModos: NEG_JOGADOR.bonus_modos, bonusN: NEG_JOGADOR.bonus_n,
     emprestimo: n.tipo === 'emprestimo' ? { exigido: Math.min(1, NEG_EMPRESTIMO.salario_base + (top.includes(j) ? NEG_EMPRESTIMO.salario_titular : 0)), opcaoMinima: Math.round(NEG_EMPRESTIMO.opcao_minima * valor / 1e4) * 1e4, opcoes: NEG_EMPRESTIMO.opcoes_salario } : null,
     posicao: POSICOES[st.posNat[j]],
+    motion: dadosMotionNeg(w, c, n, dia),
   };
 }
 

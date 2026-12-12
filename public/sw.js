@@ -5,14 +5,15 @@ const CACHE = 'futceo-v1';
 const CACHE_AUDIO = 'futceo-audio-v1';
 const LIMITE_AUDIO_BYTES = 30 * 1024 * 1024;
 const PRE_CACHE_AUDIO = ['audio/audio.json', 'audio/mus_menu.mp3'];
+// Prompt 18, Bloco 4: as 7 fotografias dos motion graphics das negociações (~175 KB) ficam disponíveis offline desde o início.
+const PRE_CACHE_MOTION = ['mesa', 'contraproposta', 'leilao', 'assinatura', 'fechado', 'apresentacao', 'divida'].map((m) => `img/motion/${m}.webp`);
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(
-    caches.open(CACHE_AUDIO).then((c) => Promise.all(
-      PRE_CACHE_AUDIO.map((p) => fetch(p).then((r) => (r.ok ? c.put(p, r) : null)).catch(() => null)),
-    )),
-  );
+  const pre = (nome, lista) => caches.open(nome).then((c) => Promise.all(
+    lista.map((p) => fetch(p).then((r) => (r.ok ? c.put(p, r) : null)).catch(() => null)),
+  ));
+  e.waitUntil(Promise.all([pre(CACHE_AUDIO, PRE_CACHE_AUDIO), pre(CACHE, PRE_CACHE_MOTION)]));
 });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 

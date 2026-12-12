@@ -4,6 +4,7 @@ import type { UiStaff, UiComp } from './ecrasA4.ts';
 import type { UiFin, TabFin } from './ecraFinancas.ts';
 import { MANDATO_PADRAO, type Mandato } from '../economia/director.ts';
 import { BILHETE_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
+import { motionDivida } from './motion/index.ts';
 
 interface EstadoA4 { vista: Vista | null; staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin }
 interface Contexto {
@@ -11,6 +12,8 @@ interface Contexto {
   comando: (c: Comando) => Promise<boolean>;
   carregarVista: () => Promise<void>;
   desenharVista: (alvo: HTMLElement) => void;
+  /** Clube do utilizador (nome e cores), para a cor de destaque dos motion graphics. */
+  meuClube: () => { nome: string; cores: [string, string] } | null;
 }
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
@@ -100,7 +103,10 @@ async function eventoFin(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
     const k = v.dividas.contratos.find((x) => x.id === F.reneg!.contrato), f = k?.formas[String(F.reneg.reducao)]?.[Number(d.finEnviar)];
     if (!k || !f) return true;
     if (!confirm(`Enviar ao ${k.nome}: prestação ${fE(f.prestacao)} durante ${f.meses} meses${f.entrada ? `, entrada ${fE(f.entrada)}` : ''}${f.final ? `, pagamento final ${fE(f.final)}` : ''}?`)) return true;
-    return feito(await X.comando({ tipo: 'renegociar', contrato: k.id, proposta: f.proposta }));
+    const ok = await X.comando({ tipo: 'renegociar', contrato: k.id, proposta: f.proposta });
+    const meu = X.meuClube();
+    if (ok && meu) await motionDivida({ credor: k.nome, director: v.geral.director?.nome ?? null, prestacaoAntes: k.prestacao, prestacao: f.prestacao, meses: f.meses, juro: f.juro, prob: f.prob ? (f.prob[0] + f.prob[1]) / 2 : null, meu });
+    return feito(ok);
   }
   if (d.finLiq && v) { const k = v.dividas.contratos.find((x) => x.id === d.finLiq); F.reneg = null; F.liq = { contrato: d.finLiq, modo: 'total', valor: Math.round((k?.capital ?? 0) / 2), fonte: 'caixa', juro: 0, meses: 60 }; return redesenha(); }
   if (d.finLmodo && F.liq) { F.liq.modo = d.finLmodo as 'total'; return redesenha(); }
