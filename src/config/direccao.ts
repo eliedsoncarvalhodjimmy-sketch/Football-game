@@ -80,6 +80,8 @@ export const EFEITO_DD = {
   oferta_inicial: 0.08,
   lance_maximo: 0.08,
   preco_pedido: 0.06,
+  /** Prompt 20: o DD reduz (ou aumenta) o desconto dos excedentes à venda em x × nível (−1..1). */
+  excedente_desconto: 0.4,
   candidatos_base: 15,
   candidatos_por_ponto: 6,
   pechincha_bonus: 3,

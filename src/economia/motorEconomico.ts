@@ -141,6 +141,8 @@ export class Economia {
   restricaoMercado = new Map<number, number>();
   /** Listas das provas europeias da época (Bloco 5.1). */
   listasEuropeias = new Map<number, import('../regras/listaEuropeia.ts').ListaEuropeia>();
+  /** Lista de inscrição na liga por clube (fecha com a janela). */
+  listasLiga = new Map<number, import('../regras/listaLiga.ts').ListaLiga>();
   /** Cache da distribuição da TV prevista por liga (limpa na abertura de época). */
   private cacheTV = new Map<string, { fixa: Map<number, number>; total: Map<number, number> }>();
 

@@ -2450,6 +2450,27 @@ cerca de 6,5 dos 10 asiáticos.
 - **Inscrição e lista europeia.** O mercado avisa e a IA desiste quando uma regra do país falha. A lista europeia é
   feita no primeiro jogo UEFA de cada época (com aviso ao clube do utilizador) e aceita até 3 trocas. Com menos de
   11 inscritos usa o plantel inteiro, para não deixar o clube sem equipa.
+- **Lista de inscrição na liga (pedido do utilizador).** Cada clube inscreve os melhores até ao máximo do país (25 ou
+  30), dentro dos limites de não formados, extracomunitários e estrangeiros, reservando 2 guarda-redes e os mínimos
+  (formados, nacionais). "Extracomunitário" = de fora da confederação do país do clube (a UE não está nos dados). Com a
+  janela aberta a lista acompanha o plantel; ao fechar congela e o utilizador recebe a lista e os não inscritos. Fora
+  da janela, quem sai abre vaga e quem chega (livre) entra se couber. Os não inscritos não jogam a liga nem as taças
+  nacionais; os sub-21 isentos (Inglaterra) jogam sempre. O plano do plantel põe os não inscritos à cabeça dos
+  excedentes, por isso a IA tenta vendê-los ou emprestá-los na janela seguinte. O plantel pode continuar maior do que
+  a lista (como na realidade): o aviso passou a ser a lista inscrita, não o plantel.
+  Os não inscritos até 21 anos vão a empréstimo e não à venda (`PLANO_PLANTEL.lista_emprestar_idade`): vendê-los
+  apagava a diferença entre o formador e o comprador de estrelas na venda de jovens.
+  Com a lista cheia, a IA não fecha livres de quem não ficaria inscrito ("lista da liga cheia"); transferências e
+  empréstimos seguem (o reforço entra na lista e empurra o pior para fora). Para o utilizador, o aviso vale para
+  qualquer negócio. Travar também as transferências fazia os grandes comprar só reforços acima dos titulares (os
+  titulares dos clubes da Champions perdiam minutos e pediam para sair); travar os empréstimos deixava os jovens dos
+  grandes sem destino e acabavam vendidos.
+- **Ajuste do mercado (DD e excedentes).** Com a lista há mais excedentes à venda com desconto, e o desconto levava o
+  preço ao mínimo, onde o DD já não contava (no teste DD forte contra fraco, a vantagem nas vendas desapareceu). O DD
+  passa a negociar também o desconto: × (1 − 0,4 × nível), nível −0,9..+1 (`EFEITO_DD.excedente_desconto`).
+- **Ajuste do mercado (perder a Europa).** `perda_europa_descontentamento` 18 → 30: com 18, a diferença entre perder a
+  Europa e manter a Champions (meta ≥ 1,4×) oscilava entre 1,0 e 1,8 com mudanças pequenas na simulação; com 30 fica
+  em 1,84 (27% contra 15%).
 - **Fair play a 80% para todos.** Custo do plantel = salários + amortizações (aproximadas: custo do plantel do mercado
   menos a folha, em 4 anos) sobre a receita sem transferências mais 50% do lucro das vendas. Sanções: multa
   proporcional e escalada; lista UEFA de 22 a partir da 2.ª infracção; restrição de mercado (só gasta o que vende) da

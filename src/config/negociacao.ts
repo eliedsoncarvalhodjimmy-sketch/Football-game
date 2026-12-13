@@ -81,6 +81,8 @@ export const IA_MERCADO = {
 export const PLANO_PLANTEL = {
   /** Jogadores por posição: GR fixos; nos outros, titulares × factor (arredondado para cima). */
   profundidade_gr: 2, profundidade_campo: 1.67,
+  /** Prompt 20: quem fica fora da lista de inscrição da liga com até x anos vai a empréstimo (não à venda). */
+  lista_emprestar_idade: 21,
   /** Reforço: pede a posição NATURAL (um competente só com um titular em falta); natural com +x na escolha. */
   bonus_natural: 3,
   /** Nível no sistema = (1 − peso) × OVR na posição + peso × média dos atributos do estilo (×5, escala 0–100). */

@@ -311,3 +311,36 @@ describe('editor e ecrã (Bloco 7)', () => {
     if (e.ancoraDe.size) expect(html).toContain('Âncora real');
   });
 });
+
+describe('lista de inscrição na liga (Bloco 5)', () => {
+  const jog = (id: number, o: Partial<JogadorInscricao> = {}): JogadorInscricao => ({ id, gr: false, idade: 25, nacional: true, estrangeiro: false, naoUE: false, formadoLocal: true, formadoClube: false, ...o });
+  it('escolhe os melhores até ao máximo, com 2 guarda-redes; sub-21 isentos em Inglaterra; limites de estrangeiros', async () => {
+    const { escolherListaLiga } = await import('../src/regras/inscricao.ts');
+    const js = Array.from({ length: 30 }, (_, i) => jog(i, { gr: i >= 28 }));
+    const esp = escolherListaLiga(js, regrasDoPais('ESP'), 2026);
+    expect(esp.lista.length).toBe(25); expect(esp.lista.filter((j) => j.gr).length).toBe(2);
+    expect(validarLista(esp.lista, regrasDoPais('ESP'), 2026)).toEqual([]);
+    const eng = escolherListaLiga(js.map((j, i) => ({ ...j, idade: i < 4 ? 19 : 25 })), regrasDoPais('ENG'), 2026);
+    expect(eng.isentos.length).toBe(4); expect(eng.lista.length).toBe(25);
+    const est = escolherListaLiga(Array.from({ length: 28 }, (_, i) => jog(i, { gr: i >= 26, nacional: i >= 6, estrangeiro: i < 6, naoUE: i < 6, formadoLocal: i >= 6 })), regrasDoPais('ESP'), 2026);
+    expect(est.lista.filter((j) => j.naoUE).length).toBe(3);
+  });
+  it('no mundo: os não inscritos ficam fora dos jogos da liga e o plano põe-nos à venda ou a empréstimo (até 21)', async () => {
+    const { plantelLiga, foraDaListaLiga } = await import('../src/regras/listaLiga.ts');
+    const w = await mundo();
+    const st = w.jogadores!, m = w.mercado!;
+    const c = w.ligaPorId('ESP1').clubes[0];
+    const dia = Math.floor(Date.UTC(2026, 9, 1) / 864e5);
+    // Junta 6 jogadores livres ao plantel para passar dos 25.
+    const livres = Array.from({ length: st.n }, (_, j) => j).filter((j) => st.clube[j] < 0).slice(0, 6);
+    for (const j of livres) { st.clube[j] = c; w.plantel[c].push(j); }
+    const pl = w.plantel[c].filter((j) => st.clube[j] === c);
+    const fora = foraDaListaLiga(w, c, dia, pl);
+    expect(pl.length - fora.length).toBeLessThanOrEqual(25);
+    const jogam = plantelLiga(w, c, dia);
+    expect(jogam.length).toBeLessThanOrEqual(25);
+    for (const j of fora) expect(jogam).not.toContain(j);
+    const plano = m.planos.obter(c, dia);
+    for (const j of fora) expect(plano.excedentes.some((x) => x.j === j) || plano.emprestar.includes(j)).toBe(true);
+  });
+});

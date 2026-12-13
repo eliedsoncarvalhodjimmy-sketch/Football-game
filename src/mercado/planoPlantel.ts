@@ -12,6 +12,7 @@ import { IDX, N_ATR } from '../config/atributos.ts';
 import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
+import { foraDaListaLiga } from '../regras/listaLiga.ts';
 
 const N_POS = POSICOES.length;
 const ZONA: Record<Posicao, 'GR' | 'DEF' | 'LAT' | 'MED' | 'EXT' | 'PL'> = { GR: 'GR', DC: 'DEF', DD: 'LAT', DE: 'LAT', ALD: 'LAT', ALE: 'LAT', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'EXT', EE: 'EXT', PL: 'PL' };
@@ -198,9 +199,17 @@ export class PlanosPlantel {
       if (idade <= P.jovem_emprestar && st.pot[j] >= st.ovrNat(j) + 5) { if (grande) emprestar.push(j); continue; }
       excedentes.push({ j, motivo: st.fam[j * N_POS + st.posNat[j]] && !titulares.has(POSICOES[st.posNat[j]]) ? `sem posição na ${formacao}` : `a mais na posição ${POSICOES[st.posNat[j]]}` });
     }
+    // Prompt 20, Bloco 5: quem não cabe na lista de inscrição da liga é excedente (venda ou empréstimo), à frente dos outros.
+    // Os jovens (até 21) vão a empréstimo, não à venda (o empréstimo também abre a vaga).
+    const fora: number[] = [];
+    for (const j of foraDaListaLiga(w, c, dia, pl)) {
+      const i = excedentes.findIndex((x) => x.j === j); if (i >= 0) excedentes.splice(i, 1);
+      if (st.idade(j, dia) <= P.lista_emprestar_idade) { if (!emprestar.includes(j)) emprestar.push(j); } else fora.push(j);
+    }
     // Os excedentes não deixam o plantel abaixo do mínimo: os piores primeiro, até ao limite.
     const maxVender = Math.max(0, pl.length - 22);
     excedentes.sort((a, b) => st.ovrNat(a.j) - st.ovrNat(b.j));
+    excedentes.unshift(...fora.map((j) => ({ j, motivo: 'fora da lista de inscrição da liga' })));
     const plano: PlanoClube = { dia, formacao, estilo, nivel: media, lugar, necessidades, todas: ordenadas, excedentes: excedentes.slice(0, maxVender), emprestar, insubstituiveis };
     this.porClube.set(c, plano);
     this.sujos.delete(c);

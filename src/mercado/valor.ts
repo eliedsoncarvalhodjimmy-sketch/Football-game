@@ -54,7 +54,10 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   // Excedente do plano à venda: mais barato, e ainda mais nas últimas semanas da janela (vender antes de rescindir).
   if (m.contratos.listado[j] === 1 && m.planos.excedente(vend, j)) {
     const D = PLANO_PLANTEL.excedente_desconto;
-    f.excedente = m.fimJanela(vend, dia) - dia <= D.semanas_finais * 7 ? D.final : D.normal;
+    const x = m.fimJanela(vend, dia) - dia <= D.semanas_finais * 7 ? D.final : D.normal;
+    // Prompt 20: o DD negoceia o desconto (um bom vende menos ao desbarato; um fraco aceita mais desconto).
+    const n = vend !== w.motor?.clubeUtilizador && e.direccao ? e.direccao.ddN(vend, 'negociacao') : 0;
+    f.excedente = Math.min(1, 1 - (1 - x) * (1 - EFEITO_DD.excedente_desconto * n));
   }
   // Pechincha: o contrato acaba e o vendedor não o vai renovar (prefere vender barato a perdê-lo a custo zero).
   if ((st.fimContrato[j] - dia) / 365 < P.fim_contrato.anos && (m.contratos.listado[j] > 0 || !m.planos.porClube.get(vend)?.lugar.has(j))) f.fim_contrato = P.fim_contrato.factor;

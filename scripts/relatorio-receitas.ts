@@ -11,6 +11,7 @@ import { PREMIOS_TACAS } from '../src/economia/premiosCompeticoes.ts';
 import { squadCostClube } from '../src/club/financas.ts';
 import { regrasDoPais, validarLista, validarListaEuropeia, REGRAS_INSCRICAO } from '../src/regras/inscricao.ts';
 import { jogadorInscricao, plantelEuropeu } from '../src/regras/listaEuropeia.ts';
+import { plantelLiga, foraDaListaLiga } from '../src/regras/listaLiga.ts';
 
 const N = Number(process.argv[2] ?? 3), semente = Number(process.argv[3] ?? 2026);
 const t0 = Date.now();
@@ -135,18 +136,29 @@ out('## 6. Fair play (80%) e inscrição: 10 clubes de teste');
 out();
 const dia = sim.segunda;
 const teste = [...new Set(['ENG1', 'ESP1', 'GER1', 'ITA1', 'FRA1', 'POR1', 'TUR1', 'BRA1', 'KSA1', 'JPN1'].map((id) => [...w.ligaPorId(id).clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a])[0]))];
-out('| Clube | Liga | Custo do plantel / receita | Limite | Infracções | Sanções activas | Avisos de inscrição (liga) | Lista europeia |');
+out('| Clube | Liga | Custo do plantel / receita | Limite | Infracções | Sanções activas | Lista da liga (plantel → inscritos) | Lista europeia |');
 out('|---|---|---:|---:|---:|---|---|---|');
 for (const c of teste) {
   const b = s.balancos[c].at(-1)!;
   const x = squadCostClube(e, c, b, dia);
   const R = regrasDoPais(w.clubes[c].pais);
-  const js = w.plantel[c].filter((j) => w.jogadores!.clube[j] === c).map((j) => jogadorInscricao(w, j, c, dia));
-  const av = validarLista(js, R, w.epoca);
+  const pl = w.plantel[c].filter((j) => w.jogadores!.clube[j] === c);
+  const insc = plantelLiga(w, c, dia).map((j) => jogadorInscricao(w, j, c, dia));
+  const fora = foraDaListaLiga(w, c, dia, pl).length;
+  const sub21 = R.isencao_sub21 ? insc.filter((j) => j.idade < 21).length : 0;
+  const avL = validarLista(insc, R, w.epoca);
+  const av = [`${pl.length} → ${insc.length - sub21}${sub21 ? ` + ${sub21} sub-21` : ''}${fora ? `, ${fora} não inscritos` : ''}`, ...avL];
   const le = plantelEuropeu(w, c, w.epoca, dia).map((j) => jogadorInscricao(w, j, c, dia));
   const ave = validarListaEuropeia(le, e.listaUEFA.get(c) ?? REGRAS_INSCRICAO.europa.max_lista);
   const sanc = [e.listaUEFA.get(c) ? `lista UEFA ${e.listaUEFA.get(c)}` : '', e.restricaoMercado.has(c) ? 'restrição de mercado' : ''].filter(Boolean).join(', ') || '—';
-  out(`| ${w.clubes[c].nome} | ${nomeLiga(c)} | ${Math.round(100 * x.ratio)}% | ${Math.round(100 * e.limiteFairPlay(c))}% | ${(e.infraccoesFFP.get(c) ?? []).length} | ${sanc} | ${av.join('; ') || 'válida'} | ${le.length} (${le.filter((j) => j.formadoLocal).length} formados, ${le.filter((j) => j.formadoClube).length} do clube) ${ave.join('; ') || 'válida'} |`);
+  out(`| ${w.clubes[c].nome} | ${nomeLiga(c)} | ${Math.round(100 * x.ratio)}% | ${Math.round(100 * e.limiteFairPlay(c))}% | ${(e.infraccoesFFP.get(c) ?? []).length} | ${sanc} | ${av.join('; ')}${avL.length ? '' : ' · válida'} | ${le.length} (${le.filter((j) => j.formadoLocal).length} formados, ${le.filter((j) => j.formadoClube).length} do clube) ${ave.join('; ') || 'válida'} |`);
+}
+{
+  const todos = w.ligas.flatMap((Lg) => Lg.clubes);
+  const comFora = todos.filter((c) => foraDaListaLiga(w, c, dia).length > 0);
+  const invalidas = todos.filter((c) => validarLista(plantelLiga(w, c, dia).map((j) => jogadorInscricao(w, j, c, dia)), regrasDoPais(w.clubes[c].pais), w.epoca).length > 0);
+  out();
+  out(`Listas da liga no mundo: ${todos.length} clubes; com jogadores não inscritos: ${comFora.length} (${comFora.reduce((a, c) => a + foraDaListaLiga(w, c, dia).length, 0)} jogadores); listas inscritas com avisos: ${invalidas.length}.`);
 }
 const inf = [...e.infraccoesFFP.values()].reduce((a, x) => a + x.length, 0);
 out();

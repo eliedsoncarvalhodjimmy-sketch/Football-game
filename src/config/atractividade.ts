@@ -54,7 +54,8 @@ export const ATRACTIVIDADE = {
   /** Perder a Europa (queda ≥ x no peso continental entre épocas): descontentamento extra dos melhores do plantel. */
   perda_europa_queda: 0.4,
   perda_europa_top: 5,
-  perda_europa_descontentamento: 18,
+  /** 18 → 30 com a lista de inscrição (DECISIONS 289): com 18 o efeito ficava abaixo do ruído da simulação. */
+  perda_europa_descontentamento: 30,
 };
 
 /** Metas dos fluxos (Prompt 18, PARAGEM D, fixadas com o utilizador; DECISIONS 285). Medidas em 5 épocas, semente 2026. */

@@ -18,6 +18,7 @@ import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES } from '../c
 import { PlanosPlantel, type Necessidade } from './planoPlantel.ts';
 import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
+import { foraDaListaLiga } from '../regras/listaLiga.ts';
 import { VALOR, PRECO } from '../config/valor.ts';
 import { Contratos } from './contratos.ts';
 import { Scouting } from '../scouting/conhecimento.ts';
@@ -431,7 +432,8 @@ export class Mercado {
   }
 
   /** Pode o clube inscrever o jogador? (tamanho do plantel, mínimo de nacionais, máximo de estrangeiros) */
-  podeInscrever(j: number, c: number): string | null {
+  /** `tipo`: negócio da IA (a lista cheia só trava livres e empréstimos); sem tipo (utilizador), trava tudo. */
+  podeInscrever(j: number, c: number, tipo?: TipoNegocio): string | null {
     const w = this.w;
     const l = w.liga[c];
     if (l < 0) return null;
@@ -462,6 +464,12 @@ export class Mercado {
         const velho = (x: number) => st.nasc[x] < lim;
         if (velho(j) && est.filter(velho).length + 1 > me - R.min_estrangeiros_jovens) return `regra ${me - R.min_estrangeiros_jovens}+${R.min_estrangeiros_jovens}: só ${me - R.min_estrangeiros_jovens} estrangeiros nascidos antes de ${R.nascidos_depois_de.slice(0, 4)}`;
       }
+    }
+    // Lista da liga cheia: só entra quem ficaria inscrito (empurra o pior para fora); senão não se contrata.
+    const maxL = R.max_plantel_lista;
+    if ((tipo === undefined || tipo === 'livre') && maxL != null && !(R.isencao_sub21 && st.idade(j, dia) < 21)) {
+      const conta = pl.filter((x) => !(R.isencao_sub21 && st.idade(x, dia) < 21)).length;
+      if (conta >= maxL && foraDaListaLiga(w, c, dia, [...pl, j]).includes(j)) return `lista da liga cheia (${maxL}): ${st.nomes[j]} não ficaria inscrito`;
     }
     return null;
   }
@@ -658,7 +666,7 @@ export class Mercado {
         if (n.esperaAte === n.dia && hash32('dd-colapso', w.semente, n.id) / 4294967296 < DEADLINE.colapso) { this.caiuNoFecho(n, n.dia, 'os papéis não chegaram antes do fecho'); return this.falhar(n, 'falta de tempo: os papéis não chegaram antes do fecho'); }
       }
       if (n.vendedor >= 0 && n.tipo !== 'emprestimo' && this.contratos.listado[n.jogador] !== 3 && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} ficaria abaixo do plantel mínimo`);
-      const insc = this.podeInscrever(n.jogador, n.comprador);
+      const insc = this.podeInscrever(n.jogador, n.comprador, n.util ? undefined : n.tipo);
       if (insc) return this.falhar(n, `não pode inscrever: ${insc}`);
       if (n.tipo !== 'emprestimo' && n.tipo !== 'livre' && e.clubes.caixa[n.comprador] < n.oferta * NEG_CLUBE.parcelas[1].vista) { e.ia.mente.mexerContraparte(n.comprador, CPT.falha); return this.falhar(n, 'o comprador ficou sem orçamento'); }
       this.concluir(n, rng);

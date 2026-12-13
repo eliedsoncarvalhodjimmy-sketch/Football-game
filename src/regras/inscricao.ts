@@ -58,6 +58,37 @@ export function validarLista(js: JogadorInscricao[], r: RegrasInscricao, ano: nu
   return av;
 }
 
+/**
+ * Lista de inscrição na liga: os melhores até ao máximo, respeitando os limites (não formados, extracomunitários,
+ * estrangeiros, regra 10+4) e reservando primeiro 2 guarda-redes e os mínimos (formados no clube, formados localmente,
+ * nacionais). Os sub-21 isentos (Inglaterra) ficam fora da contagem e jogam sempre. `ordenados`: do melhor para o pior.
+ */
+export function escolherListaLiga(ordenados: JogadorInscricao[], r: RegrasInscricao, ano: number): { lista: JogadorInscricao[]; isentos: JogadorInscricao[] } {
+  const isentos = r.isencao_sub21 ? ordenados.filter((j) => j.idade < 21) : [];
+  const cand = r.isencao_sub21 ? ordenados.filter((j) => j.idade >= 21) : ordenados;
+  const max = r.max_plantel_lista ?? Infinity, me = maxEstrangeirosLista(r, ano);
+  const maxVelhos = me != null && r.min_estrangeiros_jovens && r.nascidos_depois_de ? me - r.min_estrangeiros_jovens : null;
+  const escolha: JogadorInscricao[] = [], tem = new Set<number>();
+  const conta = (f: (j: JogadorInscricao) => boolean) => escolha.filter(f).length;
+  const cabe = (j: JogadorInscricao) => {
+    if (tem.has(j.id) || escolha.length >= max) return false;
+    if (r.max_nao_formados != null && !j.formadoLocal && conta((x) => !x.formadoLocal) >= r.max_nao_formados) return false;
+    if (r.max_nao_UE != null && j.naoUE && conta((x) => x.naoUE) >= r.max_nao_UE) return false;
+    if (me != null && j.estrangeiro && conta((x) => x.estrangeiro) >= me) return false;
+    const velho = (x: JogadorInscricao) => x.estrangeiro && (x.nascimento ?? '') <= r.nascidos_depois_de!;
+    if (maxVelhos != null && velho(j) && conta(velho) >= maxVelhos) return false;
+    return true;
+  };
+  const pega = (j: JogadorInscricao) => { if (cabe(j)) { tem.add(j.id); escolha.push(j); } };
+  const minimo = (f: (j: JogadorInscricao) => boolean, n: number) => { for (const j of cand) { if (conta(f) >= n) break; if (f(j)) pega(j); } };
+  minimo((j) => j.gr, 2);
+  minimo((j) => j.formadoClube, r.min_formados_clube ?? 0);
+  minimo((j) => j.formadoLocal, r.min_formados_localmente ?? 0);
+  minimo((j) => j.nacional, r.min_nacionais_lista ?? 0);
+  for (const j of cand) { if (escolha.length >= max) break; pega(j); }
+  return { lista: escolha, isentos };
+}
+
 /** Avisos de uma convocatória (estrangeiros por jogo). */
 export function validarConvocatoria(js: JogadorInscricao[], r: RegrasInscricao, ano: number): string[] {
   const m = maxEstrangeirosJogo(r, ano);
