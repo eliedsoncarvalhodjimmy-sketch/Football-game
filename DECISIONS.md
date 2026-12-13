@@ -2544,3 +2544,8 @@ cerca de 6,5 dos 10 asiáticos.
 - **Link privado do jogo com os dados reais (pedido do utilizador, 13/12: "quero dos dados reais mesmo").** O link privado da DECISIONS 267 passou a ter esta construção: fm27 com os logos, empacotada com `FUTCEO_PACOTE_IMAGENS=1`. O repositório continua sem dados reais.
     - **Assinatura igual nas duas importações:** a importação pela CLI passa a tirar o BOM dos CSV, como já fazia a importação no aparelho. Assim uma carreira gravada no link carrega num aparelho que importe o mesmo zip, e o inverso também.
     - **Ecrã inicial:** quando a construção já traz os dados reais, diz "Dados reais incluídos nesta versão do jogo", em vez de "Dados gerados".
+- **Instalar no ecrã principal (pedido de 13/12).** O link privado do claude.ai abre dentro de uma moldura de outro site, por isso não se instala como app. A versão instalável fica no GitHub Pages:
+    - o workflow `.github/workflows/pages.yml` constrói só o modo gerado (`FUTCEO_FONTE=gerado`) e falha se o pacote tiver `packs-fm27/`, `logos/` ou `edicoes/`;
+    - cada aparelho instalado importa os seus dados reais pelo botão do ecrã de entrada, e esses dados ficam só no aparelho;
+    - os ícones PNG (180 para o iPhone, 192 e 512, e 512 "maskable" para o Android) são feitos a partir de `icon.svg`, com fundo cheio, porque o iOS recorta os cantos;
+    - o `index.html` tem as etiquetas do iOS para abrir em ecrã inteiro.
