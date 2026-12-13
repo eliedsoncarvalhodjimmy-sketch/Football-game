@@ -630,6 +630,7 @@ body { margin: 0; }
 .ranhura { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; background: var(--cartao-2); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; }
 .ranhura small { color: var(--suave); display: block; font-size: 12px; }
 .ranhura .acoes { display: flex; gap: 6px; }
+@media (max-width: 560px) { .ranhura { grid-template-columns: auto 1fr; } .ranhura .acoes { grid-column: 1 / -1; flex-wrap: wrap; } .ranhura .acoes .btn { flex: 1; } }
 .esc-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .clube-info { display: grid; gap: 2px; }
 .em-breve { display: grid; gap: 8px; justify-items: start; }

@@ -2522,3 +2522,17 @@ cerca de 6,5 dos 10 asiáticos.
     - **O ecrã inicial mostra:** fotos das edições, jogadores, staff, clubes, jogadores novos, logos e o tamanho das imagens.
     - **Teste no browser** (iPhone 13 emulado, versão publicável), com um zip sintético sem imagens reais: logo de teste no Benfica no ecrã Início e foto de teste na ficha do Pavlidis.
     - **As faces** (pack de 14 000 retratos) ficam para depois. Plano: zip próprio, leitura aos pedaços, retratos carregados só quando aparecem.
+- **Fase 3: gravações entre aparelhos.**
+    - **Exportar:** botão em cada ranhura das carreiras. Gera um ficheiro `.json` (`futceo_<clube>_<época>_<data>.json`, tipo `futceo_gravacao`) com a gravação, sem a conta e a ranhura, e com o perfil de jogo.
+        - No telemóvel ou tablet abre a folha de partilha (Guardar em Ficheiros, Drive, AirDrop). Sem ela, o ficheiro descarrega.
+        - O ficheiro é pequeno, cerca de 1 KB: guarda só semente, clube, perfil, comandos e edições, e o mundo reconstrói-se a partir dos dados do aparelho.
+    - **Importar:** "Importar gravação de outro aparelho", nas carreiras e no ecrã do perfil (para uma conta ainda sem carreiras).
+        - A gravação entra na primeira ranhura livre da conta. Se a conta ainda não tiver perfil neste aparelho, fica com o do ficheiro.
+        - Valida-se o ficheiro e avisa-se logo quando não pode carregar: dados reais em falta, outra versão dos ficheiros reais ou outra versão do motor.
+        - A regra de carregar não muda (`avisoOrigem`): a gravação só carrega onde estão os mesmos dados.
+    - **No telemóvel,** a ranhura passa os botões para uma linha própria, para não cortar.
+    - **Teste com dois aparelhos** (iPhone e iPad emulados, versão publicável):
+        - o iPhone importa o zip, joga 3 semanas no Benfica, grava e exporta (607 bytes);
+        - o iPad sem dados importa a gravação, avisa e recusa carregar;
+        - depois de importar o mesmo zip, o iPad continua no mesmo dia (20 jul 2026), sem erros.
+    - O código está em `src/storage/ficheiroGravacao.ts` (funções puras, com teste) e `src/ui/gravacoesFicheiro.ts`.

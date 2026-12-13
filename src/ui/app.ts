@@ -29,6 +29,7 @@ import { htmlDefinicoes, ligarDefinicoes } from './ecraSom.ts';
 import { abrirEditor, garantirDesbloqueio, htmlDefinicoesEditor, ligarDefinicoesEditor, type ContextoEditor } from './ecraEditor.ts';
 import { lerCamada, guardarCamada } from '../storage/edicoes.ts';
 import { montarDadosReais } from './dadosReais.ts';
+import { exportarGravacao, escolherGravacaoParaImportar } from './gravacoesFicheiro.ts';
 import { htmlDefinicoesCutscene, ligarDefinicoesCutscene } from './ecraCutscene.ts';
 import { htmlCreditosAudio } from './ecraCreditosAudio.ts';
 import { abrirCutscene } from './cutscene.ts';
@@ -153,10 +154,13 @@ async function ecraCarreiras() {
   const quando = (t: number) => new Date(t).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const el = painel(-1, `<h2>Bem-vindo de volta${p ? `, ${esc(p.nome.split(' ')[0])}` : ''}</h2>
     <div class="ranhuras">${gs.map((g) => `<div class="ranhura">${escudo(g.cores, 30)}<div><b>${esc(g.clube)}</b><small>${esc(g.liga)} · ${g.epoca} · ${g.data}</small><small>Ranhura ${g.ranhura} · gravado ${quando(g.gravadoEm)}${g.automatica ? ' (automática)' : ''}${g.registo.versaoMotor !== VERSAO_MOTOR ? ' · gravado noutra versão do motor' : ''}${(g.registo.fonte ?? 'gerado') !== DATA_SOURCE ? ` · dados ${(g.registo.fonte ?? 'gerado') === 'fm27' ? 'reais' : 'gerados'} (não carrega com os dados deste aparelho)` : ''}</small></div>
-      <div class="acoes"><button class="btn prim" data-cont="${g.ranhura}">Continuar</button><button class="btn" data-apag="${g.ranhura}" aria-label="Apagar a carreira da ranhura ${g.ranhura}">Apagar</button></div></div>`).join('')}</div>
+      <div class="acoes"><button class="btn prim" data-cont="${g.ranhura}">Continuar</button><button class="btn" data-expo="${g.ranhura}" aria-label="Exportar a carreira da ranhura ${g.ranhura} para outro aparelho">Exportar</button><button class="btn" data-apag="${g.ranhura}" aria-label="Apagar a carreira da ranhura ${g.ranhura}">Apagar</button></div></div>`).join('')}</div>
     <button class="btn prim en-btn" id="en-nova" ${gs.length >= INTERFACE.ranhuras ? 'disabled' : ''}>Nova carreira${gs.length >= INTERFACE.ranhuras ? ' (apaga uma para libertar uma ranhura)' : ''}</button>
+    <button class="btn en-btn" id="en-importar-grav" ${gs.length >= INTERFACE.ranhuras ? 'disabled' : ''}>Importar gravação de outro aparelho</button>
     <button class="btn en-btn" id="en-editar">Editar base de dados</button>
     <button class="btn en-btn" id="en-sair">Mudar de conta</button>`);
+  el.querySelectorAll<HTMLElement>('[data-expo]').forEach((b) => b.addEventListener('click', () => void exportarGravacao(gs.find((g) => g.ranhura === Number(b.dataset.expo))!)));
+  el.querySelector('#en-importar-grav')!.addEventListener('click', () => importarGravacaoUi());
   el.querySelectorAll<HTMLElement>('[data-cont]').forEach((b) => b.addEventListener('click', () => continuar(gs.find((g) => g.ranhura === Number(b.dataset.cont))!)));
   el.querySelectorAll<HTMLElement>('[data-apag]').forEach((b) => b.addEventListener('click', async () => {
     if (!confirm('Apagar esta carreira? Não dá para desfazer.')) return;
@@ -165,6 +169,15 @@ async function ecraCarreiras() {
   el.querySelector('#en-nova')!.addEventListener('click', novaCarreira);
   el.querySelector('#en-editar')!.addEventListener('click', () => void abrirEditorAntes());
   el.querySelector('#en-sair')!.addEventListener('click', () => { E.conta = null; ecraEntrada(); });
+}
+
+/** Importar uma gravação exportada noutro aparelho (DECISIONS 290, Fase 3); no fim volta às carreiras. */
+function importarGravacaoUi() {
+  escolherGravacaoParaImportar(E.conta!, (msg, ok) => {
+    if (!msg) return;
+    alert(msg);
+    if (ok) void ecraCarreiras();
+  });
 }
 
 function novaCarreira() {
@@ -188,7 +201,9 @@ function ecraPerfil(erro = '') {
     <div class="en-duas"><label>Data de nascimento<input id="en-nasc" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" required autocomplete="bday" value="${isoParaPt(d.nascimento)}"></label><label>Nacionalidade<select id="en-nac" required><option value="">Escolher…</option>${NACIONALIDADES.map((n) => `<option ${d.nacionalidade === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div class="en-rot">Perfil de partida (modo Dono)</div>
     <div class="en-cartoes">${PERFIS_DONO.map((x, i) => `<label class="en-cartao ${d.perfilDono === x.id ? 'on' : ''}"><input type="radio" name="en-perf" value="${x.id}" ${d.perfilDono === x.id ? 'checked' : ''}><span class="en-num">${i + 1}</span><span><span>${esc(x.texto)}</span><span class="en-ef">${esc(x.resumo)}</span></span></label>`).join('')}</div>
-    ${erro ? `<div class="en-erro" role="alert">${erro}</div>` : ''}<div class="en-nav"><button type="button" class="btn" id="en-voltar">‹ Voltar</button><button class="btn prim" type="submit">Seguinte ›</button></div></form>`);
+    ${erro ? `<div class="en-erro" role="alert">${erro}</div>` : ''}<div class="en-nav"><button type="button" class="btn" id="en-voltar">‹ Voltar</button><button class="btn prim" type="submit">Seguinte ›</button></div></form>
+    <button type="button" class="btn en-btn" id="en-importar-grav">Importar gravação de outro aparelho</button>`);
+  el.querySelector('#en-importar-grav')!.addEventListener('click', () => importarGravacaoUi());
   const ler = () => {
     d.nome = (el.querySelector('#en-nome') as HTMLInputElement).value.trim();
     d.nascimento = ptParaIso((el.querySelector('#en-nasc') as HTMLInputElement).value) ?? (el.querySelector('#en-nasc') as HTMLInputElement).value;
