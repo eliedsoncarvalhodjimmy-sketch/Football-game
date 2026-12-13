@@ -169,10 +169,11 @@ function receitaAncora(p: VistaFinancasP12, ver: boolean): string {
       <div class="linha-kv"><span class="muted">Receita recorrente</span><span>${fM(a.total)} (${Math.round(a.original / 1e6).toLocaleString('pt-PT')} M ${esc(a.moeda)})</span></div>
       <div class="linha-kv"><span class="muted">Fonte</span><span>${esc(a.fonte)} · confiança ${esc(a.confianca)}</span></div></section>` : '';
   return `<div class="grelha">
-    <section class="c s4"><h2>Receita recorrente</h2><div class="fin-tot">
-      <div><span class="rot">Classe de receita</span><b>${esc(r.classe)}</b></div>
-      <div><span class="rot">Alvo no arranque</span><b class="r num">${fM(r.alvo)}</b></div>
-      <div><span class="rot">Prevista para a época</span><b class="r num">${fM(r.prevista)}</b></div></div>
+    <section class="c s4"><h2>Receita recorrente</h2>
+      <div class="linha-kv"><span class="muted">Classe de receita</span><b>${esc(r.classe)}</b></div>
+      <div class="linha-kv"><span class="muted">Alvo no arranque (sem Europa)</span><b class="num">${fM(r.alvo)}</b></div>
+      ${a ? `<div class="linha-kv"><span class="muted">Europa esperada</span><b class="num">${fM(Math.max(0, a.total - r.alvo))}</b></div>` : ''}
+      <div class="linha-kv"><span class="muted">Prevista para a época</span><b class="num">${fM(r.prevista)}</b></div>
       ${a ? `<button class="btn" data-fin-ancora="1" style="margin-top:10px">${ver ? 'Esconder âncora real' : 'Ver âncora real'}</button>` : '<div class="rot" style="margin-top:10px">Sem âncora real: receita pela classe na liga.</div>'}</section>
     <section class="c s8" style="padding:0"><h2 style="padding:16px 16px 0">Decomposição (sem transferências)</h2>${tabela}</section>
     ${det}</div>`;
