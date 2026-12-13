@@ -106,6 +106,21 @@ function pacoteImagens(): Plugin {
   };
 }
 
+/** App instalada (DECISIONS 290): lista do código em dist/assets/ (sem as páginas de teste), que o sw.js guarda na instalação. */
+function listaAssets(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'futceo-lista-assets',
+    configResolved(c) { outDir = c.build.outDir; },
+    closeBundle() {
+      const pasta = resolve(__dirname, outDir, 'assets');
+      if (!existsSync(pasta)) return;
+      const lista = readdirSync(pasta).filter((n) => !n.startsWith('test-')).map((n) => `assets/${n}`);
+      writeFileSync(resolve(__dirname, outDir, 'assets.json'), JSON.stringify(lista));
+    },
+  };
+}
+
 /**
  * Editor de base de dados (DECISIONS 273): fotos de data/fm27/edicoes/fotos/ (fora do repositório, uso pessoal), servidas em
  * /edicoes/ e copiadas para dist/edicoes/ só no modo fm27 com a importação. No gerado nunca entram.
@@ -144,7 +159,7 @@ const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(
 
 export default defineConfig({
   base: './',
-  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), pacoteImagens()],
+  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), pacoteImagens(), listaAssets()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).

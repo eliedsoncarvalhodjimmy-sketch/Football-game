@@ -11,12 +11,23 @@ const PRE_CACHE_AUDIO = ['audio/audio.json', 'audio/mus_menu.mp3'];
 // Prompt 18, Bloco 4: as 7 fotografias dos motion graphics das negociações (~175 KB) ficam disponíveis offline desde o início.
 const PRE_CACHE_MOTION = ['mesa', 'contraproposta', 'leilao', 'assinatura', 'fechado', 'apresentacao', 'divida'].map((m) => `img/motion/${m}.webp`);
 
+// App instalada (PWA): a página e o código de arranque já carregaram antes de o service worker existir, por isso
+// guardam-se na instalação — a página inicial, o manifesto, os ícones e todo o código (assets.json).
+const PRE_CACHE_SHELL = ['./', 'img/intro.jpg', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+async function preCacheShell() {
+  const c = await caches.open(CACHE);
+  await Promise.all(PRE_CACHE_SHELL.map((p) => fetch(p).then((r) => (r.ok ? c.put(p, r) : null)).catch(() => null)));
+  // assets.json: todo o código da construção (o vite.config.ts escreve-o); sem ele (vite dev), nada a guardar.
+  const lista = await fetch('assets.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  await Promise.all(lista.map((p) => fetch(p).then((r) => (r.ok ? c.put(p, r) : null)).catch(() => null)));
+}
+
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   const pre = (nome, lista) => caches.open(nome).then((c) => Promise.all(
     lista.map((p) => fetch(p).then((r) => (r.ok ? c.put(p, r) : null)).catch(() => null)),
   ));
-  e.waitUntil(Promise.all([pre(CACHE_AUDIO, PRE_CACHE_AUDIO), pre(CACHE, PRE_CACHE_MOTION)]));
+  e.waitUntil(Promise.all([pre(CACHE_AUDIO, PRE_CACHE_AUDIO), pre(CACHE, PRE_CACHE_MOTION), preCacheShell()]));
 });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 
@@ -76,12 +87,13 @@ self.addEventListener('fetch', (e) => {
   const ehAudio = url.pathname.includes('/audio/');
   e.respondWith(
     caches.open(ehAudio ? CACHE_AUDIO : CACHE).then(async (c) => {
-      const hit = await c.match(e.request);
+      // ignoreVary: os módulos pedidos pela página levam Origin, os guardados na instalação não.
+      const hit = await c.match(e.request, { ignoreVary: true });
       if (ehAudio && hit) return hit; // cache-first: um som já guardado nunca volta a pedir à rede
       const rede = fetch(e.request).then(async (r) => {
         if (r.ok) { await c.put(e.request, r.clone()); if (ehAudio) await limparCacheAudio(c); }
         return r;
-      }).catch(() => hit);
+      }).catch(() => hit ?? (e.request.mode === 'navigate' ? c.match('./') : undefined));
       return hit || rede;
     }),
   );
