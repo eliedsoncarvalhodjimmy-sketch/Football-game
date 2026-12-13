@@ -45,7 +45,7 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
       <button class="btn" id="jg-pausa">Pausa</button><button class="btn" id="jg-fim">Saltar para o fim</button>
     </div>
     <div class="jg-corpo"><div class="jg-palco"><canvas id="jg-campo" width="1050" height="683" aria-label="Campo"></canvas>
-      <div class="jg-board" aria-label="Marcador"><div class="clk" id="jg-tempo">0:00</div><div class="tm" style="--c:${c0}">${esc(sigla(v.nomes[0]))}</div><div class="sc" id="jg-golos">0 – 0</div><div class="tm" style="--c:${c1}">${esc(sigla(v.nomes[1]))}</div></div>
+      <div class="jg-board" aria-label="Marcador"><div class="clk" id="jg-tempo">0:00</div><div class="tm" style="--c:${c0};--t:${textoSobre(c0)}">${esc(sigla(v.nomes[0]))}</div><div class="sc" id="jg-golos">0 – 0</div><div class="tm" style="--c:${c1};--t:${textoSobre(c1)}">${esc(sigla(v.nomes[1]))}</div></div>
       <div class="jg-say" id="jg-say" aria-live="polite"></div></div>
       <div class="jg-relato" id="jg-relato" aria-live="polite"></div></div>
     <div class="jg-final" id="jg-final" hidden><b></b><button class="btn prim" id="jg-continuar">Continuar</button></div>`;
@@ -169,7 +169,7 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
       const f = TXT[r[k].tipo], txt = f ? f(r[k]) : '';
       if (!txt) continue;
       const say = el.querySelector('#jg-say') as HTMLElement;
-      say.innerHTML = txt; say.style.setProperty('--c', cores[r[k].equipa][0]);
+      say.innerHTML = txt; say.style.setProperty('--c', cores[r[k].equipa][0]); say.style.setProperty('--t', cores[r[k].equipa][1]);
       break;
     }
   }
