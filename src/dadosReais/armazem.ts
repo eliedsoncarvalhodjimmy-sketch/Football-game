@@ -18,6 +18,10 @@ export interface MetaDadosReais {
   avisos: string[];
   /** O browser garantiu armazenamento persistente (não apaga sozinho quando falta espaço)? */
   persistente: boolean;
+  /** Fase 2: edições do Editor de base de dados (totais guardados) e imagens (logos, fotos das edições). */
+  edicoes?: { jogadores: number; staff: number; clubes: number; staffPorNome: number; novos: number; fotos: number } | null;
+  logos?: number;
+  imagensBytes?: number;
 }
 
 function abrir(): Promise<IDBDatabase | null> {
@@ -44,14 +48,16 @@ async function op<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequ
 
 export const lerMetaDadosReais = (): Promise<MetaDadosReais | null> => op<MetaDadosReais>('readonly', (s) => s.get('meta')).catch(() => null);
 export const lerCamadaDadosReais = (): Promise<Record<string, string> | null> => op<Record<string, string>>('readonly', (s) => s.get('camada')).catch(() => null);
+/** Imagens (logos, fotos das edições): caminho servido → bytes. */
+export const lerImagensDadosReais = (): Promise<Record<string, Uint8Array> | null> => op<Record<string, Uint8Array>>('readonly', (s) => s.get('imagens')).catch(() => null);
 
-/** Grava a camada e os metadados na mesma transacção (ou fica tudo, ou nada). */
-export async function gravarDadosReais(camada: Record<string, string>, meta: MetaDadosReais): Promise<void> {
-  await op('readwrite', (s) => { s.put(camada, 'camada'); s.put(meta, 'meta'); });
+/** Grava a camada, as imagens e os metadados na mesma transacção (ou fica tudo, ou nada). */
+export async function gravarDadosReais(camada: Record<string, string>, meta: MetaDadosReais, imagens: Record<string, Uint8Array> = {}): Promise<void> {
+  await op('readwrite', (s) => { s.put(camada, 'camada'); s.put(imagens, 'imagens'); s.put(meta, 'meta'); });
 }
 
 export async function apagarDadosReais(): Promise<void> {
-  await op('readwrite', (s) => { s.delete('camada'); s.delete('meta'); });
+  await op('readwrite', (s) => { s.delete('camada'); s.delete('imagens'); s.delete('meta'); });
 }
 
 /** Pede ao browser armazenamento persistente (no iPhone/iPad ajuda sobretudo com a app instalada no ecrã principal). */

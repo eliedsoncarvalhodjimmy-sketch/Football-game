@@ -9,7 +9,7 @@ const PACOTES = ['pacote-logos.json', 'pacote-rostos.json', 'pacote-corpo.json',
 const PREFIXOS = /(?:^|\/)((?:logos|rostos|corpo|romano|edicoes)\/[^?#"']+)$/;
 const mapa = new Map<string, string>();
 
-const tipo = (p: string) => (p.endsWith('.png') ? 'image/png' : p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.jpg') ? 'image/jpeg' : p.endsWith('.glb') ? 'model/gltf-binary' : 'image/webp');
+const tipo = (p: string) => (p.endsWith('.csv') ? 'text/csv' : p.endsWith('.png') ? 'image/png' : p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.jpg') ? 'image/jpeg' : p.endsWith('.glb') ? 'model/gltf-binary' : 'image/webp');
 
 /** URL de uma imagem empacotada (blob:), ou null se não estiver em nenhum pacote. */
 export function imagemEmpacotada(url: string | null | undefined): string | null {
@@ -31,6 +31,28 @@ function varrer(raiz: ParentNode) {
   raiz.querySelectorAll?.('img, image').forEach(trocar);
 }
 
+let aObservar = false;
+function observar() {
+  if (aObservar || !mapa.size || typeof document === 'undefined') return;
+  aObservar = true;
+  varrer(document);
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === 'attributes') trocar(m.target as Element);
+      else m.addedNodes.forEach((n) => { if (n instanceof Element) varrer(n); });
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'href'] });
+}
+
+/**
+ * Imagens guardadas neste aparelho pela importação dos dados reais (DECISIONS 290: logos/ e edicoes/). Entram no mesmo
+ * mapa dos pacotes: os caminhos `logos/...` e `edicoes/...` das imagens da página passam a apontar para elas.
+ */
+export function registarImagensLocais(imagens: Record<string, Uint8Array>): void {
+  for (const [k, v] of Object.entries(imagens)) mapa.set(k, URL.createObjectURL(new Blob([v as Uint8Array<ArrayBuffer>], { type: tipo(k) })));
+  observar();
+}
+
 /** Carrega os pacotes (se o build os tiver) e passa a trocar os caminhos nas imagens que entram na página. */
 export async function iniciarPacoteImagens(base: string): Promise<void> {
   if (typeof __FUTCEO_PACOTE_IMAGENS__ === 'undefined' || !__FUTCEO_PACOTE_IMAGENS__) return;
@@ -45,12 +67,5 @@ export async function iniciarPacoteImagens(base: string): Promise<void> {
       }
     } catch { /* sem pacote: ficam os caminhos normais */ }
   }
-  if (!mapa.size || typeof document === 'undefined') return;
-  varrer(document);
-  new MutationObserver((ms) => {
-    for (const m of ms) {
-      if (m.type === 'attributes') trocar(m.target as Element);
-      else m.addedNodes.forEach((n) => { if (n instanceof Element) varrer(n); });
-    }
-  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'href'] });
+  observar();
 }

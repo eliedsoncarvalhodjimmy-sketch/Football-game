@@ -4,7 +4,7 @@ import { GlobSource } from '../data/GlobSource.ts';
 import { carregarDados } from '../data/load.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { lerZipDadosReais, importarDadosReais } from '../dadosReais/importarZip.ts';
-import { gravarDadosReais, type MetaDadosReais } from '../dadosReais/armazem.ts';
+import { gravarDadosReais, lerCamadaDadosReais, lerImagensDadosReais, lerMetaDadosReais, type MetaDadosReais } from '../dadosReais/armazem.ts';
 
 export type MsgImportar =
   | { tipo: 'progresso'; fraccao: number; texto: string }
@@ -19,17 +19,22 @@ self.onmessage = async (ev: MessageEvent<{ zip: ArrayBuffer; persistente: boolea
   try {
     enviar({ tipo: 'progresso', fraccao: 0.05, texto: 'A descomprimir o zip…' });
     await pausa();
-    const textos = lerZipDadosReais(new Uint8Array(ev.data.zip));
+    const conteudo = lerZipDadosReais(new Uint8Array(ev.data.zip));
+    // O que já está no aparelho: edições e logos que o zip não traga ficam; um zip só com eles actualiza essa parte.
+    const anterior = { camada: await lerCamadaDadosReais(), imagens: await lerImagensDadosReais() };
     enviar({ tipo: 'progresso', fraccao: 0.2, texto: 'A ler os pacotes do jogo…' });
     await pausa();
     const base = await carregarDados(new GlobSource({ soBase: true }));
-    enviar({ tipo: 'progresso', fraccao: 0.3, texto: `A converter ${Object.keys(textos).length} ficheiros (jogadores, clubes, staff)…` });
+    enviar({ tipo: 'progresso', fraccao: 0.3, texto: `A converter ${Object.keys(conteudo.textos).length} ficheiros de dados${conteudo.edicoes ? ', edições' : ''}${conteudo.logos.size ? `, ${conteudo.logos.size} logos` : ''}…` });
     await pausa();
-    const r = importarDadosReais(textos, base.pacotes, MUNDO.inicio);
+    const r = importarDadosReais(conteudo, base.pacotes, MUNDO.inicio, anterior);
     enviar({ tipo: 'progresso', fraccao: 0.85, texto: 'A gravar no aparelho…' });
     await pausa();
-    const meta: MetaDadosReais = { ...r.resumo, importadoEm: new Date().toISOString(), persistente: ev.data.persistente };
-    await gravarDadosReais(r.ficheiros, meta);
+    // Zip só com edições/logos: os totais dos dados (jogadores, clubes, staff) são os da importação anterior.
+    const antes = r.relatorio ? null : await lerMetaDadosReais();
+    const totais = antes ? { jogadores: antes.jogadores, clubes: antes.clubes, staff: antes.staff, importadoEm: antes.importadoEm } : { importadoEm: new Date().toISOString() };
+    const meta: MetaDadosReais = { ...r.resumo, ...totais, persistente: ev.data.persistente };
+    await gravarDadosReais(r.ficheiros, meta, r.imagens);
     enviar({ tipo: 'progresso', fraccao: 1, texto: 'Feito.' });
     enviar({ tipo: 'feito', meta });
   } catch (e) {

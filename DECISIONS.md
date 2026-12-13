@@ -2509,3 +2509,16 @@ cerca de 6,5 dos 10 asiáticos.
     - o worker do motor lê a camada e só depois carrega `Sessao` e `GlobSource`.
     - `haImportacaoFm27()` aceita esta marca, também no pacote publicado. A importação do aparelho tem prioridade sobre a da construção local.
 - **Gravações:** a regra é a mesma (fonte e assinatura têm de bater). As mensagens passam a apontar para os botões do ecrã inicial, em vez de FUTCEO_FONTE.
+- **Fase 2: edições e logos no mesmo zip.**
+    - **O zip aceita mais duas coisas:** `edicoes.json`, o ficheiro do Editor de base de dados com as fotos que o utilizador escolheu à mão, e a pasta `logos/` com o `logos_mapa.csv` e as imagens. Contam em qualquer nível do zip.
+    - **Zip só com edições e/ou logos:** depois da primeira importação, um zip assim actualiza essa parte sobre os dados já guardados. Antes dela, pede os CSV primeiro.
+    - **Zip com os CSV:** refaz a camada e mantém as edições e os logos anteriores que não traga.
+    - **Conversão das edições:** passou para uma função pura, `converterEdicoes` em `src/fm27/edicoes.ts`. O script de Node (`scripts/edicoes-importar.ts`) e o aparelho usam a mesma.
+        - As edições juntam-se às anteriores: o ficheiro novo ganha, campo a campo, como em Node.
+        - Os uid sem dono nos dados ficam nos avisos.
+    - **Logos:** uma pasta `logos/` nova substitui a anterior inteira. Sem `logos_mapa.csv` é ignorada, com aviso.
+    - **Guardado no aparelho:** as imagens ficam no IndexedDB, no registo `imagens` (caminho `logos/...` ou `edicoes/...` → bytes), na mesma transacção da camada.
+    - **No arranque:** `main.ts` regista-as como URLs locais no mapa do pacote de imagens (`registarImagensLocais`, em `pacoteImagens.ts`), e os caminhos `logos/` e `edicoes/` das imagens passam a apontar para elas. O mapa dos logos lê-se daí antes de ir à rede.
+    - **O ecrã inicial mostra:** fotos das edições, jogadores, staff, clubes, jogadores novos, logos e o tamanho das imagens.
+    - **Teste no browser** (iPhone 13 emulado, versão publicável), com um zip sintético sem imagens reais: logo de teste no Benfica no ecrã Início e foto de teste na ficha do Pavlidis.
+    - **As faces** (pack de 14 000 retratos) ficam para depois. Plano: zip próprio, leitura aos pedaços, retratos carregados só quando aparecem.

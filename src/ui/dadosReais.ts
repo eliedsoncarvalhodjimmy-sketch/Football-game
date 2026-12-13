@@ -4,7 +4,7 @@
 import { lerMetaDadosReais, apagarDadosReais, pedirPersistencia, espacoAparelho, type MetaDadosReais } from '../dadosReais/armazem.ts';
 import type { MsgImportar } from '../worker/importar.worker.ts';
 
-const mb = (b: number) => `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',')} MB`;
+const mb = (b: number) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',')} MB`);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const data = (iso: string) => new Date(iso).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -12,6 +12,7 @@ function estado(meta: MetaDadosReais | null, espaco: { usado: number; quota: num
   const esp = espaco ? ` · aparelho: ${mb(espaco.usado)} usados de ${mb(espaco.quota)} disponíveis para o jogo` : '';
   if (!meta) return `<div class="rot">Dados gerados (os da versão publicada)${esp}.</div>`;
   return `<div class="rot dr-estado"><b>Dados reais</b> importados em ${data(meta.importadoEm)}: ${meta.jogadores.toLocaleString('pt-PT')} jogadores, ${meta.clubes} clubes, ${meta.staff.toLocaleString('pt-PT')} staff · ${mb(meta.bytes)}${esp}.<br>
+    ${meta.edicoes || meta.logos ? `${[meta.edicoes ? `Edições: ${meta.edicoes.fotos} fotos escolhidas à mão (${meta.edicoes.jogadores} jogadores, ${meta.edicoes.staff + meta.edicoes.staffPorNome} staff, ${meta.edicoes.clubes} clubes${meta.edicoes.novos ? `, ${meta.edicoes.novos} jogadores novos` : ''})` : '', meta.logos ? `${meta.logos.toLocaleString('pt-PT')} logos` : ''].filter(Boolean).join(' · ')} · imagens ${mb(meta.imagensBytes ?? 0)}.<br>` : ''}
     ${meta.persistente ? 'Armazenamento persistente: o browser não os apaga sozinho.' : 'Armazenamento não persistente: o browser pode apagá-los se faltar espaço (instala a app no ecrã principal para o evitar).'}</div>`;
 }
 
@@ -24,7 +25,7 @@ export async function montarDadosReais(caixa: HTMLElement): Promise<void> {
     <input type="file" id="dr-ficheiro" accept=".zip,application/zip,application/x-zip-compressed" hidden>
     <div class="dr-prog" hidden><div class="dr-texto rot"></div><div class="in-barra dr-barra"><i></i></div></div>
     <div class="dr-erro en-erro" role="alert" hidden></div>
-    <div class="rot dr-nota">Zip escolhido neste aparelho (Ficheiros, Drive, iCloud). Fica só aqui: não vai para o site nem para o repositório.</div>
+    <div class="rot dr-nota">Zip escolhido neste aparelho (Ficheiros, Drive, iCloud) com os CSV, o edicoes.json e a pasta logos/. Depois da primeira importação, um zip só com o edicoes.json e/ou os logos actualiza essa parte. Fica só aqui: não vai para o site nem para o repositório.</div>
   </div>`;
   const input = caixa.querySelector<HTMLInputElement>('#dr-ficheiro')!;
   caixa.querySelector('#dr-importar')!.addEventListener('click', () => input.click());
@@ -58,7 +59,7 @@ export async function montarDadosReais(caixa: HTMLElement): Promise<void> {
         input.value = '';
         return;
       }
-      mostrar(1, `Importados ${m.meta.jogadores.toLocaleString('pt-PT')} jogadores e ${m.meta.clubes} clubes. A recarregar o jogo com os dados reais…`);
+      mostrar(1, `Importados ${m.meta.jogadores.toLocaleString('pt-PT')} jogadores e ${m.meta.clubes} clubes${m.meta.edicoes ? `, ${m.meta.edicoes.fotos} fotos das edições` : ''}${m.meta.logos ? `, ${m.meta.logos} logos` : ''}. A recarregar o jogo com os dados reais…`);
       if (m.meta.avisos.length) texto.insertAdjacentHTML('beforeend', `<details><summary>${m.meta.avisos.length} avisos</summary>${m.meta.avisos.map((a) => `<div>${esc(a)}</div>`).join('')}</details>`);
       setTimeout(() => location.reload(), m.meta.avisos.length ? 2500 : 1200);
     };

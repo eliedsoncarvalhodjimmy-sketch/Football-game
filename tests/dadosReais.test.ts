@@ -17,13 +17,18 @@ describe('dados reais no aparelho', () => {
       'outra/futceo_staff_fm27.csv': strToU8('nome,clube\n'),
       'logos/x.png': new Uint8Array([1, 2, 3]),
     });
-    const t = lerZipDadosReais(zip);
-    expect(Object.keys(t).sort()).toEqual([F.mapa_clubes, F.jogadores, STAFF_SAVE].sort());
-    expect(t[F.jogadores].startsWith('nome,')).toBe(true);
+    const c = lerZipDadosReais(zip);
+    expect(Object.keys(c.textos).sort()).toEqual([F.mapa_clubes, F.jogadores, STAFF_SAVE].sort());
+    expect(c.textos[F.jogadores].startsWith('nome,')).toBe(true);
+    // Fase 2: a pasta logos/ (em qualquer nível) e o edicoes.json também entram.
+    expect([...c.logos.keys()]).toEqual(['x.png']);
+    expect(c.edicoes).toBeNull();
   });
 
   it('sem os três ficheiros obrigatórios a importação pára com a lista do que falta', () => {
-    expect(() => importarDadosReais({ [F.jogadores]: 'x' }, [], '2026-07-01')).toThrow(/fm27_mapa_clubes\.csv, clubes_reais_folhas\.csv/);
+    expect(() => importarDadosReais({ textos: { [F.jogadores]: 'x' }, edicoes: null, logos: new Map() }, [], '2026-07-01')).toThrow(/fm27_mapa_clubes\.csv, clubes_reais_folhas\.csv/);
+    // Só edições/logos, sem dados no aparelho: pede os CSV primeiro.
+    expect(() => importarDadosReais({ textos: {}, edicoes: '{}', logos: new Map() }, [], '2026-07-01')).toThrow(/importa primeiro os dados/);
   });
 
   it('staff do save sem id_clube é ligado pelo mapa (liga + clube; pelo nome só se for único); o já ligado passa igual', () => {
@@ -37,6 +42,41 @@ describe('dados reais no aparelho', () => {
     expect(l.txt).toContain('P2,FC B,ITA1,adjunto,ITA1-02');
     const ja = 'nome,id_clube\nP1,POR1-01\n';
     expect(ligarStaffAoMapa(ja, mapa).txt).toBe(ja);
+  });
+
+  it('Fase 2: edicoes.json e logos/ sobre os dados já importados (fotos guardadas como imagens, edições juntas, logos substituídos)', () => {
+    const camada: Record<string, string> = {
+      '/packs-fm27/POR1/players.csv': 'fm_uid,nome\n123,Jogador A\n',
+      '/packs-fm27/POR1/clubes.csv': 'id,liga,pais,nome,nome_curto,fm27\nc1,POR1,POR,Clube A,CA,FC A\n',
+      '/packs-fm27/_fm27/assinatura.json': '{"assinatura":"abc"}',
+      '/packs-fm27/_fm27/edicoes.json': JSON.stringify({ versao: 1, jogador: { '777': { foto: 'edicoes/j/777.webp' } }, staff: {}, clube: {}, staffPorNome: {}, novos: {}, importado: [] }),
+    };
+    const imagens = { 'edicoes/j/777.webp': new Uint8Array([9]), 'logos/velho.png': new Uint8Array([8]), 'logos/logos_mapa.csv': new Uint8Array([7]) };
+    const edicoes = JSON.stringify({
+      tipo: 'futceo_edicoes', gerado: '2026-12-01',
+      edicoes: { jogador: { '123': { foto: 'data:image/webp;base64,AAEC', nome: 'Novo Nome' }, '999': { nome: 'Sem dono' } } },
+      staff_por_nome: { 'José Mourinho': { foto: 'data:image/png;base64,AQID' } },
+    });
+    const logos = new Map([['logos_mapa.csv', strToU8('tipo,id,nome,ficheiro\nclube,POR1-01,Clube A,clubes/POR1-01.png\n')], ['clubes/POR1-01.png', new Uint8Array([5, 5])]]);
+    const r = importarDadosReais({ textos: {}, edicoes, logos }, [], '2026-07-01', { camada, imagens });
+    expect(r.relatorio).toBeNull();
+    expect(r.ficheiros['/packs-fm27/POR1/players.csv']).toBe(camada['/packs-fm27/POR1/players.csv']);
+    const ind = JSON.parse(r.ficheiros['/packs-fm27/_fm27/edicoes.json']);
+    expect(ind.jogador['123']).toEqual({ foto: 'edicoes/j/123.webp', nome: 'Novo Nome' });
+    expect(ind.jogador['777'].foto).toBe('edicoes/j/777.webp');
+    expect(ind.staffPorNome['jose mourinho'].foto).toBe('edicoes/n/jose-mourinho.png');
+    expect([...r.imagens['edicoes/j/123.webp']]).toEqual([0, 1, 2]);
+    expect([...r.imagens['edicoes/n/jose-mourinho.png']]).toEqual([1, 2, 3]);
+    expect(r.imagens['edicoes/j/777.webp']).toBeDefined();
+    expect(r.imagens['logos/velho.png']).toBeUndefined();
+    expect(Object.keys(r.imagens).filter((k) => k.startsWith('logos/')).sort()).toEqual(['logos/clubes/POR1-01.png', 'logos/logos_mapa.csv']);
+    expect(r.resumo).toMatchObject({ assinatura: 'abc', jogadores: 1, clubes: 1, logos: 1, edicoes: { jogadores: 3, staffPorNome: 1, fotos: 3 } });
+    expect(r.resumo.avisos.join(' ')).toContain('jogador 999');
+    // Logos sem o mapa: ficam os anteriores, com aviso.
+    const sem = importarDadosReais({ textos: {}, edicoes: null, logos: new Map([['a.png', new Uint8Array([1])]]) }, [], '2026-07-01', { camada, imagens });
+    expect(sem.imagens['logos/velho.png']).toBeDefined();
+    expect(sem.resumo.avisos.join(' ')).toContain('logos_mapa.csv');
+    expect(sem.ficheiros['/packs-fm27/_fm27/edicoes.json']).toBe(camada['/packs-fm27/_fm27/edicoes.json']);
   });
 
   it('a marca de runtime liga a fonte real e guarda a camada', () => {

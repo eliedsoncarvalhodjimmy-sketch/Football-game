@@ -31,7 +31,9 @@ export function lerMapaLogos(texto: string): MapaLogos {
 export async function iniciarLogos(baseUrl: string, ler: (url: string) => Promise<string | null> = lerUrl): Promise<MapaLogos> {
   base = baseUrl;
   if (DATA_SOURCE !== 'fm27') return mapa;
-  const t = await ler(`${baseUrl}${LOGOS.pasta}/${LOGOS.mapa}`).catch(() => null);
+  // O mapa importado neste aparelho (DECISIONS 290) ganha ao da construção local.
+  const rel = `${LOGOS.pasta}/${LOGOS.mapa}`;
+  const t = await ler(imagemEmpacotada(rel) ?? `${baseUrl}${rel}`).catch(() => null);
   if (t) mapa = lerMapaLogos(t);
   return mapa;
 }
