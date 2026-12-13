@@ -3,6 +3,7 @@
 // Nada sai do aparelho: não há envio para o site nem para o repositório. Sem importação o jogo corre com os dados gerados.
 import { lerMetaDadosReais, apagarDadosReais, pedirPersistencia, espacoAparelho, type MetaDadosReais } from '../dadosReais/armazem.ts';
 import type { MsgImportar } from '../worker/importar.worker.ts';
+import { DATA_SOURCE } from '../config/fm27.ts';
 
 const mb = (b: number) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',')} MB`);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -10,7 +11,10 @@ const data = (iso: string) => new Date(iso).toLocaleString('pt-PT', { day: '2-di
 
 function estado(meta: MetaDadosReais | null, espaco: { usado: number; quota: number } | null): string {
   const esp = espaco ? ` · aparelho: ${mb(espaco.usado)} usados de ${mb(espaco.quota)} disponíveis para o jogo` : '';
-  if (!meta) return `<div class="rot">Dados gerados (os da versão publicada)${esp}.</div>`;
+  // Sem importação neste aparelho: dados reais só se esta construção já os trouxer (construção privada, DECISIONS 267/290).
+  if (!meta) return DATA_SOURCE === 'fm27'
+    ? `<div class="rot"><b>Dados reais</b> incluídos nesta versão do jogo${esp}. Importar um zip substitui-os neste aparelho.</div>`
+    : `<div class="rot">Dados gerados (os da versão publicada)${esp}.</div>`;
   return `<div class="rot dr-estado"><b>Dados reais</b> importados em ${data(meta.importadoEm)}: ${meta.jogadores.toLocaleString('pt-PT')} jogadores, ${meta.clubes} clubes, ${meta.staff.toLocaleString('pt-PT')} staff · ${mb(meta.bytes)}${esp}.<br>
     ${meta.edicoes || meta.logos ? `${[meta.edicoes ? `Edições: ${meta.edicoes.fotos} fotos escolhidas à mão (${meta.edicoes.jogadores} jogadores, ${meta.edicoes.staff + meta.edicoes.staffPorNome} staff, ${meta.edicoes.clubes} clubes${meta.edicoes.novos ? `, ${meta.edicoes.novos} jogadores novos` : ''})` : '', meta.logos ? `${meta.logos.toLocaleString('pt-PT')} logos` : ''].filter(Boolean).join(' · ')} · imagens ${mb(meta.imagensBytes ?? 0)}.<br>` : ''}
     ${meta.persistente ? 'Armazenamento persistente: o browser não os apaga sozinho.' : 'Armazenamento não persistente: o browser pode apagá-los se faltar espaço (instala a app no ecrã principal para o evitar).'}</div>`;

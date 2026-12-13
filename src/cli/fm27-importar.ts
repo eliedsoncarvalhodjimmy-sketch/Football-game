@@ -14,7 +14,8 @@ import { STAFF_SAVE } from '../dadosReais/importarZip.ts';
 
 const pasta = join(RAIZ_REPO, F.pasta);
 for (const f of [F.jogadores, F.mapa_clubes, F.clubes_reais]) if (!existsSync(join(pasta, f))) { console.error(`falta ${F.pasta}/${f}`); process.exit(1); }
-const ler = (f: string) => readFileSync(join(pasta, f), 'utf8');
+// Sem o BOM: a assinatura tem de ser a mesma da importação no aparelho (src/dadosReais/importarZip.ts, DECISIONS 290).
+const ler = (f: string) => readFileSync(join(pasta, f), 'utf8').replace(/^\uFEFF/, '');
 const base = await carregarDados(new LocalFileSource(join(RAIZ_REPO, 'packs')));
 const t0 = performance.now();
 // Lista privada (data/fm27/, fora do repositório): os nomes dos clubes reais não ficam no código.

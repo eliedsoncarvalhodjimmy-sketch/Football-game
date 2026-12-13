@@ -2541,3 +2541,6 @@ cerca de 6,5 dos 10 asiáticos.
     - toma como raiz dos logos a pasta onde está o mapa: a raiz do zip, `logos/` ou mais abaixo;
     - sem mapa, usa a pasta `logos/` e ignora os logos com aviso.
 - **Com o pacote real:** 627 ficheiros (613 clubes e 13 competições), nenhum em falta. O Benfica (`POR1-04`) tem logo.
+- **Link privado do jogo com os dados reais (pedido do utilizador, 13/12: "quero dos dados reais mesmo").** O link privado da DECISIONS 267 passou a ter esta construção: fm27 com os logos, empacotada com `FUTCEO_PACOTE_IMAGENS=1`. O repositório continua sem dados reais.
+    - **Assinatura igual nas duas importações:** a importação pela CLI passa a tirar o BOM dos CSV, como já fazia a importação no aparelho. Assim uma carreira gravada no link carrega num aparelho que importe o mesmo zip, e o inverso também.
+    - **Ecrã inicial:** quando a construção já traz os dados reais, diz "Dados reais incluídos nesta versão do jogo", em vez de "Dados gerados".
