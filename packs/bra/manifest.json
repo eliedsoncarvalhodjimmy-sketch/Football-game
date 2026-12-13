@@ -1,0 +1,17 @@
+{
+  "id": "bra",
+  "nome": "Brasil",
+  "tipo": "pais",
+  "pais": "BRA",
+  "confederacao": "CONMEBOL",
+  "versao": "0.2.0",
+  "piramide": [
+    "BRA1",
+    "BRA2"
+  ],
+  "tacas": [
+    "BRA-CDB"
+  ],
+  "perfil_nomes": "br",
+  "activo": true
+}

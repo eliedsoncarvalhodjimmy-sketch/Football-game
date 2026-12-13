@@ -1,0 +1,16 @@
+{
+  "id": "aut",
+  "nome": "Áustria",
+  "tipo": "pais",
+  "pais": "AUT",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "AUT1"
+  ],
+  "tacas": [
+    "AUT-OFB"
+  ],
+  "perfil_nomes": "de",
+  "activo": true
+}

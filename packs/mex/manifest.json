@@ -1,0 +1,14 @@
+{
+  "id": "mex",
+  "nome": "México",
+  "tipo": "pais",
+  "pais": "MEX",
+  "confederacao": "CONCACAF",
+  "versao": "0.2.0",
+  "piramide": [
+    "MEX1"
+  ],
+  "tacas": [],
+  "perfil_nomes": "es_am",
+  "activo": true
+}

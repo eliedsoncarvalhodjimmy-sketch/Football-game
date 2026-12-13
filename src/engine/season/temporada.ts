@@ -1,0 +1,354 @@
+// Uma época do mundo inteiro, semana a semana. Todas as ligas usam o mesmo
+// modo de simulação; os jogos são independentes da ordem (RNG por jogo).
+import { ehProvaEuropeia, plantelEuropeu } from '../../regras/listaEuropeia.ts';
+import { plantelLiga } from '../../regras/listaLiga.ts';
+import { ajustarDescanso } from '../calendar/descanso.ts';
+import { Rng } from '../../core/rng.ts';
+import { CALENDARIO } from '../../config/calendario.ts';
+import type { World, Qualificado, PacoteInfo } from '../world.ts';
+import { baseDias } from '../calendar/datas.ts';
+import { planearTacas } from './tacas.ts';
+import type { Competicao, JogoR } from '../competitions/base.ts';
+import { CompLiga } from '../competitions/liga.ts';
+import { MataMata, type RondaCfg } from '../competitions/matamata.ts';
+import { Taca } from '../competitions/taca.ts';
+import { FaseLigaUEFA, type Equipa } from '../competitions/leaguePhase.ts';
+import { GruposEliminatorias } from '../competitions/groups.ts';
+import { modelo } from '../calendar/scheduler.ts';
+import { jogoRapido, prolongamento, penaltis } from '../match/quickSim.ts';
+import { MOTOR } from '../../config/motor.ts';
+import { SIMULACAO_ONZE } from '../../config/simulacao.ts';
+import { prepararLados, golosRapido, registarLado, desempatePenaltis, saoRivais, type CtxJanela } from '../../match/rapido.ts';
+import { ESTATISTICAS_JANELA } from '../../config/premios.ts';
+
+export interface Estatisticas {
+  jogos: number;
+  golos: number;
+  casa: number;
+  empates: number;
+  fora: number;
+  zero: number;
+  cincoMais: number;
+  seteMais: number;
+}
+
+export function novasEstatisticas(): Estatisticas {
+  return { jogos: 0, golos: 0, casa: 0, empates: 0, fora: 0, zero: 0, cincoMais: 0, seteMais: 0 };
+}
+
+export class Temporada {
+  ligas = new Map<string, CompLiga>();
+  playoffsSubida = new Map<string, MataMata>();
+  playoffsCampeao = new Map<string, MataMata>();
+  /** Barragem indexada pela liga de cima. */
+  barragens = new Map<string, MataMata>();
+  tacas = new Map<string, Taca>();
+  continentais = new Map<string, FaseLigaUEFA | GruposEliminatorias>();
+  /** Play-offs de acesso UEFA (UCL_PO, UEL_PO). */
+  acesso = new Map<string, MataMata>();
+  /** Participantes finais de cada competição continental (depois dos play-offs de acesso). */
+  participantes = new Map<string, Qualificado[]>();
+  private fasesUEFACriadas = false;
+  comps: Competicao[] = [];
+  jogos: JogoR[] = [];
+  /** Estatísticas dos jogos de liga (90 minutos), para a calibração. */
+  estatLiga = novasEstatisticas();
+  semana = 0;
+
+  /** Pacotes deste calendário. */
+  pacotes: PacoteInfo[];
+  /** Dia absoluto da segunda-feira da semana 0. */
+  base: number;
+
+  /**
+   * @param grupo modelo de calendário (calendário único: "ago_mai"): só entram as ligas, taças e
+   *              continentais desse calendário.
+   * @param ano   ano de início da época (2026 = 2026/27 em ago_mai).
+   */
+  constructor(public w: World, public grupo = 'ago_mai', public ano = w.epoca) {
+    const ep = ano;
+    const m = modelo(grupo);
+    this.base = baseDias(ano, grupo);
+    const fds = (s: number) => ({ semana: s, ranhura: 'fds' as const, dias: CALENDARIO.dias.fds });
+    this.pacotes = w.pacotes.filter((p) => w.ligas[p.ligas[0]].regras.epoca.calendario === grupo);
+    for (const p of this.pacotes) {
+      // Fins-de-semana das finais continentais do outro calendário em que o pacote tem vagas (ex.: final da
+      // Liga dos Campeões Asiática num sábado de Junho, com a K League a decorrer): sem jornadas de liga.
+      const finaisOutro = this.semanasDeOutroCalendario(p, true);
+      const ligas = p.ligas.map((li) => {
+        const l = w.ligas[li];
+        const c = new CompLiga(l.regras, [...l.clubes], Rng.de(w.semente, 'calendario', l.regras.id, ep), `${w.semente}|${ep}|${l.regras.id}`, finaisOutro);
+        this.ligas.set(l.regras.id, c);
+        return c;
+      });
+      ligas.forEach((c, i) => {
+        const r = c.regras;
+        const rng = Rng.de(w.semente, 'playoffs', r.id, ep);
+        const rondasPO = (n: number): RondaCfg[] => {
+          if (n > m.playoffs.length) throw new Error(`${r.id}: play-off com ${n} rondas não cabe no calendário`);
+          return Array.from({ length: n }, (_, k) => ({ maos: 1, slots: [fds(m.playoffs[k])], neutra: k === n - 1 }));
+        };
+        const pc = r.formato.playoff_campeao;
+        if (pc) {
+          this.playoffsCampeao.set(r.id, new MataMata(`${r.id}_poc`, `${r.nome} (play-off de campeão)`, 'playoff',
+            () => (c.terminada() ? c.classificacao().slice(0, pc.equipas).map((x) => x.clube) : null), rondasPO, rng));
+        }
+        const po = r.subidas.playoff;
+        if (po) {
+          this.playoffsSubida.set(r.id, new MataMata(`${r.id}_pos`, `${r.nome} (play-off de subida)`, 'playoff',
+            () => (c.terminada() ? c.classificacao().slice(po.de - 1, po.ate).map((x) => x.clube) : null), rondasPO, rng));
+        }
+        const b = r.descidas.barragem;
+        const baixo = ligas[i + 1];
+        if (b && baixo) {
+          const ultima = m.playoffs[m.playoffs.length - 1];
+          this.barragens.set(r.id, new MataMata(`${r.id}_bar`, `Barragem ${r.nome} / ${baixo.regras.nome}`, 'barragem',
+            () => {
+              if (!c.terminada() || !baixo.terminada()) return null;
+              let rival: number;
+              if (b.adversario === 'playoff') {
+                const p = this.playoffsSubida.get(baixo.regras.id)!;
+                if (!p.terminada()) return null;
+                rival = p.vencedorFinal!;
+              } else rival = baixo.posicao(b.adversario);
+              return [c.posicao(b.posicao), rival];
+            },
+            () => [{ maos: b.maos, slots: b.maos === 2 ? [{ semana: ultima, ranhura: 'meio', dias: [2] }, { semana: ultima, ranhura: 'fds', dias: [6] }] : [{ semana: ultima, ranhura: 'fds', dias: [6] }] }],
+            rng));
+        }
+      });
+      if (p.tacas.length) {
+        const porLiga = new Map(ligas.map((c) => [c.regras.id, c.clubes]));
+        const nivel = new Map<number, number>();
+        ligas.forEach((c) => c.clubes.forEach((x) => nivel.set(x, c.regras.nivel)));
+        const meioLiga = new Set(ligas.flatMap((c) => c.jogos.filter((j) => j.ranhura === 'meio').map((j) => j.semana)));
+        for (const s of this.semanasDeOutroCalendario(p)) meioLiga.add(s);
+        const slots = planearTacas(p.tacas, porLiga, meioLiga, m);
+        for (const t of p.tacas) {
+          this.tacas.set(t.id, new Taca(t, porLiga, (x) => nivel.get(x)! * 1000 - w.reputacao[x], slots.get(t.id)!, Rng.de(w.semente, 'taca', t.id, ep)));
+        }
+      }
+    }
+    // Continentais com grupos (fora da UEFA): criadas já.
+    const doGrupo = (w.continental?.competicoes ?? []).filter((c) => (c.calendario ?? 'ago_mai') === grupo);
+    for (const cfg of doGrupo) {
+      if (cfg.tipo !== 'grupos') continue;
+      const q = w.qualificados.get(cfg.id) ?? [];
+      if (q.length !== cfg.equipas) continue;
+      this.participantes.set(cfg.id, q);
+      const eq: Equipa[] = q.map((x) => ({ clube: x.clube, pais: x.pais, forca: w.reputacao[x.clube] }));
+      this.continentais.set(cfg.id, new GruposEliminatorias(cfg, eq, m, Rng.de(w.semente, 'continental', cfg.id, ep)));
+    }
+    // Play-offs de acesso UEFA (Agosto, ida e volta); as fases de liga são sorteadas depois.
+    for (const cfg of doGrupo) {
+      if (cfg.tipo !== 'fase_liga') continue;
+      const q = w.qualificados.get(`${cfg.id}_PO`) ?? [];
+      if (!q.length) continue;
+      const ordem = q.map((x) => x.clube).sort((a, b) => this.forcaContinental(b) - this.forcaContinental(a));
+      const dias = CALENDARIO.dias.continental[`${cfg.id}_PO`] ?? [2];
+      const [s1, s2] = m.continentais.acesso;
+      this.acesso.set(`${cfg.id}_PO`, new MataMata(`${cfg.id}_PO`, `${cfg.nome} (play-off de acesso)`, 'continental', () => ordem,
+        () => [{ maos: 2, slots: [{ semana: s1, ranhura: 'meio', dias }, { semana: s2, ranhura: 'meio', dias }] }], Rng.de(w.semente, 'acesso', cfg.id, ep)));
+    }
+    this.comps = [...this.ligas.values(), ...this.playoffsCampeao.values(), ...this.playoffsSubida.values(), ...this.barragens.values(), ...this.tacas.values(), ...this.acesso.values(), ...this.continentais.values()];
+  }
+
+  /**
+   * Semanas locais (meio da semana) ocupadas por competições continentais de OUTRO calendário em que este
+   * pacote tem vagas (ex.: Noruega, de ano civil, nas competições UEFA). As taças do pacote evitam-nas.
+   */
+  private semanasDeOutroCalendario(p: PacoteInfo, soFinais = false): number[] {
+    const w = this.w;
+    const vagas = w.continental?.vagas.vagas[w.ligas[p.ligas[0]].regras.id] ?? {};
+    const out = new Set<number>();
+    for (const comp of Object.keys(vagas)) {
+      const cfg = w.continental!.competicoes.find((c) => c.id === comp.replace(/_PO$/, ''));
+      const outro = cfg?.calendario ?? 'ago_mai';
+      if (!cfg || outro === this.grupo) continue;
+      const mo = modelo(outro);
+      const c = mo.continentais;
+      const semanas = soFinais ? [c.final] : cfg.tipo === 'grupos' ? [...c.grupos, ...c.quartos_grupos, ...c.meias_grupos, c.final] : [...c.acesso, ...c.fase_liga, ...c.playoff, ...c.oitavos, ...c.quartos, ...c.meias, c.final];
+      for (const ano of [this.ano - 1, this.ano, this.ano + 1]) {
+        const b = baseDias(ano, outro);
+        for (const s of semanas) {
+          const local = Math.round((b + s * 7 - this.base) / 7);
+          if (local >= 0 && local < 52) out.add(local);
+        }
+      }
+    }
+    return [...out];
+  }
+
+  /** Força usada nos potes e cabeças-de-série continentais. */
+  private forcaContinental(x: number): number {
+    return (this.w.ataque[x] + this.w.defesa[x]) / 2;
+  }
+
+  /** Depois dos play-offs de acesso: sorteia as fases de liga da UEFA. */
+  private criarFasesUEFA() {
+    const w = this.w;
+    const m = modelo(this.grupo);
+    const esp = w.continental?.vagas.especiais;
+    const marcar = (q: Qualificado[], ids: number[], via: string) => q.filter((x) => ids.includes(x.clube)).map((x) => ({ ...x, via: `${x.via}; ${via}` }));
+    for (const cfg of w.continental?.competicoes ?? []) {
+      if (cfg.tipo !== 'fase_liga' || (cfg.calendario ?? 'ago_mai') !== this.grupo) continue;
+      let lista = [...(w.qualificados.get(cfg.id) ?? [])];
+      const po = this.acesso.get(`${cfg.id}_PO`);
+      if (po) lista.push(...marcar(w.qualificados.get(`${cfg.id}_PO`) ?? [], po.sobreviventes(), 'venceu o play-off de acesso'));
+      for (const pp of esp?.perdedores_po ?? []) {
+        if (pp.para !== cfg.id) continue;
+        const outro = this.acesso.get(pp.de);
+        if (!outro) continue;
+        const venc = new Set(outro.sobreviventes());
+        lista.push(...marcar(w.qualificados.get(pp.de) ?? [], (outro.participantes ?? []).filter((x) => !venc.has(x)), `perdeu o play-off de acesso à ${pp.de.replace('_PO', '')}`));
+      }
+      if (lista.length !== cfg.equipas) throw new Error(`${cfg.id}: ${lista.length} participantes para ${cfg.equipas} vagas`);
+      this.participantes.set(cfg.id, lista);
+      const eq: Equipa[] = lista.map((x) => ({ clube: x.clube, pais: x.pais, forca: this.forcaContinental(x.clube) }));
+      const c = new FaseLigaUEFA(cfg, eq, m, Rng.de(w.semente, 'continental', cfg.id, this.ano));
+      this.continentais.set(cfg.id, c);
+      this.comps.push(c);
+    }
+    this.fasesUEFACriadas = true;
+  }
+
+  private simular(j: JogoR) {
+    if (MOTOR.modo_forca === 'onze' && this.w.jogadores && this.w.motor) return this.simularOnze(j);
+    const w = this.w;
+    const rng = Rng.de(w.semente, 'jogo', this.ano, j.comp, j.ronda, j.casa, j.fora, j.ida ? 2 : 1);
+    const [gc, gf] = jogoRapido(w.ataque[j.casa], w.defesa[j.casa], w.ataque[j.fora], w.defesa[j.fora], !!j.neutro, rng);
+    j.r = { gc, gf };
+    if (j.decisivo) {
+      let c = gc, f = gf;
+      if (j.ida) { c += j.ida.r!.gf; f += j.ida.r!.gc; }
+      if (c === f) {
+        const [a, b] = prolongamento(w.ataque[j.casa], w.defesa[j.casa], w.ataque[j.fora], w.defesa[j.fora], !!j.neutro, rng);
+        j.r.gc += a; j.r.gf += b; j.r.prol = true;
+        if (a === b) j.r.pen = penaltis(w.reputacao[j.casa], w.reputacao[j.fora], rng);
+      }
+    }
+  }
+
+  /** Modo rápido com jogadores (Fase 2): onzes, ratings e modificadores → golos; depois estatísticas e estado. */
+  private simularOnze(j: JogoR) {
+    const w = this.w;
+    const dia = this.base + j.semana * 7 + j.dia;
+    const rng = Rng.de(w.semente, 'jogo', this.ano, j.comp, j.ronda, j.casa, j.fora, j.ida ? 2 : 1);
+    // Prompt 20, Bloco 5: nos jogos UEFA só joga a lista europeia; na liga e nas taças nacionais, a lista da liga.
+    const nacional = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) || this.tacas.has(j.comp);
+    const pl: [number[], number[]] | undefined = ehProvaEuropeia(j.comp) ? [plantelEuropeu(w, j.casa, this.ano, dia), plantelEuropeu(w, j.fora, this.ano, dia)]
+      : nacional ? [plantelLiga(w, j.casa, dia), plantelLiga(w, j.fora, dia)] : undefined;
+    const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl);
+    // Fase 6 do motor 2D: o jogo do clube do utilizador corre no motor 2D (modo detalhado); os outros no modo rápido.
+    const u = w.motor!.clubeUtilizador;
+    const d2 = w.motor!.jogo2d && (j.casa === u || j.fora === u)
+      ? w.motor!.jogo2d(casa, fora, !!j.neutro, dia, `${this.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}`) : null;
+    const { gc, gf, xg } = d2 ? { gc: d2.golos[0], gf: d2.golos[1], xg: d2.xg } : golosRapido(w, casa, fora, !!j.neutro, rng);
+    j.r = { gc, gf };
+    let duracao = 90;
+    const xgTot: [number, number] = [xg[0], xg[1]];
+    const infoPen = { tentativas: 0 };
+    if (j.decisivo) {
+      let c = gc, f = gf;
+      if (j.ida) { c += j.ida.r!.gf; f += j.ida.r!.gc; }
+      if (c === f) {
+        const a = rng.poisson(xg[0] * SIMULACAO_ONZE.prolongamento);
+        const b = rng.poisson(xg[1] * SIMULACAO_ONZE.prolongamento);
+        xgTot[0] += xg[0] * SIMULACAO_ONZE.prolongamento; xgTot[1] += xg[1] * SIMULACAO_ONZE.prolongamento;
+        j.r.gc += a; j.r.gf += b; j.r.prol = true; duracao = 120;
+        if (a === b) { j.r.pen = desempatePenaltis(w, casa, fora, rng, infoPen); }
+      }
+    }
+    const rival = saoRivais(w, j.casa, j.fora);
+    // Janela dos prémios (Prompt 8): categoria da competição, jogo grande, jogos por clube e penáltis defendidos.
+    const jp = w.janelaPremios;
+    let ctxC: CtxJanela | undefined, ctxF: CtxJanela | undefined;
+    if (jp && jp.inicio >= 0) {
+      const tipo = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) ? 'liga' : this.tacas.has(j.comp) ? 'taca' : this.continentais.has(j.comp) ? 'continental' : 'outra';
+      const cat = jp.categoria(j.comp, tipo), grande = jp.grande(j.comp, tipo, j.casa, j.fora, !!j.decisivo);
+      jp.contarJogo(cat, j.casa); jp.contarJogo(cat, j.fora);
+      const def = (falhados: number) => Math.round(falhados * ESTATISTICAS_JANELA.penaltis_defendidos_fraccao);
+      const pen = j.r.pen;
+      ctxC = { cat, grande, xgContra: xgTot[1], penaltisDefendidos: pen ? def(Math.max(0, infoPen.tentativas - pen[1])) : 0, repAdv: w.reputacao[j.fora] };
+      ctxF = { cat, grande, xgContra: xgTot[0], penaltisDefendidos: pen ? def(Math.max(0, infoPen.tentativas - pen[0])) : 0, repAdv: w.reputacao[j.casa] };
+    }
+    const det = (k: 0 | 1) => d2 ? { marcadores: d2.marcadores[k], assistencias: d2.assistencias[k], rematesPor: d2.rematesPor[k], amarelos: d2.amarelos[k], vermelhos: d2.vermelhos[k], minutos: d2.minutos[k] } : undefined;
+    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC);
+    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF);
+    j.ev = { m: [rc.marcadores, rf.marcadores], v: [rc.vermelhos, rf.vermelhos] };
+    j.est = { xg: [Math.round(xgTot[0] * 100) / 100, Math.round(xgTot[1] * 100) / 100], remates: [rc.remates, rf.remates] };
+    if (d2) j.detalhado = true;
+  }
+
+  /** Simula a semana actual de todas as competições. Devolve os jogos jogados. */
+  simularSemana(): JogoR[] {
+    const s = this.semana;
+    const acesso = modelo(this.grupo).continentais.acesso;
+    if (!this.fasesUEFACriadas && acesso.length && s > Math.max(...acesso)) this.criarFasesUEFA();
+    const jogados: JogoR[] = [];
+    // Uma competição pode abrir a ronda seguinte quando a anterior termina na mesma semana
+    // (ex.: ida e volta da barragem); repete até não haver jogos novos.
+    for (;;) {
+      const lote: { c: Competicao; j: JogoR }[] = [];
+      for (const c of this.comps) for (const j of c.jogosDaSemana(s)) if (!j.r && (!j.ida || j.ida.r)) lote.push({ c, j });
+      if (!lote.length) break;
+      // Descanso mínimo entre jogos (DECISIONS 268): o dia de cada jogo escolhe-se agora, dentro da sua ranhura.
+      ajustarDescanso(lote.map((x) => x.j), s, this.base, this.ultimoJogo, this.jogosSeguintes(s), this.idsContinentais());
+      lote.sort((a, b) => a.j.dia - b.j.dia);
+      for (const { c, j } of lote) {
+        this.simular(j);
+        j.diaAbs = this.base + j.semana * 7 + j.dia;
+        this.ultimoJogo.set(j.casa, j.diaAbs); this.ultimoJogo.set(j.fora, j.diaAbs);
+        c.registar(j);
+        jogados.push(j);
+        this.jogos.push(j);
+        if (c instanceof CompLiga) this.contar(j);
+      }
+    }
+    this.semana++;
+    // Os jogos já marcados da semana seguinte ficam logo com o dia certo (o que a interface mostra como próximo jogo).
+    if (this.semana < CALENDARIO.semanas_por_epoca) {
+      const prox = this.comps.flatMap((c) => c.jogosPrevistos?.(this.semana) ?? []).filter((j) => !j.r);
+      ajustarDescanso(prox, this.semana, this.base, this.ultimoJogo, this.jogosSeguintes(this.semana), this.idsContinentais());
+    }
+    return jogados;
+  }
+
+  /** Último dia absoluto jogado por clube nesta época (descanso entre jogos). */
+  private ultimoJogo = new Map<number, number>();
+  private contIds: Set<string> | null = null;
+
+  /** Ids das competições continentais (com as fases a eliminar e os play-offs de acesso). */
+  private idsContinentais(): Set<string> {
+    if (this.contIds && this.fasesUEFACriadas) return this.contIds;
+    const cont = new Set<string>();
+    for (const id of this.continentais.keys()) cont.add(id).add(`${id}_pe`).add(`${id}_ko`);
+    for (const id of this.acesso.keys()) cont.add(id);
+    this.contIds = cont;
+    return cont;
+  }
+
+  /** Jogos já marcados nas duas semanas a seguir a `s` (sem sortear nada). */
+  private jogosSeguintes(s: number): JogoR[] {
+    const out: JogoR[] = [];
+    for (let k = s + 1; k <= s + 2 && k < CALENDARIO.semanas_por_epoca; k++) for (const c of this.comps) for (const j of c.jogosPrevistos?.(k) ?? []) if (!j.r) out.push(j);
+    return out;
+  }
+
+  private contar(j: JogoR) {
+    const e = this.estatLiga;
+    const { gc, gf } = j.r!;
+    e.jogos++;
+    e.golos += gc + gf;
+    if (gc > gf) e.casa++; else if (gc === gf) e.empates++; else e.fora++;
+    if (gc + gf === 0) e.zero++;
+    if (gc + gf >= 5) e.cincoMais++;
+    if (gc + gf >= 7) e.seteMais++;
+  }
+
+  simularTudo() {
+    while (this.semana < CALENDARIO.semanas_por_epoca) this.simularSemana();
+    const abertas = this.comps.filter((c) => !c.terminada());
+    if (abertas.length) throw new Error(`competições por terminar: ${abertas.map((c) => c.id).join(', ')}`);
+  }
+}

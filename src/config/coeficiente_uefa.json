@@ -1,0 +1,61 @@
+{
+ "_nota": "Prompt 20, Bloco 4.1-B: coeficiente de 10 anos dos clubes para o pilar 'valor' da UCL. Pontos por época: vitória 2, empate 1, bónus por ronda. Pesos por competição.",
+ "janela_anos": 10,
+ "pontos": {
+  "vitoria": 2,
+  "empate": 1,
+  "fase_liga": 1,
+  "ronda_eliminatoria": 1,
+  "oitavos": 4,
+  "finalista": 5,
+  "bonus_ucl": 1
+ },
+ "peso_competicao": {
+  "UCL": 1,
+  "UEL": 1,
+  "UECL": 1
+ },
+ "escaloes": [
+  {
+   "ate": 5,
+   "peso": 60
+  },
+  {
+   "ate": 15,
+   "peso": 40
+  },
+  {
+   "ate": 30,
+   "peso": 25
+  },
+  {
+   "ate": 60,
+   "peso": 12
+  }
+ ],
+ "inicial": {
+  "max_pontos_epoca": 30,
+  "expoente_reputacao": 3
+ },
+ "ligas_uefa": [
+  "ENG",
+  "ESP",
+  "GER",
+  "ITA",
+  "FRA",
+  "POR",
+  "NED",
+  "BEL",
+  "SCO",
+  "TUR",
+  "SUI",
+  "AUT",
+  "DEN",
+  "NOR",
+  "GRE",
+  "CZE",
+  "CRO",
+  "POL",
+  "EUR"
+ ]
+}

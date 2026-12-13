@@ -1,0 +1,16 @@
+{
+  "id": "uru",
+  "nome": "Uruguai",
+  "tipo": "pais",
+  "pais": "URU",
+  "confederacao": "CONMEBOL",
+  "versao": "0.2.0",
+  "piramide": [
+    "URU1"
+  ],
+  "tacas": [
+    "URU-COU"
+  ],
+  "perfil_nomes": "es_am",
+  "activo": true
+}

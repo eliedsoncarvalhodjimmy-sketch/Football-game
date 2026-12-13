@@ -1,0 +1,17 @@
+{
+  "id": "tur",
+  "nome": "Turquia",
+  "tipo": "pais",
+  "pais": "TUR",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "TUR1",
+    "TUR2"
+  ],
+  "tacas": [
+    "TUR-TKC"
+  ],
+  "perfil_nomes": "tr",
+  "activo": true
+}

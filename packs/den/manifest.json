@@ -1,0 +1,16 @@
+{
+  "id": "den",
+  "nome": "Dinamarca",
+  "tipo": "pais",
+  "pais": "DEN",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "DEN1"
+  ],
+  "tacas": [
+    "DEN-DAC"
+  ],
+  "perfil_nomes": "da",
+  "activo": true
+}

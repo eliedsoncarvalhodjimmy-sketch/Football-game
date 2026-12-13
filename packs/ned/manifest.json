@@ -1,0 +1,17 @@
+{
+  "id": "ned",
+  "nome": "Países Baixos",
+  "tipo": "pais",
+  "pais": "NED",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "NED1",
+    "NED2"
+  ],
+  "tacas": [
+    "NED-KNV"
+  ],
+  "perfil_nomes": "nl",
+  "activo": true
+}

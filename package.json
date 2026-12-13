@@ -1,0 +1,43 @@
+{
+  "name": "futceo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FutCEO — jogo de gestão de futebol para uso pessoal",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "importar-fontes": "tsx scripts/importar-fontes.ts",
+    "validate-pack": "tsx src/cli/validate-pack.ts",
+    "gen-world": "tsx src/cli/gen-world.ts",
+    "simulate": "tsx src/cli/simulate.ts",
+    "bench": "tsx src/cli/bench.ts",
+    "players": "tsx src/cli/players.ts",
+    "simulate-match": "tsx src/cli/simulate-match.ts",
+    "club": "tsx src/cli/club.ts",
+    "imprensa": "tsx src/cli/imprensa.ts",
+    "exemplo-decisao": "tsx src/cli/exemplo-decisao.ts",
+    "fm27:importar": "tsx src/cli/fm27-importar.ts",
+    "test:gerado": "FUTCEO_FONTE=gerado vitest run",
+    "test:fm27": "FUTCEO_FONTE=fm27 vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.170.0",
+    "exceljs": "^4.4.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0",
+    "vitest": "^2.0.0"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0"
+  }
+}

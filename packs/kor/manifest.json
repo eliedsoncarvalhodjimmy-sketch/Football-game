@@ -1,0 +1,16 @@
+{
+  "id": "kor",
+  "nome": "Coreia do Sul",
+  "tipo": "pais",
+  "pais": "KOR",
+  "confederacao": "AFC",
+  "versao": "0.2.0",
+  "piramide": [
+    "KOR1"
+  ],
+  "tacas": [
+    "KOR-KFC"
+  ],
+  "perfil_nomes": "ko",
+  "activo": true
+}

@@ -1,0 +1,18 @@
+{
+  "id": "por",
+  "nome": "Portugal",
+  "tipo": "pais",
+  "pais": "POR",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "POR1",
+    "POR2"
+  ],
+  "tacas": [
+    "POR-TDP",
+    "POR-TDL"
+  ],
+  "perfil_nomes": "pt",
+  "activo": true
+}

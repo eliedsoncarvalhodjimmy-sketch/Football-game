@@ -1,0 +1,17 @@
+{
+  "id": "esp",
+  "nome": "Espanha",
+  "tipo": "pais",
+  "pais": "ESP",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "ESP1",
+    "ESP2"
+  ],
+  "tacas": [
+    "ESP-CDR"
+  ],
+  "perfil_nomes": "es",
+  "activo": true
+}

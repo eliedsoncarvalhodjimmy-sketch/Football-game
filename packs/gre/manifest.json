@@ -1,0 +1,16 @@
+{
+  "id": "gre",
+  "nome": "Grécia",
+  "tipo": "pais",
+  "pais": "GRE",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "GRE1"
+  ],
+  "tacas": [
+    "GRE-GRC"
+  ],
+  "perfil_nomes": "el",
+  "activo": true
+}

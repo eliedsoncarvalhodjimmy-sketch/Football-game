@@ -1,0 +1,17 @@
+{
+  "id": "bel",
+  "nome": "Bélgica",
+  "tipo": "pais",
+  "pais": "BEL",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "BEL1",
+    "BEL2"
+  ],
+  "tacas": [
+    "BEL-BEC"
+  ],
+  "perfil_nomes": "be",
+  "activo": true
+}

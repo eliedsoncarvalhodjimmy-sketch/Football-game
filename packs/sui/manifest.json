@@ -1,0 +1,16 @@
+{
+  "id": "sui",
+  "nome": "Suíça",
+  "tipo": "pais",
+  "pais": "SUI",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "SUI1"
+  ],
+  "tacas": [
+    "SUI-SWC"
+  ],
+  "perfil_nomes": "de",
+  "activo": true
+}

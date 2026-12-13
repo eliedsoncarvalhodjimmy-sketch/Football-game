@@ -1,0 +1,16 @@
+{
+  "id": "pol",
+  "nome": "Polónia",
+  "tipo": "pais",
+  "pais": "POL",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "POL1"
+  ],
+  "tacas": [
+    "POL-POC"
+  ],
+  "perfil_nomes": "pl",
+  "activo": true
+}

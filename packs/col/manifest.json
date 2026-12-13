@@ -1,0 +1,16 @@
+{
+  "id": "col",
+  "nome": "Colômbia",
+  "tipo": "pais",
+  "pais": "COL",
+  "confederacao": "CONMEBOL",
+  "versao": "0.2.0",
+  "piramide": [
+    "COL1"
+  ],
+  "tacas": [
+    "COL-COC"
+  ],
+  "perfil_nomes": "es_am",
+  "activo": true
+}

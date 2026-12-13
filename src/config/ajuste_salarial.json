@@ -1,0 +1,6 @@
+{
+ "_nota": "Prompt 20, Bloco 2.15: factor dos salários ao mudar de divisão (todos os países), aplicado a 1 de Julho ao orçamento e aos contratos do plantel principal e do staff. Arredonda a 1 000 €. Moral: descida -1 colectiva e +1 de vontade de sair nos 10 melhores; subida +1.",
+ "factores": {"1-2": {"desce": 0.5, "sobe": 1.5}, "2-3": {"desce": 0.75, "sobe": 1.25}, "3-4": {"desce": 0.75, "sobe": 1.25}},
+ "arredondar_eur": 1000,
+ "moral": {"descida_colectiva": -1, "descida_vontade_sair_top": 1, "top_n": 10, "subida_colectiva": 1}
+}

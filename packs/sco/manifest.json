@@ -1,0 +1,18 @@
+{
+  "id": "sco",
+  "nome": "Escócia",
+  "tipo": "pais",
+  "pais": "SCO",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "SCO1",
+    "SCO2"
+  ],
+  "tacas": [
+    "SCO-SFA",
+    "SCO-SLC"
+  ],
+  "perfil_nomes": "sc",
+  "activo": true
+}

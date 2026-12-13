@@ -1,0 +1,16 @@
+{
+  "id": "arg",
+  "nome": "Argentina",
+  "tipo": "pais",
+  "pais": "ARG",
+  "confederacao": "CONMEBOL",
+  "versao": "0.2.0",
+  "piramide": [
+    "ARG1"
+  ],
+  "tacas": [
+    "ARG-CAR"
+  ],
+  "perfil_nomes": "ar",
+  "activo": true
+}

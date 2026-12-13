@@ -1,0 +1,401 @@
+// Modo rápido com jogadores (Fase 2, Bloco B): os mesmos ratings e modificadores do modo
+// detalhado → golos esperados (fórmula da Fase 1) → Poisson com Dixon-Coles. Depois distribui
+// marcadores, assistências, remates, cartões, lesões, notas e minutos, e actualiza o estado
+// dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
+import { aplicarEstilos, estiloDe } from './estilos.ts';
+import { Rng } from '../core/rng.ts';
+import { IDX, N_ATR } from '../config/atributos.ts';
+import { IDX_PAPEL, POSICOES } from '../config/papeis.ts';
+import { MODIFICADORES as M } from '../config/ratings.ts';
+import { ESTADO as E } from '../config/estado.ts';
+import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
+import { CANSACO_INSTRUCOES } from '../config/tacticas.ts';
+import { RAPIDO } from '../config/motor.ts';
+import { ESTATISTICAS_JANELA } from '../config/premios.ts';
+import { passagem } from '../premios/janela.ts';
+import { N_CAT } from '../players/store.ts';
+import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
+import { SIMULACAO_ONZE } from '../config/simulacao.ts';
+import { escolherOnze, condicaoActual, type EscolhaOnze } from './onze.ts';
+import { pontuacao, type RatingsEquipa } from './ratings.ts';
+import { valorAccao } from './accoes.ts';
+import { factorFaltas, factorRiscoLesao, factorDuracaoLesao, factorCansaco, factorLideranca, factorImportante, factorAdaptabilidade, desvioConsistencia } from './efeitos.ts';
+import { POSICOES as POS_IDX } from '../config/papeis.ts';
+import type { PlayerStore } from '../players/store.ts';
+import type { World } from '../engine/world.ts';
+import type { Treinador } from '../coaches/store.ts';
+
+const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+
+export interface Lado {
+  clube: number;
+  escolha: EscolhaOnze;
+  ratings: RatingsEquipa;
+  /** Modificador total (fracção, limitado a ±15%) e as suas parcelas. */
+  mod: number;
+  parcelas: Record<string, number>;
+  forcaAtaque: number;
+  forcaDefesa: number;
+}
+
+/** Forma da época de um clube (o "choque de forma" da Fase 1), em fracção da força. */
+export function formaEpoca(w: World, c: number): number {
+  const l = w.liga[c];
+  const g = l >= 0 ? w.ligas[l].regras.epoca.calendario : 'ago_mai';
+  const rng = Rng.de(w.semente, 'formaEpoca', w.clubes[c].id, g, w.epocaPorGrupo[g] ?? w.epoca);
+  return clamp(rng.normal(0, M.forma_epoca.desvio), -M.forma_epoca.limite, M.forma_epoca.limite);
+}
+
+/** Modificadores de uma equipa para um jogo (cada um com limite; total limitado a ±15%). */
+export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador, e: EscolhaOnze, dia: number): { total: number; parcelas: Record<string, number> } {
+  const js = e.onze.jogadores;
+  let moral = 0, forma = 0, nForma = 0, cond = 0, ent = 0;
+  for (const j of js) {
+    moral += st.moral[j];
+    for (let k = 0; k < 5; k++) { const n = st.forma[j * 5 + k]; if (n) { forma += n / 10; nForma++; } }
+    cond += condicaoActual(st, j, dia);
+    ent += st.entrosamento[j];
+  }
+  moral /= js.length; cond /= js.length; ent /= js.length;
+  const fm = nForma ? forma / nForma : M.forma.referencia;
+  const a = t.atributos;
+  const sm = w.economia?.staff;
+  const tem = !!sm?.porClube[c];
+  const tac = tem ? sm!.atributoTreinador(c, t, 'tactica') : a.tactica;
+  const mot = tem ? sm!.atributoTreinador(c, t, 'motivacao') : a.motivacao;
+  const analista = tem ? sm!.bonusAnalista(c) : 0;
+  const p: Record<string, number> = {
+    moral: clamp((moral - M.moral.referencia) * M.moral.por_ponto, -M.moral.limite, M.moral.limite),
+    forma: clamp((fm - M.forma.referencia) * M.forma.por_ponto, -M.forma.limite, M.forma.limite),
+    cansaco: -clamp((M.cansaco.limiar - cond) * M.cansaco.por_ponto, 0, M.cansaco.limite),
+    entrosamento: clamp((ent - M.entrosamento.referencia) * M.entrosamento.por_ponto, -M.entrosamento.limite, M.entrosamento.limite),
+    // Treinador (com o adjunto a atenuar as fraquezas e o analista a somar um pouco), dentro do limite da parcela.
+    // Liderança do capitão (o maior do onze), Prompt 13: soma à moral, dentro do limite total.
+    lideranca: factorLideranca(Math.max(...js.map((j) => st.atr[j * N_ATR + IDX.lid]))),
+    treinador: clamp((tac - 10) * M.treinador.tactica + (mot - 10) * M.treinador.motivacao + ((e.ajuste - 1) / 0.1) * M.treinador.adequacao + analista, -M.treinador.limite, M.treinador.limite),
+  };
+  const total = clamp(Object.values(p).reduce((s, x) => s + x, 0), -M.limite_total, M.limite_total);
+  // Forma da época (equivalente ao choque de forma da Fase 1): nível do clube na época, fora do tecto dos modificadores de jogo.
+  p.forma_epoca = formaEpoca(w, c);
+  return { total, parcelas: p };
+}
+
+export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c]): Lado {
+  const st = w.jogadores!;
+  const t = w.motor!.treinadores[c];
+  const sug = c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng) : null;
+  const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache);
+  const ratings = w.motor!.cache.obter(c, st, escolha.onze);
+  const { total, parcelas } = modificadores(w, st, c, t, escolha, dia);
+  const corr = w.motor!.correcao[c] ?? 0;
+  // Consistência (Prompt 13): o rendimento do onze varia de jogo para jogo (média dos desvios ÷ √11), média 1.
+  const dc = escolha.onze.jogadores.reduce((x, j) => x + desvioConsistencia(st.oculto(j, 'cst')), 0) / escolha.onze.jogadores.length / Math.sqrt(escolha.onze.jogadores.length);
+  parcelas.consistencia = clamp(rng.normal(0, dc), -3 * dc, 3 * dc);
+  const f = (1 + total) * (1 + parcelas.forma_epoca) * (1 + parcelas.consistencia);
+  return { clube: c, escolha, ratings, mod: total, parcelas, forcaAtaque: (ratings.forcaAtaque + corr) * f, forcaDefesa: (ratings.forcaDefesa + corr) * f };
+}
+
+/** Prepara os dois lados de um jogo e aplica os estilos tácticos (adequação e neutralização). */
+export function prepararLados(w: World, c: number, f: number, dia: number, rng: Rng, planteis?: [number[], number[]]): [Lado, Lado] {
+  const casa = prepararLado(w, c, dia, rng, planteis?.[0]), fora = prepararLado(w, f, dia, rng, planteis?.[1]);
+  const tr = w.motor!.treinadores;
+  aplicarEstilos(w.jogadores!, casa, fora, estiloDe(tr[c]?.perfil), estiloDe(tr[f]?.perfil));
+  return [casa, fora];
+}
+
+export function saoRivais(w: World, a: number, b: number): boolean {
+  return w.clubes[a].rivais.includes(w.clubes[b].id);
+}
+
+/** Golos esperados de um jogo entre dois lados preparados. */
+export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng): [number, number] {
+  let [l, m] = golosEsperados(casa.forcaAtaque, casa.forcaDefesa, fora.forcaAtaque, fora.forcaDefesa, neutro, SIMULACAO_ONZE);
+  if (!neutro) l *= 1 + M.casa.estadio_cheio * Math.min(1, w.clubes[casa.clube].capacidade / 40000);
+  if (saoRivais(w, casa.clube, fora.clube)) {
+    // Jogos importantes (Prompt 13): nos derbies, quem cresce nos grandes jogos ataca melhor (±5%).
+    const imp = (l: Lado) => factorImportante(l.escolha.onze.jogadores.reduce((x, j) => x + w.jogadores!.oculto(j, 'jim'), 0) / l.escolha.onze.jogadores.length);
+    l *= 1 + imp(casa); m *= 1 + imp(fora);
+    const s = M.rivalidade.desvio_xg;
+    l *= Math.exp(rng.normal(0, s) - (s * s) / 2);
+    m *= Math.exp(rng.normal(0, s) - (s * s) / 2);
+  }
+  return [l, m];
+}
+
+// ---------------------------------------------------------------------------
+// Distribuição de golos, assistências, cartões, lesões, notas e minutos.
+
+const PESO_MARCADOR: number[] = (() => {
+  const v = new Array(30).fill(0.05);
+  const def: Record<string, number> = {
+    gr_cla: 0.001, gr_lib: 0.001, dc_def: 0.07, dc_con: 0.06, lat_def: 0.06, lat_ofe: 0.12, ala: 0.15, mdc_tri: 0.08, mdc_con: 0.1,
+    mc_b2b: 0.3, mc_cri: 0.22, mc_cob: 0.12, mo_10: 0.45, mo_che: 0.6, ext_cla: 0.45, ext_inv: 0.65, pl_fin: 1.2, pl_f9: 0.75, pl_piv: 1.0, pl_pre: 0.9,
+  };
+  for (const [k, x] of Object.entries(def)) v[IDX_PAPEL[k]] = x;
+  return v;
+})();
+const PESO_ASSIST: number[] = (() => {
+  const v = new Array(30).fill(0.1);
+  const def: Record<string, number> = {
+    gr_cla: 0.01, gr_lib: 0.03, dc_def: 0.06, dc_con: 0.12, lat_def: 0.18, lat_ofe: 0.4, ala: 0.45, mdc_tri: 0.12, mdc_con: 0.35,
+    mc_b2b: 0.35, mc_cri: 0.6, mc_cob: 0.2, mo_10: 0.8, mo_che: 0.4, ext_cla: 0.7, ext_inv: 0.55, pl_fin: 0.3, pl_f9: 0.6, pl_piv: 0.35, pl_pre: 0.3,
+  };
+  for (const [k, x] of Object.entries(def)) v[IDX_PAPEL[k]] = x;
+  return v;
+})();
+const PESO_CARTAO_POS: Record<string, number> = { GR: 0.2, DC: 1.3, DD: 1.2, DE: 1.2, ALD: 1.1, ALE: 1.1, MDC: 1.4, MC: 1.0, MO: 0.8, ED: 0.7, EE: 0.7, PL: 0.7 };
+
+export interface Participacao {
+  j: number;
+  papel: number;
+  pos: string;
+  minutos: number;
+  titular: boolean;
+}
+
+function escolherPonderado(rng: Rng, itens: Participacao[], peso: (p: Participacao) => number, excluir = -1): Participacao | null {
+  let s = 0;
+  for (const p of itens) if (p.j !== excluir) s += peso(p);
+  if (s <= 0) return null;
+  let r = rng.next() * s;
+  for (const p of itens) if (p.j !== excluir && (r -= peso(p)) < 0) return p;
+  return null;
+}
+
+/** Participações (titulares e suplentes) com os minutos, incluindo as substituições automáticas do treinador. */
+export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia: number, rng: Rng): Participacao[] {
+  const e = lado.escolha;
+  const lst: Participacao[] = e.onze.jogadores.map((j, s) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: duracao, titular: true }));
+  // Substituições: os jogadores de campo mais cansados saem entre os 60 e os 80 minutos (máximo 5).
+  const nSubs = Math.min(RAPIDO.substituicoes_max, e.banco.length, RAPIDO.substituicoes_media + (rng.chance(0.3) ? 1 : 0) - (rng.chance(0.15) ? 1 : 0));
+  const cansados = lst.filter((p) => p.pos !== 'GR').sort((a, b) => condicaoActual(st, a.j, dia) - condicaoActual(st, b.j, dia) || rng.next() - 0.5);
+  const banco = [...e.banco];
+  for (let k = 0; k < nSubs && k < cansados.length; k++) {
+    const sai = cansados[k];
+    const grupo = (pos: string) => (pos === 'GR' ? 'G' : ['DC', 'DD', 'DE', 'ALD', 'ALE'].includes(pos) ? 'D' : ['MDC', 'MC', 'MO'].includes(pos) ? 'M' : 'A');
+    const ix = banco.findIndex((b) => grupo(POSICOES[st.posNat[b]]) === grupo(sai.pos) && POSICOES[st.posNat[b]] !== 'GR');
+    const entra = ix >= 0 ? banco.splice(ix, 1)[0] : banco.find((b) => POSICOES[st.posNat[b]] !== 'GR');
+    if (entra === undefined) break;
+    if (ix < 0) banco.splice(banco.indexOf(entra), 1);
+    const minuto = rng.int(RAPIDO.minuto_sub[0], RAPIDO.minuto_sub[1]);
+    sai.minutos = minuto;
+    lst.push({ j: entra, papel: sai.papel, pos: sai.pos, minutos: duracao - minuto, titular: false });
+  }
+  return lst;
+}
+
+export interface ResumoLado {
+  golos: number;
+  remates: number;
+  marcadores: number[];
+  assistencias: number[];
+  amarelos: number[];
+  vermelhos: number[];
+  lesoes: number[];
+}
+
+/** Distribui os acontecimentos de uma equipa e actualiza estatísticas e estado. */
+/** O que aconteceu de facto num jogo jogado no motor 2D (Fase 6): substitui o sorteio de marcadores, assistências,
+ *  remates, cartões e minutos. Os jogadores vão pelo índice no PlayerStore. */
+export interface DetalheLado {
+  marcadores: number[]; assistencias: number[]; rematesPor: [number, number][]; amarelos: number[]; vermelhos: number[];
+  /** Minutos dos titulares (no motor 2D não há substituições; um expulso joga até à expulsão). */
+  minutos: [number, number][];
+}
+
+/** Contexto do jogo para a janela dos prémios (Prompt 8): categoria da competição, jogo grande, xG do adversário. */
+export interface CtxJanela { cat: number; grande: boolean; xgContra: number; penaltisDefendidos?: number; repAdv: number }
+
+export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela): ResumoLado {
+  const st = w.jogadores!;
+  const t = w.motor!.treinadores[lado.clube];
+  const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng);
+  const r: ResumoLado = { golos, remates: 0, marcadores: [], assistencias: [], amarelos: [], vermelhos: [], lesoes: [] };
+  // Pesos de cada participante, calculados uma vez por jogo.
+  const pRemate = new Map<number, number>(), pGolo = new Map<number, number>(), pAssist = new Map<number, number>(), pCartao = new Map<number, number>();
+  for (const x of parts) {
+    const fm = x.minutos / duracao;
+    pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + pontuacao(st, x.j, 'finalizacao') / 20));
+    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.4 + st.atr[x.j * N_ATR + IDX.fin] / 20));
+    pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (0.4 + pontuacao(st, x.j, 'criacao') / 20));
+    pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));
+  }
+  if (d) registarDetalhe(st, r, d);
+  // Remates: golos + falhados (conversão-alvo ≈ 11%).
+  const falhados = d ? 0 : rng.poisson(Math.max(0.3, xg * (1 / RAPIDO.conversao - 1)));
+  if (!d) r.remates = golos + falhados;
+  for (let k = 0; !d && k < r.remates; k++) {
+    const p = escolherPonderado(rng, parts, (x) => pRemate.get(x.j)!);
+    if (p) st.eRemates[p.j]++;
+  }
+  for (let g = 0; !d && g < golos; g++) {
+    if (rng.chance(RAPIDO.autogolos)) continue; // autogolo do adversário
+    const m = escolherPonderado(rng, parts, (x) => pGolo.get(x.j)!);
+    if (!m) continue;
+    st.eGolos[m.j]++;
+    r.marcadores.push(m.j);
+    if (rng.chance(RAPIDO.golos_com_assistencia)) {
+      const a = escolherPonderado(rng, parts, (x) => pAssist.get(x.j)!, m.j);
+      if (a) { st.eAssist[a.j]++; r.assistencias.push(a.j); }
+    }
+  }
+  // Cartões (mais com rivalidade e com treinador pouco disciplinador).
+  const fCart = (rival ? M.rivalidade.cartoes : 1) * (1 + (10 - t.atributos.disciplina) * ET.cartoes_por_disciplina);
+  const nAm = d ? 0 : rng.poisson(RAPIDO.amarelos_por_equipa * fCart);
+  for (let k = 0; k < nAm; k++) {
+    const p = escolherPonderado(rng, parts, (x) => pCartao.get(x.j)!);
+    if (!p) continue;
+    st.eAmarelos[p.j]++;
+    r.amarelos.push(p.j);
+    st.amarelos[p.j]++;
+    if (st.amarelos[p.j] % E.amarelos_suspensao === 0) st.suspensao[p.j]++;
+  }
+  if (!d && rng.chance(RAPIDO.vermelhos_por_equipa * fCart)) {
+    const p = escolherPonderado(rng, parts, (x) => pCartao.get(x.j)!);
+    if (p) { st.eVermelhos[p.j]++; r.vermelhos.push(p.j); st.suspensao[p.j] += E.jogos_vermelho; }
+  }
+  // Os suspensos que não jogaram cumprem um jogo de castigo.
+  const jogaram = new Set(parts.map((p) => p.j));
+  for (const j of w.plantel[lado.clube]) if (st.suspensao[j] > 0 && !jogaram.has(j) && !r.vermelhos.includes(j)) st.suspensao[j]--;
+  // Lesões, condição, notas, moral, forma, entrosamento, estatísticas.
+  const res = golos > sofridos ? 1 : golos < sofridos ? -1 : 0;
+  const refMoral = E.moral_inicial + (t.atributos.gestao - 10) * ET.moral_por_gestao;
+  const fCansaco = 1 + Math.max(0, lado.escolha.onze.instrucoes.pressao) * CANSACO_INSTRUCOES.pressao + Math.max(0, lado.escolha.onze.instrucoes.ritmo) * CANSACO_INSTRUCOES.ritmo;
+  for (const p of parts) {
+    const j = p.j;
+    const cond = condicaoActual(st, j, dia);
+    const pl = E.lesao_base_por_jogo * E.lesao_por_propensao(st.oculto(j, 'les')) * E.lesao_por_condicao(cond) * factorRiscoLesao(10, st.atr[j * N_ATR + IDX.ffn]) * (p.minutos / 90) * (w.economia?.factorTaxaLesao(lado.clube) ?? 1);
+    if (rng.chance(pl)) {
+      let u = rng.next();
+      const g = E.gravidade.find((x) => (u -= x.p) < 0) ?? E.gravidade[0];
+      st.indisponivelAte[j] = dia + Math.max(1, Math.round(rng.int(g.dias[0], g.dias[1]) * factorDuracaoLesao(st.atr[j * N_ATR + IDX.ffn]) * (w.economia?.factorLesao(lado.clube) ?? 1)));
+      st.lesaoTipo[j] = E.gravidade.indexOf(g) + 1;
+      st.lesaoDias[j] = st.indisponivelAte[j] - dia;
+      st.eLesoes[j]++;
+      r.lesoes.push(j);
+    }
+    st.condicao[j] = Math.max(0, Math.round(cond - E.perda_por_jogo * (p.minutos / 90) * fCansaco * factorCansaco(st.atr[j * N_ATR + IDX.res], st.atr[j * N_ATR + IDX.ctr])));
+    st.ultimoJogo[j] = dia;
+    st.ritmo[j] = Math.min(100, st.ritmo[j] + 10);
+    // Adaptabilidade (Prompt 13): aprende a táctica (entrosamento) e as posições em que joga mais depressa.
+    const fa = factorAdaptabilidade(st.oculto(j, 'adp'));
+    st.entrosamento[j] = Math.min(100, st.entrosamento[j] + Math.round(3 * fa));
+    const ip = POS_IDX.indexOf(p.pos as (typeof POS_IDX)[number]);
+    if (ip >= 0 && st.fam[j * POS_IDX.length + ip] < 18 && rng.chance(0.05 * fa * (p.minutos / 90))) st.fam[j * POS_IDX.length + ip]++;
+    const dm = E.moral_por_resultado * res * (res < 0 ? 1 - (t.atributos.gestao - 10) * ET.derrota_por_gestao : 1) - E.moral_reversao * (st.moral[j] - refMoral);
+    const base = Math.floor(dm);
+    st.moral[j] = clamp(st.moral[j] + base + (rng.next() < dm - base ? 1 : 0), 1, 20);
+    // Nota: base + resultado + golos e assistências + golos sofridos (defesas e GR), com variância pela consistência.
+    const nGol = r.marcadores.filter((x) => x === j).length;
+    const nAss = r.assistencias.filter((x) => x === j).length;
+    const defensivo = p.pos === 'GR' || ['DC', 'DD', 'DE', 'ALD', 'ALE', 'MDC'].includes(p.pos);
+    let nota = 6.6 + 0.3 * res + 0.9 * nGol + 0.5 * nAss;
+    if (defensivo) nota += sofridos === 0 ? (p.pos === 'GR' ? 0.6 : 0.4) : -0.2 * sofridos * (p.pos === 'GR' ? 1.5 : 1);
+    if (r.vermelhos.includes(j)) nota -= 1.5;
+    nota += rng.normal(0, 0.6 * (1.3 - (st.oculto(j, 'cst') / 20) * 0.6));
+    nota = clamp(nota, 3, 10);
+    for (let k = 0; k < 4; k++) st.forma[j * 5 + k] = st.forma[j * 5 + k + 1];
+    st.forma[j * 5 + 4] = Math.round(nota * 10);
+    st.eJogos[j]++;
+    if (p.titular) st.eTitular[j]++;
+    st.eMinutos[j] += p.minutos;
+    st.minMes[j] += p.minutos;
+    st.eNotas[j] += Math.round(nota * 10);
+    if (p.pos === 'GR') st.eSofridos[j] += sofridos;
+    if (ctx) {
+      const k = passagem(w, j, lado.clube);
+      st.wJogos[j]++;
+      if (p.titular) st.wTitular[j]++;
+      st.wMinutos[j] = Math.min(65535, st.wMinutos[j] + p.minutos);
+      st.wNotas[j] += Math.round(nota * 10);
+      const ic = (j * 2 + k) * N_CAT + ctx.cat;
+      st.wMinCat[ic] = Math.min(65535, st.wMinCat[ic] + p.minutos);
+      if (ctx.grande) { st.wGrandes[j]++; st.wNotasGrandes[j] += Math.round(nota * 10); }
+      st.wRepAdv[j] += ctx.repAdv;
+    }
+  }
+  if (ctx) registarJanelaLado(w, lado, parts, r, sofridos, dia, ctx);
+  return r;
+}
+
+/** Janela dos prémios: golos, assistências, cartões e as estatísticas que o motor não gera jogada a jogada (remates à
+ *  baliza sofridos, defesas, xG sofrido, jogos sem sofrer, erros). Usa um sorteio próprio: não mexe no resultado. */
+function registarJanelaLado(w: World, lado: Lado, parts: Participacao[], r: ResumoLado, sofridos: number, dia: number, ctx: CtxJanela) {
+  const st = w.jogadores!, EJ = ESTATISTICAS_JANELA;
+  for (const j of r.marcadores) st.wGolos[j]++;
+  for (const j of r.assistencias) st.wAssist[j]++;
+  for (const j of r.amarelos) st.wAmarelos[j]++;
+  for (const j of r.vermelhos) st.wVermelhos[j]++;
+  const rj = Rng.de(w.semente, 'janela', lado.clube, dia, sofridos, Math.round(ctx.xgContra * 100));
+  const gr = parts.filter((x) => x.pos === 'GR').sort((a, b) => b.minutos - a.minutos)[0];
+  if (gr) {
+    const alvo = sofridos + rj.poisson(Math.max(0, EJ.remates_baliza_por_xg * ctx.xgContra - sofridos));
+    st.wRematesSofridos[gr.j] = Math.min(65535, st.wRematesSofridos[gr.j] + alvo);
+    st.wDefesas[gr.j] = Math.min(65535, st.wDefesas[gr.j] + alvo - sofridos);
+    st.wXgSofrido[gr.j] = Math.min(65535, st.wXgSofrido[gr.j] + Math.round(ctx.xgContra * 10));
+    if (sofridos === 0 && gr.minutos >= EJ.sem_sofrer_minutos) st.wSemSofrer[gr.j]++;
+    if (ctx.penaltisDefendidos) st.wPenaltisDefendidos[gr.j] += ctx.penaltisDefendidos;
+  }
+  // Erros que levam a golo: um defensor (ou o GR), pela falta de compostura.
+  const def = parts.filter((x) => x.pos === 'GR' || ['DC', 'DD', 'DE', 'ALD', 'ALE', 'MDC'].includes(x.pos));
+  if (def.length) for (let g = 0; g < sofridos; g++) {
+    if (!rj.chance(EJ.prob_erro_por_golo)) continue;
+    const pesos = def.map((x) => 1 + (20 - st.atr[x.j * N_ATR + IDX.cmp]) / 10);
+    let u = rj.next() * pesos.reduce((a, b) => a + b, 0), k = 0;
+    while (k < def.length - 1 && (u -= pesos[k]) > 0) k++;
+    st.wErros[def[k].j]++;
+  }
+}
+
+/** Participações a partir do motor 2D: os titulares, com os minutos jogados (prolongamento: todos até ao fim). */
+function detalheParticipacoes(lado: Lado, d: DetalheLado, duracao: number): Participacao[] {
+  const e = lado.escolha, min = new Map(d.minutos);
+  return e.onze.jogadores.map((j, s) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: Math.min(duracao, (min.get(j) ?? 90) + (min.get(j) === 90 ? duracao - 90 : 0)), titular: true }));
+}
+
+/** Estatísticas reais do jogo 2D: remates por jogador, marcadores, assistências, cartões e suspensões. */
+function registarDetalhe(st: PlayerStore, r: ResumoLado, d: DetalheLado) {
+  for (const [j, n] of d.rematesPor) { st.eRemates[j] += n; r.remates += n; }
+  for (const j of d.marcadores) { st.eGolos[j]++; r.marcadores.push(j); }
+  for (const j of d.assistencias) { st.eAssist[j]++; r.assistencias.push(j); }
+  for (const j of d.amarelos) {
+    st.eAmarelos[j]++; r.amarelos.push(j); st.amarelos[j]++;
+    if (st.amarelos[j] % E.amarelos_suspensao === 0) st.suspensao[j]++;
+  }
+  for (const j of d.vermelhos) { st.eVermelhos[j]++; r.vermelhos.push(j); st.suspensao[j] += E.jogos_vermelho; }
+}
+
+/** Penáltis (desempate) com os 5 melhores marcadores contra o guarda-redes. */
+export function desempatePenaltis(w: World, casa: Lado, fora: Lado, rng: Rng, info?: { tentativas: number }): [number, number] {
+  const st = w.jogadores!;
+  // Acção "penálti" (Prompt 13): marcadores pela acção; duelo contra o guarda-redes, na escala de antes (0,012 por ponto).
+  const prob = (atacante: Lado, defensor: Lado) => {
+    const gr = defensor.escolha.onze.jogadores[0];
+    const marc = [...atacante.escolha.onze.jogadores].sort((a, b) => valorAccao(st, b, 'penalti') - valorAccao(st, a, 'penalti'));
+    // O marcador de penáltis escolhido pelo utilizador bate o primeiro.
+    const fixo = w.motor!.marcadorFixo(atacante.clube, 'penaltis');
+    if (fixo !== undefined && marc.includes(fixo)) marc.unshift(...marc.splice(marc.indexOf(fixo), 1));
+    const defesa = valorAccao(st, gr, 'penalti', 'def');
+    return (k: number) => {
+      const j = marc[k % marc.length];
+      return clamp(RAPIDO.penalti_base + 0.012 * (valorAccao(st, j, 'penalti') - defesa), 0.55, 0.9);
+    };
+  };
+  const pc = prob(casa, fora), pf = prob(fora, casa);
+  let a = 0, b = 0;
+  for (let k = 0; k < 5; k++) { if (rng.next() < pc(k)) a++; if (rng.next() < pf(k)) b++; }
+  let k = 5;
+  for (; a === b && k < 30; k++) { if (rng.next() < pc(k)) a++; if (rng.next() < pf(k)) b++; }
+  if (info) info.tentativas = k;
+  if (a === b) a++;
+  return [a, b];
+}
+
+/** Golos de um jogo no modo rápido (90 minutos), a partir dos lados preparados. */
+export function golosRapido(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng): { gc: number; gf: number; xg: [number, number] } {
+  const xg = xgJogo(w, casa, fora, neutro, rng);
+  const [gc, gf] = sortearGolos(xg[0], xg[1], rng, SIMULACAO_ONZE.rho, SIMULACAO_ONZE);
+  return { gc, gf, xg };
+}
+
+export const _interno = { PESO_MARCADOR, PESO_ASSIST };

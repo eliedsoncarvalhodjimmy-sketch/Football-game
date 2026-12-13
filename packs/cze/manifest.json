@@ -1,0 +1,16 @@
+{
+  "id": "cze",
+  "nome": "Chéquia",
+  "tipo": "pais",
+  "pais": "CZE",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "CZE1"
+  ],
+  "tacas": [
+    "CZE-CZC"
+  ],
+  "perfil_nomes": "cs",
+  "activo": true
+}

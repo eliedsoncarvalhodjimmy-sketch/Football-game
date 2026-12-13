@@ -1,0 +1,839 @@
+// Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
+// comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
+// o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
+import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
+import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
+import { entidadeGerada, existeEntidade, fichaEntidade, listaEntidades, type AlvoEntidade, type CamposPlanos, type FichaEntidade, type FiltrosEntidade } from '../editor/entidades.ts';
+import { idReal } from '../players/fotosEditadas.ts';
+import { diaInicioMundo } from '../engine/world.ts';
+import { limparRuntime } from '../editor/runtime.ts';
+import { editarComHistorico, reporOriginais, retirarDaCamada, juntarRegisto, pesquisarRegisto, editadosDe, plano, nomeCampo, originais, aplicarCamadaComHistorico, camadaActual, type Alteracao, type AlvoEditor } from '../editor/historico.ts';
+import { EDITOR } from '../config/editor.ts';
+import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
+import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
+import { DD_ACEITA } from '../config/direccao.ts';
+import { configJogo2D, jogarResumir, type Resumo2D } from '../match/jogo2d.ts';
+import { JOGO_2D } from '../config/match2d/fase6.ts';
+import type { Config2D } from '../engine/match2d/Motor2D.ts';
+import { carregarDados, type Dados } from '../data/load.ts';
+import { DATA_SOURCE } from '../config/fm27.ts';
+import type { DataSource } from '../data/DataSource.ts';
+import { construirMundo, type World } from '../engine/world.ts';
+import { Simulador } from '../engine/simulador.ts';
+import { rotuloEpoca } from '../historico/historico.ts';
+import { ControladorUtilizador } from '../club/controladorUtilizador.ts';
+import type { JogoR } from '../engine/competitions/base.ts';
+import type { Temporada } from '../engine/season/temporada.ts';
+import { VERSAO_MOTOR } from '../config/interface.ts';
+export { avisoVersao } from './versao.ts';
+import { PERFIS_DONO } from '../config/perfis.ts';
+import { CARTEIRA } from '../config/dividas.ts';
+import { fortuna } from '../donos/dono.ts';
+import { abrirLivro } from '../club/store.ts';
+import { abrirCarteira, emprestarAoClube, doarAoClube, definirSalario } from '../economia/carteira.ts';
+import { liquidar, type PedidoLiquidacao } from '../economia/liquidacao.ts';
+import type { Proposta } from '../economia/renegociacao.ts';
+import type { Mandato } from '../economia/director.ts';
+import { pedirVerba } from '../economia/projeccao.ts';
+import { POSICOES } from '../config/papeis.ts';
+import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
+import { vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
+import { MercadoUtilizador, type TipoNeg, type PropostaJogador } from '../mercado/mercadoUtilizador.ts';
+import type { PosicaoMissao } from '../scouting/missoesJovens.ts';
+import { SCOUTS } from '../config/scouting.ts';
+import { TIPOS_INFRA } from '../config/infraestruturas.ts';
+import { N_INFRA } from '../club/store.ts';
+import { custoObra } from '../club/controlador.ts';
+import { indiceRiqueza } from '../economia/contratos.ts';
+import { Rng } from '../core/rng.ts';
+import { STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
+import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
+import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
+import { vistaPlantel, vistaJogador, vistaTactica, zonasLiga, escalaoDe, type VistaPlantel, type VistaJogador, type VistaTactica } from './vistas.ts';
+import { CUTSCENE } from '../config/cutscene.ts';
+import { parseChave, idCutsceneDaCompeticao, faseContinental, primeiraDaFase } from '../cutscene/dados.ts';
+import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
+
+export type Etapa = 'dados' | 'mundo' | 'motor' | 'reconstrucao' | 'pronto';
+export type Progresso = (etapa: Etapa, fraccao: number, texto: string) => void;
+
+/** Comandos do utilizador (A2). Os jogadores vão pelo id (estável entre reconstruções). */
+export type Comando =
+  | { tipo: 'sugerir'; formacao?: string; instrucoes?: Partial<Instrucoes>; onze?: string[] }
+  | { tipo: 'cancelarSugestao' }
+  | { tipo: 'marcador'; marcador: TipoMarcador; jogador: string | null }
+  | { tipo: 'promover'; jogador: string }
+  // A3: mercado
+  | { tipo: 'negociar'; jogador: string; negocio: TipoNeg }
+  | { tipo: 'propostaClube'; id: number; valor: number; vendaFutura: number; parcelas: string; troca: string | null }
+  | { tipo: 'propostaEmprestimo'; id: number; salario: number; opcao: number }
+  | { tipo: 'propostaJogador'; id: number; proposta: PropostaJogador }
+  | { tipo: 'desistir'; id: number }
+  | { tipo: 'responderOferta'; negocio: number; resposta: 'aceitar' | 'recusar' | { contra: number } }
+  | { tipo: 'recompra'; negocio: number; exercer: boolean }
+  | { tipo: 'listar'; jogador: string; listado: boolean }
+  | { tipo: 'shortlist'; jogador: string; marcar: boolean }
+  // A3: scouting e academia
+  | { tipo: 'atribuirScouts'; ligas: string[] }
+  | { tipo: 'missao'; pais: string; posicao: PosicaoMissao; semanas: number }
+  | { tipo: 'contratarJovem'; jogador: string }
+  | { tipo: 'excedente'; libertar: string[] }
+  | { tipo: 'libertarJovem'; jogador: string }
+  // A4: staff, treinador, finanças, infraestruturas
+  | { tipo: 'contratarStaff'; membro: string }
+  | { tipo: 'despedirStaff'; membro: string }
+  | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
+  | { tipo: 'obra'; infra: (typeof TIPOS_INFRA)[number] }
+  | { tipo: 'orcamentos'; transferencias: number }
+  | { tipo: 'precoBilhete'; factor: number }
+  | { tipo: 'liquidar'; pedido: PedidoLiquidacao }
+  | { tipo: 'carteira'; accao: 'emprestar' | 'doar'; valor: number; juro?: number; meses?: number }
+  | { tipo: 'salarioPresidente'; anual: number }
+  // Prompt 16 A: director desportivo do clube do utilizador
+  | { tipo: 'contratarDD'; dd: string }
+  | { tipo: 'despedirDD' }
+  | { tipo: 'renegociar'; contrato: string; proposta: Proposta }
+  | { tipo: 'contraproposta'; pedido: number; resposta: 'aceitar' | 'recusar' | Proposta }
+  | { tipo: 'delegar'; modo: 'eu' | 'delegar'; mandato?: Mandato; contrato?: string }
+  | { tipo: 'aprovar'; id: number; sim: boolean }
+  | { tipo: 'pedirVerba'; valor: number; destino: 'transferencias' | 'salarios' | 'infra' }
+  // Prompt 17: editor de base de dados. Antes da carreira vai para a camada de edições; em carreira fica no registo e marca o save como editado.
+  | { tipo: 'editarJogador'; id: string; campos: EdicaoJogador; potencialLivre?: boolean }
+  // Paragem 2: treinador, staff e clube (campos planos; `foto` é a foto da pessoa ou o escudo do clube).
+  | { tipo: 'editarEntidade'; alvo: AlvoEntidade; id: string; campos: CamposPlanos; foto?: string }
+  // Paragem 3: repor originais (campos de uma pessoa, a pessoa toda ou, sem id, todas as edições) e importar um ficheiro.
+  | { tipo: 'reporEdicao'; alvo?: AlvoEditor; id?: string; campos?: string[] }
+  | { tipo: 'importarEdicoes'; camada: CamadaEdicoes };
+const COMANDOS_EDITOR = new Set<Comando['tipo']>(['editarJogador', 'editarEntidade', 'reporEdicao', 'importarEdicoes']);
+/** Conquistas e Hall da Fama só valem em saves sem edições (Prompt 17, secção 2b). */
+export const conquistasPermitidas = (r: Pick<RegistoJogo, 'editado'> | null | undefined) => !r?.editado;
+/** Relatório de uma importação de edições. */
+export interface RelatorioImportacao { aplicadas: number; quarentena: string[]; erros: string[] }
+
+/** Carreira do Presidente (acumulada nas semanas jogadas; reconstrói-se com a gravação). */
+export interface Carreira {
+  inicio: number; jogos: number; v: number; e: number; d: number; gm: number; gs: number;
+  maiorVitoria: { texto: string; dif: number } | null;
+  melhorMarcador: { nome: string; golos: number; jogos: number; epoca: string } | null;
+}
+/** Comando guardado no registo: aplica-se antes de simular a semana `semana` (0 = antes da primeira). */
+export interface ComandoRegistado { semana: number; tipo: Comando['tipo']; dados: Comando }
+export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
+  | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes' }
+  | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
+  | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
+  | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' };
+export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
+  | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
+  | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes }
+  | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
+  | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
+  | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
+  | { ecra: 'editorRelatorio'; dados: RelatorioImportacao | null };
+export interface VistaEditorRegisto { total: number; linhas: Alteracao[]; quarentena: string[]; emCarreira: boolean; edicoes: number }
+export interface VistaEditorOriginais { campos: { campo: string; nome: string; original: string | number; actual: string | number }[] }
+
+/** Gravações (Prompt 13): a origem dos dados e a assinatura do FM27 têm de bater com as do jogo; senão recusa-se, com aviso. */
+export function avisoOrigem(r: Pick<RegistoJogo, 'fonte' | 'assinaturaFm27'>, d: Dados): string | null {
+  const fonte = r.fonte ?? 'gerado', ass = r.assinaturaFm27 ?? '';
+  const agora = DATA_SOURCE, assAgora = d.fm27?.assinatura ?? '';
+  // DECISIONS 290: no aparelho, a fonte muda com o botão "Importar dados reais" do ecrã inicial (ou "Apagar dados reais").
+  if (fonte !== agora) return fonte === 'fm27'
+    ? 'Esta gravação foi feita com os dados reais, que não estão neste aparelho. Importa o mesmo zip ("Importar dados reais", no ecrã inicial) para a carregar.'
+    : 'Esta gravação foi feita com os dados gerados e este aparelho está a usar os dados reais. Apaga os dados reais (ecrã inicial) para a carregar.';
+  if (ass !== assAgora) return assAgora ? `Esta gravação foi feita com outra versão dos ficheiros reais (assinatura ${ass || 'nenhuma'}; a deste aparelho é ${assAgora}). Importa o zip com que foi feita para a carregar.` : 'Esta gravação precisa dos dados reais, que não estão neste aparelho ("Importar dados reais", no ecrã inicial).';
+  return null;
+}
+
+/** Tudo o que é preciso para reconstruir um jogo. */
+export interface RegistoJogo {
+  versaoMotor: string;
+  /** Origem dos dados (Prompt 13) e assinatura dos ficheiros do FM27 ('' sem importação). Sem estes campos: 'gerado'. */
+  fonte?: 'gerado' | 'fm27';
+  assinaturaFm27?: string;
+  semente: number;
+  clube: string; // id do clube (estável entre gerações do mesmo mundo)
+  perfil: { nome: string; perfilDono: string };
+  semanas: number;
+  comandos: ComandoRegistado[];
+  /** Jogos do utilizador jogados no motor 2D (Fase 6), pela chave do jogo: ao carregar não se voltam a simular. */
+  jogos2d?: Record<string, Resumo2D>;
+  /** Último item da Imprensa visto (Prompt 16, Bloco C): o contador de novos sobrevive à gravação. Não mexe na simulação. */
+  imprensaLida?: number;
+  /** Último item do jornalista de mercado já visto (Bloco D). */
+  romanoLido?: number;
+  /** Prompt 17: camada de edições com que a carreira começou (a gravação é auto-suficiente) e marca de save editado. */
+  edicoes?: CamadaEdicoes;
+  editado?: boolean;
+  /** Paragem 3: registo das alterações feitas em carreira e edições importadas que ficaram em quarentena (não se perdem). */
+  alteracoes?: Alteracao[];
+  quarentenaEdicoes?: CamadaEdicoes;
+}
+
+export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
+export interface LigaEscolha { id: string; nome: string; nivel: number; clubes: ClubeEscolha[] }
+export interface PaisEscolha { id: string; nome: string; ligas: LigaEscolha[] }
+
+export interface JogoResumo { dia: number; data: string; comp: string; casa: string; fora: string; emCasa: boolean; gc: number | null; gf: number | null; resultado: 'V' | 'E' | 'D' | null;
+  coresCasa: [string, string]; coresFora: [string, string]; adversario: string; coresAdv: [string, string] }
+export type Zona = ReturnType<typeof zonasLiga>[number];
+export interface Destaque { jogador: string; nome: string; pos: string; v: number }
+export interface Resumo {
+  data: string;
+  dia: number;
+  epoca: string;
+  clube: { id: string; nome: string; cores: [string, string]; liga: string; ligaNome: string; caixa: number | null; reputacao: number };
+  posicao: number | null;
+  tabela: { pos: number; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; dg: number; pts: number; zona: Zona }[];
+  proximo: (JogoResumo & { dias: number; formaMeu: string[]; formaAdv: string[] }) | null;
+  objectivo: string;
+  financas: { estado: 'Saudável' | 'Apertada' | 'Crise'; caixa: number; transferencias: number; massa: number; orcSalarios: number; divida: number; receita: number; fairPlay: number | null } | null;
+  destaques: { jogos: Destaque[]; golos: Destaque[]; assist: Destaque[] };
+  tarefas: { tipo: 'contrato' | 'lesao' | 'treinador' | 'sugestao'; texto: string; detalhe: string; jogador?: string }[];
+  ultimos: JogoResumo[];
+  semanas: number;
+  /** Último jogo do utilizador jogado no motor 2D (para abrir o ecrã do jogo). `cutscene` só existe nos jogos da
+   *  Champions/Liga Europa (Prompt 11, Bloco 5): a interface decide se mostra, pela frequência escolhida nas
+   *  Definições e por `primeiraFase` (mesma fase já vista = ida/volta da mesma eliminatória, ou jornada seguinte
+   *  da fase de liga). */
+  /** Itens novos na Imprensa (Prompt 16, Bloco C), desde a última vez que o ecrã foi aberto. */
+  imprensaNovos: number;
+  /** "Here we go!" novos (notificação). */
+  hereWeGo: { n: number; texto: string };
+  jogo2d: { chave: string; texto: string; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } | null } | null;
+}
+
+/** O jogo do utilizador para o ecrã do jogo (Fase 6): a configuração exacta do motor 2D (determinística) e o resultado.
+ *  `dadosCutscene` (Prompt 11, Bloco 5) só existe nos jogos europeus; `escudoCasaId`/`escudoForaId` são os ids dos
+ *  clubes, para a interface ir buscar o escudo real a `public/escudos/escudos.json` (se existir). `lotacao` (0–1) e
+ *  `jogoImportante` (Prompt 10, Bloco 3) escolhem o ambiente do estádio (cheio/vazio, volume). */
+export interface VistaJogo2D {
+  chave: string; config: Config2D; nomes: [string, string]; cores: [[string, string], [string, string]]; resultado: [number, number]; data: string;
+  dadosCutscene: DadosCutscene | null; escudoCasaId: string; escudoForaId: string;
+  lotacao: number; jogoImportante: boolean;
+}
+
+const DIA_MS = 864e5;
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const dataPt = (dia: number) => { const d = new Date(dia * DIA_MS); return `${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+
+export class Sessao {
+  w: World | null = null;
+  sim: Simulador | null = null;
+  clube = -1;
+  /** Último item da Imprensa visto (guardado no registo, fora dos comandos). */
+  imprensaLida = 0;
+  romanoLido = 0;
+  registo: RegistoJogo | null = null;
+  private dados: Dados | null = null;
+  /** Ids da camada de edições que já não existem no mundo (quarentena; ficam na camada, não se perdem). */
+  foraDaCamada: string[] = [];
+
+  constructor(private fonte: DataSource) {}
+
+  /** Lê os pacotes de dados (no arranque, enquanto o ecrã de carregamento está aberto). */
+  async preparar(prog: Progresso = () => {}) {
+    prog('dados', 0.3, 'A ler os pacotes de dados');
+    this.dados ??= await carregarDados(this.fonte);
+    prog('pronto', 1, 'Pronto');
+  }
+
+  /** Gera o mundo de uma semente (sem clube escolhido ainda). */
+  async novoMundo(semente: number, prog: Progresso = () => {}, edicoes?: CamadaEdicoes | null): Promise<PaisEscolha[]> {
+    prog('dados', 0.05, 'A ler os pacotes de dados');
+    this.dados ??= await carregarDados(this.fonte);
+    prog('mundo', 0.25, 'A gerar o mundo, os plantéis e a economia');
+    this.w = construirMundo(this.dados, { semente, modo: 'teste' });
+    // Editor (Prompt 17): a camada de edições aplica-se logo à hidratação do registo, antes de qualquer simulação.
+    limparRuntime();
+    const camada = camadaComEdicoes(edicoes) ? edicoes! : null;
+    this.foraDaCamada = camada ? aplicarCamadaComHistorico(this.w, camada, diaInicioMundo()) : [];
+    prog('motor', 0.85, 'A preparar o calendário e o motor');
+    this.sim = new Simulador(this.w);
+    this.clube = -1;
+    this.carreira = null;
+    this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [], ...(camada ? { edicoes: camada, editado: true } : {}) };
+    prog('pronto', 1, 'Mundo pronto');
+    return this.paises();
+  }
+
+  /** Países, ligas e clubes para o ecrã de escolha do clube. */
+  paises(): PaisEscolha[] {
+    const w = this.w!;
+    const caixa = (c: number) => (w.economia ? Math.round(w.economia.clubes.caixa[c]) : null);
+    return w.pacotes.map((p) => ({
+      id: p.manifest.id, nome: p.manifest.nome,
+      ligas: p.ligas.map((li) => {
+        const l = w.ligas[li];
+        return { id: l.regras.id, nome: l.regras.nome, nivel: l.regras.nivel,
+          clubes: [...l.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]).map((c) => {
+            const k = w.clubes[c];
+            return { idx: c, id: k.id, nome: k.nome, cidade: k.cidade, cores: k.cores, reputacao: Math.round(w.reputacao[c]), estadio: k.estadio, capacidade: k.capacidade, caixa: caixa(c) };
+          }) };
+      }),
+    })).filter((p) => p.ligas.length);
+  }
+
+  /** Começa o jogo com o clube escolhido: o utilizador passa a controlar o clube (Presidente). */
+  comecar(clubeId: string, perfil: RegistoJogo['perfil']) {
+    const w = this.w!;
+    const c = w.idx(clubeId);
+    this.clube = c;
+    w.motor?.definirClubeUtilizador(c);
+    if (w.economia) {
+      w.economia.controladores[c] = new ControladorUtilizador();
+      // Carteira pessoal do Presidente: a fortuna do perfil de partida ou, sem ela, a do dono do clube.
+      const dono = w.economia.donos[c];
+      const f = PERFIS_DONO.find((x) => x.id === perfil.perfilDono)?.fortuna ?? (dono ? fortuna(dono) : 0);
+      abrirCarteira(w.economia, c, f, this.sim?.segunda ?? 0);
+      abrirLivro(w.economia.clubes, c);
+      // Prompt 16 A: o presidente do clube passa a ser o utilizador; o DD actual mantém-se até o utilizador decidir.
+      w.economia.direccao.garantirClube(c, this.sim?.segunda ?? 0);
+      w.economia.direccao.presidenteUtilizador(c, perfil.nome || 'Presidente', this.sim?.segunda ?? 0);
+    }
+    if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
+    this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
+    // Fase 6 do motor 2D: os jogos do clube do utilizador jogam-se no modo detalhado. O resumo fica na gravação (carregar
+    // não volta a simular) e a configuração do último jogo fica para o ecrã do jogo o mostrar por lances.
+    if (w.motor && JOGO_2D.activo) w.motor.jogo2d = (casa, fora, neutro, dia, chave) => {
+      const config = configJogo2D(w, casa, fora, neutro, dia, `${w.semente}|${chave}`);
+      const guardados = (this.registo!.jogos2d ??= {});
+      const resumo = guardados[chave] ?? jogarResumir(config);
+      guardados[chave] = resumo;
+      this.ultimoJogo2D = { chave, config, resumo, casa: casa.clube, fora: fora.clube, dia };
+      return resumo;
+    };
+  }
+
+  /** O último jogo do utilizador jogado no motor 2D (para o ecrã do jogo). */
+  ultimoJogo2D: { chave: string; config: Config2D; resumo: Resumo2D; casa: number; fora: number; dia: number } | null = null;
+
+  /** Aplica um comando do utilizador e guarda-o no registo. Lança erro se não for válido (nada muda). */
+  comando(cmd: Comando) {
+    this.ultimasAlteracoes = [];
+    this.aplicar(cmd);
+    const editor = COMANDOS_EDITOR.has(cmd.tipo);
+    // Registo de alterações (quem, o quê, antes, depois). As fotos aparecem como "foto nova"/"sem foto" (não o ficheiro).
+    const quem: Alteracao['quem'] = cmd.tipo === 'reporEdicao' ? 'reposição' : cmd.tipo === 'importarEdicoes' ? 'importação' : 'editor';
+    const onde: Alteracao['onde'] = this.clube < 0 ? 'base' : 'carreira', quando = new Date().toISOString();
+    const curto = (campo: string, v: string | number) => (campo === 'foto' ? (v ? 'foto nova' : 'sem foto') : typeof v === 'string' && v.length > 120 ? `${v.slice(0, 117)}…` : v);
+    const linhas: Alteracao[] = this.ultimasAlteracoes.map((a) => ({ quando, quem, onde, alvo: a.alvo, id: a.id, nome: a.nome, campo: a.campo, antes: curto(a.campo, a.antes), depois: curto(a.campo, a.depois) }));
+    if (editor && this.clube < 0) {
+      // Antes da carreira: a edição entra na camada que a carreira vai levar consigo. Uma pessoa gerada pelo motor leva a
+      // semente: noutra semente o mesmo id é outra pessoa e a edição fica em quarentena (DECISIONS 277).
+      const w = this.w!;
+      let base = this.registo!.edicoes ?? camadaVazia();
+      if (cmd.tipo === 'editarJogador') base = fundirJogador(base, cmd.id, { ...cmd.campos, ...(idReal(cmd.id) ? {} : { _semente: w.semente }) });
+      else if (cmd.tipo === 'editarEntidade') base = fundirPlano(base, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}), ...(entidadeGerada(w, cmd.alvo, cmd.id) ? { _semente: w.semente } : {}) });
+      else if (cmd.tipo === 'reporEdicao') {
+        if (!cmd.id || !cmd.alvo) { base = { ...camadaVazia(), registo: base.registo }; this.foraDaCamada = []; }
+        else base = retirarDaCamada(base, cmd.alvo, cmd.id, cmd.campos);
+      } else {
+        // Importação: as entradas aceites e as que ficaram em quarentena entram na camada (as com erros não).
+        for (const [id, e] of Object.entries(this.importadas.jogador)) base = fundirJogador(base, id, e);
+        for (const alvo of ['treinador', 'staff', 'clube'] as const) for (const [id, e] of Object.entries(this.importadas[alvo] ?? {})) base = fundirPlano(base, alvo, id, e);
+        this.foraDaCamada = [...new Set([...this.foraDaCamada, ...this.relatorio!.quarentena])];
+      }
+      base = { ...base, registo: juntarRegisto(base.registo, linhas) };
+      this.registo!.edicoes = base;
+      this.registo!.editado = camadaComEdicoes(base) || !!this.registo!.comandos.some((c) => COMANDOS_EDITOR.has(c.tipo));
+      return;
+    }
+    this.registo!.comandos.push({ semana: this.registo!.semanas, tipo: cmd.tipo, dados: cmd });
+    if (editor) {
+      this.registo!.editado = true;
+      this.registo!.alteracoes = juntarRegisto(this.registo!.alteracoes, linhas);
+      if (cmd.tipo === 'importarEdicoes' && this.relatorio?.quarentena.length) {
+        // Em carreira, as entradas em quarentena guardam-se à parte (não se aplicam ao reconstruir, mas não se perdem).
+        let q = this.registo!.quarentenaEdicoes ?? camadaVazia();
+        for (const k of this.relatorio.quarentena) {
+          const [alvo, id] = k.includes(':') ? [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)] : ['jogador', k];
+          if (alvo === 'jogador') q = fundirJogador(q, id, cmd.camada.jogador[id]);
+          else q = fundirPlano(q, alvo as AlvoEntidade, id, cmd.camada[alvo as AlvoEntidade]![id]);
+        }
+        this.registo!.quarentenaEdicoes = q;
+      }
+    }
+  }
+
+  /** Alterações do último comando do editor (para o registo). */
+  private ultimasAlteracoes: { alvo: AlvoEditor; id: string; nome: string; campo: string; antes: string | number; depois: string | number }[] = [];
+  /** Última importação: relatório e entradas aplicadas ou em quarentena (as com erros ficam de fora). */
+  relatorio: RelatorioImportacao | null = null;
+  private importadas: CamadaEdicoes = camadaVazia();
+
+  private aplicar(cmd: Comando) {
+    const w = this.w!, st = w.jogadores!, c = this.clube, m = w.motor!;
+    const dia = this.sim!.segunda;
+    const idx = (id: string) => { const j = st.idx(id); if (j === undefined || st.clube[j] !== c) throw new Error('Jogador fora do clube.'); return j; };
+    switch (cmd.tipo) {
+      case 'editarJogador': {
+        if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira && cmd.campos.potencial !== undefined && !cmd.potencialLivre) throw new Error('O potencial está bloqueado em carreira: desbloqueia-o no editor para o alterar.');
+        this.ultimasAlteracoes = editarComHistorico(w, 'jogador', cmd.id, cmd.campos, dia).map((a) => ({ ...a, alvo: 'jogador' as const, id: cmd.id }));
+        break;
+      }
+      case 'editarEntidade': {
+        this.ultimasAlteracoes = editarComHistorico(w, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}) }, dia).map((a) => ({ ...a, alvo: cmd.alvo, id: cmd.id }));
+        break;
+      }
+      case 'reporEdicao': {
+        if ((cmd.alvo === undefined) !== (cmd.id === undefined)) throw new Error('Repor: indica o tipo e o id, ou nenhum (repor tudo).');
+        this.ultimasAlteracoes = reporOriginais(w, dia, cmd.alvo, cmd.id, cmd.campos);
+        break;
+      }
+      case 'importarEdicoes': {
+        // Cada entrada: id que não existe (ou pessoa gerada noutra semente) → quarentena; inválida → erro; senão aplica-se.
+        const rel: RelatorioImportacao = { aplicadas: 0, quarentena: [], erros: [] };
+        const ok = camadaVazia();
+        const alts: typeof this.ultimasAlteracoes = [];
+        for (const [id, e] of Object.entries(cmd.camada.jogador ?? {})) {
+          if (st.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente)) { rel.quarentena.push(id); ok.jogador[id] = e; continue; }
+          if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira && e.potencial !== undefined) { rel.erros.push(`jogador ${id}: o potencial está bloqueado em carreira (campo ignorado).`); }
+          const { _semente: _s, ...sem } = e;
+          if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira) delete sem.potencial;
+          try { alts.push(...editarComHistorico(w, 'jogador', id, sem, dia).map((a) => ({ ...a, alvo: 'jogador' as const, id }))); rel.aplicadas++; ok.jogador[id] = e; }
+          catch (x) { rel.erros.push(`jogador ${id}: ${(x as Error).message}`); }
+        }
+        for (const alvo of ['clube', 'treinador', 'staff'] as const) for (const [id, e] of Object.entries(cmd.camada[alvo] ?? {})) {
+          if (!existeEntidade(w, alvo, id, e)) { rel.quarentena.push(`${alvo}:${id}`); (ok[alvo] ??= {})[id] = e; continue; }
+          try { alts.push(...editarComHistorico(w, alvo, id, { campos: e.campos, ...(e.foto !== undefined ? { foto: e.foto } : {}) }, dia).map((a) => ({ ...a, alvo, id }))); rel.aplicadas++; (ok[alvo] ??= {})[id] = e; }
+          catch (x) { rel.erros.push(`${alvo} ${id}: ${(x as Error).message}`); }
+        }
+        this.relatorio = rel; this.importadas = ok; this.ultimasAlteracoes = alts;
+        break;
+      }
+      case 'sugerir': {
+        if (cmd.formacao && !FORMACAO_POR_ID[cmd.formacao]) throw new Error('Formação desconhecida.');
+        const onze = cmd.onze?.map(idx);
+        if (onze && (onze.length !== 11 || new Set(onze).size !== 11 || onze.some((j) => !w.plantel[c].includes(j)))) throw new Error('O onze tem de ter 11 jogadores da equipa principal.');
+        m.sugestao = { ...(cmd.formacao ? { formacao: cmd.formacao } : {}), ...(cmd.instrucoes ? { instrucoes: cmd.instrucoes } : {}), ...(onze ? { onze } : {}) };
+        break;
+      }
+      case 'cancelarSugestao': m.sugestao = null; break;
+      case 'marcador': {
+        // Marcadores de bolas paradas do clube do utilizador (null = volta a escolher o treinador).
+        if (cmd.jogador === null) delete m.marcadores[cmd.marcador];
+        else if (!(cmd.marcador in MARCADORES)) throw new Error('Tipo de marcador desconhecido.');
+        else m.marcadores[cmd.marcador] = idx(cmd.jogador);
+        break;
+      }
+      case 'negociar': {
+        const j = st.idx(cmd.jogador);
+        if (j === undefined) throw new Error('Jogador desconhecido.');
+        this.util().abrir(j, cmd.negocio, dia);
+        break;
+      }
+      case 'propostaClube': {
+        const t = cmd.troca ? idx(cmd.troca) : null;
+        this.util().propostaClube(cmd.id, { valor: cmd.valor, vendaFutura: cmd.vendaFutura, parcelas: cmd.parcelas, troca: t }, dia);
+        break;
+      }
+      case 'propostaEmprestimo': this.util().propostaEmprestimo(cmd.id, { salario: cmd.salario, opcao: cmd.opcao }, dia); break;
+      case 'propostaJogador': this.util().propostaJogador(cmd.id, cmd.proposta, dia); break;
+      case 'desistir': this.util().desistir(cmd.id, dia); break;
+      case 'responderOferta': this.util().responder(cmd.negocio, cmd.resposta); break;
+      case 'recompra': this.util().decidirRecompra(cmd.negocio, cmd.exercer); break;
+      case 'listar': this.util().listar(idx(cmd.jogador), cmd.listado); break;
+      case 'shortlist': {
+        const j = st.idx(cmd.jogador);
+        if (j === undefined) throw new Error('Jogador desconhecido.');
+        this.util().marcar(j, cmd.marcar);
+        break;
+      }
+      case 'atribuirScouts': {
+        const sc = w.mercado!.scouting;
+        const max = (w.economia?.staff.porClube[c] ?? []).filter((x) => x.cargo === 'olheiro').length * SCOUTS.ligas_por_scout;
+        const ligas = cmd.ligas.map((id) => w.ligas.findIndex((l) => l.regras.id === id));
+        if (ligas.some((l) => l < 0)) throw new Error('Liga desconhecida.');
+        if (ligas.length > max) throw new Error(`Os teus olheiros cobrem no máximo ${max} liga(s).`);
+        sc.atribuicao[c] = ligas;
+        sc.fixas.add(c);
+        break;
+      }
+      case 'missao': {
+        const r = w.academia!.missoes.enviar(c, { pais: cmd.pais, posicao: cmd.posicao, semanas: cmd.semanas }, dia);
+        if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'contratarJovem': {
+        const j = st.idx(cmd.jogador);
+        if (j === undefined) throw new Error('Jogador desconhecido.');
+        const r = w.academia!.missoes.contratar(c, j, dia);
+        if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'excedente': {
+        const ac = w.academia!;
+        if (!ac.excedente.has(c)) throw new Error('Não há decisão de excedente pendente.');
+        const lib = cmd.libertar.map(idx);
+        if (ac.sub18[c].length - lib.length > 30) throw new Error('O Sub-18 continua acima do máximo (30).');
+        ac.decidirExcedente(c, dia, lib);
+        break;
+      }
+      case 'contratarStaff': {
+        const e = w.economia!, sm = e.staff;
+        const mb = sm.livres.find((x) => x.id === cmd.membro);
+        if (!mb) throw new Error('Esse membro já não está livre.');
+        const ocupados = (sm.porClube[c] ?? []).filter((x) => x.cargo === mb.cargo).length;
+        const max = sm.quantos(mb.cargo, w.reputacao[c], e.nivel(c, 'recrutamento'));
+        if (ocupados >= max) throw new Error(`Já tens ${max} no cargo: despede primeiro.`);
+        sm.livres = sm.livres.filter((x) => x !== mb);
+        const sal = sm.salario(c, mb.cargo, mb.nivel, e.clubes.receitaPrevista[c]);
+        sm.porClube[c].push({ ...mb, clube: c, salario: sal, contratoFim: dia + 3 * 365 });
+        e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, nível ${mb.nivel})`, sal);
+        break;
+      }
+      case 'despedirStaff': {
+        const e = w.economia!, sm = e.staff;
+        const mb = (sm.porClube[c] ?? []).find((x) => x.id === cmd.membro);
+        if (!mb) throw new Error('Esse membro não é do teu staff.');
+        const custo = Math.max(0, (mb.contratoFim - dia) / 365) * mb.salario * STAFF_UTILIZADOR.indemnizacao;
+        if (custo > 0) e.clubes.lancar(c, 'indemnizacoes', custo);
+        sm.porClube[c] = sm.porClube[c].filter((x) => x !== mb);
+        sm.livres.push({ ...mb, clube: -1, salario: 0 });
+        e.registar(dia, c, 'staff', `despede ${mb.nome} (${mb.cargo}): indemnização de ${Math.round(custo)} €`, custo);
+        break;
+      }
+      case 'contratarDD': {
+        const dr = w.economia!.direccao, novo = dr.livres.find((x) => x.id === cmd.dd);
+        if (!novo) throw new Error('Esse director desportivo já não está livre.');
+        if (novo.reputacao > w.reputacao[c] + DD_ACEITA) throw new Error(`${novo.nome} não aceita vir para o clube.`);
+        dr.contratarDD(c, cmd.dd, dia, 'escolha do presidente');
+        break;
+      }
+      case 'despedirDD': {
+        const dr = w.economia!.direccao;
+        if (!dr.dd(c)) throw new Error('O clube não tem director desportivo.');
+        dr.despedirDD(c, dia, 'decisão do presidente');
+        break;
+      }
+      case 'despedirTreinador': {
+        const e = w.economia!, mt = e.mercadoT;
+        const novo = cmd.novo ? mt.livres.find((t) => t.id === cmd.novo) : undefined;
+        if (cmd.novo && !novo) throw new Error('Esse treinador já não está livre.');
+        if (novo && mt.probAceitar(novo, c) < 0.5) throw new Error(`${novo.nome} não aceita vir para o clube.`);
+        mt.despedir(c, dia, cmd.motivo, Rng.de(w.semente, 'despedir-utilizador', dia, w.clubes[c].id), 'decisão do presidente', novo);
+        break;
+      }
+      case 'obra': {
+        const e = w.economia!, s = e.clubes, k = TIPOS_INFRA.indexOf(cmd.infra);
+        if (k < 0) throw new Error('Infraestrutura desconhecida.');
+        const nivel = s.infra[c * N_INFRA + k];
+        if (nivel >= 10) throw new Error('Já está no nível máximo.');
+        if (s.obraFim[c * N_INFRA + k] > dia) throw new Error('Já há uma obra em curso nesta infraestrutura.');
+        const { custo } = custoObra(cmd.infra, nivel, indiceRiqueza(w, c));
+        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * custo) throw new Error('Não há caixa para arrancar esta obra.');
+        e.iniciarObra(c, cmd.infra, dia);
+        break;
+      }
+      case 'orcamentos': {
+        const s = w.economia!.clubes;
+        const total = s.orcSalarios[c] + s.orcTransferencias[c];
+        const t = Math.round(cmd.transferencias);
+        if (!(t >= 0 && t <= total)) throw new Error('Valor fora do orçamento total.');
+        s.orcTransferencias[c] = t;
+        s.orcSalarios[c] = total - t;
+        break;
+      }
+      case 'precoBilhete': {
+        const B = BILHETE_UTILIZADOR;
+        if (!(cmd.factor >= B.minimo - 1e-9 && cmd.factor <= B.maximo + 1e-9)) throw new Error('Preço fora dos limites.');
+        w.economia!.precoBilhete.set(c, Math.round(cmd.factor * 100) / 100);
+        break;
+      }
+      case 'liquidar': {
+        const r = liquidar(w.economia!, c, cmd.pedido, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'carteira': {
+        const e = w.economia!;
+        const r = cmd.accao === 'emprestar' ? emprestarAoClube(e, c, cmd.valor, cmd.juro ?? 0, cmd.meses ?? CARTEIRA.meses_omissao, dia) : doarAoClube(e, c, cmd.valor, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'renegociar': {
+        const r = w.economia!.gestaoDividas.propor(c, cmd.contrato, cmd.proposta, dia, 'utilizador');
+        if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'contraproposta': {
+        const r = w.economia!.gestaoDividas.responderContraproposta(cmd.pedido, cmd.resposta, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'delegar': {
+        const g = w.economia!.gestaoDividas;
+        if (cmd.modo === 'delegar' && !g.director(c)) throw new Error('Sem Director Financeiro não há delegação: contrata um no Staff.');
+        g.definirModo(c, cmd.modo, cmd.mandato, cmd.contrato);
+        break;
+      }
+      case 'aprovar': {
+        const r = w.economia!.gestaoDividas.aprovar(cmd.id, cmd.sim, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'pedirVerba': {
+        const t = this.temporada();
+        const r = pedirVerba(w.economia!, c, cmd.valor, cmd.destino, t?.ano ?? 0, dia);
+        if (r.texto === 'valor inválido' || r.texto.startsWith('já pediste')) throw new Error(r.texto.charAt(0).toUpperCase() + r.texto.slice(1) + '.');
+        break;
+      }
+      case 'salarioPresidente': {
+        const r = definirSalario(w.economia!, c, cmd.anual);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'libertarJovem': {
+        const j = idx(cmd.jogador), ac = w.academia!;
+        if (!ac.escalao[j]) throw new Error('Só se libertam jogadores do Sub-18 e do Sub-21 aqui.');
+        ac.libertar(j, dia);
+        break;
+      }
+      case 'promover': {
+        const j = idx(cmd.jogador), ac = w.academia!, e = escalaoDe(w, j);
+        if (e === 'sub21') ac.promover(j, dia, false, 'utilizador');
+        else if (e === 'sub18') ac.subirAoSub21(j);
+        else throw new Error('Já está na equipa principal.');
+        break;
+      }
+    }
+  }
+
+  private util(): MercadoUtilizador {
+    const u = this.w!.mercado?.util;
+    if (!u) throw new Error('Mercado indisponível.');
+    return u;
+  }
+
+  /** Vistas dos ecrãs (só leitura). */
+  vista(p: PedidoVista): Vista {
+    const w = this.w!, dia = this.sim!.segunda;
+    if (p.ecra === 'plantel') return { ecra: 'plantel', dados: vistaPlantel(w, this.clube, dia) };
+    if (p.ecra === 'staff') return { ecra: 'staff', dados: vistaStaff(w, this.clube, dia) };
+    if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
+    if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
+    if (p.ecra === 'selecoes') return { ecra: 'selecoes', dados: vistaSelecoes(w, dia) };
+    if (p.ecra === 'imprensa') {
+      const dados = vistaImprensa(w, this.clube, [...this.sim!.temporadas.values()], this.imprensaLida, { comp: p.comp, ronda: p.ronda, janela: p.janela }, this.romanoLido, dia);
+      this.imprensaLida = w.imprensa?.ultimoId() ?? 0;
+      this.romanoLido = w.romano?.ultimoId() ?? 0;
+      if (this.registo) { this.registo.imprensaLida = this.imprensaLida; this.registo.romanoLido = this.romanoLido; }
+      return { ecra: 'imprensa', dados };
+    }
+    if (p.ecra === 'editorRegisto') {
+      const reg = [...(this.registo?.edicoes?.registo ?? []), ...(this.registo?.alteracoes ?? [])];
+      const q = Object.keys(this.registo?.quarentenaEdicoes?.jogador ?? {}).concat(...(['treinador', 'staff', 'clube'] as const).map((a) => Object.keys(this.registo?.quarentenaEdicoes?.[a] ?? {}).map((id) => `${a}:${id}`)));
+      return { ecra: 'editorRegisto', dados: { total: reg.length, linhas: pesquisarRegisto(reg, p.q ?? '', EDITOR.registoLinhas), quarentena: [...new Set([...this.foraDaCamada, ...q])], emCarreira: this.clube >= 0, edicoes: originais.size } };
+    }
+    if (p.ecra === 'editorOriginais') {
+      const o = editadosDe(p.alvo, p.id), act = plano(w, p.alvo, p.id, dia);
+      const curto = (k: string, v: string | number) => (k === 'foto' ? (v ? 'com foto' : 'sem foto') : v);
+      return { ecra: 'editorOriginais', dados: { campos: Object.keys(o).sort().map((k) => ({ campo: k, nome: nomeCampo(k), original: curto(k, o[k]), actual: curto(k, act[k] ?? '') })) } };
+    }
+    if (p.ecra === 'editorExportar') return { ecra: 'editorExportar', dados: camadaActual(w, dia, this.registo) };
+    if (p.ecra === 'editorRelatorio') return { ecra: 'editorRelatorio', dados: this.relatorio };
+    if (p.ecra === 'editorLista') return { ecra: 'editorLista', dados: vistaEditorLista(w, p.filtros, dia, this.registo?.edicoes ?? null) };
+    if (p.ecra === 'editorEntidades') return { ecra: 'editorEntidades', dados: listaEntidades(w, p.alvo, p.filtros, this.registo?.edicoes?.[p.alvo]) };
+    if (p.ecra === 'editorEntidade') return { ecra: 'editorEntidade', dados: fichaEntidade(w, p.alvo, p.id, dia, this.registo?.edicoes?.[p.alvo]?.[p.id]) };
+    if (p.ecra === 'editorJogador') return { ecra: 'editorJogador', dados: vistaEditorJogador(w, p.id, dia, this.registo?.edicoes ?? null, p.previa ?? null, this.clube >= 0) };
+    if (p.ecra === 'competicoes') return { ecra: 'competicoes', dados: vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp) };
+    if (p.ecra === 'jogo') return { ecra: 'jogo', dados: this.vistaJogo2D() };
+    if (p.ecra === 'escritorio') return { ecra: 'escritorio', dados: vistaEscritorio(w, this.clube, dia, this.registo?.perfil.nome ?? '', this.carreira, this.sim!.historico) };
+    if (p.ecra === 'mercado') return { ecra: 'mercado', dados: vistaMercado(w, this.clube, dia) };
+    if (p.ecra === 'negociacao') return { ecra: 'negociacao', dados: vistaNegociacao(w, this.clube, p.id, dia) };
+    if (p.ecra === 'scouting') return { ecra: 'scouting', dados: vistaScouting(w, this.clube, dia) };
+    if (p.ecra === 'academia') return { ecra: 'academia', dados: vistaAcademia(w, this.clube, dia) };
+    if (p.ecra === 'tactica') return { ecra: 'tactica', dados: vistaTactica(w, this.clube, dia, p.formacao) };
+    if (p.ecra === 'clube') {
+      const c = w.clubes.findIndex((k) => k.id === p.clube);
+      if (c < 0) throw new Error('Clube desconhecido.');
+      return { ecra: 'clube', dados: vistaClube(w, this.clube, c, dia, this.temporada()) };
+    }
+    if (p.ecra === 'calendario') return { ecra: 'calendario', dados: vistaCalendario(w, this.clube, dia, this.temporada()) };
+    const j = w.jogadores!.idx(p.jogador);
+    if (j === undefined) throw new Error('Jogador desconhecido.');
+    return { ecra: 'jogador', dados: vistaJogador(w, j, dia, this.clube) };
+  }
+
+  /** Avança uma semana. */
+  carreira: Carreira | null = null;
+
+  avancar(): JogoR[] {
+    const t = this.temporada();
+    const ep = t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '';
+    // Melhor marcador da época (antes de o fecho da época zerar as estatísticas).
+    this.notarMarcador(ep);
+    const jogos = this.sim!.simularSemana();
+    this.registo!.semanas++;
+    const c = this.clube, w = this.w!;
+    const k = (this.carreira ??= { inicio: this.sim!.segunda - 7, jogos: 0, v: 0, e: 0, d: 0, gm: 0, gs: 0, maiorVitoria: null, melhorMarcador: null });
+    for (const j of jogos) {
+      if (!j.r || (j.casa !== c && j.fora !== c)) continue;
+      const casa = j.casa === c, gm = casa ? j.r.gc : j.r.gf, gs = casa ? j.r.gf : j.r.gc;
+      k.jogos++; k.gm += gm; k.gs += gs;
+      if (gm > gs) k.v++; else if (gm < gs) k.d++; else k.e++;
+      if (gm - gs > (k.maiorVitoria?.dif ?? 0)) k.maiorVitoria = { dif: gm - gs, texto: `${w.clubes[j.casa].nome} ${j.r.gc}–${j.r.gf} ${w.clubes[j.fora].nome}` };
+    }
+    return jogos;
+  }
+
+  private notarMarcador(epoca: string) {
+    if (!this.carreira || !this.w) return;
+    const st = this.w.jogadores!, c = this.clube;
+    for (const j of this.w.plantel[c] ?? []) {
+      if (st.clube[j] !== c) continue;
+      const m = this.carreira.melhorMarcador;
+      if (st.eGolos[j] > (m?.golos ?? 0)) this.carreira.melhorMarcador = { nome: st.nomes[j], golos: st.eGolos[j], jogos: st.eJogos[j], epoca };
+    }
+  }
+
+  /** Reconstrói um jogo gravado (mesmo mundo, mesmas semanas e comandos). */
+  /** Comandos saltados na última reconstrução de uma gravação de outra versão do motor. */
+  comandosSaltados = 0;
+
+  async carregar(r: RegistoJogo, prog: Progresso = () => {}) {
+    this.dados ??= await carregarDados(this.fonte);
+    const aviso = avisoOrigem(r, this.dados);
+    if (aviso) throw new Error(aviso);
+    await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes);
+    this.comecar(r.clube, r.perfil);
+    this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };
+    const n = r.semanas;
+    const cmds = r.comandos ?? [];
+    // Outra versão do motor (avisoVersao): um comando que já não seja válido no mundo reconstruído é saltado e contado;
+    // na mesma versão, um comando inválido é um erro (a reconstrução tem de ser exacta).
+    const outraVersao = r.versaoMotor !== VERSAO_MOTOR;
+    const validos: typeof cmds = [];
+    this.comandosSaltados = 0;
+    let q = 0;
+    const aplicarAte = (semana: number) => {
+      while (q < cmds.length && cmds[q].semana <= semana) {
+        const c = cmds[q++];
+        if (!outraVersao) { this.aplicar(c.dados); validos.push(c); continue; }
+        try { this.aplicar(c.dados); validos.push(c); } catch { this.comandosSaltados++; }
+      }
+    };
+    for (let k = 0; k < n; k++) {
+      aplicarAte(k);
+      this.avancar();
+      if (k % 4 === 0 || k === n - 1) prog('reconstrucao', 0.3 + (0.7 * (k + 1)) / n, `A reconstruir a carreira: semana ${k + 1} de ${n}`);
+    }
+    aplicarAte(n);
+    this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, comandos: validos, jogos2d: this.registo!.jogos2d };
+    this.imprensaLida = r.imprensaLida ?? 0;
+    this.romanoLido = r.romanoLido ?? 0; // o que já tinha sido visto antes de gravar
+    prog('pronto', 1, 'Pronto');
+  }
+
+  /** Temporada (calendário) do clube do utilizador. */
+  private temporada(): Temporada | null {
+    const w = this.w!, sim = this.sim!;
+    const l = w.liga[this.clube];
+    const grupo = l >= 0 ? w.ligas[l].regras.epoca.calendario : 'ago_mai';
+    return sim.temporadas.get(grupo) ?? null;
+  }
+
+  private jogoResumo(t: Temporada, j: JogoR, c = this.clube): JogoResumo {
+    const w = this.w!, emCasa = j.casa === c;
+    const dia = j.diaAbs ?? t.base + j.semana * 7 + j.dia;
+    const r = j.r;
+    const gc = r ? (emCasa ? r.gc : r.gf) : null, gf = r ? (emCasa ? r.gf : r.gc) : null;
+    const nomeComp = t.comps.find((x) => x.id === j.comp)?.nome ?? j.comp;
+    const adv = emCasa ? j.fora : j.casa;
+    return { dia, data: dataPt(dia), comp: nomeComp, casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, emCasa, gc, gf,
+      coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, adversario: w.clubes[adv].nome, coresAdv: w.clubes[adv].cores,
+      resultado: r ? (gc! > gf! ? 'V' : gc! < gf! ? 'D' : r.pen ? ((emCasa ? r.pen[0] > r.pen[1] : r.pen[1] > r.pen[0]) ? 'V' : 'D') : 'E') : null };
+  }
+
+  /** Resumo para a barra de topo e o ecrã de Início. */
+  resumo(): Resumo {
+    const w = this.w!, sim = this.sim!, c = this.clube;
+    const t = this.temporada();
+    const l = w.liga[c];
+    const ligaId = l >= 0 ? w.ligas[l].regras.id : '';
+    const comp = t?.ligas.get(ligaId);
+    const tab = comp ? comp.classificacaoActual() : [];
+    const pos = tab.findIndex((x) => x.clube === c);
+    const meus: JogoR[] = [];
+    let proximo: JogoR | null = null;
+    if (t) {
+      for (const j of t.jogos) if (j.casa === c || j.fora === c) meus.push(j);
+      for (let s = t.semana; s < t.semana + 12 && !proximo; s++) {
+        for (const cp of t.comps) for (const j of cp.jogosPrevistos?.(s) ?? []) if ((j.casa === c || j.fora === c) && !j.r && (!proximo || j.semana * 7 + j.dia < proximo.semana * 7 + proximo.dia)) proximo = j;
+      }
+    }
+    const zonas = l >= 0 ? zonasLiga(w, l) : [];
+    const forma = (k: number) => (t ? t.jogos.filter((j) => j.r && (j.casa === k || j.fora === k)).slice(-5).map((j) => this.jogoResumo(t, j, k).resultado ?? '') : []);
+    const prox = t && proximo ? this.jogoResumo(t, proximo) : null;
+    const st = w.jogadores!, dia = sim.segunda;
+    const plantel = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c);
+    const top = (f: (j: number) => number) => [...plantel].sort((a, b) => f(b) - f(a) || st.ovrNat(b) - st.ovrNat(a)).slice(0, 5)
+      .map((j) => ({ jogador: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], v: f(j) }));
+    const e = w.economia, s = e?.clubes;
+    const saude = e ? e.calcularSaude(c) : 0;
+    const receita = e ? e.estimarReceita(c) : 0;
+    const massa = e ? e.massaSalarialReal(c) : 0;
+    const fimEpoca = t ? t.base + 52 * 7 : dia + 365;
+    const tarefas: Resumo['tarefas'] = [];
+    for (const j of plantel) {
+      if (st.fimContrato[j] > 0 && st.fimContrato[j] <= fimEpoca) tarefas.push({ tipo: 'contrato', texto: `${st.nomes[j]}: contrato acaba no fim da época`, detalhe: 'Renovações chegam no Escritório (A4)', jogador: st.ids[j] });
+    }
+    for (const j of plantel) if (st.indisponivelAte[j] > dia) tarefas.push({ tipo: 'lesao', texto: `${st.nomes[j]} lesionado`, detalhe: `${st.indisponivelAte[j] - dia} dias`, jogador: st.ids[j] });
+    const m = w.motor;
+    if (m?.sugestao) tarefas.unshift({ tipo: 'sugestao', texto: 'Sugestão enviada ao treinador', detalhe: 'decide no próximo jogo' });
+    else if (m?.ultimaDecisao) tarefas.unshift({ tipo: 'treinador', texto: `O treinador ${({ aceita: 'aceitou', parcial: 'aceitou em parte', ignora: 'ignorou' } as const)[m.ultimaDecisao.decisao]} a tua última sugestão`, detalhe: `${m.ultimaDecisao.aplicadas} de ${m.ultimaDecisao.pedidas} alterações` });
+    return {
+      data: dataPt(sim.segunda), dia: sim.segunda, epoca: t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '',
+      clube: { id: w.clubes[c].id, nome: w.clubes[c].nome, cores: w.clubes[c].cores, liga: ligaId, ligaNome: l >= 0 ? w.ligas[l].regras.nome : '', caixa: w.economia ? Math.round(w.economia.clubes.caixa[c]) : null, reputacao: Math.round(w.reputacao[c]) },
+      posicao: pos >= 0 ? pos + 1 : null,
+      tabela: tab.map((x, i) => ({ pos: i + 1, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, dg: x.gm - x.gs, pts: x.pts, zona: zonas[i] ?? '' })),
+      proximo: prox && proximo ? { ...prox, dias: prox.dia - dia, formaMeu: forma(c), formaAdv: forma(proximo.casa === c ? proximo.fora : proximo.casa) } : null,
+      objectivo: e?.objectivos[c] ?? '',
+      financas: e && s ? { estado: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável', caixa: Math.round(s.caixa[c]), transferencias: Math.round(s.orcTransferencias[c]), massa: Math.round(massa), orcSalarios: Math.round(s.orcSalarios[c]), divida: Math.round(s.divida(c)), receita: Math.round(receita), fairPlay: receita > 0 ? Math.round((massa / receita / e.limiteFairPlay(c)) * 100) : null } : null,
+      destaques: { jogos: top((j) => st.eJogos[j]), golos: top((j) => st.eGolos[j]), assist: top((j) => st.eAssist[j]) },
+      tarefas,
+      ultimos: t ? meus.filter((j) => j.r).slice(-5).reverse().map((j) => this.jogoResumo(t, j)) : [],
+      semanas: this.registo?.semanas ?? 0,
+      imprensaNovos: (w.imprensa?.itens ?? []).filter((x) => x.id > this.imprensaLida).length + (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && (!x.errado || x.caiu)).length,
+      hereWeGo: (() => { const h = (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && x.fase === 'here_we_go'); return { n: h.length, texto: h.length ? h[h.length - 1].texto : '' }; })(),
+      jogo2d: this.ultimoJogo2D ? { chave: this.ultimoJogo2D.chave, texto: `${w.clubes[this.ultimoJogo2D.casa].nome} ${this.ultimoJogo2D.resumo.golos[0]}–${this.ultimoJogo2D.resumo.golos[1]} ${w.clubes[this.ultimoJogo2D.fora].nome}`, cutscene: this.infoCutscene(this.ultimoJogo2D.chave) } : null,
+    };
+  }
+
+  /** "champions"/"europa" + se é o primeiro jogo desta fase (Bloco 5: regra "só a primeira de cada fase"), a partir
+   *  dos jogos 2D já guardados no registo — nenhum estado novo: `jogos2d` já tem todos os jogos do utilizador
+   *  (qualquer competição), guardados pela ordem em que aconteceram. */
+  private infoCutscene(chave: string): { idComp: IdCompeticao; primeiraFase: boolean } | null {
+    const p = parseChave(chave);
+    const idComp = p ? idCutsceneDaCompeticao(p.comp) : null;
+    if (!idComp) return null;
+    return { idComp, primeiraFase: primeiraDaFase(chave, Object.keys(this.registo?.jogos2d ?? {})) };
+  }
+
+  /** O último jogo do utilizador no motor 2D (ou null). */
+  vistaJogo2D(): VistaJogo2D | null {
+    const u = this.ultimoJogo2D, w = this.w;
+    if (!u || !w) return null;
+    const cor = (c: number) => w.clubes[c].cores as [string, string];
+    const p = parseChave(u.chave);
+    const idComp = p ? idCutsceneDaCompeticao(p.comp) : null;
+    const dadosCutscene: DadosCutscene | null = idComp && p ? {
+      competicao: idComp,
+      fase: faseContinental(p.comp, p.ronda, p.segundaMao),
+      estadio: w.clubes[u.casa].estadio, cidade: w.clubes[u.casa].cidade,
+      data: `${dataPt(u.dia)} · ${CUTSCENE.hora_fixa}`,
+      casa: { nome: w.clubes[u.casa].nome, sigla: w.clubes[u.casa].nome_curto, cor: cor(u.casa)[0] },
+      fora: { nome: w.clubes[u.fora].nome, sigla: w.clubes[u.fora].nome_curto, cor: cor(u.fora)[0] },
+    } : null;
+    const lotacao = w.economia ? w.economia.ocupacaoJogo(u.casa, u.fora, idComp ? 'continental' : 'liga') : 1;
+    return {
+      chave: u.chave, config: u.config, nomes: [w.clubes[u.casa].nome, w.clubes[u.fora].nome], cores: [cor(u.casa), cor(u.fora)], resultado: u.resumo.golos, data: dataPt(u.dia),
+      dadosCutscene, escudoCasaId: w.clubes[u.casa].id, escudoForaId: w.clubes[u.fora].id,
+      lotacao, jogoImportante: idComp !== null,
+    };
+  }
+}

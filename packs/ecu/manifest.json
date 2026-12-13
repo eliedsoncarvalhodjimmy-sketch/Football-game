@@ -1,0 +1,16 @@
+{
+  "id": "ecu",
+  "nome": "Equador",
+  "tipo": "pais",
+  "pais": "ECU",
+  "confederacao": "CONMEBOL",
+  "versao": "0.2.0",
+  "piramide": [
+    "ECU1"
+  ],
+  "tacas": [
+    "ECU-COE"
+  ],
+  "perfil_nomes": "es_am",
+  "activo": true
+}

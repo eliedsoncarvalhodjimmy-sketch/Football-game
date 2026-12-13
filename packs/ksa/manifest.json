@@ -1,0 +1,17 @@
+{
+  "id": "ksa",
+  "nome": "Arábia Saudita",
+  "tipo": "pais",
+  "pais": "KSA",
+  "confederacao": "AFC",
+  "versao": "0.2.0",
+  "piramide": [
+    "KSA1",
+    "KSA2"
+  ],
+  "tacas": [
+    "KSA-KGC"
+  ],
+  "perfil_nomes": "ar_g",
+  "activo": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "nor",
+  "nome": "Noruega",
+  "tipo": "pais",
+  "pais": "NOR",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "NOR1"
+  ],
+  "tacas": [
+    "NOR-NMC"
+  ],
+  "perfil_nomes": "no",
+  "activo": true
+}

@@ -1,0 +1,416 @@
+// Editor de base de dados, Paragem 2 (Prompt 17; DECISIONS 277): treinador, staff e clube (com infraestruturas, finanças e
+// direcção). As edições são planas (chave → valor) e ficam na mesma camada dos jogadores; aqui está a ficha (o que a
+// interface desenha) e a aplicação ao mundo. Mudar um nível de infraestrutura define o estado: não cobra obra.
+import type { World } from '../engine/world.ts';
+import type { Treinador } from '../coaches/store.ts';
+import type { MembroStaff } from '../staff/staff.ts';
+import { ATRIBUTOS_TREINADOR, NOME_ATRIBUTO_TREINADOR, PERFIS, type AtributoTreinador } from '../config/treinadores.ts';
+import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
+import { CARGOS, NOME_CARGO, type Cargo } from '../config/staff.ts';
+import { CARGO_POR_ID, ATRIBUTOS_STAFF, type AtributoStaff } from '../config/cargos.ts';
+import { TIPOS_INFRA, INFRA, type TipoInfra } from '../config/infraestruturas.ts';
+import { ARQUETIPOS_PRESIDENTE, NOME_ARQ_PRESIDENTE, ATRIBUTOS_DD, NOME_ATR_DD, type ArquetipoPresidente } from '../config/direccao.ts';
+import { N_INFRA, SAUDES } from '../club/store.ts';
+import { coresComEscudo } from '../data/escudos.ts';
+import { DATA_SOURCE } from '../config/fm27.ts';
+import { EDITOR } from '../config/editor.ts';
+import { fotosGaleria } from './runtime.ts';
+
+import type { AlvoEntidade, EdicaoPlana } from './camada.ts';
+export type { AlvoEntidade, EdicaoPlana };
+export type CamposPlanos = EdicaoPlana['campos'];
+
+export interface CampoFicha {
+  k: string; rot: string;
+  tipo: 'texto' | 'num' | 'sel' | 'data' | 'cor' | 'dinheiro';
+  valor: string | number;
+  min?: number; max?: number;
+  opcoes?: { v: string; t: string }[];
+  /** Pessoa real sem este dado na importação: "a confirmar" até ser editado. */
+  aConfirmar?: boolean;
+  editado?: boolean;
+}
+export interface FichaEntidade {
+  alvo: AlvoEntidade; id: string; titulo: string; subtitulo: string;
+  foto: string | null; fotoRot: string; fonte: 'gerado' | 'fm27';
+  seccoes: { titulo: string; nota?: string; campos: CampoFicha[] }[];
+  leitura: [string, string][];
+  real: boolean;
+}
+
+const DIA_MS = 86400000;
+const isoDe = (dia: number) => new Date(dia * DIA_MS).toISOString().slice(0, 10);
+const diaDe = (iso: string) => Math.round(new Date(`${iso}T00:00:00Z`).getTime() / DIA_MS);
+/** Data de nascimento a partir da idade (meio do ano de nascimento). */
+const nascDeIdade = (idade: number, dia: number) => isoDe(Math.round(dia - (idade + 0.5) * 365.25));
+const idadeDe = (iso: string, dia: number) => Math.floor((dia - diaDe(iso)) / 365.25);
+const L = EDITOR.limitesEntidade;
+
+// ------------------------------------------------------------------------------------------------ procurar
+
+export function acharTreinador(w: World, id: string): Treinador | undefined {
+  for (const t of w.motor?.treinadores ?? []) if (t?.id === id) return t;
+  return w.economia?.mercadoT.livres.find((t) => t.id === id);
+}
+export function acharStaff(w: World, id: string): MembroStaff | undefined {
+  const sm = w.economia?.staff;
+  if (!sm) return undefined;
+  for (const ms of sm.porClube) for (const m of ms ?? []) if (m.id === id) return m;
+  return sm.livres.find((m) => m.id === id);
+}
+const acharClube = (w: World, id: string) => w.clubes.findIndex((c) => c.id === id);
+
+/** Pessoa real (FM27 ou introduzida à mão nos CSV): o id identifica-a em qualquer semente. */
+export const pessoaReal = (o: { origem: string }) => o.origem === 'real' || o.origem === 'manual';
+/** Chave das fotos de pessoas e escudos no mapa da galeria (distinta dos ids dos jogadores). */
+export const chaveFoto = (alvo: AlvoEntidade, id: string) => `${alvo}:${id}`;
+
+// ------------------------------------------------------------------------------------------------ ficha
+
+const pct = (n: number) => Math.round(n);
+const nomeClube = (w: World, c: number) => (c >= 0 && w.clubes[c] ? w.clubes[c].nome : 'Sem clube');
+const opcoesPaises = (w: World) => [...new Set([...(w.jogadores?.paises ?? []), ...w.clubes.map((c) => c.pais)].filter(Boolean))].sort().map((p) => ({ v: p, t: p }));
+const opcoesEstilos = () => ESTILOS_IDS.map((e) => ({ v: e, t: ESTILO_POR_ID[e].nome }));
+
+function marcar(campos: CampoFicha[], ed: EdicaoPlana | undefined, confirmados: string[] | undefined, real: boolean): CampoFicha[] {
+  for (const c of campos) {
+    if (ed && c.k in ed.campos) { c.valor = ed.campos[c.k]; c.editado = true; }
+    if (real && confirmados && !confirmados.includes(c.k) && !c.editado) c.aConfirmar = true;
+  }
+  return campos;
+}
+
+export function fichaTreinador(w: World, id: string, dia: number, ed?: EdicaoPlana): FichaEntidade {
+  const t = acharTreinador(w, id);
+  if (!t) throw new Error(`Treinador desconhecido: ${id}.`);
+  const real = pessoaReal(t);
+  const dados: CampoFicha[] = [
+    { k: 'nome', rot: 'Nome', tipo: 'texto', valor: t.nome },
+    { k: 'pais', rot: 'Nacionalidade', tipo: 'sel', valor: t.pais, opcoes: opcoesPaises(w) },
+    { k: 'nascimento', rot: 'Data de nascimento', tipo: 'data', valor: nascDeIdade(t.idade ?? 50, dia) },
+    { k: 'perfil', rot: 'Estilo táctico preferido', tipo: 'sel', valor: t.perfil, opcoes: opcoesEstilos() },
+    { k: 'reputacao', rot: 'Reputação (1–100)', tipo: 'num', valor: pct(t.reputacao ?? 50), min: 1, max: 100 },
+  ];
+  const atr: CampoFicha[] = ATRIBUTOS_TREINADOR.map((a) => ({ k: `atr:${a}`, rot: NOME_ATRIBUTO_TREINADOR[a], tipo: 'num', valor: t.atributos[a], min: 1, max: 20 }));
+  const contrato: CampoFicha[] = [
+    { k: 'salario', rot: 'Salário anual (€)', tipo: 'dinheiro', valor: Math.round(t.contratoReal?.salario ?? t.salario ?? 0), min: 0, max: L.dinheiro },
+    { k: 'contratoFim', rot: 'Contrato até', tipo: 'data', valor: isoDe(t.contratoReal?.fim ?? t.contratoFim ?? dia + 730) },
+  ];
+  const conf = t.confirmados;
+  return {
+    alvo: 'treinador', id, titulo: t.nome, subtitulo: `Treinador · ${nomeClube(w, t.clube)}`, real, fonte: w.fonte,
+    foto: fotosGaleria.get(chaveFoto('treinador', id)) ?? null, fotoRot: 'Foto',
+    seccoes: [
+      { titulo: 'Dados', campos: marcar(dados, ed, conf, real) },
+      { titulo: 'Atributos de treinador (1–20)', campos: marcar(atr, ed, conf, real) },
+      { titulo: 'Contrato', nota: 'O clube muda-se pelo mercado de treinadores, não no editor.', campos: marcar(contrato, ed, conf, real) },
+    ],
+    leitura: [['Clube', nomeClube(w, t.clube)], ['Origem', real ? 'Real (FM27)' : 'Gerado pelo jogo'], ['Estado', t.estado ?? 'empregado']],
+  };
+}
+
+export function fichaStaff(w: World, id: string, dia: number, ed?: EdicaoPlana): FichaEntidade {
+  const m = acharStaff(w, id);
+  if (!m) throw new Error(`Membro do staff desconhecido: ${id}.`);
+  const real = pessoaReal(m);
+  const cargo = CARGO_POR_ID[m.cargo];
+  const dados: CampoFicha[] = [
+    { k: 'nome', rot: 'Nome', tipo: 'texto', valor: m.nome },
+    { k: 'pais', rot: 'Nacionalidade', tipo: 'sel', valor: m.pais ?? (m.clube >= 0 ? w.clubes[m.clube].pais : ''), opcoes: opcoesPaises(w) },
+    { k: 'nascimento', rot: 'Data de nascimento', tipo: 'data', valor: nascDeIdade(m.idade, dia) },
+    { k: 'cargo', rot: 'Função', tipo: 'sel', valor: m.cargo, opcoes: CARGOS.map((c) => ({ v: c, t: NOME_CARGO[c] })) },
+  ];
+  if (cargo.atributos.includes('estilo')) dados.push({ k: 'estilo', rot: 'Estilo táctico preferido', tipo: 'sel', valor: m.estilo?.estilo ?? 'tiki_taka', opcoes: opcoesEstilos() });
+  const atr: CampoFicha[] = cargo.atributos.filter((a) => a !== 'estilo').map((a) => ({ k: `atr:${a}`, rot: ATRIBUTOS_STAFF[a].split(' (')[0], tipo: 'num', valor: m.atributos[a] ?? m.nivel, min: 1, max: 20 }));
+  const contrato: CampoFicha[] = [
+    { k: 'salario', rot: 'Salário anual (€)', tipo: 'dinheiro', valor: Math.round(m.salario), min: 0, max: L.dinheiro },
+    { k: 'contratoFim', rot: 'Contrato até', tipo: 'data', valor: isoDe(m.contratoFim) },
+  ];
+  const conf = m.confirmados;
+  return {
+    alvo: 'staff', id, titulo: m.nome, subtitulo: `${NOME_CARGO[m.cargo]} · ${nomeClube(w, m.clube)}`, real, fonte: w.fonte,
+    foto: fotosGaleria.get(chaveFoto('staff', id)) ?? null, fotoRot: 'Foto',
+    seccoes: [
+      { titulo: 'Dados', nota: 'Ao mudar a função, guarda e volta a abrir para editar os atributos da nova função.', campos: marcar(dados, ed, conf, real) },
+      { titulo: `Atributos de ${NOME_CARGO[m.cargo]} (1–20)`, nota: 'O nível é a média dos atributos (recalcula ao guardar).', campos: marcar(atr, ed, conf, real) },
+      { titulo: 'Contrato', nota: 'O clube muda-se pelo mercado de staff, não no editor.', campos: marcar(contrato, ed, conf, real) },
+    ],
+    leitura: [['Nível', String(m.nivel)], ['Clube', nomeClube(w, m.clube)], ['Origem', real ? 'Real (FM27)' : 'Gerado pelo jogo']],
+  };
+}
+
+export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana): FichaEntidade {
+  const c = acharClube(w, id);
+  if (c < 0) throw new Error(`Clube desconhecido: ${id}.`);
+  const k = w.clubes[c], e = w.economia, s = e?.clubes;
+  const dados: CampoFicha[] = [
+    { k: 'nome', rot: 'Nome', tipo: 'texto', valor: k.nome },
+    { k: 'nome_curto', rot: 'Nome curto', tipo: 'texto', valor: k.nome_curto },
+    { k: 'cor1', rot: 'Cor principal', tipo: 'cor', valor: k.cores[0] },
+    { k: 'cor2', rot: 'Cor secundária', tipo: 'cor', valor: k.cores[1] },
+    { k: 'reputacao', rot: 'Reputação (1–100)', tipo: 'num', valor: pct(w.reputacao[c]), min: 1, max: 100 },
+  ];
+  const estadio: CampoFicha[] = [
+    { k: 'estadio', rot: 'Nome do estádio', tipo: 'texto', valor: k.estadio },
+    { k: 'capacidade', rot: 'Capacidade (lugares)', tipo: 'num', valor: s ? s.capacidade[c] : k.capacidade, min: 0, max: L.capacidade },
+  ];
+  const seccoes: FichaEntidade['seccoes'] = [{ titulo: 'Dados', nota: 'O escudo genérico segue as cores e o nome.', campos: marcar(dados, ed, undefined, false) }, { titulo: 'Estádio', campos: marcar(estadio, ed, undefined, false) }];
+  if (s && e) {
+    const infra: CampoFicha[] = TIPOS_INFRA.map((t) => ({ k: `infra:${t}`, rot: `${INFRA[t].nome} (nível 1–10)`, tipo: 'num', valor: s.infra[c * N_INFRA + TIPOS_INFRA.indexOf(t)], min: 1, max: 10 }));
+    const fin: CampoFicha[] = [
+      { k: 'orcTransferencias', rot: 'Orçamento de mercado (€)', tipo: 'dinheiro', valor: Math.round(s.orcTransferencias[c]), min: 0, max: L.dinheiro },
+      { k: 'orcSalarios', rot: 'Orçamento salarial (€/época)', tipo: 'dinheiro', valor: Math.round(s.orcSalarios[c]), min: 0, max: L.dinheiro },
+      { k: 'caixa', rot: 'Caixa (€)', tipo: 'dinheiro', valor: Math.round(s.caixa[c]), min: -L.dinheiro, max: L.dinheiro },
+      { k: 'divida:banco', rot: 'Dívida à banca (€)', tipo: 'dinheiro', valor: Math.round(s.dividaBanco[c]), min: 0, max: L.dinheiro },
+      { k: 'divida:dono', rot: 'Dívida ao dono (€)', tipo: 'dinheiro', valor: Math.round(s.dividaDono[c]), min: 0, max: L.dinheiro },
+      { k: 'divida:outros', rot: 'Dívida a outros credores (€)', tipo: 'dinheiro', valor: Math.round(s.dividaOutros[c]), min: 0, max: L.dinheiro },
+    ];
+    seccoes.push({ titulo: 'Infraestruturas', nota: 'Mudar o nível define o estado; não cobra obra. Em carreira, as obras normais continuam a existir. Instalações corporativas: não existem no jogo.', campos: marcar(infra, ed, undefined, false) });
+    seccoes.push({ titulo: 'Finanças', nota: 'A dívida segue os contratos do Prompt 12: a mais abre ou reforça um contrato do credor; a menos reduz todos os contratos na mesma proporção.', campos: marcar(fin, ed, undefined, false) });
+    const p = e.direccao.presidente(c), d = e.direccao.dd(c);
+    if (p) {
+      const pc: CampoFicha[] = [
+        { k: 'pres:nome', rot: 'Presidente: nome', tipo: 'texto', valor: p.nome },
+        { k: 'pres:idade', rot: 'Presidente: idade', tipo: 'num', valor: p.idade, min: 18, max: 100 },
+        { k: 'pres:pais', rot: 'Presidente: nacionalidade', tipo: 'sel', valor: p.pais, opcoes: opcoesPaises(w) },
+        { k: 'pres:reputacao', rot: 'Presidente: reputação (1–100)', tipo: 'num', valor: pct(p.reputacao), min: 1, max: 100 },
+      ];
+      if (p.arquetipo) pc.push({ k: 'pres:arquetipo', rot: 'Presidente: arquétipo', tipo: 'sel', valor: p.arquetipo, opcoes: ARQUETIPOS_PRESIDENTE.map((a) => ({ v: a, t: NOME_ARQ_PRESIDENTE[a] })) });
+      seccoes.push({ titulo: 'Presidente', campos: marcar(pc, ed, undefined, false) });
+    }
+    if (d) {
+      const dc: CampoFicha[] = [
+        { k: 'dd:nome', rot: 'Director desportivo: nome', tipo: 'texto', valor: d.nome },
+        { k: 'dd:idade', rot: 'Director desportivo: idade', tipo: 'num', valor: d.idade, min: 18, max: 100 },
+        { k: 'dd:pais', rot: 'Director desportivo: nacionalidade', tipo: 'sel', valor: d.pais, opcoes: opcoesPaises(w) },
+        { k: 'dd:reputacao', rot: 'Director desportivo: reputação (1–100)', tipo: 'num', valor: pct(d.reputacao), min: 0, max: 100 },
+        ...ATRIBUTOS_DD.map((a): CampoFicha => ({ k: `dd:atr:${a}`, rot: NOME_ATR_DD[a], tipo: 'num', valor: d.atributos[a], min: 1, max: 20 })),
+      ];
+      seccoes.push({ titulo: 'Director desportivo', campos: marcar(dc, ed, undefined, false) });
+    }
+  }
+  const lg = w.liga[c];
+  return {
+    alvo: 'clube', id, titulo: k.nome, subtitulo: `Clube · ${lg >= 0 ? w.ligas[lg].regras.nome : 'sem liga'}`, real: k.origem === 'real', fonte: w.fonte,
+    foto: fotosGaleria.get(chaveFoto('clube', id)) ?? null, fotoRot: 'Escudo',
+    seccoes,
+    leitura: s ? [['Saúde financeira', SAUDES[s.saude[c]] ?? '—'], ['Dívida total', `${Math.round((s.dividaBanco[c] + s.dividaDono[c] + s.dividaOutros[c] + s.dividaParcelas[c]) / 1e5) / 10} M€`.replace('.', ',')]] : [],
+  };
+}
+
+export function fichaEntidade(w: World, alvo: AlvoEntidade, id: string, dia: number, ed?: EdicaoPlana): FichaEntidade {
+  return alvo === 'treinador' ? fichaTreinador(w, id, dia, ed) : alvo === 'staff' ? fichaStaff(w, id, dia, ed) : fichaClube(w, id, dia, ed);
+}
+
+// ------------------------------------------------------------------------------------------------ aplicar
+
+const num = (v: string | number, k: string, min: number, max: number) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${k}: valor fora de ${min}–${max}.`);
+  return n;
+};
+const txt = (v: string | number, k: string) => { const t = String(v).trim(); if (!t) throw new Error(`${k}: não pode ficar vazio.`); return t.slice(0, 60); };
+const data = (v: string | number, k: string) => { const t = String(v); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error(`${k}: data inválida (aaaa-mm-dd).`); return t; };
+const cor = (v: string | number, k: string) => { const t = String(v).trim(); if (!/^#[0-9a-f]{6}$/i.test(t)) throw new Error(`${k}: cor inválida (#rrggbb).`); return t; };
+const desconhecido = (k: string): never => { throw new Error(`Campo desconhecido: ${k}.`); };
+
+function aplicarFoto(w: World, alvo: AlvoEntidade, id: string, foto: string | undefined) {
+  if (foto === undefined || w.fonte !== 'fm27') return;
+  if (foto) fotosGaleria.set(chaveFoto(alvo, id), foto); else fotosGaleria.delete(chaveFoto(alvo, id));
+}
+
+export function aplicarTreinador(w: World, id: string, e: EdicaoPlana, dia: number) {
+  const t = acharTreinador(w, id);
+  if (!t) throw new Error(`Treinador desconhecido: ${id}.`);
+  // Validar tudo antes de mudar (uma edição inválida não muda nada).
+  const novo: Partial<Treinador> & { atributos: Treinador['atributos'] } = { atributos: { ...t.atributos } };
+  for (const [k, v] of Object.entries(e.campos)) {
+    if (k === 'nome') novo.nome = txt(v, 'Nome');
+    else if (k === 'pais') novo.pais = txt(v, 'Nacionalidade');
+    else if (k === 'nascimento') novo.idade = idadeDe(data(v, 'Data de nascimento'), dia);
+    else if (k === 'perfil') { if (!(ESTILOS_IDS as readonly string[]).includes(String(v))) throw new Error('Estilo desconhecido.'); novo.perfil = String(v); }
+    else if (k === 'reputacao') novo.reputacao = num(v, 'Reputação', 1, 100);
+    else if (k === 'salario') novo.salario = num(v, 'Salário', 0, L.dinheiro);
+    else if (k === 'contratoFim') novo.contratoFim = diaDe(data(v, 'Contrato'));
+    else if (k.startsWith('atr:') && (ATRIBUTOS_TREINADOR as readonly string[]).includes(k.slice(4))) novo.atributos[k.slice(4) as AtributoTreinador] = Math.round(num(v, k.slice(4), 1, 20));
+    else desconhecido(k);
+  }
+  if (novo.perfil && novo.perfil !== t.perfil) {
+    // O estilo traz as formações, instruções e papéis desse estilo (como num treinador gerado com ele).
+    const p = PERFIS.find((x) => x.id === novo.perfil)!;
+    Object.assign(novo, { formacoes: [...p.formacoes], instrucoes: { ...p.instrucoes }, papeis: { ...p.papeis } });
+  }
+  Object.assign(t, novo);
+  // O contrato editado é o do treinador: o "contrato real" da importação deixa de o substituir.
+  if (t.contratoReal && ('salario' in e.campos || 'contratoFim' in e.campos)) {
+    if ('salario' in e.campos) delete t.contratoReal.salario;
+    if ('contratoFim' in e.campos) delete t.contratoReal.fim;
+  }
+  aplicarFoto(w, 'treinador', id, e.foto);
+  w.motor?.cache.limpar();
+}
+
+export function aplicarStaff(w: World, id: string, e: EdicaoPlana, dia: number) {
+  const m = acharStaff(w, id);
+  if (!m) throw new Error(`Membro do staff desconhecido: ${id}.`);
+  let cargo = m.cargo;
+  if ('cargo' in e.campos) { if (!(CARGOS as readonly string[]).includes(String(e.campos.cargo))) throw new Error('Função desconhecida.'); cargo = e.campos.cargo as Cargo; }
+  const defs = CARGO_POR_ID[cargo].atributos;
+  const novo: Partial<MembroStaff> = {};
+  const atr: Partial<Record<AtributoStaff, number>> = {};
+  // Ao mudar de função, os atributos da função nova que ele não tinha começam no nível dele.
+  for (const a of defs) if (a !== 'estilo') atr[a] = m.atributos[a] ?? m.nivel;
+  for (const [k, v] of Object.entries(e.campos)) {
+    if (k === 'nome') novo.nome = txt(v, 'Nome');
+    else if (k === 'pais') novo.pais = txt(v, 'Nacionalidade');
+    else if (k === 'nascimento') novo.idade = idadeDe(data(v, 'Data de nascimento'), dia);
+    else if (k === 'cargo') continue;
+    else if (k === 'estilo') { if (!(ESTILOS_IDS as readonly string[]).includes(String(v))) throw new Error('Estilo desconhecido.'); const s = String(v) as IdEstilo; novo.estilo = { estilo: s, esquema: m.estilo?.estilo === s ? m.estilo.esquema : ESTILO_POR_ID[s].esquemas[0] }; }
+    else if (k === 'salario') novo.salario = num(v, 'Salário', 0, L.dinheiro);
+    else if (k === 'contratoFim') novo.contratoFim = diaDe(data(v, 'Contrato'));
+    else if (k.startsWith('atr:') && k.slice(4) in ATRIBUTOS_STAFF) { const a = k.slice(4) as AtributoStaff; const n = Math.round(num(v, a, 1, 20)); if (defs.includes(a)) atr[a] = n; }
+    else desconhecido(k);
+  }
+  Object.assign(m, novo);
+  m.cargo = cargo;
+  m.atributos = atr;
+  if (defs.includes('estilo') && !m.estilo) m.estilo = { estilo: 'tiki_taka', esquema: ESTILO_POR_ID.tiki_taka.esquemas[0] };
+  const vals = Object.values(atr) as number[];
+  m.nivel = Math.max(1, Math.min(20, Math.round(vals.reduce((s, x) => s + x, 0) / Math.max(1, vals.length))));
+  aplicarFoto(w, 'staff', id, e.foto);
+  w.motor?.cache.limpar();
+}
+
+export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) {
+  const c = acharClube(w, id);
+  if (c < 0) throw new Error(`Clube desconhecido: ${id}.`);
+  const k = w.clubes[c], eco = w.economia, s = eco?.clubes;
+  const p = eco?.direccao.presidente(c), d = eco?.direccao.dd(c);
+  // 1) validar tudo; 2) aplicar.
+  const acoes: (() => void)[] = [];
+  let cores: [string, string] | null = null, dividas = false;
+  for (const [ch, v] of Object.entries(e.campos)) {
+    if (ch === 'nome') { const t = txt(v, 'Nome'); acoes.push(() => { k.nome = t; }); }
+    else if (ch === 'nome_curto') { const t = txt(v, 'Nome curto').slice(0, 12); acoes.push(() => { k.nome_curto = t; }); }
+    else if (ch === 'cor1' || ch === 'cor2') { const t = cor(v, ch === 'cor1' ? 'Cor principal' : 'Cor secundária'); cores ??= [k.cores[0], k.cores[1]]; cores[ch === 'cor1' ? 0 : 1] = t; }
+    else if (ch === 'reputacao') { const n = num(v, 'Reputação', 1, 100); acoes.push(() => { w.reputacao[c] = n; k.reputacao = n; }); }
+    else if (ch === 'estadio') { const t = txt(v, 'Estádio'); acoes.push(() => { k.estadio = t; }); }
+    else if (ch === 'capacidade') { const n = Math.round(num(v, 'Capacidade', 0, L.capacidade)); acoes.push(() => { k.capacidade = n; if (s) s.capacidade[c] = n; }); }
+    else if (!s || !eco) desconhecido(ch);
+    else if (ch.startsWith('infra:') && (TIPOS_INFRA as readonly string[]).includes(ch.slice(6))) { const n = Math.round(num(v, INFRA[ch.slice(6) as TipoInfra].nome, 1, 10)); const i = c * N_INFRA + TIPOS_INFRA.indexOf(ch.slice(6) as TipoInfra); acoes.push(() => { s.infra[i] = n; }); }
+    else if (ch === 'orcTransferencias' || ch === 'orcSalarios') { const n = num(v, 'Orçamento', 0, L.dinheiro); acoes.push(() => { s[ch][c] = n; }); }
+    else if (ch === 'caixa') { const n = num(v, 'Caixa', -L.dinheiro, L.dinheiro); acoes.push(() => { s.caixa[c] = n; }); }
+    else if (ch === 'divida:banco' || ch === 'divida:dono') { const n = num(v, 'Dívida', 0, L.dinheiro); dividas = true; acoes.push(() => { (ch === 'divida:banco' ? s.dividaBanco : s.dividaDono)[c] = n; }); }
+    else if (ch === 'divida:outros') {
+      const n = num(v, 'Dívida', 0, L.dinheiro);
+      const ks = eco.dividas.de(c).filter((x) => x.credor !== 'banco' && x.credor !== 'dono');
+      const soma = ks.reduce((t, x) => t + x.capital, 0);
+      if (soma <= 0 && n > 0) throw new Error('Este clube não tem contratos com outros credores: acrescenta a dívida à banca ou ao dono.');
+      dividas = true;
+      // Todos os contratos dos outros credores na mesma proporção (o prazo e o juro ficam).
+      if (soma > 0) acoes.push(() => {
+        const f = n / soma;
+        for (const x of ks) { x.capital *= f; x.prestacao *= f; x.final *= f; x.original = Math.max(x.original, x.capital); }
+        eco.dividas.porClube[c] = eco.dividas.de(c).filter((x) => x.capital > 1 || x.credor === 'banco' || x.credor === 'dono');
+      });
+    }
+    else if (ch.startsWith('pres:') && p) {
+      const a = ch.slice(5);
+      if (a === 'nome') { const t = txt(v, 'Presidente'); acoes.push(() => { p.nome = t; }); }
+      else if (a === 'idade') { const n = Math.round(num(v, 'Idade', 18, 100)); acoes.push(() => { p.idade = n; }); }
+      else if (a === 'pais') { const t = txt(v, 'Nacionalidade'); acoes.push(() => { p.pais = t; }); }
+      else if (a === 'reputacao') { const n = num(v, 'Reputação', 1, 100); acoes.push(() => { p.reputacao = n; }); }
+      else if (a === 'arquetipo' && p.arquetipo) { if (!(ARQUETIPOS_PRESIDENTE as readonly string[]).includes(String(v))) throw new Error('Arquétipo desconhecido.'); acoes.push(() => { p.arquetipo = v as ArquetipoPresidente; }); }
+      else desconhecido(ch);
+    }
+    else if (ch.startsWith('dd:') && d) {
+      const a = ch.slice(3);
+      if (a === 'nome') { const t = txt(v, 'Director desportivo'); acoes.push(() => { d.nome = t; }); }
+      else if (a === 'idade') { const n = Math.round(num(v, 'Idade', 18, 100)); acoes.push(() => { d.idade = n; }); }
+      else if (a === 'pais') { const t = txt(v, 'Nacionalidade'); acoes.push(() => { d.pais = t; }); }
+      else if (a === 'reputacao') { const n = num(v, 'Reputação', 0, 100); acoes.push(() => { d.reputacao = n; }); }
+      else if (a.startsWith('atr:') && (ATRIBUTOS_DD as readonly string[]).includes(a.slice(4))) { const n = Math.round(num(v, a.slice(4), 1, 20)); acoes.push(() => { d.atributos[a.slice(4) as (typeof ATRIBUTOS_DD)[number]] = n; }); }
+      else desconhecido(ch);
+    }
+    else desconhecido(ch);
+  }
+  for (const a of acoes) a();
+  if (cores || 'nome' in e.campos) {
+    const antes = k.cores;
+    k.cores = coresComEscudo({ ...k, cores: cores ?? [k.cores[0], k.cores[1]] }, DATA_SOURCE === 'fm27');
+    if (antes.img) k.cores.img = antes.img;
+  }
+  // Dívida: o saldo editado passa para os contratos (Prompt 12).
+  if (dividas && s && eco) eco.dividas.reconciliar(s, c, dia);
+  if (e.foto !== undefined && w.fonte === 'fm27') {
+    aplicarFoto(w, 'clube', id, e.foto);
+    if (e.foto) k.cores.img = e.foto; else delete k.cores.img;
+  }
+  w.recalcularForca?.();
+  w.motor?.cache.limpar();
+}
+
+export function aplicarEntidade(w: World, alvo: AlvoEntidade, id: string, e: EdicaoPlana, dia: number) {
+  if (alvo === 'treinador') aplicarTreinador(w, id, e, dia);
+  else if (alvo === 'staff') aplicarStaff(w, id, e, dia);
+  else aplicarClube(w, id, e, dia);
+}
+
+/** Existe no mundo e, se for uma pessoa gerada, é a mesma pessoa (mesma semente). */
+export function existeEntidade(w: World, alvo: AlvoEntidade, id: string, e: EdicaoPlana): boolean {
+  if (e._semente !== undefined && e._semente !== w.semente) return false;
+  return alvo === 'treinador' ? !!acharTreinador(w, id) : alvo === 'staff' ? !!acharStaff(w, id) : acharClube(w, id) >= 0;
+}
+
+/** Pessoa gerada pelo motor (a edição antes da carreira guarda a semente). Clubes: os ids vêm dos pacotes (estáveis). */
+export function entidadeGerada(w: World, alvo: AlvoEntidade, id: string): boolean {
+  if (alvo === 'clube') return false;
+  const o = alvo === 'treinador' ? acharTreinador(w, id) : acharStaff(w, id);
+  return !!o && !pessoaReal(o);
+}
+
+// ------------------------------------------------------------------------------------------------ lista
+
+export interface FiltrosEntidade { q?: string; pais?: string; liga?: string; clube?: string; idadeMin?: number; idadeMax?: number; pagina?: number }
+export interface LinhaEntidade { id: string; nome: string; sub: string; idade: number | null; nivel: number; clube: string; pais: string; editado: boolean; foto: boolean }
+
+const semAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+export interface ListaEntidades { total: number; pagina: number; paginas: number; linhas: LinhaEntidade[]; paises: string[]; ligas: { id: string; nome: string }[] }
+export function listaEntidades(w: World, alvo: AlvoEntidade, f: FiltrosEntidade, editados: Record<string, unknown> | undefined): ListaEntidades {
+  const q = semAcentos(f.q ?? '').trim(), clubeQ = semAcentos(f.clube ?? '').trim();
+  const liga = f.liga ? w.ligas.findIndex((l) => l.regras.id === f.liga) : -1;
+  const passa = (nome: string, c: number, pais: string, idade: number | null) => {
+    if (q && !semAcentos(nome).includes(q)) return false;
+    if (f.pais && pais !== f.pais) return false;
+    if (liga >= 0 && (c < 0 || w.liga[c] !== liga)) return false;
+    if (clubeQ && (c < 0 || !semAcentos(w.clubes[c].nome).includes(clubeQ))) return false;
+    if (idade !== null && ((f.idadeMin !== undefined && idade < f.idadeMin) || (f.idadeMax !== undefined && idade > f.idadeMax))) return false;
+    return true;
+  };
+  const linhas: LinhaEntidade[] = [];
+  const linha = (alvoF: AlvoEntidade, id: string, nome: string, sub: string, idade: number | null, nivel: number, c: number, pais: string) =>
+    linhas.push({ id, nome, sub, idade, nivel, clube: nomeClube(w, c), pais, editado: !!editados?.[id], foto: fotosGaleria.has(chaveFoto(alvoF, id)) });
+  if (alvo === 'treinador') {
+    const vistos = new Set<string>();
+    for (const t of [...(w.motor?.treinadores ?? []), ...(w.economia?.mercadoT.livres ?? [])]) {
+      if (!t || vistos.has(t.id)) continue;
+      vistos.add(t.id);
+      if (passa(t.nome, t.clube, t.pais, t.idade ?? null)) linha('treinador', t.id, t.nome, ESTILO_POR_ID[t.perfil as IdEstilo]?.nome ?? t.perfil, t.idade ?? null, Math.round(t.reputacao ?? 0), t.clube, t.pais);
+    }
+  } else if (alvo === 'staff') {
+    const sm = w.economia?.staff;
+    for (const m of [...(sm?.porClube ?? []).flat(), ...(sm?.livres ?? [])]) {
+      if (!m) continue;
+      const pais = m.pais ?? (m.clube >= 0 ? w.clubes[m.clube].pais : '');
+      if (passa(m.nome, m.clube, pais, m.idade)) linha('staff', m.id, m.nome, NOME_CARGO[m.cargo], m.idade, m.nivel, m.clube, pais);
+    }
+  } else {
+    w.clubes.forEach((k, c) => { if (w.liga[c] >= 0 && passa(k.nome, c, k.pais, null)) linha('clube', k.id, k.nome, w.ligas[w.liga[c]].regras.nome, null, Math.round(w.reputacao[c]), c, k.pais); });
+  }
+  linhas.sort((a, b) => b.nivel - a.nivel || a.nome.localeCompare(b.nome));
+  const por = EDITOR.porPagina, paginas = Math.max(1, Math.ceil(linhas.length / por)), pagina = Math.min(Math.max(0, f.pagina ?? 0), paginas - 1);
+  return { total: linhas.length, pagina, paginas, linhas: linhas.slice(pagina * por, (pagina + 1) * por), paises: opcoesPaises(w).map((o) => o.v), ligas: w.ligas.map((l) => ({ id: l.regras.id, nome: l.regras.nome })) };
+}
+
+export { CARGOS, TIPOS_INFRA };

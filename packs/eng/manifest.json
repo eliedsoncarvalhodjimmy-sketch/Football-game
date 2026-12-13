@@ -1,0 +1,20 @@
+{
+  "id": "eng",
+  "nome": "Inglaterra",
+  "tipo": "pais",
+  "pais": "ENG",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "ENG1",
+    "ENG2",
+    "ENG3",
+    "ENG4"
+  ],
+  "tacas": [
+    "ENG-FAC",
+    "ENG-EFL"
+  ],
+  "perfil_nomes": "en",
+  "activo": true
+}

@@ -1,0 +1,1411 @@
+{
+ "_nota": "Prompt 20, Bloco 2. Só euros (câmbio médio de 2025). pote_tv_eur = contrato em vigor (fixo até à renegociação). contrato_de: a divisão segue o contrato da liga indicada. receita_media_eur: receita recorrente média por clube (base das classes do Bloco 1.4). confianca: A publicado, B estimativa, C a confirmar.",
+ "ligas": {
+  "AFR1": {
+   "ano": 2026,
+   "pote_tv_eur": 14399999.999999998,
+   "receita_media_eur": 5000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "C",
+   "fonte": "estimativa: €0,6 M por clube"
+  },
+  "ARG1": {
+   "ano": 2026,
+   "pote_tv_eur": 80000000,
+   "receita_media_eur": 15000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2031,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "C",
+   "fonte": "TNT/ESPN até 2030/31"
+  },
+  "AUT1": {
+   "ano": 2026,
+   "pote_tv_eur": 40000000,
+   "receita_media_eur": 18000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2030,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.3
+    },
+    {
+     "tipo": "jovens",
+     "peso": 0.2
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A",
+   "fonte": "Sky ≈ €40 M/ano"
+  },
+  "BEL1": {
+   "ano": 2026,
+   "pote_tv_eur": 84200000,
+   "receita_media_eur": 18700000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2030,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "historico",
+     "peso": 0.5,
+     "razao": 3
+    }
+   ],
+   "confianca": "A",
+   "fonte": "DAZN €84,2 M 2025–30"
+  },
+  "BEL2": {
+   "ano": 2026,
+   "pote_tv_eur": 12000000,
+   "receita_media_eur": 2500000,
+   "contrato_de": "BEL1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "≈ €1 M por clube"
+  },
+  "BRA1": {
+   "ano": 2026,
+   "pote_tv_eur": 444400000,
+   "receita_media_eur": 63500000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2030,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "blocos": [
+    {
+     "nome": "Libra",
+     "clubes": 9,
+     "pote_eur": 174600000,
+     "componentes": [
+      {
+       "tipo": "igual",
+       "peso": 0.4
+      },
+      {
+       "tipo": "posicao",
+       "peso": 0.3,
+       "razao": 4
+      },
+      {
+       "tipo": "audiencia",
+       "peso": 0.3
+      }
+     ]
+    },
+    {
+     "nome": "LFU",
+     "clubes": 11,
+     "pote_eur": 269800000,
+     "componentes": [
+      {
+       "tipo": "igual",
+       "peso": 0.45
+      },
+      {
+       "tipo": "posicao",
+       "peso": 0.3,
+       "razao": 4
+      },
+      {
+       "tipo": "audiencia",
+       "peso": 0.25
+      }
+     ]
+    }
+   ],
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "paraquedas": {
+    "tipo": "nenhum"
+   },
+   "confianca": "A",
+   "fonte": "Libra €174,6 M + LFU €269,8 M (2025–29)"
+  },
+  "BRA2": {
+   "ano": 2026,
+   "pote_tv_eur": 47300000,
+   "receita_media_eur": 8000000,
+   "contrato_de": "BRA1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 1
+    }
+   ],
+   "bonus_subida_eur": {
+    "campeao": 560000,
+    "outros": 210000
+   },
+   "confianca": "A",
+   "fonte": "Série B 2026: 20 × €2,37 M"
+  },
+  "COL1": {
+   "ano": 2026,
+   "pote_tv_eur": 26600000,
+   "receita_media_eur": 6500000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A/B",
+   "fonte": "Win Sports"
+  },
+  "CRO1": {
+   "ano": 2026,
+   "pote_tv_eur": 12300000,
+   "receita_media_eur": 9000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2031,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.41
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.59,
+     "razao": 3
+    }
+   ],
+   "confianca": "A",
+   "fonte": "HT + SuperSport 2026/27–30/31"
+  },
+  "CZE1": {
+   "ano": 2026,
+   "pote_tv_eur": 13100000,
+   "receita_media_eur": 10000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A/B",
+   "fonte": "75% de €17,4 M"
+  },
+  "DEN1": {
+   "ano": 2026,
+   "pote_tv_eur": 44700000,
+   "receita_media_eur": 18000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2030,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "Viaplay até 2029/30"
+  },
+  "ECU1": {
+   "ano": 2026,
+   "pote_tv_eur": 14500000,
+   "receita_media_eur": 4000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A",
+   "fonte": "LigaPro: 82% de €17,7 M"
+  },
+  "ENG1": {
+   "ano": 2026,
+   "pote_tv_eur": 3303000000,
+   "receita_media_eur": 330000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.25,
+     "razao": 20.7
+    },
+    {
+     "tipo": "facility",
+     "peso": 0.25,
+     "razao": 2.8
+    }
+   ],
+   "paraquedas": {
+    "tipo": "pct_base",
+    "base_eur": 103200000,
+    "pct": [
+     0.55,
+     0.45,
+     0.2
+    ],
+    "anos_se_uma_epoca": 2,
+    "pago_em": "4_trimestres"
+   },
+   "confianca": "A",
+   "fonte": "Premier League, pagamentos centrais 2024/25"
+  },
+  "ENG2": {
+   "ano": 2026,
+   "pote_tv_eur": 307200000.00000006,
+   "receita_media_eur": 40000000,
+   "contrato_de": "ENG1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "paraquedas": {
+    "tipo": "valor",
+    "valor_eur": [
+     5100000,
+     2600000
+    ]
+   },
+   "confianca": "A",
+   "fonte": "EFL: centrais + solidariedade da PL ≈ €12,8 M por clube"
+  },
+  "ENG3": {
+   "ano": 2026,
+   "pote_tv_eur": 60000000,
+   "receita_media_eur": 12000000,
+   "contrato_de": "ENG1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "paraquedas": {
+    "tipo": "valor",
+    "valor_eur": [
+     700000
+    ]
+   },
+   "confianca": "A",
+   "fonte": "EFL League One ≈ €2,5 M por clube"
+  },
+  "ENG4": {
+   "ano": 2026,
+   "pote_tv_eur": 31200000.000000004,
+   "receita_media_eur": 6000000,
+   "contrato_de": "ENG1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "League Two ≈ €1,3 M por clube"
+  },
+  "ESP1": {
+   "ano": 2026,
+   "pote_tv_eur": 1232000000,
+   "receita_media_eur": 176000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2027,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.25,
+     "razao": 4
+    },
+    {
+     "tipo": "social",
+     "peso": 0.25
+    }
+   ],
+   "tecto_razao": 3.5,
+   "paraquedas": {
+    "tipo": "pool",
+    "pote_eur": 45700000,
+    "min_eur": 9000000,
+    "max_eur": 18500000,
+    "pago_em": "4_trimestres"
+   },
+   "confianca": "A",
+   "fonte": "LaLiga 2024/25: €1 432 M para 42 clubes, menos ≈ €200 M da Segunda"
+  },
+  "ESP2": {
+   "ano": 2026,
+   "pote_tv_eur": 200000000,
+   "receita_media_eur": 18000000,
+   "contrato_de": "ESP1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.7
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 3
+    }
+   ],
+   "confianca": "A",
+   "fonte": "Segunda División ≈ €200 M, 70% iguais"
+  },
+  "EUR1": {
+   "ano": 2026,
+   "pote_tv_eur": 44000000,
+   "receita_media_eur": 12000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "mediana por clube das ligas pequenas × 20"
+  },
+  "FRA1": {
+   "ano": 2026,
+   "pote_tv_eur": 500000000,
+   "receita_media_eur": 103000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "paraquedas": {
+    "tipo": "pct_quota_max",
+    "pct": 0.25,
+    "max_eur": 15000000,
+    "anos": 2,
+    "segundo": 0.5
+   },
+   "confianca": "B",
+   "fonte": "DAZN €400 M + beIN €100 M"
+  },
+  "FRA2": {
+   "ano": 2026,
+   "pote_tv_eur": 40000000,
+   "receita_media_eur": 12000000,
+   "contrato_de": "FRA1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "Ligue 2 ≈ €40 M"
+  },
+  "FRA3": {
+   "ano": 2026,
+   "pote_tv_eur": 20000000,
+   "receita_media_eur": 2000000,
+   "contrato_de": "FRA1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "C",
+   "fonte": "valor do pacote"
+  },
+  "GER1": {
+   "ano": 2026,
+   "pote_tv_eur": 896800000.0000001,
+   "receita_media_eur": 166000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "historico",
+     "peso": 0.43,
+     "razao": 2.6
+    },
+    {
+     "tipo": "jovens",
+     "peso": 0.04
+    },
+    {
+     "tipo": "interesse",
+     "peso": 0.03
+    }
+   ],
+   "confianca": "A",
+   "fonte": "DFL 2025/26–2028/29: €1 121 M, 80% Bundesliga",
+   "paraquedas": {
+    "tipo": "nenhum",
+    "nota": "sem fundo próprio: efeito implícito do pilar histórico na 2.ª Bundesliga"
+   }
+  },
+  "GER2": {
+   "ano": 2026,
+   "pote_tv_eur": 224200000.00000003,
+   "receita_media_eur": 28000000,
+   "contrato_de": "GER1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "historico",
+     "peso": 0.43,
+     "razao": 3
+    },
+    {
+     "tipo": "jovens",
+     "peso": 0.04
+    },
+    {
+     "tipo": "interesse",
+     "peso": 0.03
+    }
+   ],
+   "confianca": "A",
+   "fonte": "DFL: 20% para a 2.ª Bundesliga"
+  },
+  "GER3": {
+   "ano": 2026,
+   "pote_tv_eur": 26000000,
+   "receita_media_eur": 6000000,
+   "contrato_de": "GER1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "3.ª Liga ≈ €1,3 M por clube"
+  },
+  "GRE1": {
+   "ano": 2026,
+   "pote_tv_eur": 68000000,
+   "receita_media_eur": 22000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "centralizada no jogo (método genérico)",
+   "centralizacao": {
+    "ano_centralizacao": 2026,
+    "modo": "centralizado"
+   }
+  },
+  "ITA1": {
+   "ano": 2026,
+   "pote_tv_eur": 898000000,
+   "receita_media_eur": 136000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.28,
+     "razao": 4
+    },
+    {
+     "tipo": "social",
+     "peso": 0.209
+    },
+    {
+     "tipo": "jovens",
+     "peso": 0.011
+    }
+   ],
+   "paraquedas": {
+    "tipo": "italia",
+    "valor_eur": [
+     10000000,
+     15000000,
+     25000000
+    ],
+    "lega_b_pct": 0.1,
+    "pote_eur": 60000000
+   },
+   "confianca": "A",
+   "fonte": "Lega Serie A 2024/25 (Lei Melandri/Lotti)"
+  },
+  "ITA2": {
+   "ano": 2026,
+   "pote_tv_eur": 89000000,
+   "receita_media_eur": 10000000,
+   "contrato_de": "ITA1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "C",
+   "fonte": "valor do pacote (sem fonte no Prompt 20)"
+  },
+  "JPN1": {
+   "ano": 2026,
+   "pote_tv_eur": 74500000,
+   "receita_media_eur": 17700000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.44
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.11
+    },
+    {
+     "tipo": "historico",
+     "peso": 0.17,
+     "razao": 3
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.28,
+     "razao": 6
+    }
+   ],
+   "paraquedas": {
+    "tipo": "nenhum",
+    "nota": "abolido em 2024"
+   },
+   "confianca": "A",
+   "fonte": "DAZN: J1 igual €1,63 M + potes de adeptos e reforço"
+  },
+  "JPN2": {
+   "ano": 2026,
+   "pote_tv_eur": 12400000,
+   "receita_media_eur": 5000000,
+   "contrato_de": "JPN1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 1
+    }
+   ],
+   "confianca": "A",
+   "fonte": "J2 €0,62 M por clube"
+  },
+  "KOR1": {
+   "ano": 2026,
+   "pote_tv_eur": 7100000,
+   "apoio_por_clube_eur": 6300000,
+   "receita_media_eur": 8000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "C",
+   "fonte": "TV 2022 + subsídios municipais"
+  },
+  "KSA1": {
+   "ano": 2026,
+   "pote_tv_eur": 91300000,
+   "apoio_por_clube_eur": 11100000,
+   "receita_media_eur": 32000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2031,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "paraquedas": {
+    "tipo": "nenhum",
+    "nota": "perde o apoio do Ministério (€11,1 M → €1,4 M)"
+   },
+   "confianca": "A",
+   "fonte": "Thmanyah €91,3 M/ano + Ministério €11,1 M por clube"
+  },
+  "KSA2": {
+   "ano": 2026,
+   "pote_tv_eur": 0,
+   "apoio_por_clube_eur": 1400000,
+   "receita_media_eur": 3000000,
+   "contrato_de": "KSA1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 1
+    }
+   ],
+   "confianca": "B",
+   "fonte": "apoio do Ministério na 1.ª divisão"
+  },
+  "MEX1": {
+   "ano": 2026,
+   "pote_tv_eur": 182700000,
+   "receita_media_eur": 24000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A/B",
+   "fonte": "centralizada no jogo desde o início (método genérico)",
+   "centralizacao": {
+    "ano_centralizacao": 2026,
+    "modo": "centralizado"
+   }
+  },
+  "NED1": {
+   "ano": 2026,
+   "pote_tv_eur": 117500000,
+   "receita_media_eur": 26000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2030,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.05
+    },
+    {
+     "tipo": "historico",
+     "peso": 0.95,
+     "razao": 3
+    }
+   ],
+   "paraquedas": {
+    "tipo": "valor",
+    "valor_eur": [
+     600000
+    ]
+   },
+   "confianca": "A",
+   "fonte": "Eredivisie 2026/27 (95% ranking de 10 anos)"
+  },
+  "NED2": {
+   "ano": 2026,
+   "pote_tv_eur": 17625000,
+   "receita_media_eur": 2500000,
+   "contrato_de": "NED1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "15% da parte da Eredivisie (solidariedade)"
+  },
+  "NOR1": {
+   "ano": 2026,
+   "pote_tv_eur": 34200000,
+   "receita_media_eur": 12000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A/B",
+   "fonte": "TV ≈ €34,2 M/ano"
+  },
+  "POL1": {
+   "ano": 2026,
+   "pote_tv_eur": 71000000,
+   "receita_media_eur": 17000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.22
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.61,
+     "razao": 3
+    },
+    {
+     "tipo": "historico",
+     "peso": 0.12,
+     "razao": 2
+    },
+    {
+     "tipo": "jovens",
+     "peso": 0.05
+    }
+   ],
+   "confianca": "A",
+   "fonte": "Ekstraklasa 2025/26",
+   "paraquedas": {
+    "tipo": "pct_pote",
+    "pct": 0.01
+   }
+  },
+  "POR1": {
+   "ano": 2026,
+   "pote_tv_eur": 202500000,
+   "receita_media_eur": 29600000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2031,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "centralizacao": {
+    "ano_centralizacao": 2026,
+    "modo": "centralizado"
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "paraquedas": {
+    "tipo": "nenhum",
+    "nota": "após a centralização o apoio é a quota da II Liga"
+   },
+   "confianca": "B",
+   "fonte": "Liga Portugal: estimativa €225 M/época, 90% I Liga"
+  },
+  "POR2": {
+   "ano": 2026,
+   "pote_tv_eur": 22500000,
+   "receita_media_eur": 3000000,
+   "contrato_de": "POR1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "10% do pote centralizado"
+  },
+  "SCO1": {
+   "ano": 2026,
+   "pote_tv_eur": 39200000,
+   "receita_media_eur": 13000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "facility",
+     "peso": 0.2,
+     "razao": 3
+    }
+   ],
+   "confianca": "A",
+   "fonte": "SPFL 2025/26: 80% de €57 M para a Premiership"
+  },
+  "SCO2": {
+   "ano": 2026,
+   "pote_tv_eur": 5000000,
+   "receita_media_eur": 2500000,
+   "contrato_de": "SCO1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "≈ €0,5 M por clube"
+  },
+  "SUI1": {
+   "ano": 2026,
+   "pote_tv_eur": 21800000,
+   "receita_media_eur": 28000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A/B",
+   "fonte": "SFL: 80% de €27,2 M"
+  },
+  "TUR1": {
+   "ano": 2026,
+   "pote_tv_eur": 168000000,
+   "receita_media_eur": 33000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2027,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null,
+    "pote_seguinte_eur": 302700000
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.48
+    },
+    {
+     "tipo": "vitorias",
+     "peso": 0.46
+    },
+    {
+     "tipo": "top_n",
+     "peso": 0.06,
+     "n": 6
+    }
+   ],
+   "confianca": "A",
+   "fonte": "TFF 2026/27; beIN 2027/28–2031/32"
+  },
+  "TUR2": {
+   "ano": 2026,
+   "pote_tv_eur": 20000000,
+   "receita_media_eur": 3000000,
+   "contrato_de": "TUR1",
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "≈ €1 M por clube"
+  },
+  "UAE1": {
+   "ano": 2026,
+   "pote_tv_eur": 16900000,
+   "receita_media_eur": 6000000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2029,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "B",
+   "fonte": "ADM+DMI, 60% para os clubes"
+  },
+  "URU1": {
+   "ano": 2026,
+   "pote_tv_eur": 41800000,
+   "receita_media_eur": 6500000,
+   "contrato": {
+    "duracao_anos": 3,
+    "proxima_renegociacao": 2030,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 0.5
+    },
+    {
+     "tipo": "posicao",
+     "peso": 0.3,
+     "razao": 4
+    },
+    {
+     "tipo": "audiencia",
+     "peso": 0.2
+    }
+   ],
+   "confianca": "A/B",
+   "fonte": "AUF 2026–29, ~70% para a 1.ª"
+  },
+  "USA1": {
+   "ano": 2026,
+   "pote_tv_eur": 221200000,
+   "receita_media_eur": 22000000,
+   "contrato": {
+    "duracao_anos": 5,
+    "proxima_renegociacao": 2031,
+    "variacao_min": 0.1,
+    "variacao_max": 0.2,
+    "forcar_variacao": null
+   },
+   "componentes": [
+    {
+     "tipo": "igual",
+     "peso": 1
+    }
+   ],
+   "confianca": "A/B",
+   "fonte": "Apple TV ≥ €221 M/ano (partilha igual)"
+  }
+ }
+}

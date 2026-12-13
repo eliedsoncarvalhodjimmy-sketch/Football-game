@@ -1,0 +1,16 @@
+{
+ "_nota": "Prompt 20, Bloco 4. As tabelas de prémios por fase continuam nos pacotes (valores do utilizador, prioridade). Aqui: pilar 'valor' da UCL, ciclos UEFA (+3% por ciclo de 5 anos, sem variação aleatória) e peso das competições na atractividade. Referências do Prompt 20 em 'referencia' (só leitura).",
+ "editavel": true,
+ "pote_ucl_eur": 2467000000,
+ "pilar_valor_ucl": {"fraccao_pote": 0.35},
+ "ciclo_uefa": {"competicoes": ["UCL", "UEL", "UECL", "UCL_PO", "UEL_PO"], "ano_inicio_ciclo": 2027, "duracao_anos": 5, "crescimento": 0.03},
+ "peso_competicao": {"UCL": 1, "UEL": 0.55, "UECL": 0.35, "CLI": 0.45, "ACLE": 0.3},
+ "referencia": {
+  "UCL": {"participacao": 18620000, "vitoria": 2100000, "empate": 700000, "parte_ranking": 275000, "playoff_eliminatorias": 1000000, "oitavos": 11000000, "quartos": 12500000, "meias": 15000000, "finalista": 18500000, "campeao": 6500000},
+  "UEL": {"participacao": 4310000, "vitoria": 450000, "top8": 600000, "oitavos": 1750000, "quartos": 2500000, "meias": 4200000, "finalista": 7000000, "campeao": 6000000},
+  "UECL": {"participacao": 3170000, "vitoria": 400000, "top8": 400000, "oitavos": 800000, "quartos": 1300000, "meias": 2500000, "finalista": 4000000, "campeao": 7000000},
+  "CLI": {"grupos": 880000, "vitoria": 300000, "oitavos": 1110000, "quartos": 1500000, "meias": 2040000, "vice": 6190000, "campeao": 22120000},
+  "SUL": {"grupos": 270000, "vitoria": 110000, "oitavos": 530000, "vice": 2210000, "campeao": 8850000},
+  "ACLE": {"participacao": 710000, "vitoria": 44000, "empate": 9000, "oitavos": 180000, "quartos": 350000, "meias": 530000, "vice": 1770000, "campeao": 8850000}
+ }
+}

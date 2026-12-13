@@ -1,0 +1,37 @@
+// Web Worker: o motor corre aqui, fora da thread da interface. Cada pedido tem um id; a resposta final repete-o
+// (as mensagens de progresso também, para a barra do ecrã de carregamento).
+// Dados reais importados no aparelho (DECISIONS 290): lidos do IndexedDB ANTES de carregar o motor, porque a fonte
+// (config/fm27.ts) e a camada do GlobSource decidem-se quando os módulos carregam.
+import type { Sessao as TSessao, Etapa } from '../jogo/sessao.ts';
+import type { Pedido, Resposta } from './protocolo.ts';
+import { lerCamadaDadosReais } from '../dadosReais/armazem.ts';
+import { definirDadosReais } from '../dadosReais/runtime.ts';
+
+const pronta: Promise<TSessao> = (async () => {
+  const camada = await lerCamadaDadosReais();
+  if (camada) definirDadosReais(camada);
+  const [{ GlobSource }, { Sessao }] = await Promise.all([import('../data/GlobSource.ts'), import('../jogo/sessao.ts')]);
+  return new Sessao(new GlobSource());
+})();
+const responder = (r: Resposta) => (self as unknown as Worker).postMessage(r);
+
+self.onmessage = async (ev: MessageEvent<Pedido>) => {
+  const p = ev.data;
+  const sessao = await pronta;
+  const prog = (etapa: Etapa, fraccao: number, texto: string) => responder({ id: p.id, tipo: 'progresso', etapa, fraccao, texto });
+  const estado = () => responder({ id: p.id, tipo: 'estado', resumo: sessao.resumo(), registo: sessao.registo! });
+  try {
+    switch (p.tipo) {
+      case 'preparar': await sessao.preparar(prog); responder({ id: p.id, tipo: 'ok' }); break;
+      case 'novoMundo': responder({ id: p.id, tipo: 'paises', paises: await sessao.novoMundo(p.semente, prog, p.edicoes) }); break;
+      case 'comecar': sessao.comecar(p.clube, p.perfil); estado(); break;
+      case 'carregar': await sessao.carregar(p.registo, prog); estado(); break;
+      case 'avancar': for (let k = 0; k < p.semanas; k++) sessao.avancar(); estado(); break;
+      case 'resumo': estado(); break;
+      case 'comando': sessao.comando(p.comando); if (sessao.clube < 0) responder({ id: p.id, tipo: 'edicoes', edicoes: sessao.registo!.edicoes ?? null }); else estado(); break;
+      case 'vista': responder({ id: p.id, tipo: 'vista', vista: sessao.vista(p.pedido) }); break;
+    }
+  } catch (e) {
+    responder({ id: p.id, tipo: 'erro', msg: (e as Error).message });
+  }
+};

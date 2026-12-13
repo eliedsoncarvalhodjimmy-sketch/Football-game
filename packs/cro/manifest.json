@@ -1,0 +1,16 @@
+{
+  "id": "cro",
+  "nome": "Croácia",
+  "tipo": "pais",
+  "pais": "CRO",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "CRO1"
+  ],
+  "tacas": [
+    "CRO-CRC"
+  ],
+  "perfil_nomes": "hr",
+  "activo": true
+}

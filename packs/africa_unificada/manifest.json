@@ -1,0 +1,26 @@
+{
+  "id": "africa_unificada",
+  "nome": "Liga Africana Unificada",
+  "tipo": "regional",
+  "pais": null,
+  "confederacao": "CAF",
+  "versao": "0.2.0",
+  "piramide": [
+    "AFR1"
+  ],
+  "tacas": [],
+  "perfil_nomes": "regional",
+  "activo": true,
+  "quotas_paises": {
+    "EGY": 4,
+    "MAR": 3,
+    "RSA": 3,
+    "TUN": 2,
+    "ALG": 2,
+    "NGA": 2,
+    "COD": 2,
+    "SEN": 2,
+    "GHA": 2,
+    "CIV": 2
+  }
+}

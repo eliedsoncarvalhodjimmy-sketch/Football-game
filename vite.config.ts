@@ -1,0 +1,165 @@
+import { defineConfig } from 'vite';
+import { resolve, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, writeFileSync, rmSync } from 'node:fs';
+import type { Plugin } from 'vite';
+
+/**
+ * Prompt 14: logos dos clubes e competições, da pasta local logos/ (fora do repositório; marcas registadas, uso privado).
+ * Só no modo fm27 com a importação: servidos em /logos/ no desenvolvimento e copiados para dist/logos/ na construção.
+ * No modo publicável (gerado), ou sem a pasta, nada é servido nem copiado (a interface usa o escudo genérico).
+ */
+function logosLocais(): Plugin {
+  const pasta = resolve(__dirname, 'logos');
+  const pedido = process.env.FUTCEO_FONTE === 'gerado' ? 'gerado' : 'fm27';
+  const activo = () => pedido === 'fm27' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json')) && existsSync(resolve(pasta, 'logos_mapa.csv'));
+  const tipos: Record<string, string> = { webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml', jpg: 'image/jpeg', csv: 'text/csv; charset=utf-8' };
+  let outDir = 'dist';
+  return {
+    name: 'futceo-logos',
+    configResolved(c) { outDir = c.build.outDir; },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /\/logos\/([^?#]+)/.exec(req.url ?? '');
+        if (!m || !activo()) return next();
+        const f = resolve(pasta, decodeURIComponent(m[1]));
+        if (!f.startsWith(pasta + '/') || !existsSync(f) || !statSync(f).isFile()) { res.statusCode = 404; res.end(); return; }
+        res.setHeader('Content-Type', tipos[f.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream');
+        res.setHeader('Cache-Control', 'max-age=86400');
+        res.end(readFileSync(f));
+      });
+    },
+    closeBundle() {
+      if (!activo()) return;
+      const copiar = (de: string, para: string) => {
+        mkdirSync(para, { recursive: true });
+        for (const n of readdirSync(de)) { const a = resolve(de, n), b = resolve(para, n); if (statSync(a).isDirectory()) copiar(a, b); else copyFileSync(a, b); }
+      };
+      copiar(pasta, resolve(__dirname, outDir, 'logos'));
+    },
+  };
+}
+
+/**
+ * Prompt 16, Bloco D: fotos do jornalista de mercado (romano/web/*.webp, 256 px, feitas por scripts/romano-webp.py a partir
+ * de romano/*.jpg). Pasta fora do repositório, uso privado: só no modo fm27 com a importação; no gerado nunca entram
+ * (a interface mostra uma silhueta e o nome genérico).
+ */
+function fotosJornalista(): Plugin {
+  const pasta = resolve(__dirname, 'romano/web');
+  const activo = () => process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json')) && existsSync(pasta);
+  let outDir = 'dist';
+  return {
+    name: 'futceo-fotos-jornalista',
+    configResolved(c) { outDir = c.build.outDir; },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /\/romano\/([a-z0-9_]+\.webp)/.exec(req.url ?? '');
+        if (!m || !activo()) return next();
+        const f = resolve(pasta, m[1]);
+        if (!existsSync(f)) { res.statusCode = 404; res.end(); return; }
+        res.setHeader('Content-Type', 'image/webp');
+        res.end(readFileSync(f));
+      });
+    },
+    closeBundle() {
+      if (!activo()) return;
+      mkdirSync(resolve(__dirname, outDir, 'romano'), { recursive: true });
+      for (const n of readdirSync(pasta)) if (n.endsWith('.webp')) copyFileSync(resolve(pasta, n), resolve(__dirname, outDir, 'romano', n));
+    },
+  };
+}
+
+/**
+ * Protótipo num link (DECISIONS 267): com FUTCEO_PACOTE_IMAGENS=1 junta rostos/, logos/ (excepto o mapa) e corpo/ em
+ * pacote-rostos.json, pacote-logos.json e pacote-corpo.json (caminho → base64) e apaga os ficheiros soltos, para a página caber no limite de
+ * ficheiros. A interface troca os caminhos ao arrancar (src/ui/pacoteImagens.ts).
+ */
+const PACOTE_IMAGENS = process.env.FUTCEO_PACOTE_IMAGENS === '1';
+function pacoteImagens(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'futceo-pacote-imagens',
+    configResolved(c) { outDir = c.build.outDir; },
+    closeBundle: {
+      order: 'post',
+      handler() {
+        if (!PACOTE_IMAGENS) return;
+        const raiz = resolve(__dirname, outDir);
+        for (const pasta of ['rostos', 'logos', 'corpo', 'romano', 'edicoes']) {
+          const dir = resolve(raiz, pasta);
+          if (!existsSync(dir)) continue;
+          const out: Record<string, string> = {};
+          const andar = (d: string) => {
+            for (const n of readdirSync(d)) {
+              const f = resolve(d, n);
+              if (statSync(f).isDirectory()) { andar(f); continue; }
+              if (!/\.(webp|png|jpg|svg|glb)$/i.test(n)) continue;
+              out[relative(raiz, f).split('\\').join('/')] = readFileSync(f).toString('base64');
+              rmSync(f);
+            }
+          };
+          andar(dir);
+          writeFileSync(resolve(raiz, `pacote-${pasta}.json`), JSON.stringify(out));
+        }
+      },
+    },
+  };
+}
+
+/**
+ * Editor de base de dados (DECISIONS 273): fotos de data/fm27/edicoes/fotos/ (fora do repositório, uso pessoal), servidas em
+ * /edicoes/ e copiadas para dist/edicoes/ só no modo fm27 com a importação. No gerado nunca entram.
+ */
+function fotosEditadas(): Plugin {
+  const pasta = resolve(__dirname, 'data/fm27/edicoes/fotos');
+  const activo = () => process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json')) && existsSync(pasta);
+  let outDir = 'dist';
+  const tipos: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
+  return {
+    name: 'futceo-fotos-editadas',
+    configResolved(c) { outDir = c.build.outDir; },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /\/edicoes\/([a-z]\/[A-Za-z0-9_-]+\.(webp|jpg|png))/.exec(req.url ?? '');
+        if (!m || !activo()) return next();
+        const f = resolve(pasta, m[1]);
+        if (!existsSync(f)) { res.statusCode = 404; res.end(); return; }
+        res.setHeader('Content-Type', tipos[m[2]]);
+        res.end(readFileSync(f));
+      });
+    },
+    closeBundle() {
+      if (!activo()) return;
+      for (const s of readdirSync(pasta)) {
+        if (!statSync(resolve(pasta, s)).isDirectory()) continue;
+        mkdirSync(resolve(__dirname, outDir, 'edicoes', s), { recursive: true });
+        for (const n of readdirSync(resolve(pasta, s))) copyFileSync(resolve(pasta, s, n), resolve(__dirname, outDir, 'edicoes', s, n));
+      }
+    },
+  };
+}
+
+/** Modo fm27 com a importação feita (senão: gerado em tudo, sem dados nem logos do FM27 no pacote). */
+const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json'));
+
+export default defineConfig({
+  base: './',
+  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), pacoteImagens()],
+  // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
+  resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
+  // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).
+  define: { __FUTCEO_FM27_IMPORTADO__: JSON.stringify(FM27_ACTIVO), __FUTCEO_PACOTE_IMAGENS__: JSON.stringify(PACOTE_IMAGENS) },
+  worker: { format: 'es' },
+  // JSX dos componentes React (rostos e página de teste) sem plugin: o esbuild do Vite trata do .tsx.
+  esbuild: { jsx: 'automatic' },
+  build: {
+    target: 'es2022',
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        'test-faces': resolve(__dirname, 'test-faces/index.html'),
+        'test-cutscene': resolve(__dirname, 'test-cutscene/index.html'),
+      },
+    },
+  },
+});

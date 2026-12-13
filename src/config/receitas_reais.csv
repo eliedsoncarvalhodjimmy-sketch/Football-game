@@ -1,0 +1,27 @@
+clube_id,pais,liga,nomes_aceites,moeda_original,ano_fiscal,receita_recorrente_original,cambio_medio_do_ano,receita_recorrente_eur,comercial_eur,matchday_eur,tv_eur,fonte,confianca
+Real Madrid,ESP,ESP1,Real Madrid CF|Real Madrid,EUR,2024/25,1161000000,1,1161000000,594000000,233000000,334000000,Deloitte Football Money League 2026,A
+Barcelona,ESP,ESP1,FC Barcelona|Barça|Barcelona,EUR,2024/25,974800000,1,974800000,,,,Deloitte Football Money League 2026,A
+Bayern,GER,GER1,FC Bayern München|Bayern Munich|Bayern Munique|Bayern,EUR,2024/25,860600000,1,860600000,,,,Deloitte Football Money League 2026,A
+PSG,FRA,FRA1,Paris Saint-Germain|Paris SG|PSG,EUR,2024/25,837000000,1,837000000,,,,Deloitte Football Money League 2026,A
+Liverpool,ENG,ENG1,Liverpool FC|Liverpool,GBP,2024/25,716452442,1.167,836100000,,,,Deloitte Football Money League 2026,A
+Manchester City,ENG,ENG1,Man City|Manchester City FC|Manchester City,GBP,2024/25,710625536,1.167,829300000,,,,Deloitte Football Money League 2026,A
+Arsenal,ENG,ENG1,Arsenal FC|Arsenal,GBP,2024/25,704113110,1.167,821700000,,,,Deloitte Football Money League 2026,A
+Manchester United,ENG,ENG1,Man United|Man Utd|Manchester Utd|Manchester United,GBP,2024/25,679605827,1.167,793100000,,,,Deloitte Football Money League 2026,A
+Tottenham,ENG,ENG1,Tottenham Hotspur|Spurs|Tottenham,GBP,2024/25,576349614,1.167,672600000,,,,Deloitte Football Money League 2026,A
+Chelsea,ENG,ENG1,Chelsea FC|Chelsea,GBP,2024/25,500514139,1.167,584100000,,,,Deloitte Football Money League 2026,A
+Inter,ITA,ITA1,Internazionale|FC Internazionale Milano|Inter Milan|Inter de Milão|Inter,EUR,2024/25,537500000,1,537500000,,,,Deloitte Football Money League 2026,A
+Dortmund,GER,GER1,Borussia Dortmund|BVB|Dortmund,EUR,2024/25,531300000,1,531300000,,,,Deloitte Football Money League 2026,A
+Atlético de Madrid,ESP,ESP1,Atlético Madrid|Atletico de Madrid|Club Atlético de Madrid|Atlético de Madrid,EUR,2024/25,454500000,1,454500000,,,,Deloitte Football Money League 2026,A
+Aston Villa,ENG,ENG1,Aston Villa FC|Villa|Aston Villa,GBP,2024/25,385775493,1.167,450200000,,,,Deloitte Football Money League 2026,A
+Milan,ITA,ITA1,AC Milan|Milan,EUR,2024/25,410400000,1,410400000,,,,Deloitte Football Money League 2026,A
+Juventus,ITA,ITA1,Juventus FC|Juve|Juventus,EUR,2024/25,401700000,1,401700000,,,,Deloitte Football Money League 2026,A
+Newcastle,ENG,ENG1,Newcastle United|Newcastle Utd|Newcastle,GBP,2024/25,341388175,1.167,398400000,,,,Deloitte Football Money League 2026,A
+Stuttgart,GER,GER1,VfB Stuttgart|Stuttgart,EUR,2024/25,296300000,1,296300000,,,,Deloitte Football Money League 2026,A
+Benfica,POR,POR1,SL Benfica|Sport Lisboa e Benfica|Benfica,EUR,2024/25,283400000,1,283400000,,,,Deloitte Football Money League 2026,A
+West Ham,ENG,ENG1,West Ham United|West Ham,GBP,2024/25,236503856,1.167,276000000,,,,Deloitte Football Money League 2026,A
+Flamengo,BRA,BRA1,CR Flamengo|Clube de Regatas do Flamengo|Flamengo,BRL,2025,2091600000,0.1587,332000000,,,,balanço 2025 em euros ao câmbio médio do ano,A/B
+Palmeiras,BRA,BRA1,SE Palmeiras|Sociedade Esportiva Palmeiras|Palmeiras,BRL,2025,1694700000,0.1587,269000000,,,,balanço 2025 em euros ao câmbio médio do ano,A/B
+Botafogo,BRA,BRA1,Botafogo de Futebol e Regatas|Botafogo-RJ|Botafogo,BRL,2025,1386000000,0.1587,220000000,,,,balanço 2025 em euros ao câmbio médio do ano,A/B
+São Paulo,BRA,BRA1,São Paulo FC|Sao Paulo|São Paulo,BRL,2025,1083600000,0.1587,172000000,,,,balanço 2025 em euros ao câmbio médio do ano,A/B
+Fluminense,BRA,BRA1,Fluminense FC|Fluminense,BRL,2025,1020600000,0.1587,162000000,,,,balanço 2025 em euros ao câmbio médio do ano,A/B
+Corinthians,BRA,BRA1,SC Corinthians Paulista|Corinthians,BRL,2025,970200000,0.1587,154000000,,,,balanço 2025 em euros ao câmbio médio do ano,A/B

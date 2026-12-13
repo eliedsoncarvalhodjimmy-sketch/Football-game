@@ -1,0 +1,18 @@
+{
+  "id": "fra",
+  "nome": "França",
+  "tipo": "pais",
+  "pais": "FRA",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "FRA1",
+    "FRA2",
+    "FRA3"
+  ],
+  "tacas": [
+    "FRA-CDF"
+  ],
+  "perfil_nomes": "fr",
+  "activo": true
+}

@@ -1,0 +1,14 @@
+{
+  "id": "_continental",
+  "nome": "Competições continentais",
+  "tipo": "continental",
+  "versao": "0.2.0",
+  "competicoes": [
+    "UCL",
+    "UEL",
+    "UECL",
+    "CLI",
+    "ACLE"
+  ],
+  "activo": true
+}

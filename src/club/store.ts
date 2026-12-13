@@ -1,0 +1,217 @@
+// Estado de cada clube (Prompt 3): finanças, orçamentos, adeptos, infraestruturas, obras e históricos.
+// Arrays tipados, um elemento (ou bloco) por clube, como os jogadores.
+import { TIPOS_INFRA } from '../config/infraestruturas.ts';
+import { HISTORICO_CLUBE } from '../config/economia.ts';
+import { DESCOBERTO } from '../config/divida.ts';
+
+export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras'] as const;
+export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes'] as const;
+export const RUBRICAS = [...RECEITAS, ...DESPESAS_R] as const;
+export type Rubrica = (typeof RUBRICAS)[number];
+export const IDX_RUBRICA = Object.fromEntries(RUBRICAS.map((r, i) => [r, i])) as Record<Rubrica, number>;
+export const N_RUB = RUBRICAS.length;
+export const N_INFRA = TIPOS_INFRA.length;
+export const SAUDES = ['saudável', 'apertado', 'crise', 'administração'] as const;
+export const N_HIST = HISTORICO_CLUBE.anos;
+
+/** Resumo de uma época fechada (histórico de 10 anos por clube). */
+export interface BalancoEpoca {
+  epoca: number;
+  liga: string;
+  posicao: number;
+  receitas: Record<string, number>;
+  despesas: Record<string, number>;
+  receita: number;
+  despesa: number;
+  resultado: number;
+  massaSalarial: number;
+  caixa: number;
+  divida: number;
+  reputacao: number;
+}
+
+/** Movimentos de caixa fora das rubricas (financiamento): empréstimos recebidos, capital, amortizações, ajustes. */
+export const CAT_FINANCIAMENTO = ['emprestimos', 'capital', 'amortizacao', 'ajustes'] as const;
+export type CatFinanciamento = (typeof CAT_FINANCIAMENTO)[number];
+
+/** Uma transacção do livro do clube do utilizador: valor com o sinal do efeito na caixa. */
+export interface Transaccao { seq: number; dia: number; cat: Rubrica | CatFinanciamento; valor: number; texto: string }
+
+export class ClubStore {
+  n = 0;
+  /** Livro de transacções (Prompt 12, Bloco 5): só do clube do utilizador; dia corrente; início das contas da época. */
+  livroClube = -1;
+  diaLivro = 0;
+  /** Primeira transacção (seq) da época corrente: as contas da época batem certo com o livro a partir daqui. */
+  inicioLivro = 0;
+  seqLivro = 0;
+  livro: Transaccao[] = [];
+  caixa = new Float64Array(0);
+  dividaBanco = new Float64Array(0);
+  dividaDono = new Float64Array(0);
+  /** Parcelas de transferências em dívida (Prompt 4; estrutura pronta). */
+  dividaParcelas = new Float64Array(0);
+  /** Dívida a outros credores (clubes e atletas, acordos laborais, fisco, câmara): soma dos contratos (Prompt 12). */
+  dividaOutros = new Float64Array(0);
+  juroBanco = new Float32Array(0);
+  saude = new Uint8Array(0);
+  // Orçamentos (€/época).
+  orcSalarios = new Float64Array(0);
+  orcTransferencias = new Float64Array(0);
+  orcInfra = new Float64Array(0);
+  orcStaff = new Float64Array(0);
+  /** Receita prevista da época (base dos orçamentos). */
+  receitaPrevista = new Float64Array(0);
+  /** Capacidade salarial do clube: multiplica o salário de mercado da liga (clubes ricos pagam mais pelo mesmo jogador). */
+  escalaClube = new Float32Array(0);
+  /** Massa salarial anual dos contratos actuais. */
+  folha = new Float64Array(0);
+  // Adeptos.
+  adeptos = new Float32Array(0); // milhares
+  fidelidade = new Uint8Array(0); // 1–20
+  capacidade = new Int32Array(0);
+  // Infraestruturas (nível 1–10) e obras (dia de conclusão, custo semanal; 0 = sem obra).
+  infra = new Uint8Array(0);
+  obraFim = new Int32Array(0);
+  obraSemanal = new Float64Array(0);
+  // Patrocínio.
+  patrocinio = new Float64Array(0); // €/ano
+  patrocinioFim = new Int32Array(0); // ano (época) do fim
+  /** Pára-quedas: valor anual e épocas restantes. */
+  paraquedas = new Float64Array(0);
+  paraquedasAnos = new Uint8Array(0);
+  /** Pára-quedas do ano seguinte (valor anual). */
+  paraquedasProx = new Float64Array(0);
+  /** Contas da época a decorrer, por rubrica. */
+  contas = new Float64Array(0);
+  /** Reputação no fim de cada uma das últimas 10 épocas (anel). */
+  repHist = new Float32Array(0);
+  repHistN = new Uint8Array(0);
+  /** Proibição de contratar até ao dia (fair play, limite de dívida, administração). */
+  proibidoAte = new Int32Array(0);
+  /** Avisos que contam para perda de pontos (caixa/atrasos): quantos e desde quando (janela de 12 meses). */
+  avisosN = new Uint8Array(0);
+  avisosDesde = new Int32Array(0);
+  avisoUltimo = new Int32Array(0);
+  /** Proibição de contratar por limite de dívida activa (até a dívida voltar a 1× a receita). */
+  banDivida = new Uint8Array(0);
+  /** Aviso de dívida ≥ 1,2× já dado (volta a dar quando desce e torna a subir). */
+  avisoDivida = new Uint8Array(0);
+  /** Última recuperação judicial (dia) e prazo da dívida bancária (anos). */
+  rjUltimo = new Int32Array(0);
+  prazoBanco = new Uint8Array(0);
+  /** Em administração desde o dia (0 = não). */
+  administracaoAte = new Int32Array(0);
+  /** Épocas seguidas em incumprimento do fair play; épocas seguidas a falhar o objectivo do dono. */
+  ffpSeguidas = new Uint8Array(0);
+  objectivoFalhado = new Uint8Array(0);
+  /** Dinheiro posto pelo dono na época (capital, sem contar empréstimos). */
+  injeccoes = new Float64Array(0);
+  /** Pontos por jogo recentes (forma, para a bilheteira): média móvel. */
+  forma = new Float32Array(0);
+  /** Origem dos valores iniciais por clube ("gerado" ou "manual" se vier de financas.csv). */
+  origem: string[] = [];
+  /** Últimas 10 épocas fechadas de cada clube. */
+  balancos: BalancoEpoca[][] = [];
+
+  crescer(novo: number) {
+    if (novo <= this.n) return;
+    for (const [k, v] of Object.entries(this)) {
+      if (!ArrayBuffer.isView(v)) continue;
+      const a = v as Float64Array;
+      const por = this.n ? a.length / this.n : k === 'infra' || k === 'obraFim' || k === 'obraSemanal' ? N_INFRA : k === 'contas' ? N_RUB : k === 'repHist' ? N_HIST : 1;
+      const C = a.constructor as new (n: number) => Float64Array;
+      const b = new C(novo * por);
+      b.set(a);
+      (this as unknown as Record<string, unknown>)[k] = b;
+    }
+    for (let i = this.n; i < novo; i++) { this.balancos[i] = []; this.origem[i] = 'gerado'; }
+    this.n = novo;
+  }
+
+  conta(c: number, r: Rubrica): number {
+    return this.contas[c * N_RUB + IDX_RUBRICA[r]];
+  }
+
+  /** Descoberto tolerado do clube (€, positivo). */
+  descoberto(c: number): number {
+    return DESCOBERTO.limite_receita * Math.max(1, this.receitaPrevista[c]);
+  }
+
+  /** Crise de caixa: a caixa passou o descoberto tolerado (antes: qualquer caixa negativa). */
+  emFaltaCaixa(c: number): boolean {
+    return this.caixa[c] < -this.descoberto(c);
+  }
+
+  divida(c: number): number {
+    return this.dividaBanco[c] + this.dividaDono[c] + this.dividaParcelas[c] + this.dividaOutros[c];
+  }
+
+  /** Lança um movimento: soma à rubrica e mexe na caixa (receitas +, despesas −). */
+  lancar(c: number, r: Rubrica, valor: number, texto = '') {
+    if (!valor) return;
+    this.contas[c * N_RUB + IDX_RUBRICA[r]] += valor;
+    const efeito = IDX_RUBRICA[r] < RECEITAS.length ? valor : -valor;
+    this.caixa[c] += efeito;
+    if (c === this.livroClube) this.registar(r, efeito, texto);
+  }
+
+  /** Movimento de caixa fora das rubricas (empréstimo recebido, capital, amortização de dívida, ajuste). */
+  mover(c: number, valor: number, cat: CatFinanciamento, texto = '') {
+    if (!valor) return;
+    this.caixa[c] += valor;
+    if (c === this.livroClube) this.registar(cat, valor, texto);
+  }
+
+  private registar(cat: Transaccao['cat'], valor: number, texto: string) {
+    const u = this.livro.at(-1);
+    // Junta movimentos iguais do mesmo dia (ex.: as prestações de vários contratos).
+    if (u && u.seq > this.inicioLivro && u.dia === this.diaLivro && u.cat === cat && u.texto === texto) { u.valor += valor; return; }
+    this.livro.push({ seq: ++this.seqLivro, dia: this.diaLivro, cat, valor, texto });
+    if (this.livro.length > 6000) this.livro = this.livro.filter((t) => t.dia >= this.diaLivro - 3 * 365);
+  }
+
+  receitaEpoca(c: number): number {
+    let s = 0;
+    for (let k = 0; k < RECEITAS.length; k++) s += this.contas[c * N_RUB + k];
+    return s;
+  }
+
+  despesaEpoca(c: number): number {
+    let s = 0;
+    for (let k = RECEITAS.length; k < N_RUB; k++) s += this.contas[c * N_RUB + k];
+    return s;
+  }
+
+  registarReputacao(c: number, rep: number) {
+    const n = this.repHistN[c];
+    if (n < N_HIST) { this.repHist[c * N_HIST + n] = rep; this.repHistN[c] = n + 1; return; }
+    for (let k = 0; k < N_HIST - 1; k++) this.repHist[c * N_HIST + k] = this.repHist[c * N_HIST + k + 1];
+    this.repHist[c * N_HIST + N_HIST - 1] = rep;
+  }
+
+  resultadoUltimo(c: number): number {
+    return this.balancos[c]?.at(-1)?.resultado ?? 0;
+  }
+
+  historicoReputacao(c: number): number[] {
+    return Array.from(this.repHist.subarray(c * N_HIST, c * N_HIST + this.repHistN[c]));
+  }
+
+  bytes(): number {
+    let s = 0;
+    for (const v of Object.values(this)) if (ArrayBuffer.isView(v)) s += (v as Uint8Array).byteLength;
+    return s;
+  }
+}
+
+/** Abre o livro de transacções do clube do utilizador; o que já está nas contas da época entra como saldo de abertura. */
+export function abrirLivro(s: ClubStore, c: number) {
+  s.livroClube = c;
+  s.livro = [];
+  s.inicioLivro = s.seqLivro;
+  for (const r of RUBRICAS) {
+    const v = s.contas[c * N_RUB + IDX_RUBRICA[r]];
+    if (v) s.livro.push({ seq: ++s.seqLivro, dia: s.diaLivro, cat: r, valor: IDX_RUBRICA[r] < RECEITAS.length ? v : -v, texto: 'acumulado antes de assumires o clube' });
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ita",
+  "nome": "Itália",
+  "tipo": "pais",
+  "pais": "ITA",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "ITA1",
+    "ITA2"
+  ],
+  "tacas": [
+    "ITA-COI"
+  ],
+  "perfil_nomes": "it",
+  "activo": true
+}

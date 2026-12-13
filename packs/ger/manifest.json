@@ -1,0 +1,18 @@
+{
+  "id": "ger",
+  "nome": "Alemanha",
+  "tipo": "pais",
+  "pais": "GER",
+  "confederacao": "UEFA",
+  "versao": "0.2.0",
+  "piramide": [
+    "GER1",
+    "GER2",
+    "GER3"
+  ],
+  "tacas": [
+    "GER-DFB"
+  ],
+  "perfil_nomes": "de",
+  "activo": true
+}
