@@ -2536,3 +2536,8 @@ cerca de 6,5 dos 10 asiáticos.
         - o iPad sem dados importa a gravação, avisa e recusa carregar;
         - depois de importar o mesmo zip, o iPad continua no mesmo dia (20 jul 2026), sem erros.
     - O código está em `src/storage/ficheiroGravacao.ts` (funções puras, com teste) e `src/ui/gravacoesFicheiro.ts`.
+- **Logos: a pasta é onde está o `logos_mapa.csv`.** O pacote de logos do utilizador traz o mapa, `clubes/` e `competicoes/` na raiz do zip, sem uma pasta `logos/` por cima. O importador agora:
+    - procura primeiro o mapa só pelos nomes do zip, sem descomprimir nada;
+    - toma como raiz dos logos a pasta onde está o mapa: a raiz do zip, `logos/` ou mais abaixo;
+    - sem mapa, usa a pasta `logos/` e ignora os logos com aviso.
+- **Com o pacote real:** 627 ficheiros (613 clubes e 13 competições), nenhum em falta. O Benfica (`POR1-04`) tem logo.

@@ -25,6 +25,15 @@ describe('dados reais no aparelho', () => {
     expect(c.edicoes).toBeNull();
   });
 
+  it('logos: a pasta é onde está o logos_mapa.csv (na raiz do zip ou dentro de outra pasta)', () => {
+    const mapa = strToU8('tipo,id,nome,ficheiro\nclube,POR1-04,SL Benfica,clubes/POR1-04.webp\n');
+    const raiz = lerZipDadosReais(zipSync({ 'logos_mapa.csv': mapa, 'clubes/POR1-04.webp': new Uint8Array([1]), 'competicoes/POR1.webp': new Uint8Array([2]), 'clubes/notas.txt': strToU8('x') }));
+    expect([...raiz.logos.keys()].sort()).toEqual(['clubes/POR1-04.webp', 'competicoes/POR1.webp', 'logos_mapa.csv']);
+    const fundo = lerZipDadosReais(zipSync({ 'pack/logos_fm27/logos_mapa.csv': mapa, 'pack/logos_fm27/clubes/POR1-04.webp': new Uint8Array([1]), 'data/fm27/fm27_mapa_clubes.csv': strToU8('liga\n') }));
+    expect([...fundo.logos.keys()].sort()).toEqual(['clubes/POR1-04.webp', 'logos_mapa.csv']);
+    expect(Object.keys(fundo.textos)).toEqual(['fm27_mapa_clubes.csv']);
+  });
+
   it('sem os três ficheiros obrigatórios a importação pára com a lista do que falta', () => {
     expect(() => importarDadosReais({ textos: { [F.jogadores]: 'x' }, edicoes: null, logos: new Map() }, [], '2026-07-01')).toThrow(/fm27_mapa_clubes\.csv, clubes_reais_folhas\.csv/);
     // Só edições/logos, sem dados no aparelho: pede os CSV primeiro.

@@ -22,11 +22,15 @@ export const MAPA_LOGOS = 'logos_mapa.csv';
 const LOGO_EXT = /\.(webp|png|svg|jpg|jpeg)$/i;
 
 const nomeBase = (caminho: string) => caminho.split('/').pop() ?? caminho;
-/** Caminho dentro da pasta logos/ (em qualquer nível do zip), ou null. */
-function dentroDeLogos(caminho: string): string | null {
-  const ps = caminho.split('/');
-  const i = ps.indexOf('logos');
-  return i >= 0 && i < ps.length - 1 ? ps.slice(i + 1).join('/') : null;
+/**
+ * Raiz dos logos no zip: a pasta onde está o logos_mapa.csv (na raiz do zip, em logos/ ou mais abaixo).
+ * Sem o mapa, uma pasta chamada logos/ (os logos ficam de fora com aviso).
+ */
+function raizLogos(nomes: string[]): string | null {
+  const mapa = nomes.filter((n) => nomeBase(n) === MAPA_LOGOS && !n.includes('__MACOSX/')).sort((a, b) => a.length - b.length)[0];
+  if (mapa !== undefined) return mapa.slice(0, mapa.length - MAPA_LOGOS.length);
+  const ps = nomes.map((n) => n.split('/')).find((p) => p.includes('logos'));
+  return ps ? `${ps.slice(0, ps.indexOf('logos') + 1).join('/')}/` : null;
 }
 
 export interface ConteudoZip {
@@ -43,19 +47,24 @@ const semBom = (b: Uint8Array) => strFromU8(b).replace(/^\uFEFF/, '');
 /** Lê do zip só o que conta (pelo nome, em qualquer pasta; ignora __MACOSX e ficheiros ocultos). */
 export function lerZipDadosReais(zip: Uint8Array): ConteudoZip {
   const aceites = new Set(ACEITES_CSV);
+  // 1.ª passagem só pelos nomes (nada é descomprimido), para saber onde está a pasta dos logos.
+  const nomes: string[] = [];
+  unzipSync(zip, { filter: (f) => { nomes.push(f.name); return false; } });
+  const raiz = raizLogos(nomes);
+  const dentroDeLogos = (nome: string): string | null => (raiz !== null && nome.startsWith(raiz) && nome.length > raiz.length ? nome.slice(raiz.length) : null);
   const serve = (nome: string) => {
-    if (nome.includes('__MACOSX/') || nomeBase(nome).startsWith('.')) return false;
+    if (nome.includes('__MACOSX/') || nomeBase(nome).startsWith('.') || nome.endsWith('/')) return false;
+    if (aceites.has(nomeBase(nome)) || nomeBase(nome) === EDICOES) return true;
     const l = dentroDeLogos(nome);
-    if (l !== null) return l === MAPA_LOGOS || LOGO_EXT.test(l);
-    return aceites.has(nomeBase(nome)) || nomeBase(nome) === EDICOES;
+    return l !== null && (l === MAPA_LOGOS || LOGO_EXT.test(l));
   };
   const crus = unzipSync(zip, { filter: (f) => serve(f.name) });
   const c: ConteudoZip = { textos: {}, edicoes: null, logos: new Map() };
   for (const [caminho, bytes] of Object.entries(crus)) {
-    const l = dentroDeLogos(caminho), n = nomeBase(caminho);
-    if (l !== null) c.logos.set(l, bytes);
+    const n = nomeBase(caminho);
+    if (aceites.has(n)) { if (!(n in c.textos)) c.textos[n] = semBom(bytes); }
     else if (n === EDICOES) c.edicoes ??= semBom(bytes);
-    else if (!(n in c.textos)) c.textos[n] = semBom(bytes);
+    else { const l = dentroDeLogos(caminho); if (l !== null) c.logos.set(l, bytes); }
   }
   return c;
 }
