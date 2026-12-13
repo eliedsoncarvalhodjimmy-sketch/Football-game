@@ -140,8 +140,11 @@ export interface VistaEditorOriginais { campos: { campo: string; nome: string; o
 export function avisoOrigem(r: Pick<RegistoJogo, 'fonte' | 'assinaturaFm27'>, d: Dados): string | null {
   const fonte = r.fonte ?? 'gerado', ass = r.assinaturaFm27 ?? '';
   const agora = DATA_SOURCE, assAgora = d.fm27?.assinatura ?? '';
-  if (fonte !== agora) return `Esta gravação foi feita com os dados "${fonte}" e o jogo está a usar "${agora}". Muda FUTCEO_FONTE (config/fm27.ts) para a carregar.`;
-  if (ass !== assAgora) return assAgora ? `Esta gravação foi feita com outra versão dos ficheiros do FM27 (assinatura ${ass || 'nenhuma'}; a actual é ${assAgora}). Não pode ser carregada.` : 'Esta gravação precisa da importação do FM27 (npm run fm27:importar), que não está presente.';
+  // DECISIONS 290: no aparelho, a fonte muda com o botão "Importar dados reais" do ecrã inicial (ou "Apagar dados reais").
+  if (fonte !== agora) return fonte === 'fm27'
+    ? 'Esta gravação foi feita com os dados reais, que não estão neste aparelho. Importa o mesmo zip ("Importar dados reais", no ecrã inicial) para a carregar.'
+    : 'Esta gravação foi feita com os dados gerados e este aparelho está a usar os dados reais. Apaga os dados reais (ecrã inicial) para a carregar.';
+  if (ass !== assAgora) return assAgora ? `Esta gravação foi feita com outra versão dos ficheiros reais (assinatura ${ass || 'nenhuma'}; a deste aparelho é ${assAgora}). Importa o zip com que foi feita para a carregar.` : 'Esta gravação precisa dos dados reais, que não estão neste aparelho ("Importar dados reais", no ecrã inicial).';
   return null;
 }
 

@@ -9,6 +9,8 @@ import { FICHEIROS_FM27 as F } from '../config/fm27.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { importarFm27 } from '../fm27/importador.ts';
 import { RAIZ_REPO } from '../data/fonteNode.ts';
+import { ligarStaffAoMapa } from '../fm27/staff.ts';
+import { STAFF_SAVE } from '../dadosReais/importarZip.ts';
 
 const pasta = join(RAIZ_REPO, F.pasta);
 for (const f of [F.jogadores, F.mapa_clubes, F.clubes_reais]) if (!existsSync(join(pasta, f))) { console.error(`falta ${F.pasta}/${f}`); process.exit(1); }
@@ -17,7 +19,8 @@ const base = await carregarDados(new LocalFileSource(join(RAIZ_REPO, 'packs')));
 const t0 = performance.now();
 // Lista privada (data/fm27/, fora do repositório): os nomes dos clubes reais não ficam no código.
 const porConfirmar = existsSync(join(pasta, F.por_confirmar)) ? parseCsv(ler(F.por_confirmar)).map((x) => [x.liga, x.nome_no_jogo] as [string, string]) : [];
-const txtStaff = existsSync(join(pasta, F.staff)) ? ler(F.staff) : '';
+// Staff: o ficheiro já ligado (futceo_staff_import.csv) ou, sem ele, o do save ligado pelo mapa de clubes (DECISIONS 290).
+const txtStaff = existsSync(join(pasta, F.staff)) ? ler(F.staff) : existsSync(join(pasta, STAFF_SAVE)) ? ligarStaffAoMapa(ler(STAFF_SAVE), ler(F.mapa_clubes)).txt : '';
 const txtLivres = existsSync(join(pasta, F.livres)) ? ler(F.livres) : '';
 const { ficheiros, relatorio: r } = importarFm27(ler(F.jogadores), ler(F.mapa_clubes), ler(F.clubes_reais), base.pacotes, MUNDO.inicio, porConfirmar, txtStaff, txtLivres);
 const saida = join(RAIZ_REPO, F.overlay);

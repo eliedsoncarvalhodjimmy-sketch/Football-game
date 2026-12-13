@@ -3,6 +3,7 @@
 // potencial a partir do PA e os ocultos que o CSV não traz.
 import type { IdAtributo, IdOculto } from './atributos.ts';
 import type { Posicao } from './papeis.ts';
+import { dadosReaisActivos } from '../dadosReais/runtime.ts';
 
 export type FonteDados = 'fm27' | 'gerado';
 
@@ -26,6 +27,8 @@ declare const __FUTCEO_FM27_IMPORTADO__: boolean | undefined;
  * em Node sem Vite (CLI) lê o disco. Sem forma de saber, assume que sim.
  */
 function haImportacaoFm27(): boolean {
+  // Importação feita no próprio aparelho (botão "Importar dados reais", DECISIONS 290): vale também no pacote publicado.
+  if (dadosReaisActivos()) return true;
   if (typeof __FUTCEO_FM27_IMPORTADO__ === 'boolean') return __FUTCEO_FM27_IMPORTADO__;
   const fs = processo?.getBuiltinModule?.('node:fs');
   if (fs?.existsSync) return fs.existsSync(new URL('../../packs-fm27/_fm27/assinatura.json', import.meta.url));

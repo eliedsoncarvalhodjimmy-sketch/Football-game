@@ -1,14 +1,23 @@
 // Web Worker: o motor corre aqui, fora da thread da interface. Cada pedido tem um id; a resposta final repete-o
 // (as mensagens de progresso também, para a barra do ecrã de carregamento).
-import { GlobSource } from '../data/GlobSource.ts';
-import { Sessao, type Etapa } from '../jogo/sessao.ts';
+// Dados reais importados no aparelho (DECISIONS 290): lidos do IndexedDB ANTES de carregar o motor, porque a fonte
+// (config/fm27.ts) e a camada do GlobSource decidem-se quando os módulos carregam.
+import type { Sessao as TSessao, Etapa } from '../jogo/sessao.ts';
 import type { Pedido, Resposta } from './protocolo.ts';
+import { lerCamadaDadosReais } from '../dadosReais/armazem.ts';
+import { definirDadosReais } from '../dadosReais/runtime.ts';
 
-const sessao = new Sessao(new GlobSource());
+const pronta: Promise<TSessao> = (async () => {
+  const camada = await lerCamadaDadosReais();
+  if (camada) definirDadosReais(camada);
+  const [{ GlobSource }, { Sessao }] = await Promise.all([import('../data/GlobSource.ts'), import('../jogo/sessao.ts')]);
+  return new Sessao(new GlobSource());
+})();
 const responder = (r: Resposta) => (self as unknown as Worker).postMessage(r);
 
 self.onmessage = async (ev: MessageEvent<Pedido>) => {
   const p = ev.data;
+  const sessao = await pronta;
   const prog = (etapa: Etapa, fraccao: number, texto: string) => responder({ id: p.id, tipo: 'progresso', etapa, fraccao, texto });
   const estado = () => responder({ id: p.id, tipo: 'estado', resumo: sessao.resumo(), registo: sessao.registo! });
   try {

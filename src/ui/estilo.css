@@ -948,3 +948,12 @@ body.ed-aberto { overflow: hidden; }
 /* Selecções nacionais (DECISIONS 282) */
 .sel-lista { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
 .sel-lista .btn.on { outline: 2px solid var(--acento, #4aa3f0); }
+
+/* Dados reais importados no aparelho (DECISIONS 290) */
+.dr { margin-top: 14px; display: grid; gap: 8px; }
+.dr-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.dr-prog { display: grid; gap: 6px; }
+.dr [hidden] { display: none; }
+.dr-barra { width: 100%; }
+.dr-nota { opacity: .8; }
+.dr details { margin-top: 4px; }

@@ -28,6 +28,7 @@ import { AudioManager } from '../audio/AudioManager.ts';
 import { htmlDefinicoes, ligarDefinicoes } from './ecraSom.ts';
 import { abrirEditor, garantirDesbloqueio, htmlDefinicoesEditor, ligarDefinicoesEditor, type ContextoEditor } from './ecraEditor.ts';
 import { lerCamada, guardarCamada } from '../storage/edicoes.ts';
+import { montarDadosReais } from './dadosReais.ts';
 import { htmlDefinicoesCutscene, ligarDefinicoesCutscene } from './ecraCutscene.ts';
 import { htmlCreditosAudio } from './ecraCreditosAudio.ts';
 import { abrirCutscene } from './cutscene.ts';
@@ -128,8 +129,9 @@ function ecraEntrada(contaSel: string | null = null, erro = '') {
   const el = painel(0, `<h2>Quem vai jogar?</h2>
     <div class="contas">${cs.map((c) => { const p = lerPerfil(c.id); return `<button class="conta ${c.id === contaSel ? 'on' : ''}" data-conta="${c.id}">${avatarHtml(p?.nome ?? c.nome, p?.foto, 56)}<b>${esc(c.nome)}</b><small>${p ? esc(p.nome) : 'Sem perfil ainda'}</small></button>`; }).join('')}</div>
     ${contaSel ? `<form id="en-form" autocomplete="off"><label>Palavra-passe de ${esc(cs.find((c) => c.id === contaSel)!.nome)}<input id="en-pass" type="password" required autocomplete="current-password"></label>${erro ? `<div class="en-erro" role="alert">${erro}</div>` : ''}<button class="btn prim en-btn" type="submit">Entrar</button></form>` : '<div class="rot">Escolhe a tua conta. Cada uma tem o seu perfil e as suas carreiras gravadas.</div>'}
-    <button class="btn" id="en-editar0" style="margin-top:14px">Editar base de dados</button>`);
+    <button class="btn" id="en-editar0" style="margin-top:14px">Editar base de dados</button><div id="en-reais"></div>`);
   el.querySelector('#en-editar0')!.addEventListener('click', () => void abrirEditorAntes());
+  void montarDadosReais(el.querySelector<HTMLElement>('#en-reais')!);
   el.querySelectorAll<HTMLElement>('[data-conta]').forEach((b) => b.addEventListener('click', () => ecraEntrada(b.dataset.conta!)));
   const pass = el.querySelector<HTMLInputElement>('#en-pass');
   pass?.focus();
@@ -150,7 +152,7 @@ async function ecraCarreiras() {
   const p = lerPerfil(E.conta!);
   const quando = (t: number) => new Date(t).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const el = painel(-1, `<h2>Bem-vindo de volta${p ? `, ${esc(p.nome.split(' ')[0])}` : ''}</h2>
-    <div class="ranhuras">${gs.map((g) => `<div class="ranhura">${escudo(g.cores, 30)}<div><b>${esc(g.clube)}</b><small>${esc(g.liga)} · ${g.epoca} · ${g.data}</small><small>Ranhura ${g.ranhura} · gravado ${quando(g.gravadoEm)}${g.automatica ? ' (automática)' : ''}${g.registo.versaoMotor !== VERSAO_MOTOR ? ' · gravado noutra versão do motor' : ''}${(g.registo.fonte ?? 'gerado') !== DATA_SOURCE ? ` · dados "${g.registo.fonte ?? 'gerado'}" (não carrega neste modo)` : ''}</small></div>
+    <div class="ranhuras">${gs.map((g) => `<div class="ranhura">${escudo(g.cores, 30)}<div><b>${esc(g.clube)}</b><small>${esc(g.liga)} · ${g.epoca} · ${g.data}</small><small>Ranhura ${g.ranhura} · gravado ${quando(g.gravadoEm)}${g.automatica ? ' (automática)' : ''}${g.registo.versaoMotor !== VERSAO_MOTOR ? ' · gravado noutra versão do motor' : ''}${(g.registo.fonte ?? 'gerado') !== DATA_SOURCE ? ` · dados ${(g.registo.fonte ?? 'gerado') === 'fm27' ? 'reais' : 'gerados'} (não carrega com os dados deste aparelho)` : ''}</small></div>
       <div class="acoes"><button class="btn prim" data-cont="${g.ranhura}">Continuar</button><button class="btn" data-apag="${g.ranhura}" aria-label="Apagar a carreira da ranhura ${g.ranhura}">Apagar</button></div></div>`).join('')}</div>
     <button class="btn prim en-btn" id="en-nova" ${gs.length >= INTERFACE.ranhuras ? 'disabled' : ''}>Nova carreira${gs.length >= INTERFACE.ranhuras ? ' (apaga uma para libertar uma ranhura)' : ''}</button>
     <button class="btn en-btn" id="en-editar">Editar base de dados</button>

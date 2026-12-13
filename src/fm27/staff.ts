@@ -16,6 +16,30 @@ export interface RelatorioStaff { linhas: number; clubes: number; semClube: numb
 const n = (s: string | undefined) => { const v = Number(s); return Number.isFinite(v) ? v : 0; };
 const media = (r: Record<string, string>, cols: string[]) => Math.max(1, Math.min(20, Math.round(cols.reduce((t, c) => t + n(r[c]), 0) / cols.length)));
 
+/**
+ * Staff do save tal como sai do fmsave (`futceo_staff_fm27.csv`, sem `id_clube`) → o formato do importador: liga cada pessoa
+ * ao clube das folhas pelo mapa de clubes (liga + nome do clube no FM27; sem a liga, pelo nome se for único). Um ficheiro que
+ * já traga `id_clube` (`futceo_staff_import.csv`) passa como está (DECISIONS 290).
+ */
+export function ligarStaffAoMapa(txtStaff: string, txtMapa: string): { txt: string; ligados: number; semClube: number } {
+  const linhas = parseCsv(txtStaff.replace(/^\uFEFF/, ''));
+  if (!linhas.length || 'id_clube' in linhas[0]) return { txt: txtStaff, ligados: linhas.filter((r) => r.id_clube).length, semClube: 0 };
+  const porLiga = new Map<string, string>(), porNome = new Map<string, string | null>();
+  for (const m of parseCsv(txtMapa.replace(/^\uFEFF/, ''))) {
+    if (!m.clube_fm27 || !m.id_clube_folhas) continue;
+    porLiga.set(`${m.liga}|${m.clube_fm27}`, m.id_clube_folhas);
+    porNome.set(m.clube_fm27, porNome.has(m.clube_fm27) && porNome.get(m.clube_fm27) !== m.id_clube_folhas ? null : m.id_clube_folhas);
+  }
+  let ligados = 0, semClube = 0;
+  const saida = linhas.map((r) => {
+    const id = porLiga.get(`${r.liga_futceo}|${r.clube}`) ?? porNome.get(r.clube) ?? '';
+    if (id) ligados++; else semClube++;
+    return { ...r, id_clube: id } as Record<string, string>;
+  });
+  const cab = [...Object.keys(linhas[0]), 'id_clube'];
+  return { txt: toCsv(cab, saida.map((r) => cab.map((c) => r[c] ?? ''))), ligados, semClube };
+}
+
 /** `idPorFolhas`: id_clube das folhas → id do clube no jogo; `pacoteDe`: id do clube → pacote. */
 export function converterStaffFm(txt: string, idPorFolhas: Map<string, string>, pacoteDe: Map<string, string>): { staff: Map<string, string[][]>; treinadores: Map<string, string[][]>; relatorio: RelatorioStaff } {
   const linhas = parseCsv(txt.replace(/^﻿/, ''));

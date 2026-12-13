@@ -2480,3 +2480,32 @@ cerca de 6,5 dos 10 asiáticos.
   CSV das âncoras regenera-se com `scripts/receitas-csv.ts`). O botão "validar moedas" percorre todas as tabelas.
 - **Privacidade.** O CSV das âncoras só tem nomes públicos de clubes e números publicados. Se o jogo for publicado, só
   vai o modo `gerado`; o CSV pode sair do pacote se for preciso.
+
+## 290. Dados reais importados no aparelho (Fase 1: botão e CSVs)
+
+- **Regra do utilizador:** os dados reais ficam só no aparelho. Não vão para o repositório nem para o site. A versão publicada continua só com o modo `gerado`: o pacote não traz nenhum ficheiro do FM27.
+- **Ecrã inicial, "Importar dados reais"** (`src/ui/dadosReais.ts`):
+    - o utilizador escolhe um zip no aparelho (Ficheiros, Drive, iCloud);
+    - a conversão corre num worker em segundo plano (`src/worker/importar.worker.ts`), com barra de progresso;
+    - no fim, o jogo recarrega com os dados reais;
+    - o ecrã mostra o estado: data, jogadores, clubes, staff, tamanho e espaço do aparelho;
+    - "Apagar dados reais" faz o jogo voltar aos dados gerados.
+- **Zip:** contam os nomes dos ficheiros, em qualquer pasta (`data/fm27/` ou na raiz). Ignoram-se `__MACOSX` e os ficheiros ocultos.
+    - Obrigatórios: jogadores, mapa de clubes e folhas.
+    - Opcionais: staff, por confirmar, livres e selecções.
+    - Fotos, logos e faces ficam para a Fase 2; nesta fase são ignorados.
+- **Staff do save** (`futceo_staff_fm27.csv`, sem `id_clube`): é ligado aos clubes das folhas pelo mapa (`ligarStaffAoMapa`, em `src/fm27/staff.ts`), por liga e nome do clube no FM27; sem liga, pelo nome, se for único.
+    - Um `futceo_staff_import.csv` já ligado passa como está.
+    - A CLI `fm27:importar` usa a mesma ligação quando só existe o ficheiro do save.
+    - No zip actual: 27 358 ligados, 24 sem clube no mapa, 790 treinadores principais (os mesmos da DECISIONS 263).
+- **Mesmo importador:** `importarFm27`, o mesmo de `npm run fm27:importar`, a partir da base de `packs/` (`GlobSource({ soBase: true })`).
+    - Com o zip actual: 46 144 jogadores, 870 clubes reais e 276 ficheiros.
+    - A camada tem 15 MB. A conversão leva cerca de 5 s em Node; num telemóvel, estimam-se 15–30 s.
+- **Armazenamento** (`src/dadosReais/armazem.ts`): IndexedDB deste browser.
+    - A camada e os metadados ficam numa só transacção.
+    - O toque no botão pede `navigator.storage.persist()`. No iPhone/iPad a persistência só é garantida com a app instalada no ecrã principal; o ecrã avisa quando não é persistente.
+- **Arranque** (`src/dadosReais/runtime.ts`): a fonte (`config/fm27.ts`) e a camada do `GlobSource` decidem-se quando os módulos carregam. Por isso o IndexedDB é lido antes de carregar o resto:
+    - `main.ts` só marca a fonte e carrega a interface com `import()`;
+    - o worker do motor lê a camada e só depois carrega `Sessao` e `GlobSource`.
+    - `haImportacaoFm27()` aceita esta marca, também no pacote publicado. A importação do aparelho tem prioridade sobre a da construção local.
+- **Gravações:** a regra é a mesma (fonte e assinatura têm de bater). As mensagens passam a apontar para os botões do ecrã inicial, em vez de FUTCEO_FONTE.
