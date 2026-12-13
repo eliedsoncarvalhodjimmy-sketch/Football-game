@@ -1,5 +1,7 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
+import { fisicoEdicoes } from '../players/fotosEditadas.ts';
+import { fisicoEditado } from '../editor/runtime.ts';
 import type { World } from '../engine/world.ts';
 import type { PlayerStore } from '../players/store.ts';
 import { ATRIBUTOS, N_ATR, IDX, OCULTOS, type GrupoAtributo, type IdAtributo } from '../config/atributos.ts';
@@ -40,7 +42,7 @@ export interface VistaJogador {
   linha: LinhaJogador;
   clube: string; cores: [string, string]; pais: string; altura: number; peso: number; pe: string;
   /** Pés 1–20 (Prompt 13) e marca de que a altura é gerada (não vem dos dados). */
-  peEsq: number; peDir: number; alturaGerada: true;
+  peEsq: number; peDir: number; alturaGerada: boolean;
   posicoes: { pos: Posicao; nome: string; nivel: 'natural' | 'competente' | 'aprende' }[];
   grupos: { grupo: GrupoAtributo; nome: string; atributos: { id?: IdAtributo; nome: string; v: number; int?: [number, number] }[] }[];
   papeis: { id?: string; nome: string; v: number }[];
@@ -188,7 +190,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j) } : null;
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
-    altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: true, posicoes, grupos, papeis, papel, potencial: pot,
+    altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: !fisicoEdicoes(st.ids[j])?.altura && !fisicoEditado.get(st.ids[j])?.altura, posicoes, grupos, papeis, papel, potencial: pot,
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     accoes, ocultos, marcador,

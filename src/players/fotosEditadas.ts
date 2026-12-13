@@ -23,13 +23,19 @@ let quarentena = new Map<string, string>();
 export const idReal = (id: string) => /^fm\d+$/.test(id);
 let porNome = new Map<string, string>();
 let escaloes = new Map<string, string>();
+/** Altura e peso vindos do edicoes.json (jogadores novos e jogadores editados), por id fm<uid>. */
+let fisico = new Map<string, { altura?: number; peso?: number }>();
 
 export function definirFotosEditadas(ind: IndiceEdicoes | null | undefined) {
-  jog = new Map(); porNome = new Map(); escaloes = new Map(); quarentena = new Map();
+  jog = new Map(); porNome = new Map(); escaloes = new Map(); quarentena = new Map(); fisico = new Map();
   if (!ind) return;
   const ligar = (uid: string, foto: string) => { const id = `fm${uid}`; if (idReal(id)) jog.set(id, `/${foto}`); else quarentena.set(id, `/${foto}`); };
-  for (const [uid, e] of Object.entries(ind.jogador ?? {})) if (e.foto) ligar(uid, e.foto);
-  for (const [uid, n] of Object.entries(ind.novos ?? {})) { if (n.foto) ligar(uid, n.foto); if (n.escalao) escaloes.set(`fm${uid}`, n.escalao); }
+  const corpo = (uid: string, e: Record<string, unknown>) => {
+    const a = Number(e.altura_cm), p = Number(e.peso_kg);
+    if (a > 0 || p > 0) fisico.set(`fm${uid}`, { ...(a > 0 ? { altura: a } : {}), ...(p > 0 ? { peso: p } : {}) });
+  };
+  for (const [uid, e] of Object.entries(ind.jogador ?? {})) { if (e.foto) ligar(uid, e.foto); corpo(uid, e); }
+  for (const [uid, n] of Object.entries(ind.novos ?? {})) { if (n.foto) ligar(uid, n.foto); if (n.escalao) escaloes.set(`fm${uid}`, n.escalao); corpo(uid, n); }
   for (const e of Object.values(ind.staffPorNome ?? {})) if (e.foto && e.nome) porNome.set(chaveNome(e.nome), `/${e.foto}`);
   // As fotos por fm_uid ganham às por nome (o nome final, depois de uma mudança de nome).
   for (const e of Object.values(ind.staff ?? {})) { const n = e.nome ?? e.nome_original; if (e.foto && n) porNome.set(chaveNome(n), `/${e.foto}`); }
@@ -55,5 +61,7 @@ export const fotosEmQuarentena = (): ReadonlyMap<string, string> => quarentena;
 /** Todos os caminhos de fotos da camada de edições (para confirmar que nenhum entra num pool de rostos). */
 export const caminhosFotosEditadas = (): Set<string> =>
   new Set([...jog.values(), ...porNome.values(), ...quarentena.values(), ...fotosGaleria.values()]);
+/** Altura e peso do edicoes.json (só os campos que lá vêm), ou null. */
+export const fisicoEdicoes = (id: string): { altura?: number; peso?: number } | null => fisico.get(id) ?? null;
 /** Escalão de entrada de um jogador novo do editor ('sub18', 'sub21') ou null. */
 export const escalaoEditado = (id: string): string | null => escaloes.get(id) ?? null;

@@ -3,7 +3,7 @@
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
 import { fisicoEditado } from '../editor/runtime.ts';
-import { escalaoEditado } from '../players/fotosEditadas.ts';
+import { escalaoEditado, fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { PLANO_PLANTEL } from '../config/negociacao.ts';
 import { Rng } from '../core/rng.ts';
 import { POSICOES, PAPEIS_DA_POSICAO, type Posicao } from '../config/papeis.ts';
@@ -77,9 +77,9 @@ export function corpoJogador(id: string, pos: string, idade: number, impulsao = 
   const cresc = Math.max(0, 18 - idade);
   const altura = Math.round((ALTURA_POS[pos] ?? 180) + (r.next() - 0.5) * 12 + 0.9 * (impulsao - 10) - 2 * cresc);
   const base = { altura, peso: Math.round(altura - 106 + (r.next() - 0.4) * 9 - 2.5 * cresc) };
-  // Editor (Prompt 17): altura e peso editados vencem os gerados.
-  const ed = fisicoEditado.get(id);
-  return ed ? { altura: ed.altura ?? base.altura, peso: ed.peso ?? base.peso } : base;
+  // Editor (Prompt 17): altura e peso editados vencem os gerados; os do edicoes.json (jogadores novos) também, abaixo do editor.
+  const fe = fisicoEdicoes(id), ed = fisicoEditado.get(id);
+  return { altura: ed?.altura ?? fe?.altura ?? base.altura, peso: ed?.peso ?? fe?.peso ?? base.peso };
 }
 
 const estrelas = (pot: number) => clamp(Math.round(((pot - 40) / 12) * 2) / 2, 0.5, 5);
