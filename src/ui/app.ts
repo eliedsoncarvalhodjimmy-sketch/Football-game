@@ -22,6 +22,7 @@ import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.t
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
 import { htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
+import { htmlReunioes, eventoReunioes, mudancaReunioes, SELECTOR_REU, ligarReunioes, uiReunioesInicial, type UiReunioes } from './ecraReunioes.ts';
 import { motionNegociacao, htmlDefinicoesMotion, ligarDefinicoesMotion } from './motion/index.ts';
 import { htmlClube, abrirCalendario, type UiClube } from './ecraClube.ts';
 import { AudioManager } from '../audio/AudioManager.ts';
@@ -315,7 +316,7 @@ async function gravar(automatica: boolean) {
 // ---------------------------------------------------------------- jogo
 
 const ECRAS: [string, string, string][] = [
-  ['inicio', 'Início', ''], ['plantel', 'Plantel', 'A2'], ['escritorio', 'Escritório', 'A4'], ['staff', 'Staff', 'A4'], ['academia', 'Academia e Recrutamento', 'A3'],
+  ['inicio', 'Início', ''], ['plantel', 'Plantel', 'A2'], ['reunioes', 'Reuniões', ''], ['escritorio', 'Escritório', 'A4'], ['staff', 'Staff', 'A4'], ['academia', 'Academia e Recrutamento', 'A3'],
   ['mercado', 'Mercado', 'A3'], ['financas', 'Finanças', 'A4'], ['infra', 'Infraestrutura', 'A4'], ['classificacao', 'Competições', 'A4'], ['selecoes', 'Selecções', ''],
 ];
 const INFERIOR = ['inicio', 'plantel', 'mercado', 'financas', 'classificacao'];
@@ -325,7 +326,7 @@ const MAIS = [...ECRAS.map((x) => x[0]).filter((k) => !INFERIOR.includes(k)), 'd
 // Estado dos ecrãs da A2.
 const UI: { plantel: UiPlantel; jogador: string | null; papelFicha?: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
   mercado: UiMercado; academia: UiAcademia; neg: number | null; rascNeg: RascNeg | null; rascNegId: number | null; extra: Vista | null;
-  staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube; imprensa: UiImprensa; selecoes: UiSelecoes } = {
+  staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube; imprensa: UiImprensa; selecoes: UiSelecoes; reunioes: UiReunioes } = {
   plantel: { tab: 'principal', filtro: 'Todos', pesquisa: '' }, jogador: null, voltar: 'plantel', vista: null, rascunho: null, formacaoVer: null,
   mercado: { tab: 'geral', pesquisa: '', pos: '', idade: '', liga: '', conh: '' },
   academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Avançados', semanas: 4, missao: null, zoom: 'Mundo', excedente: null, ligasScout: null },
@@ -334,7 +335,9 @@ const UI: { plantel: UiPlantel; jogador: string | null; papelFicha?: string | nu
   clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
   selecoes: { sel: '', livres: false },
   imprensa: { tab: 'Notícias', comp: '', ronda: null, janela: '', emprestimos: false },
+  reunioes: uiReunioesInicial(),
 };
+ligarReunioes({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), irTactica: () => { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } });
 ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null });
 ligarA3({
   UI, ecra: () => E.ecra, definirEcra: (e) => { E.ecra = e; }, comando: (c) => comando(c), carregarVista: () => carregarVista(),
@@ -460,7 +463,7 @@ async function avancar() {
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
   if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlCreditosAudio()}`;
-  if (['plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
+  if (['reunioes', 'plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
 }
@@ -468,7 +471,7 @@ function conteudoSincrono(r: Resumo): string | null {
 async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
-  const pedido: PedidoVista = ecra === 'selecoes' ? { ecra: 'selecoes' } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
+  const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'selecoes' ? { ecra: 'selecoes' } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
@@ -490,7 +493,8 @@ async function carregarVista() {
 function desenharVista(alvo: HTMLElement) {
   const v = UI.vista, x = UI.extra;
   if (!v) return;
-  if (v.ecra === 'selecoes') alvo.innerHTML = htmlSelecoes(v.dados, UI.selecoes);
+  if (v.ecra === 'reunioes') alvo.innerHTML = htmlReunioes(v.dados, UI.reunioes);
+  else if (v.ecra === 'selecoes') alvo.innerHTML = htmlSelecoes(v.dados, UI.selecoes);
   else if (v.ecra === 'imprensa') { alvo.innerHTML = htmlImprensa(v.dados, UI.imprensa); actualizarBadgeImprensa(0); }
   else if (v.ecra === 'clube') alvo.innerHTML = htmlClube(v.dados, UI.clube);
   else if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
@@ -580,13 +584,14 @@ async function simularAte(dia: number) {
 /** Eventos do conteúdo (delegação): navegação, filtros do plantel, promoções e a táctica. */
 function ligarConteudo(alvo: HTMLElement) {
   alvo.addEventListener('click', async (ev) => {
-    const el = (ev.target as HTMLElement).closest<HTMLElement>(`${SELECTOR},${SELECTOR_A4},${SELECTOR_CLUBE},${SELECTOR_IMP}`);
+    const el = (ev.target as HTMLElement).closest<HTMLElement>(`${SELECTOR},${SELECTOR_A4},${SELECTOR_CLUBE},${SELECTOR_IMP},${SELECTOR_REU}`);
     if (!el) return;
     const d = el.dataset;
     if (eventoImprensa(el)) return;
     if (eventoClube(el, alvo)) return;
     if (await eventoA3(el, alvo)) return;
     if (await eventoA4(el, alvo)) return;
+    if (await eventoReunioes(el, alvo)) return;
     if (d.promover) { ev.stopPropagation(); return promover(d.promover, d.nome ?? '', d.para ?? ''); }
     if (d.titular) {
       const [k, id] = d.titular.split(':');
@@ -640,6 +645,7 @@ function ligarConteudo(alvo: HTMLElement) {
       void carregarVista();
       return;
     }
+    if (mudancaReunioes(t, alvo)) return;
     if (!mudancaA4(t, alvo)) mudancaA3(t, alvo);
   });
   alvo.addEventListener('input', (ev) => {

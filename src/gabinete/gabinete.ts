@@ -1,0 +1,183 @@
+// Gabinete do presidente (14/12/2026): mensagens do treinador e do chefe de recrutamento do clube do utilizador.
+//   Treinador: antevisão de cada jogo oficial (onze e táctica que propõe, com as razões), análise depois do jogo,
+//   reunião mensal com pedidos e queixas (reforços, plantel curto, descontentes, vendas).
+//   Recrutamento: alvos por posição na abertura de cada janela (reunião conjunta com o treinador), relatório de jovens
+//   (dia 15) e alertas de mercado (dia 8).
+// Só lê o mundo (sementes próprias, sem cache partilhada): o resultado da simulação é o mesmo com ou sem gabinete.
+import { GABINETE as G } from '../config/gabinete.ts';
+import { Rng } from '../core/rng.ts';
+import { escolherOnze, condicaoActual } from '../match/onze.ts';
+import type { World } from '../engine/world.ts';
+import type { Temporada } from '../engine/season/temporada.ts';
+import type { JogoR } from '../engine/competitions/base.ts';
+import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
+
+export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada';
+export interface Mensagem {
+  id: number;
+  dia: number;
+  autor: 'treinador' | 'recrutamento' | 'reuniao';
+  tipo: TipoMensagem;
+  titulo: string;
+  linhas: string[];
+  /** Jogadores citados (índice), com o texto e o grupo (posição pedida, tipo de alerta). */
+  jogadores?: { j: number; texto: string; grupo?: string; preco?: number; estimado?: number; rotulo?: string }[];
+  /** Antevisão: o onze proposto (índices, pela ordem dos lugares) e a formação. */
+  onze?: number[];
+  formacao?: string;
+}
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const M = (v: number) => `${(v / 1e6).toFixed(1).replace('.', ',')} M€`;
+
+export class Gabinete {
+  mensagens: Mensagem[] = [];
+  private seq = 0;
+  private janelaAberta = false;
+
+  constructor(public w: World, public c: number) {}
+
+  ultimoId(): number { return this.seq; }
+
+  /** Mensagem de outro módulo (a pré-temporada). */
+  publicar(m: Omit<Mensagem, 'id'>) { this.pôr(m); }
+
+  private pôr(m: Omit<Mensagem, 'id'>) {
+    this.mensagens.push({ ...m, id: ++this.seq });
+    if (this.mensagens.length > G.maximo_mensagens) this.mensagens.splice(0, this.mensagens.length - G.maximo_mensagens);
+  }
+
+  /** Ao começar a carreira: antevisão do 1.º jogo da semana (se houver) e estado da janela. */
+  inicio(segunda: number, t: Temporada | undefined) {
+    this.janelaAberta = !!this.w.mercado?.janelaAberta(this.c, segunda);
+    if (this.janelaAberta) this.reuniaoJanela(segunda);
+    this.antevisao(segunda, t);
+  }
+
+  /** Depois de cada semana simulada (`segunda` é a nova semana; `jogos` os da semana que acabou). */
+  depois(segunda: number, jogos: JogoR[], tAntes: Temporada | undefined, t: Temporada | undefined) {
+    const w = this.w, c = this.c;
+    if (!w.jogadores || !w.motor) return;
+    for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, tAntes);
+    for (let d = segunda - 7; d < segunda; d++) {
+      const dd = new Date(d * 864e5).getUTCDate();
+      if (dd === 1) this.reuniaoMensal(d);
+      else if (dd === 8) this.alertas(d);
+      else if (dd === 15) this.jovens(d);
+    }
+    const aberta = !!w.mercado?.janelaAberta(c, segunda);
+    if (aberta && !this.janelaAberta) this.reuniaoJanela(segunda);
+    this.janelaAberta = aberta;
+    this.antevisao(segunda, t);
+  }
+
+  /** Próximo jogo oficial do clube na semana que começa em `segunda`. */
+  private jogoDaSemana(segunda: number, t: Temporada | undefined): { j: JogoR; dia: number } | null {
+    if (!t) return null;
+    const s = Math.round((segunda - t.base) / 7);
+    let melhor: { j: JogoR; dia: number } | null = null;
+    for (const cp of t.comps) for (const j of cp.jogosPrevistos?.(s) ?? []) {
+      if ((j.casa !== this.c && j.fora !== this.c) || j.r) continue;
+      const dia = j.diaAbs ?? t.base + j.semana * 7 + j.dia;
+      if (!melhor || dia < melhor.dia) melhor = { j, dia };
+    }
+    return melhor;
+  }
+
+  private antevisao(segunda: number, t: Temporada | undefined) {
+    const w = this.w, st = w.jogadores!, c = this.c;
+    const prox = this.jogoDaSemana(segunda, t);
+    if (!prox || !t) return;
+    const { j, dia } = prox;
+    const tr = w.motor!.treinadores[c];
+    const adv = j.casa === c ? j.fora : j.casa;
+    const pl = plantelUtil(w, c);
+    const e = escolherOnze(st, pl, tr, dia, Rng.de(w.semente, 'antevisao', w.clubes[c].id, dia));
+    const onze = e.onze.jogadores;
+    const nosso = mediaOnze(w, c), deles = mediaOnze(w, adv);
+    const dif = nosso - deles;
+    const comp = t.comps.find((x) => x.id === j.comp)?.nome ?? j.comp;
+    const linhas: string[] = [];
+    linhas.push(dif > 3 ? `Somos favoritos: o onze deles está ${Math.round(dif)} pontos abaixo do nosso. Quero pressão alta desde o início.`
+      : dif < -3 ? `O ${w.clubes[adv].nome} é mais forte (${Math.round(-dif)} pontos acima). Vamos defender juntos e sair rápido.`
+      : 'Jogo equilibrado: vai decidir-se nos pormenores e nas bolas paradas.');
+    linhas.push(`Proponho o ${e.onze.formacao.id}${e.mudou ? ` (em vez do ${tr.formacoes[0]}, que encaixa pior neste plantel)` : ''}${j.casa === c ? ', em casa' : ', fora'}.`);
+    const lesionados = pl.filter((x) => st.indisponivelAte[x] > dia || st.suspensao[x] > 0).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 3);
+    if (lesionados.length) linhas.push(`Não posso contar com ${lesionados.map((x) => `${st.nomes[x]}${st.suspensao[x] > 0 ? ' (castigado)' : ''}`).join(', ')}.`);
+    const descanso = pl.filter((x) => !onze.includes(x) && !lesionados.includes(x) && st.indisponivelAte[x] <= dia && condicaoActual(st, x, dia) < G.treinador.cansado)
+      .sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 2);
+    if (descanso.length) linhas.push(`${descanso.map((x) => st.nomes[x]).join(' e ')} ${descanso.length > 1 ? 'estão cansados e ficam' : 'está cansado e fica'} no banco.`);
+    const jovem = onze.find((x) => st.idade(x, dia) <= 20);
+    if (jovem !== undefined) linhas.push(`${st.nomes[jovem]} (${Math.floor(st.idade(jovem, dia))} anos) merece a oportunidade.`);
+    this.pôr({ dia: segunda, autor: 'treinador', tipo: 'antevisao', titulo: `Antevisão: ${w.clubes[j.casa].nome} – ${w.clubes[j.fora].nome} (${comp})`, linhas, onze, formacao: e.onze.formacao.id });
+  }
+
+  private analise(j: JogoR, t: Temporada | undefined) {
+    const w = this.w, st = w.jogadores!, c = this.c, r = j.r!;
+    const casa = j.casa === c, gm = casa ? r.gc : r.gf, gs = casa ? r.gf : r.gc;
+    const dia = j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0);
+    const jogaram = plantelUtil(w, c).filter((x) => st.ultimoJogo[x] === dia);
+    const nota = (x: number) => st.forma[x * 5 + 4] / 10;
+    const ord = [...jogaram].sort((a, b) => nota(b) - nota(a) || a - b);
+    const linhas: string[] = [];
+    const res = gm > gs ? 'V' : gm < gs ? 'D' : 'E';
+    linhas.push(res === 'V' ? (gm - gs >= 3 ? 'Exibição muito sólida, controlámos o jogo do princípio ao fim.' : 'Vitória importante, mesmo sem ser brilhante.')
+      : res === 'E' ? 'Empate. Faltou-nos acutilância no último terço.' : (gs - gm >= 3 ? 'Noite para esquecer: falhámos em tudo e assumo a responsabilidade.' : 'Derrota curta: não fomos competentes nos momentos decisivos.'));
+    if (j.est) { const xm = casa ? j.est.xg[0] : j.est.xg[1], xs = casa ? j.est.xg[1] : j.est.xg[0]; linhas.push(`Golos esperados ${xm.toFixed(1)} contra ${xs.toFixed(1)}: ${xm > xs + 0.5 ? 'criámos mais do que eles' : xs > xm + 0.5 ? 'eles criaram mais' : 'jogo repartido'}.`); }
+    if (ord.length) linhas.push(`Destaque para ${st.nomes[ord[0]]} (${nota(ord[0]).toFixed(1)}).${ord.length > 3 && nota(ord.at(-1)!) < 6.2 ? ` ${st.nomes[ord.at(-1)!]} esteve abaixo (${nota(ord.at(-1)!).toFixed(1)}).` : ''}`);
+    this.pôr({ dia, autor: 'treinador', tipo: 'analise', titulo: `Análise: ${w.clubes[j.casa].nome} ${r.gc}–${r.gf} ${w.clubes[j.fora].nome}`, linhas });
+  }
+
+  /** Reunião mensal com o treinador: pedidos (reforços, plantel curto) e queixas (descontentes, vendas). */
+  private reuniaoMensal(dia: number) {
+    const w = this.w, st = w.jogadores!, c = this.c, T = G.treinador;
+    const pl = plantelUtil(w, c);
+    const linhas: string[] = [];
+    const jogadores: NonNullable<Mensagem['jogadores']> = [];
+    const ns = necessidades(w, c, dia);
+    for (const n of ns) linhas.push(`${n.motivo === 'profundidade' ? 'Plantel curto' : n.motivo === 'qualidade' ? 'Peço um reforço' : 'Sucessão'}: ${n.texto}`);
+    if (!ns.length) linhas.push('O plantel chega para o que queremos: não peço reforços.');
+    const tristes = pl.filter((x) => st.moral[x] <= T.moral_baixa).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 3);
+    for (const x of tristes) jogadores.push({ j: x, texto: `Moral em baixo (${st.moral[x]}/20): precisa de uma conversa ou de minutos.`, grupo: 'Descontentes' });
+    const media = mediaOnze(w, c);
+    const vender = pl.filter((x) => st.idade(x, dia) >= T.vender_idade && st.ovrNat(x) < media - T.vender_margem).sort((a, b) => st.salario[b] - st.salario[a]).slice(0, 2);
+    for (const x of vender) jogadores.push({ j: x, texto: `${Math.floor(st.idade(x, dia))} anos e abaixo do nível do onze: vendia para libertar salário.`, grupo: 'Para vender' });
+    if (!tristes.length && !vender.length) linhas.push('O balneário está tranquilo.');
+    this.pôr({ dia, autor: 'treinador', tipo: 'pedidos', titulo: `Reunião de ${MESES[new Date(dia * 864e5).getUTCMonth()]} com o treinador`, linhas, jogadores });
+  }
+
+  /** Abertura de uma janela: reunião conjunta, os pedidos do treinador cruzados com os alvos do recrutamento. */
+  private reuniaoJanela(dia: number) {
+    const w = this.w, c = this.c;
+    const ns = necessidades(w, c, dia);
+    const linhas = [ns.length ? `O treinador pede reforços para ${ns.map((n) => G.plural_zona[n.zona]).join(', ')}. O chefe de recrutamento traz ${G.alvos.por_necessidade} nomes por posição, dentro do orçamento.` : 'O treinador não pede reforços; o recrutamento fica atento a oportunidades.'];
+    const jogadores: NonNullable<Mensagem['jogadores']> = [];
+    const usados = new Set<number>();
+    for (const n of ns) {
+      const al = alvosPara(w, c, n, dia, usados);
+      if (!al.length) linhas.push(`${G.plural_zona[n.zona]}: com o orçamento actual não há ninguém melhor do que temos.`);
+      for (const a of al) { usados.add(a.j); jogadores.push(this.linhaAlvo(a, `${G.plural_zona[n.zona][0].toUpperCase()}${G.plural_zona[n.zona].slice(1)} — ${n.texto}`)); }
+    }
+    this.pôr({ dia, autor: 'reuniao', tipo: 'janela', titulo: 'Janela aberta: reunião com o treinador e o recrutamento', linhas, jogadores });
+  }
+
+  private linhaAlvo(a: Alvo, grupo: string) {
+    const st = this.w.jogadores!;
+    return { j: a.j, texto: `${this.w.clubes[st.clube[a.j]].nome} · ~${M(a.preco)} · ${a.opiniao}`, grupo, preco: a.preco, estimado: a.estimado };
+  }
+
+  private jovens(dia: number) {
+    const al = jovensTalentos(this.w, this.c, dia);
+    if (!al.length) return;
+    this.pôr({ dia, autor: 'recrutamento', tipo: 'jovens', titulo: 'Relatório de jovens talentos', linhas: [`${al.length} jovens que podem ser jogadores de equipa principal, ao alcance do orçamento.`],
+      jogadores: al.map((a) => ({ j: a.j, texto: `~${M(a.preco)} · ${a.opiniao}`, grupo: 'Jovens', preco: a.preco, estimado: a.estimado, rotulo: 'potencial est.' })) });
+  }
+
+  private alertas(dia: number) {
+    const a = alertas(this.w, this.c, dia);
+    const jogadores = [...a.contratos.map((x) => this.linhaAlvo(x, 'Contratos a acabar')), ...a.crise.map((x) => this.linhaAlvo(x, 'Clubes em crise'))];
+    if (!jogadores.length && !a.interesse.length) return;
+    this.pôr({ dia, autor: 'recrutamento', tipo: 'alertas', titulo: 'Alertas de mercado', linhas: a.interesse.length ? a.interesse : ['Nenhum clube mostrou interesse nos nossos jogadores.'], jogadores });
+  }
+}
+

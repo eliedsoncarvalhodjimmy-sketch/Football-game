@@ -59,7 +59,7 @@ const SUB_DEP: Record<Departamento, string> = {
 
 /** Rosto desenhado de quem não tem foto (staff e treinadores): o mesmo gerador dos jogadores, pela idade e pela
  *  nacionalidade, com o fato de treino nas cores do clube (cinzento para os livres). */
-function rostoPessoa(w: World, id: string, pais: string | undefined, idade: number | undefined, c: number): string {
+export function rostoPessoa(w: World, id: string, pais: string | undefined, idade: number | undefined, c: number): string {
   const cores = c >= 0 ? w.clubes[c].cores : ['#4a4f57', '#c9ccd1'];
   return generatePlayerFace({ id, nome: '', nacionalidade: pais || (c >= 0 ? w.clubes[c].pais : ''), idade: idade ?? 50, posicao: 'staff', clubeId: c >= 0 ? w.clubes[c].id : '' },
     { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' } });

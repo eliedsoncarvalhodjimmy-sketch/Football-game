@@ -65,6 +65,7 @@ export class Simulador {
   /** Simula uma semana do mundo. Devolve os jogos jogados (de todos os calendários). */
   simularSemana(): JogoR[] {
     const out: JogoR[] = [];
+    const tAntes = this.temporadas.get('ago_mai');
     // Evolução mensal dos jogadores no 1.º dia de cada mês (se calhar nesta semana).
     const st = this.w.jogadores;
     if (st) {
@@ -127,10 +128,13 @@ export class Simulador {
       if (m === NXGN.mes && dd === NXGN.dia) this.w.nxgn?.publicar(d);
       if (m === CALENDARIO_PREMIOS.inicio.mes && dd === CALENDARIO_PREMIOS.inicio.dia) jp.abrir(d);
     }
+    this.w.pretemporada?.semana(this.segunda, this.temporadas.get('ago_mai'));
     this.w.economia?.semana(this.segunda, out);
     this.w.mercado?.semana(this.segunda, out);
     this.w.imprensa?.semana(this.segunda, out, this.temporadas.values());
     this.segunda += 7;
+    this.w.pretemporada?.preparar(this.segunda, this.temporadas.get('ago_mai'));
+    this.w.gabinete?.depois(this.segunda, out, tAntes, this.temporadas.get('ago_mai'));
     return out;
   }
 

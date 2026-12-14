@@ -1,0 +1,119 @@
+// Vistas das reuniões (14/12/2026): pré-temporada com o treinador e o chefe de recrutamento.
+import type { World } from '../engine/world.ts';
+import { POSICOES } from '../config/papeis.ts';
+import { FORMACAO_POR_ID } from '../config/tacticas.ts';
+import { PRETEMPORADA } from '../config/pretemporada.ts';
+import { rotuloEpoca } from '../historico/historico.ts';
+import { fotoPessoa, fotoPorNome } from '../players/fotosEditadas.ts';
+import { rostoPessoa } from './vistasA4.ts';
+import type { Avaliacao, LocalAmigavel } from '../gabinete/pretemporada.ts';
+import { falaRecrutamentoPretemporada } from '../gabinete/recrutamento.ts';
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+export const dataCurta = (dia: number) => { const d = new Date(dia * 864e5); return `${SEMANA[d.getUTCDay()]} ${d.getUTCDate()} ${MESES[d.getUTCMonth()]}`; };
+
+export interface PessoaVista { nome: string; cargo: string; foto?: string | null; rosto?: string }
+
+/** Treinador do clube (com foto ou rosto desenhado). */
+export function pessoaTreinador(w: World, c: number): PessoaVista | null {
+  const t = w.motor?.treinadores[c];
+  if (!t) return null;
+  return { nome: t.nome, cargo: 'Treinador', foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c) };
+}
+
+/** Membro do staff de um cargo (o de maior nível). */
+export function pessoaStaff(w: World, c: number, cargo: string, rotulo: string): PessoaVista | null {
+  const m = [...(w.economia?.staff.porClube[c] ?? [])].filter((x) => x.cargo === cargo).sort((a, b) => b.nivel - a.nivel)[0];
+  if (!m) return null;
+  return { nome: m.nome, cargo: rotulo, foto: fotoPessoa('staff', m.id, m.exJogador) ?? fotoPorNome(m.nome, m.origem), rosto: rostoPessoa(w, m.id, m.pais, m.idade, c) };
+}
+
+export interface LinhaAmigavel { adversario: string; nome: string; cores: [string, string]; pais: string; reputacao: number; dia: number; data: string; local: LocalAmigavel; razao: string; resultado: string | null }
+export interface VistaPretemporada {
+  existe: boolean;
+  epoca: string;
+  estado: 'proposta' | 'aprovado' | 'automatico' | null;
+  treinador: PessoaVista | null;
+  recrutamento: PessoaVista | null;
+  falaTreinador: string[];
+  falaRecrutamento: string[];
+  amigaveis: LinhaAmigavel[];
+  proposta: { adversario: string; dia: number; local: LocalAmigavel }[];
+  /** Datas ainda livres para marcar (incluindo as dos amigáveis por jogar). */
+  datas: { dia: number; data: string }[];
+  candidatos: { grupo: string; clubes: { id: string; nome: string; reputacao: number; pais: string }[] }[];
+  reputacao: number;
+  digressaoPossivel: boolean;
+  receitas: number;
+  relatorio: { jogador: string; nome: string; pos: string; idade: number; nota: number; jogos: number; tipo: Avaliacao['tipo']; conselho: Avaliacao['conselho'] }[] | null;
+  /** Primeiro dia que ainda se pode marcar (amigáveis antes disso ficam como estão). */
+  hoje: number;
+}
+
+export function vistaPretemporada(w: World, c: number, dia: number): VistaPretemporada {
+  const pt = w.pretemporada, t = pt?.t, p = t ? pt!.plano(t.ano) : undefined;
+  const st = w.jogadores!;
+  const vazio: VistaPretemporada = { existe: false, epoca: '', estado: null, treinador: pessoaTreinador(w, c), recrutamento: pessoaStaff(w, c, 'chefe_recrutamento', 'Chefe de recrutamento'), falaTreinador: [], falaRecrutamento: [], amigaveis: [], proposta: [], datas: [], candidatos: [], reputacao: Math.round(w.reputacao[c]), digressaoPossivel: false, receitas: 0, relatorio: null, hoje: dia };
+  if (!pt || !t || !p) return vazio;
+  const linha = (a: { adv: number; dia: number; local: LocalAmigavel; razao: string; resultado?: { gm: number; gs: number } }): LinhaAmigavel => {
+    const k = w.clubes[a.adv];
+    return { adversario: k.id, nome: k.nome, cores: k.cores, pais: k.pais, reputacao: Math.round(w.reputacao[a.adv]), dia: a.dia, data: dataCurta(a.dia), local: a.local, razao: a.razao, resultado: a.resultado ? `${a.resultado.gm}-${a.resultado.gs}` : null };
+  };
+  const cand = pt.candidatos();
+  const lista = (l: number[]) => l.map((k) => ({ id: w.clubes[k].id, nome: w.clubes[k].nome, reputacao: Math.round(w.reputacao[k]), pais: w.clubes[k].pais }));
+  const n = p.proposta.length, tour = p.proposta.some((a) => a.local === 'neutro');
+  const tr = w.motor!.treinadores[c];
+  const fala: string[] = p.relatorio
+    ? [`Fizemos ${p.amigaveis.length} amigáveis: ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm > a.resultado.gs).length} vitórias, ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm === a.resultado.gs).length} empates e ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm < a.resultado.gs).length} derrotas.`,
+      'Deixo a minha avaliação de quem jogou, com o que aconselho para os jovens.']
+    : [`Presidente, para a pré-temporada proponho ${n} jogos${tour ? ', com uma digressão' : ''}. A ideia é subir a carga aos poucos e chegar à 1.ª jornada com as rotinas do ${tr.formacoes[0]} afinadas.`,
+      `Menos de ${PRETEMPORADA.efeito.referencia} jogos e chegamos curtos de ritmo; mais de ${PRETEMPORADA.efeito.sem_fadiga} e começamos a época cansados.`];
+  const rel = p.relatorio?.map((x) => ({ jogador: st.ids[x.j], nome: st.nomes[x.j], pos: POSICOES[st.posNat[x.j]], idade: Math.floor(st.idade(x.j, dia)), nota: x.nota, jogos: x.jogos, tipo: x.tipo, conselho: x.conselho })) ?? null;
+  const porJogar = p.amigaveis.filter((a) => !a.resultado).map((a) => a.dia);
+  const livres = new Set([...pt.datas(t, dia), ...porJogar.filter((d) => d >= dia)]);
+  return {
+    ...vazio, existe: true, epoca: rotuloEpoca({ grupo: t.grupo, epoca: t.ano }), estado: p.estado,
+    falaTreinador: fala, falaRecrutamento: falaRecrutamentoPretemporada(w, c, dia),
+    amigaveis: p.amigaveis.map(linha),
+    proposta: p.proposta.filter((a) => a.dia >= dia).map((a) => ({ adversario: w.clubes[a.adv].id, dia: a.dia, local: a.local })),
+    datas: [...livres].sort((a, b) => a - b).map((d) => ({ dia: d, data: dataCurta(d) })),
+    candidatos: [{ grupo: 'Da casa', clubes: lista(cand.casa) }, { grupo: 'Do nosso nível', clubes: lista(cand.medida) }, { grupo: 'Mais fortes', clubes: lista(cand.forte) }, ...(cand.digressao.length ? [{ grupo: 'Digressão', clubes: lista(cand.digressao) }] : [])],
+    digressaoPossivel: w.reputacao[c] >= PRETEMPORADA.digressao.reputacao_minima,
+    receitas: p.receitas, relatorio: rel,
+  };
+}
+
+export interface MensagemVista {
+  id: number; data: string; nova: boolean;
+  autor: 'treinador' | 'recrutamento' | 'reuniao';
+  tipo: string; titulo: string; linhas: string[];
+  jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
+  onze: { id: string; nome: string; pos: string }[] | null;
+  formacao: string | null;
+}
+export interface VistaReunioes {
+  pre: VistaPretemporada;
+  treinador: PessoaVista | null;
+  recrutamento: PessoaVista | null;
+  mensagens: MensagemVista[];
+  /** Há uma sugestão táctica do presidente à espera do próximo jogo. */
+  sugestaoPendente: boolean;
+}
+
+export function vistaReunioes(w: World, c: number, dia: number, lido: number): VistaReunioes {
+  const st = w.jogadores!;
+  const g = w.gabinete;
+  const msgs = [...(g?.mensagens ?? [])].reverse().map((m): MensagemVista => {
+    const lug = m.formacao ? FORMACAO_POR_ID[m.formacao]?.lugares : undefined;
+    return {
+      id: m.id, data: dataCurta(m.dia), nova: m.id > lido, autor: m.autor, tipo: m.tipo, titulo: m.titulo, linhas: m.linhas,
+      jogadores: (m.jogadores ?? []).map((x) => ({ id: st.ids[x.j], nome: st.nomes[x.j], pos: POSICOES[st.posNat[x.j]], idade: Math.floor(st.idade(x.j, dia)), clube: st.clube[x.j] >= 0 ? w.clubes[st.clube[x.j]].nome : 'Livre',
+        ovr: st.clube[x.j] === c ? st.ovrNat(x.j) : null, estimado: x.estimado ?? null, rotulo: x.rotulo ?? 'nível est.', texto: x.texto, grupo: x.grupo ?? '' })),
+      onze: m.onze ? m.onze.map((j, i) => ({ id: st.ids[j], nome: st.nomes[j], pos: lug?.[i]?.pos ?? POSICOES[st.posNat[j]] })) : null,
+      formacao: m.formacao ?? null,
+    };
+  });
+  const pre = vistaPretemporada(w, c, dia);
+  return { pre, treinador: pre.treinador, recrutamento: pre.recrutamento, mensagens: msgs, sugestaoPendente: !!w.motor?.sugestao };
+}

@@ -958,3 +958,21 @@ body.ed-aberto { overflow: hidden; }
 .dr-barra { width: 100%; }
 .dr-nota { opacity: .8; }
 .dr details { margin-top: 4px; }
+
+/* Reuniões (14/12/2026): pré-temporada e gabinete do treinador e do recrutamento */
+.reu-mesa { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+@media (max-width: 760px) { .reu-mesa { grid-template-columns: 1fr; } }
+.reu-fala { background: var(--cartao-2); border-radius: 12px; padding: 10px 12px; }
+.reu-fala p { margin: 8px 0 0; line-height: 1.45; }
+.reu-pessoa { display: flex; align-items: center; gap: 10px; }
+.reu-tab td { white-space: normal; vertical-align: top; }
+.reu-tab select { max-width: 100%; }
+.tab-rolar { overflow-x: auto; }
+.reu-accoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.reu-msg { border-top: 1px solid var(--linha); padding: 12px 0; }
+.reu-msg.nova { border-left: 3px solid var(--info); padding-left: 10px; }
+.reu-msg p { margin: 6px 0; line-height: 1.45; }
+.reu-msg-cab { display: flex; align-items: center; gap: 10px; }
+.reu-duo { display: flex; } .reu-duo > * + * { margin-left: -10px; }
+.reu-onze { margin: 6px 0; font-size: 13px; line-height: 1.7; }
+.reu-onze .clic { white-space: nowrap; }

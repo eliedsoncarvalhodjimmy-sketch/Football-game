@@ -54,6 +54,9 @@ import { vistaPlantel, vistaJogador, vistaTactica, zonasLiga, escalaoDe, type Vi
 import { CUTSCENE } from '../config/cutscene.ts';
 import { parseChave, idCutsceneDaCompeticao, faseContinental, primeiraDaFase } from '../cutscene/dados.ts';
 import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
+import { PreTemporada, type PedidoAmigavel } from '../gabinete/pretemporada.ts';
+import { Gabinete } from '../gabinete/gabinete.ts';
+import { vistaReunioes, type VistaReunioes } from './vistaGabinete.ts';
 
 export type Etapa = 'dados' | 'mundo' | 'motor' | 'reconstrucao' | 'pronto';
 export type Progresso = (etapa: Etapa, fraccao: number, texto: string) => void;
@@ -104,7 +107,9 @@ export type Comando =
   | { tipo: 'editarEntidade'; alvo: AlvoEntidade; id: string; campos: CamposPlanos; foto?: string }
   // Paragem 3: repor originais (campos de uma pessoa, a pessoa toda ou, sem id, todas as edições) e importar um ficheiro.
   | { tipo: 'reporEdicao'; alvo?: AlvoEditor; id?: string; campos?: string[] }
-  | { tipo: 'importarEdicoes'; camada: CamadaEdicoes };
+  | { tipo: 'importarEdicoes'; camada: CamadaEdicoes }
+  // 14/12: pré-temporada (amigáveis aprovados na reunião com o treinador).
+  | { tipo: 'planoPretemporada'; amigaveis: PedidoAmigavel[] };
 const COMANDOS_EDITOR = new Set<Comando['tipo']>(['editarJogador', 'editarEntidade', 'reporEdicao', 'importarEdicoes']);
 /** Conquistas e Hall da Fama só valem em saves sem edições (Prompt 17, secção 2b). */
 export const conquistasPermitidas = (r: Pick<RegistoJogo, 'editado'> | null | undefined) => !r?.editado;
@@ -124,7 +129,8 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
   | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes' }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
-  | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' };
+  | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
+  | { ecra: 'reunioes' };
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
@@ -132,7 +138,8 @@ export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
-  | { ecra: 'editorRelatorio'; dados: RelatorioImportacao | null };
+  | { ecra: 'editorRelatorio'; dados: RelatorioImportacao | null }
+  | { ecra: 'reunioes'; dados: VistaReunioes };
 export interface VistaEditorRegisto { total: number; linhas: Alteracao[]; quarentena: string[]; emCarreira: boolean; edicoes: number }
 export interface VistaEditorOriginais { campos: { campo: string; nome: string; original: string | number; actual: string | number }[] }
 
@@ -163,6 +170,8 @@ export interface RegistoJogo {
   jogos2d?: Record<string, Resumo2D>;
   /** Último item da Imprensa visto (Prompt 16, Bloco C): o contador de novos sobrevive à gravação. Não mexe na simulação. */
   imprensaLida?: number;
+  /** Última mensagem do gabinete (treinador e recrutamento) vista. */
+  gabineteLido?: number;
   /** Último item do jornalista de mercado já visto (Bloco D). */
   romanoLido?: number;
   /** Prompt 17: camada de edições com que a carreira começou (a gravação é auto-suficiente) e marca de save editado. */
@@ -192,7 +201,7 @@ export interface Resumo {
   objectivo: string;
   financas: { estado: 'Saudável' | 'Apertada' | 'Crise'; caixa: number; transferencias: number; massa: number; orcSalarios: number; divida: number; receita: number; fairPlay: number | null } | null;
   destaques: { jogos: Destaque[]; golos: Destaque[]; assist: Destaque[] };
-  tarefas: { tipo: 'contrato' | 'lesao' | 'treinador' | 'sugestao'; texto: string; detalhe: string; jogador?: string }[];
+  tarefas: { tipo: 'contrato' | 'lesao' | 'treinador' | 'sugestao' | 'pretemporada' | 'gabinete'; texto: string; detalhe: string; jogador?: string }[];
   ultimos: JogoResumo[];
   semanas: number;
   /** Último jogo do utilizador jogado no motor 2D (para abrir o ecrã do jogo). `cutscene` só existe nos jogos da
@@ -226,6 +235,7 @@ export class Sessao {
   clube = -1;
   /** Último item da Imprensa visto (guardado no registo, fora dos comandos). */
   imprensaLida = 0;
+  gabineteLido = 0;
   romanoLido = 0;
   registo: RegistoJogo | null = null;
   private dados: Dados | null = null;
@@ -295,6 +305,8 @@ export class Sessao {
       w.economia.direccao.presidenteUtilizador(c, perfil.nome || 'Presidente', this.sim?.segunda ?? 0);
     }
     if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
+    if (w.motor && w.jogadores) { w.pretemporada = new PreTemporada(w, c); w.pretemporada.preparar(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai'));
+      w.gabinete = new Gabinete(w, c); w.gabinete.inicio(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai')); }
     this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
     // Fase 6 do motor 2D: os jogos do clube do utilizador jogam-se no modo detalhado. O resumo fica na gravação (carregar
     // não volta a simular) e a configuração do último jogo fica para o ecrã do jogo o mostrar por lances.
@@ -403,6 +415,12 @@ export class Sessao {
           catch (x) { rel.erros.push(`${alvo} ${id}: ${(x as Error).message}`); }
         }
         this.relatorio = rel; this.importadas = ok; this.ultimasAlteracoes = alts;
+        break;
+      }
+      case 'planoPretemporada': {
+        const pt = w.pretemporada;
+        if (!pt?.t) throw new Error('Pré-temporada indisponível.');
+        pt.aprovar(pt.t, cmd.amigaveis, this.sim!.segunda);
         break;
       }
       case 'sugerir': {
@@ -614,6 +632,12 @@ export class Sessao {
     const w = this.w!, dia = this.sim!.segunda;
     if (p.ecra === 'plantel') return { ecra: 'plantel', dados: vistaPlantel(w, this.clube, dia) };
     if (p.ecra === 'staff') return { ecra: 'staff', dados: vistaStaff(w, this.clube, dia) };
+    if (p.ecra === 'reunioes') {
+      const dados = vistaReunioes(w, this.clube, dia, this.gabineteLido);
+      this.gabineteLido = w.gabinete?.ultimoId() ?? 0;
+      if (this.registo) this.registo.gabineteLido = this.gabineteLido;
+      return { ecra: 'reunioes', dados };
+    }
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
     if (p.ecra === 'selecoes') return { ecra: 'selecoes', dados: vistaSelecoes(w, dia) };
@@ -725,6 +749,7 @@ export class Sessao {
     aplicarAte(n);
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, comandos: validos, jogos2d: this.registo!.jogos2d };
     this.imprensaLida = r.imprensaLida ?? 0;
+    this.gabineteLido = r.gabineteLido ?? 0;
     this.romanoLido = r.romanoLido ?? 0; // o que já tinha sido visto antes de gravar
     prog('pronto', 1, 'Pronto');
   }
@@ -784,6 +809,11 @@ export class Sessao {
     }
     for (const j of plantel) if (st.indisponivelAte[j] > dia) tarefas.push({ tipo: 'lesao', texto: `${st.nomes[j]} lesionado`, detalhe: `${st.indisponivelAte[j] - dia} dias`, jogador: st.ids[j] });
     const m = w.motor;
+    const pre = w.pretemporada?.t ? w.pretemporada.plano(w.pretemporada.t.ano) : undefined;
+    if (pre?.estado === 'proposta') tarefas.unshift({ tipo: 'pretemporada', texto: 'Reunião de pré-temporada com o treinador', detalhe: `${pre.amigaveis.length} amigáveis propostos` });
+    else if (pre?.relatorio && dia - (pre.amigaveis.at(-1)?.dia ?? 0) < 14) tarefas.unshift({ tipo: 'pretemporada', texto: 'Balanço da pré-temporada', detalhe: 'avaliação do treinador' });
+    const novas = (w.gabinete?.mensagens ?? []).filter((x) => x.id > this.gabineteLido);
+    if (novas.length) tarefas.unshift({ tipo: 'gabinete', texto: novas.length === 1 ? novas[0].titulo : `${novas.length} mensagens do treinador e do recrutamento`, detalhe: 'Reuniões' });
     if (m?.sugestao) tarefas.unshift({ tipo: 'sugestao', texto: 'Sugestão enviada ao treinador', detalhe: 'decide no próximo jogo' });
     else if (m?.ultimaDecisao) tarefas.unshift({ tipo: 'treinador', texto: `O treinador ${({ aceita: 'aceitou', parcial: 'aceitou em parte', ignora: 'ignorou' } as const)[m.ultimaDecisao.decisao]} a tua última sugestão`, detalhe: `${m.ultimaDecisao.aplicadas} de ${m.ultimaDecisao.pedidas} alterações` });
     return {

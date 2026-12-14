@@ -74,16 +74,19 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
     lideranca: factorLideranca(Math.max(...js.map((j) => st.atr[j * N_ATR + IDX.lid]))),
     treinador: clamp((tac - 10) * M.treinador.tactica + (mot - 10) * M.treinador.motivacao + ((e.ajuste - 1) / 0.1) * M.treinador.adequacao + analista, -M.treinador.limite, M.treinador.limite),
   };
+  // Pré-temporada do clube do utilizador (src/gabinete/pretemporada.ts): só entra quando não é zero.
+  const pre = w.pretemporada?.parcela(c, dia) ?? 0;
+  if (pre) p.pretemporada = pre;
   const total = clamp(Object.values(p).reduce((s, x) => s + x, 0), -M.limite_total, M.limite_total);
   // Forma da época (equivalente ao choque de forma da Fase 1): nível do clube na época, fora do tecto dos modificadores de jogo.
   p.forma_epoca = formaEpoca(w, c);
   return { total, parcelas: p };
 }
 
-export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c]): Lado {
+export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c], usarSugestao = true): Lado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[c];
-  const sug = c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng) : null;
+  const sug = usarSugestao && c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng) : null;
   const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache);
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia);
