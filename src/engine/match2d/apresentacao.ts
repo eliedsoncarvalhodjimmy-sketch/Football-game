@@ -41,10 +41,15 @@ export class Apresentacao {
     if (s.tick % 10 === 0) this.estat.set(s.tick, structuredClone({ ...s.estat, sequencias: [] }));
   }
 
-  /** Simula até `ate` (no máximo `max` ticks nesta chamada) e escolhe os lances dos blocos já completos. */
-  simular(ate: number, max = Infinity) {
+  /** Simula até `ate` (no máximo `max` ticks nesta chamada, e só até ao instante `prazo` de `performance.now()`: o ecrã
+   *  reparte a simulação pelos frames em vez de parar) e escolhe os lances dos blocos já completos. O que se simula e
+   *  os lances escolhidos não dependem de como a simulação foi repartida. */
+  simular(ate: number, max = Infinity, prazo = Infinity) {
     let n = 0;
-    while (this.simulado < Math.min(ate, FIM) && n < max) { this.motor.passo(); this.guardar(); n++; }
+    while (this.simulado < Math.min(ate, FIM) && n < max) {
+      this.motor.passo(); this.guardar(); n++;
+      if ((n & 1) === 0 && prazo !== Infinity && performance.now() >= prazo) break;
+    }
     // Blocos completos: [escolhidoAte, fimBloco − margem] (o último vai até ao fim do jogo).
     while (true) {
       const fimBloco = Math.min(FIM, (Math.floor((this.escolhidoAte + MARGEM) / BLOCO) + 1) * BLOCO);

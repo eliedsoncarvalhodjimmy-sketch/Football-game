@@ -14,3 +14,8 @@ export const JOGO_2D = {
   finalizacao: 1.38, atributos_finalizacao: ['fin', 'cmp', 'rld', 'cab'] as string[],
   atributo_max: 20,
 };
+
+/** Ecrã dos melhores momentos (14/12/2026, fluidez): a simulação do jogo na página reparte-se pelos frames com um
+ *  orçamento de tempo (ms por frame), em vez de simular centenas de passos de uma vez (bloqueios de 0,3 s ou mais).
+ *  No cartão entre lances (imagem parada) pode gastar mais. Ao abrir, simula-se só até `arranque_ms`. */
+export const ECRA_2D = { arranque_ms: 150, orcamento_lance_ms: 5, orcamento_corte_ms: 9 };

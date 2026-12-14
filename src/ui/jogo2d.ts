@@ -10,6 +10,7 @@ import type { VistaJogo2D } from '../jogo/sessao.ts';
 import type { Evento2D } from '../engine/match2d/tipos.ts';
 import type { AudioManager } from '../audio/AudioManager.ts';
 import { AUDIO } from '../config/audio.ts';
+import { ECRA_2D } from '../config/match2d/fase6.ts';
 import { carregarAnimacoes } from './animacoes.ts';
 import { Campo3D, equipamento, NOMES_CAMARA, type ModoCamara } from './campo3d.ts';
 
@@ -53,7 +54,7 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
 
   const motor = new Motor2D(v.config);
   const apres = new Apresentacao(motor, 'alargados');
-  apres.simular(Infinity, 3000);
+  apres.simular(Infinity, Infinity, performance.now() + ECRA_2D.arranque_ms);
   let vel = 1, pausa = false, ult = 0, vivo = true, uRelato = -1, uSom = 0;
   const nomes = new Map(v.config.equipas.flatMap((q) => q.jogadores.map((j) => [j.id, j.nome] as const)));
   const nome = (id?: string) => (id ? nomes.get(id) ?? '' : '');
@@ -142,10 +143,14 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
     reposicao: (x) => (x.x < 2 || x.x > 103) && (x.y < 2 || x.y > 66) ? `Canto para a equipa de ${esc(nome(x.jogador))}` : '', drible: (x) => { const f = (x.subtipo ?? '').split(':'); const g = f[0] === 'RECEPCAO' ? 'uma recepção orientada' : FINTAS[f[0]] ? `${f[0] === 'ARRANCADA' ? 'um' : 'uma'} ${FINTAS[f[0]].nome}` : '';
       return g ? `${esc(nome(x.jogador))} tira ${esc(nome(x.outro))} com ${g}${f[1] === 'COMPROU' ? ' — comprou a finta!' : ''}` : `${esc(nome(x.jogador))} dribla ${esc(nome(x.outro))}`; }, cruzamento: (x) => `${esc(nome(x.jogador))} cruza`, intervalo: () => '<b>Intervalo</b>', fora_de_jogo: (x) => `${esc(nome(x.jogador))} em fora de jogo`,
   };
+  const elGolos = el.querySelector('#jg-golos') as HTMLElement, elTempo = el.querySelector('#jg-tempo') as HTMLElement;
+  let txtGolos = '', txtTempo = '';
   function paineis() {
     const e = apres.estatisticas(), t = Math.floor(apres.t);
-    if (e) (el.querySelector('#jg-golos') as HTMLElement).textContent = `${e.golos[0]} – ${e.golos[1]}`;
-    (el.querySelector('#jg-tempo') as HTMLElement).textContent = relogio(Math.min(54000, apres.tickEcra));
+    // Só se mexe no DOM quando o texto muda (senão o navegador recalcula estilos a cada frame).
+    const golos = e ? `${e.golos[0]} – ${e.golos[1]}` : null, tempo = relogio(Math.min(54000, apres.tickEcra));
+    if (golos !== null && golos !== txtGolos) { txtGolos = golos; elGolos.textContent = golos; }
+    if (tempo !== txtTempo) { txtTempo = tempo; elTempo.textContent = tempo; }
     // Relato: os últimos eventos relevantes até ao minuto mostrado.
     const r = motor.registo; let a = 0, z = r.length;
     while (a < z) { const m = (a + z) >> 1; if (r[m].tick <= t) a = m + 1; else z = m; }
@@ -176,7 +181,8 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
   function ciclo(tm: number) {
     if (!vivo) return;
     const dt = ult ? Math.min(0.1, (tm - ult) / 1000) : 0; ult = tm; dtUltimo = dt;
-    if (apres.precisaSimular()) apres.simular(Infinity, 600);
+    // Orçamento de tempo por frame (fluidez): nunca centenas de passos de uma vez.
+    if (apres.precisaSimular()) apres.simular(Infinity, Infinity, performance.now() + (apres.modo === 'corte' ? ECRA_2D.orcamento_corte_ms : ECRA_2D.orcamento_lance_ms));
     if (!pausa) apres.avancar(dt, vel);
     desenhar(); paineis();
     if (apres.modo === 'fim') { final(); return; }
