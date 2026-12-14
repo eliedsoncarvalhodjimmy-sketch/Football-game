@@ -27,6 +27,13 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
       case 'comecar': sessao.comecar(p.clube, p.perfil); estado(); break;
       case 'carregar': await sessao.carregar(p.registo, prog); estado(); break;
       case 'avancar': for (let k = 0; k < p.semanas; k++) sessao.avancar(); estado(); break;
+      case 'avancarDia': {
+        const antes = sessao.marcasAtencao();
+        sessao.avancarDia();
+        const avisos = [...sessao.marcasAtencao()].filter(([k]) => !antes.has(k)).map(([, v]) => v);
+        responder({ id: p.id, tipo: 'dia', resumo: sessao.resumo(), registo: sessao.registo!, avisos });
+        break;
+      }
       case 'resumo': estado(); break;
       case 'comando': sessao.comando(p.comando); if (sessao.clube < 0) responder({ id: p.id, tipo: 'edicoes', edicoes: sessao.registo!.edicoes ?? null }); else estado(); break;
       case 'vista': responder({ id: p.id, tipo: 'vista', vista: sessao.vista(p.pedido) }); break;

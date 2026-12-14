@@ -12,7 +12,8 @@ import { svg, escudo } from './icones.ts';
 import { iniciarLogos, ligarFalhasLogos } from './logos.ts';
 import { abrirJogo2D } from './jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
-import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista } from '../jogo/sessao.ts';
+import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, JogoResumo, AvisoDia } from '../jogo/sessao.ts';
+import type { VistaCalendario } from '../jogo/vistasClube.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
 import { htmlInicio, htmlPlantel, htmlJogador, htmlTactica, tabelaLiga, type UiPlantel, type Rascunho } from './ecras.ts';
@@ -24,7 +25,7 @@ import { htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, ty
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
 import { htmlReunioes, eventoReunioes, mudancaReunioes, SELECTOR_REU, ligarReunioes, uiReunioesInicial, type UiReunioes } from './ecraReunioes.ts';
 import { motionNegociacao, htmlDefinicoesMotion, ligarDefinicoesMotion } from './motion/index.ts';
-import { htmlClube, abrirCalendario, type UiClube } from './ecraClube.ts';
+import { htmlClube, abrirCalendario, type UiClube, type CalendarioAberto } from './ecraClube.ts';
 import { AudioManager } from '../audio/AudioManager.ts';
 import { htmlDefinicoes, ligarDefinicoes } from './ecraSom.ts';
 import { abrirEditor, garantirDesbloqueio, htmlDefinicoesEditor, ligarDefinicoesEditor, type ContextoEditor } from './ecraEditor.ts';
@@ -367,7 +368,7 @@ function ecraJogo() {
   el.querySelector('#b-cal')!.addEventListener('click', () => void abrirCal());
   el.querySelector('#b-imp')!.addEventListener('click', () => irPara('imprensa'));
   el.querySelector('#b-hwg')?.addEventListener('click', () => { UI.imprensa.tab = 'Mercado'; irPara('imprensa'); });
-  el.querySelector('#b-continuar')!.addEventListener('click', avancar);
+  el.querySelector('#b-continuar')!.addEventListener('click', () => void simularDias());
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
   ligarConteudo(el.querySelector('#conteudo')!);
   if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesMotion(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); }
@@ -422,41 +423,121 @@ async function abrirCutsceneEuropeia(dados: DadosCutscene, escudoCasaId: string,
   await abrirComReserva(dados.competicao === 'champions' ? [video, animada] : [animada], () => { libertar(); aoFechar(); });
 }
 
-async function avancar() {
-  if (E.aAvancar) return;
-  E.aAvancar = true; ecraJogo();
-  try {
-    const r = await pedir<'estado'>({ tipo: 'avancar', semanas: 1 });
-    E.resumo = r.resumo; E.registo = r.registo;
-    // Prompt 10, Bloco 5: pré-decodifica o áudio da cutscene "na véspera" (o próximo jogo do utilizador já é
-    // europeu) — toca sem atraso quando chegar a vez; nunca pré-cacheia na instalação, só quando é mesmo preciso.
-    const proxComp = r.resumo.proximo?.comp;
-    const proxIdCutscene = proxComp ? idCutsceneDaCompeticao(proxComp) : null;
+/** Depois de um dia simulado: pré-carrega o som/vídeo da cutscene na véspera de um jogo europeu e, se o utilizador
+ *  jogou, abre o ecrã do jogo (com a cutscene antes, se for o caso). Devolve true se abriu o jogo. */
+async function depoisDoDia(r: Resumo): Promise<boolean> {
+  // Prompt 10, Bloco 5: pré-decodifica o áudio da cutscene "na véspera" (o próximo jogo do utilizador já é
+  // europeu) — toca sem atraso quando chegar a vez; nunca pré-cacheia na instalação, só quando é mesmo preciso.
+  const proxComp = r.proximo?.comp;
+  const proxIdCutscene = proxComp ? idCutsceneDaCompeticao(proxComp) : null;
+  if (r.proximo && r.proximo.dia !== proxVisto) {
+    proxVisto = r.proximo.dia;
     // Prompt 11B: na véspera da Champions, o vídeo vai para a cache (cache-first); o mp3 é só reserva, não se decodifica.
     if (proxIdCutscene === 'champions') guardarNaCache([urlVideoChampions(import.meta.env.BASE_URL)]);
     else if (proxIdCutscene) audio.preDecodificar(AUDIO.cutscenes[proxIdCutscene]);
-    // Fase 6 do motor 2D: houve um jogo do utilizador esta semana → abre o ecrã do jogo (por lances).
-    // Prompt 11, Bloco 5: se for um jogo europeu (Champions/Liga Europa) e a frequência escolhida mandar mostrar,
-    // a cutscene entra primeiro; o ecrã do jogo só abre quando ela fechar (ou nunca, se não houver cutscene).
-    const j2d = r.resumo.jogo2d;
-    if (j2d && j2d.chave !== jogoVisto) {
-      jogoVisto = j2d.chave;
-      const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'jogo' } });
-      if (v.vista.ecra === 'jogo' && v.vista.dados) {
-        E.aAvancar = false;
-        const dados = v.vista.dados;
-        const abrirEcraDoJogo = () => abrirJogo2D(dados, () => ecraJogo(), audio);
-        if (dados.dadosCutscene && devoAbrirCutscene(j2d.cutscene, dados.dadosCutscene, lerFrequenciaCutscene())) {
-          await abrirCutsceneEuropeia(dados.dadosCutscene, dados.escudoCasaId, dados.escudoForaId, abrirEcraDoJogo);
-        } else {
-          abrirEcraDoJogo();
-        }
+  }
+  // Fase 6 do motor 2D: houve um jogo do utilizador → abre o ecrã do jogo (por lances).
+  // Prompt 11, Bloco 5: se for um jogo europeu (Champions/Liga Europa) e a frequência escolhida mandar mostrar,
+  // a cutscene entra primeiro; o ecrã do jogo só abre quando ela fechar (ou nunca, se não houver cutscene).
+  const j2d = r.jogo2d;
+  if (!j2d || j2d.chave === jogoVisto) return false;
+  jogoVisto = j2d.chave;
+  const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'jogo' } });
+  if (v.vista.ecra !== 'jogo' || !v.vista.dados) return false;
+  const dados = v.vista.dados;
+  calAberto?.fechar();
+  const abrirEcraDoJogo = () => abrirJogo2D(dados, () => ecraJogo(), audio);
+  if (dados.dadosCutscene && devoAbrirCutscene(j2d.cutscene, dados.dadosCutscene, lerFrequenciaCutscene())) {
+    await abrirCutsceneEuropeia(dados.dadosCutscene, dados.escudoCasaId, dados.escudoForaId, abrirEcraDoJogo);
+  } else {
+    abrirEcraDoJogo();
+  }
+  return true;
+}
+let proxVisto = -1;
+
+// ---------------------------------------------------------------- simulação dia a dia (calendário)
+
+/** Estado da simulação dia a dia: a correr, pedido de paragem, o dia de jogo autorizado, o jogo à espera de
+ *  autorização e os avisos que a pararam. */
+const SIM: { aCorrer: boolean; parar: boolean; autorizado: number; ate: number; jogo: JogoResumo | null; avisos: AvisoDia[]; parou: boolean } =
+  { aCorrer: false, parar: false, autorizado: -1, ate: Infinity, jogo: null, avisos: [], parou: false };
+let calAberto: CalendarioAberto | null = null;
+
+/** Painel da simulação no calendário. */
+function painelSim() {
+  const p = calAberto?.painel, r = E.resumo;
+  if (!p || !r) return;
+  let h = '';
+  if (SIM.aCorrer) h = `<div class="c2-rot">A simular dia a dia…</div><b>${esc(r.data)}</b><button class="btn" data-sim="parar">Parar</button>`;
+  else if (SIM.jogo) {
+    const j = SIM.jogo;
+    h = `<div class="c2-rot">Dia de jogo · ${esc(j.comp)}</div><b>${esc(j.casa)} – ${esc(j.fora)}</b><div class="c2-rot">O jogo só é simulado com a tua autorização. Podes mexer na táctica antes.</div>
+      <button class="btn prim" data-sim="jogar">Jogar</button><button class="btn" data-sim-ir="plantel">Ver a equipa</button>`;
+  } else if (SIM.avisos.length) {
+    h = `<div class="c2-rot">Simulação parada · ${esc(r.data)}</div><ul class="c2-avisos">${SIM.avisos.slice(0, 6).map((a) => `<li><button class="c2-aviso" data-sim-ir="${a.ecra}">${esc(a.texto)}</button></li>`).join('')}${SIM.avisos.length > 6 ? `<li class="c2-rot">e mais ${SIM.avisos.length - 6}</li>` : ''}</ul>
+      <button class="btn prim" data-sim="continuar">Continuar</button>`;
+  } else if (SIM.parou) h = `<div class="c2-rot">Simulação parada · ${esc(r.data)}</div><button class="btn prim" data-sim="continuar">Continuar</button>`;
+  p.innerHTML = h;
+}
+
+/** Abre o calendário (se ainda não estiver aberto), com o painel da simulação. */
+async function abrirCal(): Promise<CalendarioAberto | null> {
+  if (calAberto?.el.isConnected) return calAberto;
+  try {
+    const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } });
+    if (v.vista.ecra !== 'calendario') return null;
+    const cal = abrirCalendario(v.vista.dados, E.resumo!.clube.cores, (dia) => void simularDias(dia));
+    cal.aoFechar = () => { SIM.parar = true; calAberto = null; if (!SIM.aCorrer) ecraJogo(); };
+    cal.painel.addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-sim],[data-sim-ir]');
+      if (!b) return;
+      if (b.dataset.simIr) { const ecra = b.dataset.simIr; cal.fechar(); irPara(ecra); return; }
+      const acc = b.dataset.sim;
+      if (acc === 'parar') { SIM.parar = true; b.setAttribute('disabled', ''); }
+      else if (acc === 'jogar') { SIM.autorizado = E.resumo!.dia; void simularDias(SIM.ate); }
+      else if (acc === 'continuar') void simularDias(SIM.ate);
+    });
+    calAberto = cal;
+    painelSim();
+    return cal;
+  } catch (e) { alert(`Não foi possível abrir o calendário: ${(e as Error).message}`); return null; }
+}
+
+/** Continuar: abre o calendário e simula dia a dia até alguma coisa pedir atenção (um aviso, um dia de jogo à espera de
+ *  autorização, o jogo do utilizador acabado), até ao dia `ate` ou até o utilizador parar. */
+async function simularDias(ate = Infinity) {
+  if (SIM.aCorrer || E.aAvancar) return;
+  const cal = await abrirCal();
+  if (!cal) return;
+  Object.assign(SIM, { aCorrer: true, parar: false, ate, jogo: null, avisos: [], parou: false });
+  cal.simulando = true; E.aAvancar = true;
+  painelSim();
+  let jogoAberto = false;
+  try {
+    for (;;) {
+      const r0 = E.resumo!;
+      if (SIM.parar || r0.dia >= SIM.ate) break;
+      if (r0.jogoHoje && SIM.autorizado !== r0.dia) { SIM.jogo = r0.jogoHoje; break; }
+      const r = await pedir<'dia'>({ tipo: 'avancarDia' });
+      E.resumo = r.resumo; E.registo = r.registo;
+      UI.rascunho = null; UI.formacaoVer = null;
+      if (r.registo.dias === 0 && r.registo.semanas % INTERFACE.gravacao_automatica_semanas === 0) await gravar(true);
+      if (await depoisDoDia(r.resumo)) { jogoAberto = true; break; }
+      if (calAberto) {
+        const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } });
+        if (v.vista.ecra === 'calendario') calAberto?.actualizar(v.vista.dados);
       }
+      if (r.avisos.length) { SIM.avisos = r.avisos; break; }
+      if (!calAberto) break;
+      painelSim();
+      await new Promise((ok) => setTimeout(ok, INTERFACE.simulacao_dia_ms));
     }
-    UI.rascunho = null; UI.formacaoVer = null;
-    if (E.registo.semanas % INTERFACE.gravacao_automatica_semanas === 0) await gravar(true);
   } catch (e) { alert(`Erro na simulação: ${(e as Error).message}`); }
-  E.aAvancar = false; ecraJogo();
+  SIM.aCorrer = false; E.aAvancar = false;
+  SIM.parou = !SIM.jogo && !SIM.avisos.length;
+  if (calAberto) { calAberto.simulando = false; calAberto.actualizar((await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } })).vista.dados as VistaCalendario); painelSim(); }
+  if (!jogoAberto) ecraJogo();
 }
 
 /** Ecrãs que só precisam do resumo (os outros pedem uma vista ao worker). */
@@ -561,24 +642,6 @@ function actualizarBadgeImprensa(n: number) {
   if (E.resumo) { E.resumo.imprensaNovos = n; E.resumo.hereWeGo = { n: 0, texto: '' }; }
   document.getElementById('b-hwg')?.remove();
   document.querySelector('#b-imp .badge')?.remove();
-}
-
-/** Calendário do clube (botão ao lado da gravação). */
-async function abrirCal() {
-  try {
-    const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } });
-    if (v.vista.ecra !== 'calendario') return;
-    abrirCalendario(v.vista.dados, E.resumo!.clube.cores, (dia) => void simularAte(dia));
-  } catch (e) { alert(`Não foi possível abrir o calendário: ${(e as Error).message}`); }
-}
-
-/** "Simular até à data": avança semana a semana até ao dia escolhido; pára quando abre o ecrã de um jogo. */
-async function simularAte(dia: number) {
-  for (let k = 0; k < 60 && E.resumo && E.resumo.dia < dia; k++) {
-    const visto = jogoVisto, antes = E.resumo.dia;
-    await avancar();
-    if (jogoVisto !== visto || E.resumo.dia === antes) break;
-  }
 }
 
 /** Eventos do conteúdo (delegação): navegação, filtros do plantel, promoções e a táctica. */

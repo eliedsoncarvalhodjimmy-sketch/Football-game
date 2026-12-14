@@ -976,3 +976,12 @@ body.ed-aberto { overflow: hidden; }
 .reu-duo { display: flex; } .reu-duo > * + * { margin-left: -10px; }
 .reu-onze { margin: 6px 0; font-size: 13px; line-height: 1.7; }
 .reu-onze .clic { white-space: nowrap; }
+/* Simulação dia a dia no calendário (14/12/2026) */
+.c2-simul { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); }
+.c2-simul:empty { display: none; }
+.c2-simul b { font-size: 15px; }
+.c2-avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.c2-aviso { width: 100%; text-align: left; font: inherit; font-size: 13px; line-height: 1.3; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-left: 3px solid var(--aviso); border-radius: 6px; padding: 7px 9px; cursor: pointer; }
+.c2-aviso:hover { background: rgba(255,255,255,.14); }
+@media (max-width: 900px) { .c2-simul { grid-column: 1 / -1; } .modal-cal2 { display: flex; flex-direction: column; } .c2-lado { order: -1; } }
+@media (max-width: 640px) { .c2-ano { display: none; } .c2-lado { gap: 8px; } .c2-bloco { padding-top: 8px; } }

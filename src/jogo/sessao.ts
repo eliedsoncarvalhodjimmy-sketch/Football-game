@@ -123,7 +123,8 @@ export interface Carreira {
   melhorMarcador: { nome: string; golos: number; jogos: number; epoca: string } | null;
 }
 /** Comando guardado no registo: aplica-se antes de simular a semana `semana` (0 = antes da primeira). */
-export interface ComandoRegistado { semana: number; tipo: Comando['tipo']; dados: Comando }
+/** `dia`: dias da semana já simulados quando o comando foi dado (simulação dia a dia); sem ele, 0 (antes da semana). */
+export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
   | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes' }
@@ -165,6 +166,8 @@ export interface RegistoJogo {
   clube: string; // id do clube (estável entre gerações do mesmo mundo)
   perfil: { nome: string; perfilDono: string };
   semanas: number;
+  /** Dias já simulados da semana seguinte às `semanas` completas (simulação dia a dia; 0 ou ausente = nenhum). */
+  dias?: number;
   comandos: ComandoRegistado[];
   /** Jogos do utilizador jogados no motor 2D (Fase 6), pela chave do jogo: ao carregar não se voltam a simular. */
   jogos2d?: Record<string, Resumo2D>;
@@ -181,6 +184,9 @@ export interface RegistoJogo {
   alteracoes?: Alteracao[];
   quarentenaEdicoes?: CamadaEdicoes;
 }
+
+/** Aviso que pára a simulação dia a dia (e o ecrã onde se trata). */
+export interface AvisoDia { tipo: 'gabinete' | 'mercado' | 'negociacao' | 'pretemporada' | 'financas'; texto: string; ecra: string }
 
 export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
 export interface LigaEscolha { id: string; nome: string; nivel: number; clubes: ClubeEscolha[] }
@@ -201,6 +207,9 @@ export interface Resumo {
   objectivo: string;
   financas: { estado: 'Saudável' | 'Apertada' | 'Crise'; caixa: number; transferencias: number; massa: number; orcSalarios: number; divida: number; receita: number; fairPlay: number | null } | null;
   destaques: { jogos: Destaque[]; golos: Destaque[]; assist: Destaque[] };
+  /** Simulação dia a dia: dias já simulados desta semana e o jogo do utilizador marcado para hoje (pede autorização). */
+  diaSemana: number;
+  jogoHoje: JogoResumo | null;
   tarefas: { tipo: 'contrato' | 'lesao' | 'treinador' | 'sugestao' | 'pretemporada' | 'gabinete'; texto: string; detalhe: string; jogador?: string }[];
   ultimos: JogoResumo[];
   semanas: number;
@@ -318,6 +327,8 @@ export class Sessao {
       this.ultimoJogo2D = { chave, config, resumo, casa: casa.clube, fora: fora.clube, dia };
       return resumo;
     };
+    // Simulação dia a dia: a semana arranca já (dias dos jogos decididos), antes de qualquer comando do utilizador.
+    this.sim?.prepararSemana();
   }
 
   /** O último jogo do utilizador jogado no motor 2D (para o ecrã do jogo). */
@@ -354,7 +365,8 @@ export class Sessao {
       this.registo!.editado = camadaComEdicoes(base) || !!this.registo!.comandos.some((c) => COMANDOS_EDITOR.has(c.tipo));
       return;
     }
-    this.registo!.comandos.push({ semana: this.registo!.semanas, tipo: cmd.tipo, dados: cmd });
+    const dSem = this.sim?.diaSemana ?? 0;
+    this.registo!.comandos.push({ semana: this.registo!.semanas, ...(dSem ? { dia: dSem } : {}), tipo: cmd.tipo, dados: cmd });
     if (editor) {
       this.registo!.editado = true;
       this.registo!.alteracoes = juntarRegisto(this.registo!.alteracoes, linhas);
@@ -629,7 +641,7 @@ export class Sessao {
 
   /** Vistas dos ecrãs (só leitura). */
   vista(p: PedidoVista): Vista {
-    const w = this.w!, dia = this.sim!.segunda;
+    const w = this.w!, dia = this.hoje;
     if (p.ecra === 'plantel') return { ecra: 'plantel', dados: vistaPlantel(w, this.clube, dia) };
     if (p.ecra === 'staff') return { ecra: 'staff', dados: vistaStaff(w, this.clube, dia) };
     if (p.ecra === 'reunioes') {
@@ -686,23 +698,76 @@ export class Sessao {
   /** Avança uma semana. */
   carreira: Carreira | null = null;
 
+  /** Dia de hoje: a segunda-feira da semana mais os dias já simulados dela. */
+  get hoje(): number { return this.sim!.segunda + this.sim!.diaSemana; }
+
+  private jogosDaSemana: JogoR[] = [];
+
+  /** Avança até ao fim da semana (uma semana inteira, ou o resto da semana se a simulação dia a dia a deixou a meio). */
   avancar(): JogoR[] {
-    const t = this.temporada();
-    const ep = t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '';
-    // Melhor marcador da época (antes de o fecho da época zerar as estatísticas).
-    this.notarMarcador(ep);
-    const jogos = this.sim!.simularSemana();
+    const out: JogoR[] = [];
+    do out.push(...this.avancarDia()); while (this.sim!.diaSemana !== 0);
+    return out;
+  }
+
+  /** Avança um dia (simulação dia a dia). Devolve os jogos desse dia; no fim da semana conta-a no registo. */
+  avancarDia(): JogoR[] {
+    if (this.sim!.diaSemana === 0) {
+      const t = this.temporada();
+      // Melhor marcador da época (antes de o fecho da época zerar as estatísticas).
+      this.notarMarcador(t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '');
+      this.jogosDaSemana = [];
+    }
+    const jogos = this.sim!.simularDia();
+    this.jogosDaSemana.push(...jogos);
+    if (this.sim!.diaSemana !== 0) { this.registo!.dias = this.sim!.diaSemana; return jogos; }
     this.registo!.semanas++;
+    this.registo!.dias = 0;
     const c = this.clube, w = this.w!;
     const k = (this.carreira ??= { inicio: this.sim!.segunda - 7, jogos: 0, v: 0, e: 0, d: 0, gm: 0, gs: 0, maiorVitoria: null, melhorMarcador: null });
-    for (const j of jogos) {
+    for (const j of this.jogosDaSemana) {
       if (!j.r || (j.casa !== c && j.fora !== c)) continue;
       const casa = j.casa === c, gm = casa ? j.r.gc : j.r.gf, gs = casa ? j.r.gf : j.r.gc;
       k.jogos++; k.gm += gm; k.gs += gs;
       if (gm > gs) k.v++; else if (gm < gs) k.d++; else k.e++;
       if (gm - gs > (k.maiorVitoria?.dif ?? 0)) k.maiorVitoria = { dif: gm - gs, texto: `${w.clubes[j.casa].nome} ${j.r.gc}–${j.r.gf} ${w.clubes[j.fora].nome}` };
     }
+    this.jogosDaSemana = [];
+    this.sim!.prepararSemana();
     return jogos;
+  }
+
+  /** O que pede a atenção do utilizador agora (simulação dia a dia: o que for novo depois de um dia pára a simulação).
+   *  Chave estável → aviso; ofertas, recompras e avisos do mercado, respostas nas negociações, mensagens do treinador e
+   *  do recrutamento, a reunião de pré-temporada, eventos do clube (director financeiro, dívidas, direcção) e
+   *  aprovações pedidas pelo director. */
+  marcasAtencao(): Map<string, AvisoDia> {
+    const w = this.w!, c = this.clube, out = new Map<string, AvisoDia>();
+    if (!w || c < 0) return out;
+    for (const m of w.gabinete?.mensagens ?? []) out.set(`g${m.id}`, { tipo: 'gabinete', texto: `${m.autor === 'recrutamento' ? 'Chefe de recrutamento' : m.autor === 'treinador' ? 'Treinador' : 'Reunião'}: ${m.titulo}`, ecra: 'reunioes' });
+    const u = w.mercado?.util;
+    if (u) {
+      for (const e of u.eventos(this.hoje, 400)) out.set(e.tipo === 'aviso' ? `a${e.dia}|${e.texto}` : `${e.tipo}${e.ref}`, { tipo: 'mercado', texto: e.texto, ecra: 'mercado' });
+      for (const n of u.negs) { const h = n.historico.at(-1); if (h) out.set(`n${n.id}|${n.historico.length}`, { tipo: 'negociacao', texto: `${w.jogadores!.nomes[n.jogador]}: ${h.texto}`, ecra: 'mercado' }); }
+    }
+    const pre = w.pretemporada?.t ? w.pretemporada.plano(w.pretemporada.t.ano) : undefined;
+    if (pre?.estado === 'proposta') out.set(`p${w.pretemporada!.t!.ano}`, { tipo: 'pretemporada', texto: 'O treinador propõe os amigáveis da pré-temporada', ecra: 'reunioes' });
+    const e = w.economia;
+    if (e) {
+      for (const ev of e.eventos) if (ev.clube === c) out.set(`e${ev.dia}|${ev.tipo}|${ev.texto}`, { tipo: 'financas', texto: ev.texto, ecra: 'financas' });
+      for (const a of e.gestaoDividas.aprovacoes) if (a.clube === c) out.set(`ap${a.id}`, { tipo: 'financas', texto: `Director financeiro pede aprovação: ${a.motivo}`, ecra: 'financas' });
+    }
+    return out;
+  }
+
+  /** Jogo do utilizador marcado para hoje e ainda por jogar (a simulação dia a dia pede autorização antes). */
+  jogoHoje(): JogoResumo | null {
+    const t = this.temporada(), c = this.clube;
+    if (!t || !this.sim) return null;
+    this.sim.prepararSemana();
+    const d = this.sim.diaSemana;
+    for (const j of t.pendentes) if (!j.r && (j.casa === c || j.fora === c) && Math.min(6, Math.max(0, j.dia)) === d) return this.jogoResumo(t, j);
+    return null;
   }
 
   private notarMarcador(epoca: string) {
@@ -734,20 +799,22 @@ export class Sessao {
     const validos: typeof cmds = [];
     this.comandosSaltados = 0;
     let q = 0;
-    const aplicarAte = (semana: number) => {
-      while (q < cmds.length && cmds[q].semana <= semana) {
+    const aplicarAte = (semana: number, dia: number) => {
+      while (q < cmds.length && (cmds[q].semana < semana || (cmds[q].semana === semana && (cmds[q].dia ?? 0) <= dia))) {
         const c = cmds[q++];
         if (!outraVersao) { this.aplicar(c.dados); validos.push(c); continue; }
         try { this.aplicar(c.dados); validos.push(c); } catch { this.comandosSaltados++; }
       }
     };
     for (let k = 0; k < n; k++) {
-      aplicarAte(k);
-      this.avancar();
+      for (let d = 0; d < 7; d++) { aplicarAte(k, d); this.avancarDia(); }
       if (k % 4 === 0 || k === n - 1) prog('reconstrucao', 0.3 + (0.7 * (k + 1)) / n, `A reconstruir a carreira: semana ${k + 1} de ${n}`);
     }
-    aplicarAte(n);
-    this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, comandos: validos, jogos2d: this.registo!.jogos2d };
+    // Semana a meio (simulação dia a dia).
+    const nd = Math.max(0, Math.min(6, r.dias ?? 0));
+    for (let d = 0; d < nd; d++) { aplicarAte(n, d); this.avancarDia(); }
+    aplicarAte(n, nd);
+    this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, dias: nd, comandos: validos, jogos2d: this.registo!.jogos2d };
     this.imprensaLida = r.imprensaLida ?? 0;
     this.gabineteLido = r.gabineteLido ?? 0;
     this.romanoLido = r.romanoLido ?? 0; // o que já tinha sido visto antes de gravar
@@ -794,7 +861,7 @@ export class Sessao {
     const zonas = l >= 0 ? zonasLiga(w, l) : [];
     const forma = (k: number) => (t ? t.jogos.filter((j) => j.r && (j.casa === k || j.fora === k)).slice(-5).map((j) => this.jogoResumo(t, j, k).resultado ?? '') : []);
     const prox = t && proximo ? this.jogoResumo(t, proximo) : null;
-    const st = w.jogadores!, dia = sim.segunda;
+    const st = w.jogadores!, dia = this.hoje;
     const plantel = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c);
     const top = (f: (j: number) => number) => [...plantel].sort((a, b) => f(b) - f(a) || st.ovrNat(b) - st.ovrNat(a)).slice(0, 5)
       .map((j) => ({ jogador: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], v: f(j) }));
@@ -817,7 +884,7 @@ export class Sessao {
     if (m?.sugestao) tarefas.unshift({ tipo: 'sugestao', texto: 'Sugestão enviada ao treinador', detalhe: 'decide no próximo jogo' });
     else if (m?.ultimaDecisao) tarefas.unshift({ tipo: 'treinador', texto: `O treinador ${({ aceita: 'aceitou', parcial: 'aceitou em parte', ignora: 'ignorou' } as const)[m.ultimaDecisao.decisao]} a tua última sugestão`, detalhe: `${m.ultimaDecisao.aplicadas} de ${m.ultimaDecisao.pedidas} alterações` });
     return {
-      data: dataPt(sim.segunda), dia: sim.segunda, epoca: t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '',
+      data: dataPt(dia), dia, epoca: t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '',
       clube: { id: w.clubes[c].id, nome: w.clubes[c].nome, cores: w.clubes[c].cores, liga: ligaId, ligaNome: l >= 0 ? w.ligas[l].regras.nome : '', caixa: w.economia ? Math.round(w.economia.clubes.caixa[c]) : null, reputacao: Math.round(w.reputacao[c]) },
       posicao: pos >= 0 ? pos + 1 : null,
       tabela: tab.map((x, i) => ({ pos: i + 1, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, dg: x.gm - x.gs, pts: x.pts, zona: zonas[i] ?? '' })),
@@ -826,6 +893,8 @@ export class Sessao {
       financas: e && s ? { estado: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável', caixa: Math.round(s.caixa[c]), transferencias: Math.round(s.orcTransferencias[c]), massa: Math.round(massa), orcSalarios: Math.round(s.orcSalarios[c]), divida: Math.round(s.divida(c)), receita: Math.round(receita), fairPlay: receita > 0 ? Math.round((massa / receita / e.limiteFairPlay(c)) * 100) : null } : null,
       destaques: { jogos: top((j) => st.eJogos[j]), golos: top((j) => st.eGolos[j]), assist: top((j) => st.eAssist[j]) },
       tarefas,
+      diaSemana: sim.diaSemana,
+      jogoHoje: this.jogoHoje(),
       ultimos: t ? meus.filter((j) => j.r).slice(-5).reverse().map((j) => this.jogoResumo(t, j)) : [],
       semanas: this.registo?.semanas ?? 0,
       imprensaNovos: (w.imprensa?.itens ?? []).filter((x) => x.id > this.imprensaLida).length + (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && (!x.errado || x.caiu)).length,

@@ -62,10 +62,57 @@ export class Simulador {
     }
   }
 
-  /** Simula uma semana do mundo. Devolve os jogos jogados (de todos os calendários). */
+  /** Simula uma semana do mundo. Devolve os jogos jogados (de todos os calendários). Se a semana já ia a meio
+   *  (simulação dia a dia), acaba-a. */
   simularSemana(): JogoR[] {
     const out: JogoR[] = [];
-    const tAntes = this.temporadas.get('ago_mai');
+    do out.push(...this.simularDia()); while (this.diaSemana !== 0);
+    return out;
+  }
+
+  /** Dias da semana actual já simulados (0 = a semana ainda não começou; volta a 0 quando a semana fecha). */
+  diaSemana = 0;
+  private semanaPassos: { g: string; t: Temporada; it: Generator<number, JogoR[], void> | null; dia: number; ini: number }[] = [];
+  private semanaTAntes: Temporada | undefined;
+
+  /** Simula um dia (simulação dia a dia, 14/12/2026). O 1.º dia faz o arranque da semana (evolução, selecções...);
+   *  cada dia joga os jogos desse dia; o 7.º fecha a semana (épocas, prémios, economia, mercado, imprensa, gabinete).
+   *  Simular os 7 dias seguidos é exactamente `simularSemana`. Devolve os jogos jogados nesse dia. */
+  simularDia(): JogoR[] {
+    this.prepararSemana();
+    const d = this.diaSemana, out: JogoR[] = [];
+    for (const p of this.semanaPassos) {
+      const n0 = p.t.jogos.length;
+      while (p.it && (p.dia <= d || d === 6)) {
+        const r = p.it.next();
+        if (r.done) p.it = null; else p.dia = r.value;
+      }
+      out.push(...p.t.jogos.slice(n0));
+      if (d === 6 && p.t.semana >= 52) this.fechar(p.g, p.t);
+    }
+    if (++this.diaSemana < 7) return out;
+    // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
+    const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));
+    this.diaSemana = 0; this.semanaPassos = []; this.semanaPronta = false;
+    this.fechoSemana(todos, this.semanaTAntes);
+    return out;
+  }
+
+  /** A semana já arrancou (evolução, selecções, dias dos jogos decididos)? */
+  semanaPronta = false;
+
+  /** Arranque da semana, se ainda não foi feito. A sessão chama-o logo no fim da semana anterior, para os dias dos
+   *  jogos já estarem decididos antes de o utilizador mexer (a paragem antes do jogo é exacta). */
+  prepararSemana() {
+    if (this.semanaPronta) return;
+    this.semanaPronta = true;
+    this.arranqueSemana();
+    // Cada calendário decide já o lote da semana (dias dos jogos) e fica parado antes do 1.º jogo.
+    for (const p of this.semanaPassos) { const r = p.it!.next(); if (r.done) p.it = null; else p.dia = r.value; }
+  }
+
+  private arranqueSemana() {
+    this.semanaTAntes = this.temporadas.get('ago_mai');
     // Evolução mensal dos jogadores no 1.º dia de cada mês (se calhar nesta semana).
     const st = this.w.jogadores;
     if (st) {
@@ -106,13 +153,18 @@ export class Simulador {
     this.w.academia?.semana(this.segunda);
     // Paragem de selecções (calendário de Agosto a Maio): os convocados de cada país somam jogos pela selecção.
     { const t = this.temporadas.get('ago_mai'); if (st && t && modelo('ago_mai').paragens_selecoes.includes(Math.round((this.segunda - t.base) / 7))) paragemSelecoes(this.w, this.segunda); }
+    this.semanaPassos = [];
     for (const [g, t] of [...this.temporadas]) {
       const local = Math.round((this.segunda - t.base) / 7);
       if (local < 0) continue; // ainda não começou (ex.: ano civil antes de Janeiro de 2027)
       while (t.semana < Math.min(local, 52)) t.simularSemana(); // segurança: não salta semanas
-      if (local < 52 && t.semana === local) out.push(...t.simularSemana());
-      if (t.semana >= 52) this.fechar(g, t);
+      if (local < 52 && t.semana === local) this.semanaPassos.push({ g, t, it: t.passosSemana(), dia: -1, ini: t.jogos.length });
+      else if (t.semana >= 52) this.fechar(g, t);
     }
+  }
+
+  private fechoSemana(out: JogoR[], tAntes: Temporada | undefined) {
+    const st = this.w.jogadores;
     // Prémios individuais (Prompt 8): a 29 de Julho, com a janela de avaliação (1/8 a 28/7) e os títulos das épocas que
     // fecharam nela; depois, a 1 de Agosto, abre a janela seguinte. Correm depois do fecho das épocas desta semana.
     const jp = this.w.janelaPremios;
@@ -135,7 +187,6 @@ export class Simulador {
     this.segunda += 7;
     this.w.pretemporada?.preparar(this.segunda, this.temporadas.get('ago_mai'));
     this.w.gabinete?.depois(this.segunda, out, tAntes, this.temporadas.get('ago_mai'));
-    return out;
   }
 
   /** Simula até fechar a próxima época do calendário indicado (por defeito Agosto–Maio). */

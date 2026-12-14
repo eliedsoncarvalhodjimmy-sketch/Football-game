@@ -282,6 +282,16 @@ export class Temporada {
 
   /** Simula a semana actual de todas as competições. Devolve os jogos jogados. */
   simularSemana(): JogoR[] {
+    const g = this.passosSemana();
+    for (;;) { const r = g.next(); if (r.done) return r.value; }
+  }
+
+  /** A semana por passos (simulação dia a dia, 14/12/2026): antes de cada jogo devolve o dia dele na semana (0–6), para
+   *  quem conduz parar entre dias; a ordem dos jogos é a mesma de `simularSemana`. No fim devolve os jogos jogados. */
+  /** Jogos do lote em curso da semana (com o dia já decidido); os por jogar não têm resultado. */
+  pendentes: JogoR[] = [];
+
+  *passosSemana(): Generator<number, JogoR[], void> {
     const s = this.semana;
     const acesso = modelo(this.grupo).continentais.acesso;
     if (!this.fasesUEFACriadas && acesso.length && s > Math.max(...acesso)) this.criarFasesUEFA();
@@ -295,7 +305,9 @@ export class Temporada {
       // Descanso mínimo entre jogos (DECISIONS 268): o dia de cada jogo escolhe-se agora, dentro da sua ranhura.
       ajustarDescanso(lote.map((x) => x.j), s, this.base, this.ultimoJogo, this.jogosSeguintes(s), this.idsContinentais());
       lote.sort((a, b) => a.j.dia - b.j.dia);
+      this.pendentes = lote.map((x) => x.j);
       for (const { c, j } of lote) {
+        yield Math.max(0, Math.min(6, j.dia));
         this.simular(j);
         j.diaAbs = this.base + j.semana * 7 + j.dia;
         this.ultimoJogo.set(j.casa, j.diaAbs); this.ultimoJogo.set(j.fora, j.diaAbs);
@@ -305,6 +317,7 @@ export class Temporada {
         if (c instanceof CompLiga) this.contar(j);
       }
     }
+    this.pendentes = [];
     this.semana++;
     // Os jogos já marcados da semana seguinte ficam logo com o dia certo (o que a interface mostra como próximo jogo).
     if (this.semana < CALENDARIO.semanas_por_epoca) {

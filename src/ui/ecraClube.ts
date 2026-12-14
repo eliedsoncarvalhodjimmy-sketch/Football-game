@@ -101,17 +101,24 @@ const SVG_TROCA = '<svg class="troca" viewBox="0 0 24 24" fill="none" stroke="cu
 const SVG_REC = '<svg class="c2-rec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="dia de recuperação"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
 const ROT_CAL: Record<string, string> = { liga: 'LIGA', taca: 'TAÇA', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', cont: 'CONT.' };
 
-/** Abre o calendário. `simular(dia)` avança semana a semana até ao dia escolhido (pára se abrir um jogo). */
-export function abrirCalendario(v: VistaCalendario, cores: [string, string], simular: (dia: number) => void) {
-  const jogos = new Map<number, JogoClube>();
-  for (const j of v.jogos) if (!jogos.has(j.dia)) jogos.set(j.dia, j);
-  const janela = new Set(v.janela), paragens = new Set(v.paragens);
-  const hoje = dataDe(v.hoje);
+/** Calendário aberto: a simulação dia a dia actualiza-o e usa o painel do lado (estado, Parar, Jogar, avisos). */
+export interface CalendarioAberto { el: HTMLElement; painel: HTMLElement; actualizar(v: VistaCalendario): void; fechar(): void; aoFechar: (() => void) | null; simulando: boolean }
+
+/** Abre o calendário. `simular(dia)` simula dia a dia até ao dia escolhido, no próprio calendário. */
+export function abrirCalendario(v: VistaCalendario, cores: [string, string], simular: (dia: number) => void): CalendarioAberto {
+  let jogos = new Map<number, JogoClube>(), janela = new Set<number>(), paragens = new Set<number>(), hoje = dataDe(v.hoje);
+  const indexar = () => {
+    jogos = new Map(); for (const j of v.jogos) if (!jogos.has(j.dia)) jogos.set(j.dia, j);
+    janela = new Set(v.janela); paragens = new Set(v.paragens); hoje = dataDe(v.hoje);
+  };
+  indexar();
   let mes = Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 1);
   let sel: number | null = null;
   const el = document.createElement('div');
   el.id = 'modal-cal'; el.className = 'fundo-modal';
-  const fechar = () => { el.remove(); document.removeEventListener('keydown', tecla); };
+  const painel = document.createElement('div');
+  painel.className = 'c2-simul';
+  const fechar = () => { el.remove(); document.removeEventListener('keydown', tecla); cal.aoFechar?.(); };
   const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar(); };
   const desenhar = () => {
     const base = new Date(mes);
@@ -133,7 +140,8 @@ export function abrirCalendario(v: VistaCalendario, cores: [string, string], sim
         <div class="c2-bloco">${pj ? `<div class="c2-rot">Próximo jogo · ${esc(pj.compNome)}</div><div class="c2-pj">${escudo(cores, 30)}<span>vs</span>${escudo(pj.advCores, 30)}</div><b>${esc(pj.adv)}</b><div class="c2-rot">${fData(pj.dia)} · ${pj.casa ? 'em casa' : 'fora'}</div>` : '<div class="c2-rot">Sem jogos marcados.</div>'}</div>
         <div class="c2-bloco"><div class="c2-rot">${v.janelaAgora.aberta ? 'Janela de transferências aberta' : 'Janela de transferências fechada'}</div><div class="c2-dias">${v.janelaAgora.dias} <small>${v.janelaAgora.dias === 1 ? 'dia' : 'dias'}</small></div><div class="c2-rot">até a janela ${v.janelaAgora.aberta ? 'fechar' : 'abrir'}</div></div>
         <div class="c2-bloco"><div class="c2-rot">Hoje: ${fData(v.hoje)}</div>${sel !== null ? `<div class="c2-rot">Seleccionado: ${fData(sel)}</div>` : '<div class="c2-rot">Toca num dia para o seleccionar</div>'}</div>
-        <div class="c2-acoes"><button class="btn prim" id="cal-sim" ${pode ? '' : 'disabled'}>Simular até ${pode ? fData(sel!) : 'à data'}</button><button class="btn" id="cal-fechar">Fechar</button></div></aside></div>`;
+        <div class="c2-acoes">${cal.simulando ? '' : `<button class="btn prim" id="cal-sim" ${pode ? '' : 'disabled'}>Simular até ${pode ? fData(sel!) : 'à data'}</button>`}<button class="btn" id="cal-fechar">Fechar</button></div></aside></div>`;
+    el.querySelector('.c2-lado')!.insertBefore(painel, el.querySelector('.c2-acoes'));
   };
   const mudarMes = (n: number) => { const b = new Date(mes); mes = Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + n, 1); desenhar(); };
   el.addEventListener('click', (e) => {
@@ -145,10 +153,16 @@ export function abrirCalendario(v: VistaCalendario, cores: [string, string], sim
     if (b.id === 'cal-ant') return mudarMes(-1);
     if (b.id === 'cal-seg') return mudarMes(1);
     if (b.id === 'cal-hoje') { mes = Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 1); return desenhar(); }
-    if (b.id === 'cal-sim' && sel !== null) { const alvo = sel; fechar(); return simular(alvo); }
-    if (b.dataset.dia) { sel = Number(b.dataset.dia); desenhar(); }
+    if (b.id === 'cal-sim' && sel !== null) { const alvo = sel; sel = null; return simular(alvo); }
+    if (painel.contains(b)) return; // botões da simulação (tratados por quem a conduz)
+    if (b.dataset.dia && !cal.simulando) { sel = Number(b.dataset.dia); desenhar(); }
   });
+  const cal: CalendarioAberto = {
+    el, painel, aoFechar: null, simulando: false, fechar,
+    actualizar(nv) { v = nv; indexar(); mes = Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 1); if (sel !== null && sel <= v.hoje) sel = null; desenhar(); },
+  };
   document.addEventListener('keydown', tecla);
   desenhar();
   document.body.appendChild(el);
+  return cal;
 }

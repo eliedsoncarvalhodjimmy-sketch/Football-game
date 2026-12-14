@@ -1,7 +1,7 @@
 // Números da interface (Prompt 5, Bloco A).
 
 /** Versão do motor gravada em cada jogo: uma gravação de outra versão pode reconstruir um mundo diferente. */
-export const VERSAO_MOTOR = '2026.12-p13.3'; // Prompt 13, Bloco 3: acções, atributos novos no motor (gravações antigas abrem com aviso)
+export const VERSAO_MOTOR = '2026.12-dia'; // Simulação dia a dia (14/12/2026): comandos com o dia da semana; gravações antigas abrem com aviso
 
 export const INTERFACE = {
   /** Ranhuras de gravação por conta. */
@@ -10,6 +10,8 @@ export const INTERFACE = {
   gravacao_automatica_semanas: 1,
   /** Ecrã de carregamento: fecha quando o jogo está pronto (sem tempo mínimo) ou ao tocar. */
   carregamento_minimo_ms: 0,
+  /** Simulação dia a dia no calendário: pausa entre dias (ms), para se ver o dia a passar. */
+  simulacao_dia_ms: 220,
 };
 
 /** Dicas do ecrã de carregamento (uma ao acaso). */
