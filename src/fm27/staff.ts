@@ -31,12 +31,14 @@ export function ligarStaffAoMapa(txtStaff: string, txtMapa: string): { txt: stri
     porNome.set(m.clube_fm27, porNome.has(m.clube_fm27) && porNome.get(m.clube_fm27) !== m.id_clube_folhas ? null : m.id_clube_folhas);
   }
   let ligados = 0, semClube = 0;
+  // As colunas de atributos do save vêm em inglês: passam aos nomes que a conversão lê (sem isto, todos ficavam em 1).
+  const nomeCol = (c: string) => STAFF_FM.colunasSave[c] ?? c;
   const saida = linhas.map((r) => {
     const id = porLiga.get(`${r.liga_futceo}|${r.clube}`) ?? porNome.get(r.clube) ?? '';
     if (id) ligados++; else semClube++;
-    return { ...r, id_clube: id } as Record<string, string>;
+    return { ...Object.fromEntries(Object.entries(r).map(([k, v]) => [nomeCol(k), v])), id_clube: id } as Record<string, string>;
   });
-  const cab = [...Object.keys(linhas[0]), 'id_clube'];
+  const cab = [...Object.keys(linhas[0]).map(nomeCol), 'id_clube'];
   return { txt: toCsv(cab, saida.map((r) => cab.map((c) => r[c] ?? ''))), ligados, semClube };
 }
 

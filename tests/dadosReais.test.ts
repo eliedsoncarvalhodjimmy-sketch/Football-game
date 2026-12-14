@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
 import { lerZipDadosReais, importarDadosReais, STAFF_SAVE } from '../src/dadosReais/importarZip.ts';
-import { ligarStaffAoMapa } from '../src/fm27/staff.ts';
+import { ligarStaffAoMapa, converterStaffFm, CAB_STAFF } from '../src/fm27/staff.ts';
 import { FICHEIROS_FM27 as F } from '../src/config/fm27.ts';
 import { definirDadosReais, dadosReaisActivos, ficheirosDadosReais } from '../src/dadosReais/runtime.ts';
 
@@ -51,6 +51,21 @@ describe('dados reais no aparelho', () => {
     expect(l.txt).toContain('P2,FC B,ITA1,adjunto,ITA1-02');
     const ja = 'nome,id_clube\nP1,POR1-01\n';
     expect(ligarStaffAoMapa(ja, mapa).txt).toBe(ja);
+  });
+
+  it('staff do save: os atributos em inglês chegam ao staff do jogo (não ficam todos em 1)', () => {
+    const mapa = 'liga,id_clube_folhas,nome_no_jogo,clube_fm27,estado\nPOR1,POR1-01,Clube A,FC A,ok\n';
+    const cab = 'nome,clube,liga_futceo,funcao,equipa,CA,idade,fm_uid,tactical_knowledge,working_with_youngsters,people_management,motivating,adaptability,attacking,defending,fitness,possession,technical,tactical,determination,authority';
+    const staff = `${cab}\nAdj,FC A,POR1,treinador adjunto,principal,120,40,77,15,12,14,16,13,11,12,10,13,14,15,17,18\n`;
+    const l = ligarStaffAoMapa(staff, mapa);
+    expect(l.txt.split('\n')[0]).toContain('conhecimento_tatico');
+    const r = converterStaffFm(l.txt, new Map([['POR1-01', 'por_001']]), new Map([['por_001', 'por']]));
+    const linha = r.staff.get('por')![0];
+    const c = Object.fromEntries(CAB_STAFF.map((k, i) => [k, linha[i]]));
+    expect(c.funcao).toBe('treinador_assistente');
+    expect(c.conhecimento_tactico).toBe('15');
+    expect(c.motivacao).toBe('16');
+    expect(Number(c.nivel)).toBeGreaterThan(10);
   });
 
   it('Fase 2: edicoes.json e logos/ sobre os dados já importados (fotos guardadas como imagens, edições juntas, logos substituídos)', () => {

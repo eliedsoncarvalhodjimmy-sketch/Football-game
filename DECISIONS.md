@@ -2561,3 +2561,6 @@ cerca de 6,5 dos 10 asiáticos.
   Ficaram 12 429 jogadores com altura e 3 245 com peso. Na equipa principal das 6 ligas principais, a cobertura vai de 68% (POR1) a 93% (ENG1).
     - Os valores entram em `data/fm27/edicoes/indice.json`, com `fonte_fisico: 'wikidata'` (privado, fora do repositório), e nunca substituem uma altura editada à mão.
     - Sem peso conhecido, o peso gerado parte da altura final, a real se a houver. Sem edições, os valores gerados são os mesmos de antes.
+- **Staff real todo a 1 (testado na 1.1, 14/12).** O CSV de staff do save (`futceo_staff_fm27.csv`) traz os atributos com nomes em inglês (`tactical_knowledge`, `motivating`…), mas a conversão lia os nomes em português do `futceo_staff_import.csv`. Não encontrava nenhum e todos os atributos ficavam em 1, incluindo os dos treinadores principais.
+    - Correção: `ligarStaffAoMapa` passa as colunas aos nomes esperados, pelo mapa `STAFF_FM.colunasSave` de `config/fm27.ts`.
+    - Como o staff entra na assinatura, esta muda (`e9af4c79368e72d0`). As carreiras começadas com o staff a 1 deixam de carregar, com o aviso de dados diferentes, porque a simulação já não seria a mesma.

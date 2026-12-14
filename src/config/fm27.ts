@@ -213,4 +213,12 @@ export const STAFF_FM = {
   } as Record<string, string[]>,
   /** Área do coach: a maior destas colunas. */
   areas: { ataque: 'ataque', defesa: 'defesa', posse: 'posse', tactica: 'tatico' } as Record<string, string>,
+  /** Staff tal como sai do fmsave (`futceo_staff_fm27.csv`): colunas em inglês → os nomes acima (DECISIONS 290). */
+  colunasSave: {
+    tactical_knowledge: 'conhecimento_tatico', working_with_youngsters: 'trabalho_jovens', people_management: 'gestao_pessoas',
+    motivating: 'motivacao', adaptability: 'adaptabilidade', attacking: 'ataque', defending: 'defesa', fitness: 'fisico',
+    possession: 'posse', technical: 'tecnico', tactical: 'tatico', set_pieces: 'bolas_paradas', goalkeeping: 'guarda_redes',
+    sports_science: 'ciencia_desporto', physiotherapy: 'fisioterapia', judging_player_potential: 'avaliar_potencial',
+    judging_player_ability: 'avaliar_capacidade', determination: 'determinacao', authority: 'autoridade', negotiating: 'negociacao',
+  } as Record<string, string>,
 };
