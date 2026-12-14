@@ -1,4 +1,5 @@
-// DECISIONS 290: a altura e o peso do edicoes.json (jogadores novos e editados) vencem os gerados; o editor do jogo vence ambos.
+// DECISIONS 290: a altura e o peso do edicoes.json (jogadores novos, editados e Wikidata) vencem os gerados; o editor do jogo
+// vence ambos; sem peso conhecido, o peso gerado parte da altura final.
 import { afterEach, describe, expect, it } from 'vitest';
 import { definirFotosEditadas, fisicoEdicoes, escalaoEditado, type IndiceEdicoes } from '../src/players/fotosEditadas.ts';
 import { corpoJogador } from '../src/academia/academia.ts';
@@ -16,11 +17,11 @@ describe('altura e peso do edicoes.json', () => {
     expect(corpoJogador('fm9000000001', 'PL', 16, 12)).toEqual({ altura: 188, peso: 72 });
     expect(escalaoEditado('fm9000000001')).toBe('sub18');
   });
-  it('jogador editado só com altura: o peso continua gerado; sem camada volta tudo ao gerado', () => {
+  it('jogador editado só com altura (Wikidata): o peso gerado parte da altura real; sem camada volta tudo ao gerado', () => {
     const gerado = corpoJogador('fm111', 'DC', 25, 10);
     definirFotosEditadas(ind());
     expect(fisicoEdicoes('fm111')).toEqual({ altura: 190 });
-    expect(corpoJogador('fm111', 'DC', 25, 10)).toEqual({ altura: 190, peso: gerado.peso });
+    expect(corpoJogador('fm111', 'DC', 25, 10)).toEqual({ altura: 190, peso: gerado.peso + (190 - gerado.altura) });
     definirFotosEditadas(null);
     expect(corpoJogador('fm111', 'DC', 25, 10)).toEqual(gerado);
   });

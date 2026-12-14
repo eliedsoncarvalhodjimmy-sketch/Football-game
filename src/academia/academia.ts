@@ -75,11 +75,13 @@ const ALTURA_POS: Record<string, number> = { GR: 190, DC: 187, DD: 178, DE: 178,
 export function corpoJogador(id: string, pos: string, idade: number, impulsao = 10): { altura: number; peso: number } {
   const r = Rng.de(0, 'corpo', id);
   const cresc = Math.max(0, 18 - idade);
-  const altura = Math.round((ALTURA_POS[pos] ?? 180) + (r.next() - 0.5) * 12 + 0.9 * (impulsao - 10) - 2 * cresc);
-  const base = { altura, peso: Math.round(altura - 106 + (r.next() - 0.4) * 9 - 2.5 * cresc) };
-  // Editor (Prompt 17): altura e peso editados vencem os gerados; os do edicoes.json (jogadores novos) também, abaixo do editor.
+  const gerada = Math.round((ALTURA_POS[pos] ?? 180) + (r.next() - 0.5) * 12 + 0.9 * (impulsao - 10) - 2 * cresc);
+  // Editor (Prompt 17): altura e peso editados vencem os gerados; os do edicoes.json (jogadores novos, Wikidata) também,
+  // abaixo do editor. Sem peso conhecido, o peso gerado parte da altura final (a real, se a houver).
   const fe = fisicoEdicoes(id), ed = fisicoEditado.get(id);
-  return { altura: ed?.altura ?? fe?.altura ?? base.altura, peso: ed?.peso ?? fe?.peso ?? base.peso };
+  const altura = ed?.altura ?? fe?.altura ?? gerada;
+  const pesoGerado = Math.round(altura - 106 + (r.next() - 0.4) * 9 - 2.5 * cresc);
+  return { altura, peso: ed?.peso ?? fe?.peso ?? pesoGerado };
 }
 
 const estrelas = (pot: number) => clamp(Math.round(((pot - 40) / 12) * 2) / 2, 0.5, 5);

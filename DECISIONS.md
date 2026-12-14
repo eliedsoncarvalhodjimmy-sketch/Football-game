@@ -2554,3 +2554,10 @@ cerca de 6,5 dos 10 asiáticos.
     - a página inicial, a imagem de abertura, o manifesto e os ícones;
     - todo o código, a partir de `assets.json`, que o `vite.config.ts` escreve na construção.
   A procura na cache ignora o `Vary`, porque os módulos pedidos pela página levam o cabeçalho `Origin` e os guardados na instalação não. Uma navegação sem rede cai na página inicial guardada. Verificado: sem rede, a segunda abertura mostra o ecrã de entrada, sem erros do jogo.
+- **Altura e peso da Wikidata (pedido de 14/12).** Os CSV do FM27 não trazem altura nem peso. Foram buscados à Wikidata (CC0): futebolistas nascidos entre 1980 e 2011 com altura ou peso, cerca de 68 000. A ligação faz-se com a mesma data de nascimento e uma destas três regras:
+    - o nome normalizado igual;
+    - o apelido igual, único dos dois lados;
+    - um nome com 4 ou mais letras em comum, único dos dois lados.
+  Ficaram 12 429 jogadores com altura e 3 245 com peso. Na equipa principal das 6 ligas principais, a cobertura vai de 68% (POR1) a 93% (ENG1).
+    - Os valores entram em `data/fm27/edicoes/indice.json`, com `fonte_fisico: 'wikidata'` (privado, fora do repositório), e nunca substituem uma altura editada à mão.
+    - Sem peso conhecido, o peso gerado parte da altura final, a real se a houver. Sem edições, os valores gerados são os mesmos de antes.
