@@ -164,6 +164,10 @@ export const PLANO_PLANTEL = {
  *   (b) o jogador recusa descer de reputação: um titular de um clube com reputação ≥ reputacao_min perde
  *       peso × (diferença ÷ 10) × (importância do clube) na decisão quando o comprador tem ≥ diferenca pontos a menos;
  *       não conta com salário ≥ salario_enorme × o actual, idade ≥ idade_fim ou descontentamento ≥ descontente. */
+/** Rival directo (14/12/2026, pedido do utilizador): um dos `top` melhores do plantel (por OVR) não se vende a um rival
+ *  histórico; a um clube da mesma liga com reputação ≥ a do vendedor − `margem_reputacao`, só a `multiplo` × o valor. */
+export const RIVAL_DIRECTO = { top: 5, margem_reputacao: 10, multiplo: 2.5 };
+
 export const GIGANTES = {
   reputacao_min: 80, reputacao_max: 95, multiplo_max: 2.2, crise_saude: 2,
   descida: { diferenca: 10, peso: 1.5, salario_enorme: 2, idade_fim: 32, descontente: 50 },

@@ -22,6 +22,13 @@ export const VALOR = {
   tecto_top3: 300_000_000,
   /** Recalcula-se o limiar do top 3 (uma vez por mês) entre os jogadores com OVR ≥ x. */
   top3_ovr_minimo: 88,
+  /** Dados reais (14/12/2026): a fórmula foi calibrada na escala de OVR do mundo gerado (o 200.º melhor do mundo tem
+   *  OVR 87; nos dados reais tem 76) e os valores do topo ficavam a metade ou a um terço do real. Com dados reais, o OVR e
+   *  o potencial entram na fórmula pela posição no ranking mundial (recalculado com os índices do mercado, uma vez por
+   *  mês): a posição n vale o OVR que, na fórmula, dá o valor típico dessa posição no mercado real (ordens de grandeza
+   *  do Transfermarkt: 1.º ~200 M€, 10.º ~150, 50.º ~90, 200.º ~50, 1000.º ~18, 5000.º ~4, 10 000.º ~1,5). Abaixo da
+   *  posição 10 000 fica o OVR do jogador. Pares [posição, OVR equivalente]. */
+  escala_real: [[1, 98], [3, 97], [10, 95.2], [20, 93.4], [50, 90.1], [100, 87.6], [200, 84.3], [500, 79.2], [1000, 74.4], [2000, 70.3], [3000, 67.7], [5000, 63.7], [10000, 56.7]] as [number, number][],
 };
 
 /** Preço pedido = valor × factores (cada um limitado). */

@@ -72,7 +72,10 @@ export const NEG_JOGADOR = {
 export const OFERTAS_RECEBIDAS = { espera_dias: 14 };
 
 /** Shortlist do utilizador: máximo de jogadores e observações extra por semana (cada olheiro observa x da shortlist). */
-export const SHORTLIST = { maximo: 30, observacoes_por_olheiro: 2 };
+/** Shortlist (decisão do utilizador, 14/12/2026): cada jogador da lista ganha conhecimento todos os dias, de `diario[0]`%
+ *  (olheiro de avaliação 1, ou sem olheiros) a `diario[1]`% (avaliação 20); cada olheiro a mais soma `por_olheiro_extra`,
+ *  até ao máximo. Sem rendimentos decrescentes perto dos 100%. */
+export const SHORTLIST = { maximo: 30, diario: [5, 10] as [number, number], por_olheiro_extra: 0.5 };
 
 /** A4 — decisões do utilizador fora do mercado. */
 export const RENOVACAO = {

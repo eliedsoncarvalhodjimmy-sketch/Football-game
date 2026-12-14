@@ -14,7 +14,7 @@ import { Conselhos } from '../scouting/conselhos.ts';
 import { folgaFinanciamento, cobrirFalta } from '../club/financas.ts';
 import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contratosJogador.ts';
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
-import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES } from '../config/negociacao.ts';
+import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES, RIVAL_DIRECTO } from '../config/negociacao.ts';
 import { PlanosPlantel, type Necessidade } from './planoPlantel.ts';
 import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
@@ -26,7 +26,8 @@ import { PROMOCAO } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
-import { valorMercado, valorBruto, precoPedido, grupoPos } from './valor.ts';
+import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal } from './valor.ts';
+import { saoRivais } from '../match/rapido.ts';
 import { aceita, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
 import { salarioMercado, indiceRiqueza, fimDeEpoca } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
@@ -168,6 +169,8 @@ export class Mercado {
     for (const g of GRUPOS) this.livres.set(g, []);
     const dia = Math.floor(Date.UTC(w.epoca, 6, 1) / 864e5);
     const csv = new Map(clausulasCsv.map((l) => [l.jogador, Number(l.valor)]));
+    // Dados reais: a escala do valor tem de existir antes das cláusulas geradas (senão saem com os valores da escala antiga).
+    if (w.fonte === 'fm27') this.escala = escalaReal(w);
     // Contratos iniciais: estatuto pela ordem no plantel, bónus, chegada, formação, cláusulas.
     for (let c = 0; c < w.clubes.length; c++) {
       const rng = Rng.de(w.semente, 'contratos-iniciais', w.clubes[c].id);
@@ -324,10 +327,13 @@ export class Mercado {
   /** Reconstrói os índices por grupo (contratados em clubes em jogo, ordenados por OVR). */
   /** Valor (sem tecto) do 3.º jogador mais valioso do mundo: quem está acima pode passar dos 200 M€ (até 300 M€). */
   limiarTop3 = Infinity;
+  /** Dados reais: OVR → OVR equivalente da fórmula do valor (escalaReal), recalculada aqui uma vez por mês. */
+  escala: Float32Array | null = null;
 
   reindexar(dia = this.hoje) {
     const w = this.w, st = w.jogadores!;
     this.hoje = dia;
+    if (w.fonte === 'fm27') this.escala = escalaReal(w);
     {
       const vs: number[] = [];
       for (let j = 0; j < st.clube.length; j++) if (st.clube[j] >= 0 && st.ovrNat(j) >= VALOR.top3_ovr_minimo) vs.push(valorBruto(w, j, dia, w.economia?.inflacao ?? 1));
@@ -560,6 +566,13 @@ export class Mercado {
           const mult = 1 + (G.multiplo_max - 1) * Math.min(1, (rv - G.reputacao_min) / (G.reputacao_max - G.reputacao_min));
           n.pedido = Math.min(PRECO.preco_maximo, Math.max(n.pedido, Math.round(valorMercado(w, n.jogador, n.dia, e.inflacao) * mult / 10000) * 10000));
         }
+      }
+      // Rival directo (14/12/2026): um dos melhores do plantel não se vende a um rival histórico; a um concorrente directo
+      // (mesma liga, reputação perto ou acima) só muito acima do valor. A cláusula paga e a venda forçada passam por cima.
+      if (!vendeUtil && n.tipo === 'transferencia' && this.contratos.listado[n.jogador] !== 3 && (this.ordem.get(n.jogador) ?? 99) < RIVAL_DIRECTO.top) {
+        if (saoRivais(w, n.vendedor, n.comprador)) return this.falhar(n, `${w.clubes[n.vendedor].nome} não vende ${st.nomes[n.jogador]} a um rival`);
+        if (w.liga[n.vendedor] === w.liga[n.comprador] && w.reputacao[n.comprador] >= w.reputacao[n.vendedor] - RIVAL_DIRECTO.margem_reputacao)
+          n.pedido = Math.min(PRECO.preco_maximo, Math.max(n.pedido, Math.round(valorMercado(w, n.jogador, n.dia, e.inflacao) * RIVAL_DIRECTO.multiplo / 10000) * 10000));
       }
       // Contra-proposta do vendedor igualada: aceita.
       let resp: 'aceitar' | 'recusar' | { contra: number };

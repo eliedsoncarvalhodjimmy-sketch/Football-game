@@ -79,7 +79,6 @@ export class MercadoUtilizador {
   respostas = new Map<number, 'aceitar' | 'recusar' | { contra: number }>();
   shortlist: number[] = [];
   private seq = 0;
-  private rodaShort = 0;
 
   constructor(public w: World, public m: Mercado, public clube: number) {}
 
@@ -314,17 +313,25 @@ export class MercadoUtilizador {
       if (neg.estado === 'concluido') { n.fase = 'concluida'; n.fala = `${this.st.nomes[n.jogador]} é jogador do clube.`; n.historico.push({ dia: neg.dia, texto: neg.rondas.at(-1)?.texto ?? 'Negócio concluído' }); }
       else if (neg.estado === 'falhou') { n.fase = 'falhou'; n.fala = `O negócio caiu: ${neg.motivo ?? ''}`; n.historico.push({ dia: neg.dia, texto: n.fala }); }
     }
-    // Shortlist: cada olheiro observa x jogadores da lista por semana (por ordem, em roda).
+    this.observarShortlist(segunda, 7);
+  }
+
+  /** Conhecimento diário da shortlist: 5–10% por dia, pela qualidade dos olheiros (o melhor e quantos são). */
+  ganhoDiarioShortlist(): number {
+    const olheiros = (this.w.economia?.staff.porClube[this.clube] ?? []).filter((x) => x.cargo === 'olheiro');
+    if (!olheiros.length) return SL.diario[0];
+    const q = Math.max(...olheiros.map((o) => o.atributos.avaliacao ?? o.nivel));
+    const g = SL.diario[0] + ((SL.diario[1] - SL.diario[0]) * (Math.min(20, Math.max(1, q)) - 1)) / 19 + SL.por_olheiro_extra * (olheiros.length - 1);
+    return Math.min(SL.diario[1], g);
+  }
+
+  /** Observações da shortlist em `dias` dias a partir de `dia` (todos os jogadores da lista, todos os dias). */
+  observarShortlist(dia: number, dias: number) {
     const c = this.clube, st = this.st;
     this.shortlist = this.shortlist.filter((j) => st.clube[j] !== -2 && st.clube[j] !== c);
-    const olheiros = (this.w.economia?.staff.porClube[c] ?? []).filter((x) => x.cargo === 'olheiro');
-    const nObs = Math.min(this.shortlist.length, olheiros.length * SL.observacoes_por_olheiro);
-    const qual = olheiros.length ? olheiros.reduce((s, o) => s + (o.atributos.avaliacao ?? o.nivel), 0) / olheiros.length : 8;
-    for (let k = 0; k < nObs; k++) {
-      const j = this.shortlist[(this.rodaShort + k) % this.shortlist.length];
-      m.scouting.conhecer(c, j, 10 + 1.2 * qual, segunda);
-    }
-    if (this.shortlist.length) this.rodaShort = (this.rodaShort + nObs) % this.shortlist.length;
+    const g = this.ganhoDiarioShortlist();
+    // Pontos inteiros por dia com a média exacta (ex.: 7,4 → 7, 7, 8, 7, 8…), pelo dia absoluto.
+    for (let d = 0; d < dias; d++) { const k = dia + d, inc = Math.floor(g * (k + 1)) - Math.floor(g * k); for (const j of this.shortlist) this.m.scouting.conhecer(c, j, inc, k, true); }
   }
 
   /** Avisos do mercado (Bloco D): o que aconteceu sem decisão do utilizador (venda futura recebida, recompra exercida,

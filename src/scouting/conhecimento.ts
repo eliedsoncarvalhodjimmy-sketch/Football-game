@@ -183,14 +183,14 @@ export class Scouting {
 
   // ---------------------------------------------------------------- escrita
 
-  conhecer(c: number, j: number, ganho: number, dia: number) {
+  conhecer(c: number, j: number, ganho: number, dia: number, linear = false) {
     const st = this.w.jogadores!;
     if (st.clube[j] === c) return;
     const m = this.conh[c];
     if (!m) return;
     // Rendimentos decrescentes acima de x%: perto dos 100% cada observação acrescenta menos.
     const n0 = this.nivel(c, j, dia), x = K.decrescente_a_partir;
-    const n = Math.min(100, Math.round(n0 + ganho * (n0 <= x ? 1 : Math.pow((100 - n0) / (100 - x), 0.7))));
+    const n = Math.min(100, linear ? n0 + Math.round(ganho) : Math.round(n0 + ganho * (n0 <= x ? 1 : Math.pow((100 - n0) / (100 - x), 0.7))));
     m.set(j, n * 65536 + Math.max(0, Math.min(65535, dia - this.base)));
     if (m.size > K.maximo_por_clube) {
       // Esquece o menos conhecido (amostra de 30, para não ordenar tudo).

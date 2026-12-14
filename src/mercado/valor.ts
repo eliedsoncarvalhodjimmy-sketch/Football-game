@@ -20,13 +20,39 @@ export function valorMercado(w: World, j: number, dia: number, inflacao = 1): nu
   return Math.min(v, top3 ? V.tecto_top3 : V.tecto);
 }
 
+/** Escala de OVR dos dados reais (VALOR.escala_real): OVR → OVR equivalente na escala da fórmula, pelo ranking mundial
+ *  (contratados). Tabela por OVR inteiro (0–120); calculada pelo mercado nos índices mensais. */
+export function escalaReal(w: World): Float32Array {
+  const st = w.jogadores!, cnt = new Int32Array(121);
+  for (let j = 0; j < st.n; j++) if (st.clube[j] >= 0) cnt[Math.max(0, Math.min(120, st.ovrNat(j)))]++;
+  const R = V.escala_real, out = new Float32Array(121);
+  let acima = 0;
+  for (let x = 120; x >= 0; x--) {
+    const rank = acima + (cnt[x] + 1) / 2;
+    acima += cnt[x];
+    let eq = x;
+    if (rank <= R[0][0]) eq = R[0][1];
+    else if (rank < R[R.length - 1][0]) {
+      let k = 1; while (R[k][0] < rank) k++;
+      const [r0, o0] = R[k - 1], [r1, o1] = R[k];
+      eq = o0 + ((o1 - o0) * (Math.log(rank) - Math.log(r0))) / (Math.log(r1) - Math.log(r0));
+    }
+    out[x] = Math.max(x, eq);
+  }
+  // Monotonia (OVR maior nunca vale menos).
+  for (let x = 1; x <= 120; x++) if (out[x] < out[x - 1]) out[x] = out[x - 1];
+  return out;
+}
+
 /** Valor sem tecto (já comprimido): para escolher o top 3 do mundo. */
 export function valorBruto(w: World, j: number, dia: number, inflacao = 1): number {
   const st = w.jogadores!;
-  const ovr = st.ovrNat(j);
+  const esc = w.mercado?.escala;
+  const eq = (x: number) => (esc ? esc[Math.max(0, Math.min(120, x))] : x);
+  const ovr = eq(st.ovrNat(j));
   const idade = st.idade(j, dia);
   let v = V.referencia * Math.exp(V.por_ponto_ovr * (ovr - V.ovr_referencia)) * V.idade(idade) * (V.posicao[grupoPos(st.posNat[j])] ?? 1);
-  if (idade <= 24) v *= 1 + Math.min(V.potencial_maximo, Math.max(0, st.pot[j] - ovr) * V.potencial_por_ponto);
+  if (idade <= 24) v *= 1 + Math.min(V.potencial_maximo, Math.max(0, eq(st.pot[j]) - ovr) * V.potencial_por_ponto);
   const anos = st.clube[j] >= 0 ? Math.max(0, (st.fimContrato[j] - dia) / 365) : 0;
   v *= st.clube[j] >= 0 ? V.contrato(anos) : 0.3;
   v *= inflacao;
