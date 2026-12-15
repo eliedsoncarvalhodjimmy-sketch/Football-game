@@ -90,6 +90,8 @@ export class Simulador {
       out.push(...p.t.jogos.slice(n0));
       if (d === 6 && p.t.semana >= 52) this.fechar(p.g, p.t);
     }
+    // Shortlist do utilizador: o conhecimento sobe todos os dias (14/12/2026), não só no fecho da semana.
+    this.w.mercado?.util?.observarShortlist(this.segunda + d, 1);
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));

@@ -303,7 +303,7 @@ export class MercadoUtilizador {
     return n;
   }
 
-  /** Semana: estado dos negócios em registo; observações da shortlist. */
+  /** Semana: estado dos negócios em registo (a shortlist é observada todos os dias, no simulador). */
   semana(segunda: number) {
     const m = this.m;
     for (const n of this.negs) {
@@ -313,7 +313,6 @@ export class MercadoUtilizador {
       if (neg.estado === 'concluido') { n.fase = 'concluida'; n.fala = `${this.st.nomes[n.jogador]} é jogador do clube.`; n.historico.push({ dia: neg.dia, texto: neg.rondas.at(-1)?.texto ?? 'Negócio concluído' }); }
       else if (neg.estado === 'falhou') { n.fase = 'falhou'; n.fala = `O negócio caiu: ${neg.motivo ?? ''}`; n.historico.push({ dia: neg.dia, texto: n.fala }); }
     }
-    this.observarShortlist(segunda, 7);
   }
 
   /** Conhecimento diário da shortlist: 5–10% por dia, pela qualidade dos olheiros (o melhor e quantos são). */
@@ -325,7 +324,7 @@ export class MercadoUtilizador {
     return Math.min(SL.diario[1], g);
   }
 
-  /** Observações da shortlist em `dias` dias a partir de `dia` (todos os jogadores da lista, todos os dias). */
+  /** Observações da shortlist em `dias` dias a partir de `dia` (todos os jogadores da lista); o simulador chama-a todos os dias. */
   observarShortlist(dia: number, dias: number) {
     const c = this.clube, st = this.st;
     this.shortlist = this.shortlist.filter((j) => st.clube[j] !== -2 && st.clube[j] !== c);

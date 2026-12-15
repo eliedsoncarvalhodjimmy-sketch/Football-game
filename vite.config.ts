@@ -176,6 +176,8 @@ export default defineConfig({
   esbuild: { jsx: 'automatic' },
   build: {
     target: 'es2022',
+    // APK: mapas de código à parte (não entram no pacote), para localizar um erro reportado do aparelho (15/12/2026).
+    sourcemap: process.env.FUTCEO_APK === '1' ? 'hidden' : false,
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),

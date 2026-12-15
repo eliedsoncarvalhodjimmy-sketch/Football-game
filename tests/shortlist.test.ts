@@ -29,5 +29,16 @@ describe('Shortlist', () => {
     u.observarShortlist(dia, 7);
     const n = w.mercado!.scouting.nivel(c, j, dia + 6);
     expect(Math.abs(n - 7 * u.ganhoDiarioShortlist())).toBeLessThanOrEqual(1);
+    // 15/12/2026: na simulação dia a dia o conhecimento sobe todos os dias (antes só subia no fecho da semana).
+    let j2 = -1;
+    for (let k = st.n - 1; k >= 0 && j2 < 0; k--) if (st.clube[k] >= 0 && st.clube[k] !== c && w.mercado!.scouting.nivel(c, k, a.hoje) === 0) j2 = k;
+    a.comando({ tipo: 'shortlist', jogador: st.ids[j2], marcar: true });
+    let ant = 0;
+    for (let d = 0; d < 3; d++) {
+      a.avancarDia();
+      const agora = w.mercado!.scouting.nivel(c, j2, a.hoje);
+      expect(agora).toBeGreaterThanOrEqual(ant + SHORTLIST.diario[0]);
+      ant = agora;
+    }
   }, 120_000);
 });

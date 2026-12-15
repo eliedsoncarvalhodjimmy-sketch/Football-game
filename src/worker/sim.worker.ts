@@ -13,6 +13,11 @@ const pronta: Promise<TSessao> = (async () => {
   const [{ GlobSource }, { Sessao }] = await Promise.all([import('../data/GlobSource.ts'), import('../jogo/sessao.ts')]);
   return new Sessao(new GlobSource());
 })();
+/** Erro da simulação com o sítio onde aconteceu (ficheiro:linha:coluna do pacote), para o relatório do utilizador. */
+function comLocal(e: Error): Error {
+  const l = e.stack?.split('\n').map((x) => x.match(/([\w.-]+\.js):(\d+):(\d+)/)).find(Boolean);
+  return l ? new Error(`${e.message} [${l[1]}:${l[2]}:${l[3]}]`) : e;
+}
 const responder = (r: Resposta) => (self as unknown as Worker).postMessage(r);
 
 self.onmessage = async (ev: MessageEvent<Pedido>) => {
@@ -29,7 +34,7 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
       case 'avancar': for (let k = 0; k < p.semanas; k++) sessao.avancar(); estado(); break;
       case 'avancarDia': {
         const antes = sessao.marcasAtencao();
-        sessao.avancarDia();
+        try { sessao.avancarDia(); } catch (e) { throw comLocal(e as Error); }
         const avisos = [...sessao.marcasAtencao()].filter(([k]) => !antes.has(k)).map(([, v]) => v);
         responder({ id: p.id, tipo: 'dia', resumo: sessao.resumo(), registo: sessao.registo!, avisos });
         break;
