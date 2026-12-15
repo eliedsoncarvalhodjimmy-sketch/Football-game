@@ -45,7 +45,9 @@ import { SCOUTS } from '../config/scouting.ts';
 import { TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { N_INFRA } from '../club/store.ts';
 import { custoObra } from '../club/controlador.ts';
-import { indiceRiqueza } from '../economia/contratos.ts';
+import { indiceRiqueza, fimDeEpoca } from '../economia/contratos.ts';
+import { alvoRenovacao, impedimento, pedidoInicial, abrir as abrirRenovStaff, responder as responderRenovStaff } from '../staff/renovacao.ts';
+import { RENOVACAO_STAFF } from '../config/negociacaoUtilizador.ts';
 import { Rng } from '../core/rng.ts';
 import { STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
@@ -86,6 +88,9 @@ export type Comando =
   // A4: staff, treinador, finanças, infraestruturas
   | { tipo: 'contratarStaff'; membro: string }
   | { tipo: 'despedirStaff'; membro: string }
+  // 15/12: renovação negociada do staff e do treinador (`membro`: id do staff ou 'treinador'); salário anual em €.
+  | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number }
+  | { tipo: 'desistirRenovacaoStaff'; membro: string }
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
   | { tipo: 'obra'; infra: (typeof TIPOS_INFRA)[number] }
   | { tipo: 'orcamentos'; transferencias: number }
@@ -525,6 +530,31 @@ export class Sessao {
         sm.porClube[c] = sm.porClube[c].filter((x) => x !== mb);
         sm.livres.push({ ...mb, clube: -1, salario: 0 });
         e.registar(dia, c, 'staff', `despede ${mb.nome} (${mb.cargo}): indemnização de ${Math.round(custo)} €`, custo);
+        break;
+      }
+      case 'renovarStaff': {
+        const dia = this.hoje; // o dia da proposta (simulação dia a dia), não a segunda-feira
+        const sm = w.economia!.staff, a = alvoRenovacao(w, c, cmd.membro, dia);
+        if (!a) throw new Error('Esse membro não é do teu staff.');
+        let n = sm.renovacoes.get(a.id);
+        const imp = impedimento(a, n, dia);
+        if (imp) throw new Error(imp);
+        const [amin, amax] = RENOVACAO_STAFF.anos;
+        if (!Number.isInteger(cmd.anos) || cmd.anos < amin || cmd.anos > amax) throw new Error(`Os anos vão de ${amin} a ${amax}.`);
+        if (!(cmd.salario > 0)) throw new Error('Indica o salário.');
+        const fim = fimDeEpoca(w, c, dia + 120, cmd.anos); // como nos contratos novos: a menos de 4 meses do fim da época, conta a seguinte
+        if (fim <= a.contratoFim) throw new Error(`Com ${cmd.anos} ${cmd.anos === 1 ? 'ano' : 'anos'} o contrato não passa do actual: escolhe mais anos.`);
+        if (n?.estado !== 'aberta') { n = abrirRenovStaff(a.id, dia, pedidoInicial(w.semente, a.id, a.contratoFim, a.salario, a.mercado, a.idade)); sm.renovacoes.set(a.id, n); }
+        if (responderRenovStaff(n, Math.round(cmd.salario), cmd.anos, dia) === 'aceita') {
+          a.aplicar(Math.round(cmd.salario), fim, cmd.anos);
+          w.economia!.registar(dia, c, 'staff', `renova com ${a.nome} até ${new Date(fim * 864e5).getUTCFullYear()} (${Math.round(cmd.salario).toLocaleString('pt-PT')} €/ano)`, Math.round(cmd.salario));
+        }
+        break;
+      }
+      case 'desistirRenovacaoStaff': {
+        const dia = this.hoje;
+        const sm = w.economia!.staff, a = alvoRenovacao(w, c, cmd.membro, dia), n = a && sm.renovacoes.get(a.id);
+        if (n?.estado === 'aberta') sm.renovacoes.delete(n.id);
         break;
       }
       case 'contratarDD': {

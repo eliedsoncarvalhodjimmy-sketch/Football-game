@@ -18,13 +18,26 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
+export const SELECTOR_A4 = ['renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
 
 export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const d = el.dataset, U = X.UI;
+  if (d.renovAbrir) { U.staff.renovar = d.renovAbrir; X.desenharVista(alvo); alvo.querySelector('.renov-box')?.scrollIntoView({ block: 'start' }); return true; }
+  if (d.renovFechar) { U.staff.renovar = null; X.desenharVista(alvo); return true; }
+  if (d.renovDesistir) {
+    if (confirm('Desistir desta renovação?') && (await X.comando({ tipo: 'desistirRenovacaoStaff', membro: d.renovDesistir }))) { U.staff.renovar = null; void X.carregarVista(); }
+    return true;
+  }
+  if (d.renovEnviar) {
+    const box = el.closest('.renov-box');
+    const salario = Number((box?.querySelector('[name="renov-sal"]') as HTMLInputElement | null)?.value);
+    const anos = Number((box?.querySelector('[name="renov-anos"]') as HTMLSelectElement | null)?.value);
+    if (await X.comando({ tipo: 'renovarStaff', membro: d.renovEnviar, salario, anos })) void X.carregarVista();
+    return true;
+  }
   if (d.trocarTreinador) { U.staff.trocarTreinador = !U.staff.trocarTreinador; X.desenharVista(alvo); return true; }
   if (d.motivo) { U.staff.motivo = d.motivo as UiStaff['motivo']; X.desenharVista(alvo); return true; }
   if (d.contratarTr) {

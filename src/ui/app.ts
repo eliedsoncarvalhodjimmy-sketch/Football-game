@@ -332,7 +332,7 @@ const UI: { plantel: UiPlantel; jogador: string | null; papelFicha?: string | nu
   mercado: { tab: 'geral', pesquisa: '', pos: '', idade: '', liga: '', conh: '' },
   academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Avançados', semanas: 4, missao: null, zoom: 'Mundo', excedente: null, ligasScout: null },
   neg: null, rascNeg: null, rascNegId: null, extra: null,
-  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
+  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo', renovar: null }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
   clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
   selecoes: { sel: '', livres: false },
   imprensa: { tab: 'Notícias', comp: '', ronda: null, janela: '', emprestimos: false },

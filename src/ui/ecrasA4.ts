@@ -1,6 +1,6 @@
 // Ecrãs da Parte A4 (desenho do protótipo, dados reais do motor): Staff, Finanças e Conselho, Infraestruturas,
 // Competições e Escritório. Só HTML; os eventos são ligados em eventosA4.ts.
-import type { VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
+import type { VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
@@ -14,19 +14,49 @@ const atrs = (l: [string, number][]) => `<div class="st-atrs">${l.map(([a, x]) =
 
 // ---------------------------------------------------------------- Staff
 
-export interface UiStaff { cargo: string; trocarTreinador: boolean; motivo: 'mutuo_acordo' | 'resultados' }
+export interface UiStaff { cargo: string; trocarTreinador: boolean; motivo: 'mutuo_acordo' | 'resultados';
+  /** Renovação aberta no ecrã: id do membro do staff ou 'treinador' (15/12/2026). */
+  renovar?: string | null }
+
+const FALA_RENOV: Record<string, (p: { salario: number; anos: number }, nome: string) => string> = {
+  aceita: (_p, n) => `${n}: «Aceito. Está fechado.»`,
+  contra: (p, n) => `${n}: «Assim não. Fico por ${fM(p.salario)}/ano e ${p.anos} ${p.anos === 1 ? 'ano' : 'anos'}.»`,
+  recusa: (_p, n) => `${n}: «Isso nem é uma proposta séria.»`,
+  rompe: (_p, n) => `${n}: «Não vale a pena continuar. Voltamos a falar daqui a uns meses.»`,
+};
+const botaoRenov = (id: string, r: VistaRenov | undefined) => !r ? '' : r.estado === 'aberta' ? `<button class="btn prim" data-renov-abrir="${esc(id)}">Ver renovação</button>`
+  : `<button class="btn" data-renov-abrir="${esc(id)}" ${r.pode ? `disabled title="${esc(r.pode)}"` : ''}>Renovar</button>`;
+
+/** Caixa da negociação de renovação (staff ou treinador). */
+function htmlRenov(id: string, nome: string, salario: number, fim: number, r: VistaRenov) {
+  const ten = r.tensao ?? 0, corT = ten >= 70 ? 'var(--mau)' : ten >= 45 ? 'var(--aviso)' : 'var(--bom)';
+  const acabou = r.estado === 'aceite' || r.estado === 'rompida';
+  return `<section class="c s12 renov-box"><h2>Renovação de contrato — ${esc(nome)}</h2>
+    <div class="rot">Contrato actual: ${fM(salario)}/ano até ${fim}.${r.estado === 'aberta' || r.estado === null ? ` Pede <b>${fM(r.pedido.salario)}/ano</b> e <b>${r.pedido.anos} ${r.pedido.anos === 1 ? 'ano' : 'anos'}</b> (cada ano a mais ou a menos encarece o pedido).` : ''}</div>
+    ${r.tensao !== null ? `<div class="renov-tensao" title="Tensão da negociação"><span>Tensão</span><div class="barra"><i style="width:${Math.min(100, ten)}%;background:${corT}"></i></div></div>` : ''}
+    ${r.hist.length ? `<ul class="renov-hist">${r.hist.map((h) => `<li><span class="rot">${esc(h.dia)}</span> Proposta: ${fM(h.salario)}/ano, ${h.anos} ${h.anos === 1 ? 'ano' : 'anos'}<br>${esc(FALA_RENOV[h.resposta](h.pedido, nome))}</li>`).join('')}</ul>` : ''}
+    ${acabou ? `<div class="rot">${r.estado === 'aceite' ? 'Renovação fechada.' : esc(r.pode ?? 'Negociação rompida.')}</div><div class="filtros"><button class="btn" data-renov-fechar="1">Fechar</button></div>`
+      : `<div class="filtros renov-form"><label>Salário (€/ano) <input type="number" name="renov-sal" min="0" step="1000" value="${r.pedido.salario}"></label>
+      <label>Anos <select name="renov-anos">${r.exigidoPorAnos.map((_x, k) => `<option value="${k + 1}" ${k + 1 === r.pedido.anos ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></label>
+      <button class="btn prim" data-renov-enviar="${esc(id)}" ${r.pode ? `disabled title="${esc(r.pode)}"` : ''}>Enviar proposta</button>
+      ${r.estado === 'aberta' ? `<button class="btn" data-renov-desistir="${esc(id)}">Desistir</button>` : ''}<button class="btn" data-renov-fechar="1">Fechar</button></div>`}
+  </section>`;
+}
+
 
 export function htmlStaff(v: VistaStaff, ui: UiStaff) {
   const t = v.treinador;
-  const linha = (m: VistaStaff['departamentos'][number]['membros'][number]) => `<tr><td class="muted">${esc(m.cargo)}${m.extra ? `<div class="rot">${esc(m.extra)}</div>` : ''}</td><td><span class="nome-av">${av(m.nome, 34, m.foto, m.rosto)}<b>${esc(m.nome)}</b></span></td><td class="r">${m.idade}</td><td class="r"><span class="ovr ${corN(m.nivel)}">${m.nivel}</span></td><td>${atrs(m.atributos)}</td><td class="r">${fM(m.salario)}/ano</td><td class="r">${m.fim}</td><td class="r"><button class="btn" data-editar="staff:${esc(m.id)}" title="Editor de base de dados (pede a palavra-passe)">Editar</button> <button class="btn" data-despedir-staff="${m.id}" data-nome="${esc(m.nome)}" data-custo="${m.indemnizacao}">Despedir</button></td></tr>`;
+  const linha = (m: VistaStaff['departamentos'][number]['membros'][number]) => `<tr><td class="muted">${esc(m.cargo)}${m.extra ? `<div class="rot">${esc(m.extra)}</div>` : ''}</td><td><span class="nome-av">${av(m.nome, 34, m.foto, m.rosto)}<b>${esc(m.nome)}</b></span></td><td class="r">${m.idade}</td><td class="r"><span class="ovr ${corN(m.nivel)}">${m.nivel}</span></td><td>${atrs(m.atributos)}</td><td class="r">${fM(m.salario)}/ano</td><td class="r">${m.fim}</td><td class="r"><button class="btn" data-editar="staff:${esc(m.id)}" title="Editor de base de dados (pede a palavra-passe)">Editar</button> ${botaoRenov(m.id, m.renov)} <button class="btn" data-despedir-staff="${m.id}" data-nome="${esc(m.nome)}" data-custo="${m.indemnizacao}">Despedir</button></td></tr>`;
   const cargos = Object.keys(v.vagas);
   const nomeCargo = (id: string) => v.livres.find((x) => x.cargoId === id)?.cargo ?? v.departamentos.flatMap((d) => d.membros).find((x) => x.cargoId === id)?.cargo ?? id;
   const livres = ui.cargo ? v.livres.filter((m) => m.cargoId === ui.cargo) : [];
+  const mr = ui.renovar && ui.renovar !== 'treinador' ? v.departamentos.flatMap((d) => d.membros).find((m) => m.id === ui.renovar) : null;
+  const caixa = ui.renovar === 'treinador' ? htmlRenov('treinador', t.nome, t.salario, t.fim, t.renov) : mr?.renov ? htmlRenov(mr.id, mr.nome, mr.salario, mr.fim, mr.renov) : '';
   return `<div class="topo"><h1>Staff</h1><span class="sub">custo anual ${fM(v.custo)} (orçamento ${fM(v.orcamento)})</span></div>
-  <div class="grelha">
+  <div class="grelha">${caixa}
     <section class="c s12"><h2>Treinador principal</h2>
       <div class="linha-kv" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><span class="nome-av">${av(t.nome, 56, t.foto, t.rosto)}<span><b style="font-size:18px">${esc(t.nome)}</b> <button class="btn" data-editar="treinador:${esc(t.id)}" title="Editor de base de dados (pede a palavra-passe)">Editar</button><div class="rot">${t.idade} anos · reputação ${t.reputacao} · ${esc(t.estilo)} · ${t.formacoes.slice(0, 3).join(', ')}</div><div class="rot">${fM(t.salario)}/ano até ${t.fim} · moral ${t.moral}/100 · confiança do conselho ${t.confianca}/100</div></span></span>
-        <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" data-trocar-treinador="1">${ui.trocarTreinador ? 'Fechar' : 'Despedir / trocar de treinador'}</button></span></div>
+        <span style="margin-left:auto;display:flex;gap:8px">${botaoRenov('treinador', t.renov)}<button class="btn" data-trocar-treinador="1">${ui.trocarTreinador ? 'Fechar' : 'Despedir / trocar de treinador'}</button></span></div>
       ${atrs(t.atributos)}
       <h3 style="margin:12px 0 4px">Conhecimento táctico por fase <span class="rot">(mínimo do estilo ${esc(t.estilo)})</span></h3>
       <div class="ct-fases">${t.ct.map((f) => { const falta = f.min !== null && f.valor < f.min; return `<span class="chip ${falta ? 'mau' : f.valor >= 15 ? 'bom' : ''}" ${falta ? `title="Abaixo do mínimo (${f.min}): ${esc(f.queda)}"` : ''}>${esc(f.fase)} <b>${f.valor}</b>${f.min !== null ? `<span class="rot">/${f.min}</span>` : ''}</span>`; }).join('')}</div>

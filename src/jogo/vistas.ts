@@ -1,5 +1,6 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
+import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
 import type { World } from '../engine/world.ts';
@@ -54,7 +55,8 @@ export interface VistaJogador {
   meu: boolean;
   /** Jogador de outro clube: o que o scouting sabe (conhecimento %, OVR em intervalo) e o que se pode fazer. */
   scouting: { conhecimento: number; ovr: [number, number]; scout: string | null; vies: string | null } | null;
-  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean } | null;
+  /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
+  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
   /** Prompt 13: valor das acções (1–20) que os motores usam; null num jogador de outro clube (só há intervalos). */
@@ -187,7 +189,8 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const marcador = (Object.keys(MARCADORES) as TipoMarcador[]).filter((t) => fixos[t] === j).map((t) => NOME_MARCADOR[t]);
   const pot: [number, number] = scouting && m ? (() => { const p = m.scouting.estimarPotencial(clubeUtilizador, j, dia); return [p.min, p.max] as [number, number]; })() : potencialEstimado(st, j);
   const mercado: VistaJogador['mercado'] = m ? { listado: m.contratos.listado[j] > 0, shortlist: !!m.util?.shortlist.includes(j), negociacao: m.util?.activa(j)?.id ?? null, clausula: m.contratos.clausula[j] || 0, livre: c === -3,
-    emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j) } : null;
+    emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j),
+    ...(meu ? { renovar: m.contratos.emprestimo.has(j) ? 'Está emprestado ao teu clube.' : (st.fimContrato[j] - dia) / 365 > RENOVACAO.anos_maximos ? `Só se renova com ${RENOVACAO.anos_maximos} anos ou menos de contrato.` : null } : {}) } : null;
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
     altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: !fisicoEdicoes(st.ids[j])?.altura && !fisicoEditado.get(st.ids[j])?.altura, posicoes, grupos, papeis, papel, potencial: pot,

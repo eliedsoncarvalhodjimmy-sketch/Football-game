@@ -90,3 +90,26 @@ export const STAFF_UTILIZADOR = {
 export const BILHETE_UTILIZADOR = { minimo: 0.6, maximo: 1.6, passo: 0.05, elasticidade: 0.55 };
 /** Obras: a caixa tem de cobrir pelo menos x do custo total para arrancar. */
 export const OBRAS_UTILIZADOR = { caixa_minima: 0.25 };
+
+/** Renovação negociada do staff e do treinador do utilizador (15/12/2026). A pessoa pede um aumento sobre o salário
+ *  actual (nunca abaixo do salário de mercado do cargo) e um número de anos que depende da idade; responde ronda a ronda.
+ *  `anos_por_idade`: [idade mínima, anos preferidos], do mais velho ao mais novo. */
+export const RENOVACAO_STAFF = {
+  aumento: 0.08,
+  ruido: 0.06,
+  anos: [1, 5] as [number, number],
+  anos_por_idade: [[62, 1], [56, 2], [0, 3]] as [number, number][],
+  /** Cada ano de diferença para o que prefere encarece o pedido x. */
+  anos_custo: 0.04,
+  /** A partir de x × o exigido faz contraproposta (cede metade da diferença); abaixo, recusa seca. */
+  contra: 0.85,
+  cede: 0.5,
+  /** Nunca baixa o pedido abaixo de x × o pedido inicial. */
+  piso: 0.9,
+  /** Tensão: começa em x; cada recusa soma base + falta × factor; a `maxima` rompe e só volta a negociar após N dias. */
+  tensao_inicial: 10,
+  tensao_base: 12,
+  tensao_por_falta: 150,
+  tensao_maxima: 100,
+  pausa_dias: 60,
+};

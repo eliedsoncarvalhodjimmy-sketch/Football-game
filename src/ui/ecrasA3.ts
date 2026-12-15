@@ -292,9 +292,12 @@ function htmlNxgn(v: VistaScouting, ui: UiAcademia) {
 
 // ---------------------------------------------------------------- Ficha de jogador (acções do mercado)
 
-export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean } | null, id: string, meu: boolean, janelaAberta = true) {
+export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null } | null, id: string, meu: boolean, janelaAberta = true) {
   if (!m) return '';
-  if (meu) return `<button class="btn" data-listar="${id}:${m.listado ? 0 : 1}">${m.listado ? 'Retirar da venda' : 'Pôr à venda'}</button>`;
+  // Renovação (15/12/2026): abre a negociação dos termos com o agente (a mesma do Escritório), nunca renova de imediato.
+  const renov = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
+    : m.renovar === undefined ? '' : `<button class="btn prim" data-negociar="${id}:renovacao" ${m.renovar ? `disabled title="${esc(m.renovar)}"` : ''}>Propor renovação</button>`;
+  if (meu) return `${renov}<button class="btn" data-listar="${id}:${m.listado ? 0 : 1}">${m.listado ? 'Retirar da venda' : 'Pôr à venda'}</button>`;
   const neg = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
     : m.livre ? `<button class="btn prim" data-negociar="${id}:livre">Contratar (livre)</button>`
       : `<button class="btn prim" data-negociar="${id}:transferencia" ${janelaAberta ? '' : 'title="A janela está fechada"'}>Fazer oferta</button>${m.emprestavel ? `<button class="btn" data-negociar="${id}:emprestimo">Pedir empréstimo</button>` : ''}${m.clausula ? `<button class="btn" data-negociar="${id}:clausula">Pagar a cláusula (${fM(m.clausula)})</button>` : ''}`;

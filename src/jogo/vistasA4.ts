@@ -22,7 +22,8 @@ import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { RUBRICAS, RECEITAS, N_INFRA } from '../club/store.ts';
 import { custoObra, factorCustoInfra } from '../club/controlador.ts';
 import { indiceRiqueza } from '../economia/contratos.ts';
-import { RENOVACAO, STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
+import { alvoRenovacao, impedimento, pedidoInicial, exigido, abrir as abrirRenov, type RespostaRenov } from '../staff/renovacao.ts';
+import { RENOVACAO, RENOVACAO_STAFF, STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { PREMIOS_HISTORICO, INICIO_HISTORICO } from '../config/historico.ts';
 import { rotuloEpoca } from '../historico/historico.ts';
 import { valorMercado } from '../mercado/valor.ts';
@@ -37,10 +38,14 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 
 // ---------------------------------------------------------------- Staff
 
-export interface MembroVista { foto?: string | null; rosto?: string; id: string; cargo: string; cargoId: string; nome: string; idade: number; nivel: number; atributos: [string, number][]; salario: number; fim: number; extra: string; indemnizacao: number }
+export interface MembroVista { foto?: string | null; rosto?: string; id: string; cargo: string; cargoId: string; nome: string; idade: number; nivel: number; atributos: [string, number][]; salario: number; fim: number; extra: string; indemnizacao: number; renov?: VistaRenov }
+/** Renovação negociada (15/12/2026): `pode` = porque não se pode negociar agora (null = pode); o pedido é o da negociação
+ *  aberta ou o que a pessoa pediria ao abrir. */
+export interface VistaRenov { pode: string | null; pedido: { salario: number; anos: number }; exigidoPorAnos: number[]; tensao: number | null; estado: 'aberta' | 'aceite' | 'rompida' | null;
+  hist: { dia: string; salario: number; anos: number; resposta: RespostaRenov; pedido: { salario: number; anos: number } }[] }
 export interface VistaStaff {
   departamentos: { nome: string; sub: string; membros: MembroVista[] }[];
-  treinador: { id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; atributos: [string, number][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number;
+  treinador: { id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; atributos: [string, number][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number; renov: VistaRenov;
     /** Conhecimento táctico por fase, com o mínimo do estilo do treinador e o que se perde abaixo dele. */
     ct: { fase: string; valor: number; min: number | null; queda: string }[] };
   custo: number; orcamento: number;
@@ -65,6 +70,18 @@ export function rostoPessoa(w: World, id: string, pais: string | undefined, idad
     { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' } });
 }
 
+function vistaRenov(w: World, c: number, membro: string, dia: number): VistaRenov | undefined {
+  const a = alvoRenovacao(w, c, membro, dia);
+  if (!a) return undefined;
+  const n0 = w.economia!.staff.renovacoes.get(a.id);
+  // Negociação acabada há mais de 30 dias (aceite) deixa de se mostrar.
+  const n = n0 && !(n0.estado === 'aceite' && dia - (n0.hist.at(-1)?.dia ?? 0) > 30) ? n0 : undefined;
+  const ref = n?.estado === 'aberta' ? n : abrirRenov(a.id, dia, pedidoInicial(w.semente, a.id, a.contratoFim, a.salario, a.mercado, a.idade));
+  const [amin, amax] = RENOVACAO_STAFF.anos;
+  return { pode: impedimento(a, n, dia), pedido: { ...ref.pedido }, exigidoPorAnos: Array.from({ length: amax - amin + 1 }, (_, k) => Math.round(exigido(ref, amin + k))),
+    tensao: n ? Math.round(n.tensao) : null, estado: n?.estado ?? null, hist: (n?.hist ?? []).map((h) => ({ ...h, dia: dataPt(h.dia) })) };
+}
+
 export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
   const e = w.economia!, sm = e.staff, t = w.motor!.treinadores[c], mt = e.mercadoT;
   const vista = (m: (typeof sm.porClube)[number][number], dono = c): MembroVista => ({
@@ -74,9 +91,10 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
     atributos: Object.entries(m.atributos).filter(([k]) => k !== 'estilo').map(([k, v]) => [ATRIBUTOS_STAFF[k as keyof typeof ATRIBUTOS_STAFF]?.split(' (')[0].split(':')[0] ?? k, v as number]),
     salario: Math.round(m.salario), fim: anoDe(m.contratoFim), extra: m.estilo ? `${ESTILO_POR_ID[m.estilo.estilo]?.nome ?? ''} · ${m.estilo.esquema}` : m.area ? `Área: ${m.area}` : '',
     indemnizacao: Math.round(Math.max(0, (m.contratoFim - dia) / 365) * m.salario * STAFF_UTILIZADOR.indemnizacao),
+    ...(dono === c ? { renov: vistaRenov(w, c, m.id, dia) } : {}),
   });
   const membros = sm.porClube[c] ?? [];
-  const deps = (Object.keys(NOME_DEPARTAMENTO) as Departamento[]).map((d) => ({ nome: NOME_DEPARTAMENTO[d], sub: SUB_DEP[d], membros: membros.filter((m) => CARGO_POR_ID[m.cargo]?.departamento === d).map(vista) }));
+  const deps = (Object.keys(NOME_DEPARTAMENTO) as Departamento[]).map((d) => ({ nome: NOME_DEPARTAMENTO[d], sub: SUB_DEP[d], membros: membros.filter((m) => CARGO_POR_ID[m.cargo]?.departamento === d).map((m) => vista(m)) }));
   const vagas: VistaStaff['vagas'] = {};
   for (const cg of CARGOS) vagas[cg] = { tem: membros.filter((m) => m.cargo === cg).length, max: sm.quantos(cg as Cargo, w.reputacao[c], e.nivel(c, 'recrutamento')) };
   const receita = e.clubes.receitaPrevista[c];
@@ -89,7 +107,7 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
   return {
     departamentos: deps,
     treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), formacoes: t.formacoes, atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
-      confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)),
+      confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
     custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas,
     dd: ((dd) => (dd ? { ...dd, rosto: rostoPessoa(w, `dd:${dd.nome}`, w.clubes[c].pais, dd.idade, c) } : null))(vistaDireccao(w, c).dd),

@@ -985,3 +985,12 @@ body.ed-aberto { overflow: hidden; }
 .c2-aviso:hover { background: rgba(255,255,255,.14); }
 @media (max-width: 900px) { .c2-simul { grid-column: 1 / -1; } .modal-cal2 { display: flex; flex-direction: column; } .c2-lado { order: -1; } }
 @media (max-width: 640px) { .c2-ano { display: none; } .c2-lado { gap: 8px; } .c2-bloco { padding-top: 8px; } }
+/* Renovação negociada do staff e do treinador (15/12/2026). */
+.renov-box { border: 1px solid var(--acento, #3d7bfd); }
+.renov-hist { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; font-size: 13px; }
+.renov-hist li { padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.04); }
+.renov-form label { display: inline-flex; gap: 6px; align-items: center; }
+.renov-form input { width: 130px; }
+.renov-tensao { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; text-transform: uppercase; color: var(--muted, #9aa1ad); }
+.renov-tensao .barra { flex: 1; max-width: 240px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.renov-tensao .barra i { display: block; height: 100%; }

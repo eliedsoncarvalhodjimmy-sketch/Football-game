@@ -8,6 +8,7 @@ import { nomePessoa } from '../players/nomesPessoas.ts';
 import { reformaSe } from '../pessoas/carreira.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
 import type { World } from '../engine/world.ts';
+import type { NegRenovStaff } from './renovacao.ts';
 import type { Treinador } from '../coaches/store.ts';
 import type { AtributoTreinador } from '../config/treinadores.ts';
 
@@ -45,6 +46,8 @@ const POS_AREA: Record<string, number[]> = { ataque: [6, 7, 8, 9, 10, 11], defes
 export class StaffMundo {
   porClube: MembroStaff[][] = [];
   livres: MembroStaff[] = [];
+  /** Renovações negociadas pelo utilizador (staff e treinador), por id da pessoa. */
+  renovacoes = new Map<string, NegRenovStaff>();
   private seq = 0;
 
   constructor(public w: World) {}
