@@ -5,6 +5,7 @@ import type { Estatisticas } from '../engine/season/temporada.ts';
 import type { LinhaTabela } from '../engine/competitions/table.ts';
 import { SIMULACAO } from '../config/simulacao.ts';
 import { ESTAT_SORTEIO } from '../engine/competitions/leaguePhase.ts';
+import { rankingCoeficientes } from '../engine/season/coeficiente.ts';
 
 export interface DadosRelatorio {
   semente: number;
@@ -226,7 +227,7 @@ export function relatorioResumo(d: DadosRelatorio): string {
   p('| Época | 3 melhores associações (coeficiente) | Bónus na época seguinte | Campeões em título na época seguinte (UCL / UEL / UECL) |');
   p('|---|---|---|---|');
   for (const r of H.filter((h) => Object.keys(h.coeficientes).length)) {
-    const top = Object.entries(r.coeficientes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([l, v]) => `${l} ${v.toFixed(2)}`).join(', ');
+    const top = rankingCoeficientes(r.coeficientes).slice(0, 3).map(([l, v]) => `${l} ${v.toFixed(2)}`).join(', ');
     const det = ['UCL', 'UEL', 'UECL'].map((k) => (r.detentoresProxima[k] !== undefined ? nome(w, r.detentoresProxima[k], true) : '—')).join(' / ');
     p(`| ${rot(r)} | ${top} | ${r.bonusProxima.join(', ')} | ${det} |`);
   }

@@ -120,6 +120,8 @@ export const SELECCIONADORES = {
   aceita_clube: 0.5,
   /** Indemnização à federação (salários anuais do seleccionador). */
   indemnizacao_anos: 0.5,
+  /** Clubes da IA: no máximo isto de seleccionadores contratados por época, no mundo todo (são saídas raras; o teu clube não conta). */
+  max_saidas_ia: 2,
   /** Salário: por ponto de reputação (euros/ano). */
   salario_por_rep: 40_000,
 };

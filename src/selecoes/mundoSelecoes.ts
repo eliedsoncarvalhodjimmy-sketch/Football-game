@@ -79,6 +79,8 @@ export class MundoSelecoes {
   convocatorias: Convocatoria[] = [];
   treinadores = new Map<string, Treinador>();
   noticias: NoticiaSel[] = [];
+  /** Seleccionadores contratados por clubes da IA, por época (ano do prémio). */
+  saidasIA = new Map<number, number>();
   /** Estatísticas pela selecção por ano dos prémios (janela 1/8 a 28/7) e totais da carreira (golos). */
   estat = new Map<number, Map<number, EstatSel>>();
   golosCarreira = new Map<number, number>();
@@ -615,9 +617,13 @@ export class MundoSelecoes {
     return [...this.treinadores.values()].filter((t) => (t.reputacao ?? 50) <= rep + SC.folga_clube).sort((a, b) => (b.reputacao ?? 0) - (a.reputacao ?? 0) || a.id.localeCompare(b.id));
   }
 
+  /** Os clubes da IA ainda podem ir buscar seleccionadores nesta época? */
+  podeSairParaIA(d: number): boolean { return (this.saidasIA.get(this.anoPremio(d)) ?? 0) < SC.max_saidas_ia; }
+
   /** Um clube contrata o seleccionador: a federação recebe a indemnização (fora do mundo) e contrata outro. */
-  saiParaClube(t: Treinador, clube: number, d: number): number {
+  saiParaClube(t: Treinador, clube: number, d: number, ia = true): number {
     const c = t.selecao!;
+    if (ia) this.saidasIA.set(this.anoPremio(d), (this.saidasIA.get(this.anoPremio(d)) ?? 0) + 1);
     const custo = Math.round((t.salario ?? 0) * SC.indemnizacao_anos);
     t.selecao = undefined;
     const novo = this.contratar(c, d, Rng.de(this.w.semente, 'seleccionador-sai', c, d));

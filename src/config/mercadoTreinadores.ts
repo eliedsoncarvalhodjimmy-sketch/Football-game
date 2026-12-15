@@ -26,6 +26,8 @@ export const MERCADO_TREINADORES = {
   /** Clubes grandes podem ir buscar treinadores empregados em clubes mais pequenos (pagam a cláusula): só se a reputação do clube for ≥ x e a do outro clube ≤ clube − y. */
   roubar_reputacao: 70,
   roubar_diferenca: 12,
+  /** Seleccionadores como candidatos de um clube da IA: penalização na pontuação (as federações raramente os largam a meio). */
+  penalidade_seleccionador: 0.3,
   /** Candidatos avaliados por vaga (amostra dos livres + empregados elegíveis). */
   candidatos: 150,
 };

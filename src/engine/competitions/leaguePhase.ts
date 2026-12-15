@@ -241,6 +241,11 @@ export class FaseLigaUEFA implements Competicao {
     return this.classif;
   }
 
+  /** Classificação no momento (para a vista): sem guardar em cache antes do fim da fase. */
+  classificacaoActual(): LinhaTabela[] {
+    return this.terminouFase() ? this.classificacao() : this.tabela.ordenar(['pontos', 'dg', 'gm', 'vitorias', 'sorteio'], this.id);
+  }
+
   jogosDaSemana(s: number): JogoR[] {
     return [...this.jogos.filter((j) => j.semana === s), ...this.playoff.jogosDaSemana(s), ...this.final.jogosDaSemana(s)];
   }

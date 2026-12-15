@@ -610,7 +610,7 @@ export class Sessao {
         const novo = cmd.novo ? mt.livres.find((t) => t.id === cmd.novo) ?? sel : undefined;
         if (cmd.novo && !novo) throw new Error('Esse treinador já não está disponível.');
         if (novo && mt.probAceitar(novo, c) < 0.5) throw new Error(`${novo.nome} não aceita vir para o clube.`);
-        if (sel) e.clubes.lancar(c, 'indemnizacoes', w.selecoes!.saiParaClube(sel, c, dia));
+        if (sel) e.clubes.lancar(c, 'staff', w.selecoes!.saiParaClube(sel, c, dia, false));
         mt.despedir(c, dia, cmd.motivo, Rng.de(w.semente, 'despedir-utilizador', dia, w.clubes[c].id), 'decisão do presidente', novo);
         break;
       }

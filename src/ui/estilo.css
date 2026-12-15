@@ -1012,3 +1012,16 @@ body.ed-aberto { overflow: hidden; }
 .notif-txt { flex: 1; display: grid; gap: 2px; font-size: 13px; }
 .notif-txt small { color: var(--muted, #9aa1ad); font-size: 11px; }
 .notif-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--acento, #3d7bfd); margin-top: 6px; flex: none; }
+/* Competições continentais: legenda da fase de liga e eliminatórias. */
+.tl-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--suave); }
+.tl-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.tl-leg i { width: 12px; height: 12px; border-radius: 3px; background: var(--linha, #444); }
+.tl-leg i.z-ucl { background: var(--c-ucl); } .tl-leg i.z-playoff { background: #f08a3c; }
+.eliminatoria { padding: 10px 0; border-bottom: 1px solid var(--linha, rgba(255,255,255,.08)); }
+.eliminatoria.meu-l { background: color-mix(in srgb, var(--c-ucl) 10%, transparent); }
+.el-par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.el-par .el-clube:last-child { justify-self: end; text-align: right; }
+.el-clube { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
+.el-clube.ap { opacity: 1; font-weight: 700; }
+.el-agr { font-size: 18px; }
+.el-maos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: var(--suave); }

@@ -8,7 +8,8 @@ import { GERACAO } from '../../config/geracao.ts';
 import type { World } from '../world.ts';
 import type { Temporada } from './temporada.ts';
 import { atribuirVagas, type EntradaLiga } from './qualify.ts';
-import { coeficientesUEFA } from './coeficiente.ts';
+import { coeficientesUEFA, rankingCoeficientes } from './coeficiente.ts';
+import { FORA_DO_RANKING } from '../../config/coeficiente.ts';
 import { gerarPlantel } from '../../players/gerador.ts';
 import { gerarTreinador } from '../../coaches/gerador.ts';
 import { afinarPlantel, corrigirDeriva } from '../../players/afinacao.ts';
@@ -104,7 +105,7 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
   if ([...t.continentais.values()].some((cc) => cc instanceof FaseLigaUEFA)) {
     reg.coeficientes = coeficientesUEFA(t);
     const bonusCfg = w.continental?.vagas.especiais?.bonus_ranking;
-    reg.bonusProxima = Object.entries(reg.coeficientes).sort((a, b) => b[1] - a[1]).slice(0, bonusCfg?.paises ?? 0).map(([l]) => l);
+    reg.bonusProxima = rankingCoeficientes(reg.coeficientes).filter(([l]) => !FORA_DO_RANKING.includes(l)).slice(0, bonusCfg?.paises ?? 0).map(([l]) => l);
     for (const d of w.continental?.vagas.especiais?.detentores ?? []) {
       const cc = t.continentais.get(d.de);
       const ko = cc instanceof FaseLigaUEFA ? cc.final : cc?.ko;

@@ -55,7 +55,7 @@ export function urlLogoClube(id: string | undefined): string | null {
 /** Endereço do logo da competição (id_liga), ou null. */
 export function urlLogoCompeticao(id: string | undefined): string | null {
   if (!id || DATA_SOURCE !== 'fm27') return null;
-  const f = mapa.competicoes.get(id);
+  const f = mapa.competicoes.get(id) ?? (LOGOS.por_convencao.includes(id) ? `competicoes/${id}.webp` : null);
   return f ? imagemEmpacotada(`${LOGOS.pasta}/${f}`) ?? `${base}${LOGOS.pasta}/${f}` : null;
 }
 

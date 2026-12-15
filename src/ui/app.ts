@@ -692,7 +692,7 @@ function eventoClube(el: HTMLElement, alvo: HTMLElement): boolean {
     if (UI.comp.aberto) alvo.querySelector<HTMLInputElement>('[data-comp-pesq]')?.focus();
     return true;
   }
-  if (d.compSel) { UI.comp.comp = d.compSel; UI.comp.aberto = false; UI.comp.pesq = ''; void carregarVista(); return true; }
+  if (d.compSel) { UI.comp.comp = d.compSel; UI.comp.fase = ''; UI.comp.aberto = false; UI.comp.pesq = ''; void carregarVista(); return true; }
   return false;
 }
 

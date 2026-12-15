@@ -2651,6 +2651,22 @@ cerca de 6,5 dos 10 asiáticos.
     - No fim do contrato, renova se estiver no positivo (e tiver menos de 70 anos).
     - A federação contrata entre os treinadores livres (preferência pelos do país); quem sai vai para os livres.
   - Os clubes grandes da IA (reputação ≥ 70) podem tentar contratar um seleccionador. O teu clube também, na lista "Treinador livre ou seleccionador" do Staff, com o ícone do globo.
-    - Paga-se à federação meio salário anual, e a selecção contrata outro.
+    - Paga-se à federação meio salário anual (rubrica "Treinador e staff", não "Indemnizações"), e a selecção contrata outro.
   - No modo gerado, o ecrã das selecções mostra o seleccionador do jogo, que é gerado. Já não mostra "Vaga — a confirmar". O teste antigo do ecrã foi actualizado para isto.
 - Calendário (16/12/2026): as rondas seguintes da taça e das continentais aparecem enquanto o clube está em prova, no 1.º dia possível. Mostram "?" e "Sorteio", com o adversário por sortear. Quando há sorteio, passam a jogo marcado. As eliminatórias depois da fase de liga UEFA só aparecem quando se sabe quem lá está.
+- Competições europeias (16/12/2026):
+  - Logos da Liga dos Campeões e da Liga Europa: são os originais do utilizador (`assets/logos-competicoes-fonte`, versão sem texto), convertidos para `logos/competicoes/UCL.webp` e `UEL.webp`. Ficam na pasta privada `logos/`, só no modo fm27.
+    - `LOGOS.por_convencao` (UCL, UEL, UECL): o logo procura-se em `competicoes/<id>.webp` mesmo sem linha no mapa, porque um mapa importado antes não as tem.
+    - A Conference League não tem logo no pacote; fica com o nome em texto até chegar o ficheiro (basta pô-lo como `competicoes/UECL.webp`).
+  - Ao abrir a UCL, a UEL ou a UECL, a Classificação mostra a tabela da fase de liga, com legenda: 1.º–8.º para os oitavos (azul), 9.º–24.º para o play-off (laranja); os lugares vêm de `directos_oitavos` e `playoff` da competição.
+    - A tabela lê-se com `classificacaoActual()`: antes do fim da fase não guarda a ordem em cache (a `classificacao()` guarda-a e é a que sorteia o play-off).
+  - Filtro das fases: Fase de liga, Play-off, Oitavos, Quartos, Meias, Final. Cada eliminatória mostra as duas mãos (data e resultado), o agregado e o apurado; as que ainda não foram sorteadas dizem "Ainda por sortear".
+    - O nome da ronda sai do nº de eliminatórias (8 oitavos, 4 quartos, 2 meias, 1 final). Nas continentais com grupos (Libertadores, Ásia) o filtro mostra os jogos e as rondas a eliminar.
+- Coeficiente UEFA (16/12/2026, pedido do utilizador): a EUR1 (Resto da Europa) junta clubes de vários países e não é uma associação. Fica sempre em último no ranking (`rankingCoeficientes`) e nunca ganha o bónus de vagas (`FORA_DO_RANKING` em `config/coeficiente.ts`). O teste do bónus (epocas) passou a seguir esta regra.
+- Erro de 5 de Julho (16/12/2026), localizado pelo mapa de código do APK em `precoPedido` (valor.ts) com `w.plantel[-3]`. Um jogador da shortlist que fica livre (o contrato acaba a 30/6) entrava nos conselhos de domingo do chefe de recrutamento ("alternativa mais barata a …"), que lhe pedia o preço ao clube. As alternativas agora só procuram alvos com clube. Teste em `shortlist.test.ts`.
+- Seleccionadores reais (16/12/2026): a lista do utilizador (DECISIONS 282) não está neste contentor. `data/fm27/selecoes_fm27.json` foi refeito a partir da Wikidata (CC0, treinador principal actual de cada selecção, consultado a 15/12/2026): 77 de 86, por exemplo Klopp (Alemanha), Xavi Hernández (Países Baixos), Zidane (França), Jorge Jesus (Portugal), Tuchel (Inglaterra), Ancelotti (Brasil), Mancini (Itália).
+  - As selecções com o cargo vago na Wikidata (EUA, Catar, Gana, Argélia, África do Sul, Macedónia do Norte, Chile, Jamaica, Guiné) ficam com um seleccionador gerado.
+  - Sem `fm_uid`, CA ou PA. Os dois testes fm27 de `selecoesNacionais` que pedem o `fm_uid` e os livres da lista original continuam a falhar neste contentor, tal como antes.
+- Mercado de seleccionadores (16/12/2026): os clubes da IA contratam no máximo `SELECCIONADORES.max_saidas_ia` (2) seleccionadores por época, no mundo todo. O clube do utilizador não conta para este limite.
+  - Medido nas 10 épocas × 6 sementes: sem este mercado, 12,37% de jogos de liga com 5+ golos; com ele e sem limite, 12,52% (acima do limite de 12,5% do teste das épocas). Os seleccionadores levavam os clubes grandes a ficar mais fortes.
+  - Penalizar a pontuação dos seleccionadores (0,8 ou 1,5) não bastou (12,51% e 12,53%). `penalidade_seleccionador` fica em 0,3, como antes.

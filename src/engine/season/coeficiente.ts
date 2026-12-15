@@ -1,5 +1,5 @@
 // Coeficiente UEFA da época, por associação (liga que deu a vaga ao clube).
-import { COEFICIENTE as C } from '../../config/coeficiente.ts';
+import { COEFICIENTE as C, FORA_DO_RANKING } from '../../config/coeficiente.ts';
 import type { Temporada } from './temporada.ts';
 import { FaseLigaUEFA } from '../competitions/leaguePhase.ts';
 
@@ -32,4 +32,10 @@ export function coeficientesUEFA(t: Temporada): Record<string, number> {
     n.set(l, (n.get(l) ?? 0) + 1);
   }
   return Object.fromEntries([...soma].map(([l, v]) => [l, Math.round((v / n.get(l)!) * 1000) / 1000]));
+}
+
+/** Ranking das associações pelo coeficiente (melhor primeiro); as de FORA_DO_RANKING vão sempre para o fim. */
+export function rankingCoeficientes(coef: Record<string, number>): [string, number][] {
+  const fora = (l: string) => (FORA_DO_RANKING.includes(l) ? 1 : 0);
+  return Object.entries(coef).sort((a, b) => fora(a[0]) - fora(b[0]) || b[1] - a[1]);
 }

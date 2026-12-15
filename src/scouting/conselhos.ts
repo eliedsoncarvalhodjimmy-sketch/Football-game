@@ -102,7 +102,8 @@ export class Conselhos {
           texto: meses <= K.oportunidade_meses ? `Oportunidade: ${nome} acaba contrato em ${Math.max(0, Math.round(meses))} meses; pode sair barato ou em pré-contrato.` : `Oportunidade: o clube de ${nome} está em crise e precisa de vender.` });
     }
     // Alternativas mais baratas aos alvos recomendados e à shortlist.
-    const alvos = [...recs.map((r) => r.j), ...(this.m.util?.shortlist ?? [])].slice(0, 6);
+    // Só os que têm clube (um da shortlist pode ter ficado livre: sem clube não há preço pedido).
+    const alvos = [...recs.map((r) => r.j), ...(this.m.util?.shortlist ?? [])].filter((a) => st.clube[a] >= 0 && st.clube[a] !== c).slice(0, 6);
     for (const a of alvos) {
       const ga = grupoPos(st.posNat[a]), pa = precoDe(a);
       const va = this.visto(c, a, q, sc.nivel(c, a, dia), ano);

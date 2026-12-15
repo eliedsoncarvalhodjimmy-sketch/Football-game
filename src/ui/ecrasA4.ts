@@ -114,8 +114,10 @@ export function htmlInfra(v: VistaInfra) {
 
 // ---------------------------------------------------------------- Competições
 
-export interface UiComp { comp: string; tab: string; premio: string; pesq: string; aberto: boolean }
-const ZONA_TL: Record<string, string> = { ucl: 'ucl', uel: 'uel', uecl: 'uecl', cont: 'ucl', sobe: 'ucl', po_sobe: 'uel', po_desce: 'playoff', desce: 'desc' };
+export interface UiComp { comp: string; tab: string; premio: string; pesq: string; aberto: boolean;
+  /** Fase escolhida nas continentais ('' = fase de liga ou a primeira). */
+  fase?: string }
+const ZONA_TL: Record<string, string> = { oitavos: 'ucl', po_ko: 'playoff', ucl: 'ucl', uel: 'uel', uecl: 'uecl', cont: 'ucl', sobe: 'ucl', po_sobe: 'uel', po_desce: 'playoff', desce: 'desc' };
 
 export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   const tabs = ['Classificação', 'Calendário', 'Estatísticas', 'Histórico de campeões', 'Prémios'];
@@ -126,7 +128,7 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   if (ui.tab === 'Calendário') return cab + `<section class="c"><h2>Jogos do teu clube</h2>${v.calendario.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa)} – ${nomeClube(x.idFora, x.fora, x.coresFora)}<div class="rot">${esc(x.comp)}</div></span>${x.res ? `<span><b class="num" style="font-size:18px">${x.res}</b> <span class="res ${x.resultado}">${x.resultado}</span></span>` : '<span class="chip info">por jogar</span>'}</div>`).join('') || '<div class="rot">Sem jogos marcados.</div>'}</section>`;
   if (ui.tab === 'Estatísticas') {
     const t = (l: VistaCompeticoes['marcadores'], k: 'g' | 'a', tit: string) => `<section class="c s6"><h2>${tit}</h2><div class="tab-wrap"><table><thead><tr><th class="r">#</th><th>Jogador</th><th>Clube</th><th>Pos.</th><th class="r">J</th><th class="r">${k === 'g' ? 'Golos' : 'Assist.'}</th><th class="r">${k === 'g' ? 'Assist.' : 'Golos'}</th></tr></thead><tbody>${l.map((x, i) => `<tr class="${x.meu ? 'meu' : ''}"><td class="r">${i + 1}</td><td><b>${esc(x.nome)}</b></td><td><span style="display:inline-flex;align-items:center;gap:6px">${escudo(x.cores, 16)}${esc(x.clube)}</span></td><td>${x.pos}</td><td class="r">${x.j}</td><td class="r"><b class="num" style="font-size:18px">${x[k]}</b></td><td class="r">${k === 'g' ? x.a : x.g}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ainda sem dados.</td></tr>'}</tbody></table></div></section>`;
-    return cab + (v.tabela ? `<div class="grelha">${t(v.marcadores, 'g', 'Melhores marcadores')}${t(v.assistentes, 'a', 'Melhores assistentes')}</div><div class="rot" style="margin-top:6px">Golos e assistências em todas as competições da época, dos jogadores dos clubes desta liga.</div>` : '<section class="c"><div class="rot">Estatísticas por liga: escolhe uma liga.</div></section>');
+    return cab + (v.tabela && !v.faseLiga ? `<div class="grelha">${t(v.marcadores, 'g', 'Melhores marcadores')}${t(v.assistentes, 'a', 'Melhores assistentes')}</div><div class="rot" style="margin-top:6px">Golos e assistências em todas as competições da época, dos jogadores dos clubes desta liga.</div>` : '<section class="c"><div class="rot">Estatísticas por liga: escolhe uma liga.</div></section>');
   }
   if (ui.tab === 'Histórico de campeões') {
     const ehLiga = v.historico.some((l) => l.terceiro || l.marcador);
@@ -138,11 +140,23 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
     return cab + `<div class="filtros"><div class="seg" role="group">${v.premios.map((x) => `<button data-premio="${x.id}" class="${x.id === p?.id ? 'on' : ''}">${esc(x.nome)}</button>`).join('')}</div></div>
       <section class="c"><div class="tab-wrap" style="max-height:600px;overflow-y:auto"><table><thead><tr><th>Ano</th><th>Vencedor</th><th>Clube</th><th>Nota</th></tr></thead><tbody>${(p?.lista ?? []).map((x) => `<tr class="${x.fonte === 'jogo' ? 'meu' : ''}"><td>${x.ano}${x.fonte === 'jogo' ? ' <span class="chip info">jogo</span>' : ''}</td><td><b>${esc(x.jogador || '—')}</b></td><td>${esc(x.clube)}</td><td class="muted">${esc(x.nota)}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
-  if (v.tabela) return cab + `<section class="tabela-liga">
+  // Continentais: filtro da fase (fase de liga, play-off, oitavos, …).
+  const FASES_UEFA = ['Fase de liga', 'Play-off', 'Oitavos-de-final', 'Quartos-de-final', 'Meias-finais', 'Final'];
+  const nomesF = v.faseLiga ? FASES_UEFA : v.fases.length ? ['Jogos', ...v.fases.map((f) => f.nome)] : [];
+  const fase = nomesF.includes(ui.fase ?? '') ? ui.fase! : nomesF[0] ?? '';
+  const filtroF = nomesF.length ? `<div class="filtros"><div class="seg" role="group" aria-label="Fase">${nomesF.map((n) => `<button data-fasec="${esc(n)}" class="${n === fase ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>` : '';
+  if (nomesF.length && fase !== 'Fase de liga' && fase !== 'Jogos') {
+    const f = v.fases.find((x) => x.nome === fase);
+    const lado = (id: string, n: string, cores: [string, string], ap: boolean) => `<span class="el-clube ${ap ? 'ap' : ''}">${nomeClube(id, n, cores)}</span>`;
+    return cab + filtroF + `<section class="c"><h2>${esc(fase)}</h2>${f?.eliminatorias.map((e) => `<div class="eliminatoria ${e.meu ? 'meu-l' : ''}">
+      <div class="el-par">${lado(e.idA, e.a, e.coresA, e.apurado === 'a')}${e.agregado ? `<b class="num el-agr">${e.agregado}</b>` : '<span class="muted">vs</span>'}${lado(e.idB, e.b, e.coresB, e.apurado === 'b')}</div>
+      <div class="el-maos">${e.jogos.map((j, k) => `<span>${e.jogos.length > 1 ? `${k + 1}.ª mão` : 'Jogo único'} · ${j.data}${j.res ? ` · <b>${j.res}</b>` : ' · por jogar'}</span>`).join('')}${e.apurado ? `<span class="chip bom">Apurado: ${esc(e.apurado === 'a' ? e.a : e.b)}</span>` : ''}</div></div>`).join('') || '<div class="rot">Ainda por sortear.</div>'}</section>`;
+  }
+  if (v.tabela) return cab + filtroF + `<section class="tabela-liga">
     <div class="tl-linha tl-cab"><span class="tl-pos">Pos</span><span class="tl-clube"></span><span>J</span><span>V</span><span>E</span><span>D</span><span class="tl-g">GM</span><span class="tl-g">GS</span><span>DG</span><span class="tl-pts">Pts</span></div>
     ${v.tabela.map((t) => `<div class="tl-linha ${t.meu ? 'meu' : ''}"><span class="tl-pos z-${ZONA_TL[t.zona] ?? 'nada'}">${String(t.pos).padStart(2, '0')}</span><span class="tl-clube clube-lig" data-clube="${esc(t.id)}" role="link" tabindex="0">${escudo(t.cores, 16)}<b>${esc(t.clube)}</b></span><span>${t.j}</span><span>${t.v}</span><span>${t.e}</span><span>${t.d}</span><span class="tl-g">${t.gm}</span><span class="tl-g">${t.gs}</span><span>${t.gm - t.gs > 0 ? '+' : ''}${t.gm - t.gs}</span><span class="tl-pts">${t.pts}</span></div>`).join('')}
-  </section>`;
-  return cab + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa)} – ${nomeClube(x.idFora, x.fora, x.coresFora)}</span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
+  </section>${v.faseLiga ? `<div class="tl-leg"><span><i class="z-ucl"></i>${v.faseLiga.directos[0]}.º–${v.faseLiga.directos[1]}.º: oitavos-de-final</span><span><i class="z-playoff"></i>${v.faseLiga.playoff[0]}.º–${v.faseLiga.playoff[1]}.º: play-off</span><span><i class="z-nada"></i>Eliminados</span></div>` : ''}`;
+  return cab + filtroF + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa)} – ${nomeClube(x.idFora, x.fora, x.coresFora)}</span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
 }
 
 // ---------------------------------------------------------------- Escritório

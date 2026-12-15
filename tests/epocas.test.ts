@@ -10,6 +10,7 @@ import type { Temporada } from '../src/engine/season/temporada.ts';
 import { atribuirVagas } from '../src/engine/season/qualify.ts';
 import { serializarHistorico, desserializarHistorico } from '../src/storage/serializar.ts';
 import { metricasRealismo, type DadosRelatorio } from '../src/cli/relatorioEpocas.ts';
+import { rankingCoeficientes } from '../src/engine/season/coeficiente.ts';
 
 /** Sementes extra (além da 2026) para as bandas de calibração e de pontos. */
 const SEMENTES_BANDAS = [7, 11, 42, 99, 123];
@@ -171,7 +172,9 @@ describe('10 épocas do mundo fictício', async () => {
 
   it('coeficiente UEFA e bónus do ranking para as 2 melhores associações', () => {
     for (const r of H.filter((h) => h.grupo === 'ago_mai')) {
-      const melhores = Object.entries(r.coeficientes).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([l]) => l);
+      // A EUR1 (Resto da Europa) não é uma associação: fica fora do bónus (pedido do utilizador, 16/12/2026).
+      const melhores = Object.entries(r.coeficientes).filter(([l]) => l !== 'EUR1').sort((a, b) => b[1] - a[1]).slice(0, 2).map(([l]) => l);
+      expect(rankingCoeficientes(r.coeficientes).at(-1)?.[0] === 'EUR1' || !('EUR1' in r.coeficientes)).toBe(true);
       expect(r.bonusProxima).toEqual(melhores);
       expect(Object.keys(r.detentoresProxima).sort()).toEqual(['UCL', 'UECL', 'UEL']);
     }

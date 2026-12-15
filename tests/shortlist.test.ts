@@ -41,4 +41,16 @@ describe('Shortlist', () => {
       ant = agora;
     }
   }, 120_000);
+
+  it('um jogador da shortlist que fica livre não estraga os conselhos do recrutamento (erro de 5 de Julho)', async () => {
+    const a = new Sessao(fontePacotes());
+    const paises = await a.novoMundo(2026);
+    a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[3].id, { nome: 'T', perfilDono: 'dono-banca' });
+    const w = a.w!, st = w.jogadores!, c = a.clube;
+    let j = -1;
+    for (let k = 0; k < st.n && j < 0; k++) if (st.clube[k] >= 0 && st.clube[k] !== c) j = k;
+    a.comando({ tipo: 'shortlist', jogador: st.ids[j], marcar: true });
+    st.clube[j] = -3; // ficou livre (contrato acabou)
+    expect(() => w.mercado!.conselhos.candidatos(c, a.hoje, 20)).not.toThrow();
+  }, 120_000);
 });
