@@ -18,9 +18,9 @@ export interface UiStaff { cargo: string; trocarTreinador: boolean; motivo: 'mut
   /** Renovação aberta no ecrã: id do membro do staff ou 'treinador' (15/12/2026). */
   renovar?: string | null }
 
-const FALA_RENOV: Record<string, (p: { salario: number; anos: number }, nome: string) => string> = {
+const FALA_RENOV: Record<string, (p: { salario: number; anos: number; premio: number }, nome: string) => string> = {
   aceita: (_p, n) => `${n}: «Aceito. Está fechado.»`,
-  contra: (p, n) => `${n}: «Assim não. Fico por ${fM(p.salario)}/ano e ${p.anos} ${p.anos === 1 ? 'ano' : 'anos'}.»`,
+  contra: (p, n) => `${n}: «Assim não. Fico por ${fM(p.salario)}/ano, ${p.anos} ${p.anos === 1 ? 'ano' : 'anos'} e ${fM(p.premio)} de prémio de assinatura.»`,
   recusa: (_p, n) => `${n}: «Isso nem é uma proposta séria.»`,
   rompe: (_p, n) => `${n}: «Não vale a pena continuar. Voltamos a falar daqui a uns meses.»`,
 };
@@ -32,11 +32,12 @@ function htmlRenov(id: string, nome: string, salario: number, fim: number, r: Vi
   const ten = r.tensao ?? 0, corT = ten >= 70 ? 'var(--mau)' : ten >= 45 ? 'var(--aviso)' : 'var(--bom)';
   const acabou = r.estado === 'aceite' || r.estado === 'rompida';
   return `<section class="c s12 renov-box"><h2>Renovação de contrato — ${esc(nome)}</h2>
-    <div class="rot">Contrato actual: ${fM(salario)}/ano até ${fim}.${r.estado === 'aberta' || r.estado === null ? ` Pede <b>${fM(r.pedido.salario)}/ano</b> e <b>${r.pedido.anos} ${r.pedido.anos === 1 ? 'ano' : 'anos'}</b> (cada ano a mais ou a menos encarece o pedido).` : ''}</div>
+    <div class="rot">Contrato actual: ${fM(salario)}/ano até ${fim}.${r.estado === 'aberta' || r.estado === null ? ` Pede <b>${fM(r.pedido.salario)}/ano</b>, <b>${r.pedido.anos} ${r.pedido.anos === 1 ? 'ano' : 'anos'}</b> e <b>${fM(r.pedido.premio)}</b> de prémio de assinatura (cada ano a mais ou a menos encarece o pedido; o prémio conta repartido pelos anos, por isso mais prémio compensa menos salário e vice-versa).` : ''}</div>
     ${r.tensao !== null ? `<div class="renov-tensao" title="Tensão da negociação"><span>Tensão</span><div class="barra"><i style="width:${Math.min(100, ten)}%;background:${corT}"></i></div></div>` : ''}
-    ${r.hist.length ? `<ul class="renov-hist">${r.hist.map((h) => `<li><span class="rot">${esc(h.dia)}</span> Proposta: ${fM(h.salario)}/ano, ${h.anos} ${h.anos === 1 ? 'ano' : 'anos'}<br>${esc(FALA_RENOV[h.resposta](h.pedido, nome))}</li>`).join('')}</ul>` : ''}
+    ${r.hist.length ? `<ul class="renov-hist">${r.hist.map((h) => `<li><span class="rot">${esc(h.dia)}</span> Proposta: ${fM(h.salario)}/ano, ${h.anos} ${h.anos === 1 ? 'ano' : 'anos'}, prémio ${fM(h.premio)}<br>${esc(FALA_RENOV[h.resposta](h.pedido, nome))}</li>`).join('')}</ul>` : ''}
     ${acabou ? `<div class="rot">${r.estado === 'aceite' ? 'Renovação fechada.' : esc(r.pode ?? 'Negociação rompida.')}</div><div class="filtros"><button class="btn" data-renov-fechar="1">Fechar</button></div>`
       : `<div class="filtros renov-form"><label>Salário (€/ano) <input type="number" name="renov-sal" min="0" step="1000" value="${r.pedido.salario}"></label>
+      <label>Prémio de assinatura (€) <input type="number" name="renov-premio" min="0" step="1000" value="${r.pedido.premio}"></label>
       <label>Anos <select name="renov-anos">${r.exigidoPorAnos.map((_x, k) => `<option value="${k + 1}" ${k + 1 === r.pedido.anos ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></label>
       <button class="btn prim" data-renov-enviar="${esc(id)}" ${r.pode ? `disabled title="${esc(r.pode)}"` : ''}>Enviar proposta</button>
       ${r.estado === 'aberta' ? `<button class="btn" data-renov-desistir="${esc(id)}">Desistir</button>` : ''}<button class="btn" data-renov-fechar="1">Fechar</button></div>`}

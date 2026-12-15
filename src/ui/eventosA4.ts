@@ -53,7 +53,8 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     const box = el.closest('.renov-box');
     const salario = Number((box?.querySelector('[name="renov-sal"]') as HTMLInputElement | null)?.value);
     const anos = Number((box?.querySelector('[name="renov-anos"]') as HTMLSelectElement | null)?.value);
-    if (await X.comando({ tipo: 'renovarStaff', membro: d.renovEnviar, salario, anos })) void X.carregarVista();
+    const premio = Number((box?.querySelector('[name="renov-premio"]') as HTMLInputElement | null)?.value) || 0;
+    if (await X.comando({ tipo: 'renovarStaff', membro: d.renovEnviar, salario, anos, premio })) void X.carregarVista();
     return true;
   }
   if (d.trocarTreinador) { U.staff.trocarTreinador = !U.staff.trocarTreinador; X.desenharVista(alvo); return true; }

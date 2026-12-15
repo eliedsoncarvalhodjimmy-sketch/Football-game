@@ -33,14 +33,18 @@ describe('Renovações do staff e amigáveis no calendário', () => {
     expect(r.pode).toBeNull();
     expect(r.pedido.salario).toBeGreaterThan(m.salario * (1 + RENOVACAO_STAFF.aumento - 3 * RENOVACAO_STAFF.ruido));
     // Contraproposta: oferecer 90% do pedido nos anos que prefere → baixa o pedido sem passar o piso.
-    a.comando({ tipo: 'renovarStaff', membro: m.id, salario: Math.round(0.9 * r.pedido.salario), anos: r.pedido.anos });
+    a.comando({ tipo: 'renovarStaff', membro: m.id, salario: Math.round(0.9 * r.pedido.salario), anos: r.pedido.anos, premio: Math.round(0.9 * r.pedido.premio) });
+    expect(r.pedido.premio).toBeGreaterThan(0);
     const n = sm.renovacoes.get(m.id)!;
     expect(n.hist[0].resposta).toBe('contra');
     expect(n.pedido.salario).toBeLessThan(r.pedido.salario);
     expect(n.pedido.salario).toBeGreaterThanOrEqual(Math.round(RENOVACAO_STAFF.piso * r.pedido.salario / 1000) * 1000);
+    expect(n.pedido.premio).toBeLessThan(r.pedido.premio);
     // Aceitar o novo pedido: salário e contrato mudam.
-    a.comando({ tipo: 'renovarStaff', membro: m.id, salario: n.pedido.salario, anos: n.pedido.anos });
+    const caixa = w.economia!.clubes.caixa[c];
+    a.comando({ tipo: 'renovarStaff', membro: m.id, salario: n.pedido.salario, anos: n.pedido.anos, premio: n.pedido.premio });
     expect(n.estado).toBe('aceite');
+    expect(w.economia!.clubes.caixa[c]).toBeLessThan(caixa); // prémio de assinatura pago
     expect(m.salario).toBe(n.pedido.salario);
     expect(m.contratoFim).toBeGreaterThan(a.hoje + 365 * RENOVACAO.anos_maximos - 365);
     // Ruptura: propostas ridículas acumulam tensão até romper; depois não se pode negociar durante a pausa.
@@ -53,7 +57,7 @@ describe('Renovações do staff e amigáveis no calendário', () => {
     const rt = v.dados.treinador.renov, fimT = t.contratoFim ?? a.hoje;
     if (rt.pode === null) {
       // 3 anos (passa sempre o contrato actual, ≤ 2 anos) pelo exigido para 3 anos.
-      a.comando({ tipo: 'renovarStaff', membro: 'treinador', salario: rt.exigidoPorAnos[2], anos: 3 });
+      a.comando({ tipo: 'renovarStaff', membro: 'treinador', salario: rt.exigidoPorAnos[2], anos: 3, premio: rt.pedido.premio });
       expect(sm.renovacoes.get(t.id)!.estado).toBe('aceite');
       expect(t.salario).toBe(rt.exigidoPorAnos[2]);
       expect(t.contratoFim!).toBeGreaterThan(fimT);

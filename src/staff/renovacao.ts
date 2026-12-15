@@ -10,13 +10,14 @@ export interface NegRenovStaff {
   id: string;
   inicio: number;
   /** Pedido actual (salário anual em €, anos). */
-  pedido: { salario: number; anos: number };
+  pedido: { salario: number; anos: number; premio: number };
   inicial: number;
+  inicialPremio: number;
   tensao: number;
   estado: 'aberta' | 'aceite' | 'rompida';
   /** Rompida: só se volta a negociar a partir deste dia. */
   ate?: number;
-  hist: { dia: number; salario: number; anos: number; resposta: RespostaRenov; pedido: { salario: number; anos: number } }[];
+  hist: { dia: number; salario: number; anos: number; premio: number; resposta: RespostaRenov; pedido: { salario: number; anos: number; premio: number } }[];
 }
 
 const mil = (x: number) => Math.round(x / 1000) * 1000;
@@ -29,29 +30,37 @@ export function anosPreferidos(idade: number): number {
 /** Pedido inicial: aumento sobre o salário actual (nunca abaixo do de mercado), com ruído pela pessoa e pelo contrato. */
 export function pedidoInicial(semente: number, id: string, contratoFim: number, salario: number, mercado: number, idade: number) {
   const rng = Rng.de(semente, 'renov-staff', id, contratoFim);
-  return { salario: mil(Math.max(salario * (1 + R.aumento), mercado) * (1 + rng.normal(0, R.ruido))), anos: anosPreferidos(idade) };
+  const sal = mil(Math.max(salario * (1 + R.aumento), mercado) * (1 + rng.normal(0, R.ruido)));
+  return { salario: sal, anos: anosPreferidos(idade), premio: mil(R.premio * sal) };
 }
 
 /** Exigido para uma proposta com `anos`: o pedido, mais caro por cada ano longe do que prefere. */
 export const exigido = (n: NegRenovStaff, anos: number) => n.pedido.salario * (1 + R.anos_custo * Math.abs(anos - n.pedido.anos));
 
+/** Proposta face ao pedido: (salário + prémio/anos) ÷ (exigido para esses anos + prémio pedido/anos). */
+export const racio = (n: NegRenovStaff, salario: number, anos: number, premio: number) => (salario + premio / anos) / (exigido(n, anos) + n.pedido.premio / anos);
+
 /** Responde a uma proposta; actualiza o pedido, a tensão e o estado. */
-export function responder(n: NegRenovStaff, salario: number, anos: number, dia: number): RespostaRenov {
-  const r = salario / exigido(n, anos);
+export function responder(n: NegRenovStaff, salario: number, anos: number, premio: number, dia: number): RespostaRenov {
+  const r = racio(n, salario, anos, premio);
   let resp: RespostaRenov;
   if (r >= 1) { resp = 'aceita'; n.estado = 'aceite'; }
   else {
     n.tensao += R.tensao_base + (1 - r) * R.tensao_por_falta;
     if (n.tensao >= R.tensao_maxima) { resp = 'rompe'; n.estado = 'rompida'; n.ate = dia + R.pausa_dias; }
-    else if (r >= R.contra) { resp = 'contra'; n.pedido = { salario: Math.max(mil(R.piso * n.inicial), mil(n.pedido.salario - R.cede * (n.pedido.salario - salario))), anos: n.pedido.anos }; }
+    else if (r >= R.contra) {
+      resp = 'contra';
+      const cede = (pedido: number, prop: number, piso: number) => (prop < pedido ? Math.max(mil(R.piso * piso), mil(pedido - R.cede * (pedido - prop))) : pedido);
+      n.pedido = { salario: cede(n.pedido.salario, salario, n.inicial), anos: n.pedido.anos, premio: cede(n.pedido.premio, premio, n.inicialPremio) };
+    }
     else resp = 'recusa';
   }
-  n.hist.push({ dia, salario, anos, resposta: resp, pedido: { ...n.pedido } });
+  n.hist.push({ dia, salario, anos, premio, resposta: resp, pedido: { ...n.pedido } });
   return resp;
 }
 
-export function abrir(id: string, dia: number, pedido: { salario: number; anos: number }): NegRenovStaff {
-  return { id, inicio: dia, pedido, inicial: pedido.salario, tensao: R.tensao_inicial, estado: 'aberta', hist: [] };
+export function abrir(id: string, dia: number, pedido: { salario: number; anos: number; premio: number }): NegRenovStaff {
+  return { id, inicio: dia, pedido, inicial: pedido.salario, inicialPremio: pedido.premio, tensao: R.tensao_inicial, estado: 'aberta', hist: [] };
 }
 
 /** Quem se pode renovar no clube `c`: um membro do staff (id) ou o treinador principal ('treinador'). */

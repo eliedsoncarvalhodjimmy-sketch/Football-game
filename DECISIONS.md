@@ -2614,3 +2614,4 @@ cerca de 6,5 dos 10 asiáticos.
     - Directores financeiro e comercial: um resumo da caixa e das receitas.
   As linhas de jogadores abrem a ficha (e "Voltar" regressa ao perfil).
 - Treino de posição, na ficha: a coluna "OVR nela" mostra o OVR actual na posição nova e o estimado no fim do treino. Fica verde se ficar acima do OVR actual na posição natural e vermelho se ficar abaixo.
+- Prémio de assinatura nas renovações do staff e do treinador (16/12/2026): a pessoa pede também um prémio (`RENOVACAO_STAFF.premio` = 15% do salário anual pedido). Na proposta, o prémio conta repartido pelos anos: (salário + prémio/anos) ÷ (exigido + prémio pedido/anos). Assim mais prémio compensa menos salário, e o contrário. Na contraproposta, cada um dos dois que vier abaixo do pedido desce a meio caminho, sem passar o piso. O prémio é pago de uma vez ao fechar (rubrica staff). Nas renovações de jogadores o prémio de assinatura já existia.

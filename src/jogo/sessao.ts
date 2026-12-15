@@ -91,7 +91,7 @@ export type Comando =
   | { tipo: 'contratarStaff'; membro: string }
   | { tipo: 'despedirStaff'; membro: string }
   // 15/12: renovação negociada do staff e do treinador (`membro`: id do staff ou 'treinador'); salário anual em €.
-  | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number }
+  | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number; premio?: number }
   | { tipo: 'desistirRenovacaoStaff'; membro: string }
   // 15/12: promover adjunto/Sub-21/Sub-18 a treinador principal, ou Sub-21/Sub-18 a adjunto (motivo: saída do principal).
   | { tipo: 'promoverStaff'; membro: string; para: 'principal' | 'assistente'; motivo?: 'mutuo_acordo' | 'resultados' }
@@ -552,9 +552,11 @@ export class Sessao {
         const fim = fimDeEpoca(w, c, dia + 120, cmd.anos); // como nos contratos novos: a menos de 4 meses do fim da época, conta a seguinte
         if (fim <= a.contratoFim) throw new Error(`Com ${cmd.anos} ${cmd.anos === 1 ? 'ano' : 'anos'} o contrato não passa do actual: escolhe mais anos.`);
         if (n?.estado !== 'aberta') { n = abrirRenovStaff(a.id, dia, pedidoInicial(w.semente, a.id, a.contratoFim, a.salario, a.mercado, a.idade)); sm.renovacoes.set(a.id, n); }
-        if (responderRenovStaff(n, Math.round(cmd.salario), cmd.anos, dia) === 'aceita') {
+        const premio = Math.max(0, Math.round(cmd.premio ?? 0));
+        if (responderRenovStaff(n, Math.round(cmd.salario), cmd.anos, premio, dia) === 'aceita') {
           a.aplicar(Math.round(cmd.salario), fim, cmd.anos);
-          w.economia!.registar(dia, c, 'staff', `renova com ${a.nome} até ${new Date(fim * 864e5).getUTCFullYear()} (${Math.round(cmd.salario).toLocaleString('pt-PT')} €/ano)`, Math.round(cmd.salario));
+          if (premio > 0) w.economia!.clubes.lancar(c, 'staff', premio);
+          w.economia!.registar(dia, c, 'staff', `renova com ${a.nome} até ${new Date(fim * 864e5).getUTCFullYear()} (${Math.round(cmd.salario).toLocaleString('pt-PT')} €/ano${premio ? `, prémio de assinatura de ${premio.toLocaleString('pt-PT')} €` : ''})`, Math.round(cmd.salario));
         }
         break;
       }

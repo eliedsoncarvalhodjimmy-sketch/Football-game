@@ -97,6 +97,8 @@ export const OBRAS_UTILIZADOR = { caixa_minima: 0.25 };
 export const RENOVACAO_STAFF = {
   aumento: 0.08,
   ruido: 0.06,
+  /** Prémio de assinatura pedido: x × o salário anual pedido (16/12/2026). Conta na proposta repartido pelos anos. */
+  premio: 0.15,
   anos: [1, 5] as [number, number],
   anos_por_idade: [[62, 1], [56, 2], [0, 3]] as [number, number][],
   /** Cada ano de diferença para o que prefere encarece o pedido x. */
