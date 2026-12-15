@@ -68,7 +68,7 @@ export interface VistaJogador {
   marcador: string[];
   /** Treino de mudança de posição (15/12/2026), só para os jogadores do utilizador. */
   treinoPos?: { emCurso: { para: string; nome: string; semanas: number; faltam: number; progresso: number } | null;
-    opcoes: { pos: string; nome: string; semanas: number; ovrAntes: number; ovrDepois: number; sobem: string[]; descem: string[] }[] } | null;
+    opcoes: { pos: string; nome: string; semanas: number; ovrAntes: number; ovrAgora: number; ovrDepois: number; sobem: string[]; descem: string[] }[] } | null;
 }
 
 /** Acções mostradas na ficha (Prompt 13): rótulo, acção e lado. */
@@ -137,7 +137,7 @@ const TEXTO_CONSELHO: Record<string, string> = {
 };
 
 /** Potencial visto pelo próprio clube (conhecimento total): intervalo estreito à volta do real, nunca abaixo do OVR. */
-function potencialEstimado(st: PlayerStore, j: number): [number, number] {
+export function potencialEstimado(st: PlayerStore, j: number): [number, number] {
   const p = st.pot[j], o = st.ovrNat(j);
   return [Math.max(o, p - 3), Math.min(99, Math.max(o, p + 2))];
 }

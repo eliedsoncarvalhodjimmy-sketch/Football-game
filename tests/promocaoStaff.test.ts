@@ -13,6 +13,17 @@ describe('Promoções na equipa técnica', () => {
     const adj0 = sm.porClube[c].find((m) => m.cargo === 'treinador_assistente');
     const fis = sm.porClube[c].find((m) => m.cargo === 'fisioterapeuta')!;
     expect(() => a.comando({ tipo: 'promoverStaff', membro: fis.id, para: 'principal' })).toThrow();
+    // Perfil do staff: cada membro abre, com painéis do cargo; o fisioterapeuta mostra condição e lesionados.
+    for (const m of sm.porClube[c]) {
+      const p = a.vista({ ecra: 'membroStaff', id: m.id });
+      if (p.ecra !== 'membroStaff') throw new Error();
+      expect(p.dados.m.nome).toBe(m.nome);
+      expect(p.dados.atributos.length).toBeGreaterThan(0);
+    }
+    const pf = a.vista({ ecra: 'membroStaff', id: fis.id });
+    if (pf.ecra !== 'membroStaff') throw new Error();
+    expect(pf.dados.paineis.map((x) => x.titulo).join(' ')).toMatch(/Lesionados.*Condição física/);
+    expect(pf.dados.paineis.find((x) => x.titulo.startsWith('Condição'))!.linhas!.length).toBeGreaterThan(15);
     a.comando({ tipo: 'promoverStaff', membro: s21.id, para: 'assistente' });
     expect(s21.cargo).toBe('treinador_assistente');
     if (adj0) expect(adj0.cargo).toBe('treinador_sub21');

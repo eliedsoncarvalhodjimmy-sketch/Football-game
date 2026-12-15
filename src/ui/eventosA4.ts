@@ -14,23 +14,27 @@ interface Contexto {
   desenharVista: (alvo: HTMLElement) => void;
   /** Clube do utilizador (nome e cores), para a cor de destaque dos motion graphics. */
   meuClube: () => { nome: string; cores: [string, string] } | null;
+  /** Abre um ecrã (perfil do staff, voltar ao Staff). */
+  irPara: (ecra: string, membro?: string) => void;
 }
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
+export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
 
 export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const d = el.dataset, U = X.UI;
+  if (d.membroStaff) { U.staff.renovar = null; X.irPara('membroStaff', d.membroStaff); return true; }
+  if (d.irStaff) { U.staff.renovar = null; X.irPara('staff'); return true; }
   if (d.promoverStaff) {
     const [membro, para] = d.promoverStaff.split(':') as [string, 'principal' | 'assistente'];
     const txt = para === 'principal'
       ? `Promover ${d.nome} a treinador principal? ${d.principal} sai por mútuo acordo (indemnização de parte do que falta do contrato, até ${fE(Number(d.ind))}); o lugar de ${d.nome} fica vago.`
       : `Promover ${d.nome} a treinador adjunto? Se já houver adjunto, ele passa para o lugar de ${d.nome}.`;
-    if (confirm(txt) && (await X.comando({ tipo: 'promoverStaff', membro, para }))) void X.carregarVista();
+    if (confirm(txt) && (await X.comando({ tipo: 'promoverStaff', membro, para }))) { if (U.vista?.ecra === 'membroStaff' && para === 'principal') X.irPara('staff'); else void X.carregarVista(); }
     return true;
   }
   if (d.treinoPos !== undefined) {
@@ -68,7 +72,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     return true;
   }
   if (d.despedirStaff) {
-    if (confirm(`Despedir ${d.nome}? Indemnização: ${fE(Number(d.custo))}.`) && (await X.comando({ tipo: 'despedirStaff', membro: d.despedirStaff }))) void X.carregarVista();
+    if (confirm(`Despedir ${d.nome}? Indemnização: ${fE(Number(d.custo))}.`) && (await X.comando({ tipo: 'despedirStaff', membro: d.despedirStaff }))) { if (U.vista?.ecra === 'membroStaff') X.irPara('staff'); else void X.carregarVista(); }
     return true;
   }
   if (d.contratarStaff) {

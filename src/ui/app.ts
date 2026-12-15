@@ -21,7 +21,7 @@ import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicia
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
 import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.ts';
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
-import { htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
+import { htmlMembroStaff, htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
 import { htmlReunioes, eventoReunioes, mudancaReunioes, SELECTOR_REU, ligarReunioes, uiReunioesInicial, type UiReunioes } from './ecraReunioes.ts';
 import { motionNegociacao, htmlDefinicoesMotion, ligarDefinicoesMotion } from './motion/index.ts';
@@ -325,7 +325,7 @@ const INFERIOR = ['inicio', 'plantel', 'mercado', 'financas', 'classificacao'];
 const MAIS = [...ECRAS.map((x) => x[0]).filter((k) => !INFERIOR.includes(k)), 'definicoes'];
 
 // Estado dos ecrãs da A2.
-const UI: { plantel: UiPlantel; jogador: string | null; papelFicha?: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
+const UI: { plantel: UiPlantel; jogador: string | null; membroStaff?: string; papelFicha?: string | null; voltar: string; vista: Vista | null; rascunho: Rascunho | null; formacaoVer: string | null;
   mercado: UiMercado; academia: UiAcademia; neg: number | null; rascNeg: RascNeg | null; rascNegId: number | null; extra: Vista | null;
   staff: UiStaff; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube; imprensa: UiImprensa; selecoes: UiSelecoes; reunioes: UiReunioes } = {
   plantel: { tab: 'principal', filtro: 'Todos', pesquisa: '' }, jogador: null, voltar: 'plantel', vista: null, rascunho: null, formacaoVer: null,
@@ -339,7 +339,8 @@ const UI: { plantel: UiPlantel; jogador: string | null; papelFicha?: string | nu
   reunioes: uiReunioesInicial(),
 };
 ligarReunioes({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), irTactica: () => { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } });
-ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null });
+ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null,
+  irPara: (ecra, membro) => { if (membro) UI.membroStaff = membro; E.ecra = ecra; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); } });
 ligarA3({
   UI, ecra: () => E.ecra, definirEcra: (e) => { E.ecra = e; }, comando: (c) => comando(c), carregarVista: () => carregarVista(),
   desenharVista: (a) => desenharVista(a), irPara: (e) => irPara(e), ecraJogo: () => ecraJogo(),
@@ -349,7 +350,7 @@ function ecraJogo() {
   const r = E.resumo!;
   document.documentElement.style.setProperty('--acento', r.clube.cores[0]);
   document.documentElement.style.setProperty('--acento-2', r.clube.cores[1]);
-  const activo = E.ecra === 'clube' || (E.ecra === 'jogador' && UI.voltar === 'clube') ? UI.clube.voltar : E.ecra === 'jogador' ? (UI.voltar === 'jogador' ? 'plantel' : UI.voltar) : E.ecra === 'negociacao' ? (['escritorio', 'mercado'].includes(UI.voltar) ? UI.voltar : 'mercado') : E.ecra;
+  const activo = E.ecra === 'clube' || (E.ecra === 'jogador' && UI.voltar === 'clube') ? UI.clube.voltar : E.ecra === 'jogador' ? (UI.voltar === 'jogador' ? 'plantel' : UI.voltar) : E.ecra === 'negociacao' ? (['escritorio', 'mercado'].includes(UI.voltar) ? UI.voltar : 'mercado') : E.ecra === 'membroStaff' ? 'staff' : E.ecra;
   const nav = (k: string, t: string) => `<a class="nav ${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}${t}</a>`;
   raiz().innerHTML = `<div class="app">
     <nav class="lateral" aria-label="Navegação principal"><div class="marca">${escudo(r.clube.cores)}<div><b>FutCEO</b><small>${esc(r.clube.nome)}</small></div></div>
@@ -548,7 +549,7 @@ async function simularDias(ate = Infinity) {
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
   if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlCreditosAudio()}`;
-  if (['reunioes', 'plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
+  if (['reunioes', 'plantel', 'jogador', 'membroStaff', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
 }
@@ -557,10 +558,10 @@ async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
   const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'selecoes' ? { ecra: 'selecoes' } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
-    : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
+    : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'membroStaff' ? { ecra: 'membroStaff', id: UI.membroStaff! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
-  const extra: PedidoVista | null = pedido.ecra === 'tactica' ? { ecra: 'plantel' } : pedido.ecra === 'scouting' ? { ecra: 'mercado' } : null;
+  const extra: PedidoVista | null = pedido.ecra === 'membroStaff' ? { ecra: 'staff' } : pedido.ecra === 'tactica' ? { ecra: 'plantel' } : pedido.ecra === 'scouting' ? { ecra: 'mercado' } : null;
   try {
     const [v, n] = await Promise.all([pedir<'vista'>({ tipo: 'vista', pedido }), extra ? pedir<'vista'>({ tipo: 'vista', pedido: extra }) : Promise.resolve(null)]);
     if (E.ecra !== ecra) return;
@@ -583,6 +584,7 @@ function desenharVista(alvo: HTMLElement) {
   else if (v.ecra === 'imprensa') { alvo.innerHTML = htmlImprensa(v.dados, UI.imprensa); actualizarBadgeImprensa(0); }
   else if (v.ecra === 'clube') alvo.innerHTML = htmlClube(v.dados, UI.clube);
   else if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
+  else if (v.ecra === 'membroStaff') alvo.innerHTML = htmlMembroStaff(v.dados, UI.staff, UI.extra?.ecra === 'staff' ? { nome: UI.extra.dados.treinador.nome, indemnizacao: UI.extra.dados.treinador.indemnizacao } : null);
   else if (v.ecra === 'financas') alvo.innerHTML = htmlFinancasP12(v.dados, UI.fin, UI.orcRasc);
   else if (v.ecra === 'infra') alvo.innerHTML = htmlInfra(v.dados);
   else if (v.ecra === 'competicoes') alvo.innerHTML = htmlCompeticoes(v.dados, UI.comp);

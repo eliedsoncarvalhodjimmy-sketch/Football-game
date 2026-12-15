@@ -13,7 +13,7 @@ import type { JogoR } from '../engine/competitions/base.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { NOME_CARGO, CARGOS, type Cargo } from '../config/staff.ts';
-import { ATRIBUTOS_STAFF, CARGO_POR_ID, NOME_DEPARTAMENTO, type Departamento } from '../config/cargos.ts';
+import { ATRIBUTOS_STAFF, EFEITOS_CARGOS, CARGO_POR_ID, NOME_DEPARTAMENTO, type Departamento } from '../config/cargos.ts';
 import { NOME_ATRIBUTO_TREINADOR, ATRIBUTOS_TREINADOR } from '../config/treinadores.ts';
 import { CT_MINIMO, FASES_CT, NOME_FASE_CT, QUEDA_CT } from '../config/match2d/ct.ts';
 import { ctTreinador } from '../coaches/ct.ts';
@@ -29,7 +29,8 @@ import { PREMIOS_HISTORICO, INICIO_HISTORICO } from '../config/historico.ts';
 import { rotuloEpoca } from '../historico/historico.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { salarioPedido } from '../mercado/decisaoJogador.ts';
-import { zonasLiga } from './vistas.ts';
+import { zonasLiga, linhaJogador, potencialEstimado as potencialEstimadoStore } from './vistas.ts';
+import { POS_AREA } from '../staff/staff.ts';
 import type { Carreira } from './sessao.ts';
 
 const DIA_MS = 864e5;
@@ -306,3 +307,78 @@ export function vistaEscritorio(w: World, c: number, dia: number, nome: string, 
 }
 
 export { rotuloEpoca };
+
+// ---------------------------------------------------------------- Perfil de um membro do staff (15/12/2026)
+
+/** Painel do perfil: texto e, se houver, uma tabela (linhas com `jogador` abrem a ficha). */
+export interface PainelStaff { titulo: string; texto?: string; cab?: string[]; linhas?: { jogador?: string; cols: (string | number)[] }[] }
+export interface VistaMembroStaff {
+  m: MembroVista; pais: string; atributos: { nome: string; v: number; efeito: string }[]; paineis: PainelStaff[];
+}
+
+export function vistaMembroStaff(w: World, c: number, id: string, dia: number): VistaMembroStaff {
+  const e = w.economia!, sm = e.staff, st = w.jogadores!;
+  const mb = (sm.porClube[c] ?? []).find((x) => x.id === id);
+  if (!mb) throw new Error('Esse membro já não é do teu staff.');
+  const vs = vistaStaff(w, c, dia);
+  const m = vs.departamentos.flatMap((d) => d.membros).find((x) => x.id === id)!;
+  const ef = EFEITOS_CARGOS[mb.cargo] ?? {};
+  const atributos = Object.entries(mb.atributos).filter(([k]) => k !== 'estilo').map(([k, v]) => ({ nome: (ATRIBUTOS_STAFF as Record<string, string>)[k]?.split(' (')[0] ?? k, v: v as number, efeito: (ef as Record<string, string>)[k]?.replace(/ \(já existe[^)]*\)/, '') ?? '' }));
+  const plantel = w.plantel[c].filter((j) => st.clube[j] === c);
+  const linha = (j: number, esc: 'principal' | 'sub21' | 'sub18' = 'principal') => linhaJogador(w, j, dia, esc);
+  const pct = (f: number) => `${f < 1 ? '−' : '+'}${Math.abs(Math.round((1 - f) * 100))}%`;
+  const paineis: PainelStaff[] = [];
+  const lesionados = () => {
+    const l = plantel.filter((j) => st.indisponivelAte[j] > dia).sort((a, b) => st.indisponivelAte[a] - st.indisponivelAte[b]).map((j) => linha(j));
+    paineis.push({ titulo: `Lesionados (${l.filter((x) => x.estado === 'lesionado').length})`, cab: ['Jogador', 'Pos.', 'Lesão', 'Volta', 'Dias'],
+      linhas: l.filter((x) => x.estado === 'lesionado').map((x) => ({ jogador: x.id, cols: [x.nome, x.pos, x.estadoTexto.replace(/ · \d+ dias$/, '').replace(/^Lesão /, ''), dataPt(st.indisponivelAte[x.j]), st.indisponivelAte[x.j] - dia] })),
+      ...(l.some((x) => x.estado === 'lesionado') ? {} : { texto: 'Ninguém lesionado.' }) });
+  };
+  const condicao = () => {
+    const l = plantel.map((j) => linha(j)).sort((a, b) => a.condicao - b.condicao);
+    paineis.push({ titulo: 'Condição física do plantel', cab: ['Jogador', 'Pos.', 'Condição', 'Estado'], linhas: l.map((x) => ({ jogador: x.id, cols: [x.nome, x.pos, `${x.condicao}%`, x.estadoTexto] })) });
+  };
+  const lista = (titulo: string, js: number[], esc: 'principal' | 'sub21' | 'sub18', texto?: string) => {
+    const l = js.map((j) => linha(j, esc)).sort((a, b) => b.ovr - a.ovr);
+    paineis.push({ titulo, ...(texto ? { texto } : {}), cab: ['Jogador', 'Pos.', 'Idade', 'OVR', 'Potencial'], linhas: l.map((x) => ({ jogador: x.id, cols: [x.nome, x.pos, x.idade, x.ovr, (x.potencial ?? potencialEstimadoStore(st, x.j)).join('–')] })) });
+  };
+  const ac = w.academia;
+  switch (mb.cargo) {
+    case 'fisioterapeuta':
+      paineis.push({ titulo: 'Efeito no clube', texto: `Duração das lesões ${pct(sm.factorDiasLesao(c))} · taxa de lesões ${pct(sm.factorTaxaLesao(c))} (com o preparador físico; cada lesão também depende do departamento médico).` });
+      lesionados(); condicao(); break;
+    case 'preparador_fisico':
+      paineis.push({ titulo: 'Efeito no clube', texto: `Taxa de lesões ${pct(sm.factorTaxaLesao(c))} (a melhor prevenção entre ele e o fisioterapeuta).` });
+      condicao(); lesionados(); break;
+    case 'treinador_gr':
+      lista('Guarda-redes', plantel.filter((j) => POSICOES[st.posNat[j]] === 'GR'), 'principal', `Evolução dos guarda-redes ${sm.bonusGR(c) >= 0 ? '+' : ''}${r1(sm.bonusGR(c))} pontos de desenvolvimento por mês.`); break;
+    case 'coach': {
+      const area = mb.area ?? 'tactica';
+      if (area === 'tactica') paineis.push({ titulo: 'Área: táctica', texto: `Soma ${r1(sm.bonusAnalista(c))} à parcela táctica do treinador nos jogos.` });
+      else lista(`Jogadores da área (${area})`, plantel.filter((j) => POS_AREA[area].includes(st.posNat[j])), 'principal', `Evolução dos jogadores desta área ${sm.bonusCoach(c, POS_AREA[area][0]) >= 0 ? '+' : ''}${r1(sm.bonusCoach(c, POS_AREA[area][0]))} pontos de desenvolvimento por mês.`);
+      break;
+    }
+    case 'treinador_assistente': {
+      const t = w.motor!.treinadores[c];
+      paineis.push({ titulo: 'Apoio ao treinador principal', texto: `Atenua as fraquezas de ${t.nome}: nos atributos em que é melhor, o do principal sobe uma parte da diferença.`, cab: ['Atributo do principal', t.nome, 'Com o adjunto'],
+        linhas: ATRIBUTOS_TREINADOR.map((a) => ({ cols: [NOME_ATRIBUTO_TREINADOR[a], t.atributos[a], r1(sm.atributoTreinador(c, t, a))] })) });
+      break;
+    }
+    case 'treinador_sub21': if (ac) lista('Plantel Sub-21', ac.sub21[c] ?? [], 'sub21'); break;
+    case 'treinador_sub18': if (ac) lista('Plantel Sub-18', ac.sub18[c] ?? [], 'sub18'); break;
+    case 'chefe_juvenil': if (ac) { lista('Sub-21', ac.sub21[c] ?? [], 'sub21', `Coordenação da academia: ${r1(sm.coordenacaoAcademia(c))}/20.`); lista('Sub-18', ac.sub18[c] ?? [], 'sub18'); } break;
+    case 'olheiro': case 'chefe_recrutamento': case 'olheiro_jovens': {
+      const u = w.mercado?.util, sc = w.mercado?.scouting;
+      if (u && sc) paineis.push({ titulo: `Shortlist (${u.shortlist.length})`, texto: `Cada jogador da shortlist ganha ${r1(u.ganhoDiarioShortlist())}% de conhecimento por dia.`, cab: ['Jogador', 'Pos.', 'Clube', 'Conhecimento'],
+        linhas: u.shortlist.map((j) => ({ jogador: st.ids[j], cols: [st.nomes[j], POSICOES[st.posNat[j]], st.clube[j] >= 0 ? w.clubes[st.clube[j]].nome : 'Livre', `${Math.round(sc.nivel(c, j, dia))}%`] })) });
+      break;
+    }
+    case 'diretor_financeiro':
+      paineis.push({ titulo: 'Finanças do clube', texto: `Caixa ${Math.round(e.clubes.caixa[c] / 1e5) / 10} M€ · receita prevista ${Math.round(e.clubes.receitaPrevista[c] / 1e5) / 10} M€/época${mb.contactosTipo ? ` · contactos fortes: ${mb.contactosTipo}` : ''}. Ajuda nas renegociações de dívida e nas projecções (Finanças).` });
+      break;
+    case 'diretor_comercial':
+      paineis.push({ titulo: 'Receitas comerciais', texto: `Receita prevista do clube ${Math.round(e.clubes.receitaPrevista[c] / 1e5) / 10} M€/época. A negociação pesa nos patrocínios; o marketing no merchandising, na bilheteira e nos adeptos.` });
+      break;
+  }
+  return { m, pais: mb.pais ?? w.clubes[c].pais, atributos, paineis };
+}

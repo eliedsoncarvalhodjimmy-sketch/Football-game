@@ -1,6 +1,6 @@
 // Ecrãs da Parte A4 (desenho do protótipo, dados reais do motor): Staff, Finanças e Conselho, Infraestruturas,
 // Competições e Escritório. Só HTML; os eventos são ligados em eventosA4.ts.
-import type { VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
+import type { VistaMembroStaff, VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
@@ -44,9 +44,25 @@ function htmlRenov(id: string, nome: string, salario: number, fim: number, r: Vi
 }
 
 
+/** Perfil de um membro do staff (15/12/2026): como a ficha dos jogadores, com informação do cargo. */
+export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, principal: { nome: string; indemnizacao: number } | null) {
+  const m = v.m;
+  return `<div class="topo"><h1>Perfil do staff</h1><div class="direita" style="display:flex;gap:8px;flex-wrap:wrap">${botaoRenov(m.id, m.renov)}${(m.promover ?? []).map((d) => `<button class="btn" data-promover-staff="${esc(m.id)}:${d}" data-nome="${esc(m.nome)}" data-ind="${principal?.indemnizacao ?? 0}" data-principal="${esc(principal?.nome ?? '')}">${d === 'principal' ? 'Promover a principal' : 'Promover a adjunto'}</button>`).join('')}<button class="btn" data-despedir-staff="${m.id}" data-nome="${esc(m.nome)}" data-custo="${m.indemnizacao}">Despedir</button><button class="btn" data-editar="staff:${esc(m.id)}">Editar</button><button class="btn" data-ir-staff="1">‹ Voltar</button></div></div>
+  <div class="grelha">
+    ${ui.renovar === m.id && m.renov ? htmlRenov(m.id, m.nome, m.salario, m.fim, m.renov) : ''}
+    <section class="c s12"><div class="linha-kv" style="align-items:flex-start;gap:16px;flex-wrap:wrap"><span class="nome-av">${av(m.nome, 120, m.foto, m.rosto)}<span><b style="font-size:22px">${esc(m.nome)}</b>
+      <div class="rot" style="font-size:14px">${esc(m.cargo)}${m.extra ? ` · ${esc(m.extra)}` : ''}</div>
+      <div class="rot">${m.idade} anos · ${esc(v.pais)}</div>
+      <div class="rot">${fM(m.salario)}/ano · contrato até ${m.fim}</div></span></span>
+      <span style="margin-left:auto;text-align:center"><div class="rot">Nível</div><span class="ovr ${corN(m.nivel)}" style="font-size:28px;padding:6px 14px">${m.nivel}</span></span></div></section>
+    <section class="c s12"><h2>Atributos (1–20)</h2><div class="tab-wrap"><table><tbody>${v.atributos.map((a) => `<tr><td>${esc(a.nome)}</td><td class="r"><b class="${corN(a.v)}-t">${a.v}</b></td><td class="rot">${esc(a.efeito)}</td></tr>`).join('')}</tbody></table></div></section>
+    ${v.paineis.map((p) => `<section class="c s12"><h2>${esc(p.titulo)}</h2>${p.texto ? `<div class="rot" style="margin-bottom:6px">${esc(p.texto)}</div>` : ''}${p.linhas?.length ? `<div class="tab-wrap"><table><thead><tr>${(p.cab ?? []).map((h, k) => `<th class="${k ? 'r' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${p.linhas.map((l) => `<tr${l.jogador ? ` class="clic" data-jogador="${esc(l.jogador)}"` : ''}>${l.cols.map((x, k) => `<td class="${k ? 'r' : ''}">${k ? esc(String(x)) : `<b>${esc(String(x))}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}</section>`).join('')}
+  </div>`;
+}
+
 export function htmlStaff(v: VistaStaff, ui: UiStaff) {
   const t = v.treinador;
-  const linha = (m: VistaStaff['departamentos'][number]['membros'][number]) => `<tr><td class="muted">${esc(m.cargo)}${m.extra ? `<div class="rot">${esc(m.extra)}</div>` : ''}</td><td><span class="nome-av">${av(m.nome, 34, m.foto, m.rosto)}<b>${esc(m.nome)}</b></span></td><td class="r">${m.idade}</td><td class="r"><span class="ovr ${corN(m.nivel)}">${m.nivel}</span></td><td>${atrs(m.atributos)}</td><td class="r">${fM(m.salario)}/ano</td><td class="r">${m.fim}</td><td class="r"><button class="btn" data-editar="staff:${esc(m.id)}" title="Editor de base de dados (pede a palavra-passe)">Editar</button> ${botaoRenov(m.id, m.renov)} ${(m.promover ?? []).map((d) => `<button class="btn" data-promover-staff="${esc(m.id)}:${d}" data-nome="${esc(m.nome)}" data-ind="${t.indemnizacao}" data-principal="${esc(t.nome)}">${d === 'principal' ? 'Promover a principal' : 'Promover a adjunto'}</button>`).join(' ')} <button class="btn" data-despedir-staff="${m.id}" data-nome="${esc(m.nome)}" data-custo="${m.indemnizacao}">Despedir</button></td></tr>`;
+  const linha = (m: VistaStaff['departamentos'][number]['membros'][number]) => `<tr><td class="muted">${esc(m.cargo)}${m.extra ? `<div class="rot">${esc(m.extra)}</div>` : ''}</td><td><span class="nome-av clic" data-membro-staff="${esc(m.id)}" role="link" tabindex="0" title="Ver o perfil">${av(m.nome, 34, m.foto, m.rosto)}<b>${esc(m.nome)}</b></span></td><td class="r">${m.idade}</td><td class="r"><span class="ovr ${corN(m.nivel)}">${m.nivel}</span></td><td>${atrs(m.atributos)}</td><td class="r">${fM(m.salario)}/ano</td><td class="r">${m.fim}</td><td class="r"><button class="btn" data-editar="staff:${esc(m.id)}" title="Editor de base de dados (pede a palavra-passe)">Editar</button> ${botaoRenov(m.id, m.renov)} ${(m.promover ?? []).map((d) => `<button class="btn" data-promover-staff="${esc(m.id)}:${d}" data-nome="${esc(m.nome)}" data-ind="${t.indemnizacao}" data-principal="${esc(t.nome)}">${d === 'principal' ? 'Promover a principal' : 'Promover a adjunto'}</button>`).join(' ')} <button class="btn" data-despedir-staff="${m.id}" data-nome="${esc(m.nome)}" data-custo="${m.indemnizacao}">Despedir</button></td></tr>`;
   const cargos = Object.keys(v.vagas);
   const nomeCargo = (id: string) => v.livres.find((x) => x.cargoId === id)?.cargo ?? v.departamentos.flatMap((d) => d.membros).find((x) => x.cargoId === id)?.cargo ?? id;
   const livres = ui.cargo ? v.livres.filter((m) => m.cargoId === ui.cargo) : [];

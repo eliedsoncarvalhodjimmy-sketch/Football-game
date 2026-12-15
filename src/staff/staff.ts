@@ -41,7 +41,7 @@ export interface MembroStaff {
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 /** Atributo do treinador principal → atributo correspondente do assistente. */
 const DO_ASSISTENTE: Record<AtributoTreinador, AtributoStaff> = { tactica: 'conhecimento_tactico', motivacao: 'motivacao', desenvolvimento: 'treino', disciplina: 'disciplina', adaptabilidade: 'flexibilidade', gestao: 'gestao_pessoas', jovens: 'trabalho_jovens' };
-const POS_AREA: Record<string, number[]> = { ataque: [6, 7, 8, 9, 10, 11], defesa: [0, 1, 2, 3, 4, 5], posse: [5, 6, 7, 8] };
+export const POS_AREA: Record<string, number[]> = { ataque: [6, 7, 8, 9, 10, 11], defesa: [0, 1, 2, 3, 4, 5], posse: [5, 6, 7, 8] };
 
 export class StaffMundo {
   porClube: MembroStaff[][] = [];

@@ -93,6 +93,8 @@ export function previsaoTreino(tp: TreinoPosicao, j: number, para: number, dia: 
   return {
     semanas: tp.semanas(j, para, dia),
     ovrAntes: st.ovrPos(j, de),
+    /** OVR actual na posição nova (sem o treino). */
+    ovrAgora: st.ovrPos(j, para),
     ovrDepois: ovrCom(st, j, novo, para),
     sobem: ord.filter((x) => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 3).map((x) => x.nome),
     descem: ord.filter((x) => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.nome),
