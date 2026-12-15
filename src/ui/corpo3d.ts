@@ -323,9 +323,9 @@ export class CamadaGL {
   private bola: THREE.Mesh;
   private sombraTex: THREE.Texture;
   /** Altura da anca na pose de ligação (o boneco é posto com a anca na altura da animação). */
-  constructor(private modelo: ModeloCorpo) {
+  constructor(private modelo: ModeloCorpo, antialias = true) {
     this.canvas = document.createElement('canvas');
-    this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
+    this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias, alpha: true, preserveDrawingBuffer: false });
     this.r.setClearColor(0x000000, 0);
     this.cam.up.set(0, 0, 1);
     this.cena.add(new THREE.HemisphereLight('#ffffff', '#4a6a3a', 1.5));
@@ -442,8 +442,8 @@ export class CamadaGL {
 const _q = new THREE.Quaternion();
 
 /** Carrega o corpo e cria a camada WebGL; null se faltar o ficheiro ou o WebGL (fica o desenho em Canvas 2D). */
-export async function criarCamada(baseUrl = ''): Promise<CamadaGL | null> {
+export async function criarCamada(baseUrl = '', antialias = true): Promise<CamadaGL | null> {
   const m = await carregarCorpo(baseUrl);
   if (!m) return null;
-  try { return new CamadaGL(m); } catch { return null; }
+  try { return new CamadaGL(m, antialias); } catch { return null; }
 }

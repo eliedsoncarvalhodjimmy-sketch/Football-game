@@ -157,9 +157,16 @@ function fotosEditadas(): Plugin {
 /** Modo fm27 com a importação feita (senão: gerado em tudo, sem dados nem logos do FM27 no pacote). */
 const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json'));
 
+/** APK (15/12/2026): com FUTCEO_APK=1 a página leva uma política de segurança (CSP) que só deixa carregar e contactar a
+ *  própria app — nenhum pedido sai para a internet, mesmo que algum código o tentasse. */
+function soLocal(): Plugin {
+  const csp = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self' data: blob:", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'none'"].join('; ');
+  return { name: 'futceo-so-local', apply: 'build', transformIndexHtml: (html) => (process.env.FUTCEO_APK === '1' ? html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`) : html) };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), pacoteImagens(), listaAssets()],
+  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), pacoteImagens(), listaAssets(), soLocal()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).
