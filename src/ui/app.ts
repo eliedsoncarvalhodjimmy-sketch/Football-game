@@ -535,7 +535,9 @@ async function simularDias(ate = Infinity) {
       if (r.avisos.length) { SIM.avisos = r.avisos; break; }
       if (!calAberto) break;
       painelSim();
-      await new Promise((ok) => setTimeout(ok, poupancaLigada() ? ENERGIA.simulacao_dia_ms : INTERFACE.simulacao_dia_ms));
+      // Pausa entre dias, em fatias de 100 ms: "Parar" e o fecho do calendário respondem logo.
+      const fimPausa = Date.now() + (poupancaLigada() ? ENERGIA.simulacao_dia_ms : INTERFACE.simulacao_dia_ms);
+      while (Date.now() < fimPausa && !SIM.parar && calAberto) await new Promise((ok) => setTimeout(ok, Math.min(100, fimPausa - Date.now())));
     }
   } catch (e) { alert(`Erro na simulação: ${(e as Error).message}`); }
   SIM.aCorrer = false; E.aAvancar = false;

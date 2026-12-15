@@ -21,7 +21,7 @@ export function htmlDefinicoesEnergia(): string {
       <div class="seg" role="radiogroup" aria-label="Poupança de energia">
         <button data-energia="1" class="${on ? 'on' : ''}" aria-pressed="${on}">Ligada</button><button data-energia="0" class="${on ? '' : 'on'}" aria-pressed="${!on}">Desligada</button>
       </div>
-      <div class="rot" style="margin-top:14px">Menos bateria e menos aquecimento: o jogo 2D a ${ENERGIA.fps_jogo} imagens por segundo e com contornos mais simples nos jogadores, e uma pausa maior entre dias na simulação. Com a app em segundo plano, a simulação pára sempre. Fica só neste dispositivo.</div>
+      <div class="rot" style="margin-top:14px">Menos bateria e menos aquecimento: o jogo 2D a ${ENERGIA.fps_jogo} imagens por segundo e com contornos mais simples nos jogadores, e uma pausa de ${ENERGIA.simulacao_dia_ms / 1000} s entre dias na simulação (cada dia leva 3 a 5 s). Com a app em segundo plano, a simulação pára sempre. Fica só neste dispositivo.</div>
     </section>
   </div>`;
 }
