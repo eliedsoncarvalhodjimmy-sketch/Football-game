@@ -432,7 +432,7 @@ export class Sessao {
       case 'planoPretemporada': {
         const pt = w.pretemporada;
         if (!pt?.t) throw new Error('Pré-temporada indisponível.');
-        pt.aprovar(pt.t, cmd.amigaveis, this.sim!.segunda);
+        pt.aprovar(pt.t, cmd.amigaveis, this.hoje);
         break;
       }
       case 'sugerir': {

@@ -22,7 +22,7 @@ export interface JogoClube {
   dia: number; comp: string; compNome: string; tipo: TipoJogoCal; casa: boolean;
   adv: string; advId: string; advCores: [string, string]; res: string; resultado: '' | 'V' | 'E' | 'D';
 }
-export type TipoJogoCal = 'liga' | 'taca' | 'ucl' | 'uel' | 'uecl' | 'cont';
+export type TipoJogoCal = 'liga' | 'taca' | 'ucl' | 'uel' | 'uecl' | 'cont' | 'amig';
 
 export interface VistaClube {
   id: string; nome: string; cores: [string, string]; pais: string; cidade: string; estadio: string; capacidade: number;
@@ -145,7 +145,16 @@ export function vistaCalendario(w: World, c: number, dia: number, t: Temporada |
   const aberta = m ? m.janelaAberta(c, dia) : false;
   let d = dia;
   while (m && m.janelaAberta(c, d + 1) === aberta && d - dia < 400) d++;
-  return { hoje: dia, inicio, fim, jogos: t ? jogosDoClube(w, t, c) : [], janela, paragens, janelaAgora: { aberta, dias: d + 1 - dia } };
+  const jogos = t ? jogosDoClube(w, t, c) : [];
+  // Amigáveis da pré-temporada (15/12/2026): no calendário, com o resultado quando já se jogaram.
+  if (w.pretemporada?.c === c) for (const p of w.pretemporada.planos.values()) for (const a of p.amigaveis) {
+    if (a.dia < inicio || a.dia > fim) continue;
+    const k = w.clubes[a.adv], r = a.resultado;
+    jogos.push({ dia: a.dia, comp: 'amigavel', compNome: a.local === 'neutro' ? 'Amigável (digressão)' : 'Amigável', tipo: 'amig', casa: a.local !== 'fora', adv: k.nome, advId: k.id, advCores: k.cores,
+      res: r ? `${r.gm}–${r.gs}` : '', resultado: !r ? '' : r.gm > r.gs ? 'V' : r.gm < r.gs ? 'D' : 'E' });
+  }
+  jogos.sort((x, y) => x.dia - y.dia);
+  return { hoje: dia, inicio, fim, jogos, janela, paragens, janelaAgora: { aberta, dias: d + 1 - dia } };
 }
 
 /** Ano da data (para os rótulos). */

@@ -14,7 +14,7 @@
   --aviso: #e2a33a;
   --mau: #e0565b;
   --info: #5a9be0;
-  --c-liga: #e0565b; --c-taca: #9aa1ab; --c-ucl: #4a86e8; --c-uel: #f2b632; --c-uecl: #3fb67a; --c-pausa: #d9c49a;
+  --c-liga: #e0565b; --c-taca: #9aa1ab; --c-ucl: #4a86e8; --c-uel: #f2b632; --c-uecl: #3fb67a; --c-amig: #8a7fd6; --c-pausa: #d9c49a;
   --f-num: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-texto: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-dados: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
@@ -336,7 +336,7 @@ td.r, th.r { text-align: right; }
 .c2-dia.sel { box-shadow: inset 0 0 0 3px #fff; }
 .c2-dia.jogo { color: #fff; }
 .c2-dia.t-liga { background: linear-gradient(135deg, #b8323a, #ff7a7f); } .c2-dia.t-taca { background: linear-gradient(135deg, #5f6773, #b7bec8); }
-.c2-dia.t-ucl { background: linear-gradient(135deg, #1f4fb8, #5fa4ff); } .c2-dia.t-uel { background: linear-gradient(135deg, #c9890a, #ffd767); color: #1b1640; } .c2-dia.t-uecl { background: linear-gradient(135deg, #1c8a55, #63e3a3); }
+.c2-dia.t-ucl { background: linear-gradient(135deg, #1f4fb8, #5fa4ff); } .c2-dia.t-uel { background: linear-gradient(135deg, #c9890a, #ffd767); color: #1b1640; } .c2-dia.t-uecl { background: linear-gradient(135deg, #1c8a55, #63e3a3); } .c2-dia.t-amig { background: linear-gradient(135deg, #4b3f9e, #a79cf0); }
 .c2-dia.jogo.hoje { box-shadow: inset 0 0 0 3px #fff; }
 .c2-dia.fora.jogo, .c2-dia.fora.pausa { opacity: .5; }
 .c2-esc { position: absolute; top: 6px; right: 6px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }

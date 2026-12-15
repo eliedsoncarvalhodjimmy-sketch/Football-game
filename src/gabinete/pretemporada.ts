@@ -135,16 +135,20 @@ export class PreTemporada {
     p.estado = 'aprovado';
   }
 
-  /** Joga os amigáveis desta semana (chamado pelo simulador, antes da economia da semana). */
-  semana(segunda: number, t: Temporada | undefined) {
+  /** Joga os amigáveis desta semana que ainda faltem (chamado pelo simulador no fecho da semana, antes da economia). */
+  semana(segunda: number, t: Temporada | undefined) { this.jogarAte(segunda, segunda + 6, t); }
+
+  /** Joga os amigáveis por jogar de `desde` a `ate` (o simulador chama-o no fim de cada dia: o amigável joga-se no seu dia
+   *  e aparece no calendário com o resultado; 15/12/2026). */
+  jogarAte(desde: number, ate: number, t: Temporada | undefined) {
     if (!t) return;
     const p = this.planos.get(t.ano);
     if (!p) return;
-    const desta = p.amigaveis.filter((a) => !a.resultado && a.dia >= segunda && a.dia < segunda + 7);
+    const desta = p.amigaveis.filter((a) => !a.resultado && a.dia >= desde && a.dia <= ate);
     if (!desta.length) return;
-    if (p.estado === 'proposta') { p.estado = 'automatico'; this.w.gabinete?.publicar({ dia: segunda, autor: 'treinador', tipo: 'pretemporada', titulo: 'Pré-temporada: segui o meu plano', linhas: ['Presidente, como não houve resposta, a pré-temporada segue o plano que propus.'] }); }
+    if (p.estado === 'proposta') { p.estado = 'automatico'; this.w.gabinete?.publicar({ dia: desde, autor: 'treinador', tipo: 'pretemporada', titulo: 'Pré-temporada: segui o meu plano', linhas: ['Presidente, como não houve resposta, a pré-temporada segue o plano que propus.'] }); }
     for (const a of desta) this.jogar(p, a);
-    if (p.amigaveis.every((a) => a.resultado)) { p.relatorio = this.avaliar(p, segunda); this.w.gabinete?.publicar({ dia: segunda, autor: 'treinador', tipo: 'pretemporada', titulo: 'Balanço da pré-temporada', linhas: ['Já tenho a avaliação dos amigáveis: está na reunião de pré-temporada.'] }); }
+    if (p.amigaveis.every((a) => a.resultado)) { p.relatorio = this.avaliar(p, desde); this.w.gabinete?.publicar({ dia: desde, autor: 'treinador', tipo: 'pretemporada', titulo: 'Balanço da pré-temporada', linhas: ['Já tenho a avaliação dos amigáveis: está na reunião de pré-temporada.'] }); }
   }
 
   private jogar(p: PlanoPre, a: Amigavel) {

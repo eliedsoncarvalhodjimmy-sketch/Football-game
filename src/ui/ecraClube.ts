@@ -52,7 +52,7 @@ export function htmlSeletorComp(v: VistaCompeticoes, ui: UiSeletor) {
 
 export interface UiClube { id: string; tab: 'geral' | 'plantel' | 'staff'; plantel: 'principal' | 'sub21' | 'sub18'; voltar: string }
 
-const ROT_TIPO: Record<string, string> = { liga: 'Liga', taca: 'Taça', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', cont: 'Cont.' };
+const ROT_TIPO: Record<string, string> = { liga: 'Liga', taca: 'Taça', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', cont: 'Cont.', amig: 'Amigável' };
 const linhaJogo = (j: JogoClube) => `<div class="jogo-l"><span class="muted">${fData(j.dia)}<div class="rot">${esc(j.compNome)}</div></span><span>${j.casa ? 'vs' : '@'} ${nomeClube(j.advId, j.adv, j.advCores)}</span>${j.res ? `<span><b class="num" style="font-size:18px">${j.res}</b> <span class="res ${j.resultado}">${j.resultado}</span></span>` : `<span class="chip info">${ROT_TIPO[j.tipo] ?? ''}</span>`}</div>`;
 
 function tabelaPlantel(l: LinhaMercado[], meu: boolean) {
@@ -99,7 +99,7 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
 
 const SVG_TROCA = '<svg class="troca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="janela aberta"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>';
 const SVG_REC = '<svg class="c2-rec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="dia de recuperação"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
-const ROT_CAL: Record<string, string> = { liga: 'LIGA', taca: 'TAÇA', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', cont: 'CONT.' };
+const ROT_CAL: Record<string, string> = { liga: 'LIGA', taca: 'TAÇA', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', cont: 'CONT.', amig: 'AMIG.' };
 
 /** Calendário aberto: a simulação dia a dia actualiza-o e usa o painel do lado (estado, Parar, Jogar, avisos). */
 export interface CalendarioAberto { el: HTMLElement; painel: HTMLElement; actualizar(v: VistaCalendario): void; fechar(): void; aoFechar: (() => void) | null; simulando: boolean }
@@ -135,7 +135,7 @@ export function abrirCalendario(v: VistaCalendario, cores: [string, string], sim
     el.innerHTML = `<div class="modal modal-cal2" role="dialog" aria-label="Calendário">
       <div class="c2-princ"><div class="c2-cab"><h3>Calendário</h3><span class="c2-nav"><button class="c2-b" id="cal-ant" aria-label="Mês anterior">‹</button><button class="c2-b" id="cal-hoje">Hoje</button><button class="c2-b" id="cal-seg" aria-label="Mês seguinte">›</button></span></div>
         <div class="c2-grelha">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((x) => `<div class="c2-sem">${x}</div>`).join('')}${cel}</div>
-        <div class="c2-leg"><span><i style="background:var(--c-liga)"></i>Liga</span><span><i style="background:var(--c-taca)"></i>Taça</span><span><i style="background:var(--c-ucl)"></i>Liga dos Campeões</span><span><i style="background:var(--c-uel)"></i>Liga Europa</span><span><i style="background:var(--c-uecl)"></i>Liga Conferência</span><span><i style="background:var(--c-pausa)"></i>Selecções</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--aviso)" stroke-width="2.6" stroke-linecap="round"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Janela aberta</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c9c3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Recuperação</span></div></div>
+        <div class="c2-leg"><span><i style="background:var(--c-liga)"></i>Liga</span><span><i style="background:var(--c-taca)"></i>Taça</span><span><i style="background:var(--c-ucl)"></i>Liga dos Campeões</span><span><i style="background:var(--c-uel)"></i>Liga Europa</span><span><i style="background:var(--c-uecl)"></i>Liga Conferência</span><span><i style="background:var(--c-amig)"></i>Amigável</span><span><i style="background:var(--c-pausa)"></i>Selecções</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--aviso)" stroke-width="2.6" stroke-linecap="round"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Janela aberta</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c9c3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Recuperação</span></div></div>
       <aside class="c2-lado"><div class="c2-ano">${base.getUTCFullYear()}</div><div class="c2-mes">${MESES[base.getUTCMonth()]}</div>
         <div class="c2-bloco">${pj ? `<div class="c2-rot">Próximo jogo · ${esc(pj.compNome)}</div><div class="c2-pj">${escudo(cores, 30)}<span>vs</span>${escudo(pj.advCores, 30)}</div><b>${esc(pj.adv)}</b><div class="c2-rot">${fData(pj.dia)} · ${pj.casa ? 'em casa' : 'fora'}</div>` : '<div class="c2-rot">Sem jogos marcados.</div>'}</div>
         <div class="c2-bloco"><div class="c2-rot">${v.janelaAgora.aberta ? 'Janela de transferências aberta' : 'Janela de transferências fechada'}</div><div class="c2-dias">${v.janelaAgora.dias} <small>${v.janelaAgora.dias === 1 ? 'dia' : 'dias'}</small></div><div class="c2-rot">até a janela ${v.janelaAgora.aberta ? 'fechar' : 'abrir'}</div></div>

@@ -92,6 +92,8 @@ export class Simulador {
     }
     // Shortlist do utilizador: o conhecimento sobe todos os dias (14/12/2026), não só no fecho da semana.
     this.w.mercado?.util?.observarShortlist(this.segunda + d, 1);
+    // Amigáveis da pré-temporada: jogam-se no seu dia (15/12/2026), não no fecho da semana.
+    this.w.pretemporada?.jogarAte(this.segunda + d, this.segunda + d, this.temporadas.get('ago_mai'));
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));
