@@ -115,3 +115,6 @@ export const RENOVACAO_STAFF = {
   tensao_maxima: 100,
   pausa_dias: 60,
 };
+
+/** Centro de notificações (16/12/2026): contratos (jogadores e staff) a acabar dentro de N dias pedem a renovação. */
+export const NOTIF_CONTRATO_DIAS = 180;

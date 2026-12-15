@@ -12,7 +12,7 @@ import { svg, escudo } from './icones.ts';
 import { iniciarLogos, ligarFalhasLogos } from './logos.ts';
 import { abrirJogo2D } from './jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
-import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, JogoResumo, AvisoDia } from '../jogo/sessao.ts';
+import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, JogoResumo, AvisoDia, Notificacao } from '../jogo/sessao.ts';
 import type { VistaCalendario } from '../jogo/vistasClube.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
@@ -368,6 +368,7 @@ function ecraJogo() {
   el.addEventListener('click', (e) => { if (!mais.hidden && !mais.contains(e.target as Node) && !bMais.contains(e.target as Node)) abrirMais(false); });
   el.querySelector('#b-cal')!.addEventListener('click', () => void abrirCal());
   el.querySelector('#b-imp')!.addEventListener('click', () => irPara('imprensa'));
+  el.querySelector('#b-notif')!.addEventListener('click', () => void abrirNotificacoes());
   el.querySelector('#b-hwg')?.addEventListener('click', () => { UI.imprensa.tab = 'Mercado'; irPara('imprensa'); });
   el.querySelector('#b-continuar')!.addEventListener('click', () => void simularDias());
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
@@ -395,6 +396,7 @@ function irPara(ecra: string) {
 function barraTopo(r: Resumo) {
   return `<div class="barra-topo"><div class="data"><b>${r.data}</b><span>Época ${r.epoca}</span></div>${E.registo?.editado ? '<span class="chip aviso" title="Este save tem edições do editor de base de dados: sem conquistas nem Hall da Fama.">Save editado</span>' : ''}
     <button class="icone-btn" id="b-cal" aria-label="Calendário" title="Calendário">${svg('cal')}</button>
+    <button class="icone-btn" id="b-notif" aria-label="Notificações${r.notificacoes ? ` (${r.notificacoes} por ler)` : ''}" title="Notificações">${svg('sino')}${r.notificacoes ? `<span class="badge">${r.notificacoes > 99 ? '99+' : r.notificacoes}</span>` : ''}</button>
     <button class="icone-btn" id="b-imp" aria-label="Imprensa${r.imprensaNovos ? ` (${r.imprensaNovos} novos)` : ''}" title="Imprensa">${svg('imprensa')}${r.imprensaNovos ? `<span class="badge">${r.imprensaNovos > 99 ? '99+' : r.imprensaNovos}</span>` : ''}</button>
     ${r.hereWeGo?.n ? `<button class="hwg-aviso" id="b-hwg" title="${esc(r.hereWeGo.texto)}" aria-live="polite">HERE WE GO!${r.hereWeGo.n > 1 ? ` ×${r.hereWeGo.n}` : ''}</button>` : ''}
     <button class="icone-btn" id="b-guardar" aria-label="Guardar o progresso" title="Guardar o progresso">${svg('guardar')}</button><span class="aviso-gravar" id="gravado" aria-live="polite"></span>
@@ -478,7 +480,7 @@ function painelSim() {
     h = `<div class="c2-rot">Dia de jogo · ${esc(j.comp)}</div><b>${esc(j.casa)} – ${esc(j.fora)}</b><div class="c2-rot">O jogo só é simulado com a tua autorização. Podes mexer na táctica antes.</div>
       <button class="btn prim" data-sim="jogar">Jogar</button><button class="btn" data-sim-ir="plantel">Ver a equipa</button>`;
   } else if (SIM.avisos.length) {
-    h = `<div class="c2-rot">Simulação parada · ${esc(r.data)}</div><ul class="c2-avisos">${SIM.avisos.slice(0, 6).map((a) => `<li><button class="c2-aviso" data-sim-ir="${a.ecra}">${esc(a.texto)}</button></li>`).join('')}${SIM.avisos.length > 6 ? `<li class="c2-rot">e mais ${SIM.avisos.length - 6}</li>` : ''}</ul>
+    h = `<div class="c2-rot">Simulação parada · ${esc(r.data)}</div><ul class="c2-avisos">${SIM.avisos.slice(0, 6).map((a) => `<li><button class="c2-aviso" data-sim-ir="${SIM.avisos.indexOf(a)}">${esc(a.texto)}</button></li>`).join('')}${SIM.avisos.length > 6 ? `<li class="c2-rot">e mais ${SIM.avisos.length - 6}</li>` : ''}</ul>
       <button class="btn prim" data-sim="continuar">Continuar</button>`;
   } else if (SIM.parou) h = `<div class="c2-rot">Simulação parada · ${esc(r.data)}</div><button class="btn prim" data-sim="continuar">Continuar</button>`;
   p.innerHTML = h;
@@ -495,7 +497,7 @@ async function abrirCal(): Promise<CalendarioAberto | null> {
     cal.painel.addEventListener('click', (ev) => {
       const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-sim],[data-sim-ir]');
       if (!b) return;
-      if (b.dataset.simIr) { const ecra = b.dataset.simIr; cal.fechar(); irPara(ecra); return; }
+      if (b.dataset.simIr) { const v = b.dataset.simIr, a = /^\d+$/.test(v) ? SIM.avisos[Number(v)] : null; cal.fechar(); if (a) irParaAviso(a); else irPara(v); return; }
       const acc = b.dataset.sim;
       if (acc === 'parar') { SIM.parar = true; b.setAttribute('disabled', ''); }
       else if (acc === 'jogar') { SIM.autorizado = E.resumo!.dia; void simularDias(SIM.ate); }
@@ -524,6 +526,7 @@ async function simularDias(ate = Infinity) {
       if (r0.jogoHoje && SIM.autorizado !== r0.dia) { SIM.jogo = r0.jogoHoje; break; }
       const r = await pedir<'dia'>({ tipo: 'avancarDia' });
       E.resumo = r.resumo; E.registo = r.registo;
+      actualizarBadgeNotif(r.resumo.notificacoes);
       UI.rascunho = null; UI.formacaoVer = null;
       if (r.registo.dias === 0 && r.registo.semanas % INTERFACE.gravacao_automatica_semanas === 0) await gravar(true);
       if (await depoisDoDia(r.resumo)) { jogoAberto = true; break; }
@@ -543,6 +546,66 @@ async function simularDias(ate = Infinity) {
   SIM.parou = !SIM.jogo && !SIM.avisos.length;
   if (calAberto) { calAberto.simulando = false; calAberto.actualizar((await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } })).vista.dados as VistaCalendario); painelSim(); }
   if (!jogoAberto) ecraJogo();
+}
+
+// ---------------------------------------------------------------- Notificações (16/12/2026)
+
+/** Contador do botão de notificações (também durante a simulação, sem redesenhar o ecrã). */
+function actualizarBadgeNotif(n: number) {
+  const b = document.getElementById('b-notif');
+  if (!b) return;
+  b.querySelector('.badge')?.remove();
+  if (n) b.insertAdjacentHTML('beforeend', `<span class="badge">${n > 99 ? '99+' : n}</span>`);
+  b.setAttribute('aria-label', `Notificações${n ? ` (${n} por ler)` : ''}`);
+}
+
+const ICONE_NOTIF: Record<string, string> = { gabinete: '🗣️', pretemporada: '🗓️', mercado: '💼', negociacao: '🤝', financas: '💶', lesao: '🩹', contrato: '✍️' };
+
+/** Leva ao ecrã onde se resolve um aviso (ficha do jogador, perfil do staff com a renovação aberta, negociação…). */
+function irParaAviso(x: AvisoDia) {
+  if (x.ecra === 'jogador' && x.alvo) { UI.jogador = x.alvo; UI.papelFicha = undefined; if (E.ecra !== 'jogador') UI.voltar = E.ecra; E.ecra = 'jogador'; ecraJogo(); return; }
+  if (x.ecra === 'membroStaff' && x.alvo) { UI.membroStaff = x.alvo; UI.staff.renovar = x.alvo; E.ecra = 'membroStaff'; ecraJogo(); return; }
+  if (x.ecra === 'negociacao' && x.alvo) { UI.neg = Number(x.alvo); UI.rascNeg = null; if (E.ecra !== 'negociacao') UI.voltar = E.ecra; E.ecra = 'negociacao'; ecraJogo(); return; }
+  irPara(x.ecra === 'jogador' || x.ecra === 'membroStaff' || x.ecra === 'negociacao' ? 'inicio' : x.ecra);
+}
+
+/** Abre o painel das notificações. Trava a simulação; tocar numa leva ao ecrã onde se resolve. */
+async function abrirNotificacoes() {
+  if (SIM.aCorrer) SIM.parar = true;
+  document.getElementById('notif-fundo')?.remove();
+  let lista: Notificacao[];
+  const ler = async (l?: string[] | 'todas') => {
+    const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'notificacoes', ...(l ? { ler: l } : {}) } });
+    return v.vista.ecra === 'notificacoes' ? v.vista.dados : [];
+  };
+  try { lista = await ler(); } catch (e) { alert(`Não foi possível abrir as notificações: ${(e as Error).message}`); return; }
+  const fundo = document.createElement('div');
+  fundo.id = 'notif-fundo'; fundo.className = 'notif-fundo';
+  const fechar = () => { fundo.remove(); document.removeEventListener('keydown', esc_); };
+  const esc_ = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar(); };
+  const desenhar = () => {
+    const n = lista.filter((x) => !x.lida).length;
+    actualizarBadgeNotif(n);
+    fundo.innerHTML = `<div class="notif-painel" role="dialog" aria-label="Notificações"><div class="notif-cab"><b>Notificações</b><span class="muted">${n ? `${n} por ler` : 'tudo lido'}</span>
+      <span style="margin-left:auto;display:flex;gap:6px">${n ? '<button class="btn" data-notif-todas="1">Marcar todas como lidas</button>' : ''}<button class="btn" data-notif-fechar="1" aria-label="Fechar">✕</button></span></div>
+      <ul class="notif-lista">${lista.slice(0, 80).map((x, i) => `<li><button class="notif-item ${x.lida ? 'lida' : ''}" data-notif="${i}"><span class="notif-ic" aria-hidden="true">${ICONE_NOTIF[x.tipo] ?? '•'}</span><span class="notif-txt">${esc(x.texto)}${x.dia !== undefined && E.resumo ? `<small>${new Date(Math.min(x.dia, E.resumo.dia) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}</small>` : ''}</span>${x.lida ? '' : '<i class="notif-ponto" aria-label="por ler"></i>'}</button></li>`).join('') || '<li class="muted" style="padding:16px">Sem notificações.</li>'}</ul></div>`;
+  };
+  fundo.addEventListener('click', async (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t === fundo || t.closest('[data-notif-fechar]')) return fechar();
+    if (t.closest('[data-notif-todas]')) { lista = await ler('todas'); return desenhar(); }
+    const b = t.closest<HTMLElement>('[data-notif]');
+    if (!b) return;
+    const x = lista[Number(b.dataset.notif)];
+    await ler([x.chave]);
+    fechar();
+    if (calAberto) calAberto.fechar();
+    E.resumo && (E.resumo.notificacoes = Math.max(0, E.resumo.notificacoes - (x.lida ? 0 : 1)));
+    irParaAviso(x);
+  });
+  document.addEventListener('keydown', esc_);
+  desenhar();
+  document.body.appendChild(fundo);
 }
 
 /** Ecrãs que só precisam do resumo (os outros pedem uma vista ao worker). */

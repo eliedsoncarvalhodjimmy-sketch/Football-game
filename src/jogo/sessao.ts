@@ -47,7 +47,7 @@ import { N_INFRA } from '../club/store.ts';
 import { custoObra } from '../club/controlador.ts';
 import { indiceRiqueza, fimDeEpoca } from '../economia/contratos.ts';
 import { alvoRenovacao, impedimento, pedidoInicial, abrir as abrirRenovStaff, responder as responderRenovStaff } from '../staff/renovacao.ts';
-import { RENOVACAO_STAFF } from '../config/negociacaoUtilizador.ts';
+import { RENOVACAO_STAFF, NOTIF_CONTRATO_DIAS } from '../config/negociacaoUtilizador.ts';
 import { Rng } from '../core/rng.ts';
 import { STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
@@ -138,7 +138,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes' }
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes' }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -146,7 +146,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
@@ -184,6 +184,8 @@ export interface RegistoJogo {
   jogos2d?: Record<string, Resumo2D>;
   /** Último item da Imprensa visto (Prompt 16, Bloco C): o contador de novos sobrevive à gravação. Não mexe na simulação. */
   imprensaLida?: number;
+  /** Notificações lidas (chaves de `marcasAtencao`); só as que ainda existem. */
+  notifLidas?: string[];
   /** Última mensagem do gabinete (treinador e recrutamento) vista. */
   gabineteLido?: number;
   /** Último item do jornalista de mercado já visto (Bloco D). */
@@ -197,7 +199,11 @@ export interface RegistoJogo {
 }
 
 /** Aviso que pára a simulação dia a dia (e o ecrã onde se trata). */
-export interface AvisoDia { tipo: 'gabinete' | 'mercado' | 'negociacao' | 'pretemporada' | 'financas'; texto: string; ecra: string }
+export interface AvisoDia { tipo: 'gabinete' | 'mercado' | 'negociacao' | 'pretemporada' | 'financas' | 'lesao' | 'contrato'; texto: string; ecra: string;
+  /** Dia do acontecimento (para ordenar) e alvo no ecrã (id do jogador, do membro do staff ou da negociação). */
+  dia?: number; alvo?: string }
+/** Centro de notificações (16/12/2026): um aviso com a chave e se já foi lido. */
+export interface Notificacao extends AvisoDia { chave: string; lida: boolean }
 
 export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
 export interface LigaEscolha { id: string; nome: string; nivel: number; clubes: ClubeEscolha[] }
@@ -230,6 +236,8 @@ export interface Resumo {
    *  da fase de liga). */
   /** Itens novos na Imprensa (Prompt 16, Bloco C), desde a última vez que o ecrã foi aberto. */
   imprensaNovos: number;
+  /** Notificações por ler (16/12/2026). */
+  notificacoes: number;
   /** "Here we go!" novos (notificação). */
   hereWeGo: { n: number; texto: string };
   jogo2d: { chave: string; texto: string; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } | null } | null;
@@ -255,6 +263,7 @@ export class Sessao {
   clube = -1;
   /** Último item da Imprensa visto (guardado no registo, fora dos comandos). */
   imprensaLida = 0;
+  notifLidas = new Set<string>();
   gabineteLido = 0;
   romanoLido = 0;
   registo: RegistoJogo | null = null;
@@ -349,7 +358,10 @@ export class Sessao {
   /** Aplica um comando do utilizador e guarda-o no registo. Lança erro se não for válido (nada muda). */
   comando(cmd: Comando) {
     this.ultimasAlteracoes = [];
+    const antesNotif = this.w && this.clube >= 0 ? new Set(this.marcasAtencao().keys()) : null;
     this.aplicar(cmd);
+    // O que nasce de uma acção do utilizador (resposta a uma proposta dele, renovação feita) não é notificação por ler.
+    if (antesNotif) { for (const k of this.marcasAtencao().keys()) if (!antesNotif.has(k)) this.notifLidas.add(k); if (this.registo) this.registo.notifLidas = [...this.notifLidas]; }
     const editor = COMANDOS_EDITOR.has(cmd.tipo);
     // Registo de alterações (quem, o quê, antes, depois). As fotos aparecem como "foto nova"/"sem foto" (não o ficheiro).
     const quem: Alteracao['quem'] = cmd.tipo === 'reporEdicao' ? 'reposição' : cmd.tipo === 'importarEdicoes' ? 'importação' : 'editor';
@@ -695,6 +707,7 @@ export class Sessao {
     const w = this.w!, dia = this.hoje;
     if (p.ecra === 'plantel') return { ecra: 'plantel', dados: vistaPlantel(w, this.clube, dia) };
     if (p.ecra === 'staff') return { ecra: 'staff', dados: vistaStaff(w, this.clube, dia) };
+    if (p.ecra === 'notificacoes') return { ecra: 'notificacoes', dados: this.notificacoes(p.ler) };
     if (p.ecra === 'membroStaff') return { ecra: 'membroStaff', dados: vistaMembroStaff(w, this.clube, p.id, dia) };
     if (p.ecra === 'reunioes') {
       const dados = vistaReunioes(w, this.clube, dia, this.gabineteLido);
@@ -796,20 +809,41 @@ export class Sessao {
   marcasAtencao(): Map<string, AvisoDia> {
     const w = this.w!, c = this.clube, out = new Map<string, AvisoDia>();
     if (!w || c < 0) return out;
-    for (const m of w.gabinete?.mensagens ?? []) out.set(`g${m.id}`, { tipo: 'gabinete', texto: `${m.autor === 'recrutamento' ? 'Chefe de recrutamento' : m.autor === 'treinador' ? 'Treinador' : 'Reunião'}: ${m.titulo}`, ecra: 'reunioes' });
+    for (const m of w.gabinete?.mensagens ?? []) out.set(`g${m.id}`, { tipo: 'gabinete', texto: `${m.autor === 'recrutamento' ? 'Chefe de recrutamento' : m.autor === 'treinador' ? 'Treinador' : 'Reunião'}: ${m.titulo}`, ecra: 'reunioes', dia: m.dia });
     const u = w.mercado?.util;
     if (u) {
-      for (const e of u.eventos(this.hoje, 400)) out.set(e.tipo === 'aviso' ? `a${e.dia}|${e.texto}` : `${e.tipo}${e.ref}`, { tipo: 'mercado', texto: e.texto, ecra: 'mercado' });
-      for (const n of u.negs) { const h = n.historico.at(-1); if (h) out.set(`n${n.id}|${n.historico.length}`, { tipo: 'negociacao', texto: `${w.jogadores!.nomes[n.jogador]}: ${h.texto}`, ecra: 'mercado' }); }
+      for (const e of u.eventos(this.hoje, 400)) out.set(e.tipo === 'aviso' ? `a${e.dia}|${e.texto}` : `${e.tipo}${e.ref}`, { tipo: 'mercado', texto: e.texto, ecra: 'mercado', dia: e.dia });
+      for (const n of u.negs) { const h = n.historico.at(-1); if (h) out.set(`n${n.id}|${n.historico.length}`, { tipo: 'negociacao', texto: `${w.jogadores!.nomes[n.jogador]}: ${h.texto}`, ecra: 'negociacao', alvo: String(n.id), dia: h.dia }); }
     }
     const pre = w.pretemporada?.t ? w.pretemporada.plano(w.pretemporada.t.ano) : undefined;
     if (pre?.estado === 'proposta') out.set(`p${w.pretemporada!.t!.ano}`, { tipo: 'pretemporada', texto: 'O treinador propõe os amigáveis da pré-temporada', ecra: 'reunioes' });
+    // Lesões e contratos a acabar (16/12/2026): jogadores do plantel e staff.
+    const st = w.jogadores;
+    if (st) for (const j of w.plantel[c] ?? []) {
+      if (st.clube[j] !== c) continue;
+      if (st.indisponivelAte[j] > this.hoje && st.lesaoTipo[j] > 0) out.set(`l${j}|${st.indisponivelAte[j] - st.lesaoDias[j]}`, { tipo: 'lesao', texto: `${st.nomes[j]} lesionado: fora até ${new Date(st.indisponivelAte[j] * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}`, ecra: 'jogador', alvo: st.ids[j], dia: st.indisponivelAte[j] - st.lesaoDias[j] });
+      const fim = st.fimContrato[j];
+      if (fim > 0 && fim - this.hoje <= NOTIF_CONTRATO_DIAS && fim > this.hoje && !u?.activa(j)) out.set(`c${j}|${fim}`, { tipo: 'contrato', texto: `${st.nomes[j]}: o contrato acaba a ${new Date(fim * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })} — pede a renovação`, ecra: 'jogador', alvo: st.ids[j], dia: fim - NOTIF_CONTRATO_DIAS });
+    }
+    for (const m of w.economia?.staff.porClube[c] ?? []) if (m.contratoFim - this.hoje <= NOTIF_CONTRATO_DIAS && m.contratoFim > this.hoje && w.economia!.staff.renovacoes.get(m.id)?.estado !== 'aberta')
+      out.set(`cs${m.id}|${m.contratoFim}`, { tipo: 'contrato', texto: `${m.nome} (staff): o contrato acaba a ${new Date(m.contratoFim * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })} — pede a renovação`, ecra: 'membroStaff', alvo: m.id, dia: m.contratoFim - NOTIF_CONTRATO_DIAS });
     const e = w.economia;
     if (e) {
-      for (const ev of e.eventos) if (ev.clube === c) out.set(`e${ev.dia}|${ev.tipo}|${ev.texto}`, { tipo: 'financas', texto: ev.texto, ecra: 'financas' });
+      for (const ev of e.eventos) if (ev.clube === c) out.set(`e${ev.dia}|${ev.tipo}|${ev.texto}`, { tipo: 'financas', texto: ev.texto, ecra: 'financas', dia: ev.dia });
       for (const a of e.gestaoDividas.aprovacoes) if (a.clube === c) out.set(`ap${a.id}`, { tipo: 'financas', texto: `Director financeiro pede aprovação: ${a.motivo}`, ecra: 'financas' });
     }
     return out;
+  }
+
+  /** Centro de notificações: tudo o que pede atenção, mais recente primeiro, com o estado de leitura. `ler`: chaves a
+   *  marcar como lidas ('todas' = todas). As lidas que já não existem saem da gravação. */
+  notificacoes(ler?: string[] | 'todas'): Notificacao[] {
+    const m = this.marcasAtencao();
+    if (ler === 'todas') for (const k of m.keys()) this.notifLidas.add(k);
+    else for (const k of ler ?? []) this.notifLidas.add(k);
+    for (const k of [...this.notifLidas]) if (!m.has(k)) this.notifLidas.delete(k);
+    if (this.registo) this.registo.notifLidas = [...this.notifLidas];
+    return [...m].map(([chave, a]) => ({ ...a, chave, lida: this.notifLidas.has(chave) })).sort((x, y) => (y.dia ?? this.hoje) - (x.dia ?? this.hoje));
   }
 
   /** Jogo do utilizador marcado para hoje e ainda por jogar (a simulação dia a dia pede autorização antes). */
@@ -868,6 +902,7 @@ export class Sessao {
     aplicarAte(n, nd);
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, dias: nd, comandos: validos, jogos2d: this.registo!.jogos2d };
     this.imprensaLida = r.imprensaLida ?? 0;
+    this.notifLidas = new Set(r.notifLidas ?? []);
     this.gabineteLido = r.gabineteLido ?? 0;
     this.romanoLido = r.romanoLido ?? 0; // o que já tinha sido visto antes de gravar
     prog('pronto', 1, 'Pronto');
@@ -949,6 +984,7 @@ export class Sessao {
       jogoHoje: this.jogoHoje(),
       ultimos: t ? meus.filter((j) => j.r).slice(-5).reverse().map((j) => this.jogoResumo(t, j)) : [],
       semanas: this.registo?.semanas ?? 0,
+      notificacoes: [...this.marcasAtencao().keys()].filter((k) => !this.notifLidas.has(k)).length,
       imprensaNovos: (w.imprensa?.itens ?? []).filter((x) => x.id > this.imprensaLida).length + (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && (!x.errado || x.caiu)).length,
       hereWeGo: (() => { const h = (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && x.fase === 'here_we_go'); return { n: h.length, texto: h.length ? h[h.length - 1].texto : '' }; })(),
       jogo2d: this.ultimoJogo2D ? { chave: this.ultimoJogo2D.chave, texto: `${w.clubes[this.ultimoJogo2D.casa].nome} ${this.ultimoJogo2D.resumo.golos[0]}–${this.ultimoJogo2D.resumo.golos[1]} ${w.clubes[this.ultimoJogo2D.fora].nome}`, cutscene: this.infoCutscene(this.ultimoJogo2D.chave) } : null,

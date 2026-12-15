@@ -994,3 +994,15 @@ body.ed-aberto { overflow: hidden; }
 .renov-tensao { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; text-transform: uppercase; color: var(--muted, #9aa1ad); }
 .renov-tensao .barra { flex: 1; max-width: 240px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
 .renov-tensao .barra i { display: block; height: 100%; }
+/* Centro de notificações (16/12/2026). */
+.notif-fundo { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.45); display: flex; justify-content: flex-end; align-items: flex-start; padding: 64px 16px 16px; }
+.notif-painel { width: min(440px, 100%); max-height: calc(100vh - 80px); display: flex; flex-direction: column; background: var(--cartao, #16191e); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.5); overflow: hidden; }
+.notif-cab { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.notif-lista { list-style: none; margin: 0; padding: 6px; overflow-y: auto; display: grid; gap: 4px; }
+.notif-item { width: 100%; display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.05); color: inherit; font: inherit; cursor: pointer; }
+.notif-item:hover { background: rgba(255,255,255,.09); }
+.notif-item.lida { background: transparent; opacity: .65; }
+.notif-ic { font-size: 18px; line-height: 1.2; }
+.notif-txt { flex: 1; display: grid; gap: 2px; font-size: 13px; }
+.notif-txt small { color: var(--muted, #9aa1ad); font-size: 11px; }
+.notif-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--acento, #3d7bfd); margin-top: 6px; flex: none; }
