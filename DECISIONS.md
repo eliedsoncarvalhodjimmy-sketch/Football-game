@@ -2670,3 +2670,6 @@ cerca de 6,5 dos 10 asiáticos.
 - Mercado de seleccionadores (16/12/2026): os clubes da IA contratam no máximo `SELECCIONADORES.max_saidas_ia` (2) seleccionadores por época, no mundo todo. O clube do utilizador não conta para este limite.
   - Medido nas 10 épocas × 6 sementes: sem este mercado, 12,37% de jogos de liga com 5+ golos; com ele e sem limite, 12,52% (acima do limite de 12,5% do teste das épocas). Os seleccionadores levavam os clubes grandes a ficar mais fortes.
   - Penalizar a pontuação dos seleccionadores (0,8 ou 1,5) não bastou (12,51% e 12,53%). `penalidade_seleccionador` fica em 0,3, como antes.
+- Formador e jovens (16/12/2026): a ordem "o formador vende mais jovens do que o comprador de estrelas" (testes `desviosIA`) estava por um fio. Sem limite de seleccionadores era 19,4% contra 19,2%; com o limite trocava de sinal.
+  - Ajuste no mercado: o formador resiste menos a vender os jovens da casa (`PRECO.arquetipo.formador_jovem` 1,3 → 1,2). Continua a pedir mais por eles.
+  - Medido nas 5 épocas do teste: 19,9% de jovens nas vendas do formador, 15,9% nas do comprador de estrelas e 22,2% nas do clube-vendedor.
