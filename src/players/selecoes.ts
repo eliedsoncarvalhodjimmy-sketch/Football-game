@@ -1,6 +1,5 @@
 // Prompt 6B: jogos pela selecção (internacionalizações), para o F_visibilidade do valor de mercado.
-// O jogo ainda não simula jogos de selecções: nas paragens de selecções do calendário, os melhores de cada país (por
-// OVR) somam jogos. O número inicial vem dos ficheiros (coluna internacionalizacoes) ou é estimado e assinalado
+// Os jogos pela selecção somam-se no mundo das selecções (src/selecoes/mundoSelecoes.ts). O número inicial vem dos ficheiros (coluna internacionalizacoes) ou é estimado e assinalado
 // (intEstimada = 1) pela idade e pelo lugar do jogador entre os melhores do seu país.
 import { SELECOES as S } from '../config/valorMercado.ts';
 import type { World } from '../engine/world.ts';
@@ -29,10 +28,4 @@ export function iniciarInternacionalizacoes(w: World, dia: number) {
     st.internacionalizacoes[j] = k === 3 ? 0 : Math.min(E.maximo, Math.round(anos * E.por_ano[k as 0 | 1 | 2]));
     st.intEstimada[j] = 1;
   });
-}
-
-/** Paragem de selecções: os convocados de cada país (os melhores por OVR) somam os jogos da paragem. */
-export function paragemSelecoes(w: World, dia: number) {
-  const st = w.jogadores!;
-  for (const a of porPais(w, dia).values()) for (const j of a.slice(0, S.convocados)) st.internacionalizacoes[j] = Math.min(65535, st.internacionalizacoes[j] + S.jogos_por_paragem);
 }

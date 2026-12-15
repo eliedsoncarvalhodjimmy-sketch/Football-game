@@ -5,7 +5,7 @@
 // a duas mãos, a 2.ª mão é em casa do melhor.
 import type { Ranhura } from '../../config/calendario.ts';
 import type { Rng } from '../../core/rng.ts';
-import { vencedor, type Competicao, type JogoR } from './base.ts';
+import { vencedor, type Competicao, type JogoR, type RondaFutura } from './base.ts';
 
 export interface Slot {
   semana: number;
@@ -77,6 +77,13 @@ export class MataMata implements Competicao {
   }
 
   jogosPrevistos(s: number): JogoR[] { return this.abertos.filter((j) => j.semana === s && !j.r); }
+
+  rondasFuturas(c: number): RondaFutura[] {
+    if (!this.participantes || this.vencedorFinal !== null || this.fase.has(c) || !this.participantes.includes(c)) return [];
+    const de = this.criados.has(`${this.ronda}`) ? this.ronda + 1 : this.ronda, out: RondaFutura[] = [];
+    for (let r = de; r < this.rondas.length; r++) for (const s of this.rondas[r].slots) out.push({ semana: s.semana, dias: s.dias, ronda: r, final: r === this.rondas.length - 1 });
+    return out;
+  }
 
   private criarRonda(cfg: RondaCfg) {
     const ordem = [...this.emProva].sort((a, b) => this.seed(a) - this.seed(b));

@@ -42,11 +42,11 @@ export const DESEMPENHO = {
 };
 
 /** Resultados colectivos: títulos (PONTUACAO.titulos, repartidos pelos minutos) e fase atingida nas competições
- *  continentais (pontos por fase × peso da competição × participação). A selecção fica a 0 até haver torneios. */
+ *  continentais (pontos por fase × peso da competição × participação), mais os das selecções (títulos e rendimento). */
 export const COLECTIVO = {
   fase: { liga: 0, playoff: 1, oitavos: 4, quartos: 7, meias: 11, final: 16, vencedor: 16 } as Record<string, number>,
   peso_competicao: { continental_1: 1, continental_2: 0.45, continental_3: 0.25 } as Record<string, number>,
-  selecao: 0,
+  // Selecções: os pontos vêm do mundo das selecções (config/competicoesSelecoes.ts PREMIOS_SELECOES).
   /** Peso do colectivo no total (decisão do utilizador na PARAGEM B: metade do que era, para o campeão não encher o top 10). */
   peso: { melhor_do_mundo: 0.5, guarda_redes: 0.25, golden_boy: 0.25 } as Record<string, number>,
 };

@@ -82,7 +82,8 @@ describe('selecções nacionais', () => {
       expect(h).toContain(`data-livre="${v.treinadoresLivres[0].fm_uid}"`);
     } else {
       expect(h).not.toContain('data-livre=');
-      expect(h).toContain('Vaga — a confirmar');
+      // Mundo das selecções (16/12/2026): no gerado o seleccionador é o vivo (gerado), não há vaga.
+      expect(h).toContain(w.selecoes!.treinadores.get('POR')!.nome);
     }
   });
 });

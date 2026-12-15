@@ -6,6 +6,7 @@ import { Nxgn } from '../scouting/nxgn.ts';
 import { Imprensa } from '../imprensa/imprensa.ts';
 import { Romano } from '../imprensa/romano.ts';
 import { iniciarInternacionalizacoes } from '../players/selecoes.ts';
+import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import type { Dados, Continental } from '../data/load.ts';
 import type { Clube, Manifest, RegrasLiga, RegrasTaca } from '../data/types.ts';
 import { completarPacote, novoContexto, clamp, type OpcoesGeracao, type ContextoGeracao } from '../gen/mundoFicticio.ts';
@@ -112,6 +113,8 @@ export class World {
   pretemporada: import('../gabinete/pretemporada.ts').PreTemporada | null = null;
   /** Treinos de mudança de posição do clube do utilizador (15/12/2026). */
   treinoPosicao: import('../players/treinoPosicao.ts').TreinoPosicao | null = null;
+  /** Mundo das selecções (15/12/2026): janelas FIFA, competições internacionais e seleccionadores. */
+  selecoes: import('../selecoes/mundoSelecoes.ts').MundoSelecoes | null = null;
   /** Gabinete do presidente: mensagens do treinador e do chefe de recrutamento (só leitura do mundo). */
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
@@ -233,6 +236,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   if (op.jogadores !== false) gerarJogadoresMundo(w, d, op.afinar !== false);
   if (op.jogadores !== false && d.fm27) quarentenaFotos((id) => w.jogadores?.idx(id) !== undefined);
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);
+  if (op.jogadores !== false) w.selecoes = new MundoSelecoes(w, diaInicioMundo());
   w.janelaPremios = new JanelaPremios(w);
   w.prestigio = new Prestigio(w);
   if (op.jogadores !== false) { w.nxgn = new Nxgn(w); w.imprensa = new Imprensa(w); w.romano = new Romano(w); }

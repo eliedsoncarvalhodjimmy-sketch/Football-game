@@ -37,7 +37,12 @@ export interface Competicao {
   terminada(): boolean;
   /** Jogos já marcados para a semana, sem criar rondas nem sortear nada (leitura para a interface). */
   jogosPrevistos?(semana: number): JogoR[];
+  /** Rondas ainda por sortear em que o clube jogará se continuar em prova (semana e dias possíveis; leitura para o
+   *  calendário, 16/12/2026). */
+  rondasFuturas?(clube: number): RondaFutura[];
 }
+
+export interface RondaFutura { semana: number; dias: number[]; ronda: number; final: boolean }
 
 /** Vencedor de um jogo decisivo (considera a 1.ª mão, prolongamento e penáltis). */
 export function vencedor(j: JogoR): number {

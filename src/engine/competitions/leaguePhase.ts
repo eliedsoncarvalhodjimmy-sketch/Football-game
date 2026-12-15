@@ -5,7 +5,7 @@
 // eliminatórias a duas mãos e final em campo neutro.
 import { CALENDARIO, type ModeloCalendario } from '../../config/calendario.ts';
 import type { Rng } from '../../core/rng.ts';
-import type { Competicao, JogoR } from './base.ts';
+import type { Competicao, JogoR, RondaFutura } from './base.ts';
 import { MataMata, type RondaCfg } from './matamata.ts';
 import { Tabela, type LinhaTabela } from './table.ts';
 import type { CompContinental } from '../../data/load.ts';
@@ -244,6 +244,8 @@ export class FaseLigaUEFA implements Competicao {
   jogosDaSemana(s: number): JogoR[] {
     return [...this.jogos.filter((j) => j.semana === s), ...this.playoff.jogosDaSemana(s), ...this.final.jogosDaSemana(s)];
   }
+
+  rondasFuturas(c: number): RondaFutura[] { return [...this.playoff.rondasFuturas(c), ...this.final.rondasFuturas(c)]; }
 
   jogosPrevistos(s: number): JogoR[] { return [...this.jogos.filter((j) => j.semana === s), ...this.playoff.jogosPrevistos(s), ...this.final.jogosPrevistos(s)]; }
 

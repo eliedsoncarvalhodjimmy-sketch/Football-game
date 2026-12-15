@@ -1,7 +1,7 @@
 // Calendário: 52 semanas por época, a contar da semana (segunda-feira) que
 // contém o início da época (1 de Julho). Cada semana tem duas ranhuras:
 // fim-de-semana (sábado/domingo) e meio da semana (terça a quinta).
-// Valores aproximados; as janelas FIFA reais de 2026/27 estão por confirmar.
+// As paragens de selecções batem com as janelas FIFA de 2026/27 (config/competicoesSelecoes.ts JANELAS_FIFA).
 
 export type Ranhura = 'fds' | 'meio';
 
@@ -48,16 +48,16 @@ export const CALENDARIO = {
       inicio: '07-01',
       primeira_semana: 5, // sábado 8 Ago 2026
       ultima_semana: 46, // sábado 22 Mai 2027
-      paragens_selecoes: [10, 14, 19, 38],
+      paragens_selecoes: [12, 13, 19, 38], // 21/9–4/10, 9–15/11, 22–28/3 (a janela de Junho cai nos play-offs, semana 49)
       continentais: {
         acesso: [7, 8],
-        fase_liga: [11, 13, 16, 18, 21, 23, 29, 30],
+        fase_liga: [11, 15, 16, 18, 21, 23, 29, 30],
         playoff: [33, 34],
         oitavos: [36, 37],
         quartos: [40, 41],
         meias: [43, 44],
         final: 48,
-        grupos: [11, 13, 16, 18, 21, 23],
+        grupos: [11, 15, 16, 18, 21, 23],
         quartos_grupos: [33, 34],
         meias_grupos: [40, 41],
       },

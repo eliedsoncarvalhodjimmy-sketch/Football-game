@@ -12,11 +12,11 @@ import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada';
+export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria';
 export interface Mensagem {
   id: number;
   dia: number;
-  autor: 'treinador' | 'recrutamento' | 'reuniao';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto';
   tipo: TipoMensagem;
   titulo: string;
   linhas: string[];
@@ -38,6 +38,22 @@ export class Gabinete {
   constructor(public w: World, public c: number) {}
 
   ultimoId(): number { return this.seq; }
+
+  /** Convocatórias das selecções (15/12/2026): no dia em que saem, o treinador adjunto diz quem dos nossos foi chamado. */
+  convocatoria(dia: number) {
+    const s = this.w.selecoes, st = this.w.jogadores, cv = s?.ultimaConvocatoria();
+    if (!s || !st || !cv || cv.dia !== dia) return;
+    const nossos: { j: number; texto: string; grupo: string }[] = [];
+    for (const [eq, js] of cv.porSelecao) {
+      if (cv.equipas && !cv.equipas.includes(eq)) continue;
+      for (const j of js) if (st.clube[j] === this.c) nossos.push({ j, texto: `${st.internacionalizacoes[j]} internacionalizações`, grupo: s.nomes.get(eq) ?? eq });
+    }
+    nossos.sort((a, b) => a.grupo.localeCompare(b.grupo, 'pt') || st.ovrNat(b.j) - st.ovrNat(a.j));
+    const n = nossos.length, pais = new Set(nossos.map((x) => x.grupo)).size;
+    this.pôr({ dia, autor: 'adjunto', tipo: 'convocatoria', titulo: `Convocatórias: ${cv.nome}`, jogadores: nossos,
+      linhas: [n ? `Presidente, ${n === 1 ? 'um jogador nosso foi convocado' : `${n} jogadores nossos foram convocados`}${pais > 1 ? ` por ${pais} selecções` : ''}. Voltam depois dos jogos; vou acompanhar a carga de cada um.`
+        : 'Presidente, desta vez nenhum jogador nosso foi convocado. Aproveitamos a paragem para treinar com o grupo todo.'] });
+  }
 
   /** Mensagem de outro módulo (a pré-temporada). */
   publicar(m: Omit<Mensagem, 'id'>) { this.pôr(m); }

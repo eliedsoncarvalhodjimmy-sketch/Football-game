@@ -2616,3 +2616,41 @@ cerca de 6,5 dos 10 asiáticos.
 - Treino de posição, na ficha: a coluna "OVR nela" mostra o OVR actual na posição nova e o estimado no fim do treino. Fica verde se ficar acima do OVR actual na posição natural e vermelho se ficar abaixo.
 - Prémio de assinatura nas renovações do staff e do treinador (16/12/2026): a pessoa pede também um prémio (`RENOVACAO_STAFF.premio` = 15% do salário anual pedido). Na proposta, o prémio conta repartido pelos anos: (salário + prémio/anos) ÷ (exigido + prémio pedido/anos). Assim mais prémio compensa menos salário, e o contrário. Na contraproposta, cada um dos dois que vier abaixo do pedido desce a meio caminho, sem passar o piso. O prémio é pago de uma vez ao fechar (rubrica staff). Nas renovações de jogadores o prémio de assinatura já existia.
 - Centro de notificações (16/12/2026): há um botão com um sino ao lado do da Imprensa, com o número de notificações por ler. Abri-lo pára a simulação e mostra a lista, da mais recente para a mais antiga: reuniões e mensagens do gabinete, a proposta de pré-temporada, ofertas e avisos do mercado, respostas nas negociações, lesões de jogadores do plantel, contratos de jogadores e de staff a acabar em 180 dias ou menos (`NOTIF_CONTRATO_DIAS`; "pede a renovação"), e eventos e aprovações das finanças. Tocar numa notificação marca-a como lida e leva ao ecrã onde se resolve: ficha do jogador, perfil do staff com a renovação aberta, a negociação, reuniões, mercado ou finanças. Há também "Marcar todas como lidas". Uma notificação nova continua a parar a simulação dia a dia, e os avisos do painel do calendário levam ao mesmo destino. O que nasce de uma acção do utilizador (um comando) fica logo como lido. As lidas guardam-se na gravação (`notifLidas`), só enquanto existirem.
+- Mundo das selecções (16/12/2026), `src/selecoes/mundoSelecoes.ts` e `config/competicoesSelecoes.ts`:
+  - Janelas FIFA pelas semanas da época, iguais às datas pedidas em 2026/27: 21/9–6/10 (4 jogos), 9–17/11 (2), 22–30/3 (2) e 7–15/6 (2). Nas outras épocas a janela abre na segunda-feira da mesma semana.
+  - As paragens dos clubes passam a ser as semanas 12, 13, 19 e 38 (antes 10, 14, 19 e 38). A fase de liga da UEFA e os grupos da Libertadores/Ásia saíram da semana 13 para a 15.
+  - A janela de Junho cai nos play-offs dos clubes (semana 49). Não pára os clubes: os jogos das selecções são à quinta e à segunda-feira.
+  - Calendário: os dias das janelas e dos torneios de Verão levam o ícone do globo, com o nome no título do dia.
+  - Ciclo de 4 épocas (fase = (ano − 2026) mod 4):
+    - Fase 0: Liga das Nações. Verão: CAN, Taça Asiática e Gold Cup.
+    - Fase 1: qualificação do Europeu. Verão: Europeu (24) e Copa América (10 da CONMEBOL e as 6 melhores da CONCACAF).
+    - Fase 2: Liga das Nações e 1.ª metade da qualificação do Mundial fora da UEFA. Verão: CAN e Gold Cup.
+    - Fase 3: qualificação da UEFA e 2.ª metade das outras. Verão: Mundial (48).
+  - Simplificações:
+    - A Liga das Nações tem 3 ligas pela força (A 16, B 16, C o resto), sem subidas nem descidas; só a Liga A tem quartos (Março, ida e volta) e Final Four (Junho).
+    - Qualificações em grupos de 5 e 4, ida e volta. Europeu: os 2 primeiros e os melhores 3.os até 24. Mundial UEFA: vencedores e melhores 2.os até 16.
+    - Fora da UEFA: CONMEBOL e CONCACAF em liga única; AFC em 2 grupos; CAF em grupos de 4.
+    - Vagas do Mundial: UEFA 16, CAF 9, AFC 8, CONMEBOL 7, CONCACAF 7 e Nova Zelândia (OFC) directa.
+    - Sem anfitriões nem play-offs intercontinentais. A Rússia está suspensa e só joga amigáveis.
+    - CAN e Taça Asiática com todas as selecções da confederação que existem no jogo.
+  - Torneios de Verão: começam na sexta-feira da semana 50 (≈18 de Junho), com rondas de 4 em 4 dias, em campo neutro, e acabam antes dos prémios (29/7). Têm grupos de ~4 e eliminatórias (melhores 3.os quando é preciso).
+  - Os amigáveis são para quem não tem jogo oficial nesse dia (adversários de força parecida).
+  - Convocatória (3 GR e 23 de campo, os melhores por OVR, sem lesões longas): sai na segunda-feira uma semana antes de cada janela e 3 dias antes dos torneios.
+  - Jogos: golos por Poisson, pela força (OVR médio do onze e o seleccionador). Marcadores e assistências pela posição e pelo OVR; nota de cada jogador; uma internacionalização por jogo realmente jogado.
+    - Isto substitui as "+2 aos 23 melhores" por paragem.
+    - Sem lesões nem cansaço nos jogos das selecções.
+  - Mensagem do treinador adjunto, no dia da convocatória: os nossos convocados por selecção (ou nenhum), com um botão para as convocatórias de todas as selecções.
+  - Ecrã Selecções: tem as convocatórias, os seleccionadores e os jogos de cada selecção, e as competições (tabelas, eliminatórias e marcadores). Mostra também as notícias do mercado de seleccionadores.
+  - Prémios: o colectivo da Bola de Ouro, do Golden Boy e do melhor GR soma os pontos das selecções da janela. A selecção contava 0 até aqui.
+    - Títulos e fases: Mundial 40, continentais 28, Liga das Nações 10, × a parte da fase (vencedor 1 … oitavos 0,1), × a participação (jogos do jogador ÷ jogos da selecção).
+    - Rendimento: (nota − 6,5) × 6 × min(1, jogos ÷ 8), mais 0,6 por golo e 0,35 por assistência, até ±14.
+  - Seleccionadores:
+    - Há um por selecção (no fm27, o nome real no início), com contrato até 31/7, de 2 a 4 anos.
+    - Avaliação: pontos por jogo oficial acima ou abaixo do esperado pela força. Falhar um apuramento sendo das favoritas, ou cair cedo num torneio sendo das 4 mais fortes, pesa −0,5; um título vale +1,2.
+    - Abaixo de −0,35 (com 8 jogos ou mais): despedimento com probabilidade 0,5 no fim da janela ou da prova.
+    - No fim do contrato, renova se estiver no positivo (e tiver menos de 70 anos).
+    - A federação contrata entre os treinadores livres (preferência pelos do país); quem sai vai para os livres.
+  - Os clubes grandes da IA (reputação ≥ 70) podem tentar contratar um seleccionador. O teu clube também, na lista "Treinador livre ou seleccionador" do Staff, com o ícone do globo.
+    - Paga-se à federação meio salário anual, e a selecção contrata outro.
+  - No modo gerado, o ecrã das selecções mostra o seleccionador do jogo, que é gerado. Já não mostra "Vaga — a confirmar". O teste antigo do ecrã foi actualizado para isto.
+- Calendário (16/12/2026): as rondas seguintes da taça e das continentais aparecem enquanto o clube está em prova, no 1.º dia possível. Mostram "?" e "Sorteio", com o adversário por sortear. Quando há sorteio, passam a jogo marcado. As eliminatórias depois da fase de liga UEFA só aparecem quando se sabe quem lá está.

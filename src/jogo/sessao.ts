@@ -138,7 +138,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff' } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes' }
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -605,9 +605,12 @@ export class Sessao {
       }
       case 'despedirTreinador': {
         const e = w.economia!, mt = e.mercadoT;
-        const novo = cmd.novo ? mt.livres.find((t) => t.id === cmd.novo) : undefined;
-        if (cmd.novo && !novo) throw new Error('Esse treinador já não está livre.');
+        // Livre ou seleccionador (15/12/2026: o clube pode tentar contratar um seleccionador, pagando a indemnização).
+        const sel = cmd.novo ? [...(w.selecoes?.treinadores.values() ?? [])].find((t) => t.id === cmd.novo) : undefined;
+        const novo = cmd.novo ? mt.livres.find((t) => t.id === cmd.novo) ?? sel : undefined;
+        if (cmd.novo && !novo) throw new Error('Esse treinador já não está disponível.');
         if (novo && mt.probAceitar(novo, c) < 0.5) throw new Error(`${novo.nome} não aceita vir para o clube.`);
+        if (sel) e.clubes.lancar(c, 'indemnizacoes', w.selecoes!.saiParaClube(sel, c, dia));
         mt.despedir(c, dia, cmd.motivo, Rng.de(w.semente, 'despedir-utilizador', dia, w.clubes[c].id), 'decisão do presidente', novo);
         break;
       }
@@ -717,7 +720,7 @@ export class Sessao {
     }
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
-    if (p.ecra === 'selecoes') return { ecra: 'selecoes', dados: vistaSelecoes(w, dia) };
+    if (p.ecra === 'selecoes') return { ecra: 'selecoes', dados: vistaSelecoes(w, dia, this.clube, p.comp) };
     if (p.ecra === 'imprensa') {
       const dados = vistaImprensa(w, this.clube, [...this.sim!.temporadas.values()], this.imprensaLida, { comp: p.comp, ronda: p.ronda, janela: p.janela }, this.romanoLido, dia);
       this.imprensaLida = w.imprensa?.ultimoId() ?? 0;

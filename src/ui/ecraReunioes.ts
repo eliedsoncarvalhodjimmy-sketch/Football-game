@@ -76,18 +76,19 @@ function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
 }
 
 function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
-  const quem = m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : null;
+  const quem = m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : null;
   const cab = m.autor === 'reuniao' ? `<div class="reu-duo">${av(v.treinador, 34)}${av(v.recrutamento, 34)}</div>` : av(quem, 38);
   const grupos = [...new Set(m.jogadores.map((x) => x.grupo))];
   const jog = grupos.map((g) => `${g ? `<div class="rot" style="margin-top:8px"><b>${esc(g)}</b></div>` : ''}${m.jogadores.filter((x) => x.grupo === g).map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos${x.estimado !== null ? ` · ${x.rotulo} ${x.estimado}` : ''}</span><div class="rot">${esc(x.texto)}</div></span></div>`).join('')}`).join('');
   const onze = m.onze ? `<div class="reu-onze"><b>${esc(m.formacao ?? '')}</b> ${m.onze.map((x) => `<span class="clic" data-jogador="${x.id}">${x.pos} ${esc(x.nome)}</span>`).join(' · ')}</div>` : '';
   const acc = m.tipo === 'antevisao' && m === v.mensagens.find((x) => x.tipo === 'antevisao') ? `<div class="reu-accoes"><button class="btn prim" data-reu-aceitar="1">Aceitar o plano do treinador</button><button class="btn" data-reu-alterar="1">Alterar na Táctica</button>${v.sugestaoPendente ? '<span class="rot">Tens uma sugestão enviada: aceitar retira-a.</span>' : ''}</div>` : '';
+  const sel = m.tipo === 'convocatoria' ? `<div class="reu-accoes"><button class="btn prim" data-ir="selecoes">Ver as convocatórias de todas as selecções</button></div>` : '';
   return `<article class="reu-msg ${m.nova ? 'nova' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b><div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div></div>
-    ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${jog}${acc}</article>`;
+    ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${jog}${acc}${sel}</article>`;
 }
 
 export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
-  const ms = v.mensagens.filter((m) => ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador'));
+  const ms = v.mensagens.filter((m) => ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto'));
   const f = (k: UiReunioes['filtro'], t: string) => `<button class="btn ${ui.filtro === k ? 'prim' : ''}" data-reu-filtro="${k}">${t}</button>`;
   return `<div class="topo"><h1>Reuniões</h1><span class="sub">Treinador e recrutamento</span></div>
   <div class="grelha">${htmlPre(v.pre, ui)}

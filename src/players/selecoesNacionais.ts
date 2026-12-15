@@ -28,6 +28,9 @@ let registo: DadosSelecoesFm27 | null = null;
 /** Chamado ao construir o mundo; o modo gerado limpa o que um mundo anterior tenha deixado. */
 export function definirSelecoesFm27(d: DadosSelecoesFm27 | null | undefined) { registo = d ?? null; }
 
+/** Seleccionadores reais do pacote fm27 (vazio no modo gerado). */
+export function seleccionadoresFm27(): SeleccionadorFm27[] { return registo?.seleccionadores ?? []; }
+
 /** Lê o selecoes.json do pacote (formato de data/fm27/selecoes_fm27.json). */
 export function lerSeleccionadoresFm27(txt: string): SeleccionadorFm27[] {
   const d = JSON.parse(txt) as { selecoes: Record<string, unknown>[] };

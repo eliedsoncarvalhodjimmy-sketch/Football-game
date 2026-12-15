@@ -56,11 +56,9 @@ export const VALOR_MERCADO = {
   ancora: 0.3,
 };
 
-/** Internacionalizações (Prompt 6B): estimativa inicial quando os ficheiros não trazem o número, e convocatórias nas
- *  paragens de selecções (os melhores de cada país por OVR somam jogos). */
+/** Internacionalizações (Prompt 6B): estimativa inicial quando os ficheiros não trazem o número (os jogos pela selecção
+ *  somam-se no mundo das selecções, config/competicoesSelecoes.ts). */
 export const SELECOES = {
-  convocados: 23,
-  jogos_por_paragem: 2,
   idade_minima: 17,
   /** Estimativa inicial: (idade − idade_inicio) × jogos por ano, pelo lugar no país (1.º–11.º, 12.º–23.º, 24.º–40.º). */
   estimativa: { idade_inicio: 20, por_ano: [7, 4, 1.5] as [number, number, number], lugares: [11, 23, 40] as [number, number, number], maximo: 180 },

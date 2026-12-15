@@ -6,7 +6,6 @@ import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { CALENDARIO } from '../config/calendario.ts';
-import { modelo } from '../engine/calendar/scheduler.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { NOME_CARGO } from '../config/staff.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
@@ -21,6 +20,8 @@ const anoDe = (dia: number) => new Date(dia * DIA_MS).getUTCFullYear();
 export interface JogoClube {
   dia: number; comp: string; compNome: string; tipo: TipoJogoCal; casa: boolean;
   adv: string; advId: string; advCores: [string, string]; res: string; resultado: '' | 'V' | 'E' | 'D';
+  /** Ronda futura (taça, continentais) ainda sem sorteio: o clube joga-a se continuar em prova. */
+  porSortear?: boolean;
 }
 export type TipoJogoCal = 'liga' | 'taca' | 'ucl' | 'uel' | 'uecl' | 'cont' | 'amig';
 
@@ -59,8 +60,9 @@ export interface VistaCalendario {
   jogos: JogoClube[];
   /** Dias (absolutos) com a janela de transferências do clube aberta. */
   janela: number[];
-  /** Fins-de-semana das paragens de selecções. */
+  /** Dias das selecções (janelas FIFA e torneios de Verão) e o que se joga em cada um (ícone do globo). */
   paragens: number[];
+  selecoes: Record<number, string>;
   janelaAgora: { aberta: boolean; dias: number };
 }
 
@@ -88,7 +90,19 @@ export function jogosDoClube(w: World, t: Temporada, c: number): JogoClube[] {
       adv: w.clubes[adv].nome, advId: w.clubes[adv].id, advCores: w.clubes[adv].cores,
       res: j.r ? `${gm}–${gs}${j.r.pen ? ` (g.p.)` : ''}` : '', resultado,
     };
-  }).sort((a, b) => a.dia - b.dia);
+  }).concat(rondasPorSortear(t, c, meus)).sort((a, b) => a.dia - b.dia);
+}
+
+/** Taça e continentais (16/12/2026): as rondas seguintes aparecem no calendário enquanto o clube está em prova, com o
+ *  adversário por sortear (no 1.º dia possível da ranhura). */
+function rondasPorSortear(t: Temporada, c: number, marcados: JogoR[]): JogoClube[] {
+  const out: JogoClube[] = [];
+  for (const cp of t.comps) for (const r of cp.rondasFuturas?.(c) ?? []) {
+    if (r.semana < t.semana || marcados.some((j) => j.semana === r.semana && (j.comp === cp.id || j.comp.startsWith(`${cp.id}_`)))) continue;
+    out.push({ dia: t.base + r.semana * 7 + (r.dias[0] ?? 2), comp: cp.id, compNome: `${cp.nome} · ${r.final ? 'final' : `${r.ronda + 1}.ª eliminatória`}`, tipo: tipoDe(t, cp.id), casa: true,
+      adv: 'Por sortear', advId: '', advCores: ['#3a3f4b', '#8a93a3'], res: '', resultado: '', porSortear: true });
+  }
+  return out;
 }
 
 export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: Temporada | null): VistaClube {
@@ -124,7 +138,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
     valorPlantel: principal.reduce((s, j) => s + valorMercado(w, j, dia, e?.inflacao ?? 1), 0),
     idadeMedia: principal.length ? Math.round((principal.reduce((s, j) => s + st.idade(j, dia), 0) / principal.length) * 10) / 10 : 0,
     forma: jogados.slice(-5).map((x) => x.resultado as 'V' | 'E' | 'D'),
-    ultimos: jogados.slice(-5).reverse(), proximos: jogos.filter((x) => !x.resultado).slice(0, 5),
+    ultimos: jogados.slice(-5).reverse(), proximos: jogos.filter((x) => !x.resultado && !x.porSortear).slice(0, 5),
     plantel: {
       principal: principal.map(linha).sort(ordem),
       sub21: doClube(ac?.sub21[c]).map(linha).sort(ordem),
@@ -140,8 +154,8 @@ export function vistaCalendario(w: World, c: number, dia: number, t: Temporada |
   const m = w.mercado;
   const janela: number[] = [];
   if (m) for (let d = inicio; d <= fim; d++) if (m.janelaAberta(c, d)) janela.push(d);
-  const paragens: number[] = [];
-  if (t) for (const s of modelo(t.grupo).paragens_selecoes) for (const d of CALENDARIO.dias.fds) paragens.push(t.base + s * 7 + d);
+  const selecoes = Object.fromEntries(w.selecoes?.diasSelecoes(inicio, fim + 31) ?? []) as Record<number, string>;
+  const paragens = Object.keys(selecoes).map(Number);
   const aberta = m ? m.janelaAberta(c, dia) : false;
   let d = dia;
   while (m && m.janelaAberta(c, d + 1) === aberta && d - dia < 400) d++;
@@ -154,7 +168,7 @@ export function vistaCalendario(w: World, c: number, dia: number, t: Temporada |
       res: r ? `${r.gm}–${r.gs}` : '', resultado: !r ? '' : r.gm > r.gs ? 'V' : r.gm < r.gs ? 'D' : 'E' });
   }
   jogos.sort((x, y) => x.dia - y.dia);
-  return { hoje: dia, inicio, fim, jogos, janela, paragens, janelaAgora: { aberta, dias: d + 1 - dia } };
+  return { hoje: dia, inicio, fim, jogos, janela, paragens, selecoes, janelaAgora: { aberta, dias: d + 1 - dia } };
 }
 
 /** Ano da data (para os rótulos). */

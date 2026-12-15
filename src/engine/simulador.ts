@@ -12,10 +12,8 @@ import { baseDias } from './calendar/datas.ts';
 import type { JogoR } from './competitions/base.ts';
 import { evoluirMes, parteMinutosPorOrdem } from '../players/evolucao.ts';
 import { MOTOR } from '../config/motor.ts';
-import { paragemSelecoes } from '../players/selecoes.ts';
 import { atribuirPremios } from '../premios/premios.ts';
 import { CALENDARIO_PREMIOS } from '../config/premios.ts';
-import { modelo } from './calendar/scheduler.ts';
 import { EVOLUCAO } from '../config/evolucao.ts';
 
 export interface InicioEpoca {
@@ -96,6 +94,9 @@ export class Simulador {
     this.w.pretemporada?.jogarAte(this.segunda + d, this.segunda + d, this.temporadas.get('ago_mai'));
     // Treinos de mudança de posição (15/12/2026): a familiaridade sobe todos os dias.
     this.w.treinoPosicao?.dia(this.segunda + d);
+    // Selecções (15/12/2026): convocatórias, sorteios e jogos internacionais no seu dia.
+    this.w.selecoes?.dia(this.segunda + d);
+    this.w.gabinete?.convocatoria(this.segunda + d);
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));
@@ -157,8 +158,6 @@ export class Simulador {
     }
     this.w.motor?.semana();
     this.w.academia?.semana(this.segunda);
-    // Paragem de selecções (calendário de Agosto a Maio): os convocados de cada país somam jogos pela selecção.
-    { const t = this.temporadas.get('ago_mai'); if (st && t && modelo('ago_mai').paragens_selecoes.includes(Math.round((this.segunda - t.base) / 7))) paragemSelecoes(this.w, this.segunda); }
     this.semanaPassos = [];
     for (const [g, t] of [...this.temporadas]) {
       const local = Math.round((this.segunda - t.base) / 7);

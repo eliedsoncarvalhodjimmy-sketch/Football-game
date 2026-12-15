@@ -6,7 +6,7 @@
 // ronda vêm do planeador de taças do país (season/tacas.ts).
 import type { RegrasTaca } from '../../data/types.ts';
 import type { Rng } from '../../core/rng.ts';
-import { vencedor, type Competicao, type JogoR } from './base.ts';
+import { vencedor, type Competicao, type JogoR, type RondaFutura } from './base.ts';
 import type { Slot } from './matamata.ts';
 
 /** Nº de rondas (a última é a final), dadas as entradas por ronda. */
@@ -81,6 +81,16 @@ export class Taca implements Competicao {
   }
 
   jogosPrevistos(s: number): JogoR[] { return this.abertos.filter((j) => j.semana === s && !j.r); }
+
+  rondasFuturas(c: number): RondaFutura[] {
+    if (this.vencedorFinal !== null || this.fase.has(c)) return [];
+    const entra = this.entrantes.findIndex((e) => e.includes(c));
+    if (entra < 0 && !this.emProva.includes(c)) return [];
+    const de = Math.max(this.criada === this.ronda ? this.ronda + 1 : this.ronda, entra < 0 ? 0 : entra);
+    const out: RondaFutura[] = [];
+    for (let r = de; r < this.nRondas; r++) for (const s of this.slots[r]) out.push({ semana: s.semana, dias: s.dias, ronda: r, final: r === this.nRondas - 1 });
+    return out;
+  }
 
   private criarRonda() {
     const r = this.ronda;

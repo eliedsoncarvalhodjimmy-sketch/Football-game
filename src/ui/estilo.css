@@ -342,6 +342,12 @@ td.r, th.r { text-align: right; }
 .c2-esc { position: absolute; top: 6px; right: 6px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
 .c2-info { position: absolute; left: 8px; bottom: 6px; display: grid; line-height: 1.15; font-size: 12px; } .c2-info b { font-size: 13px; letter-spacing: .04em; }
 .c2-dia.pausa { background: linear-gradient(135deg, rgba(217,196,154,.38), rgba(217,196,154,.18)); }
+.c2-dia.sortear { opacity: .62; } .c2-q { font: 700 22px/1 inherit; width: 30px; height: 30px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.7); display: grid; place-items: center; }
+.c2-globo { position: absolute; top: 6px; right: 7px; width: 15px; height: 15px; color: #f3e6c8; opacity: .9; } .c2-globo svg { width: 100%; height: 100%; display: block; }
+.c2-dia.jogo .c2-globo { top: auto; bottom: 5px; right: auto; left: 50%; width: 12px; height: 12px; }
+.sel-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; } .sel-grupo h3 { margin: 4px 0; } tr.sel-ap td:first-child { box-shadow: inset 3px 0 0 var(--bom, #3fb67a); }
+.topo h1 svg { width: 26px; height: 26px; vertical-align: -3px; }
+.chip-sel svg { width: 13px; height: 13px; vertical-align: -2px; }
 .c2-ev { position: absolute; left: 8px; bottom: 6px; right: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #f3e6c8; }
 .c2-rec { position: absolute; right: 8px; bottom: 8px; width: 18px; height: 18px; color: #c9c3ff; opacity: .85; }
 .c2-dia .troca { position: absolute; top: 6px; right: 6px; width: 15px; height: 15px; color: var(--aviso); }
@@ -356,7 +362,7 @@ td.r, th.r { text-align: right; }
 .c2-dias { font-family: var(--f-num); font-size: 44px; font-weight: 700; line-height: 1; } .c2-dias small { font-size: 18px; color: #c9c3ff; }
 .c2-acoes { display: grid; gap: 8px; }
 @media (max-width: 900px) { .modal-cal2 { grid-template-columns: 1fr; } .c2-lado { border-left: 0; border-top: 1px solid rgba(255,255,255,.08); grid-template-columns: 1fr 1fr; } .c2-ano, .c2-mes { grid-column: span 1; } .c2-acoes { grid-column: 1 / -1; } }
-@media (max-width: 640px) { .c2-princ { padding: 14px 10px; } .c2-cab h3 { font-size: 24px; } .c2-dia { min-height: 62px; padding: 4px; } .c2-n { font-size: 17px; } .c2-esc { top: auto; bottom: 3px; right: 3px; } .c2-esc .escudo { width: 18px !important; height: 20px !important; } .c2-info span, .c2-ev { display: none; } .c2-info { bottom: 3px; left: 4px; font-size: 9px; } .c2-info b { font-size: 9px; } .c2-rec { width: 12px; height: 12px; right: 3px; bottom: 3px; } .c2-dia .troca { width: 11px; height: 11px; top: 3px; right: 3px; } .c2-dia.jogo .troca { top: 3px; bottom: auto; } .c2-lado { padding: 14px; } .c2-ano { font-size: 40px; } .c2-dias { font-size: 32px; } }
+@media (max-width: 640px) { .c2-princ { padding: 14px 10px; } .c2-cab h3 { font-size: 24px; } .c2-dia { min-height: 62px; padding: 4px; } .c2-n { font-size: 17px; } .c2-esc { top: auto; bottom: 3px; right: 3px; } .c2-esc .escudo { width: 18px !important; height: 20px !important; } .c2-info span, .c2-ev { display: none; } .c2-globo { width: 11px; height: 11px; top: 3px; right: 3px; } .c2-info { bottom: 3px; left: 4px; font-size: 9px; } .c2-info b { font-size: 9px; } .c2-rec { width: 12px; height: 12px; right: 3px; bottom: 3px; } .c2-dia .troca { width: 11px; height: 11px; top: 3px; right: 3px; } .c2-dia.jogo .troca { top: 3px; bottom: auto; } .c2-lado { padding: 14px; } .c2-ano { font-size: 40px; } .c2-dias { font-size: 32px; } }
 .neg2 { padding: 0; overflow: hidden; display: grid; grid-template-columns: 340px 1fr; min-height: 520px; }
 .neg2-cena { position: relative; grid-column: 2; grid-row: 1; min-height: 520px; overflow: hidden; }
 .neg2-cena > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }

@@ -125,10 +125,12 @@ export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, 
   const pesoTitulo = new Map<string, number>();
   for (const t of titulos) pesoTitulo.set(`${t.cat}|${t.clube}`, (pesoTitulo.get(`${t.cat}|${t.clube}`) ?? 0) + t.peso);
   const CONT = new Set([IDX_CAT.continental_1, IDX_CAT.continental_2, IDX_CAT.continental_3]);
+  // Selecções (15/12/2026): títulos e fases nas provas de selecções da janela (× participação) e rendimento nos jogos.
+  const selecao = w.selecoes?.pontosPremios(ano) ?? new Map<number, number>();
   const colectivo = (j: number, soContinental = false) => {
     let s = 0;
     for (let k = 0; k < 2; k++) { const cl = st.wClube[j * 2 + k]; if (cl < 0) continue; for (let cat = 0; cat < CATEGORIAS.length; cat++) { if (soContinental && !CONT.has(cat)) continue; const p = pesoTitulo.get(`${cat}|${cl}`); if (p) s += p * jp.participacao(j, cat, cl); } }
-    return s + (soContinental ? 0 : CO.selecao);
+    return s + (soContinental ? 0 : selecao.get(j) ?? 0);
   };
   const big5 = new Set(VL.big5);
   const visibilidade = (b: Base, premio: IdPremio) => (big5.has(w.ligas[b.liga].regras.id) ? 1 : Math.min(1, (VL.fora_big5[premio] ?? 1) + Math.min(VL.continental.tecto, VL.continental.por_ponto * colectivo(b.j, true))));

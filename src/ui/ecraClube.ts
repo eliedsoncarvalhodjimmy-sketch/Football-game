@@ -5,7 +5,7 @@ import type { VistaClube, VistaCalendario, JogoClube } from '../jogo/vistasClube
 import type { VistaCompeticoes } from '../jogo/vistasA4.ts';
 import type { LinhaMercado } from '../jogo/vistasA3.ts';
 import { esc, fM } from './ecras.ts';
-import { escudo, logoCompeticao } from './icones.ts';
+import { escudo, logoCompeticao, svg, ICON } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 
 const DIA_MS = 864e5;
@@ -125,17 +125,17 @@ export function abrirCalendario(v: VistaCalendario, cores: [string, string], sim
     const diaIni = Math.round(mes / DIA_MS) - ((base.getUTCDay() + 6) % 7);
     let cel = '';
     for (let k = 0; k < 42; k++) {
-      const dia = diaIni + k, d = dataDe(dia), j = jogos.get(dia), pausa = !j && paragens.has(dia);
-      const cls = ['c2-dia', d.getUTCMonth() !== base.getUTCMonth() ? 'fora' : '', dia === v.hoje ? 'hoje' : '', j ? `jogo t-${j.tipo === 'cont' ? 'ucl' : j.tipo}` : '', pausa ? 'pausa' : '', dia === sel ? 'sel' : ''].join(' ');
-      const tit = j ? `${j.compNome}: ${j.casa ? 'em casa' : 'fora'} contra ${j.adv}${j.res ? ` (${j.res})` : ''}` : pausa ? 'Paragem para as selecções' : fData(dia);
-      cel += `<button class="${cls}" data-dia="${dia}" title="${esc(tit)}"><span class="c2-n">${d.getUTCDate()}</span>${j ? `<span class="c2-esc">${escudo(j.advCores, 34)}</span><span class="c2-info"><span>${j.res ? `${esc(j.res)} ${j.resultado}` : j.casa ? 'Casa' : 'Fora'}</span><b>${ROT_CAL[j.tipo] ?? j.tipo.toUpperCase()}</b></span>` : ''}${pausa ? '<span class="c2-ev">Selecções</span>' : ''}${!j && jogos.has(dia - 1) && dia > v.hoje ? SVG_REC : ''}${janela.has(dia) ? SVG_TROCA : ''}</button>`;
+      const dia = diaIni + k, d = dataDe(dia), j = jogos.get(dia), naSel = paragens.has(dia), pausa = !j && naSel;
+      const cls = [j?.porSortear ? 'sortear' : '', 'c2-dia', d.getUTCMonth() !== base.getUTCMonth() ? 'fora' : '', dia === v.hoje ? 'hoje' : '', j ? `jogo t-${j.tipo === 'cont' ? 'ucl' : j.tipo}` : '', pausa ? 'pausa' : '', dia === sel ? 'sel' : ''].join(' ');
+      const tit = j ? (j.porSortear ? `${j.compNome}: adversário por sortear (se continuarmos em prova)` : `${j.compNome}: ${j.casa ? 'em casa' : 'fora'} contra ${j.adv}${j.res ? ` (${j.res})` : ''}`) : pausa ? `Selecções: ${v.selecoes[dia] ?? 'paragem'}` : fData(dia);
+      cel += `<button class="${cls}" data-dia="${dia}" title="${esc(tit)}"><span class="c2-n">${d.getUTCDate()}</span>${j ? `${j.porSortear ? '<span class="c2-esc c2-q">?</span>' : `<span class="c2-esc">${escudo(j.advCores, 34)}</span>`}<span class="c2-info"><span>${j.res ? `${esc(j.res)} ${j.resultado}` : j.porSortear ? 'Sorteio' : j.casa ? 'Casa' : 'Fora'}</span><b>${ROT_CAL[j.tipo] ?? j.tipo.toUpperCase()}</b></span>` : ''}${naSel ? `<span class="c2-globo" title="${esc(v.selecoes[dia] ?? 'Selecções')}">${svg('globo')}</span>` : ''}${pausa ? '<span class="c2-ev">Selecções</span>' : ''}${!j && jogos.has(dia - 1) && dia > v.hoje ? SVG_REC : ''}${janela.has(dia) ? SVG_TROCA : ''}</button>`;
     }
-    const pj = v.jogos.find((x) => !x.resultado && x.dia >= v.hoje);
+    const pj = v.jogos.find((x) => !x.resultado && !x.porSortear && x.dia >= v.hoje);
     const pode = sel !== null && sel > v.hoje && sel <= v.fim;
     el.innerHTML = `<div class="modal modal-cal2" role="dialog" aria-label="Calendário">
       <div class="c2-princ"><div class="c2-cab"><h3>Calendário</h3><span class="c2-nav"><button class="c2-b" id="cal-ant" aria-label="Mês anterior">‹</button><button class="c2-b" id="cal-hoje">Hoje</button><button class="c2-b" id="cal-seg" aria-label="Mês seguinte">›</button></span></div>
         <div class="c2-grelha">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((x) => `<div class="c2-sem">${x}</div>`).join('')}${cel}</div>
-        <div class="c2-leg"><span><i style="background:var(--c-liga)"></i>Liga</span><span><i style="background:var(--c-taca)"></i>Taça</span><span><i style="background:var(--c-ucl)"></i>Liga dos Campeões</span><span><i style="background:var(--c-uel)"></i>Liga Europa</span><span><i style="background:var(--c-uecl)"></i>Liga Conferência</span><span><i style="background:var(--c-amig)"></i>Amigável</span><span><i style="background:var(--c-pausa)"></i>Selecções</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--aviso)" stroke-width="2.6" stroke-linecap="round"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Janela aberta</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c9c3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Recuperação</span></div></div>
+        <div class="c2-leg"><span><i style="background:var(--c-liga)"></i>Liga</span><span><i style="background:var(--c-taca)"></i>Taça</span><span><i style="background:var(--c-ucl)"></i>Liga dos Campeões</span><span><i style="background:var(--c-uel)"></i>Liga Europa</span><span><i style="background:var(--c-uecl)"></i>Liga Conferência</span><span><i style="background:var(--c-amig)"></i>Amigável</span><span><i style="background:var(--c-pausa)"></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f3e6c8" stroke-width="1.8">${ICON.globo}</svg>Selecções</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--aviso)" stroke-width="2.6" stroke-linecap="round"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>Janela aberta</span><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#c9c3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Recuperação</span></div></div>
       <aside class="c2-lado"><div class="c2-ano">${base.getUTCFullYear()}</div><div class="c2-mes">${MESES[base.getUTCMonth()]}</div>
         <div class="c2-bloco">${pj ? `<div class="c2-rot">Próximo jogo · ${esc(pj.compNome)}</div><div class="c2-pj">${escudo(cores, 30)}<span>vs</span>${escudo(pj.advCores, 30)}</div><b>${esc(pj.adv)}</b><div class="c2-rot">${fData(pj.dia)} · ${pj.casa ? 'em casa' : 'fora'}</div>` : '<div class="c2-rot">Sem jogos marcados.</div>'}</div>
         <div class="c2-bloco"><div class="c2-rot">${v.janelaAgora.aberta ? 'Janela de transferências aberta' : 'Janela de transferências fechada'}</div><div class="c2-dias">${v.janelaAgora.dias} <small>${v.janelaAgora.dias === 1 ? 'dia' : 'dias'}</small></div><div class="c2-rot">até a janela ${v.janelaAgora.aberta ? 'fechar' : 'abrir'}</div></div>

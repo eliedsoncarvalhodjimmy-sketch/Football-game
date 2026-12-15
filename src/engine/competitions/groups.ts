@@ -5,7 +5,7 @@
 import { CALENDARIO, type ModeloCalendario } from '../../config/calendario.ts';
 import type { Rng } from '../../core/rng.ts';
 import type { CompContinental } from '../../data/load.ts';
-import type { Competicao, JogoR } from './base.ts';
+import type { Competicao, JogoR, RondaFutura } from './base.ts';
 import { MataMata, type RondaCfg } from './matamata.ts';
 import { rondasBerger } from './roundRobin.ts';
 import { Tabela, type LinhaTabela } from './table.ts';
@@ -85,6 +85,8 @@ export class GruposEliminatorias implements Competicao {
     for (const g of this.grupos) for (const j of g.jogos) if (j.semana === s) out.push(j);
     return [...out, ...this.ko.jogosDaSemana(s)];
   }
+
+  rondasFuturas(c: number): RondaFutura[] { return this.ko.rondasFuturas(c); }
 
   jogosPrevistos(s: number): JogoR[] {
     const out: JogoR[] = [];

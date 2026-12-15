@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { SELECCIONADORES } from '../config/competicoesSelecoes.ts';
 import { fotoPorNome, fotoPessoa } from '../players/fotosEditadas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { adeptosActivos } from '../economia/adeptos.ts';
@@ -52,7 +53,8 @@ export interface VistaStaff {
     ct: { fase: string; valor: number; min: number | null; queda: string }[] };
   custo: number; orcamento: number;
   livres: (MembroVista & { salarioPedido: number })[];
-  treinadoresLivres: { foto?: string | null; rosto?: string; id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; atributos: [string, number][]; salario: number; aceita: number }[];
+  /** Livres e seleccionadores que o clube pode tentar (`selecao`: nome da selecção; `indemnizacao` à federação). */
+  treinadoresLivres: { foto?: string | null; rosto?: string; id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; atributos: [string, number][]; salario: number; aceita: number; selecao?: string; indemnizacao?: number }[];
   vagas: Record<string, { tem: number; max: number }>;
   /** Prompt 16 A: director desportivo do clube e os livres que aceitam vir (reputação até à do clube + 15). */
   dd: (NonNullable<VistaDireccao['dd']> & { rosto?: string }) | null;
@@ -103,7 +105,9 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
   const livres = CARGOS.flatMap((cg) => sm.livres.filter((m) => m.cargo === cg).sort((a, b) => b.nivel - a.nivel).slice(0, 8).map((m) => ({ ...vista(m, -1), salarioPedido: Math.round(sm.salario(c, m.cargo, m.nivel, receita)) })));
   const estiloT = (p: string) => ESTILO_POR_ID[p as IdEstilo]?.nome ?? p;
   const atrT = (x: typeof t) => ATRIBUTOS_TREINADOR.map((a) => [NOME_ATRIBUTO_TREINADOR[a].split(' e ')[0], x.atributos[a]] as [string, number]);
-  const treinadoresLivres = [...mt.livres].sort((a, b) => (b.reputacao ?? 0) - (a.reputacao ?? 0)).slice(0, 25).map((x) => ({
+  const sels = w.selecoes ? w.selecoes.candidatosClube(w.reputacao[c] + 15).slice(0, 10) : [];
+  const treinadoresLivres = [...[...mt.livres].sort((a, b) => (b.reputacao ?? 0) - (a.reputacao ?? 0)).slice(0, 25), ...sels].map((x) => ({
+    ...(x.selecao ? { selecao: w.selecoes!.nomes.get(x.selecao) ?? x.selecao, indemnizacao: Math.round((x.salario ?? 0) * SELECCIONADORES.indemnizacao_anos) } : {}),
     foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), rosto: rostoPessoa(w, x.id, x.pais, x.idade, -1), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), formacao: x.formacoes[0], atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
   }));
   return {
