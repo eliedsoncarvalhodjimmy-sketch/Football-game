@@ -39,7 +39,7 @@ describe('Renovações do staff e amigáveis no calendário', () => {
     expect(n.hist[0].resposta).toBe('contra');
     expect(n.pedido.salario).toBeLessThan(r.pedido.salario);
     expect(n.pedido.salario).toBeGreaterThanOrEqual(Math.round(RENOVACAO_STAFF.piso * r.pedido.salario / 1000) * 1000);
-    expect(n.pedido.premio).toBeLessThan(r.pedido.premio);
+    expect(n.pedido.premio).toBeLessThanOrEqual(r.pedido.premio); // prémios pequenos arredondam aos milhares
     // Aceitar o novo pedido: salário e contrato mudam.
     const caixa = w.economia!.clubes.caixa[c];
     a.comando({ tipo: 'renovarStaff', membro: m.id, salario: n.pedido.salario, anos: n.pedido.anos, premio: n.pedido.premio });
