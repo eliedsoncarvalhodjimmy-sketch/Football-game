@@ -1,4 +1,13 @@
 // Arranque da app (Prompt 5, Bloco A1).
+// Fontes dentro do pacote (15/12/2026): sem internet (ou com rede presa) a folha do Google Fonts bloqueava o arranque.
+// Só os alfabetos latinos (português incluído) e os pesos usados.
+import '@fontsource/inter/latin-400.css'; import '@fontsource/inter/latin-ext-400.css';
+import '@fontsource/inter/latin-500.css'; import '@fontsource/inter/latin-ext-500.css';
+import '@fontsource/inter/latin-600.css'; import '@fontsource/inter/latin-ext-600.css';
+import '@fontsource/barlow-condensed/latin-500.css'; import '@fontsource/barlow-condensed/latin-ext-500.css';
+import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-condensed/latin-ext-600.css';
+import '@fontsource/barlow-condensed/latin-700.css'; import '@fontsource/barlow-condensed/latin-ext-700.css';
+import '@fontsource/jetbrains-mono/latin-500.css'; import '@fontsource/jetbrains-mono/latin-ext-500.css';
 import './estilo.css';
 import { lerMetaDadosReais, lerImagensDadosReais } from '../dadosReais/armazem.ts';
 import { definirDadosReais } from '../dadosReais/runtime.ts';
