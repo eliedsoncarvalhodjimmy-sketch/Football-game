@@ -58,6 +58,7 @@ import { parseChave, idCutsceneDaCompeticao, faseContinental, primeiraDaFase } f
 import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
 import { PreTemporada, type PedidoAmigavel } from '../gabinete/pretemporada.ts';
 import { TreinoPosicao } from '../players/treinoPosicao.ts';
+import { promover as promoverStaff } from '../staff/promocao.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
 import { vistaReunioes, type VistaReunioes } from './vistaGabinete.ts';
 
@@ -92,6 +93,8 @@ export type Comando =
   // 15/12: renovação negociada do staff e do treinador (`membro`: id do staff ou 'treinador'); salário anual em €.
   | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number }
   | { tipo: 'desistirRenovacaoStaff'; membro: string }
+  // 15/12: promover adjunto/Sub-21/Sub-18 a treinador principal, ou Sub-21/Sub-18 a adjunto (motivo: saída do principal).
+  | { tipo: 'promoverStaff'; membro: string; para: 'principal' | 'assistente'; motivo?: 'mutuo_acordo' | 'resultados' }
   // 15/12: treino para mudar de posição (`posicao` null = cancelar).
   | { tipo: 'treinoPosicao'; jogador: string; posicao: string | null }
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
@@ -555,6 +558,9 @@ export class Sessao {
         }
         break;
       }
+      case 'promoverStaff':
+        promoverStaff(w, c, cmd.membro, cmd.para, cmd.motivo ?? 'mutuo_acordo', this.hoje);
+        break;
       case 'treinoPosicao': {
         const tp = w.treinoPosicao!, j = idx(cmd.jogador);
         if (cmd.posicao === null) { tp.treinos.delete(j); break; }

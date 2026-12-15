@@ -22,6 +22,7 @@ import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { RUBRICAS, RECEITAS, N_INFRA } from '../club/store.ts';
 import { custoObra, factorCustoInfra } from '../club/controlador.ts';
 import { indiceRiqueza } from '../economia/contratos.ts';
+import { destinosPromocao } from '../staff/promocao.ts';
 import { alvoRenovacao, impedimento, pedidoInicial, exigido, abrir as abrirRenov, type RespostaRenov } from '../staff/renovacao.ts';
 import { RENOVACAO, RENOVACAO_STAFF, STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { PREMIOS_HISTORICO, INICIO_HISTORICO } from '../config/historico.ts';
@@ -38,7 +39,7 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 
 // ---------------------------------------------------------------- Staff
 
-export interface MembroVista { foto?: string | null; rosto?: string; id: string; cargo: string; cargoId: string; nome: string; idade: number; nivel: number; atributos: [string, number][]; salario: number; fim: number; extra: string; indemnizacao: number; renov?: VistaRenov }
+export interface MembroVista { foto?: string | null; rosto?: string; id: string; cargo: string; cargoId: string; nome: string; idade: number; nivel: number; atributos: [string, number][]; salario: number; fim: number; extra: string; indemnizacao: number; renov?: VistaRenov; promover?: ('principal' | 'assistente')[] }
 /** Renovação negociada (15/12/2026): `pode` = porque não se pode negociar agora (null = pode); o pedido é o da negociação
  *  aberta ou o que a pessoa pediria ao abrir. */
 export interface VistaRenov { pode: string | null; pedido: { salario: number; anos: number }; exigidoPorAnos: number[]; tensao: number | null; estado: 'aberta' | 'aceite' | 'rompida' | null;
@@ -91,7 +92,7 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
     atributos: Object.entries(m.atributos).filter(([k]) => k !== 'estilo').map(([k, v]) => [ATRIBUTOS_STAFF[k as keyof typeof ATRIBUTOS_STAFF]?.split(' (')[0].split(':')[0] ?? k, v as number]),
     salario: Math.round(m.salario), fim: anoDe(m.contratoFim), extra: m.estilo ? `${ESTILO_POR_ID[m.estilo.estilo]?.nome ?? ''} · ${m.estilo.esquema}` : m.area ? `Área: ${m.area}` : '',
     indemnizacao: Math.round(Math.max(0, (m.contratoFim - dia) / 365) * m.salario * STAFF_UTILIZADOR.indemnizacao),
-    ...(dono === c ? { renov: vistaRenov(w, c, m.id, dia) } : {}),
+    ...(dono === c ? { renov: vistaRenov(w, c, m.id, dia), promover: destinosPromocao(m) } : {}),
   });
   const membros = sm.porClube[c] ?? [];
   const deps = (Object.keys(NOME_DEPARTAMENTO) as Departamento[]).map((d) => ({ nome: NOME_DEPARTAMENTO[d], sub: SUB_DEP[d], membros: membros.filter((m) => CARGO_POR_ID[m.cargo]?.departamento === d).map((m) => vista(m)) }));
