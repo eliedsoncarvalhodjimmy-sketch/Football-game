@@ -10,8 +10,9 @@ export const INTERFACE = {
   gravacao_automatica_semanas: 1,
   /** Ecrã de carregamento: fecha quando o jogo está pronto (sem tempo mínimo) ou ao tocar. */
   carregamento_minimo_ms: 0,
-  /** Simulação dia a dia no calendário: pausa entre dias (ms), para se ver o dia a passar. */
-  simulacao_dia_ms: 220,
+  /** Simulação dia a dia no calendário: pausa entre dias (ms). Com o cálculo do dia, cada dia leva 3 a 5 s e o
+   *  processador descansa a maior parte do tempo (15/12/2026, pedido do utilizador: bateria e aquecimento). */
+  simulacao_dia_ms: 3000,
 };
 
 /** Dicas do ecrã de carregamento (uma ao acaso). */

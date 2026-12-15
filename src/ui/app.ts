@@ -25,8 +25,6 @@ import { htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, ty
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
 import { htmlReunioes, eventoReunioes, mudancaReunioes, SELECTOR_REU, ligarReunioes, uiReunioesInicial, type UiReunioes } from './ecraReunioes.ts';
 import { motionNegociacao, htmlDefinicoesMotion, ligarDefinicoesMotion } from './motion/index.ts';
-import { htmlDefinicoesEnergia, ligarDefinicoesEnergia, poupancaLigada } from './energia.ts';
-import { ENERGIA } from '../config/energia.ts';
 import { htmlClube, abrirCalendario, type UiClube, type CalendarioAberto } from './ecraClube.ts';
 import { AudioManager } from '../audio/AudioManager.ts';
 import { htmlDefinicoes, ligarDefinicoes } from './ecraSom.ts';
@@ -373,7 +371,7 @@ function ecraJogo() {
   el.querySelector('#b-continuar')!.addEventListener('click', () => void simularDias());
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
   ligarConteudo(el.querySelector('#conteudo')!);
-  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesMotion(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEnergia(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); }
+  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesMotion(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); }
   el.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-editar-jogador]'); if (b) void abrirEditor({ ...ctxEditorCarreira(), jogador: b.dataset.editarJogador }); });
   // Paragem 2: "Editar" na ficha do treinador, do staff e do clube (data-editar="alvo:id").
   el.addEventListener('click', (ev) => {
@@ -536,7 +534,7 @@ async function simularDias(ate = Infinity) {
       if (!calAberto) break;
       painelSim();
       // Pausa entre dias, em fatias de 100 ms: "Parar" e o fecho do calendário respondem logo.
-      const fimPausa = Date.now() + (poupancaLigada() ? ENERGIA.simulacao_dia_ms : INTERFACE.simulacao_dia_ms);
+      const fimPausa = Date.now() + INTERFACE.simulacao_dia_ms;
       while (Date.now() < fimPausa && !SIM.parar && calAberto) await new Promise((ok) => setTimeout(ok, Math.min(100, fimPausa - Date.now())));
     }
   } catch (e) { alert(`Erro na simulação: ${(e as Error).message}`); }
@@ -549,7 +547,7 @@ async function simularDias(ate = Infinity) {
 /** Ecrãs que só precisam do resumo (os outros pedem uma vista ao worker). */
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
-  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesMotion()}${htmlDefinicoesEnergia()}${htmlDefinicoesEditor()}${htmlCreditosAudio()}`;
+  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlCreditosAudio()}`;
   if (['reunioes', 'plantel', 'jogador', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;

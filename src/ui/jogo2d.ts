@@ -11,8 +11,6 @@ import type { Evento2D } from '../engine/match2d/tipos.ts';
 import type { AudioManager } from '../audio/AudioManager.ts';
 import { AUDIO } from '../config/audio.ts';
 import { ECRA_2D } from '../config/match2d/fase6.ts';
-import { ENERGIA } from '../config/energia.ts';
-import { poupancaLigada } from './energia.ts';
 import { carregarAnimacoes } from './animacoes.ts';
 import { Campo3D, equipamento, NOMES_CAMARA, type ModoCamara } from './campo3d.ts';
 
@@ -110,9 +108,9 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
   // Cilindros articulados com as animações do pacote do utilizador (se o ficheiro não carregar, ficam os cilindros simples).
   void carregarAnimacoes(import.meta.env.BASE_URL).then((b) => campo.usarAnimacoes(b));
   // Corpos com pele (WebGL, Anexo E1): carregados à parte (three.js só entra quando o jogo abre).
-  // Poupança de energia: corpos sem antialiasing e o ecrã a menos quadros por segundo.
-  const poupanca = poupancaLigada(), minQuadro = poupanca ? 1000 / ENERGIA.fps_jogo - 2 : 0;
-  void import('./corpo3d.ts').then((m) => m.criarCamada(import.meta.env.BASE_URL, !poupanca)).then((c) => campo.usarCorpos(c)).catch(() => undefined);
+  // Bateria e aquecimento: corpos sem antialiasing e o ecrã a no máximo `fps_max` imagens por segundo (sempre).
+  const minQuadro = 1000 / ECRA_2D.fps_max - 2;
+  void import('./corpo3d.ts').then((m) => m.criarCamada(import.meta.env.BASE_URL, ECRA_2D.antialias)).then((c) => campo.usarCorpos(c)).catch(() => undefined);
   let dtUltimo = 0;
   function desenhar() {
     const f = apres.fotosEcra();
@@ -185,7 +183,7 @@ export function abrirJogo2D(v: VistaJogo2D, aoFechar: () => void, audio?: AudioM
   let ultQuadro = 0;
   function ciclo(tm: number) {
     if (!vivo) return;
-    if (minQuadro && ult && tm - ultQuadro < minQuadro) { requestAnimationFrame(ciclo); return; }
+    if (ult && tm - ultQuadro < minQuadro) { requestAnimationFrame(ciclo); return; }
     ultQuadro = tm;
     const dt = ult ? Math.min(0.1, (tm - ult) / 1000) : 0; ult = tm; dtUltimo = dt;
     // Orçamento de tempo por frame (fluidez): nunca centenas de passos de uma vez.
