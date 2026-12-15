@@ -110,6 +110,8 @@ export class World {
   romano: Romano | null = null;
   /** Pré-temporada do clube do utilizador (reunião com o treinador e amigáveis); só existe com um clube escolhido. */
   pretemporada: import('../gabinete/pretemporada.ts').PreTemporada | null = null;
+  /** Treinos de mudança de posição do clube do utilizador (15/12/2026). */
+  treinoPosicao: import('../players/treinoPosicao.ts').TreinoPosicao | null = null;
   /** Gabinete do presidente: mensagens do treinador e do chefe de recrutamento (só leitura do mundo). */
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */

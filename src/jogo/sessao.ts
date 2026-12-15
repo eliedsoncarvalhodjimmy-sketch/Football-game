@@ -57,6 +57,7 @@ import { CUTSCENE } from '../config/cutscene.ts';
 import { parseChave, idCutsceneDaCompeticao, faseContinental, primeiraDaFase } from '../cutscene/dados.ts';
 import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
 import { PreTemporada, type PedidoAmigavel } from '../gabinete/pretemporada.ts';
+import { TreinoPosicao } from '../players/treinoPosicao.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
 import { vistaReunioes, type VistaReunioes } from './vistaGabinete.ts';
 
@@ -91,6 +92,8 @@ export type Comando =
   // 15/12: renovação negociada do staff e do treinador (`membro`: id do staff ou 'treinador'); salário anual em €.
   | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number }
   | { tipo: 'desistirRenovacaoStaff'; membro: string }
+  // 15/12: treino para mudar de posição (`posicao` null = cancelar).
+  | { tipo: 'treinoPosicao'; jogador: string; posicao: string | null }
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
   | { tipo: 'obra'; infra: (typeof TIPOS_INFRA)[number] }
   | { tipo: 'orcamentos'; transferencias: number }
@@ -319,6 +322,7 @@ export class Sessao {
       w.economia.direccao.presidenteUtilizador(c, perfil.nome || 'Presidente', this.sim?.segunda ?? 0);
     }
     if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
+    if (w.jogadores) w.treinoPosicao = new TreinoPosicao(w, c);
     if (w.motor && w.jogadores) { w.pretemporada = new PreTemporada(w, c); w.pretemporada.preparar(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai'));
       w.gabinete = new Gabinete(w, c); w.gabinete.inicio(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai')); }
     this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
@@ -549,6 +553,15 @@ export class Sessao {
           a.aplicar(Math.round(cmd.salario), fim, cmd.anos);
           w.economia!.registar(dia, c, 'staff', `renova com ${a.nome} até ${new Date(fim * 864e5).getUTCFullYear()} (${Math.round(cmd.salario).toLocaleString('pt-PT')} €/ano)`, Math.round(cmd.salario));
         }
+        break;
+      }
+      case 'treinoPosicao': {
+        const tp = w.treinoPosicao!, j = idx(cmd.jogador);
+        if (cmd.posicao === null) { tp.treinos.delete(j); break; }
+        const p = POSICOES.indexOf(cmd.posicao as (typeof POSICOES)[number]);
+        const imp = tp.impedimento(j, p);
+        if (imp) throw new Error(imp);
+        tp.iniciar(j, p, this.hoje);
         break;
       }
       case 'desistirRenovacaoStaff': {

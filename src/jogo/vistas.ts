@@ -1,6 +1,7 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
+import { previsaoTreino } from '../players/treinoPosicao.ts';
 import { fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
 import type { World } from '../engine/world.ts';
@@ -65,6 +66,9 @@ export interface VistaJogador {
   ocultos: { nome: string; v: number; int?: [number, number] }[] | null;
   /** Bolas paradas que o utilizador lhe entregou (penáltis, livres, cantos, lançamentos). */
   marcador: string[];
+  /** Treino de mudança de posição (15/12/2026), só para os jogadores do utilizador. */
+  treinoPos?: { emCurso: { para: string; nome: string; semanas: number; faltam: number; progresso: number } | null;
+    opcoes: { pos: string; nome: string; semanas: number; ovrAntes: number; ovrDepois: number; sobem: string[]; descem: string[] }[] } | null;
 }
 
 /** Acções mostradas na ficha (Prompt 13): rótulo, acção e lado. */
@@ -197,6 +201,13 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     accoes, ocultos, marcador,
+    treinoPos: meu && w.treinoPosicao ? (() => {
+      const tp = w.treinoPosicao!, t = tp.treinos.get(j);
+      return {
+        emCurso: t ? { para: POSICOES[t.para], nome: NOME_POSICAO[POSICOES[t.para]], semanas: Math.round((t.fim - t.inicio) / 7), faltam: Math.max(0, Math.ceil((t.fim - dia) / 7)), progresso: Math.round(100 * Math.min(1, Math.max(0, (dia - t.inicio) / (t.fim - t.inicio)))) } : null,
+        opcoes: t ? [] : POSICOES.map((_p, k) => k).filter((k) => tp.impedimento(j, k) === null).map((k) => ({ pos: POSICOES[k], nome: NOME_POSICAO[POSICOES[k]], ...previsaoTreino(tp, j, k, dia) })),
+      };
+    })() : null,
   };
 }
 

@@ -18,13 +18,19 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
+export const SELECTOR_A4 = ['treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
 
 export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const d = el.dataset, U = X.UI;
+  if (d.treinoPos !== undefined) {
+    const [jog, pos] = d.treinoPos.split(':');
+    if (pos ? confirm(`Pôr o jogador a treinar para ${d.nome} (${d.semanas} semanas)? Os atributos ajustam-se à posição nova: o OVR pode subir ou descer.`) : confirm('Cancelar o treino de posição? O que já ganhou de familiaridade fica.'))
+      if (await X.comando({ tipo: 'treinoPosicao', jogador: jog, posicao: pos || null })) void X.carregarVista();
+    return true;
+  }
   if (d.renovAbrir) { U.staff.renovar = d.renovAbrir; X.desenharVista(alvo); alvo.querySelector('.renov-box')?.scrollIntoView({ block: 'start' }); return true; }
   if (d.renovFechar) { U.staff.renovar = null; X.desenharVista(alvo); return true; }
   if (d.renovDesistir) {
