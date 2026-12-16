@@ -52,6 +52,11 @@ export function planosDoTreinador(t: Treinador): Plano[] {
   return t.formacoes.map((f, k) => planoDe(f, k === 0 ? t.papeis : {}));
 }
 
+const PAPEIS_GR = PAPEIS_DA_POSICAO.GR;
+function melhorPapelGR(st: PlayerStore, j: number): number {
+  return PAPEIS_GR.reduce((m, r) => (st.adequacao(j, r) > st.adequacao(j, m) ? r : m), PAPEIS_GR[0]);
+}
+
 /** Preenche um plano com os melhores jogadores disponíveis (escolha gulosa por lugar). */
 export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array): { jogadores: number[]; valor: number } {
   const n = candidatos.length;
@@ -84,7 +89,9 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
       if (usados[k]) continue;
       const j = candidatos[k];
       if (querGR !== (st.posNat[j] === GR)) continue;
-      const v = st.adequacao(j, papel) * factorLugar(st, j, pos, papel) * rot[k] * (st.fam[j * N_POS + pos] < FAMILIARIDADE.competente ? T.aversao_desconfortavel : 1);
+      // Na baliza o treinador escolhe o melhor guarda-redes, não o mais talhado para o papel; o papel adapta-se depois.
+      const pp = querGR ? melhorPapelGR(st, j) : papel;
+      const v = st.adequacao(j, pp) * factorLugar(st, j, pos, pp) * (querGR ? 1 : rot[k]) * (st.fam[j * N_POS + pos] < FAMILIARIDADE.competente ? T.aversao_desconfortavel : 1);
       if (v > mv) { mv = v; melhor = k; }
     }
     if (melhor < 0) { // sem jogador adequado (plantel curto): qualquer um

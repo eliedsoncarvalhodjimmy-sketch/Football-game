@@ -6,7 +6,9 @@ import { diaInicioMundo } from '../src/engine/world.ts';
 import { PERFIS, ATRIBUTOS_TREINADOR } from '../src/config/treinadores.ts';
 import { N_ATR } from '../src/config/atributos.ts';
 import { novaRelacao, probabilidades, sugerir, recuperarSemana, nivelConflito } from '../src/coaches/interferencia.ts';
-import { escolherOnze } from '../src/match/onze.ts';
+import { escolherOnze, preencher, planoDe, disponivel } from '../src/match/onze.ts';
+import { PAPEIS_DA_POSICAO, IDX_POS } from '../src/config/papeis.ts';
+import { factorLugar } from '../src/match/ratings.ts';
 import { prepararLado, registarLado } from '../src/match/rapido.ts';
 import { jogoDetalhado } from '../src/match/detalhado.ts';
 import { Rng } from '../src/core/rng.ts';
@@ -73,6 +75,27 @@ describe('treinadores gerados', () => {
     const fraca = moralDepois(2), forte = moralDepois(19);
     t.atributos.gestao = orig;
     expect(forte).toBeGreaterThan(fraca + 0.5);
+  });
+});
+
+describe('escolha do guarda-redes', () => {
+  it('joga o melhor guarda-redes, mesmo quando o papel pedido não é o dele e mesmo cansado', () => {
+    const st = w.jogadores!;
+    const GR = IDX_POS.GR;
+    const valor = (j: number) => Math.max(...PAPEIS_DA_POSICAO.GR.map((r) => st.adequacao(j, r) * factorLugar(st, j, GR, r)));
+    for (const c of w.ligaPorId('ENG1').clubes) {
+      const cand = w.plantel[c].filter((j) => disponivel(st, j, dia));
+      const grs = cand.filter((j) => st.posNat[j] === GR);
+      if (grs.length < 2) continue;
+      const melhor = grs.reduce((a, b) => (valor(b) > valor(a) ? b : a));
+      for (const papel of ['gr_cla', 'gr_lib']) {
+        const plano = planoDe('4-3-3', { 0: papel });
+        expect(preencher(st, cand, plano, dia).jogadores[0]).toBe(melhor);
+        const cond = new Float32Array(cand.length).fill(100);
+        cond[cand.indexOf(melhor)] = 50;
+        expect(preencher(st, cand, plano, dia, cond).jogadores[0]).toBe(melhor);
+      }
+    }
   });
 });
 
