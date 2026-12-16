@@ -8,6 +8,18 @@ import { NEG_JOGADOR } from '../src/config/negociacaoUtilizador.ts';
 
 const fonte = () => fontePacotes();
 
+describe('salário pedido ao utilizador (16/12/2026)', () => {
+  it('um prémio de assinatura acima do pedido compensa salário (até um limite)', () => {
+    const pe = { salario: 4e6, premio: 1e6, agente: 6e5, papel: 'Importante' as const };
+    const base = { papel: 'Importante' as const, anos: 4, salario: 3.6e6, premio: 1e6, agente: 6e5, clausula: 0, bonus: null };
+    expect(avaliarJogador(pe, base, 3e7, 'MC').ok).toBe(false);
+    // +1,5 M€ de prémio a 4 anos vale 0,45 M€/ano de salário: 3,6 + 0,45 ≥ 4 → aceita.
+    expect(avaliarJogador(pe, { ...base, premio: 2.5e6 }, 3e7, 'MC').ok).toBe(true);
+    // Mas não substitui mais do que `premio_substitui` do salário.
+    expect(avaliarJogador(pe, { ...base, salario: 2.4e6, premio: 3e7 }, 3e7, 'MC').ok).toBe(false);
+  });
+});
+
 describe('mercado do utilizador', () => {
   it('compra: recusa abaixo do pedido, acordo com o clube e com o jogador, registo; a gravação reconstrói o mesmo', async () => {
     const a = new Sessao(fonte());
@@ -34,6 +46,9 @@ describe('mercado do utilizador', () => {
     a.comando({ tipo: 'propostaClube', id: n.id, valor: Math.ceil(n.pedido * 0.97), vendaFutura: 10, parcelas: 'vista', troca: null });
     expect(n.fase).toBe('jogador');
     expect(n.pede!.salario).toBeGreaterThan(0);
+    // 16/12/2026: o pedido acompanha o papel e o salário actual; o agente nunca pede mais do que o prémio de assinatura.
+    expect(n.pede!.agente).toBeLessThanOrEqual(n.pede!.premio);
+    expect(n.pede!.salario).toBeGreaterThanOrEqual(st.salario[alvo] * (1 + NEG_JOGADOR.salario.aumento_mudanca - NEG_JOGADOR.salario.corte_maximo) * 0.99);
     // Jogador: abaixo do pedido recusa (e cede um pouco); ao pedido aceita.
     const pe = { ...n.pede! };
     const baixa = { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.6), premio: pe.premio, agente: pe.agente, clausula: 0, bonus: null };

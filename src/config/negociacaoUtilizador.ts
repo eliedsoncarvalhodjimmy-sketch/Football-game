@@ -44,8 +44,22 @@ export const NEG_JOGADOR = {
   ordem_estrela: 3, ordem_importante: 11, ordem_rotacao: 18, idade_promessa: 21,
   /** Pedidos além do salário: prémio de assinatura (× salário anual) e taxa do agente (× valor da transferência, mínimo × salário). */
   premio: 0.25,
-  agente_fee: 0.065,
-  agente_salario: 0.3,
+  /** Taxa do agente (16/12/2026: era 6,5% e 0,3 × salário): nunca acima do prémio de assinatura pedido. */
+  agente_fee: 0.03,
+  agente_salario: 0.15,
+  /** Salário pedido nas contratações (16/12/2026): referência = mercado^(1−peso) × colegas comparáveis^peso (mediana dos
+   *  colegas do plantel com OVR a ± `colegas_ovr`, ou ± `colegas_ovr_largo` se houver menos de 2); × factor do papel; entre
+   *  o salário actual × piso e × tecto do papel (ou `tecto_mercado` × referência, se for maior). O piso desce com o salto
+   *  de projecto (reputação do nosso clube − do dele, até `salto_rep` pontos) e a ambição: de 1 + `aumento_mudanca` a
+   *  1 + `aumento_mudanca` − `corte_maximo`. */
+  salario: {
+    peso_colegas: 0.6, colegas_ovr: 3, colegas_ovr_largo: 6,
+    papel: { Estrela: 1.15, Importante: 1, Rotação: 0.9, Promessa: 0.85, Reserva: 0.8 } as Record<string, number>,
+    tecto: { Estrela: 2, Importante: 1.6, Rotação: 1.35, Promessa: 1.5, Reserva: 1.2 } as Record<string, number>,
+    tecto_mercado: 0.6, aumento_mudanca: 0.1, corte_maximo: 0.35, salto_rep: 40,
+  },
+  /** Prémio de assinatura acima do pedido compensa salário: x × (extra ÷ anos), até y × o salário pedido. */
+  premio_valor: 1.2, premio_substitui: 0.25,
   /** Pontuação (1 = aceita): pesos de salário, prémio e agente; constante; tecto dos rácios de prémio e agente. */
   peso_salario: 0.6, peso_premio: 0.15, peso_agente: 0.15, constante: 0.1, tecto_extra: 1.3,
   /** Papel abaixo do pedido custa x por degrau; acima soma y. */

@@ -62,7 +62,9 @@ export function avaliarClube(pedido: number, p: PropostaClube, valorTroca: numbe
  *  N × o valor agrada; bónus ajuda pouco. Aceita com pontuação ≥ 1. */
 export function avaliarJogador(pe: { salario: number; premio: number; agente: number; papel: Papel }, p: PropostaJogador, valor: number, posicao: string) {
   const ip = NJ.papeis.indexOf(p.papel) - NJ.papeis.indexOf(pe.papel);
-  let sc = NJ.peso_salario * p.salario / pe.salario + NJ.peso_premio * Math.min(NJ.tecto_extra, pe.premio ? p.premio / pe.premio : 1)
+  // Prémio acima do pedido vale salário (16/12/2026); o próprio termo do prémio fica no máximo a 1.
+  const eqSal = Math.min(NJ.premio_substitui * pe.salario, (NJ.premio_valor * Math.max(0, p.premio - pe.premio)) / Math.max(1, p.anos));
+  let sc = NJ.peso_salario * (p.salario + eqSal) / pe.salario + NJ.peso_premio * Math.min(1, pe.premio ? p.premio / pe.premio : 1)
     + NJ.peso_agente * Math.min(NJ.tecto_extra, pe.agente ? p.agente / pe.agente : 1) + NJ.constante;
   sc -= Math.max(0, ip) * NJ.papel_abaixo; sc += Math.max(0, -ip) * NJ.papel_acima;
   if (p.anos > NJ.anos_livres) sc -= NJ.anos_custo * (p.anos - NJ.anos_livres);
@@ -145,19 +147,48 @@ export class MercadoUtilizador {
     return ordem < NJ.ordem_estrela ? 'Estrela' : ordem < NJ.ordem_importante ? 'Importante' : ordem < NJ.ordem_rotacao ? 'Rotação' : st.idade(j, dia) <= NJ.idade_promessa ? 'Promessa' : 'Reserva';
   }
 
+  /** Salário pedido numa mudança (16/12/2026): pelo papel, pelos colegas comparáveis e pelo que ganha agora. */
+  private salarioMudanca(j: number, mercado: number, papel: Papel, actual: number, de: number): { sal: number; porque: string } {
+    const st = this.st, c = this.clube, S = NJ.salario, o = st.ovrNat(j);
+    const pl = this.m.plantel(c).filter((x) => x !== j && st.salario[x] > 0);
+    let col = pl.filter((x) => Math.abs(st.ovrNat(x) - o) <= S.colegas_ovr);
+    if (col.length < 2) col = pl.filter((x) => Math.abs(st.ovrNat(x) - o) <= S.colegas_ovr_largo);
+    const sals = col.map((x) => st.salario[x]).sort((a, b) => a - b);
+    const med = sals.length ? sals[Math.floor(sals.length / 2)] : 0;
+    const ref = med ? Math.pow(mercado, 1 - S.peso_colegas) * Math.pow(med, S.peso_colegas) : mercado;
+    let sal = ref * (S.papel[papel] ?? 1);
+    if (actual > 0) {
+      const repDe = de >= 0 ? this.w.reputacao[de] : this.w.reputacao[c] - S.salto_rep / 2;
+      const salto = Math.min(1, Math.max(0, (this.w.reputacao[c] - repDe) / S.salto_rep)) * (st.oculto(j, 'amb') / 20);
+      const piso = actual * (1 + S.aumento_mudanca - S.corte_maximo * salto);
+      const tecto = Math.max(actual * (S.tecto[papel] ?? 1.5), S.tecto_mercado * ref, piso);
+      sal = Math.min(tecto, Math.max(piso, sal));
+    }
+    const porque = med ? ` Os colegas com nível parecido ganham à volta de ${fE(r4(med))}${actual > 0 ? `; hoje ganha ${fE(r4(actual))}` : ''}.` : actual > 0 ? ` Hoje ganha ${fE(r4(actual))}.` : '';
+    return { sal, porque };
+  }
+
+  /** Salário que um jogador livre nos pediria (a lista do mercado mostra o mesmo valor que a negociação). */
+  pedidoLivre(j: number, dia: number): number {
+    const sal = salarioPedido(this.w, j, this.m.salarioMercado(j, this.clube, dia), dia);
+    return r3(this.salarioMudanca(j, sal, this.papelPedido(j, dia), this.m.contratos.salarioAnterior.get(j) ?? 0, -1).sal);
+  }
+
   private paraJogador(n: NegUtilizador, dia: number) {
     const st = this.st, j = n.jogador;
     let sal = salarioPedido(this.w, j, this.m.salarioMercado(j, this.clube, dia), dia);
-    if (n.tipo === 'livre') sal = Math.max(sal * 0.85, this.m.contratos.salarioAnterior.get(j) ?? 0);
+    const papel = this.papelPedido(j, dia);
+    let porque = '';
     // Renovação: nunca pede menos do que ganha, e o descontentamento encarece.
     if (n.tipo === 'renovacao') sal = Math.max(sal, st.salario[j]) * (1 + this.m.contratos.descontentamento[j] / 200);
+    else ({ sal, porque } = this.salarioMudanca(j, sal, papel, n.tipo === 'livre' ? (this.m.contratos.salarioAnterior.get(j) ?? 0) : st.salario[j], n.vendedor));
     sal = r3(sal);
-    const papel = this.papelPedido(j, dia);
-    const agente = r3(Math.max(NJ.agente_fee * n.acordo, NJ.agente_salario * sal));
-    n.pede = { salario: sal, premio: r3(NJ.premio * sal), agente, papel };
+    const premio = r3(NJ.premio * sal);
+    const agente = Math.min(premio, r3(Math.max(NJ.agente_fee * n.acordo, NJ.agente_salario * sal)));
+    n.pede = { salario: sal, premio, agente, papel };
     n.pede0 = { salario: sal, agente };
     n.fase = 'jogador'; n.ronda = 1; n.tensao = NJ.tensao_inicial;
-    n.fala = `Agente de ${st.nomes[j]}: "Ele quer ser ${papel.toLowerCase()} e pede ${fE(sal)} por ano."`;
+    n.fala = `Agente de ${st.nomes[j]}: "Ele quer ser ${papel.toLowerCase()} e pede ${fE(sal)} por ano.${porque}"`;
   }
 
   // ---------------------------------------------------------------- propostas
