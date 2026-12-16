@@ -71,7 +71,7 @@ function fotosJornalista(): Plugin {
 
 /**
  * Protótipo num link (DECISIONS 267): com FUTCEO_PACOTE_IMAGENS=1 junta rostos/, logos/ (excepto o mapa) e corpo/ em
- * pacote-rostos.json, pacote-logos.json e pacote-corpo.json (caminho → base64) e apaga os ficheiros soltos, para a página caber no limite de
+ * pacote-rostos.json e pacote-logos.json (caminho → base64) e apaga os ficheiros soltos, para a página caber no limite de
  * ficheiros. A interface troca os caminhos ao arrancar (src/ui/pacoteImagens.ts).
  */
 const PACOTE_IMAGENS = process.env.FUTCEO_PACOTE_IMAGENS === '1';
@@ -85,7 +85,7 @@ function pacoteImagens(): Plugin {
       handler() {
         if (!PACOTE_IMAGENS) return;
         const raiz = resolve(__dirname, outDir);
-        for (const pasta of ['rostos', 'logos', 'corpo', 'romano', 'edicoes']) {
+        for (const pasta of ['rostos', 'logos', 'romano', 'edicoes']) {
           const dir = resolve(raiz, pasta);
           if (!existsSync(dir)) continue;
           const out: Record<string, string> = {};

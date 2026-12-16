@@ -32,6 +32,7 @@ import { gestoConducao, pConducao, ritmoConducao, pGesto, sucessoGesto, advMaisP
 import { CONDUCAO, RECEPCAO_GESTO, MOD_GESTO, PRIMEIRA, type IdGesto } from '../../config/match2d/gestos.ts';
 import { atributosJogada, jogadasBolaParada } from './jogadas.ts';
 import { CT } from '../../config/match2d/ct.ts';
+import { TREINADOR_2D } from '../../config/match2d/fase6.ts';
 import { paraAbsoluto, paraEquipa, dist, anguloAbsoluto, hyp } from './referencial.ts';
 import type { Estilo2D } from '../../config/match2d/estilos.ts';
 import type { Equipa, Estado2D, EstadoEquipa, Fase, Jogador2D, JogadorBase2D, V2, Evento2D, Intensidade, Reposicao2D, PlanoBolaParada, Posse2D, MarcadoresBP } from './tipos.ts';
@@ -734,6 +735,39 @@ export class Motor2D {
       return;
     }
     this.iniciarReposicao('livre', c.equipa, { ...c.p }, c);
+  }
+
+  /**
+   * Substituição (17/12/2026, centro de jogo): quem entra ocupa o lugar, a posição e o papel de quem sai, no mesmo sítio
+   * do campo. Só com a bola parada (o chamador espera por uma reposição). Devolve false se quem sai já não está em campo.
+   */
+  substituir(saiId: string, b: JogadorBase2D): boolean {
+    const s = this.estado, j = s.jogadores.find((o) => o.id === saiId);
+    if (!j) return false;
+    const e = j.equipa;
+    Object.assign(j, { id: b.id, nome: b.nome, numero: b.numero, attrs: b.attrs, attrsBase: undefined, ocultos: b.ocultos, peFraco: b.peFraco, peForte: b.peForte,
+      condicao: b.condicao ?? 1, limCansado: null, aparencia: b.aparencia, amarelos: 0, sprintTicks: 0, salto: null, ultrapassadoAte: 0, intencao: undefined });
+    const bola = s.bola, troca = (x: string | null | undefined) => (x === saiId ? b.id : x);
+    bola.dono = troca(bola.dono) ?? null; bola.ultimo = troca(bola.ultimo) ?? null;
+    if (bola.passe) bola.passe.para = troca(bola.passe.para) as string;
+    if (s.reposicao) s.reposicao.marcador = troca(s.reposicao.marcador) as string;
+    if (s.preparacao?.id === saiId) s.preparacao = null;
+    for (const o of s.jogadores) if (o.marcado === saiId) o.marcado = b.id;
+    this.chaveAtr[e] = '';
+    this.actualizarAtributos(e);
+    const js = s.jogadores.filter((o) => o.equipa === e), gr = js.find((o) => o.chave === 'GR');
+    this.comGr[e] = gr ? factorComunicacao(at(gr, 'com')) : 1;
+    this.determinacao[e] = factorDeterminacao(js.reduce((x, o) => x + at(o, 'det'), 0) / Math.max(1, js.length));
+    this.registo.push({ tick: s.tick, tipo: 'substituicao', equipa: e, jogador: b.id, outro: saiId, x: j.p.x, y: j.p.y });
+    return true;
+  }
+
+  /** Lesão durante o jogo (decidida fora do motor): fica registada; quem continua a jogar lesionado perde condição. */
+  lesao(id: string, continua: boolean) {
+    const s = this.estado, j = s.jogadores.find((o) => o.id === id);
+    if (!j) return;
+    this.registo.push({ tick: s.tick, tipo: 'lesao', equipa: j.equipa, jogador: id, x: j.p.x, y: j.p.y });
+    if (continua) { j.condicao *= TREINADOR_2D.lesao_continua_condicao; j.limCansado = null; }
   }
 
   /** Expulsão: o jogador sai do campo e a equipa joga com menos um (o lugar dele fica por ocupar). */

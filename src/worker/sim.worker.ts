@@ -34,7 +34,9 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
       case 'avancar': for (let k = 0; k < p.semanas; k++) sessao.avancar(); estado(); break;
       case 'avancarDia': {
         const antes = sessao.marcasAtencao();
-        try { sessao.avancarDia(); } catch (e) { throw comLocal(e as Error); }
+        // Centro de jogo: o filme do jogo do utilizador sai aos pedaços enquanto o dia corre.
+        sessao.aoFilme = (parte) => (self as unknown as Worker).postMessage({ id: p.id, tipo: 'filme', parte } satisfies Resposta);
+        try { sessao.avancarDia(); } catch (e) { throw comLocal(e as Error); } finally { sessao.aoFilme = null; }
         const avisos = [...sessao.marcasAtencao()].filter(([k]) => !antes.has(k)).map(([, v]) => v);
         responder({ id: p.id, tipo: 'dia', resumo: sessao.resumo(), registo: sessao.registo!, avisos });
         break;

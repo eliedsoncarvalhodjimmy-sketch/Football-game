@@ -674,32 +674,60 @@ select[multiple] { min-height: 140px; }
 .np-orc > span svg { width: 24px; height: 24px; }
 
 /* Ecrã do jogo (motor 2D, modelo FM). */
-.jogo2d { position: fixed; inset: 0; z-index: 50; background: var(--fundo); display: flex; flex-direction: column; gap: 10px; padding: 14px; overflow: auto; }
-.jg-cab { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
-.jg-eq { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; min-width: 0; }
-.jg-eq.dir { justify-content: flex-end; text-align: right; }
-.jg-eq .pt, .jg-relato .pt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 1.5px var(--suave); }
-.jg-relato .pt { margin-right: 6px; }
-.jg-placar { text-align: center; }
-.jg-placar b { display: block; font-family: var(--f-num); font-size: 30px; line-height: 1; }
-.jg-placar small { color: var(--suave); font-family: var(--f-num); }
-.jg-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.jg-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; align-items: start; }
-.jg-corpo canvas { width: 100%; height: auto; border-radius: 12px; display: block; }
-.jg-relato { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px; font-size: 13px; display: grid; gap: 6px; max-height: 70vh; overflow: auto; }
-.jg-final { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px 16px; }
-@media (max-width: 760px) { .jg-corpo { grid-template-columns: 1fr; } .jg-relato { max-height: 30vh; } .jogo2d { padding: 10px; } }
-.jg-final[hidden] { display: none; }
-/* Campo 3D (Anexo C, C1): placar por cima do campo e barra de relato em baixo, com a cor de quem tem a bola. */
-.jg-palco { position: relative; border-radius: 12px; overflow: hidden; background: #000; container-type: inline-size; }
-.jg-palco canvas { border-radius: 0; }
-.jg-board { position: absolute; top: 1.6cqw; left: 50%; transform: translateX(-50%); display: flex; height: max(4.4cqw, 28px); color: #fff; border-radius: .9cqw; overflow: hidden; box-shadow: 0 .3cqw 1.2cqw rgba(0,0,0,.55); background: #16101f; font-family: var(--f-num); font-size: max(2.2cqw, 13px); }
-.jg-board > * { display: flex; align-items: center; justify-content: center; padding: 0 max(1cqw, 7px); }
-.jg-board .clk { background: #3b1260; font-weight: 600; font-variant-numeric: tabular-nums; min-width: max(6.6cqw, 50px); }
-.jg-board .tm { font-weight: 700; letter-spacing: .06em; background: var(--c); color: var(--t, #fff); min-width: max(6cqw, 42px); }
-.jg-board .sc { font-weight: 700; font-size: 1.25em; min-width: max(8cqw, 56px); }
-.jg-say { position: absolute; left: 0; right: 0; bottom: 0; padding: max(.9cqw, 6px) 2cqw; background: var(--c, #222a33); color: var(--t, #fff); font: 500 max(1.8cqw, 12px)/1.25 system-ui, sans-serif; text-align: center; transition: background .25s; }
-.jg-say:empty { display: none; }
+/* Centro de jogo (17/12/2026): reproduz o filme do jogo; painéis como num centro de jogo. */
+.centro-jogo { position: fixed; inset: 0; z-index: 50; background: var(--fundo); display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; overflow: auto; }
+.cj-topo { display: flex; justify-content: space-between; align-items: center; color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.cj-placar { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px; }
+.cj-eq { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.cj-eq.dir { justify-items: end; text-align: right; }
+.cj-eq b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cj-marc { font-size: 12px; color: var(--suave); line-height: 1.45; }
+.cj-marc small { color: var(--fraco); }
+.cj-res { display: grid; justify-items: center; gap: 2px; min-width: 96px; }
+.cj-res b { font-family: var(--f-num); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cj-res span { font-family: var(--f-num); font-size: 16px; color: var(--acento-2); font-variant-numeric: tabular-nums; }
+.cj-res small { color: var(--suave); font-size: 11px; text-align: center; }
+.cj-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cj-ctrl[hidden] { display: none; }
+.cj-relato { background: var(--c, var(--cartao-2)); color: var(--t, var(--texto)); border-radius: var(--raio); padding: 10px 14px; font-weight: 600; min-height: 40px; transition: background .25s; }
+.cj-final { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--cartao); border: 1px solid var(--bom); border-radius: var(--raio); padding: 12px 16px; }
+.cj-final[hidden] { display: none; }
+.cj-grelha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.cj-painel { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 12px; min-width: 0; }
+.cj-painel[hidden] { display: none; }
+.cj-painel h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.cj-painel h3 small { color: var(--fraco); text-transform: none; letter-spacing: 0; }
+.cj-campo canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+.cj-lista { display: grid; gap: 4px; font-size: 13px; max-height: 340px; overflow: auto; }
+.cj-vazio { color: var(--fraco); margin: 0; font-size: 13px; }
+.cj-lance { display: grid; grid-template-columns: 10px 32px 22px 1fr; gap: 6px; align-items: center; }
+.cj-lance .min, .cj-sub .min { font-family: var(--f-num); color: var(--suave); font-variant-numeric: tabular-nums; }
+.centro-jogo .pt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1.5px var(--suave); }
+.cj-jog { display: grid; grid-template-columns: 24px 38px minmax(0, 1fr) auto 34px; gap: 6px; align-items: center; padding: 2px 0; }
+.cj-jog.saiu { opacity: .55; }
+.cj-jog .num { font-family: var(--f-num); color: var(--suave); text-align: right; }
+.cj-jog .pos { font-size: 11px; color: var(--fraco); }
+.cj-jog .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cj-jog .mk { font-size: 11px; white-space: nowrap; }
+.cj-jog .nota { font-family: var(--f-num); font-weight: 700; text-align: center; border-radius: 6px; background: var(--cartao-2); padding: 1px 0; }
+.cj-jog .nota.alta { background: var(--bom); color: #06140c; }
+.cj-jog .nota.baixa { background: var(--mau); color: #1a0506; }
+.centro-jogo .entra { color: var(--bom); }
+.centro-jogo .sai { color: var(--mau); }
+.centro-jogo .les { color: var(--mau); font-weight: 700; }
+.cj-banco-eq { display: grid; gap: 4px; padding-bottom: 6px; }
+.cj-banco-eq + .cj-banco-eq { border-top: 1px solid var(--linha); padding-top: 6px; }
+.cj-banco-eq b { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.cj-sub { display: flex; gap: 8px; flex-wrap: wrap; }
+.cj-resto { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--suave); font-size: 12px; }
+.cj-outro { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; }
+.cj-outro span:last-child { text-align: right; }
+.cj-outro b { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.cj-est { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; font-size: 13px; margin-bottom: 6px; }
+.cj-est .t { text-align: center; color: var(--suave); font-size: 12px; }
+.cj-est .barra { grid-column: 1 / -1; display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: var(--cartao-2); }
+@media (max-width: 1000px) { .cj-grelha { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .cj-grelha { grid-template-columns: 1fr; } .centro-jogo { padding: 10px; } .cj-res b { font-size: 32px; } .cj-eq b { font-size: 14px; } }
 
 /* Cutscene europeia (Prompt 11). */
 .cutscene { position: fixed; inset: 0; z-index: 60; background: #05070d; touch-action: manipulation; }

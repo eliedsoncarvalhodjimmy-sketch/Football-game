@@ -202,8 +202,19 @@ export interface ResumoLado {
  *  remates, cartões e minutos. Os jogadores vão pelo índice no PlayerStore. */
 export interface DetalheLado {
   marcadores: number[]; assistencias: number[]; rematesPor: [number, number][]; amarelos: number[]; vermelhos: number[];
-  /** Minutos dos titulares (no motor 2D não há substituições; um expulso joga até à expulsão). */
+  /** Minutos dos titulares (quem sai ou é expulso joga até esse minuto). */
   minutos: [number, number][];
+  /** 17/12/2026 (centro de jogo): suplentes que entraram (jogador, lugar no onze, minutos jogados), lesionados durante o
+   *  jogo e as notas do jogo (as mesmas que o ecrã mostrou). Gravações antigas não os têm: sorteia-se como antes. */
+  entradas?: [number, number, number][];
+  lesoes?: number[];
+  notas?: [number, number][];
+}
+
+/** Probabilidade de um jogador se lesionar num jogo de 90 minutos (propensão, condição, físico, departamento médico). */
+export function probLesaoJogo(w: World, j: number, clube: number, dia: number): number {
+  const st = w.jogadores!;
+  return E.lesao_base_por_jogo * E.lesao_por_propensao(st.oculto(j, 'les')) * E.lesao_por_condicao(condicaoActual(st, j, dia)) * factorRiscoLesao(10, st.atr[j * N_ATR + IDX.ffn]) * (w.economia?.factorTaxaLesao(clube) ?? 1);
 }
 
 /** Contexto do jogo para a janela dos prémios (Prompt 8): categoria da competição, jogo grande, xG do adversário. */
@@ -268,7 +279,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     const j = p.j;
     const cond = condicaoActual(st, j, dia);
     const pl = E.lesao_base_por_jogo * E.lesao_por_propensao(st.oculto(j, 'les')) * E.lesao_por_condicao(cond) * factorRiscoLesao(10, st.atr[j * N_ATR + IDX.ffn]) * (p.minutos / 90) * (w.economia?.factorTaxaLesao(lado.clube) ?? 1);
-    if (rng.chance(pl)) {
+    // Jogo 2D com lesões decididas durante o jogo: quem se lesionou lá; a gravidade sorteia-se aqui.
+    if (d?.lesoes ? d.lesoes.includes(j) : rng.chance(pl)) {
       let u = rng.next();
       const g = E.gravidade.find((x) => (u -= x.p) < 0) ?? E.gravidade[0];
       st.indisponivelAte[j] = dia + Math.max(1, Math.round(rng.int(g.dias[0], g.dias[1]) * factorDuracaoLesao(st.atr[j * N_ATR + IDX.ffn]) * (w.economia?.factorLesao(lado.clube) ?? 1)));
@@ -297,6 +309,9 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     if (r.vermelhos.includes(j)) nota -= 1.5;
     nota += rng.normal(0, 0.6 * (1.3 - (st.oculto(j, 'cst') / 20) * 0.6));
     nota = clamp(nota, 3, 10);
+    // Jogo 2D (17/12/2026): a nota é a do jogo, a mesma que o centro de jogo mostrou.
+    const nd = d?.notas?.find((x) => x[0] === j);
+    if (nd) nota = clamp(nd[1], 3, 10);
     for (let k = 0; k < 4; k++) st.forma[j * 5 + k] = st.forma[j * 5 + k + 1];
     st.forma[j * 5 + 4] = Math.round(nota * 10);
     st.eJogos[j]++;
@@ -353,7 +368,9 @@ function registarJanelaLado(w: World, lado: Lado, parts: Participacao[], r: Resu
 /** Participações a partir do motor 2D: os titulares, com os minutos jogados (prolongamento: todos até ao fim). */
 function detalheParticipacoes(lado: Lado, d: DetalheLado, duracao: number): Participacao[] {
   const e = lado.escolha, min = new Map(d.minutos);
-  return e.onze.jogadores.map((j, s) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: Math.min(duracao, (min.get(j) ?? 90) + (min.get(j) === 90 ? duracao - 90 : 0)), titular: true }));
+  const tit = e.onze.jogadores.map((j, s) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: Math.min(duracao, (min.get(j) ?? 90) + (min.get(j) === 90 ? duracao - 90 : 0)), titular: true }));
+  const sup = (d.entradas ?? []).map(([j, s, m]) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: Math.min(duracao, m + (duracao - 90)), titular: false }));
+  return [...tit, ...sup];
 }
 
 /** Estatísticas reais do jogo 2D: remates por jogador, marcadores, assistências, cartões e suspensões. */

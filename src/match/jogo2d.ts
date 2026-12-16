@@ -7,18 +7,19 @@
 // Os modificadores do modo rápido (moral, forma, treinador, forma da época, correcção da deriva) e a vantagem de jogar
 // em casa entram como um factor sobre os atributos: a força relativa das equipas é a mesma nos dois modos.
 import { ctTreinador } from '../coaches/ct.ts';
-import { aparenciaJogador } from '../players/faceGenerator.ts';
-import { fisicoJogador } from '../players/fisico.ts';
 import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
 import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
-import { PAPEIS } from '../config/papeis.ts';
+import { PAPEIS, POSICOES } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
-import { JOGO_2D } from '../config/match2d/fase6.ts';
+import { JOGO_2D, TREINADOR_2D, FILME_2D } from '../config/match2d/fase6.ts';
+import { RAPIDO } from '../config/motor.ts';
+import { Rng } from '../core/rng.ts';
+import { Notas2D, golo as autoriaGolo } from './notas2d.ts';
 import { Motor2D, type Config2D } from '../engine/match2d/Motor2D.ts';
 import { condicaoActual } from './onze.ts';
 import type { JogadorBase2D, Evento2D } from '../engine/match2d/tipos.ts';
 import type { World } from '../engine/world.ts';
-import type { Lado } from './rapido.ts';
+import { probLesaoJogo, type Lado } from './rapido.ts';
 
 const TICKS_90 = 54000;
 
@@ -32,8 +33,41 @@ export interface Resumo2D {
   rematesPor: [[number, number][], [number, number][]];
   amarelos: [number[], number[]];
   vermelhos: [number[], number[]];
-  /** Minutos jogados pelos titulares (sem substituições no motor 2D; um expulso joga até à expulsão). */
+  /** Minutos jogados pelos titulares (quem sai ou é expulso joga até esse minuto). */
   minutos: [[number, number][], [number, number][]];
+  /** 17/12/2026 (centro de jogo). Gravações antigas não têm estes campos. Suplentes que entraram (jogador, lugar, minutos),
+   *  lesionados no jogo, notas finais de quem jogou, lances para o ecrã e as estatísticas finais. */
+  entradas?: [[number, number, number][], [number, number, number][]];
+  lesoes?: [number[], number[]];
+  notas?: [[number, number][], [number, number][]];
+  lances?: Lance2D[];
+  estat?: EstatJogo2D;
+}
+
+/** Um lance do jogo para o ecrã: golo (a = assistência), autogolo, cartões, substituição (j entra, a sai), lesão. */
+export interface Lance2D { min: number; e: 0 | 1; tipo: 'golo' | 'autogolo' | 'amarelo' | 'segundo_amarelo' | 'vermelho' | 'sub' | 'lesao'; j: number; a?: number; penalti?: boolean }
+
+/** Estatísticas de equipa (casa, fora) num momento do jogo. Posse em %. */
+export interface EstatJogo2D { posse: [number, number]; remates: [number, number]; aBaliza: [number, number]; xg: [number, number]; cantos: [number, number];
+  faltas: [number, number]; amarelos: [number, number]; vermelhos: [number, number]; passes: [number, number]; certos: [number, number]; foras: [number, number] }
+
+/** Configuração completa do jogo do utilizador: os suplentes e o risco de lesão de cada jogador (por 90 minutos). */
+export interface ConfigJogo2D extends Config2D { bancos?: [JogadorBase2D[], JogadorBase2D[]]; pLesao?: Record<string, number> }
+
+/** Filme do jogo para o centro de jogo (enviado aos pedaços enquanto o dia corre). */
+export interface PessoaFilme { id: string; nome: string; numero: number; pos: string }
+export interface CabecalhoFilme { equipas: [{ nome: string; formacao: string; jogadores: PessoaFilme[]; banco: PessoaFilme[] }, { nome: string; formacao: string; jogadores: PessoaFilme[]; banco: PessoaFilme[] }] }
+/** Acontecimento do motor (tick, tipo, equipa, quem, o outro, subtipo). No golo: o outro é a assistência e o subtipo
+ *  AUTOGOLO ou PENALTI. */
+export type EventoFilme = [number, string, 0 | 1, string, string, string];
+export interface PedacoFilme {
+  /** Primeiro segundo deste pedaço e posições a cada segundo: 22 lugares (casa 0–10, fora 11–21) e a bola, x e y em dm
+   *  (-32768 = fora de campo). */
+  desde: number; pos: Int16Array;
+  eventos: EventoFilme[];
+  /** Estatísticas e notas ao fim de cada minuto deste pedaço. */
+  estat: { min: number; e: EstatJogo2D; notas: [string, number][] }[];
+  fim: boolean;
 }
 
 /** Factor de força de um lado: os modificadores do modo rápido, a força relativa ao adversário (amplificada: no motor 2D
@@ -59,29 +93,31 @@ export function ct2D(w: World, c: number) {
   return t ? ctTreinador(t) : undefined;
 }
 
-/** Atributos sem o factor do jogo (a altura e a constituição não podem mudar de jogo para jogo). */
-const atributosBrutos = (st: NonNullable<World['jogadores']>, j: number) => Object.fromEntries(ATRIBUTOS.map((a, k) => [a.id, st.atr[j * N_ATR + k]]));
+/** Jogador do Motor2D (atributos com o factor do jogo, ocultos, pés, condição) num lugar com posição e papel. */
+function jogadorBase2D(w: World, j: number, factor: number, dia: number, numero: number, pos: string, papel: string): JogadorBase2D {
+  const st = w.jogadores!;
+  const attrs: Record<string, number> = {};
+  for (let a = 0; a < N_ATR; a++) {
+    const id = ATRIBUTOS[a].id, f = factor * (JOGO_2D.atributos_finalizacao.includes(id) ? JOGO_2D.finalizacao : 1);
+    attrs[id] = Math.max(1, Math.min(JOGO_2D.atributo_max, st.atr[j * N_ATR + a] * f));
+  }
+  // Ocultos (pressão, consistência, jogos importantes, …) e pés: as acções do 2D lêem-nos como os outros motores.
+  const ocultos: Record<string, number> = {};
+  for (let o = 0; o < N_OCU; o++) ocultos[OCULTOS[o].id] = st.ocu[j * N_OCU + o];
+  return { id: `j${j}`, nome: st.nomes[j], numero, pos, papel, attrs, ocultos, peFraco: Math.min(st.peEsq[j], st.peDir[j]), peForte: Math.max(st.peEsq[j], st.peDir[j]),
+    condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)) };
+}
 
 /** Equipa do Motor2D a partir de um lado preparado. */
 export function equipa2D(w: World, lado: Lado, factor: number, dia: number): JogadorBase2D[] {
-  const st = w.jogadores!, onze = lado.escolha.onze;
-  return onze.jogadores.map((j, k) => {
-    const attrs: Record<string, number> = {};
-    for (let a = 0; a < N_ATR; a++) {
-      const id = ATRIBUTOS[a].id, f = factor * (JOGO_2D.atributos_finalizacao.includes(id) ? JOGO_2D.finalizacao : 1);
-      attrs[id] = Math.max(1, Math.min(JOGO_2D.atributo_max, st.atr[j * N_ATR + a] * f));
-    }
-    const c = st.clube[j];
-    // Ocultos (pressão, consistência, jogos importantes, …) e pés: as acções do 2D lêem-nos como os outros motores.
-    const ocultos: Record<string, number> = {};
-    for (let o = 0; o < N_OCU; o++) ocultos[OCULTOS[o].id] = st.ocu[j * N_OCU + o];
-    return { id: `j${j}`, nome: st.nomes[j], numero: k + 1, pos: onze.formacao.lugares[k].pos, papel: PAPEIS[onze.papeis[k]].id,
-      attrs, ocultos, peFraco: Math.min(st.peEsq[j], st.peDir[j]), peForte: Math.max(st.peEsq[j], st.peDir[j]), condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)),
-      // A pele e o cabelo do rosto do jogador (o mesmo avatar dos ecrãs), para o desenho no campo 3D.
-      // A altura e a constituição (Anexo E1.4) também: derivadas do jogador, da posição e dos atributos.
-      aparencia: { ...aparenciaJogador({ id: st.ids[j], nome: st.nomes[j], nacionalidade: st.paises[st.pais[j]] ?? '', idade: Math.floor(st.idade(j, dia)), posicao: onze.formacao.lugares[k].pos, clubeId: c >= 0 ? w.clubes[c].id : '' }),
-        ...fisicoJogador(st.ids[j], onze.formacao.lugares[k].pos, atributosBrutos(st, j)) } };
-  });
+  const onze = lado.escolha.onze;
+  return onze.jogadores.map((j, k) => jogadorBase2D(w, j, factor, dia, k + 1, onze.formacao.lugares[k].pos, PAPEIS[onze.papeis[k]].id));
+}
+
+/** Suplentes do Motor2D (posição natural; ao entrar ficam com o lugar, a posição e o papel de quem sai). */
+function banco2D(w: World, lado: Lado, factor: number, dia: number): JogadorBase2D[] {
+  const st = w.jogadores!;
+  return lado.escolha.banco.map((j, k) => jogadorBase2D(w, j, factor, dia, 12 + k, POSICOES[st.posNat[j]], 'nenhum'));
 }
 
 /** Marcadores de bolas paradas fixados pelo utilizador no seu clube (ids do Motor2D); os outros clubes: o melhor pela acção. */
@@ -92,13 +128,20 @@ function marcadores2D(w: World, c: number) {
 }
 
 /** Configuração do jogo 2D (determinística: a mesma configuração dá sempre o mesmo jogo). */
-export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, dia: number, semente: string): Config2D {
+export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, dia: number, semente: string): ConfigJogo2D {
   const nome = (c: number) => w.clubes[c].nome;
+  const fc = factorForca(casa, fora, true, neutro), ff = factorForca(fora, casa, false, neutro);
+  const bancos: [JogadorBase2D[], JogadorBase2D[]] = [banco2D(w, casa, fc, dia), banco2D(w, fora, ff, dia)];
+  const pLesao: Record<string, number> = {};
+  for (const [lado, banco] of [[casa, bancos[0]], [fora, bancos[1]]] as const) {
+    for (const j of lado.escolha.onze.jogadores) pLesao[`j${j}`] = probLesaoJogo(w, j, lado.clube, dia);
+    for (const b of banco) pLesao[b.id] = probLesaoJogo(w, idx(b.id), lado.clube, dia);
+  }
   return {
-    semente,
+    semente, bancos, pLesao,
     equipas: [
-      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, factorForca(casa, fora, true, neutro), dia), marcadores: marcadores2D(w, casa.clube) },
-      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, factorForca(fora, casa, false, neutro), dia), marcadores: marcadores2D(w, fora.clube) },
+      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
+      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
     ],
   };
 }
@@ -142,10 +185,157 @@ export function resumir(registo: Evento2D[], estat: { golos: [number, number]; x
   return r;
 }
 
-/** Resumo completo (com os minutos dos titulares) de uma configuração jogada. */
-export function jogarResumir(cfg: Config2D): Resumo2D {
-  const m = new Motor2D(cfg);
-  for (let t = 0; t < TICKS_90; t++) m.passo();
-  const tit = cfg.equipas.map((q) => q.jogadores.map((p) => idx(p.id))) as [number[], number[]];
-  return resumir(m.registo, m.estado.estat, tit);
+const FORA = -32768;
+const EVENTOS_FILME = new Set(['passe', 'cruzamento', 'remate', 'golo', 'poste', 'defesa', 'desarme', 'intercepcao', 'falta', 'fora_de_jogo', 'cartao', 'penalti', 'expulsao',
+  'substituicao', 'lesao', 'drible', 'cabeceamento', 'bloqueio', 'alivio', 'intervalo']);
+
+function estatAgora(x: Motor2D['estado']['estat']): EstatJogo2D {
+  const p = x.posse[0] + x.posse[1], par = (a: [number, number]) => [a[0], a[1]] as [number, number];
+  const posse0 = p > 0 ? Math.round((100 * x.posse[0]) / p) : 50;
+  return { posse: [posse0, 100 - posse0], remates: par(x.remates), aBaliza: par(x.aBaliza), xg: [Math.round(x.xg[0] * 100) / 100, Math.round(x.xg[1] * 100) / 100], cantos: par(x.cantos),
+    faltas: par(x.faltas), amarelos: par(x.amarelos), vermelhos: par(x.vermelhos), passes: par(x.passes), certos: par(x.certos), foras: par(x.forasDeJogo) };
 }
+
+const pessoa = (p: JogadorBase2D): PessoaFilme => ({ id: p.id, nome: p.nome, numero: p.numero, pos: p.pos });
+const grupo = (pos: string) => (pos === 'GR' ? 'G' : ['DC', 'DD', 'DE', 'ALD', 'ALE'].includes(pos) ? 'D' : ['MDC', 'MC', 'MO'].includes(pos) ? 'M' : 'A');
+
+/**
+ * O jogo do utilizador por inteiro (17/12/2026, centro de jogo): o motor 2D com o treinador a mexer (substituições dos
+ * mais cansados entre os minutos de RAPIDO.minuto_sub, lesões sorteadas minuto a minuto e trocadas se houver
+ * substituições), notas ao vivo e, se pedido, o filme aos pedaços. Tudo determinístico pela configuração.
+ */
+export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: CabecalhoFilme): void; pedaco(p: PedacoFilme): void }): Resumo2D {
+  const m = new Motor2D(cfg), s = m.estado;
+  const rng = Rng.de(0, 'treinador2d', cfg.semente ?? '');
+  const notas = new Notas2D();
+  const slots = cfg.equipas.map((q) => q.jogadores.map((p) => p.id));
+  const posSlot = cfg.equipas.map((q) => q.jogadores.map((p) => p.pos));
+  cfg.equipas.forEach((q, e) => q.jogadores.forEach((p) => notas.entrar(p.id, p.pos, e as 0 | 1)));
+  const bancos = (cfg.bancos ?? [[], []]).map((b) => [...b]);
+  const max = RAPIDO.substituicoes_max;
+  const plano = bancos.map((b) => {
+    const n = Math.min(max, b.length, RAPIDO.substituicoes_media + (rng.chance(0.3) ? 1 : 0) - (rng.chance(0.15) ? 1 : 0));
+    return Array.from({ length: n }, () => rng.int(RAPIDO.minuto_sub[0], RAPIDO.minuto_sub[1])).sort((a, b) => a - b);
+  });
+  const feitas = [0, 0], pendentes: { e: 0 | 1; sai: string; lesao: boolean }[] = [];
+  const lesionados = new Set<string>(), entrou = new Map<string, number>(), saiu = new Map<string, number>();
+  const subs: { e: 0 | 1; min: number; sai: string; entra: string; lesao: boolean }[] = [];
+  const emCampo = () => s.jogadores.map((j) => j.id);
+  const restam = (e: number) => plano[e].length - feitas[e] - pendentes.filter((x) => x.e === e).length > 0 || (feitas[e] + pendentes.filter((x) => x.e === e).length < max && bancos[e].length > pendentes.filter((x) => x.e === e).length);
+  const escolher = (e: number, pos: string) => {
+    const b = bancos[e];
+    let k = pos === 'GR' ? b.findIndex((x) => x.pos === 'GR') : b.findIndex((x) => x.pos === pos);
+    if (k < 0 && pos !== 'GR') k = b.findIndex((x) => x.pos !== 'GR' && grupo(x.pos) === grupo(pos));
+    if (k < 0 && pos !== 'GR') k = b.findIndex((x) => x.pos !== 'GR');
+    return k < 0 ? null : b.splice(k, 1)[0];
+  };
+  // Filme
+  const passo = FILME_2D.passo_ticks, pedacoTicks = FILME_2D.pedaco_minutos * 600;
+  if (emitir) emitir.cabecalho({ equipas: cfg.equipas.map((q, e) => ({ nome: q.nome, formacao: q.formacao, jogadores: q.jogadores.map(pessoa), banco: (cfg.bancos?.[e] ?? []).map(pessoa) })) as CabecalhoFilme['equipas'] });
+  let pos: number[] = [], evs: EventoFilme[] = [], est: PedacoFilme['estat'] = [], desde = 0, lidoFilme = 0, penaltiFilme = -1;
+  const porId = new Map<string, number>();
+  const fotografar = () => {
+    porId.clear();
+    for (let e = 0; e < 2; e++) slots[e].forEach((id, k) => porId.set(id, e * 11 + k));
+    const f = new Array(44).fill(FORA);
+    for (const j of s.jogadores) { const k = porId.get(j.id); if (k !== undefined) { f[2 * k] = Math.round(j.p.x * 10); f[2 * k + 1] = Math.round(j.p.y * 10); } }
+    pos.push(...f, Math.round(s.bola.p.x * 10), Math.round(s.bola.p.y * 10));
+  };
+  for (let t = 0; t < TICKS_90; t++) {
+    m.passo();
+    notas.ler(m.registo, emCampo);
+    // Substituições pendentes: só com a bola parada (e nunca num penálti).
+    if (pendentes.length && s.reposicao && s.reposicao.tipo !== 'penalti') {
+      for (const x of pendentes.splice(0)) {
+        const k = slots[x.e].indexOf(x.sai);
+        if (k < 0 || !s.jogadores.some((j) => j.id === x.sai)) continue;
+        const b = escolher(x.e, posSlot[x.e][k]);
+        if (!b) { if (x.lesao) m.lesao(x.sai, true); continue; }
+        if (!m.substituir(x.sai, b)) continue;
+        const min = Math.min(90, Math.floor(s.tick / 600) + 1);
+        slots[x.e][k] = b.id; feitas[x.e]++;
+        notas.entrar(b.id, posSlot[x.e][k], x.e); entrou.set(b.id, min); saiu.set(x.sai, min);
+        subs.push({ e: x.e, min, sai: x.sai, entra: b.id, lesao: x.lesao });
+      }
+    }
+    if (s.tick % 600 === 0) {
+      const minuto = s.tick / 600;
+      // Lesões (sorteio minuto a minuto pelo risco por 90 minutos).
+      for (const j of [...s.jogadores]) {
+        if (lesionados.has(j.id) || !rng.chance((cfg.pLesao?.[j.id] ?? 0) / 90)) continue;
+        lesionados.add(j.id);
+        const e = j.equipa, troca = minuto < 90 && feitas[e] + pendentes.filter((x) => x.e === e).length < max && bancos[e].length > pendentes.filter((x) => x.e === e).length;
+        m.lesao(j.id, !troca);
+        if (troca) pendentes.push({ e, sai: j.id, lesao: true });
+      }
+      // Substituições planeadas: o jogador de campo mais cansado (sem os já pedidos).
+      for (const e of [0, 1] as const) {
+        while (plano[e].length && plano[e][0] <= minuto && restam(e)) {
+          plano[e].shift();
+          const ja = new Set(pendentes.map((x) => x.sai));
+          const c = s.jogadores.filter((j) => j.equipa === e && j.pos !== 'GR' && !ja.has(j.id) && !entrou.has(j.id)).sort((a, b) => a.condicao - b.condicao)[0];
+          if (c && bancos[e].length > pendentes.filter((x) => x.e === e).length) pendentes.push({ e, sai: c.id, lesao: false });
+        }
+      }
+    }
+    if (emitir) {
+      if (s.tick % passo === 0) fotografar();
+      for (; lidoFilme < m.registo.length; lidoFilme++) {
+        const x = m.registo[lidoFilme];
+        if (!EVENTOS_FILME.has(x.tipo)) continue;
+        if (x.tipo === 'penalti') penaltiFilme = x.tick + 150;
+        // Golo: o outro é quem assistiu; o subtipo diz se foi autogolo ou de penálti.
+        if (x.tipo === 'golo') { const g = autoriaGolo(m.registo, lidoFilme); evs.push([x.tick, 'golo', x.equipa, x.jogador ?? '', g.assistencia ?? '', g.autogolo ? 'AUTOGOLO' : x.tick <= penaltiFilme ? 'PENALTI' : '']); }
+        else evs.push([x.tick, x.tipo, x.equipa, x.jogador ?? '', x.outro ?? '', x.subtipo ?? '']);
+      }
+      if (s.tick % 600 === 0) est.push({ min: s.tick / 600, e: estatAgora(s.estat), notas: [...notas.nota].map(([id, n]) => [id, Math.round(n * 10) / 10] as [string, number]) });
+      if (s.tick % pedacoTicks === 0 || t === TICKS_90 - 1) {
+        emitir.pedaco({ desde, pos: Int16Array.from(pos), eventos: evs, estat: est, fim: t === TICKS_90 - 1 });
+        desde = s.tick / passo; pos = []; evs = []; est = [];
+      }
+    }
+  }
+  const tit = cfg.equipas.map((q) => q.jogadores.map((p) => idx(p.id))) as [number[], number[]];
+  const r = resumir(m.registo, s.estat, tit);
+  // Minutos: quem saiu joga até sair; quem entrou, desde que entrou (até ser expulso, se for).
+  const expulso = new Map<string, number>();
+  for (const x of m.registo) if (x.tipo === 'expulsao' && x.jogador) expulso.set(x.jogador, Math.round(x.tick / 600));
+  r.minutos = tit.map((ids) => ids.map((j) => [j, saiu.get(`j${j}`) ?? expulso.get(`j${j}`) ?? 90] as [number, number])) as Resumo2D['minutos'];
+  r.entradas = [[], []];
+  for (const x of subs) {
+    const k = cfg.equipas[x.e].jogadores.findIndex((p) => p.pos === posSlot[x.e][slots[x.e].indexOf(x.entra)]) ;
+    const lugar = slots[x.e].indexOf(x.entra) >= 0 ? slots[x.e].indexOf(x.entra) : k;
+    r.entradas[x.e].push([idx(x.entra), lugar, (saiu.get(x.entra) ?? expulso.get(x.entra) ?? 90) - x.min]);
+  }
+  r.lesoes = [[], []];
+  for (const x of m.registo) if (x.tipo === 'lesao' && x.jogador) r.lesoes[x.equipa].push(idx(x.jogador));
+  const jogou = new Map<string, number>();
+  for (const e of [0, 1]) for (const [j, mins] of r.minutos[e]) jogou.set(`j${j}`, mins);
+  for (const e of [0, 1]) for (const [j, , mins] of r.entradas[e]) jogou.set(`j${j}`, mins);
+  const finais = notas.fechar(r.golos, jogou);
+  r.notas = [[], []];
+  const equipaDe = new Map<string, 0 | 1>();
+  cfg.equipas.forEach((q, e) => q.jogadores.forEach((p) => equipaDe.set(p.id, e as 0 | 1)));
+  for (const x of subs) equipaDe.set(x.entra, x.e);
+  for (const [id, n] of finais) r.notas[equipaDe.get(id)!].push([idx(id), n]);
+  // Lances para o ecrã.
+  const L: Lance2D[] = [];
+  const minDe = (tick: number) => Math.min(90, Math.floor(tick / 600) + 1);
+  let penaltiAte = -1;
+  for (let i = 0; i < m.registo.length; i++) {
+    const x = m.registo[i], j = idx(x.jogador);
+    if (x.tipo === 'penalti') penaltiAte = x.tick + 150;
+    if (x.tipo === 'golo') {
+      const g = autoriaGolo(m.registo, i);
+      L.push(g.autogolo ? { min: minDe(x.tick), e: x.equipa, tipo: 'autogolo', j } : { min: minDe(x.tick), e: x.equipa, tipo: 'golo', j, a: g.assistencia ? idx(g.assistencia) : undefined, penalti: x.tick <= penaltiAte || undefined });
+    } else if (x.tipo === 'cartao' && j >= 0) L.push({ min: minDe(x.tick), e: x.equipa, tipo: x.subtipo === 'SEGUNDO_AMARELO' ? 'segundo_amarelo' : x.subtipo === 'VERMELHO' ? 'vermelho' : 'amarelo', j });
+    else if (x.tipo === 'substituicao') L.push({ min: minDe(x.tick), e: x.equipa, tipo: 'sub', j, a: idx(x.outro) });
+    else if (x.tipo === 'lesao') L.push({ min: minDe(x.tick), e: x.equipa, tipo: 'lesao', j });
+  }
+  r.lances = L;
+  r.estat = estatAgora(s.estat);
+  return r;
+}
+
+/** Resumo completo (com os minutos dos titulares) de uma configuração jogada. */
+export const jogarResumir = (cfg: ConfigJogo2D): Resumo2D => jogarCompleto(cfg);

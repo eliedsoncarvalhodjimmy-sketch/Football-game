@@ -1,0 +1,400 @@
+// Centro de jogo (17/12/2026, pedido do utilizador: "retirar a simulação gráfica… mostrar uma simulação como essa, mais
+// fluída e rápida"). O jogo do utilizador joga-se uma só vez, no worker (motor 2D); o ecrã recebe o filme aos pedaços
+// enquanto o dia corre (posições a cada segundo, acontecimentos, estatísticas e notas a cada minuto) e só o reproduz:
+// nada se volta a simular na página. Painéis como num centro de jogo: marcador com marcadores e assistências, relato,
+// mini-campo, estatísticas, lances (golos, cartões, lesões, substituições), equipas com notas, banco e outros jogos.
+import type { InfoJogo2D, VistaJogo2D } from '../jogo/sessao.ts';
+import type { CabecalhoFilme, EventoFilme, PedacoFilme, PessoaFilme, EstatJogo2D } from '../match/jogo2d.ts';
+import type { AudioManager } from '../audio/AudioManager.ts';
+import { AUDIO } from '../config/audio.ts';
+import { CENTRO_JOGO } from '../config/match2d/fase6.ts';
+import { escudoGenerico } from './icones.ts';
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** Apelido para os painéis (o último nome; com partícula, os dois últimos). */
+const apelido = (n: string) => { const p = n.trim().split(/\s+/); if (p.length < 2) return n; const u = p[p.length - 1], a = p[p.length - 2]; return /^(de|da|do|dos|van|von|di|del|le|el|al)$/i.test(a) ? `${a} ${u}` : u; };
+const relogio = (tick: number) => `${Math.floor(tick / 600)}:${String(Math.floor((tick / 10) % 60)).padStart(2, '0')}`;
+const minuto = (tick: number) => Math.min(90, Math.floor(tick / 600) + 1);
+const FORA = -32768;
+const TICKS = 54000;
+
+/** Contraste: texto escuro sobre cores claras. */
+function textoSobre(cor: string) {
+  const h = cor.replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? '#111' : '#fff';
+}
+
+interface Lance { tick: number; e: 0 | 1; tipo: 'golo' | 'autogolo' | 'amarelo' | 'segundo_amarelo' | 'vermelho' | 'sub' | 'lesao'; j: string; a?: string; penalti?: boolean }
+const ICONE: Record<Lance['tipo'], string> = { golo: '⚽', autogolo: '⚽', amarelo: '🟨', segundo_amarelo: '🟨🟥', vermelho: '🟥', sub: '🔁', lesao: '✚' };
+
+/** Abre o centro de jogo a partir da vista (um jogo já jogado: com o filme, se ainda estiver na sessão; sem ele, o final). */
+export function abrirCentroJogo(v: VistaJogo2D, aoFechar: () => void, audio?: AudioManager): CentroJogo {
+  const cab: CabecalhoFilme = v.filme?.cab ?? { equipas: v.config.equipas.map((q, e) => ({ nome: q.nome, formacao: q.formacao, jogadores: q.jogadores.map((p) => v.pessoas[p.id]), banco: ((v.config as { bancos?: { id: string }[][] }).bancos?.[e] ?? []).map((p) => v.pessoas[p.id]) })) as CabecalhoFilme['equipas'] };
+  const c = new CentroJogo(v, cab, aoFechar, audio);
+  if (v.filme) for (const p of v.filme.pedacos) c.receber(p);
+  c.terminar(v, !v.filme);
+  return c;
+}
+
+export class CentroJogo {
+  readonly chave: string;
+  private el: HTMLElement;
+  private vivo = true;
+  // Filme recebido
+  private pedacos: { desde: number; pos: Int16Array }[] = [];
+  private frames = 0;
+  private eventos: EventoFilme[] = [];
+  private estat: { min: number; e: EstatJogo2D; notas: Map<string, number> }[] = [];
+  private recebeuFim = false;
+  private vista: VistaJogo2D | null = null;
+  // Reprodução
+  private g = 0; // segundos de jogo no ecrã
+  private vel: number = CENTRO_JOGO.velocidades[CENTRO_JOGO.velocidade_inicial];
+  private pausa = false;
+  private saltar = false;
+  private ult = 0;
+  private lido = 0;
+  // Estado do jogo no ecrã
+  private golos: [number, number] = [0, 0];
+  private lances: Lance[] = [];
+  private slots: string[][];
+  private fora = new Set<string>();
+  private lesionados = new Set<string>();
+  private entrou = new Map<string, number>();
+  private saiu = new Map<string, number>();
+  private amarelos = new Map<string, number>();
+  private pessoas = new Map<string, PessoaFilme & { e: 0 | 1 }>();
+  private relato = '';
+  private relatoEq: 0 | 1 = 0;
+  private cores: [string, string];
+  private sujo = true;
+  private uMinPainel = -1;
+  private timerTensao: ReturnType<typeof setTimeout> | null = null;
+  private ambiente: { id: string; vol: number } | null = null;
+
+  constructor(private info: InfoJogo2D, private cab: CabecalhoFilme, private aoFechar: () => void, private audio?: AudioManager) {
+    this.chave = info.chave;
+    const c0 = info.cores[0][0], c1 = info.cores[1][0] === c0 ? info.cores[1][1] : info.cores[1][0];
+    this.cores = [c0, c1];
+    this.slots = cab.equipas.map((q) => q.jogadores.map((p) => p.id));
+    cab.equipas.forEach((q, e) => { for (const p of [...q.jogadores, ...q.banco]) this.pessoas.set(p.id, { ...p, e: e as 0 | 1 }); });
+    const el = (this.el = document.createElement('div'));
+    el.className = 'centro-jogo';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `${info.nomes[0]} contra ${info.nomes[1]}`);
+    const vels = CENTRO_JOGO.velocidades;
+    el.innerHTML = `<div class="cj-topo"><span>${esc(info.competicao)} · ${esc(info.data)}</span><button class="btn" id="cj-fechar" hidden>Fechar</button></div>
+      <div class="cj-placar">
+        <div class="cj-eq">${escudoGenerico(info.cores[0], 34)}<b>${esc(info.nomes[0])}</b><div class="cj-marc" id="cj-m0"></div></div>
+        <div class="cj-res"><b id="cj-golos">0 – 0</b><span id="cj-tempo">0:00</span><small id="cj-extra"></small></div>
+        <div class="cj-eq dir">${escudoGenerico(info.cores[1], 34)}<b>${esc(info.nomes[1])}</b><div class="cj-marc" id="cj-m1"></div></div>
+      </div>
+      <div class="cj-ctrl">
+        <div class="seg" id="cj-vel" role="group" aria-label="Velocidade">${vels.map((v, k) => `<button data-v="${v}" class="${k === CENTRO_JOGO.velocidade_inicial ? 'on' : ''}">${v}×</button>`).join('')}</div>
+        <button class="btn" id="cj-pausa">Pausa</button><button class="btn" id="cj-fim">Saltar para o fim</button>
+      </div>
+      <div class="cj-relato" id="cj-relato" aria-live="polite"></div>
+      <div class="cj-final" id="cj-final" hidden><b></b><button class="btn prim" id="cj-continuar">Continuar</button></div>
+      <div class="cj-grelha">
+        <section class="cj-painel cj-campo"><h3>Campo</h3><canvas id="cj-canvas" width="525" height="340" aria-label="Posições dos jogadores"></canvas></section>
+        <section class="cj-painel"><h3>Estatísticas</h3><div id="cj-est"></div></section>
+        <section class="cj-painel"><h3>Lances</h3><div id="cj-lances" class="cj-lista"></div></section>
+        <section class="cj-painel"><h3>${esc(info.nomes[0])} <small>${esc(cab.equipas[0].formacao)}</small></h3><div id="cj-eq0" class="cj-lista"></div></section>
+        <section class="cj-painel"><h3>${esc(info.nomes[1])} <small>${esc(cab.equipas[1].formacao)}</small></h3><div id="cj-eq1" class="cj-lista"></div></section>
+        <section class="cj-painel"><h3>Banco</h3><div id="cj-banco" class="cj-lista"></div></section>
+        <section class="cj-painel"><h3>Outros jogos</h3><div id="cj-outros" class="cj-lista"><p class="cj-vazio">A jogar…</p></div></section>
+      </div>`;
+    document.body.appendChild(el);
+    el.querySelector('#cj-vel')!.addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest('button'); if (!b) return;
+      this.vel = Number(b.dataset.v);
+      el.querySelectorAll('#cj-vel button').forEach((x) => x.classList.toggle('on', x === b));
+    });
+    el.querySelector('#cj-pausa')!.addEventListener('click', (ev) => { this.pausa = !this.pausa; (ev.target as HTMLElement).textContent = this.pausa ? 'Continuar' : 'Pausa'; });
+    el.querySelector('#cj-fim')!.addEventListener('click', () => { this.saltar = true; });
+    const fechar = () => this.fechar();
+    el.querySelector('#cj-continuar')!.addEventListener('click', fechar);
+    el.querySelector('#cj-fechar')!.addEventListener('click', fechar);
+    // Som ambiente do estádio (Prompt 10, Bloco 3), como no ecrã antigo.
+    if (audio) {
+      const id = info.lotacao < AUDIO.lotacao_vazia_abaixo && audio.existeSom('amb_estadio_vazio') ? 'amb_estadio_vazio' : 'amb_estadio_cheio';
+      const vol = (id === 'amb_estadio_cheio' && info.lotacao < AUDIO.lotacao_vazia_abaixo ? 0.5 : 1) * (info.jogoImportante ? 1 + AUDIO.volume_extra_jogo_importante : 1);
+      this.ambiente = { id, vol };
+      audio.duckCanal('musica', AUDIO.fade.ambiente_crossfade_ms);
+      audio.definirAmbiente(id, vol);
+    }
+    this.paineis();
+    requestAnimationFrame((t) => this.ciclo(t));
+  }
+
+  /** Um pedaço do filme (chega enquanto o dia corre). */
+  receber(p: PedacoFilme) {
+    const pos = p.pos instanceof Int16Array ? p.pos : Int16Array.from(p.pos as ArrayLike<number>);
+    this.pedacos.push({ desde: p.desde, pos });
+    this.frames = p.desde + pos.length / 46;
+    this.eventos.push(...p.eventos);
+    for (const x of p.estat) this.estat.push({ min: x.min, e: x.e, notas: new Map(x.notas) });
+    if (p.fim) this.recebeuFim = true;
+  }
+
+  /** O dia acabou: resultado final (prolongamento, penáltis), notas finais e os outros jogos. `jaFinal`: sem filme, vai
+   *  directo ao fim. */
+  terminar(v: VistaJogo2D, jaFinal = false) {
+    this.vista = v;
+    if (jaFinal || !this.frames) {
+      // Sem filme (gravação carregada): o final a partir do resumo.
+      this.recebeuFim = true;
+      for (const l of v.resumo.lances ?? []) this.aplicarLance({ tick: (l.min - 1) * 600 + 300, e: l.e, tipo: l.tipo, j: `j${l.j}`, a: l.a !== undefined && l.a >= 0 ? `j${l.a}` : undefined, penalti: l.penalti });
+      if (!v.resumo.lances) for (const e of [0, 1] as const) for (const j of v.resumo.marcadores[e]) this.lances.push({ tick: TICKS, e, tipo: 'golo', j: `j${j}` });
+      this.golos = [v.resumo.golos[0], v.resumo.golos[1]];
+      this.g = TICKS / 10;
+      this.semFilme = true;
+    }
+    this.sujo = true;
+  }
+  private semFilme = false;
+
+  private fechar() {
+    if (!this.vivo) return;
+    this.vivo = false;
+    if (this.timerTensao) clearTimeout(this.timerTensao);
+    this.audio?.definirAmbiente(null);
+    this.audio?.duckCanal('musica', AUDIO.fade.musica_crossfade_ms, false);
+    this.el.remove();
+    this.aoFechar();
+  }
+
+  private nome(id?: string) { return id ? apelido(this.pessoas.get(id)?.nome ?? '') : ''; }
+
+  private aplicarLance(l: Lance) {
+    this.lances.push(l);
+    if (l.tipo === 'golo' || l.tipo === 'autogolo') this.golos[l.e]++;
+    if (l.tipo === 'sub') {
+      const k = this.slots[l.e].indexOf(l.a!);
+      if (k >= 0) this.slots[l.e][k] = l.j;
+      this.entrou.set(l.j, minuto(l.tick)); this.saiu.set(l.a!, minuto(l.tick));
+    }
+    if (l.tipo === 'vermelho' || l.tipo === 'segundo_amarelo') this.fora.add(l.j);
+    if (l.tipo === 'amarelo') this.amarelos.set(l.j, (this.amarelos.get(l.j) ?? 0) + 1);
+    if (l.tipo === 'lesao') this.lesionados.add(l.j);
+  }
+
+  /** Texto do relato de um acontecimento (vazio: não muda a linha). */
+  private texto(x: EventoFilme): string {
+    const [, t, , j, o, s] = x, a = this.nome(j), b = this.nome(o);
+    switch (t) {
+      case 'passe': return b ? `${a} procura ${b}` : `${a} passa`;
+      case 'cruzamento': return `${a} cruza para a área`;
+      case 'alivio': return `${a} alivia`;
+      case 'remate': return `${a} remata!`;
+      case 'cabeceamento': return `${a} cabeceia`;
+      case 'golo': return s === 'AUTOGOLO' ? `GOLO! Autogolo de ${a}` : `GOLO! ${a}${b ? ` (assistência de ${b})` : ''}`;
+      case 'poste': return `Ao ferro! ${a}`;
+      case 'defesa': return `Defesa de ${a}`;
+      case 'bloqueio': return `${a} bloqueia o remate`;
+      case 'desarme': return `${a} tira a bola a ${b}`;
+      case 'intercepcao': return `${a} corta o passe`;
+      case 'drible': return `${a} passa por ${b}`;
+      case 'falta': return `Falta de ${a}${b ? ` sobre ${b}` : ''}`;
+      case 'fora_de_jogo': return `Fora de jogo de ${a}`;
+      case 'cartao': return s === 'AMARELO' ? `Cartão amarelo para ${a}` : `Expulso! ${a}`;
+      case 'penalti': return `Penálti! Falta sobre ${a}`;
+      case 'substituicao': return `Substituição: entra ${a}, sai ${b}`;
+      case 'lesao': return `${a} está lesionado`;
+      case 'intervalo': return 'Intervalo';
+      default: return '';
+    }
+  }
+
+  /** Acontecimentos até ao tick do ecrã: placar, lances, relato e som. */
+  private avancarEventos(tick: number) {
+    for (; this.lido < this.eventos.length && this.eventos[this.lido][0] <= tick; this.lido++) {
+      const x = this.eventos[this.lido], [tk, t, e, j, o, s] = x;
+      const tx = this.texto(x);
+      if (tx) { this.relato = tx; this.relatoEq = e; }
+      if (t === 'golo') {
+        this.aplicarLance({ tick: tk, e, tipo: s === 'AUTOGOLO' ? 'autogolo' : 'golo', j, a: o || undefined, penalti: s === 'PENALTI' || undefined });
+        if (this.audio && this.ambiente) {
+          this.audio.definirAmbiente('amb_estadio_tensao', this.ambiente.vol);
+          if (this.timerTensao) clearTimeout(this.timerTensao);
+          const amb = this.ambiente;
+          this.timerTensao = setTimeout(() => { if (this.vivo) this.audio!.definirAmbiente(amb.id, amb.vol); }, AUDIO.tensao_golo_ms);
+        }
+      } else if (t === 'cartao') this.aplicarLance({ tick: tk, e, tipo: s === 'SEGUNDO_AMARELO' ? 'segundo_amarelo' : s === 'VERMELHO' ? 'vermelho' : 'amarelo', j });
+      else if (t === 'substituicao') this.aplicarLance({ tick: tk, e, tipo: 'sub', j, a: o });
+      else if (t === 'lesao') this.aplicarLance({ tick: tk, e, tipo: 'lesao', j });
+      else continue;
+      this.sujo = true;
+    }
+  }
+
+  private ultQuadro = 0;
+  private ciclo(tm: number) {
+    if (!this.vivo) return;
+    if (this.ultQuadro && tm - this.ultQuadro < 1000 / CENTRO_JOGO.fps_max - 2) { requestAnimationFrame((t) => this.ciclo(t)); return; }
+    this.ultQuadro = tm;
+    const dt = this.ult ? Math.min(0.25, (tm - this.ult) / 1000) : 0; this.ult = tm;
+    const maxG = Math.max(0, this.frames - 1);
+    if (!this.semFilme) {
+      if (this.saltar) this.g = maxG;
+      else if (!this.pausa) this.g = Math.min(maxG, this.g + dt * CENTRO_JOGO.segundos_por_segundo * this.vel);
+    }
+    const tick = this.semFilme ? TICKS : Math.round((this.g + 1) * 10);
+    if (!this.semFilme) this.avancarEventos(tick);
+    const acabou = this.recebeuFim && (this.semFilme || this.g >= maxG);
+    this.desenharCampo();
+    this.placar(tick, acabou);
+    const min = Math.floor(tick / 600);
+    if (this.sujo || min !== this.uMinPainel) { this.uMinPainel = min; this.sujo = false; this.paineis(tick, acabou); }
+    if (acabou && this.vista) this.mostrarFinal();
+    requestAnimationFrame((t) => this.ciclo(t));
+  }
+
+  private finalMostrado = false;
+  private mostrarFinal() {
+    if (this.finalMostrado) return;
+    this.finalMostrado = true;
+    const v = this.vista!, f = v.final, el = this.el.querySelector('#cj-final') as HTMLElement;
+    const extra = f.pen ? ` (penáltis ${f.pen[0]}–${f.pen[1]})` : f.prol ? ' (após prolongamento)' : '';
+    el.querySelector('b')!.textContent = `Final: ${v.nomes[0]} ${f.golos[0]} – ${f.golos[1]} ${v.nomes[1]}${extra}`;
+    el.hidden = false;
+    (this.el.querySelector('#cj-fechar') as HTMLElement).hidden = false;
+    (this.el.querySelector('.cj-ctrl') as HTMLElement).hidden = true;
+    if (this.timerTensao) clearTimeout(this.timerTensao);
+    this.audio?.definirAmbiente(null);
+    this.audio?.duckCanal('musica', AUDIO.fade.musica_crossfade_ms, false);
+    this.ambiente = null;
+    this.sujo = true;
+  }
+
+  private placar(tick: number, acabou: boolean) {
+    const v = this.vista, f = acabou && v ? v.final : null;
+    const golos = f ? f.golos : this.golos;
+    const set = (sel: string, txt: string) => { const x = this.el.querySelector(sel) as HTMLElement; if (x.textContent !== txt) x.textContent = txt; };
+    set('#cj-golos', `${golos[0]} – ${golos[1]}`);
+    set('#cj-tempo', acabou ? (f?.prol ? 'Final (120′)' : 'Final') : this.frames ? relogio(Math.min(TICKS, tick)) : 'A começar…');
+    set('#cj-extra', f?.pen ? `Penáltis ${f.pen[0]}–${f.pen[1]}` : f?.prol ? `Prolongamento: ${f.golos[0] - (v!.resultado[0])}–${f.golos[1] - (v!.resultado[1])}` : '');
+    const r = this.el.querySelector('#cj-relato') as HTMLElement, txt = acabou ? 'Fim do jogo' : this.relato;
+    if (r.textContent !== txt) { r.textContent = txt; r.style.setProperty('--c', this.cores[this.relatoEq]); r.style.setProperty('--t', textoSobre(this.cores[this.relatoEq])); }
+  }
+
+  /** Posição de um lugar no fotograma i (null: fora de campo). */
+  private posicao(i: number, k: number): [number, number] | null {
+    for (let p = this.pedacos.length - 1; p >= 0; p--) {
+      const q = this.pedacos[p];
+      if (i < q.desde) continue;
+      const o = (i - q.desde) * 46 + 2 * k;
+      if (o + 1 >= q.pos.length) return null;
+      const x = q.pos[o], y = q.pos[o + 1];
+      return x === FORA ? null : [x / 10, y / 10];
+    }
+    return null;
+  }
+
+  private desenharCampo() {
+    const cv = this.el.querySelector('#cj-canvas') as HTMLCanvasElement;
+    if (this.semFilme) { (cv.closest('section') as HTMLElement).hidden = true; return; }
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const W = cv.width, H = cv.height, sx = W / 105, sy = H / 68;
+    ctx.fillStyle = '#1f5f35'; ctx.fillRect(0, 0, W, H);
+    for (let k = 0; k < 10; k += 2) { ctx.fillStyle = '#226639'; ctx.fillRect((k * W) / 10, 0, W / 10, H); }
+    ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(2, 2, W - 4, H - 4);
+    ctx.beginPath(); ctx.moveTo(W / 2, 2); ctx.lineTo(W / 2, H - 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, 9.15 * sx, 0, Math.PI * 2); ctx.stroke();
+    for (const x0 of [0, 105 - 16.5]) ctx.strokeRect(x0 * sx, (34 - 20.15) * sy, 16.5 * sx, 40.3 * sy);
+    for (const x0 of [0, 105 - 5.5]) ctx.strokeRect(x0 * sx, (34 - 9.16) * sy, 5.5 * sx, 18.32 * sy);
+    if (!this.frames) return;
+    const i0 = Math.floor(this.g), i1 = Math.min(this.frames - 1, i0 + 1), f = this.g - i0;
+    const pos = (k: number) => {
+      const a = this.posicao(i0, k), b = this.posicao(i1, k);
+      if (!a) return null;
+      return b ? [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] : a;
+    };
+    ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let k = 0; k < 22; k++) {
+      const p = pos(k); if (!p) continue;
+      const e = k < 11 ? 0 : 1, id = this.slots[e][k % 11], c = this.cores[e];
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p[0] * sx, p[1] * sy, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = textoSobre(c); ctx.fillText(String(this.pessoas.get(id)?.numero ?? ''), p[0] * sx, p[1] * sy + 0.5);
+    }
+    const bola = pos(22);
+    if (bola) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bola[0] * sx, bola[1] * sy, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
+  }
+
+  private paineis(tick = 0, acabou = false) {
+    const v = this.vista;
+    const q = (s: string) => this.el.querySelector(s) as HTMLElement;
+    // Marcadores (com assistência) debaixo de cada equipa.
+    for (const e of [0, 1] as const) {
+      const linhas = this.lances.filter((l) => (l.tipo === 'golo' && l.e === e) || (l.tipo === 'autogolo' && l.e === e))
+        .map((l) => `${esc(this.nome(l.j))} ${minuto(l.tick)}′${l.penalti ? ' (g.p.)' : ''}${l.tipo === 'autogolo' ? ' (p.b.)' : ''}${l.a ? ` <small>(${esc(this.nome(l.a))})</small>` : ''}`);
+      const reds = this.lances.filter((l) => l.e === e && (l.tipo === 'vermelho' || l.tipo === 'segundo_amarelo')).map((l) => `🟥 ${esc(this.nome(l.j))} ${minuto(l.tick)}′`);
+      q(`#cj-m${e}`).innerHTML = [...linhas, ...reds].join('<br>');
+    }
+    // Estatísticas: as do último minuto passado (no fim, as finais).
+    const min = Math.floor(tick / 600);
+    let est: EstatJogo2D | undefined, notas: Map<string, number> | undefined;
+    for (let k = this.estat.length - 1; k >= 0; k--) if (this.estat[k].min <= min) { est = this.estat[k].e; notas = this.estat[k].notas; break; }
+    if (acabou && v?.resumo.estat) est = v.resumo.estat;
+    if (acabou && v?.resumo.notas) notas = new Map([...v.resumo.notas[0], ...v.resumo.notas[1]].map(([j, n]) => [`j${j}`, n]));
+    q('#cj-est').innerHTML = est ? this.htmlEstat(est) : '<p class="cj-vazio">Sem estatísticas ainda.</p>';
+    // Lances (mais recentes primeiro).
+    q('#cj-lances').innerHTML = this.lances.length ? [...this.lances].reverse().map((l) => {
+      const txt = l.tipo === 'sub' ? `Entra ${esc(this.nome(l.j))}, sai ${esc(this.nome(l.a))}` : l.tipo === 'lesao' ? `${esc(this.nome(l.j))} lesionado`
+        : l.tipo === 'golo' || l.tipo === 'autogolo' ? `<b>Golo</b> ${esc(this.nome(l.j))}${l.tipo === 'autogolo' ? ' (autogolo)' : l.penalti ? ' (penálti)' : ''}${l.a ? ` · assist. ${esc(this.nome(l.a))}` : ''}`
+        : `${l.tipo === 'amarelo' ? 'Amarelo' : 'Vermelho'} para ${esc(this.nome(l.j))}`;
+      return `<div class="cj-lance"><span class="pt" style="background:${this.cores[l.e]}"></span><span class="min">${minuto(l.tick)}′</span><span aria-hidden="true">${ICONE[l.tipo]}</span><span>${txt}</span></div>`;
+    }).join('') : '<p class="cj-vazio">Ainda sem lances.</p>';
+    // Equipas com as notas.
+    for (const e of [0, 1] as const) {
+      const ids = [...this.cab.equipas[e].jogadores.map((p) => p.id), ...[...this.entrou.keys()].filter((id) => this.pessoas.get(id)?.e === e)];
+      q(`#cj-eq${e}`).innerHTML = ids.map((id) => {
+        const p = this.pessoas.get(id)!, n = notas?.get(id);
+        const golos = this.lances.filter((l) => l.tipo === 'golo' && l.j === id).length, assist = this.lances.filter((l) => l.tipo === 'golo' && l.a === id).length;
+        const marcas = `${'⚽'.repeat(golos)}${assist ? `<small>A${assist > 1 ? assist : ''}</small>` : ''}${this.amarelos.get(id) ? '🟨' : ''}${this.fora.has(id) ? '🟥' : ''}${this.lesionados.has(id) ? '<span class="les">✚</span>' : ''}${this.saiu.has(id) ? `<span class="sai">▼${this.saiu.get(id)}′</span>` : ''}${this.entrou.has(id) ? `<span class="entra">▲${this.entrou.get(id)}′</span>` : ''}`;
+        const cls = n === undefined ? '' : n >= 7.5 ? 'alta' : n < 6 ? 'baixa' : '';
+        return `<div class="cj-jog${this.saiu.has(id) || this.fora.has(id) ? ' saiu' : ''}"><span class="num">${p.numero}</span><span class="pos">${esc(p.pos)}</span><span class="nm">${esc(apelido(p.nome))}</span><span class="mk">${marcas}</span><span class="nota ${cls}">${n !== undefined ? n.toFixed(1) : '–'}</span></div>`;
+      }).join('');
+    }
+    // Banco: quem ainda pode entrar e as substituições feitas.
+    const subs = this.lances.filter((l) => l.tipo === 'sub');
+    q('#cj-banco').innerHTML = [0, 1].map((e) => {
+      const resto = this.cab.equipas[e].banco.filter((p) => !this.entrou.has(p.id));
+      const feitas = subs.filter((l) => l.e === e);
+      return `<div class="cj-banco-eq"><b><span class="pt" style="background:${this.cores[e]}"></span>${esc(this.info.siglas[e] || this.info.nomes[e])} · ${feitas.length} subst.</b>
+        ${feitas.map((l) => `<div class="cj-sub"><span class="min">${minuto(l.tick)}′</span><span class="entra">▲ ${esc(this.nome(l.j))}</span><span class="sai">▼ ${esc(this.nome(l.a))}</span>${this.lesionados.has(l.a!) ? ' <span class="les">✚</span>' : ''}</div>`).join('')}
+        <div class="cj-resto">${resto.map((p) => `<span>${p.numero} ${esc(apelido(p.nome))} <small>${esc(p.pos)}</small></span>`).join('') || '<small>—</small>'}</div></div>`;
+    }).join('');
+    // Outros jogos (chegam no fim do dia; o resultado acompanha o relógio do ecrã).
+    if (v) {
+      const m = acabou ? 999 : Math.floor(tick / 600);
+      q('#cj-outros').innerHTML = v.outros.length ? v.outros.map((o) => {
+        const g = acabou ? [o.gc, o.gf] : [o.golos.filter((x) => x[0] <= m && x[1] === 0).length, o.golos.filter((x) => x[0] <= m && x[1] === 1).length];
+        return `<div class="cj-outro"><span>${esc(o.casa)}</span><b>${g[0]} – ${g[1]}</b><span>${esc(o.fora)}</span></div>`;
+      }).join('') : '<p class="cj-vazio">Sem outros jogos neste dia.</p>';
+    }
+  }
+
+  private htmlEstat(s: EstatJogo2D): string {
+    const pc = (a: number, b: number) => (a + b > 0 ? Math.round((100 * a) / (a + b)) : 50);
+    const linhas: [string, number, number, string?, string?][] = [
+      ['Posse de bola', s.posse[0], s.posse[1], `${s.posse[0]}%`, `${s.posse[1]}%`],
+      ['Remates', s.remates[0], s.remates[1]],
+      ['À baliza', s.aBaliza[0], s.aBaliza[1]],
+      ['Golos esperados (xG)', s.xg[0], s.xg[1], s.xg[0].toFixed(2), s.xg[1].toFixed(2)],
+      ['Cantos', s.cantos[0], s.cantos[1]],
+      ['Passes certos', s.certos[0], s.certos[1], `${s.certos[0]} (${pc(s.certos[0], s.passes[0] - s.certos[0])}%)`, `${s.certos[1]} (${pc(s.certos[1], s.passes[1] - s.certos[1])}%)`],
+      ['Faltas', s.faltas[0], s.faltas[1]],
+      ['Foras de jogo', s.foras[0], s.foras[1]],
+      ['Amarelos', s.amarelos[0], s.amarelos[1]],
+      ['Vermelhos', s.vermelhos[0], s.vermelhos[1]],
+    ];
+    return linhas.map(([t, a, b, ta, tb]) => {
+      const p = pc(a, b);
+      return `<div class="cj-est"><span>${ta ?? a}</span><span class="t">${t}</span><span>${tb ?? b}</span><div class="barra" aria-hidden="true"><i style="width:${p}%;background:${this.cores[0]}"></i><i style="width:${100 - p}%;background:${this.cores[1]}"></i></div></div>`;
+    }).join('');
+  }
+}

@@ -13,7 +13,7 @@ import { EDITOR } from '../config/editor.ts';
 import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
 import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
 import { DD_ACEITA } from '../config/direccao.ts';
-import { configJogo2D, jogarResumir, type Resumo2D } from '../match/jogo2d.ts';
+import { configJogo2D, jogarCompleto, type Resumo2D, type CabecalhoFilme, type PedacoFilme, type PessoaFilme, type ConfigJogo2D } from '../match/jogo2d.ts';
 import { JOGO_2D } from '../config/match2d/fase6.ts';
 import type { Config2D } from '../engine/match2d/Motor2D.ts';
 import { carregarDados, type Dados } from '../data/load.ts';
@@ -248,10 +248,28 @@ export interface Resumo {
  *  `dadosCutscene` (Prompt 11, Bloco 5) só existe nos jogos europeus; `escudoCasaId`/`escudoForaId` são os ids dos
  *  clubes, para a interface ir buscar o escudo real a `public/escudos/escudos.json` (se existir). `lotacao` (0–1) e
  *  `jogoImportante` (Prompt 10, Bloco 3) escolhem o ambiente do estádio (cheio/vazio, volume). */
-export interface VistaJogo2D {
-  chave: string; config: Config2D; nomes: [string, string]; cores: [[string, string], [string, string]]; resultado: [number, number]; data: string;
+/** O que o centro de jogo sabe antes do apito inicial (vai com o cabeçalho do filme). */
+export interface InfoJogo2D {
+  chave: string; nomes: [string, string]; siglas: [string, string]; cores: [[string, string], [string, string]]; data: string; competicao: string;
   dadosCutscene: DadosCutscene | null; escudoCasaId: string; escudoForaId: string;
   lotacao: number; jogoImportante: boolean;
+}
+
+/** Filme do jogo aos pedaços (centro de jogo, 17/12/2026): o worker manda-os enquanto o dia corre. */
+export type ParteFilme = { k: 'cabecalho'; chave: string; cab: CabecalhoFilme; info: InfoJogo2D; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } | null } | { k: 'pedaco'; chave: string; p: PedacoFilme };
+
+/** Outro jogo da mesma competição no mesmo dia (os minutos dos golos são só para o ecrã). */
+export interface OutroJogo2D { casa: string; fora: string; gc: number; gf: number; golos: [number, 0 | 1][] }
+
+export interface VistaJogo2D extends InfoJogo2D {
+  config: Config2D; resultado: [number, number]; resumo: Resumo2D;
+  /** Quem jogou ou esteve no banco (id do motor → nome, número, posição). */
+  pessoas: Record<string, PessoaFilme>;
+  /** Resultado final com o prolongamento (golos do prolongamento sem autor no motor 2D) e os penáltis. */
+  final: { golos: [number, number]; prol: boolean; pen?: [number, number] };
+  outros: OutroJogo2D[];
+  /** O filme (só o último jogo jogado nesta sessão; uma gravação carregada não o tem). */
+  filme: { cab: CabecalhoFilme; pedacos: PedacoFilme[] } | null;
 }
 
 const DIA_MS = 864e5;
@@ -344,7 +362,17 @@ export class Sessao {
     if (w.motor && JOGO_2D.activo) w.motor.jogo2d = (casa, fora, neutro, dia, chave) => {
       const config = configJogo2D(w, casa, fora, neutro, dia, `${w.semente}|${chave}`);
       const guardados = (this.registo!.jogos2d ??= {});
-      const resumo = guardados[chave] ?? jogarResumir(config);
+      let resumo = guardados[chave];
+      if (!resumo) {
+        // Centro de jogo: o filme vai saindo aos pedaços (o ecrã abre logo no cabeçalho, enquanto o dia corre).
+        const f = { chave, cab: null as CabecalhoFilme | null, pedacos: [] as PedacoFilme[] };
+        this.filme = f;
+        const info = this.infoJogo2D(chave, casa.clube, fora.clube, dia);
+        resumo = jogarCompleto(config, {
+          cabecalho: (cab) => { f.cab = cab; this.aoFilme?.({ k: 'cabecalho', chave, cab, info, cutscene: this.infoCutscene(chave) }); },
+          pedaco: (p) => { f.pedacos.push(p); this.aoFilme?.({ k: 'pedaco', chave, p }); },
+        });
+      }
       guardados[chave] = resumo;
       this.ultimoJogo2D = { chave, config, resumo, casa: casa.clube, fora: fora.clube, dia };
       return resumo;
@@ -354,7 +382,10 @@ export class Sessao {
   }
 
   /** O último jogo do utilizador jogado no motor 2D (para o ecrã do jogo). */
-  ultimoJogo2D: { chave: string; config: Config2D; resumo: Resumo2D; casa: number; fora: number; dia: number } | null = null;
+  ultimoJogo2D: { chave: string; config: ConfigJogo2D; resumo: Resumo2D; casa: number; fora: number; dia: number } | null = null;
+  /** Filme do último jogo jogado nesta sessão e quem o recebe enquanto é jogado (o worker). */
+  filme: { chave: string; cab: CabecalhoFilme | null; pedacos: PedacoFilme[] } | null = null;
+  aoFilme: ((parte: ParteFilme) => void) | null = null;
 
   /** Aplica um comando do utilizador e guarda-o no registo. Lança erro se não for válido (nada muda). */
   comando(cmd: Comando) {
@@ -1006,26 +1037,51 @@ export class Sessao {
     return { idComp, primeiraFase: primeiraDaFase(chave, Object.keys(this.registo?.jogos2d ?? {})) };
   }
 
-  /** O último jogo do utilizador no motor 2D (ou null). */
-  vistaJogo2D(): VistaJogo2D | null {
-    const u = this.ultimoJogo2D, w = this.w;
-    if (!u || !w) return null;
+  /** O que o centro de jogo mostra antes do apito inicial. */
+  private infoJogo2D(chave: string, casa: number, fora: number, dia: number): InfoJogo2D {
+    const w = this.w!;
     const cor = (c: number) => w.clubes[c].cores as [string, string];
-    const p = parseChave(u.chave);
+    const p = parseChave(chave);
     const idComp = p ? idCutsceneDaCompeticao(p.comp) : null;
     const dadosCutscene: DadosCutscene | null = idComp && p ? {
       competicao: idComp,
       fase: faseContinental(p.comp, p.ronda, p.segundaMao),
-      estadio: w.clubes[u.casa].estadio, cidade: w.clubes[u.casa].cidade,
-      data: `${dataPt(u.dia)} · ${CUTSCENE.hora_fixa}`,
-      casa: { nome: w.clubes[u.casa].nome, sigla: w.clubes[u.casa].nome_curto, cor: cor(u.casa)[0] },
-      fora: { nome: w.clubes[u.fora].nome, sigla: w.clubes[u.fora].nome_curto, cor: cor(u.fora)[0] },
+      estadio: w.clubes[casa].estadio, cidade: w.clubes[casa].cidade,
+      data: `${dataPt(dia)} · ${CUTSCENE.hora_fixa}`,
+      casa: { nome: w.clubes[casa].nome, sigla: w.clubes[casa].nome_curto, cor: cor(casa)[0] },
+      fora: { nome: w.clubes[fora].nome, sigla: w.clubes[fora].nome_curto, cor: cor(fora)[0] },
     } : null;
-    const lotacao = w.economia ? w.economia.ocupacaoJogo(u.casa, u.fora, idComp ? 'continental' : 'liga') : 1;
+    const lotacao = w.economia ? w.economia.ocupacaoJogo(casa, fora, idComp ? 'continental' : 'liga') : 1;
+    let competicao = p?.comp ?? '';
+    for (const t of this.sim?.temporadas.values() ?? []) { const c = t.comps.find((x) => x.id === p?.comp); if (c) { competicao = c.nome; break; } }
     return {
-      chave: u.chave, config: u.config, nomes: [w.clubes[u.casa].nome, w.clubes[u.fora].nome], cores: [cor(u.casa), cor(u.fora)], resultado: u.resumo.golos, data: dataPt(u.dia),
-      dadosCutscene, escudoCasaId: w.clubes[u.casa].id, escudoForaId: w.clubes[u.fora].id,
+      chave, nomes: [w.clubes[casa].nome, w.clubes[fora].nome], siglas: [w.clubes[casa].nome_curto, w.clubes[fora].nome_curto], cores: [cor(casa), cor(fora)], data: dataPt(dia), competicao,
+      dadosCutscene, escudoCasaId: w.clubes[casa].id, escudoForaId: w.clubes[fora].id,
       lotacao, jogoImportante: idComp !== null,
     };
+  }
+
+  /** O último jogo do utilizador no motor 2D (ou null), com o resultado final e os outros jogos do dia. */
+  vistaJogo2D(): VistaJogo2D | null {
+    const u = this.ultimoJogo2D, w = this.w;
+    if (!u || !w) return null;
+    const p = parseChave(u.chave);
+    const pessoas: Record<string, PessoaFilme> = {};
+    for (const q of u.config.equipas) for (const x of q.jogadores) pessoas[x.id] = { id: x.id, nome: x.nome, numero: x.numero, pos: x.pos };
+    for (const b of u.config.bancos ?? []) for (const x of b) pessoas[x.id] = { id: x.id, nome: x.nome, numero: x.numero, pos: x.pos };
+    let final: VistaJogo2D['final'] = { golos: u.resumo.golos, prol: false };
+    const outros: OutroJogo2D[] = [];
+    for (const t of this.sim?.temporadas.values() ?? []) for (const j of t.jogos) {
+      if (!p || j.comp !== p.comp || !j.r || (j.diaAbs ?? t.base + j.semana * 7 + j.dia) !== u.dia) continue;
+      if (j.casa === u.casa && j.fora === u.fora) { final = { golos: [j.r.gc, j.r.gf], prol: !!j.r.prol, pen: j.r.pen }; continue; }
+      // Minutos dos golos só para o ecrã (sorteio próprio: não mexe em nada).
+      const rng = Rng.de(w.semente, 'minutos', u.chave, j.casa, j.fora), golos: [number, 0 | 1][] = [];
+      const dur = j.r.prol ? 120 : 90;
+      for (let k = 0; k < j.r.gc; k++) golos.push([rng.int(1, dur), 0]);
+      for (let k = 0; k < j.r.gf; k++) golos.push([rng.int(1, dur), 1]);
+      outros.push({ casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, gc: j.r.gc, gf: j.r.gf, golos: golos.sort((a, b) => a[0] - b[0]) });
+    }
+    const f = this.filme && this.filme.chave === u.chave && this.filme.cab ? { cab: this.filme.cab, pedacos: this.filme.pedacos } : null;
+    return { ...this.infoJogo2D(u.chave, u.casa, u.fora, u.dia), config: u.config, resultado: u.resumo.golos, resumo: u.resumo, pessoas, final, outros: outros.slice(0, 12), filme: f };
   }
 }

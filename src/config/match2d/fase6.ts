@@ -15,9 +15,26 @@ export const JOGO_2D = {
   atributo_max: 20,
 };
 
-/** Ecrã dos melhores momentos (14/12/2026, fluidez): a simulação do jogo na página reparte-se pelos frames com um
- *  orçamento de tempo (ms por frame), em vez de simular centenas de passos de uma vez (bloqueios de 0,3 s ou mais).
- *  No cartão entre lances (imagem parada) pode gastar mais. Ao abrir, simula-se só até `arranque_ms`. */
-export const ECRA_2D = { arranque_ms: 150, orcamento_lance_ms: 5, orcamento_corte_ms: 9,
-  /** Bateria e aquecimento (15/12/2026, sempre, sem modo): no máximo 30 imagens por segundo e corpos 3D sem antialiasing. */
-  fps_max: 30, antialias: false };
+/** Centro de jogo (17/12/2026): o ecrã reproduz o filme do jogo (jogado uma vez, no worker). A 1×, um minuto de jogo
+ *  passa num segundo (90 s o jogo todo). Bateria: no máximo 30 imagens por segundo. */
+export const CENTRO_JOGO = { segundos_por_segundo: 60, velocidades: [1, 2, 4, 8], velocidade_inicial: 1, fps_max: 30 };
+
+/** Notas do jogo 2D ao vivo (17/12/2026, centro de jogo): base e quanto cada acontecimento mexe na nota de quem o fez.
+ *  No fim: resultado (± para todos) e baliza a zero (GR e defesas que jogaram pelo menos `zero_minutos`). Calibradas para
+ *  uma média perto de 6,7 e um desvio de ~0,6, como a nota do modo rápido. */
+export const NOTAS_2D = {
+  base: 6.45,
+  passe_certo: 0.008, passe_cortado: -0.04, intercepcao: 0.06, remate: 0.03, remate_xg: 0.4, defesa: 0.2,
+  desarme: 0.07, desarmado: -0.03, drible: 0.05, driblado: -0.04, falta: -0.05, amarelo: -0.3, expulsao: -1.2,
+  bloqueio: 0.07, mau_toque: -0.04, fora_de_jogo: -0.04, poste: 0.1, penalti_sofrido: 0.2, penalti_cometido: -0.4,
+  golo: 1.0, assistencia: 0.6, sofrido_gr: -0.3, sofrido_def: -0.12,
+  resultado: 0.2, zero_gr: 0.5, zero_def: 0.3, zero_minutos: 60,
+};
+
+/** Treinador no jogo 2D (17/12/2026, centro de jogo): substituições planeadas (como no modo rápido: média, máximo e
+ *  minutos) mais as forçadas por lesão; espera-se pela bola parada. Quem se lesiona sem substituições disponíveis
+ *  continua, com a condição × `lesao_continua_condicao`. */
+export const TREINADOR_2D = { lesao_continua_condicao: 0.6 };
+
+/** Centro de jogo: amostra das posições a cada x ticks (10 = 1 s de jogo) e pedaços enviados à página a cada y minutos. */
+export const FILME_2D = { passo_ticks: 10, pedaco_minutos: 5 };

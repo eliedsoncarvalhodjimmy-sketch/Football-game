@@ -139,28 +139,3 @@ export const JOGADAS: Jogada[] = [
   J('BLOCO-03', 'Passe vertical de saída', 'bloco_medio_baixo', 'TRANS_DEF_ATQ', 10, 0.8, 7, true, { accoes: { PL: { APOIO_FRONTAL: 2 }, EXT: { ATACAR_PROFUNDIDADE: 1.8 } }, opcoes: { PASSE_PROGRESSIVO: 1.5, CONDUZIR: 1.2, PASSE_LONGO: 0.8 }, receptores: { PL: 1.8, EXT: 1.4 }, atributos: { MC: ['pas'], MDC: ['pas'], PL: ['vel', 'for'] } }),
   J('BLOCO-04', 'Bola parada ofensiva de cabeça', 'bloco_medio_baixo', 'BOLA_PARADA', 10, 0.6, 40, true, { variante: 'primeiro_poste', atributos: { EXT: ['cru'], LAT: ['cru'], MC: ['cru'], DC: ['cab', 'imp'], PL: ['cab', 'imp', 'fin'] } }),
 ];
-
-/** Apresentação por lances (secção 2.2, modelo FM). Tempos em s de jogo. */
-export const LANCES = {
-  /** Um lance começa no início da sequência, no máximo `antes_max` s antes do momento-chave, e acaba `depois` s depois
-   *  (num golo, `depois_golo`). Uma bola parada mostra-se desde `antes_bola_parada` s antes do toque. */
-  antes_max: 10, antes_min: 5, depois: 2.5, depois_golo: 4, antes_bola_parada: 6,
-  /** Jogo corrido (resumo alargado): no máximo 1 sequência de construção a cada `corrido_janela_s` (entre as com mais
-   *  passes, ≥ `corrido_passes`), mostrada até `corrido_max_s`. Nos highlights é tempero, não o prato principal. */
-  corrido_janela_s: 900, corrido_passes: 5, corrido_max_s: 12,
-  /** Fracção mínima do tempo mostrado em jogo corrido (resumo alargado). */
-  corrido_min: 0.1,
-  /** Pontuação de importância. */
-  pontos: { golo: 100, penalti: 90, vermelho: 85, poste: 62, remate_perigoso: 60, defesa_dificil: 55, contra_ataque: 50, livre_directo: 45, remate_enquadrado: 35, canto: 30, cruzamento_perigoso: 30, amarelo: 25, corte_area: 20 },
-  /** Remate perigoso (prioridade alta): xG ≥ isto; defesa difícil: remate com xG ≥ isto defendido. */
-  xg_alto: 0.15, xg_defesa: 0.08,
-  /** Contra-ataque: recuperação antes de x (referencial de quem ataca) e remate/cruzamento até s segundos depois. */
-  contra_x: 50, contra_s: 12,
-  /** Replay dos golos (s antes do golo, a 0,5×). */
-  replay_s: 5, replay_vel: 0.5,
-  /** Highlights: entre lances, corte directo (o resto do jogo não se vê) — um cartão com o minuto e o marcador
-   *  durante `corte_s` segundos reais, e começa o lance seguinte. */
-  corte_s: 1.5,
-  /** Orçamento do "Resumo alargado" (min reais a 1×, com replays e cortes) e a tolerância. */
-  orcamento_min: 4, tolerancia_min: 0.5,
-};

@@ -50,7 +50,7 @@ export function aplicarAtributos(jogadores: Jogador2D[], defice: number, jogada:
 export function desvioPosicao(semente: string, tick: number, j: Jogador2D, defice: number): V2 {
   if (defice <= 0 || j.chave === 'GR') return { x: 0, y: 0 };
   const per = Math.round(CT.desvio_periodo_s / TICK_S), k = Math.floor(tick / per), f = (tick % per) / per;
-  const [x0, x1, y0, y1] = sorteiosDeslize(j, `ct|${semente}`, `${semente}|ct|${j.id}`, k);
+  const [x0, x1, y0, y1] = sorteiosDeslize(j, `ct|${semente}|${j.id}`, `${semente}|ct|${j.id}`, k);
   const m = defice * CT.desvio_posicao_m;
   // Interpolação entre dois sorteios seguidos: o erro desliza, não salta.
   return { x: m * (x0 * (1 - f) + x1 * f), y: m * (y0 * (1 - f) + y1 * f) };

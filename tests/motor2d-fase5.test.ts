@@ -6,8 +6,6 @@ import { Motor2D } from '../src/engine/match2d/Motor2D.ts';
 import { gerarEquipa2D } from '../src/engine/match2d/equipas.ts';
 import { gastar, limitesFisicos } from '../src/engine/match2d/fisica.ts';
 import { planear, naGrandeArea } from '../src/engine/match2d/bolaParada.ts';
-import { candidatos, seleccionar } from '../src/engine/match2d/lances.ts';
-import { Apresentacao } from '../src/engine/match2d/apresentacao.ts';
 import { JOGADAS } from '../src/config/match2d/fase5.ts';
 import { CANSACO } from '../src/config/match2d/fisica.ts';
 import { paraEquipa, dist } from '../src/engine/match2d/referencial.ts';
@@ -105,48 +103,6 @@ describe('motor 2D — jogadas ensaiadas do guia (32, quatro por estilo)', () =>
     for (const id of gegen) expect(JOGADAS.find((j) => j.id === id)!.estilos).toContain('gegenpressen');
     for (const id of bloco) expect(JOGADAS.find((j) => j.id === id)!.estilos).toContain('bloco_medio_baixo');
   });
-});
-
-describe('motor 2D — highlights (os melhores momentos, não os 90 minutos)', () => {
-  const cands = candidatos(jogo.registo, jogo.posses);
-  const golos = jogo.registo.filter((x) => x.tipo === 'golo').map((x) => x.tick);
-
-  it('Resumo alargado: ~4 min reais (3–5) para os 90 min, todos os golos, algum jogo corrido', () => {
-    const s = seleccionar(cands, 'alargados');
-    expect(s.duracao_s / 60).toBeGreaterThanOrEqual(3);
-    expect(s.duracao_s / 60).toBeLessThanOrEqual(5);
-    for (const t of golos) expect(s.lances.some((l) => l.inicio <= t && t <= l.fim)).toBe(true);
-    expect(s.corrido_s / s.mostrado_s).toBeGreaterThanOrEqual(0.05);
-    // Cada lance começa antes do momento-chave (no máximo 15–25 s; dois lances juntados podem começar antes) e acaba depois.
-    for (const l of s.lances) { expect(l.momento - l.inicio).toBeLessThanOrEqual(400); expect(l.fim).toBeGreaterThanOrEqual(l.momento); }
-  });
-
-  it('Resumo curto é mais curto, só tem "sempre" e prioridade alta, e não deixa nenhum golo de fora', () => {
-    const ch = seleccionar(cands, 'chave'), al = seleccionar(cands, 'alargados');
-    expect(ch.duracao_s).toBeLessThan(al.duracao_s);
-    for (const l of ch.lances) expect(['sempre', 'alta']).toContain(l.prioridade);
-    for (const t of golos) expect(ch.lances.some((l) => l.inicio <= t && t <= l.fim)).toBe(true);
-  });
-
-  it('o relógio do ecrã: simula por blocos à frente, mostra os golos e chega ao fim', () => {
-    const m = motor('apresentacao');
-    const a = new Apresentacao(m, 'alargados');
-    let real = 0, vistos = 0;
-    const modos = new Set<string>();
-    while (a.modo !== 'fim' && real < 20 * 60) {
-      if (a.precisaSimular()) a.simular(Infinity, 3000);
-      expect(a.simulado).toBeGreaterThanOrEqual(Math.min(54000, Math.floor(a.t))); // nunca mostra o que não foi simulado
-      modos.add(a.avancar(0.25, 1)); real += 0.25;
-      expect(a.fotosEcra()).not.toBeNull();
-    }
-    vistos = m.registo.filter((x) => x.tipo === 'golo' && a.lances.some((l) => l.inicio <= x.tick && x.tick <= l.fim)).length;
-    expect(a.modo).toBe('fim');
-    // Highlights: o jogo inteiro vê-se em poucos minutos reais (não 90), com cortes entre lances e nunca avanço rápido.
-    // (Até 7 min: um jogo de 5 golos tem 22 lances, porque os golos entram todos, e dá 6,2 min. Em média, 4 min: validar-motor2d.)
-    expect(real / 60).toBeGreaterThan(2); expect(real / 60).toBeLessThanOrEqual(7);
-    expect(vistos).toBe(m.registo.filter((x) => x.tipo === 'golo').length);
-    expect(modos.has('corte') && modos.has('lance')).toBe(true);
-  }, 60_000);
 });
 
 describe('motor 2D — física da baliza e efeito (Anexo C)', () => {

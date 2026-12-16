@@ -4,16 +4,17 @@ import { DATA_SOURCE } from '../config/fm27.ts';
 import type { TipoMarcador } from '../config/accoes.ts';
 // App (Prompt 5, Bloco A1): carregamento → entrada (contas predispostas) → carreiras gravadas → perfil → foto → clube → jogo.
 // A interface só lê vistas do worker e envia comandos; nunca mexe no motor directamente.
-import { pedir, type Progresso } from './motor.ts';
+import { pedir, ouvirFilme, type Progresso } from './motor.ts';
 import { contas, entrar, lerPerfil, gravarPerfil, type PerfilJogo } from './contas.ts';
 import { guardar, listar, apagar, ranhuraLivre, type Gravacao } from '../storage/saves.ts';
 import { PERFIS_DONO, IDADE_MINIMA_PERFIL, FOTO_PERFIL } from '../config/perfis.ts';
 import { INTERFACE, DICAS, VERSAO_MOTOR } from '../config/interface.ts';
 import { svg, escudo } from './icones.ts';
 import { iniciarLogos, ligarFalhasLogos } from './logos.ts';
-import { abrirJogo2D } from './jogo2d.ts';
+import { abrirCentroJogo, CentroJogo } from './centroJogo.ts';
+import type { PedacoFilme } from '../match/jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
-import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, JogoResumo, AvisoDia, Notificacao } from '../jogo/sessao.ts';
+import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, JogoResumo, AvisoDia, Notificacao, VistaJogo2D } from '../jogo/sessao.ts';
 import type { VistaCalendario } from '../jogo/vistasClube.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
@@ -443,17 +444,17 @@ async function depoisDoDia(r: Resumo): Promise<boolean> {
     if (proxIdCutscene === 'champions') guardarNaCache([urlVideoChampions(import.meta.env.BASE_URL)]);
     else if (proxIdCutscene) audio.preDecodificar(AUDIO.cutscenes[proxIdCutscene]);
   }
-  // Fase 6 do motor 2D: houve um jogo do utilizador → abre o ecrã do jogo (por lances).
-  // Prompt 11, Bloco 5: se for um jogo europeu (Champions/Liga Europa) e a frequência escolhida mandar mostrar,
-  // a cutscene entra primeiro; o ecrã do jogo só abre quando ela fechar (ou nunca, se não houver cutscene).
+  // Centro de jogo (17/12/2026): o jogo do utilizador já abriu no cabeçalho do filme (enquanto o dia corria); aqui
+  // chega o final (prolongamento, penáltis, outros jogos). Sem filme (por exemplo, um jogo de uma gravação), abre já no fim.
   const j2d = r.jogo2d;
-  if (!j2d || j2d.chave === jogoVisto) return false;
-  jogoVisto = j2d.chave;
+  if (!j2d || (j2d.chave === jogoVisto && filmeActual?.chave !== j2d.chave)) return false;
   const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'jogo' } });
   if (v.vista.ecra !== 'jogo' || !v.vista.dados) return false;
   const dados = v.vista.dados;
+  if (filmeActual?.chave === j2d.chave) { filmeActual.terminar(dados); filmeActual = null; return true; }
+  jogoVisto = j2d.chave;
   calAberto?.fechar();
-  const abrirEcraDoJogo = () => abrirJogo2D(dados, () => ecraJogo(), audio);
+  const abrirEcraDoJogo = () => { abrirCentroJogo(dados, () => ecraJogo(), audio); };
   if (dados.dadosCutscene && devoAbrirCutscene(j2d.cutscene, dados.dadosCutscene, lerFrequenciaCutscene())) {
     await abrirCutsceneEuropeia(dados.dadosCutscene, dados.escudoCasaId, dados.escudoForaId, abrirEcraDoJogo);
   } else {
@@ -461,6 +462,28 @@ async function depoisDoDia(r: Resumo): Promise<boolean> {
   }
   return true;
 }
+
+/** O jogo do utilizador a chegar aos pedaços do worker (centro de jogo): abre no cabeçalho (com a cutscene europeia
+ *  antes, se for o caso) e guarda os pedaços que chegarem enquanto a cutscene passa. */
+let filmeActual: { chave: string; terminar(v: VistaJogo2D): void } | null = null;
+ouvirFilme((parte) => {
+  if (parte.k === 'pedaco') { if (filmeAberto?.chave === parte.chave) filmeAberto.receber(parte.p); return; }
+  if (parte.chave === jogoVisto) return;
+  jogoVisto = parte.chave;
+  const pend: PedacoFilme[] = [];
+  let centro: CentroJogo | null = null, fim: VistaJogo2D | null = null;
+  filmeAberto = { chave: parte.chave, receber: (p) => (centro ? centro.receber(p) : pend.push(p)) };
+  filmeActual = { chave: parte.chave, terminar: (v) => (centro ? centro.terminar(v) : (fim = v)) };
+  const abrir = () => {
+    centro = new CentroJogo(parte.info, parte.cab, () => ecraJogo(), audio);
+    for (const p of pend.splice(0)) centro.receber(p);
+    if (fim) centro.terminar(fim);
+  };
+  calAberto?.fechar();
+  if (parte.info.dadosCutscene && devoAbrirCutscene(parte.cutscene, parte.info.dadosCutscene, lerFrequenciaCutscene())) void abrirCutsceneEuropeia(parte.info.dadosCutscene, parte.info.escudoCasaId, parte.info.escudoForaId, abrir);
+  else abrir();
+});
+let filmeAberto: { chave: string; receber(p: PedacoFilme): void } | null = null;
 let proxVisto = -1;
 
 // ---------------------------------------------------------------- simulação dia a dia (calendário)

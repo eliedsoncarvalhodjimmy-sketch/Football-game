@@ -1,12 +1,12 @@
 // Protótipo num link (DECISIONS 267): os ~1400 ficheiros de rostos e logos vão em pacotes (pacote-rostos.json,
-// pacote-logos.json: caminho → WebP em base64; o corpo 3D .glb, que a página não serve, em pacote-corpo.json) para caber no limite de ficheiros da página. Só no build com
+// pacote-logos.json: caminho → WebP em base64) para caber no limite de ficheiros da página. Só no build com
 // FUTCEO_PACOTE_IMAGENS=1 (vite.config.ts); no jogo normal as imagens continuam a ser ficheiros soltos e isto não faz nada.
 // Os rostos vêm do worker já como texto SVG com o caminho, por isso a troca faz-se nos elementos da página.
 
 declare const __FUTCEO_PACOTE_IMAGENS__: boolean;
 
-const PACOTES = ['pacote-logos.json', 'pacote-rostos.json', 'pacote-corpo.json', 'pacote-romano.json', 'pacote-edicoes.json'];
-const PREFIXOS = /(?:^|\/)((?:logos|rostos|corpo|romano|edicoes)\/[^?#"']+)$/;
+const PACOTES = ['pacote-logos.json', 'pacote-rostos.json', 'pacote-romano.json', 'pacote-edicoes.json'];
+const PREFIXOS = /(?:^|\/)((?:logos|rostos|romano|edicoes)\/[^?#"']+)$/;
 const mapa = new Map<string, string>();
 
 const tipo = (p: string) => (p.endsWith('.csv') ? 'text/csv' : p.endsWith('.png') ? 'image/png' : p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.jpg') ? 'image/jpeg' : p.endsWith('.glb') ? 'model/gltf-binary' : 'image/webp');
