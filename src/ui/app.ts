@@ -337,7 +337,7 @@ const UI: { plantel: UiPlantel; jogador: string | null; membroStaff?: string; pa
   mercado: { tab: 'geral', pesquisa: '', pos: '', idade: '', liga: '', conh: '' },
   academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Avançados', semanas: 4, missao: null, zoom: 'Mundo', excedente: null, ligasScout: null },
   neg: null, rascNeg: null, rascNegId: null, extra: null,
-  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo', renovar: null }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
+  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo', renovar: null, pesquisa: '' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
   clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
   selecoes: { sel: '', livres: false },
   imprensa: { tab: 'Notícias', comp: '', ronda: null, janela: '', emprestimos: false },
@@ -673,7 +673,7 @@ function conteudoSincrono(r: Resumo): string | null {
 async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
-  const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'selecoes' ? { ecra: 'selecoes', ...(UI.selecoes.comp ? { comp: UI.selecoes.comp } : {}) } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff' } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
+  const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'selecoes' ? { ecra: 'selecoes', ...(UI.selecoes.comp ? { comp: UI.selecoes.comp } : {}) } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff', ...(UI.staff.pesquisa ? { pesquisa: UI.staff.pesquisa } : {}) } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'membroStaff' ? { ecra: 'membroStaff', id: UI.membroStaff! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };

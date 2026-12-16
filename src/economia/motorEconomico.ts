@@ -184,6 +184,7 @@ export class Economia {
       this.staff.gerarLivres(dia0);
       if (extra.staff?.length) aplicarStaffCsv(this.staff, w, extra.staff, dia0);
       this.mercadoT.gerarLivres(dia0, MERCADO_TREINADORES.livres);
+      this.mercadoT.livresDasEdicoes(dia0);
       for (let c = 0; c < w.clubes.length; c++) this.definirOrcamentos(c);
     }
   }

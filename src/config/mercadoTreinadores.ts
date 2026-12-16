@@ -2,6 +2,8 @@
 export const MERCADO_TREINADORES = {
   /** Treinadores livres no mundo (gerados; a reserva é reposta todos os anos). */
   livres: 1500,
+  /** Treinadores livres das edições (16/12/2026): reputação = CA (escala do FM, 1–200) × x. */
+  reputacao_por_ca: 0.5,
   // Reforma: src/config/carreiraPessoas.ts (70–75, casos especiais até 80; DECISIONS 278).
   /** Idade dos treinadores gerados (livres novos: mais novos). */
   idade: [38, 64] as [number, number],

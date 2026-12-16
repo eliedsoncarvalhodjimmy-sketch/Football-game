@@ -7,6 +7,10 @@ import { reformaSe, idadeLimite } from '../pessoas/carreira.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
 import { fimDeEpoca } from '../economia/contratos.ts';
 import type { Treinador } from './store.ts';
+import { treinadoresLivresEdicoes } from '../players/fotosEditadas.ts';
+import { STAFF_FM } from '../config/fm27.ts';
+import { PAIS_FM } from '../config/paisesFm.ts';
+import { ATRIBUTOS_TREINADOR } from '../config/treinadores.ts';
 import type { World } from '../engine/world.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
 
@@ -34,6 +38,34 @@ export class MercadoTreinadores {
     const w = this.w;
     w.motor!.treinadores.forEach((t, c) => this.prepararEmpregado(t, c, dia, Rng.de(w.semente, 'contrato-treinador', w.clubes[c].id)));
     this.gerarLivres(dia, MT.livres);
+  }
+
+  /** Treinadores livres acrescentados nas edições (16/12/2026; uso pessoal, só no modo fm27). Atributos na escala do FM,
+   *  convertidos como os do staff real (STAFF_FM.treinador); o perfil táctico é gerado. Reputação pelo CA. */
+  livresDasEdicoes(dia: number) {
+    const w = this.w;
+    if (w.fonte !== 'fm27') return;
+    for (const [id, x] of treinadoresLivresEdicoes()) {
+      if (this.livres.some((t) => t.id === id) || w.motor!.treinadores.some((t) => t.id === id)) continue;
+      const rng = Rng.de(w.semente, 'treinador-edicao', id);
+      const t = gerarTreinador(w, rng.int(0, w.clubes.length - 1), rng, id);
+      t.nome = x.nome;
+      t.pais = PAIS_FM[x.nacionalidade] ?? t.pais;
+      const nasc = Math.floor(Date.parse(`${x.nascimento}T00:00:00Z`) / 864e5);
+      if (Number.isFinite(nasc)) t.idade = Math.floor((dia - nasc) / 365.25);
+      for (const [a, cols] of Object.entries(STAFF_FM.treinador)) {
+        const v = cols.map((c) => Number(x.atributos[c])).filter((n) => n > 0);
+        if (v.length) t.atributos[a as keyof Treinador['atributos']] = clamp(Math.round(v.reduce((p, q) => p + q, 0) / v.length), 1, 20);
+      }
+      t.clube = -1;
+      t.estado = 'livre';
+      t.origem = 'real';
+      t.reputacao = clamp(Math.round((x.ca ?? 100) * MT.reputacao_por_ca), 1, 100);
+      t.moral = 70;
+      t.carreira = [];
+      t.confirmados = ['nome', 'pais', ...(Number.isFinite(nasc) ? ['nascimento'] : []), ...ATRIBUTOS_TREINADOR.filter((a) => Object.entries(STAFF_FM.treinador).some(([k, cols]) => k === a && cols.some((c) => x.atributos[c] > 0))).map((a) => `atr:${a}`)];
+      this.livres.push(t);
+    }
   }
 
   prepararEmpregado(t: Treinador, c: number, dia: number, rng: Rng) {

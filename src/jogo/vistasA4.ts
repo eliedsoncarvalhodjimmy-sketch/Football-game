@@ -1,7 +1,7 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
 import { SELECCIONADORES } from '../config/competicoesSelecoes.ts';
-import { fotoPorNome, fotoPessoa } from '../players/fotosEditadas.ts';
+import { fotoPorNome, fotoPessoa, chaveNome } from '../players/fotosEditadas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { adeptosActivos } from '../economia/adeptos.ts';
 import { vistaDireccao, type VistaDireccao } from './vistasClube.ts';
@@ -58,6 +58,8 @@ export interface VistaStaff {
   /** Livres e seleccionadores que o clube pode tentar (`selecao`: nome da selecção; `indemnizacao` à federação). */
   treinadoresLivres: { foto?: string | null; rosto?: string; id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; atributos: [string, number][]; salario: number; aceita: number; selecao?: string; indemnizacao?: number }[];
   vagas: Record<string, { tem: number; max: number }>;
+  /** Pesquisa por nome ou cargo (16/12/2026): treinadores livres e staff livre que batem com o termo (todos, não só os melhores). */
+  pesquisa?: { termo: string; treinadoresLivres: VistaStaff['treinadoresLivres']; livres: VistaStaff['livres'] };
   /** Prompt 16 A: director desportivo do clube e os livres que aceitam vir (reputação até à do clube + 15). */
   dd: (NonNullable<VistaDireccao['dd']> & { rosto?: string }) | null;
   ddLivres: { id: string; nome: string; idade: number; nivel: number; reputacao: number; atributos: [string, number][] }[];
@@ -88,7 +90,7 @@ function vistaRenov(w: World, c: number, membro: string, dia: number): VistaReno
     tensao: n ? Math.round(n.tensao) : null, estado: n?.estado ?? null, hist: (n?.hist ?? []).map((h) => ({ ...h, dia: dataPt(h.dia) })) };
 }
 
-export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
+export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string): VistaStaff {
   const e = w.economia!, sm = e.staff, t = w.motor!.treinadores[c], mt = e.mercadoT;
   const vista = (m: (typeof sm.porClube)[number][number], dono = c): MembroVista => ({
     foto: fotoPessoa('staff', m.id, m.exJogador) ?? fotoPorNome(m.nome, m.origem),
@@ -108,16 +110,25 @@ export function vistaStaff(w: World, c: number, dia: number): VistaStaff {
   const estiloT = (p: string) => ESTILO_POR_ID[p as IdEstilo]?.nome ?? p;
   const atrT = (x: typeof t) => ATRIBUTOS_TREINADOR.map((a) => [NOME_ATRIBUTO_TREINADOR[a].split(' e ')[0], x.atributos[a]] as [string, number]);
   const sels = w.selecoes ? w.selecoes.candidatosClube(w.reputacao[c] + 15).slice(0, 10) : [];
-  const treinadoresLivres = [...[...mt.livres].sort((a, b) => (b.reputacao ?? 0) - (a.reputacao ?? 0)).slice(0, 25), ...sels].map((x) => ({
+  const termo = chaveNome(pesquisa ?? '');
+  const bate = (...t: string[]) => t.some((x) => chaveNome(x).includes(termo));
+  const vistaT = (x: (typeof mt.livres)[number]) => ({
     ...(x.selecao ? { selecao: w.selecoes!.nomes.get(x.selecao) ?? x.selecao, indemnizacao: Math.round((x.salario ?? 0) * SELECCIONADORES.indemnizacao_anos) } : {}),
     foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), rosto: rostoPessoa(w, x.id, x.pais, x.idade, -1), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), formacao: x.formacoes[0], atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
-  }));
+  });
+  const porRep = (a: { reputacao?: number }, b: { reputacao?: number }) => (b.reputacao ?? 0) - (a.reputacao ?? 0);
+  const treinadoresLivres = [...[...mt.livres].sort(porRep).slice(0, 25), ...sels].map(vistaT);
+  const pesq = termo.length >= 2 ? {
+    termo: pesquisa!,
+    treinadoresLivres: [...mt.livres, ...(w.selecoes ? w.selecoes.candidatosClube(w.reputacao[c] + 15) : [])].filter((x) => bate(x.nome, 'treinador principal')).sort(porRep).slice(0, 40).map(vistaT),
+    livres: sm.livres.filter((m) => bate(m.nome, NOME_CARGO[m.cargo] ?? m.cargo)).sort((a, b) => b.nivel - a.nivel).slice(0, 40).map((m) => ({ ...vista(m, -1), salarioPedido: Math.round(sm.salario(c, m.cargo, m.nivel, receita)) })),
+  } : undefined;
   return {
     departamentos: deps,
     treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), formacoes: t.formacoes, atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
-    custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas,
+    custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas, ...(pesq ? { pesquisa: pesq } : {}),
     dd: ((dd) => (dd ? { ...dd, rosto: rostoPessoa(w, `dd:${dd.nome}`, w.clubes[c].pais, dd.idade, c) } : null))(vistaDireccao(w, c).dd),
     ddLivres: e.direccao.livres.filter((x) => x.reputacao <= w.reputacao[c] + DD_ACEITA).sort((a, b) => nivelDD(b) - nivelDD(a) || a.id.localeCompare(b.id)).slice(0, 12)
       .map((x) => ({ id: x.id, nome: x.nome, idade: x.idade, nivel: nivelDD(x), reputacao: x.reputacao, atributos: ATRIBUTOS_DD.map((a) => [NOME_ATR_DD[a].split(' ')[0], x.atributos[a]] as [string, number]) })),

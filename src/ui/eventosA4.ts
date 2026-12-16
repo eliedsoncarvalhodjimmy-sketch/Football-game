@@ -105,6 +105,7 @@ export function mudancaA4(t: HTMLElement, alvo: HTMLElement): boolean {
   if (mudancaFin(t, alvo)) return true;
   const el = t as HTMLSelectElement & HTMLInputElement, U = X.UI;
   if (el.dataset.cargoStaff) { U.staff.cargo = el.value; X.desenharVista(alvo); return true; }
+  if (el.dataset.pesqStaff !== undefined) { U.staff.pesquisa = el.value.trim(); void X.carregarVista(); return true; }
   if (el.dataset.comp) { U.comp.comp = el.value; void X.carregarVista(); return true; }
   return false;
 }

@@ -11,7 +11,11 @@ export interface IndiceEdicoes {
   staffPorNome: Record<string, EntradaEdicao>; importado: string[];
   /** Jogadores novos (DECISIONS 274): linha de players.csv, pacote e escalão de entrada. */
   novos?: Record<string, { pacote: string; escalao: string; linha: Record<string, string | number>; nome: string; foto?: string } & Record<string, unknown>>;
+  /** Treinadores livres acrescentados à mão (16/12/2026): entram no mercado de treinadores livres (só no modo fm27). */
+  treinadoresLivres?: Record<string, TreinadorLivreEdicao>;
 }
+/** Atributos na escala 1–20 do FM (nomes de config/fm27.ts STAFF_FM.colunasSave, em português), CA e PA. */
+export interface TreinadorLivreEdicao { nome: string; nascimento: string; nacionalidade: string; atributos: Record<string, number>; ca?: number; pa?: number; foto?: string }
 
 /** Nome normalizado: sem acentos, minúsculas, só letras, números e espaços simples. */
 export const chaveNome = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -25,10 +29,15 @@ let porNome = new Map<string, string>();
 let escaloes = new Map<string, string>();
 /** Altura e peso vindos do edicoes.json (jogadores novos e jogadores editados), por id fm<uid>. */
 let fisico = new Map<string, { altura?: number; peso?: number }>();
+let tLivres: [string, TreinadorLivreEdicao][] = [];
+/** Treinadores livres das edições (id → dados), pela ordem do ficheiro. */
+export const treinadoresLivresEdicoes = (): readonly [string, TreinadorLivreEdicao][] => tLivres;
 
 export function definirFotosEditadas(ind: IndiceEdicoes | null | undefined) {
-  jog = new Map(); porNome = new Map(); escaloes = new Map(); quarentena = new Map(); fisico = new Map();
+  jog = new Map(); porNome = new Map(); escaloes = new Map(); quarentena = new Map(); fisico = new Map(); tLivres = [];
   if (!ind) return;
+  tLivres = Object.entries(ind.treinadoresLivres ?? {});
+  for (const t of Object.values(ind.treinadoresLivres ?? {})) if (t.foto && t.nome) porNome.set(chaveNome(t.nome), `/${t.foto}`);
   const ligar = (uid: string, foto: string) => { const id = `fm${uid}`; if (idReal(id)) jog.set(id, `/${foto}`); else quarentena.set(id, `/${foto}`); };
   const corpo = (uid: string, e: Record<string, unknown>) => {
     const a = Number(e.altura_cm), p = Number(e.peso_kg);

@@ -2731,3 +2731,9 @@ cerca de 6,5 dos 10 asiáticos.
   - **Fazer oferta:** ao tocar, escolhe-se Comprar ou Empréstimo (substitui o botão "Pedir empréstimo" da ficha).
   - **Recusa:** o clube dono só empresta quando lhe convém. Empresta os listados, os que o plano manda emprestar e os excedentes; recusa os titulares (do plano ou do onze por OVR) e os de mais de 23 anos (`NEG_EMPRESTIMO.recusa_idade_maxima`). A recusa aparece na negociação ("Não emprestamos: é titular").
 - Fotos de 7 jogadores (Nico Paz, Vušković, Verbruggen, Dowman, Nwaneri, Mitoma, Mastantuono) juntas às edições privadas (data/fm27/edicoes, fora do repositório), pela ordem em que foram enviadas.
+- Treinadores livres das edições (16/12/2026; uso pessoal, só no modo fm27): Andrés Iniesta e Kaká, com as datas de nascimento, atributos, CA, PA e fotos do utilizador, ficam em `treinadoresLivres` do índice das edições (data/fm27/edicoes, fora do repositório). Entram no mercado de treinadores livres no início do mundo, com origem real.
+  - **Atributos:** convertidos como os do staff real (`STAFF_FM.treinador`). Táctico → conhecimento táctico; média de ataque, defesa, posse, técnico e táctico → treino; disciplina → autoridade.
+  - **Sem uso no motor:** mentalidade e comunicação não existem no motor (ficam guardadas). O PA também fica só guardado: os treinadores não têm potencial no jogo.
+  - **Reputação:** CA × 0,5 (`MERCADO_TREINADORES.reputacao_por_ca`): Iniesta 73, Kaká 68.
+  - **Perfil táctico:** é gerado.
+- Pesquisa do staff (16/12/2026): no ecrã Staff, uma caixa procura por nome ou cargo (sem acentos nem maiúsculas). Encontra o staff do clube, todos os treinadores livres e seleccionadores (não só os 25 melhores) e todo o staff livre (não só os 8 melhores de cada cargo), até 40 de cada. "Treinador" encontra os treinadores livres pela reputação.
