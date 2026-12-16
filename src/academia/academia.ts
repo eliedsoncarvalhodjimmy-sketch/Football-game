@@ -445,12 +445,19 @@ export class Academia {
     else st.clube[j] = -2;
   }
 
-  /** Promove à equipa principal (o primeiro contrato profissional é dado pela economia no fecho da época, como no Bloco A). */
+  /** Promove à equipa principal. Quem ainda não tem contrato recebe já o primeiro contrato profissional (16/12/2026: antes
+   *  só o recebia na abertura da época seguinte e ficava semanas no plantel sem salário nem contrato). */
   promover(j: number, dia: number, foraDaCurva = false, motivo = 'nivel') {
     const st = this.w.jogadores!;
     const c = st.clube[j];
     this.tirar(j);
     this.w.plantel[c].push(j);
+    if (!st.salario[j]) {
+      const m = this.w.mercado;
+      m?.contratos.garantir(st.cap);
+      this.contratoJunior(j, c, dia);
+      if (m) { if (m.contratos.formadoClube[j] < 0) m.contratos.formadoClube[j] = c; m.definirEstatuto(j, 30, dia); }
+    }
     this.promovidos.push({ dia, clube: c, jogador: j, idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), foraDaCurva, motivo });
   }
 
