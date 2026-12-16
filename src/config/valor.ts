@@ -15,6 +15,11 @@ export const VALOR = {
   /** 17/12/2026 (utilizador: "97 M€ por um lateral de 26 anos é um exagero"): por cima do grupo, depois da compressão.
    *  Os laterais valem menos do que os centrais (no mercado real, ~0,7 de um médio do mesmo nível). */
   posicao_especifica: { GR: 0.8, DD: 0.9, DE: 0.9, ALD: 0.9, ALE: 0.9 } as Record<string, number>,
+  /** Nível da liga (17/12/2026; o utilizador: "o nível da liga tem de pesar muito… só jogadores na Europa e nas principais
+   *  ligas da América do Sul chegam a esses valores"). Factor sobre o valor, depois da compressão, pela liga do clube; as
+   *  ligas que não estão aqui (Europa e Brasil/Argentina) ficam com 1. A AFR1 tem plantéis gerados com OVR alto, daí o
+   *  factor tão baixo (o melhor fica perto dos 7 M€, como os melhores de África no Transfermarkt). */
+  liga: { MEX1: 0.7, USA1: 0.7, COL1: 0.85, ECU1: 0.85, URU1: 0.85, KSA1: 0.6, KSA2: 0.6, UAE1: 0.5, JPN1: 0.6, JPN2: 0.6, KOR1: 0.6, EUR1: 0.6, AFR1: 0.08 } as Record<string, number>,
   /** Propensão a lesões (oculto 1–20): a partir de x, −y por ponto, até ao mínimo (o mercado desconta quem passa meses
    *  lesionado). Depois da compressão. */
   lesoes: { a_partir: 13, por_ponto: 0.04, minimo: 0.7 },

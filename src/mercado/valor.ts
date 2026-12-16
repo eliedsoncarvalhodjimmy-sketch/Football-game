@@ -60,8 +60,10 @@ export function valorBruto(w: World, j: number, dia: number, inflacao = 1): numb
   if (w.nxgn?.naLista(j)) v *= 1 + NXGN.valor;
   const K = V.compressao.acima;
   if (v > K) v = K * Math.pow(v / K, V.compressao.expoente);
-  // Depois da compressão (17/12/2026): laterais abaixo dos centrais; propensão a lesões.
+  // Depois da compressão (17/12/2026): GR e laterais, nível da liga, propensão a lesões.
   v *= V.posicao_especifica[POSICOES[st.posNat[j]]] ?? 1;
+  const lj = st.clube[j] >= 0 ? w.liga[st.clube[j]] : -1;
+  if (lj >= 0) v *= V.liga[w.ligas[lj].regras.id] ?? 1;
   const les = st.oculto(j, 'les');
   if (les >= V.lesoes.a_partir) v *= Math.max(V.lesoes.minimo, 1 - V.lesoes.por_ponto * (les - V.lesoes.a_partir + 1));
   return Math.max(V.minimo, Math.round(v / 1000) * 1000);
