@@ -219,7 +219,7 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
   });
   const feitas = [0, 0], pendentes: { e: 0 | 1; sai: string; lesao: boolean }[] = [];
   const lesionados = new Set<string>(), entrou = new Map<string, number>(), saiu = new Map<string, number>();
-  const subs: { e: 0 | 1; min: number; sai: string; entra: string; lesao: boolean }[] = [];
+  const subs: { e: 0 | 1; min: number; sai: string; entra: string; lesao: boolean; lugar: number }[] = [];
   const emCampo = () => s.jogadores.map((j) => j.id);
   const restam = (e: number) => plano[e].length - feitas[e] - pendentes.filter((x) => x.e === e).length > 0 || (feitas[e] + pendentes.filter((x) => x.e === e).length < max && bancos[e].length > pendentes.filter((x) => x.e === e).length);
   const escolher = (e: number, pos: string) => {
@@ -255,7 +255,7 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
         const min = Math.min(90, Math.floor(s.tick / 600) + 1);
         slots[x.e][k] = b.id; feitas[x.e]++;
         notas.entrar(b.id, posSlot[x.e][k], x.e); entrou.set(b.id, min); saiu.set(x.sai, min);
-        subs.push({ e: x.e, min, sai: x.sai, entra: b.id, lesao: x.lesao });
+        subs.push({ e: x.e, min, sai: x.sai, entra: b.id, lesao: x.lesao, lugar: k });
       }
     }
     if (s.tick % 600 === 0) {
@@ -303,9 +303,7 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
   r.minutos = tit.map((ids) => ids.map((j) => [j, saiu.get(`j${j}`) ?? expulso.get(`j${j}`) ?? 90] as [number, number])) as Resumo2D['minutos'];
   r.entradas = [[], []];
   for (const x of subs) {
-    const k = cfg.equipas[x.e].jogadores.findIndex((p) => p.pos === posSlot[x.e][slots[x.e].indexOf(x.entra)]) ;
-    const lugar = slots[x.e].indexOf(x.entra) >= 0 ? slots[x.e].indexOf(x.entra) : k;
-    r.entradas[x.e].push([idx(x.entra), lugar, (saiu.get(x.entra) ?? expulso.get(x.entra) ?? 90) - x.min]);
+    r.entradas[x.e].push([idx(x.entra), x.lugar, (saiu.get(x.entra) ?? expulso.get(x.entra) ?? 90) - x.min]);
   }
   r.lesoes = [[], []];
   for (const x of m.registo) if (x.tipo === 'lesao' && x.jogador) r.lesoes[x.equipa].push(idx(x.jogador));

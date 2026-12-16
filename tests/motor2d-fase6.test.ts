@@ -77,6 +77,8 @@ describe('motor 2D — Fase 6: integração no jogo do utilizador', () => {
       for (const e of [0, 1] as const) {
         const subs = r.lances!.filter((l) => l.tipo === 'sub' && l.e === e);
         expect(subs.length).toBe(r.entradas![e].length);
+        // Cada suplente fica com um lugar do onze (também quem entra e volta a sair, lesionado).
+        for (const [, lugar] of r.entradas![e]) { expect(lugar).toBeGreaterThanOrEqual(0); expect(lugar).toBeLessThan(11); }
         expect(subs.length).toBeLessThanOrEqual(RAPIDO.substituicoes_max);
         subsTotal += subs.length;
         // Quem sai joga até sair; quem entra, o resto; ninguém passa os 90.
