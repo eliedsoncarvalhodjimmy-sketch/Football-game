@@ -112,8 +112,11 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const planos = forcar ? [forcar] : planosDoTreinador(t);
   const condicoes = Float32Array.from(cand, (j) => condicaoActual(st, j, dia));
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
-  const avaliar = (p: Plano, jogadores?: number[]) => {
-    const js = jogadores ?? preencher(st, cand, p, dia, condicoes).jogadores;
+  const avaliar = (p0: Plano, jogadores?: number[]) => {
+    const js = jogadores ?? preencher(st, cand, p0, dia, condicoes).jogadores;
+    // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
+    const s = p0.formacao.lugares.findIndex((l) => l.pos === 'GR'), rg = s >= 0 ? melhorPapelGR(st, js[s]) : -1;
+    const p = rg < 0 || rg === p0.papeis[s] ? p0 : { ...p0, papeis: p0.papeis.map((x, i) => (i === s ? rg : x)) };
     const onze = { formacao: p.formacao, papeis: p.papeis, jogadores: js, instrucoes: t.instrucoes };
     const r = cache ? cache.obter(t.clube, st, onze) : calcularRatings(st, onze);
     return { p, jogadores: js, valor: r.forcaAtaque + r.forcaDefesa };

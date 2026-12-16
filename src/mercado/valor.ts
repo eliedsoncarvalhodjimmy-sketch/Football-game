@@ -106,6 +106,8 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   f.arquetipo = 1;
   if (arq === 'vendedor') f.arquetipo = st.idade(j, dia) <= P.vendedor_jovem_idade ? P.arquetipo.vendedor_jovem : P.arquetipo.vendedor;
   else if (arq === 'formador' && casa) f.arquetipo = P.arquetipo.formador_jovem;
+  // 16/12/2026: o comprador de estrelas guarda os seus jovens (≤ 21) como moeda para os grandes negócios, não os vende baratos.
+  else if (arq === 'comprador_estrelas' && st.idade(j, dia) <= P.vendedor_jovem_idade) f.arquetipo = P.arquetipo.estrelas_jovem;
   else if (arq === 'tradicional' && ordem >= 0 && ordem < 5 && dia - m.contratos.chegada[j] >= P.idolo_anos * 365) f.arquetipo = P.arquetipo.tradicional_idolo;
   // Prompt 16: direcção do vendedor. O presidente protege (ou não) os ídolos; o DD negocia o preço (um bom pede mais).
   if (vend !== w.motor?.clubeUtilizador && e.direccao) {

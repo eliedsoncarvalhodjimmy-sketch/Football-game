@@ -54,7 +54,7 @@ export const PRECO = {
   mesma_liga: 1.15,
   /** Arquétipo do vendedor: clube-vendedor vende depressa por bom preço (e faz montra dos jovens até `vendedor_jovem_idade`);
    *  formador resiste a vender jovens da casa; tradicional resiste a vender ídolos. */
-  arquetipo: { vendedor: 0.95, vendedor_jovem: 0.85, formador_jovem: 1.1, tradicional_idolo: 1.3 } as Record<string, number>,
+  arquetipo: { vendedor: 0.95, vendedor_jovem: 0.85, formador_jovem: 1.1, tradicional_idolo: 1.3, estrelas_jovem: 1.5 } as Record<string, number>,
   vendedor_jovem_idade: 21,
   /** Clube-vendedor: no mês x (0 = Janeiro) põe à venda o jovem (≤ idade, potencial ≥ OVR + margem) de mais valor fora dos
    *  `fora_top` melhores do plantel. */

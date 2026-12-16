@@ -62,7 +62,8 @@ describe('IA dos clubes: desvios do arquétipo (5 épocas)', () => {
     expect(idade('formador')).toBeLessThan(idade('comprador_estrelas'));
     if (amostra('magnata_impaciente', 'compras')) expect(idade('formador')).toBeLessThan(idade('magnata_impaciente'));
     // O comprador de estrelas é quem gasta mais por compra.
-    for (const a of ARQUETIPOS) if (a !== 'comprador_estrelas') expect(gasto('comprador_estrelas'), a).toBeGreaterThan(gasto(a));
+    // (Um arquétipo sem compras não tem gasto médio: 0/0 não entra, como as outras amostras pequenas.)
+    for (const a of ARQUETIPOS) if (a !== 'comprador_estrelas' && g(a).compras > 0) expect(gasto('comprador_estrelas'), a).toBeGreaterThan(gasto(a));
     // O formador e o clube-vendedor vendem mais jovens do que o comprador de estrelas (e do que o magnata).
     for (const b of ['comprador_estrelas', 'magnata_impaciente'] as const) {
       if (!amostra(b, 'vendas')) continue;
