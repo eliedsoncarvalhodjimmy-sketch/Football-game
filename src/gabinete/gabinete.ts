@@ -32,12 +32,28 @@ const M = (v: number) => `${(v / 1e6).toFixed(1).replace('.', ',')} M€`;
 
 export class Gabinete {
   mensagens: Mensagem[] = [];
+  /** Arquivadas pelo presidente (ids). */
+  arquivadas = new Set<number>();
+  /** Desarquivadas pelo presidente (ficam fora do arquivo automático). */
+  mantidas = new Set<number>();
   private seq = 0;
   private janelaAberta = false;
 
   constructor(public w: World, public c: number) {}
 
   ultimoId(): number { return this.seq; }
+
+  /** Reuniões (16/12/2026): o presidente arquiva, desarquiva ou elimina mensagens. Não mexe na simulação. */
+  arrumar(ids: number[], accao: 'arquivar' | 'desarquivar' | 'eliminar') {
+    const s = new Set(ids);
+    if (accao === 'eliminar') { this.mensagens = this.mensagens.filter((m) => !s.has(m.id)); for (const i of s) { this.arquivadas.delete(i); this.mantidas.delete(i); } }
+    else for (const i of s) { if (accao === 'arquivar') { this.arquivadas.add(i); this.mantidas.delete(i); } else { this.arquivadas.delete(i); this.mantidas.add(i); } }
+  }
+
+  /** Arquivada: à mão, ou sozinha ao fim de `arquivar_apos_dias` (excepto se o presidente a desarquivou). */
+  arquivada(m: Mensagem, dia: number): boolean {
+    return this.arquivadas.has(m.id) || (!this.mantidas.has(m.id) && dia - m.dia > G.arquivar_apos_dias);
+  }
 
   /** Convocatórias das selecções (15/12/2026): no dia em que saem, o treinador adjunto diz quem dos nossos foi chamado. */
   convocatoria(dia: number) {

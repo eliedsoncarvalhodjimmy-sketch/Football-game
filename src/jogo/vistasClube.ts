@@ -102,6 +102,12 @@ function rondasPorSortear(t: Temporada, c: number, marcados: JogoR[]): JogoClube
     out.push({ dia: t.base + r.semana * 7 + (r.dias[0] ?? 2), comp: cp.id, compNome: `${cp.nome} · ${r.final ? 'final' : `${r.ronda + 1}.ª eliminatória`}`, tipo: tipoDe(t, cp.id), casa: true,
       adv: 'Por sortear', advId: '', advCores: ['#3a3f4b', '#8a93a3'], res: '', resultado: '', porSortear: true });
   }
+  // Fase de liga UEFA antes do sorteio (Agosto): as 8 jornadas, com adversário por sortear.
+  for (const f of t.faseLigaPorSortear(c)) f.semanas.forEach((s, k) => {
+    if (s < t.semana) return;
+    out.push({ dia: t.base + s * 7 + f.dia, comp: f.id, compNome: `${f.nome} · ${k + 1}.ª jornada`, tipo: f.id.startsWith('UECL') ? 'uecl' : f.id.startsWith('UEL') ? 'uel' : 'ucl', casa: true,
+      adv: 'Por sortear', advId: '', advCores: ['#3a3f4b', '#8a93a3'], res: '', resultado: '', porSortear: true });
+  });
   return out;
 }
 

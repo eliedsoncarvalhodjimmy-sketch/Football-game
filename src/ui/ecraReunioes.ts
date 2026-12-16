@@ -7,13 +7,13 @@ import { esc, fE } from './ecras.ts';
 
 type LocalA = 'casa' | 'fora' | 'neutro';
 interface LinhaRasc { adversario: string; nome: string; dia: number; local: LocalA; razao: string }
-export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: 'todas' | 'treinador' | 'recrutamento' }
+export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: 'todas' | 'treinador' | 'recrutamento' | 'arquivadas' }
 export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', filtro: 'todas' });
 
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -83,18 +83,27 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
   const onze = m.onze ? `<div class="reu-onze"><b>${esc(m.formacao ?? '')}</b> ${m.onze.map((x) => `<span class="clic" data-jogador="${x.id}">${x.pos} ${esc(x.nome)}</span>`).join(' · ')}</div>` : '';
   const acc = m.tipo === 'antevisao' && m === v.mensagens.find((x) => x.tipo === 'antevisao') ? `<div class="reu-accoes"><button class="btn prim" data-reu-aceitar="1">Aceitar o plano do treinador</button><button class="btn" data-reu-alterar="1">Alterar na Táctica</button>${v.sugestaoPendente ? '<span class="rot">Tens uma sugestão enviada: aceitar retira-a.</span>' : ''}</div>` : '';
   const sel = m.tipo === 'convocatoria' ? `<div class="reu-accoes"><button class="btn prim" data-ir="selecoes">Ver as convocatórias de todas as selecções</button></div>` : '';
-  return `<article class="reu-msg ${m.nova ? 'nova' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b><div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div></div>
+  const arr = `<span class="reu-arr"><button class="btn mini" data-reu-arq="${m.id}" title="${m.arquivada ? 'Desarquivar' : 'Arquivar'}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}" title="Eliminar" aria-label="Eliminar">✕</button></span>`;
+  return `<article class="reu-msg ${m.nova ? 'nova' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b><div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div>${arr}</div>
     ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${jog}${acc}${sel}</article>`;
 }
 
 export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
-  const ms = v.mensagens.filter((m) => ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto'));
+  const ms = visiveis(v, ui);
+  const nArq = v.mensagens.filter((m) => m.arquivada).length;
   const f = (k: UiReunioes['filtro'], t: string) => `<button class="btn ${ui.filtro === k ? 'prim' : ''}" data-reu-filtro="${k}">${t}</button>`;
   return `<div class="topo"><h1>Reuniões</h1><span class="sub">Treinador e recrutamento</span></div>
   <div class="grelha">${htmlPre(v.pre, ui)}
-    <section class="c s12"><h2>Gabinete</h2><div class="reu-accoes">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}</div>
-    ${ms.length ? ms.map((m) => htmlMensagem(m, v)).join('') : '<div class="rot">Ainda sem mensagens: chegam com os jogos, no início de cada mês e quando abre a janela.</div>'}</section>
+    <section class="c s12"><h2>Gabinete</h2><div class="reu-accoes">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}${f('arquivadas', `Arquivadas${nArq ? ` (${nArq})` : ''}`)}
+      ${ms.length ? (ui.filtro === 'arquivadas' ? '<button class="btn" data-reu-del-todas="1">Eliminar todas as arquivadas</button>' : '<button class="btn" data-reu-arq-todas="1">Arquivar estas</button>') : ''}</div>
+    ${ms.length ? ms.map((m) => htmlMensagem(m, v)).join('') : `<div class="rot">${ui.filtro === 'arquivadas' ? 'Sem mensagens arquivadas.' : 'Sem mensagens por ler: chegam com os jogos, no início de cada mês e quando abre a janela. As antigas (mais de 3 semanas) passam para Arquivadas.'}</div>`}</section>
   </div>`;
+}
+
+/** Mensagens do filtro: as arquivadas só no separador próprio (à mão ou com mais de 3 semanas). */
+function visiveis(v: VistaReunioes, ui: UiReunioes): MensagemVista[] {
+  if (ui.filtro === 'arquivadas') return v.mensagens.filter((m) => m.arquivada);
+  return v.mensagens.filter((m) => !m.arquivada && (ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto')));
 }
 
 const reu = () => (X.UI.vista?.ecra === 'reunioes' ? X.UI.vista.dados : null);
@@ -103,6 +112,15 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
   const d = el.dataset, U = X.UI.reunioes, v = reu();
   if (d.reuFiltro) { U.filtro = d.reuFiltro as UiReunioes['filtro']; X.desenharVista(alvo); return true; }
   if (d.reuAlterar) { X.irTactica(); return true; }
+  if (d.reuArq || d.reuDel || d.reuArqTodas || d.reuDelTodas) {
+    if (!v) return true;
+    const m = v.mensagens.find((x) => String(x.id) === (d.reuArq ?? d.reuDel));
+    const ids = d.reuArqTodas || d.reuDelTodas ? visiveis(v, U).map((x) => x.id) : m ? [m.id] : [];
+    const accao = d.reuDel || d.reuDelTodas ? 'eliminar' : m?.arquivada ? 'desarquivar' : 'arquivar';
+    if (d.reuDelTodas && !confirm(`Eliminar ${ids.length} mensagens arquivadas?`)) return true;
+    if (ids.length && await X.comando({ tipo: 'mensagens', ids, accao })) void X.carregarVista();
+    return true;
+  }
   if (d.reuAceitar) {
     if (v?.sugestaoPendente) { if (await X.comando({ tipo: 'cancelarSugestao' })) void X.carregarVista(); }
     else alert('O treinador segue o plano dele no próximo jogo.');

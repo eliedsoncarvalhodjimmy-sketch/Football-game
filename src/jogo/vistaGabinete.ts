@@ -85,7 +85,7 @@ export function vistaPretemporada(w: World, c: number, dia: number): VistaPretem
 }
 
 export interface MensagemVista {
-  id: number; data: string; nova: boolean;
+  id: number; data: string; nova: boolean; arquivada: boolean;
   autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto';
   tipo: string; titulo: string; linhas: string[];
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
@@ -109,7 +109,7 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number): V
   const msgs = [...(g?.mensagens ?? [])].reverse().map((m): MensagemVista => {
     const lug = m.formacao ? FORMACAO_POR_ID[m.formacao]?.lugares : undefined;
     return {
-      id: m.id, data: dataCurta(m.dia), nova: m.id > lido, autor: m.autor, tipo: m.tipo, titulo: m.titulo, linhas: m.linhas,
+      id: m.id, data: dataCurta(m.dia), nova: m.id > lido, arquivada: g!.arquivada(m, dia), autor: m.autor, tipo: m.tipo, titulo: m.titulo, linhas: m.linhas,
       jogadores: (m.jogadores ?? []).map((x) => ({ id: st.ids[x.j], nome: st.nomes[x.j], pos: POSICOES[st.posNat[x.j]], idade: Math.floor(st.idade(x.j, dia)), clube: st.clube[x.j] >= 0 ? w.clubes[st.clube[x.j]].nome : 'Livre',
         ovr: st.clube[x.j] === c ? st.ovrNat(x.j) : null, estimado: x.estimado ?? null, rotulo: x.rotulo ?? 'nível est.', texto: x.texto, grupo: x.grupo ?? '' })),
       onze: m.onze ? m.onze.map((j, i) => ({ id: st.ids[j], nome: st.nomes[j], pos: lug?.[i]?.pos ?? POSICOES[st.posNat[j]] })) : null,

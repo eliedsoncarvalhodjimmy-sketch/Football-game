@@ -184,6 +184,20 @@ export class Temporada {
     return (this.w.ataque[x] + this.w.defesa[x]) / 2;
   }
 
+  /** Antes do sorteio (Agosto): jornadas da fase de liga UEFA de um clube já apurado directamente, com o adversário por sortear. */
+  faseLigaPorSortear(c: number): { id: string; nome: string; semanas: number[]; dia: number }[] {
+    if (this.fasesUEFACriadas) return [];
+    const m = modelo(this.grupo);
+    const out: { id: string; nome: string; semanas: number[]; dia: number }[] = [];
+    for (const cfg of this.w.continental?.competicoes ?? []) {
+      if (cfg.tipo !== 'fase_liga' || (cfg.calendario ?? 'ago_mai') !== this.grupo) continue;
+      if (!(this.w.qualificados.get(cfg.id) ?? []).some((x) => x.clube === c)) continue;
+      const n = Math.min(Number(cfg.jogos_por_equipa) || m.continentais.fase_liga.length, m.continentais.fase_liga.length);
+      out.push({ id: cfg.id, nome: cfg.nome, semanas: m.continentais.fase_liga.slice(0, n), dia: (CALENDARIO.dias.continental[cfg.id] ?? [2])[0] });
+    }
+    return out;
+  }
+
   /** Depois dos play-offs de acesso: sorteia as fases de liga da UEFA. */
   private criarFasesUEFA() {
     const w = this.w;

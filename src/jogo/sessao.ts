@@ -69,6 +69,7 @@ export type Progresso = (etapa: Etapa, fraccao: number, texto: string) => void;
 export type Comando =
   | { tipo: 'sugerir'; formacao?: string; instrucoes?: Partial<Instrucoes>; onze?: string[] }
   | { tipo: 'cancelarSugestao' }
+  | { tipo: 'mensagens'; ids: number[]; accao: 'arquivar' | 'desarquivar' | 'eliminar' }
   | { tipo: 'marcador'; marcador: TipoMarcador; jogador: string | null }
   | { tipo: 'promover'; jogador: string }
   // A3: mercado
@@ -467,6 +468,7 @@ export class Sessao {
         break;
       }
       case 'cancelarSugestao': m.sugestao = null; break;
+      case 'mensagens': w.gabinete?.arrumar(cmd.ids, cmd.accao); break;
       case 'marcador': {
         // Marcadores de bolas paradas do clube do utilizador (null = volta a escolher o treinador).
         if (cmd.jogador === null) delete m.marcadores[cmd.marcador];

@@ -139,9 +139,16 @@ export function abrirCalendario(v: VistaCalendario, cores: [string, string], sim
       <aside class="c2-lado"><div class="c2-ano">${base.getUTCFullYear()}</div><div class="c2-mes">${MESES[base.getUTCMonth()]}</div>
         <div class="c2-bloco">${pj ? `<div class="c2-rot">Próximo jogo · ${esc(pj.compNome)}</div><div class="c2-pj">${escudo(cores, 30)}<span>vs</span>${escudo(pj.advCores, 30)}</div><b>${esc(pj.adv)}</b><div class="c2-rot">${fData(pj.dia)} · ${pj.casa ? 'em casa' : 'fora'}</div>` : '<div class="c2-rot">Sem jogos marcados.</div>'}</div>
         <div class="c2-bloco"><div class="c2-rot">${v.janelaAgora.aberta ? 'Janela de transferências aberta' : 'Janela de transferências fechada'}</div><div class="c2-dias">${v.janelaAgora.dias} <small>${v.janelaAgora.dias === 1 ? 'dia' : 'dias'}</small></div><div class="c2-rot">até a janela ${v.janelaAgora.aberta ? 'fechar' : 'abrir'}</div></div>
-        <div class="c2-bloco"><div class="c2-rot">Hoje: ${fData(v.hoje)}</div>${sel !== null ? `<div class="c2-rot">Seleccionado: ${fData(sel)}</div>` : '<div class="c2-rot">Toca num dia para o seleccionar</div>'}</div>
+        <div class="c2-bloco"><div class="c2-rot">Hoje: ${fData(v.hoje)}</div>${sel !== null ? `<div class="c2-rot">Seleccionado: ${fData(sel)}</div>` : '<div class="c2-rot">Toca num dia para o seleccionar</div>'}</div>${sel !== null && jogos.has(sel) ? cartaoJogo(jogos.get(sel)!) : ''}
         <div class="c2-acoes">${cal.simulando ? '' : `<button class="btn prim" id="cal-sim" ${pode ? '' : 'disabled'}>Simular até ${pode ? fData(sel!) : 'à data'}</button>`}<button class="btn" id="cal-fechar">Fechar</button></div></aside></div>`;
     el.querySelector('.c2-lado')!.insertBefore(painel, el.querySelector('.c2-acoes'));
+  };
+  // Jogo do dia seleccionado (16/12/2026): resultado ou adversário, ali mesmo no calendário.
+  const cartaoJogo = (j: JogoClube) => {
+    const res = j.res ? `<div class="c2-res r-${j.resultado}">${esc(j.res)}</div>` : '<span>vs</span>';
+    const nos = escudo(cores, 30), eles = j.porSortear ? '<span class="c2-esc c2-q">?</span>' : escudo(j.advCores, 30);
+    const txt = j.porSortear ? 'Adversário por sortear' : j.res ? (j.resultado === 'V' ? 'Vitória' : j.resultado === 'D' ? 'Derrota' : 'Empate') : 'Por jogar';
+    return `<div class="c2-bloco c2-jogo"><div class="c2-rot">${esc(j.compNome)}</div><div class="c2-pj">${nos}${res}${eles}</div><b>${esc(j.adv)}</b><div class="c2-rot">${j.casa ? 'em casa' : 'fora'} · ${txt}</div></div>`;
   };
   const mudarMes = (n: number) => { const b = new Date(mes); mes = Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + n, 1); desenhar(); };
   el.addEventListener('click', (e) => {

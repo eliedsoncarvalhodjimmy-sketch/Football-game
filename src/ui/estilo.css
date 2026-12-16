@@ -359,6 +359,9 @@ td.r, th.r { text-align: right; }
 .c2-bloco { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); }
 .c2-rot { font-size: 12px; color: #c9c3ff; }
 .c2-pj { display: flex; align-items: center; gap: 10px; color: #c9c3ff; font-size: 12px; }
+.reu-arr { margin-left: auto; display: flex; gap: 6px; align-self: flex-start; }
+.c2-res { font-size: 20px; font-weight: 800; color: #f3e6c8; }
+.c2-res.r-V { color: var(--ok, #5fd38d); } .c2-res.r-D { color: var(--perigo, #ff6b6b); }
 .c2-dias { font-family: var(--f-num); font-size: 44px; font-weight: 700; line-height: 1; } .c2-dias small { font-size: 18px; color: #c9c3ff; }
 .c2-acoes { display: grid; gap: 8px; }
 @media (max-width: 900px) { .modal-cal2 { grid-template-columns: 1fr; } .c2-lado { border-left: 0; border-top: 1px solid rgba(255,255,255,.08); grid-template-columns: 1fr 1fr; } .c2-ano, .c2-mes { grid-column: span 1; } .c2-acoes { grid-column: 1 / -1; } }
