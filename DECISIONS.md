@@ -2691,3 +2691,23 @@ cerca de 6,5 dos 10 asiáticos.
     - Prémio de assinatura acima do pedido vale salário: 1,2 × extra ÷ anos, até 25% do salário pedido.
     - Taxa do agente 3% da transferência ou 0,15 × salário (era 6,5% e 0,3), nunca acima do prémio de assinatura pedido.
     - Exemplos (Dortmund, dados reais): Nübel 5,9 → 7,0 M€ (antes 11,1); João Neves 7,8 → 15,6 (estrela; antes 23,0); Rodrigo Mora 2,9 → 4,6 (antes 8,3); Ngoumou, reserva, 0,39 → 0,61 (antes 3,8).
+- Guarda-redes no seu melhor papel (16/12/2026, a seguir à escolha do melhor guarda-redes): em cada plano avaliado, o papel da baliza passa a ser o melhor papel do guarda-redes escolhido (um clássico não joga de líbero só porque o treinador prefere). Sem isto, a escolha do melhor guarda-redes num papel que não é o dele enfraquecia as defesas (jogos com 5+ golos 12,55%, acima do limite de 12,5%).
+- Calibração depois do mercado no próprio dia:
+    - Venda de jovens por arquétipo: com as rondas no seu dia, o comprador de estrelas vendia mais jovens (≤ 21) do que o formador e o clube-vendedor. Agora pede 1,5× pelos seus jovens (`arquetipo.estrelas_jovem`): guarda-os como moeda para os grandes negócios. Medido em 5 épocas: comprador de estrelas 22%, formador 24,5%, vendedor 25%.
+    - Em `desviosIA`, a comparação do gasto médio por compra ignora arquétipos sem compras (0/0). No modo gerado, o único magnata com liga (Royal Adetsho, AFR1, reputação 38) fez entre 0 e 10 compras em 5 épocas; já era tratado como amostra pequena nas outras comparações. Nenhum limite mudou.
+- Tempo de simulação (regra do utilizador, 16/12/2026): um dia pode levar até 20 s (ideal 15 s), mesmo na janela de transferências; a transição de época até 5 minutos. O teste de custo do mercado passa de 2 s para 20 s por semana (continua mais exigente do que a regra, que é por dia). Um teste novo (`mundoVivo`) simula a carreira dia a dia de Julho de 2026 a Agosto de 2027 e mede cada dia.
+- Simulação com o ecrã desligado ou fora da app (pedido do utilizador: "nada se perde e continue"):
+    - A simulação já não pára quando a app fica escondida. Escondida, corre sem a pausa entre dias.
+    - Enquanto simula, o ecrã não se desliga sozinho (Wake Lock, quando o navegador o tem).
+    - Grava no fim de cada dia (`INTERFACE.gravacao_automatica_cada_dia`).
+    - Uma marca por carreira diz que a simulação estava em curso. Se o sistema fechar a app, a simulação retoma ao abrir a carreira, a partir do último dia gravado.
+    - Na APK (projecto Android, fora do repositório) há um serviço em primeiro plano, com a notificação "A simular a carreira…" e trinco parcial do processador. Está ligado só enquanto a simulação corre, para o Android não congelar a app.
+- Desempenho do jogo 2D (16/12/2026): o dia do jogo do nosso clube era o único acima de 20 s (o jogo 2D levava 20–24 s; com prolongamento, até 45 s). Otimizações sem mudar nenhum resultado (os resumos de três jogos ficam iguais byte a byte):
+    - O tempo de chegada de um adversário a um ponto da trajectória calcula os dados do jogador uma vez por avaliação, e não resolve a arrancada quando nem à velocidade máxima ele baixa a folga já encontrada.
+    - Os adversários que, pela distância à linha do passe, não podem baixar essa folga não se avaliam ponto a ponto.
+    - Os erros de posição que deslizam (posicionamento e conhecimento táctico) guardam os sorteios do período, em vez de recalcular o hash a cada tick.
+    - O contexto sem bola de uma equipa só se calcula nos ticks em que algum jogador dela decide.
+    - A trajectória rasteira de um passe guarda-se: a folga e o tempo de viagem do mesmo passe usam-na sem a recalcular.
+    - Resultado nesta máquina: um jogo normal passa de ~22 s para 12–15 s; o mais pesado da época (muitas decisões do portador), de ~28 s para ~16 s.
+    - Correcção (muda resultados): o portador a proteger a bola voltava a decidir em todos os ticks, porque o alvo da protecção é a sua própria posição e "chegou ao alvo" era sempre verdade (no jogo mais pesado, 22 607 de ~24 000 decisões). Agora, como diz a regra da camada 5, quem protege revê a cada 0,5 s; quem conduz ou dribla continua a rever também ao chegar ao alvo.
+    - O teste `mundoVivo` mede também a transição de época: a soma dos dias de 25 de Maio a 31 de Julho, abaixo de 5 minutos.

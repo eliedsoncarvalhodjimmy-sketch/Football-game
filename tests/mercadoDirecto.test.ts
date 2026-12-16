@@ -140,11 +140,12 @@ describe('Top 50 e Deadline Day', () => {
     for (let i = 1; i < dd.linhas.length; i++) expect(dd.linhas[i].minutos).toBeGreaterThanOrEqual(dd.linhas[i - 1].minutos);
   });
 
-  it('custo: semana mundial durante a janela abaixo de 2 s', () => {
+  // Regra do utilizador (16/12/2026): um dia pode levar até 20 s (ideal 15 s), mesmo na janela; aqui mede-se a semana inteira.
+  it('custo: semana mundial durante a janela abaixo de 20 s', () => {
     const jan = tempos.filter((t) => t.janela), fora = tempos.filter((t) => !t.janela);
     const med = (xs: typeof tempos) => xs.reduce((s, t) => s + t.ms, 0) / Math.max(1, xs.length);
     console.log(`semana: janela média ${med(jan).toFixed(0)} ms (máx ${Math.max(...jan.map((t) => t.ms)).toFixed(0)}) · fora ${med(fora).toFixed(0)} ms · ${jan.length}/${tempos.length} semanas com janela`);
-    expect(Math.max(...jan.map((t) => t.ms))).toBeLessThan(2000);
+    expect(Math.max(...jan.map((t) => t.ms))).toBeLessThan(20_000);
   });
 });
 
