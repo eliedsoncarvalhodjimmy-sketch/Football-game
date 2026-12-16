@@ -76,6 +76,20 @@ export function preverTrajectoria(p: V2, v: V2, z = 0, vz = 0, giro?: number): P
   return out;
 }
 
+/**
+ * Trajectória rasteira (sem altura nem rotação) com memória das últimas: na avaliação do portador, a folga e o tempo de
+ * viagem do mesmo passe pedem a mesma trajectória (16/12/2026, desempenho; os pontos são os mesmos, só não se recalculam).
+ * Os pontos devolvidos são partilhados: só se lêem.
+ */
+const memoTraj: { px: number; py: number; vx: number; vy: number; t: PontoTraj[] }[] = [];
+export function trajectoriaRasteira(p: V2, v: V2): PontoTraj[] {
+  for (const m of memoTraj) if (m.px === p.x && m.py === p.y && m.vx === v.x && m.vy === v.y) return m.t;
+  const t = preverTrajectoria(p, v);
+  memoTraj.unshift({ px: p.x, py: p.y, vx: v.x, vy: v.y, t });
+  if (memoTraj.length > 12) memoTraj.pop();
+  return t;
+}
+
 /** Passe pelo ar: velocidade horizontal e vertical para cair a d metros com altura máxima h (o arrasto é compensado). */
 export function lancamentoAereo(d: number, h: number): { vh: number; vz: number; voo: number } {
   const vz = Math.sqrt(2 * B.g * h), voo = (2 * vz) / B.g;
@@ -97,15 +111,45 @@ export function velocidadePasse(d: number): number {
  * já leva nessa direcção, até à velocidade máxima (um arranque parado para 3 m demora ~1 s, não 0,4 s).
  */
 export function tempoChegada(j: Jogador2D, alvo: V2, reaccao = true, alcance = B.alcance): number {
+  return tempoChegadaPre(preChegada(j), alvo, reaccao, alcance);
+}
+
+/** O que `tempoChegada` precisa do jogador e não depende do alvo (calcula-se uma vez por jogador e por avaliação). */
+export interface PreChegada { j: Jogador2D; vm: number; tau: number; tr: number }
+export function preChegada(j: Jogador2D): PreChegada {
   const L = limitesFisicos(j);
+  const ant = (j.attrs as Record<string, number | undefined>).ant ?? 10;
+  return { j, vm: L.velMax, tau: L.tau, tr: R.reaccao_base - R.reaccao_ant * ant + reaccaoCansaco(j) };
+}
+
+/**
+ * Cota inferior de (tempo de chegada − tempo da bola) de um jogador a qualquer ponto do segmento a→b percorrido pela bola
+ * até ao instante tMax: se for maior do que a folga já encontrada, o jogador não a pode baixar e não se avalia ponto a
+ * ponto (16/12/2026, desempenho do jogo 2D; a folga resultante é exactamente a mesma).
+ */
+export function cotaFolga(c: PreChegada, a: V2, b: V2, alcance: number, tMax: number): number {
+  const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy, p = c.j.p;
+  let t = l2 > 0 ? ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dmin = hyp(p.x - (a.x + t * vx), p.y - (a.y + t * vy));
+  return Math.min(0, c.tr) + Math.max(0, dmin - alcance - 0.01) / c.vm - tMax - 1e-6;
+}
+
+/**
+ * `tempoChegada` com os dados do jogador já calculados. Com `limite`: se nem à velocidade máxima desde o primeiro instante
+ * (cota inferior: o tempo exacto nunca é menor) o jogador chega antes de `limite`, devolve essa cota sem resolver a
+ * arrancada (16/12/2026, desempenho do jogo 2D: o resultado das comparações com o limite é o mesmo).
+ */
+export function tempoChegadaPre(c: PreChegada, alvo: V2, reaccao = true, alcance = B.alcance, limite = Infinity): number {
+  const j = c.j;
   const dx = alvo.x - j.p.x, dy = alvo.y - j.p.y, dd = hyp(dx, dy);
   const d = Math.max(0, dd - alcance);
-  const ant = (j.attrs as Record<string, number | undefined>).ant ?? 10;
-  const tr = reaccao ? R.reaccao_base - R.reaccao_ant * ant + reaccaoCansaco(j) : 0;
+  const tr = reaccao ? c.tr : 0;
   if (d <= 0) return tr;
+  if (tr + d / c.vm > limite + 1e-9) return tr + d / c.vm;
   // Arrancada exponencial (DECISIONS 243): v(t) = vm − (vm − v0)·e^(−t/τ) ⇒ x(t) = vm·t − (vm − v0)·τ·(1 − e^(−t/τ)).
   // Resolve-se x(t) = d com Newton a partir da aproximação de velocidade constante.
-  const v0 = dd > 1e-6 ? Math.max(0, Math.min(L.velMax, (j.v.x * dx + j.v.y * dy) / dd)) : 0, vm = L.velMax, tau = L.tau, w = vm - v0;
+  const v0 = dd > 1e-6 ? Math.max(0, Math.min(c.vm, (j.v.x * dx + j.v.y * dy) / dd)) : 0, vm = c.vm, tau = c.tau, w = vm - v0;
   let t = d / vm + (w / vm) * tau;
   for (let k = 0; k < 4; k++) { const e = Math.exp(-t / tau), x = vm * t - w * tau * (1 - e), v = vm - w * e; t -= (x - d) / Math.max(0.5, v); if (t < 0) t = 1e-3; }
   return tr + t;
@@ -114,9 +158,10 @@ export function tempoChegada(j: Jogador2D, alvo: V2, reaccao = true, alcance = B
 /** Primeiro ponto jogável da trajectória (abaixo da altura que o jogador alcança) a que chega antes (ou ao mesmo tempo)
  *  que a bola; null se nenhum. `zMax`: 2,5 m de cabeça (o GR na área chega mais alto); `alcance`: maior no GR. */
 export function pontoIntercepcao(j: Jogador2D, traj: { t: number; p: V2; z?: number }[], folga = 0, zMax = B.z_cabeca, alcance = B.alcance): { t: number; p: V2; folga: number; z: number } | null {
+  const c = preChegada(j);
   for (const q of traj) {
     if ((q.z ?? 0) > zMax) continue;
-    const tj = tempoChegada(j, q.p, true, alcance);
+    const tj = tempoChegadaPre(c, q.p, true, alcance, q.t + folga);
     if (tj <= q.t + folga) return { t: q.t, p: q.p, folga: q.t - tj, z: q.z ?? 0 };
   }
   return null;

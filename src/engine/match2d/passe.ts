@@ -5,7 +5,7 @@ import { PASSE, AMEACA, DECISAO_PORTADOR, BOLA } from '../../config/match2d/bola
 import { ESTILOS_2D } from '../../config/match2d/estilos.ts';
 import { CAMPO_2D } from '../../config/match2d/fisica.ts';
 import { aleatorio } from '../decision/rng.ts';
-import { preverTrajectoria, velocidadePasse, tempoChegada } from './bola.ts';
+import { preverTrajectoria, velocidadePasse, tempoChegada, preChegada, tempoChegadaPre, cotaFolga, trajectoriaRasteira } from './bola.ts';
 import { paraEquipa, dist } from './referencial.ts';
 import { distSegmento as distSeg } from '../decision/ContextBuilder.ts';
 import type { Estado2D, Jogador2D, V2 } from './tipos.ts';
@@ -40,14 +40,20 @@ export interface OpcaoPasse { receptor: Jogador2D; destino: V2; v0: number; suce
 /** Folga do passe: o menor (tempo do adversário − tempo da bola) ao longo da trajectória até ao receptor (s). */
 export function folgaPasse(s: Estado2D, de: V2, destino: V2, v0: number, equipa: 0 | 1): number {
   const d = dist(de, destino), u = { x: (destino.x - de.x) / d, y: (destino.y - de.y) / d };
-  const traj = preverTrajectoria(de, { x: u.x * v0, y: u.y * v0 });
+  const traj = trajectoriaRasteira(de, { x: u.x * v0, y: u.y * v0 });
   let folga = Infinity;
   // Quem está ao alcance do percurso logo à saída do pé (o defensor encostado ao portador) corta-o já.
   if (traj.length) for (const o of s.jogadores) if (o.equipa !== equipa && distSeg(o.p, de, traj[0].p) <= BOLA.alcance) folga = Math.min(folga, -0.1);
+  const advs = s.jogadores.filter((o) => o.equipa !== equipa).map(preChegada);
+  // Só contam os pontos até ao primeiro para lá de d + 1 m (o ciclo pára aí): a cota usa o tempo do último que conta.
+  let tMax = 0;
+  for (const q of traj) { if (dist(de, q.p) > d + 1) break; tMax = q.t; }
+  const fimSeg = { x: de.x + u.x * (d + 1), y: de.y + u.y * (d + 1) };
+  const cotas = advs.map((c) => cotaFolga(c, de, fimSeg, BOLA.alcance, tMax));
   for (const q of traj) {
     if (dist(de, q.p) > d + 1) break;
     // Quem já está em cima da linha não precisa de reagir: a bola vai ter com ele.
-    for (const o of s.jogadores) if (o.equipa !== equipa) folga = Math.min(folga, tempoChegada(o, q.p, dist(o.p, q.p) > BOLA.alcance + 1.5) - q.t);
+    for (let k = 0; k < advs.length; k++) if (cotas[k] <= folga) { const c = advs[k]; folga = Math.min(folga, tempoChegadaPre(c, q.p, dist(c.j.p, q.p) > BOLA.alcance + 1.5, BOLA.alcance, folga + q.t) - q.t); }
   }
   return folga;
 }

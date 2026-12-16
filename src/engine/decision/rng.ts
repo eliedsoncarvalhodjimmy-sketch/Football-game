@@ -29,3 +29,19 @@ export function aleatorio(chave: string): number {
 export function aleatorioSimetrico(chave: string): number {
   return aleatorio(chave) * 2 - 1;
 }
+
+/**
+ * Os quatro sorteios de um erro que desliza (x e y nos períodos k e k+1), guardados por objecto e etiqueta: o valor
+ * só muda de período em período, por isso não se recalcula o hash a cada tick. Dá exactamente os mesmos números.
+ */
+const memoDeslize = new WeakMap<object, Map<string, { k: number; v: [number, number, number, number] }>>();
+export function sorteiosDeslize(dono: object, etiqueta: string, base: string, k: number): [number, number, number, number] {
+  let m = memoDeslize.get(dono);
+  if (!m) memoDeslize.set(dono, (m = new Map()));
+  const e = m.get(etiqueta);
+  if (e && e.k === k) return e.v;
+  const r = (n: number, eixo: string) => aleatorio(`${base}|${eixo}|${n}`) * 2 - 1;
+  const v: [number, number, number, number] = e && e.k === k - 1 ? [e.v[1], r(k + 1, 'x'), e.v[3], r(k + 1, 'y')] : [r(k, 'x'), r(k + 1, 'x'), r(k, 'y'), r(k + 1, 'y')];
+  m.set(etiqueta, { k, v });
+  return v;
+}

@@ -2,7 +2,7 @@
 // e o número de jogadores que atacam a área ao cruzamento.
 import { LINHAS_VIVAS as LV } from '../../config/match2d/fase3.ts';
 import { TICK_S, CAMPO_2D as C } from '../../config/match2d/fisica.ts';
-import { aleatorio } from '../decision/rng.ts';
+import { sorteiosDeslize } from '../decision/rng.ts';
 import { paraEquipa, paraAbsoluto, dist } from './referencial.ts';
 import type { Equipa, Estado2D, Jogador2D, V2 } from './tipos.ts';
 import { EFEITOS as EF } from '../../config/accoes.ts';
@@ -20,8 +20,8 @@ export function erroPosicionamento(semente: string, tick: number, j: Jogador2D, 
   const m = (LV.erro_pos_m * Math.max(0, 20 - at(j, 'pos'))) / 19 * factor * (tick * TICK_S >= EF.concentracao.fim_jogo_minuto * 60 ? 1 + (EF.concentracao.fim_jogo_factor - 1) * Math.max(0, Math.min(1.5, (20 - at(j, 'con')) / 10)) : 1);
   if (m <= 0) return { x: 0, y: 0 };
   const per = Math.round(LV.erro_periodo_s / TICK_S), k = Math.floor(tick / per), f = (tick % per) / per;
-  const r = (n: number, eixo: string) => aleatorio(`${semente}|pos|${j.id}|${eixo}|${n}`) * 2 - 1;
-  return { x: m * (r(k, 'x') * (1 - f) + r(k + 1, 'x') * f), y: 0.6 * m * (r(k, 'y') * (1 - f) + r(k + 1, 'y') * f) };
+  const [x0, x1, y0, y1] = sorteiosDeslize(j, `pos|${semente}`, `${semente}|pos|${j.id}`, k);
+  return { x: m * (x0 * (1 - f) + x1 * f), y: 0.6 * m * (y0 * (1 - f) + y1 * f) };
 }
 
 /**

@@ -11,7 +11,7 @@ import { PASSE, DECISAO_PORTADOR, BOLA } from '../../config/match2d/bola.ts';
 import { ESTILOS_2D } from '../../config/match2d/estilos.ts';
 import { CAMPO_2D } from '../../config/match2d/fisica.ts';
 import { aleatorio } from '../decision/rng.ts';
-import { preverTrajectoria, velocidadePasse, tempoChegada, lancamentoAereo } from './bola.ts';
+import { preverTrajectoria, velocidadePasse, tempoChegada, lancamentoAereo, preChegada, tempoChegadaPre, cotaFolga, trajectoriaRasteira } from './bola.ts';
 import { ameaca, folgaPasse, normal, pressionado } from './passe.ts';
 import { linhaForaDeJogo } from './bloco.ts';
 import { execucaoRemate, factorErro, pRematePasse, sucessoGesto } from './gestos.ts';
@@ -61,10 +61,15 @@ function folgaAerea(s: Estado2D, de: V2, destino: V2, h: number, equipa: Equipa)
   let folga = Infinity;
   // Quem está ao alcance do percurso logo à saída do pé (o defensor encostado ao portador) corta-o já.
   if (traj.length) for (const o of s.jogadores) if (o.equipa !== equipa && distSeg(o.p, de, traj[0].p) <= BOLA.alcance) folga = Math.min(folga, -0.1);
+  const advs = s.jogadores.filter((o) => o.equipa !== equipa).map(preChegada);
+  let tMax = 0;
+  for (const q of traj) { if (dist(de, q.p) > d + 4) break; tMax = q.t; }
+  const fimSeg = { x: de.x + u.x * (d + 4), y: de.y + u.y * (d + 4) };
+  const cotas = advs.map((c) => cotaFolga(c, de, fimSeg, BOLA.alcance, tMax));
   for (const q of traj) {
     if (dist(de, q.p) > d + 4) break;
     if (q.z > BOLA.z_cabeca) continue;
-    for (const o of s.jogadores) if (o.equipa !== equipa) folga = Math.min(folga, tempoChegada(o, q.p, dist(o.p, q.p) > BOLA.alcance + 1.5) - q.t);
+    for (let k = 0; k < advs.length; k++) if (cotas[k] <= folga) { const c = advs[k]; folga = Math.min(folga, tempoChegadaPre(c, q.p, dist(c.j.p, q.p) > BOLA.alcance + 1.5, BOLA.alcance, folga + q.t) - q.t); }
   }
   return folga;
 }
@@ -93,7 +98,7 @@ function pAcertar(s: Estado2D, j: Jogador2D, d: number, tipo: OpcaoPortador, aer
 function tempoBola(de: V2, destino: V2, aereo: boolean, h: number): number {
   const d = dist(de, destino);
   if (aereo) return lancamentoAereo(d, h).voo;
-  const v0 = velocidadePasse(d), traj = preverTrajectoria(de, { x: ((destino.x - de.x) / d) * v0, y: ((destino.y - de.y) / d) * v0 });
+  const v0 = velocidadePasse(d), traj = trajectoriaRasteira(de, { x: ((destino.x - de.x) / d) * v0, y: ((destino.y - de.y) / d) * v0 });
   for (const q of traj) if (dist(de, q.p) >= d - 0.5) return q.t;
   return traj.length ? traj[traj.length - 1].t : d / v0;
 }

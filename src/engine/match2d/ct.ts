@@ -3,7 +3,7 @@
 // sincronia) e a equipa demora mais a reconhecer a mudança de fase (Motor2D.mudarFase).
 import { CT, CT_MINIMO } from '../../config/match2d/ct.ts';
 import { ESTILOS_2D, type Estilo2D, type ParametrosEstilo } from '../../config/match2d/estilos.ts';
-import { aleatorio } from '../decision/rng.ts';
+import { sorteiosDeslize } from '../decision/rng.ts';
 import type { EstadoEquipa, Fase, Jogador2D, V2 } from './tipos.ts';
 import { grupo } from './jogadas.ts';
 import { TICK_S } from '../../config/match2d/fisica.ts';
@@ -50,8 +50,8 @@ export function aplicarAtributos(jogadores: Jogador2D[], defice: number, jogada:
 export function desvioPosicao(semente: string, tick: number, j: Jogador2D, defice: number): V2 {
   if (defice <= 0 || j.chave === 'GR') return { x: 0, y: 0 };
   const per = Math.round(CT.desvio_periodo_s / TICK_S), k = Math.floor(tick / per), f = (tick % per) / per;
-  const r = (n: number, eixo: string) => aleatorio(`${semente}|ct|${j.id}|${eixo}|${n}`) * 2 - 1;
+  const [x0, x1, y0, y1] = sorteiosDeslize(j, `ct|${semente}`, `${semente}|ct|${j.id}`, k);
   const m = defice * CT.desvio_posicao_m;
   // Interpolação entre dois sorteios seguidos: o erro desliza, não salta.
-  return { x: m * (r(k, 'x') * (1 - f) + r(k + 1, 'x') * f), y: m * (r(k, 'y') * (1 - f) + r(k + 1, 'y') * f) };
+  return { x: m * (x0 * (1 - f) + x1 * f), y: m * (y0 * (1 - f) + y1 * f) };
 }

@@ -413,7 +413,7 @@ export class Motor2D {
       // Camada 5: o portador decide ao fim do tempo de decisão; a conduzir/driblar/proteger, revê a cada 0,5 s.
       const cd = s.conducao;
       // A preparação curta do gesto (DECISIONS 248) sobrepõe-se ao tempo de decisão: o corpo já se orienta enquanto decide.
-      const rever = cd ? (s.tick - cd.desde) * dt >= PORTADOR.revisao_s || dist(portador.p, cd.alvo) < 1.2 : (s.tick - this.recebeu) * dt >= Math.max(0, tempoDecisao(s, portador) - GESTO.passe_base);
+      const rever = cd ? (s.tick - cd.desde) * dt >= PORTADOR.revisao_s || (cd.tipo !== 'PROTEGER' && dist(portador.p, cd.alvo) < 1.2) : (s.tick - this.recebeu) * dt >= Math.max(0, tempoDecisao(s, portador) - GESTO.passe_base);
       if (rever) this.decidirPortador(portador);
     }
     // Duelos: drible em curso e desarmes (também enquanto arma o remate ou um passe longo; num passe curto o pé já está a
@@ -892,7 +892,10 @@ export class Motor2D {
   private accoesSemBola() {
     const s = this.estado;
     if (s.bolaExterna) { this.accoesFase1(); return; }
-    const cx: ContextoEquipa[] = ([0, 1] as Equipa[]).map((e) => contextoEquipa(s, e, {
+    // O contexto só se calcula para a equipa em que alguém decide neste tick (é puro: o mesmo resultado, menos trabalho).
+    const decide = [false, false];
+    if (!s.reposicao) for (const j of s.jogadores) if (j.id !== s.bola.dono && s.tick >= j.proxDecisao) decide[j.equipa] = true;
+    const cx: (ContextoEquipa | null)[] = ([0, 1] as Equipa[]).map((e) => !decide[e] ? null : contextoEquipa(s, e, {
       passeAtras: this.passeAtras.equipa !== e && s.tick - this.passeAtras.tick < 20,
       mauToque: this.mauToque.equipa !== e && s.tick - this.mauToque.tick < 15,
     }));
@@ -906,14 +909,14 @@ export class Motor2D {
       const per = COMPROMISSO_2D.periodo_min_s + (COMPROMISSO_2D.periodo_max_s - COMPROMISSO_2D.periodo_min_s) * aleatorio(`${this.semente}|${j.id}|${s.tick}|per`);
       j.proxDecisao = s.tick + Math.max(1, Math.round(per / TICK_S));
       const outrosApoio = s.jogadores.filter((o) => o !== j && o.equipa === j.equipa && o.accao === 'OFERECER_APOIO' && o.alvoAccao).map((o) => o.alvoAccao!);
-      const cands = candidatas(s, j, cx[j.equipa], outrosApoio);
+      const cands = candidatas(s, j, cx[j.equipa]!, outrosApoio);
       if (!cands.length) continue;
       const melhor = cands.reduce((a, c) => (c.u > a.u ? c : a));
       const actual = cands.find((c) => c.a === j.accao);
       const trocar = !actual || (livre && melhor.u >= actual.u * COMPROMISSO_2D.trocar_factor);
       if (trocar && melhor.a !== j.accao) {
         // A contagem da equipa actualiza-se logo (dois a decidir no mesmo tick não ultrapassam os limites).
-        const ct = cx[j.equipa].contagem;
+        const ct = cx[j.equipa]!.contagem;
         ct[j.accao] = (ct[j.accao] ?? 1) - 1; ct[melhor.a] = (ct[melhor.a] ?? 0) + 1;
         j.accao = melhor.a; j.accaoDesde = s.tick; j.alvoAccao = melhor.alvo; j.pontuacao = melhor.u; j.marcado = melhor.marcado ?? j.marcado;
         continue;
