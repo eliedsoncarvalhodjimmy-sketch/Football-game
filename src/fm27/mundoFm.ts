@@ -72,7 +72,11 @@ export function carregarJogadoresFm(w: World, st: PlayerStore, linhas: Record<st
     for (const k of (r.marcas ?? '').split(';').filter(Boolean)) m |= MARCA_FM[k as keyof typeof MARCA_FM] ?? 0;
     st.marcaFm[i] = m;
     st.salario[i] = Number(r.salario) || 0;
-    st.fimContrato[i] = r.contrato_fim ? diaDe(r.contrato_fim) : 0;
+    // Calendário único (Agosto–Maio): um contrato real que acaba a meio da época (ex.: Dezembro, ano civil) estende-se
+    // até 30/06; os contratos só acabam na passagem de época (DECISIONS).
+    const fc = r.contrato_fim ? diaDe(r.contrato_fim) : 0;
+    const mes = fc ? new Date(fc * 864e5).getUTCMonth() : 0;
+    st.fimContrato[i] = fc && (mes >= 8 || mes <= 4) ? fimDeEpoca(w, -1, fc, 1) : fc;
     st.valorRef[i] = Number(r.valor) || 0;
     const dono = r.emprestado_de ? idxClube.get(r.emprestado_de) ?? -1 : -1;
     est.contratos.push({ j: i, dono, inicio: r.contrato_inicio ? diaDe(r.contrato_inicio) : dia, estatuto: Math.max(0, ESTATUTOS.indexOf(r.estatuto as (typeof ESTATUTOS)[number])), listado: ESTATUTO_FM_LISTADO.includes(r.estatuto_fm) });
