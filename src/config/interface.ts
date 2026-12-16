@@ -8,11 +8,15 @@ export const INTERFACE = {
   ranhuras: 5,
   /** Gravação automática a cada x semanas avançadas (a gravação é pequena: só o registo do jogo). */
   gravacao_automatica_semanas: 1,
+  /** 16/12/2026 (pedido do utilizador: "nada se perde"): na simulação dia a dia grava-se no fim de cada dia. */
+  gravacao_automatica_cada_dia: true,
   /** Ecrã de carregamento: fecha quando o jogo está pronto (sem tempo mínimo) ou ao tocar. */
   carregamento_minimo_ms: 0,
   /** Simulação dia a dia no calendário: pausa entre dias (ms). Com o cálculo do dia, cada dia leva 3 a 5 s e o
    *  processador descansa a maior parte do tempo (15/12/2026, pedido do utilizador: bateria e aquecimento). */
   simulacao_dia_ms: 3000,
+  /** Com a app escondida (ecrã desligado, outra app) a simulação continua sem a pausa entre dias (16/12/2026). */
+  simulacao_dia_ms_escondida: 0,
 };
 
 /** Dicas do ecrã de carregamento (uma ao acaso). */

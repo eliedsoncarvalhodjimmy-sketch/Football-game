@@ -303,6 +303,9 @@ async function continuar(g: Gravacao) {
     E.resumo = r.resumo; E.registo = r.registo; E.ranhura = g.ranhura; E.ecra = 'inicio';
     entrarGestao();
     ecraJogo();
+    // A app foi fechada a meio de uma simulação: continua de onde ficou (a última gravação é do último dia simulado).
+    const pend = simPendente();
+    if (pend !== null) setTimeout(() => void simularDias(pend), 300);
   } catch (e) { alert(`Não foi possível carregar: ${(e as Error).message}`); }
   c.fechar();
 }
@@ -467,8 +470,32 @@ let proxVisto = -1;
 const SIM: { aCorrer: boolean; parar: boolean; autorizado: number; ate: number; jogo: JogoResumo | null; avisos: AvisoDia[]; parou: boolean } =
   { aCorrer: false, parar: false, autorizado: -1, ate: Infinity, jogo: null, avisos: [], parou: false };
 let calAberto: CalendarioAberto | null = null;
-// App em segundo plano (ecrã desligado, outra app): a simulação dia a dia pára sempre (não gasta bateria no bolso).
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && SIM.aCorrer) { SIM.parar = true; painelSim(); } });
+// App em segundo plano (16/12/2026, pedido do utilizador): a simulação continua (o cálculo corre no worker), grava cada dia
+// e, se o sistema fechar a app, retoma ao abrir a carreira. Enquanto simula, o ecrã não se desliga sozinho (Wake Lock).
+let trinco: { release(): Promise<void> } | null = null;
+async function manterEcra(ligar: boolean) {
+  try {
+    const wl = (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
+    if (ligar && !trinco && wl && !document.hidden) trinco = await wl.request('screen');
+    if (!ligar && trinco) { const t = trinco; trinco = null; await t.release(); }
+  } catch { trinco = null; }
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) trinco = null; else if (SIM.aCorrer) void manterEcra(true); });
+/** Na APK: serviço em primeiro plano (notificação "A simular…") enquanto a simulação corre, para o Android não congelar a app. */
+function servicoSim(ligar: boolean) {
+  try {
+    const p = (window as unknown as { Capacitor?: { Plugins?: Record<string, Record<string, (() => Promise<void>) | undefined>> } }).Capacitor?.Plugins?.Simulacao;
+    void p?.[ligar ? 'iniciar' : 'parar']?.()?.catch(() => undefined);
+  } catch { /* fora da APK: nada */ }
+}
+/** Marca de "simulação em curso" (por carreira): fica se a app for fechada a meio e retoma ao abrir a carreira. */
+const chaveSim = () => `futceo-sim-${E.conta ?? ''}-${E.ranhura ?? ''}`;
+function marcarSim(ate: number | null) {
+  try { if (ate === null) localStorage.removeItem(chaveSim()); else localStorage.setItem(chaveSim(), JSON.stringify({ ate: Number.isFinite(ate) ? ate : null })); } catch { /* sem armazenamento: só não retoma */ }
+}
+function simPendente(): number | null {
+  try { const s = localStorage.getItem(chaveSim()); if (!s) return null; const v = JSON.parse(s) as { ate: number | null }; return v.ate ?? Infinity; } catch { return null; }
+}
 
 /** Painel da simulação no calendário. */
 function painelSim() {
@@ -518,6 +545,7 @@ async function simularDias(ate = Infinity) {
   if (!cal) return;
   Object.assign(SIM, { aCorrer: true, parar: false, ate, jogo: null, avisos: [], parou: false });
   cal.simulando = true; E.aAvancar = true;
+  marcarSim(ate); void manterEcra(true); servicoSim(true);
   painelSim();
   let jogoAberto = false;
   try {
@@ -529,7 +557,7 @@ async function simularDias(ate = Infinity) {
       E.resumo = r.resumo; E.registo = r.registo;
       actualizarBadgeNotif(r.resumo.notificacoes);
       UI.rascunho = null; UI.formacaoVer = null;
-      if (r.registo.dias === 0 && r.registo.semanas % INTERFACE.gravacao_automatica_semanas === 0) await gravar(true);
+      if (INTERFACE.gravacao_automatica_cada_dia || (r.registo.dias === 0 && r.registo.semanas % INTERFACE.gravacao_automatica_semanas === 0)) await gravar(true);
       if (await depoisDoDia(r.resumo)) { jogoAberto = true; break; }
       if (calAberto) {
         const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } });
@@ -539,12 +567,13 @@ async function simularDias(ate = Infinity) {
       if (!calAberto) break;
       painelSim();
       // Pausa entre dias, em fatias de 100 ms: "Parar" e o fecho do calendário respondem logo.
-      const fimPausa = Date.now() + INTERFACE.simulacao_dia_ms;
+      const fimPausa = Date.now() + (document.hidden ? INTERFACE.simulacao_dia_ms_escondida : INTERFACE.simulacao_dia_ms);
       while (Date.now() < fimPausa && !SIM.parar && calAberto) await new Promise((ok) => setTimeout(ok, Math.min(100, fimPausa - Date.now())));
     }
   } catch (e) { alert(`Erro na simulação${typeof __FUTCEO_VERSAO__ === 'string' && __FUTCEO_VERSAO__ ? ` (versão ${__FUTCEO_VERSAO__})` : ''}: ${(e as Error).message}`); }
   SIM.aCorrer = false; E.aAvancar = false;
   SIM.parou = !SIM.jogo && !SIM.avisos.length;
+  marcarSim(null); void manterEcra(false); servicoSim(false);
   if (calAberto) { calAberto.simulando = false; calAberto.actualizar((await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } })).vista.dados as VistaCalendario); painelSim(); }
   if (!jogoAberto) ecraJogo();
 }
