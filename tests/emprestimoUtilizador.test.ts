@@ -43,7 +43,13 @@ describe('empréstimos do utilizador', () => {
     // Um jogador feito, fora do onze, também fica (só os jovens ou os que o clube quer emprestar saem).
     const feito = ord.slice(11).find((j) => st.idade(j, dia) > NEG_EMPRESTIMO.recusa_idade_maxima && !m.contratos.listado[j] && !m.planos.excedente(outro, j) && !m.planos.porClube.get(outro)?.lugar.get(j)?.titular && !m.planos.porClube.get(outro)?.emprestar.includes(j));
     if (feito !== undefined) expect(u.recusaEmprestimo(feito, dia)).toBe('conta com ele no plantel');
-    const jovem = ord.slice(11).find((j) => st.idade(j, dia) <= NEG_EMPRESTIMO.recusa_idade_maxima && !m.planos.porClube.get(outro)?.lugar.get(j)?.titular);
+    // Um jovem fora do onze (por OVR) e sem lugar de titular no plano, em qualquer clube da liga.
+    let jovem: number | undefined;
+    for (const c of w.ligaPorId('POR1').clubes) {
+      if (c === cUtil || jovem !== undefined) continue;
+      const todos = [...m.plantel(c)].sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
+      jovem = todos.slice(11).find((j) => st.idade(j, dia) <= NEG_EMPRESTIMO.recusa_idade_maxima && !m.planos.porClube.get(c)?.lugar.get(j)?.titular && !m.contratos.emprestimo.has(j));
+    }
     expect(jovem).toBeDefined();
     expect(u.recusaEmprestimo(jovem!, dia)).toBeNull();
   });
