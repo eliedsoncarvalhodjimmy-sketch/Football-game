@@ -7,6 +7,8 @@ export const GABINETE = {
   maximo_mensagens: 80,
   /** Reuniões (16/12/2026): mensagens com mais de N dias passam sozinhas para "Arquivadas". */
   arquivar_apos_dias: 21,
+  /** Antevisão do treinador: N dias antes do jogo (ou logo, se o jogo já estiver mais perto). */
+  antevisao_dias: 3,
   /** Zonas do campo (por posição natural) e quantos titulares de cada a formação pede. */
   zonas: { GR: ['GR'], DC: ['DC'], LAT: ['DD', 'DE', 'ALD', 'ALE'], MED: ['MDC', 'MC', 'MO'], EXT: ['ED', 'EE'], PL: ['PL'] } as Record<string, string[]>,
   nome_zona: { GR: 'guarda-redes', DC: 'central', LAT: 'lateral', MED: 'médio', EXT: 'extremo', PL: 'ponta-de-lança' } as Record<string, string>,

@@ -941,12 +941,11 @@ export class Mercado {
 
   // ---------------------------------------------------------------- ciclo semanal (chamado pelo simulador)
 
-  semana(segunda: number, jogos: JogoR[] = []) {
+  /** Arranque da semana (16/12/2026: antes era no fecho): parcelas, novas abordagens e empréstimos da IA. Os negócios
+   *  ficam com o dia da 1.ª ronda nesta semana e correm no próprio dia (`dia`). */
+  inicioSemana(segunda: number) {
     const w = this.w;
     const rng = Rng.de(w.semente, 'mercado', segunda);
-    this.scouting.semana(segunda, jogos);
-    this.conselhos.semana(segunda);
-    this.direitos.caducar(segunda);
     // Parcelas que vencem.
     const s = w.economia!.clubes;
     this.parcelas = this.parcelas.filter((p) => {
@@ -962,21 +961,44 @@ export class Mercado {
     // IA: novas abordagens (compras e empréstimos na janela; livres sempre que faltam jogadores).
     this.abordagens(segunda, rng);
     this.colocarEmprestimos(segunda, rng);
-    // Negócios: rondas ao longo dos dias da semana.
+  }
+
+  /** Sorte de cada negócio na semana (a mesma sequência que quando a semana corria de uma vez). */
+  private rngSemana = new Map<number, Rng>();
+  /** Negócios adiados para o fecho da janela: já não correm mais nesta semana. */
+  private adiadosSemana = new Set<number>();
+
+  /** Fim de cada dia `d` da semana: as rondas dos negócios marcadas até esse dia (16/12/2026: no próprio dia). */
+  dia(segunda: number, d: number) {
+    const w = this.w;
+    const ate = Math.min(d, segunda + 6);
     for (const n of [...this.negocios]) {
-      const r = Rng.de(w.semente, 'negocio', n.id, segunda);
       const activo = (x: Negocio) => x.estado !== 'concluido' && x.estado !== 'falhou';
-      while (activo(n) && n.dia < segunda + 7) {
+      if (!activo(n) || n.dia > ate || this.adiadosSemana.has(n.id)) continue;
+      let r = this.rngSemana.get(n.id);
+      if (!r) { r = Rng.de(w.semente, 'negocio', n.id, segunda); this.rngSemana.set(n.id, r); }
+      while (activo(n) && n.dia <= ate) {
         this.ronda(n, r);
         n.dia = n.esperaAte !== undefined && n.dia < n.esperaAte ? n.esperaAte : n.dia + r.int(N.dias_ronda[0], N.dias_ronda[1]);
         // Último dia da janela: o que não fechou cai por falta de tempo (com probabilidade).
         if (activo(n) && n.tipo !== 'livre' && n.tipo !== 'pre_contrato' && !this.janelaAberta(n.comprador, n.dia)) {
           if (r.chance(N.falta_tempo)) { this.estat.faltaTempo++; let d = n.dia; while (d > n.dia - 14 && !this.janelaAberta(n.comprador, d)) d--; this.caiuNoFecho(n, d, 'a janela fechou'); this.falhar(n, 'falta de tempo: a janela fechou'); }
-          else n.dia = this.fimJanela(n.comprador, n.dia - 3);
+          else { n.dia = this.fimJanela(n.comprador, n.dia - 3); this.adiadosSemana.add(n.id); }
           break;
         }
       }
     }
+    this.util?.semana(segunda);
+  }
+
+  /** Fecho da semana: observação dos olheiros, conselhos, direitos, jornalista e limpeza dos negócios fechados. */
+  semana(segunda: number, jogos: JogoR[] = []) {
+    const w = this.w;
+    this.dia(segunda, segunda + 6);
+    this.rngSemana.clear(); this.adiadosSemana.clear();
+    this.scouting.semana(segunda, jogos);
+    this.conselhos.semana(segunda);
+    this.direitos.caducar(segunda);
     // Prompt 16, Bloco D: o jornalista de mercado lê os estados reais da semana (antes de se apagarem os que caíram).
     w.romano?.semana(segunda);
     this.negocios = this.negocios.filter((n) => n.estado !== 'concluido' && n.estado !== 'falhou');

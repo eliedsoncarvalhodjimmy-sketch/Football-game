@@ -86,40 +86,43 @@ export class Gabinete {
     this.antevisao(segunda, t);
   }
 
-  /** Depois de cada semana simulada (`segunda` é a nova semana; `jogos` os da semana que acabou). */
-  depois(segunda: number, jogos: JogoR[], tAntes: Temporada | undefined, t: Temporada | undefined) {
+  /** Fim de cada dia simulado (16/12/2026: no próprio dia, não à segunda-feira). `jogos` são os jogos do dia. */
+  dia(d: number, jogos: JogoR[], t: Temporada | undefined) {
     const w = this.w, c = this.c;
     if (!w.jogadores || !w.motor) return;
-    for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, tAntes);
-    for (let d = segunda - 7; d < segunda; d++) {
-      const dd = new Date(d * 864e5).getUTCDate();
-      if (dd === 1) this.reuniaoMensal(d);
-      else if (dd === 8) this.alertas(d);
-      else if (dd === 15) this.jovens(d);
-    }
-    const aberta = !!w.mercado?.janelaAberta(c, segunda);
-    if (aberta && !this.janelaAberta) this.reuniaoJanela(segunda);
+    for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, d);
+    const dd = new Date(d * 864e5).getUTCDate();
+    if (dd === 1) this.reuniaoMensal(d);
+    else if (dd === 8) this.alertas(d);
+    else if (dd === 15) this.jovens(d);
+    const aberta = !!w.mercado?.janelaAberta(c, d + 1);
+    if (aberta && !this.janelaAberta) this.reuniaoJanela(d + 1);
     this.janelaAberta = aberta;
-    this.antevisao(segunda, t);
+    // Antevisão: `antevisao_dias` antes do próximo jogo oficial (ou logo, se já estiver mais perto).
+    const prox = this.proximoJogo(d + 1, t);
+    if (prox && prox.dia - d <= G.antevisao_dias) this.antevisao(d + 1, t, prox);
   }
 
-  /** Próximo jogo oficial do clube na semana que começa em `segunda`. */
-  private jogoDaSemana(segunda: number, t: Temporada | undefined): { j: JogoR; dia: number } | null {
+  /** Próximo jogo oficial do clube a partir do dia `d` (esta semana ou a seguinte). */
+  private proximoJogo(d: number, t: Temporada | undefined): { j: JogoR; dia: number } | null {
     if (!t) return null;
-    const s = Math.round((segunda - t.base) / 7);
+    const s0 = Math.floor((d - t.base) / 7);
     let melhor: { j: JogoR; dia: number } | null = null;
-    for (const cp of t.comps) for (const j of cp.jogosPrevistos?.(s) ?? []) {
+    for (const s of [s0, s0 + 1]) for (const cp of t.comps) for (const j of cp.jogosPrevistos?.(s) ?? []) {
       if ((j.casa !== this.c && j.fora !== this.c) || j.r) continue;
       const dia = j.diaAbs ?? t.base + j.semana * 7 + j.dia;
-      if (!melhor || dia < melhor.dia) melhor = { j, dia };
+      if (dia >= d && (!melhor || dia < melhor.dia)) melhor = { j, dia };
     }
     return melhor;
   }
 
-  private antevisao(segunda: number, t: Temporada | undefined) {
+  /** Jogo da última antevisão (uma por jogo). */
+  private previsto: JogoR | null = null;
+
+  private antevisao(segunda: number, t: Temporada | undefined, prox = this.proximoJogo(segunda, t)) {
     const w = this.w, st = w.jogadores!, c = this.c;
-    const prox = this.jogoDaSemana(segunda, t);
-    if (!prox || !t) return;
+    if (!prox || !t || prox.j === this.previsto) return;
+    this.previsto = prox.j;
     const { j, dia } = prox;
     const tr = w.motor!.treinadores[c];
     const adv = j.casa === c ? j.fora : j.casa;
@@ -144,10 +147,9 @@ export class Gabinete {
     this.pôr({ dia: segunda, autor: 'treinador', tipo: 'antevisao', titulo: `Antevisão: ${w.clubes[j.casa].nome} – ${w.clubes[j.fora].nome} (${comp})`, linhas, onze, formacao: e.onze.formacao.id });
   }
 
-  private analise(j: JogoR, t: Temporada | undefined) {
+  private analise(j: JogoR, dia: number) {
     const w = this.w, st = w.jogadores!, c = this.c, r = j.r!;
     const casa = j.casa === c, gm = casa ? r.gc : r.gf, gs = casa ? r.gf : r.gc;
-    const dia = j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0);
     const jogaram = plantelUtil(w, c).filter((x) => st.ultimoJogo[x] === dia);
     const nota = (x: number) => st.forma[x * 5 + 4] / 10;
     const ord = [...jogaram].sort((a, b) => nota(b) - nota(a) || a - b);

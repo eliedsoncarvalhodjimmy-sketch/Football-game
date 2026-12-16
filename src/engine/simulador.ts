@@ -97,6 +97,10 @@ export class Simulador {
     // Selecções (15/12/2026): convocatórias, sorteios e jogos internacionais no seu dia.
     this.w.selecoes?.dia(this.segunda + d);
     this.w.gabinete?.convocatoria(this.segunda + d);
+    // Negócios do dia (o último dia fecha com o mercado semanal, depois da economia, como antes).
+    if (d < 6) this.w.mercado?.dia(this.segunda, this.segunda + d);
+    // Gabinete (16/12/2026): análises, reuniões, alertas e antevisões no próprio dia.
+    this.w.gabinete?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));
@@ -158,6 +162,8 @@ export class Simulador {
     }
     this.w.motor?.semana();
     this.w.academia?.semana(this.segunda);
+    // Mercado (16/12/2026): as abordagens da IA abrem no arranque e as rondas correm no seu dia.
+    this.w.mercado?.inicioSemana(this.segunda);
     this.semanaPassos = [];
     for (const [g, t] of [...this.temporadas]) {
       const local = Math.round((this.segunda - t.base) / 7);
@@ -191,7 +197,6 @@ export class Simulador {
     this.w.imprensa?.semana(this.segunda, out, this.temporadas.values());
     this.segunda += 7;
     this.w.pretemporada?.preparar(this.segunda, this.temporadas.get('ago_mai'));
-    this.w.gabinete?.depois(this.segunda, out, tAntes, this.temporadas.get('ago_mai'));
   }
 
   /** Simula até fechar a próxima época do calendário indicado (por defeito Agosto–Maio). */
