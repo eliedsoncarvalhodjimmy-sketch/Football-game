@@ -452,7 +452,8 @@ export class Academia {
     const c = st.clube[j];
     this.tirar(j);
     this.w.plantel[c].push(j);
-    if (!st.salario[j]) {
+    // Contrato do FM27 a acabar (os juniores trazem o seu): sobe com o primeiro contrato profissional, como os outros.
+    if (!st.salario[j] || st.fimContrato[j] <= dia + 45) {
       const m = this.w.mercado;
       m?.contratos.garantir(st.cap);
       this.contratoJunior(j, c, dia);
