@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { tectoSalario } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { grupoPos } from '../mercado/valor.ts';
@@ -87,7 +88,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   }).sort(ordenar).slice(0, LIMITE_LISTA);
   const livres = m.todosLivres().map((j) => {
     const l = linhaMercado(w, c, j, dia);
-    l.salario = u ? u.pedidoLivre(j, dia) : Math.round(salarioPedido(w, j, m.salarioMercado(j, c, dia), dia) / 1000) * 1000;
+    l.salario = u ? u.pedidoLivre(j, dia) : Math.round(Math.min(tectoSalario(w, c), salarioPedido(w, j, m.salarioMercado(j, c, dia), dia)) / 1000) * 1000;
     l.semanasLivre = Math.max(0, Math.floor((dia - m.contratos.livreDesde[j]) / 7));
     return l;
   }).sort(ordenar).slice(0, LIMITE_LISTA);

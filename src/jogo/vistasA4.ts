@@ -24,7 +24,7 @@ import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { RUBRICAS, RECEITAS, N_INFRA } from '../club/store.ts';
 import { custoObra, factorCustoInfra } from '../club/controlador.ts';
-import { indiceRiqueza } from '../economia/contratos.ts';
+import { indiceRiqueza, tectoSalario } from '../economia/contratos.ts';
 import { destinosPromocao } from '../staff/promocao.ts';
 import { alvoRenovacao, impedimento, pedidoInicial, exigido, abrir as abrirRenov, type RespostaRenov } from '../staff/renovacao.ts';
 import { RENOVACAO, RENOVACAO_STAFF, STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
@@ -365,7 +365,7 @@ export function vistaEscritorio(w: World, c: number, dia: number, nome: string, 
   const renovacoes = m.plantel(c).filter((j) => st.fimContrato[j] > 0 && (st.fimContrato[j] - dia) / 365 <= RENOVACAO.anos_maximos && !m.contratos.emprestimo.has(j))
     .sort((a, b) => st.fimContrato[a] - st.fimContrato[b] || st.ovrNat(b) - st.ovrNat(a))
     .map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), salario: st.salario[j], fim: anoDe(st.fimContrato[j]),
-      pedido: Math.round(Math.max(salarioPedido(w, j, m.salarioMercado(j, c, dia), dia), st.salario[j]) * (1 + m.contratos.descontentamento[j] / 200) / 1000) * 1000,
+      pedido: Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(salarioPedido(w, j, m.salarioMercado(j, c, dia), dia), st.salario[j]) * (1 + m.contratos.descontentamento[j] / 200)) / 1000) * 1000,
       descontente: m.contratos.descontentamento[j] >= 40, negociacao: m.util?.activa(j)?.id ?? null, valor: valorMercado(w, j, dia, e.inflacao) }));
   return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, titulos, compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes };
 }

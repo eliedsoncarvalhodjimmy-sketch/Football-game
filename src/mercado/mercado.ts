@@ -29,7 +29,7 @@ import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
 import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal } from './valor.ts';
 import { saoRivais } from '../match/rapido.ts';
 import { aceita, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
-import { salarioMercado, indiceRiqueza, fimDeEpoca } from '../economia/contratos.ts';
+import { salarioMercado, indiceRiqueza, fimDeEpoca, tectoSalario } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { MercadoUtilizador, TermosUtilizador } from './mercadoUtilizador.ts';
@@ -232,7 +232,7 @@ export class Mercado {
   /** Salário de mercado do jogador no clube c (escala da liga e do clube, inflação). */
   salarioMercado(j: number, c: number, dia: number): number {
     const e = this.w.economia!;
-    return salarioMercado(this.w.jogadores!, j, indiceRiqueza(this.w, c), dia, e.escala(c)) * e.inflacao;
+    return Math.min(tectoSalario(this.w, c), salarioMercado(this.w.jogadores!, j, indiceRiqueza(this.w, c), dia, e.escala(c)) * e.inflacao);
   }
 
   definirEstatuto(j: number, ordem: number, dia: number) {
@@ -637,7 +637,7 @@ export class Mercado {
       // Donos ricos e ambiciosos pagam acima do mercado para atrair reforços (pago com as injecções).
       const dn = e.donos[n.comprador];
       if (n.tipo !== 'emprestimo' && dn && PREMIO_SALARIAL_DONO[dn.tipo]) sal *= 1 + PREMIO_SALARIAL_DONO[dn.tipo] * Math.max(0, dn.atributos.ambicao - 10) / 10;
-      n.salario = Math.round(sal / 1000) * 1000;
+      n.salario = Math.round(Math.min(tectoSalario(w, n.comprador), sal) / 1000) * 1000;
       // Prompt 18, Bloco 2: o jovem avalia os minutos que teria no destino; o empréstimo também precisa do sim do jogador.
       const jovemMin = this.minutos.necessidade(n.jogador, n.dia) >= MIN.condicao_necessidade;
       const minDest = jovemMin ? this.minutos.expectativaDestino(n.jogador, n.comprador, n.dia) : CONTRATO.minutos_prometidos[n.estatuto];
@@ -1102,7 +1102,7 @@ export class Mercado {
         if (!quer || st.idade(j, dia) > 34) { if (!doUtilizador && !this.contratos.listado[j] && st.idade(j, dia) <= 33) this.contratos.listado[j] = 1; continue; }
         if (!rng.chance(0.35)) continue;
         // A oferta não desce abaixo de x × o salário actual (o clube quer mantê-lo).
-        const sal = Math.round(Math.max(salarioPedido(w, j, this.salarioMercado(j, c, dia), dia), IA.renovacao_minimo_actual * st.salario[j]) / 1000) * 1000;
+        const sal = Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(salarioPedido(w, j, this.salarioMercado(j, c, dia), dia), IA.renovacao_minimo_actual * st.salario[j])) / 1000) * 1000;
         const folga = e.clubes.orcSalarios[c] - e.clubes.folha[c] + st.salario[j];
         // Sem folga salarial só se deixa sair quem pede um aumento grande (os outros renovam-se ao salário pedido).
         if (sal > folga && i >= 11 && sal > st.salario[j] * IA.renovacao_aumento_sem_folga) { this.estat.renovSemFolga++; continue; }

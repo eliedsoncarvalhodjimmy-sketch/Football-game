@@ -4,7 +4,7 @@
 // gravados reproduzem as mesmas negociações ao carregar.
 import type { Direito } from './direitos.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
-import { fimDeEpoca } from '../economia/contratos.ts';
+import { fimDeEpoca, tectoSalario } from '../economia/contratos.ts';
 import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
 import { CONHECIMENTO } from '../config/scouting.ts';
 import { ESTATUTOS } from '../config/contratosJogador.ts';
@@ -171,7 +171,7 @@ export class MercadoUtilizador {
   /** Salário que um jogador livre nos pediria (a lista do mercado mostra o mesmo valor que a negociação). */
   pedidoLivre(j: number, dia: number): number {
     const sal = salarioPedido(this.w, j, this.m.salarioMercado(j, this.clube, dia), dia);
-    return r3(this.salarioMudanca(j, sal, this.papelPedido(j, dia), this.m.contratos.salarioAnterior.get(j) ?? 0, -1).sal);
+    return r3(Math.min(tectoSalario(this.w, this.clube), this.salarioMudanca(j, sal, this.papelPedido(j, dia), this.m.contratos.salarioAnterior.get(j) ?? 0, -1).sal));
   }
 
   private paraJogador(n: NegUtilizador, dia: number) {
@@ -182,7 +182,8 @@ export class MercadoUtilizador {
     // Renovação: nunca pede menos do que ganha, e o descontentamento encarece.
     if (n.tipo === 'renovacao') sal = Math.max(sal, st.salario[j]) * (1 + this.m.contratos.descontentamento[j] / 200);
     else ({ sal, porque } = this.salarioMudanca(j, sal, papel, n.tipo === 'livre' ? (this.m.contratos.salarioAnterior.get(j) ?? 0) : st.salario[j], n.vendedor));
-    sal = r3(sal);
+    // Tecto da liga (a renovação nunca pede menos do que ganha).
+    sal = r3(Math.min(n.tipo === 'renovacao' ? Math.max(tectoSalario(this.w, this.clube), st.salario[j]) : tectoSalario(this.w, this.clube), sal));
     const premio = r3(NJ.premio * sal);
     const agente = Math.min(premio, r3(Math.max(NJ.agente_fee * n.acordo, NJ.agente_salario * sal)));
     n.pede = { salario: sal, premio, agente, papel };

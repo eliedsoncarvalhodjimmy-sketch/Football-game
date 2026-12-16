@@ -37,7 +37,7 @@ import { Dividas, prestacao } from './dividas.ts';
 import { DEF_CREDOR } from '../config/dividas.ts';
 import { GestaoDividas } from './gestaoDividas.ts';
 import { adeptosActivos, termoProcura, receitaAdeptos } from './adeptos.ts';
-import { garantirContratos, massaSalarial, salarioMercado, indiceRiqueza, fimDeEpoca } from './contratos.ts';
+import { garantirContratos, massaSalarial, salarioMercado, indiceRiqueza, fimDeEpoca, tectoSalario } from './contratos.ts';
 
 const EVENTOS_RETENCAO_DIAS = 2 * 365;
 const CONTINENTAIS = new Set(['UCL', 'UEL', 'UECL', 'CLI', 'ACLE', 'UCL_PO', 'UEL_PO']);
@@ -759,7 +759,7 @@ export class Economia {
       let tamanho = plantel.length;
       for (const j of ordem) {
         if (st.fimContrato[j] > limite) continue;
-        const sal = salarioMercado(st, j, ind, dia, this.escala(c));
+        const sal = Math.min(tectoSalario(w, c), salarioMercado(st, j, ind, dia, this.escala(c)));
         const ok = this.controlador(c).renovar(w, this, c, { jogador: j, salario: sal, ordem: ordem.indexOf(j), tamanhoPlantel: tamanho, idade: st.idade(j, dia) }, folha);
         if (ok) {
           st.salario[j] = sal;
@@ -978,7 +978,7 @@ export class Economia {
     if (st) {
       let folha = 0;
       const plantel = w.plantel[c].filter((j) => st.clube[j] === c);
-      for (const j of plantel) { st.salario[j] = arredondarSalario(st.salario[j] * f); folha += st.salario[j]; }
+      for (const j of plantel) { st.salario[j] = arredondarSalario(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), st.salario[j] * f)); folha += st.salario[j]; }
       s.folha[c] = folha;
       const topo = new Set([...plantel].sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, M.top_n));
       for (const j of plantel) {

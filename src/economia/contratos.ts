@@ -30,6 +30,12 @@ export function fimDeEpoca(w: World, c: number, dia: number, anos: number): numb
   return Math.floor(fim / 86400000);
 }
 
+/** Tecto do salário fixo de um jogador no clube c (SALARIO.tecto_liga; sem tecto, Infinity). */
+export function tectoSalario(w: World, c: number): number {
+  const l = c >= 0 ? w.liga[c] : -1;
+  return l >= 0 ? S.tecto_liga[w.ligas[l].regras.id] ?? Infinity : Infinity;
+}
+
 /** Dá contrato aos jogadores do clube que não têm (gerados, reposição). */
 export function garantirContratos(w: World, c: number, dia: number, rng: Rng, jovens = false, escala = 1): number {
   const st = w.jogadores!;
@@ -41,7 +47,7 @@ export function garantirContratos(w: World, c: number, dia: number, rng: Rng, jo
       const ruido = jovens ? 1 : Math.exp(rng.normal(0, S.ruido_geracao));
       // Primeiro contrato de jovem (Prompt 4): bem abaixo do mercado (até 40% do salário de mercado do OVR).
       const fr = jovens && w.mercado ? CONTRATO_J.jovem_fraccao : 1;
-      st.salario[j] = Math.max(S.minimo, Math.round((salarioMercado(st, j, ind, dia, escala) * ruido * fr) / 1000) * 1000);
+      st.salario[j] = Math.max(S.minimo, Math.round(Math.min(tectoSalario(w, c), salarioMercado(st, j, ind, dia, escala) * ruido * fr) / 1000) * 1000);
       if (jovens && w.mercado) { w.mercado.contratos.garantir(st.cap); w.mercado.contratos.aumentoJogos[j] = CONTRATO_J.jovem_aumento_jogos; if (w.mercado.contratos.formadoClube[j] < 0) w.mercado.contratos.formadoClube[j] = c; /* o clube de formação não se reescreve (aliciados) */ w.mercado.contratos.chegada[j] = dia; w.mercado.definirEstatuto(j, 30, dia); }
       st.fimContrato[j] = fimDeEpoca(w, c, dia, jovens ? K.anos_jovens : rng.int(K.anos_gerados[0], K.anos_gerados[1]));
     }

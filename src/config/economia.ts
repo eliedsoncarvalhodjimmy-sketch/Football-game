@@ -5,6 +5,9 @@
 
 /** Salário de mercado (€/ano) de um jogador, pelo OVR, idade, potencial e riqueza da liga do clube. */
 export const SALARIO = {
+  /** Tecto do salário fixo por jogador (€/ano) nos clubes destas ligas (17/12/2026, o utilizador: a AFR1 paga pouco,
+   *  "máx 3M € fixos" por jogador; os bónus são à parte). Contratos novos, renovações e pedidos. */
+  tecto_liga: { AFR1: 3_000_000 } as Record<string, number>,
   /** Salário de um jogador de OVR = ovr_referencia, 27 anos, numa liga de índice 100. */
   referencia: 16_000_000,
   ovr_referencia: 88,
