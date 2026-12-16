@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
+import { PRECO } from '../src/config/valor.ts';
 
 const dataDe = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
 
@@ -65,6 +66,16 @@ describe('mundo vivo e transição de época', () => {
     expect(em(2026, 6, 2026, 8).filter((r) => r.fee > 0).length).toBeGreaterThan(50);
     expect(em(2027, 0, 2027, 1).length).toBeGreaterThan(10);
     expect(em(2027, 6, 2027, 8).length).toBeGreaterThan(20);
+    // Negócios muito caros (17/12/2026, o utilizador: "pode haver negócios de 180M ou mais, mas raros e por jogadores que
+    // realmente os justifiquem"): 150 M€ ou mais só por um jogador de topo (valor de 100 M€ ou mais), por cláusula ou pelo
+    // jovem de talento absurdo; e poucos numa época.
+    const caros = m.registo.filter((r) => r.fee >= 150e6);
+    console.log(`negócios ≥ 150 M€: ${caros.length} · mais caro ${(Math.max(0, ...m.registo.map((r) => r.fee)) / 1e6).toFixed(1)} M€`);
+    for (const r of caros) {
+      const justificado = r.valor >= 100e6 || r.tipo === 'clausula' || (r.idade <= PRECO.talento.idade + 1 && st.pot[r.jogador] >= PRECO.talento.potencial);
+      expect(justificado, `${st.nomes[r.jogador]} (${r.idade} anos, valor ${(r.valor / 1e6).toFixed(1)} M€) por ${(r.fee / 1e6).toFixed(1)} M€`).toBe(true);
+    }
+    expect(caros.length).toBeLessThanOrEqual(5);
     // IA: há treinadores trocados ao longo da época.
     expect(w.clubes.filter((_, c) => w.liga[c] >= 0 && (w.motor!.treinadores[c]?.nome ?? '') !== treinadores0[c]).length).toBeGreaterThan(0);
 
