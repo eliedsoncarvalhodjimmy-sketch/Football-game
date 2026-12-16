@@ -128,9 +128,10 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   // Marca dos prémios (Prompt 8, Bloco C): no preço pedido, nunca no valor de mercado.
   const marca = w.prestigio?.marca(j, dia) ?? 1;
   if (marca > 1) f.marca = marca;
-  // Descontos por inteiro; prémios comprimidos (17/12/2026), excepto no jovem de talento absurdo (Paragem A).
+  // Descontos e o director desportivo por inteiro; os outros prémios comprimidos (17/12/2026), excepto no jovem de
+  // talento absurdo (Paragem A).
   let preco = valor, premio = 1;
-  for (const [k, x] of Object.entries(f)) { if (k === 'talento') continue; if (x < 1) preco *= x; else premio *= x; }
+  for (const [k, x] of Object.entries(f)) { if (k === 'talento') continue; if (x < 1 || k === 'director_desportivo') preco *= x; else premio *= x; }
   preco *= (absurdo ? premio : Math.min(P.premios.maximo, 1 + (premio - 1) * P.premios.peso)) * (f.talento ?? 1);
   preco = Math.min(P.preco_maximo, clamp(preco, P.razao[0] * valor, (absurdo ? T.razao_maxima : P.razao[1]) * valor));
   return { valor, preco: Math.round(preco / 10000) * 10000, factores: f };

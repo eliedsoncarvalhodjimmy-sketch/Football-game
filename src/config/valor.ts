@@ -78,11 +78,10 @@ export const PRECO = {
   preco_maximo: 300_000_000,
   /** Pechincha (Bloco C): contrato a acabar (< x anos) que o vendedor não vai renovar (à venda ou sem lugar no plano). */
   fim_contrato: { anos: 1, factor: 0.8 },
-  /** 17/12/2026 (utilizador: 181 M€ pelo Reece James): os prémios do vendedor (jogador-chave, concorrência, rival, direcção,
+  /** 17/12/2026 (utilizador: 181 M€ pelo Reece James): os prémios do vendedor (jogador-chave, concorrência, rival, presidente,
    *  liga e riqueza do comprador, marca) não se multiplicam sem limite. O produto dos factores acima de 1 conta a peso x
-   *  e fica no máximo y (o talento de potencial absurdo fica à parte). No leilão, o preço sobe no máximo z × o pedido. */
+   *  e fica no máximo y (o talento de potencial absurdo e o director desportivo ficam à parte). */
   premios: { peso: 0.5, maximo: 1.3 },
-  leilao_maximo: 1.1,
   /** Excepção (decisão do utilizador): jovem (≤ idade) de potencial absurdo (≥ pot) num clube de menor expressão
    *  (reputação ≥ diferença abaixo do comprador) pode sair por mais de 5× o valor: factor 1 + x × (potencial − base), razão até ao máximo. */
   talento: { idade: 20, potencial: 88, diferenca_reputacao: 15, por_ponto: 0.25, base: 85, factor_maximo: 3, razao_maxima: 6 },
