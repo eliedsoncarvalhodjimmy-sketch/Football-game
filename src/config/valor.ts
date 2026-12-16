@@ -8,10 +8,16 @@ export const VALOR = {
   /** Factor de idade (pico 22–27). */
   idade: (i: number) => (i <= 17 ? 0.5 : i <= 19 ? 0.75 : i <= 21 ? 0.95 : i <= 27 ? 1 : i <= 29 ? 0.8 : i <= 31 ? 0.55 : i <= 33 ? 0.3 : 0.12),
   /** Potencial acima do OVR (até aos 24 anos): +x por ponto, até ao máximo. */
-  potencial_por_ponto: 0.06,
-  potencial_maximo: 1.5,
+  potencial_por_ponto: 0.08,
+  potencial_maximo: 2,
   /** Posição (grupo). */
   posicao: { GR: 0.65, DEF: 0.85, MED: 1.0, AVA: 1.15 } as Record<string, number>,
+  /** 17/12/2026 (utilizador: "97 M€ por um lateral de 26 anos é um exagero"): por cima do grupo, depois da compressão.
+   *  Os laterais valem menos do que os centrais (no mercado real, ~0,7 de um médio do mesmo nível). */
+  posicao_especifica: { GR: 0.8, DD: 0.9, DE: 0.9, ALD: 0.9, ALE: 0.9 } as Record<string, number>,
+  /** Propensão a lesões (oculto 1–20): a partir de x, −y por ponto, até ao mínimo (o mercado desconta quem passa meses
+   *  lesionado). Depois da compressão. */
+  lesoes: { a_partir: 13, por_ponto: 0.04, minimo: 0.7 },
   /** Contrato restante (anos): < 0,5 → 0,35; < 1 → 0,55; < 2 → 0,85; senão 1. */
   contrato: (anos: number) => (anos < 0.5 ? 0.35 : anos < 1 ? 0.55 : anos < 2 ? 0.85 : 1),
   /** Valores realistas (como no Transfermarkt): acima de x €, o valor cresce como (v / x)^expoente; ninguém passa o
@@ -67,6 +73,11 @@ export const PRECO = {
   preco_maximo: 300_000_000,
   /** Pechincha (Bloco C): contrato a acabar (< x anos) que o vendedor não vai renovar (à venda ou sem lugar no plano). */
   fim_contrato: { anos: 1, factor: 0.8 },
+  /** 17/12/2026 (utilizador: 181 M€ pelo Reece James): os prémios do vendedor (jogador-chave, concorrência, rival, direcção,
+   *  liga e riqueza do comprador, marca) não se multiplicam sem limite. O produto dos factores acima de 1 conta a peso x
+   *  e fica no máximo y (o talento de potencial absurdo fica à parte). No leilão, o preço sobe no máximo z × o pedido. */
+  premios: { peso: 0.5, maximo: 1.3 },
+  leilao_maximo: 1.1,
   /** Excepção (decisão do utilizador): jovem (≤ idade) de potencial absurdo (≥ pot) num clube de menor expressão
    *  (reputação ≥ diferença abaixo do comprador) pode sair por mais de 5× o valor: factor 1 + x × (potencial − base), razão até ao máximo. */
   talento: { idade: 20, potencial: 88, diferenca_reputacao: 15, por_ponto: 0.25, base: 85, factor_maximo: 3, razao_maxima: 6 },

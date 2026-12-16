@@ -592,7 +592,9 @@ export class Mercado {
         let ganha = n, preco = n.oferta;
         if (outros.length) {
           let ativos = [n, ...outros];
-          for (let k = 0; k < 60 && ativos.filter((x) => x.maximo >= preco * 1.05).length >= 2; k++) {
+          // 17/12/2026: o leilão não passa de `leilao_maximo` × o pedido (não há 181 M€ por um lateral).
+          const tectoLeilao = Math.max(n.oferta, n.pedido * PRECO.leilao_maximo);
+          for (let k = 0; k < 60 && preco * 1.05 <= tectoLeilao && ativos.filter((x) => x.maximo >= preco * 1.05).length >= 2; k++) {
             preco *= 1.05;
             ativos = ativos.filter((x) => x.maximo >= preco);
           }

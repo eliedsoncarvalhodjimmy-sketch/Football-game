@@ -60,6 +60,10 @@ export function valorBruto(w: World, j: number, dia: number, inflacao = 1): numb
   if (w.nxgn?.naLista(j)) v *= 1 + NXGN.valor;
   const K = V.compressao.acima;
   if (v > K) v = K * Math.pow(v / K, V.compressao.expoente);
+  // Depois da compressão (17/12/2026): laterais abaixo dos centrais; propensão a lesões.
+  v *= V.posicao_especifica[POSICOES[st.posNat[j]]] ?? 1;
+  const les = st.oculto(j, 'les');
+  if (les >= V.lesoes.a_partir) v *= Math.max(V.lesoes.minimo, 1 - V.lesoes.por_ponto * (les - V.lesoes.a_partir + 1));
   return Math.max(V.minimo, Math.round(v / 1000) * 1000);
 }
 
@@ -122,8 +126,10 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   // Marca dos prémios (Prompt 8, Bloco C): no preço pedido, nunca no valor de mercado.
   const marca = w.prestigio?.marca(j, dia) ?? 1;
   if (marca > 1) f.marca = marca;
-  let preco = valor;
-  for (const x of Object.values(f)) preco *= x;
+  // Descontos por inteiro; prémios comprimidos (17/12/2026), excepto no jovem de talento absurdo (Paragem A).
+  let preco = valor, premio = 1;
+  for (const [k, x] of Object.entries(f)) { if (k === 'talento') continue; if (x < 1) preco *= x; else premio *= x; }
+  preco *= (absurdo ? premio : Math.min(P.premios.maximo, 1 + (premio - 1) * P.premios.peso)) * (f.talento ?? 1);
   preco = Math.min(P.preco_maximo, clamp(preco, P.razao[0] * valor, (absurdo ? T.razao_maxima : P.razao[1]) * valor));
   return { valor, preco: Math.round(preco / 10000) * 10000, factores: f };
 }
