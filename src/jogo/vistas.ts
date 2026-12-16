@@ -57,7 +57,7 @@ export interface VistaJogador {
   /** Jogador de outro clube: o que o scouting sabe (conhecimento %, OVR em intervalo) e o que se pode fazer. */
   scouting: { conhecimento: number; ovr: [number, number]; scout: string | null; vies: string | null } | null;
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
-  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null } | null;
+  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
   /** Prompt 13: valor das acções (1–20) que os motores usam; null num jogador de outro clube (só há intervalos). */
@@ -194,6 +194,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const pot: [number, number] = scouting && m ? (() => { const p = m.scouting.estimarPotencial(clubeUtilizador, j, dia); return [p.min, p.max] as [number, number]; })() : potencialEstimado(st, j);
   const mercado: VistaJogador['mercado'] = m ? { listado: m.contratos.listado[j] > 0, shortlist: !!m.util?.shortlist.includes(j), negociacao: m.util?.activa(j)?.id ?? null, clausula: m.contratos.clausula[j] || 0, livre: c === -3,
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j),
+    ...(meu && !m.contratos.emprestimo.has(j) ? { paraEmprestar: !!m.util?.paraEmprestar.includes(j) } : {}),
     ...(meu ? { renovar: m.contratos.emprestimo.has(j) ? 'Está emprestado ao teu clube.' : (st.fimContrato[j] - dia) / 365 > RENOVACAO.anos_maximos ? `Só se renova com ${RENOVACAO.anos_maximos} anos ou menos de contrato.` : null } : {}) } : null;
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,

@@ -353,7 +353,7 @@ export class Mercado {
       this.listados.set(g, a.filter((j) => this.contratos.listado[j] > 0));
       // Emprestáveis: jovens (≤ 21) de clubes grandes sem lugar no plano de plantel (antes do 1.º plano: fora dos 18 primeiros).
       // Mais os excedentes do plano (até 27 anos), de qualquer clube: emprestar vem antes de rescindir.
-      this.emprestaveis.set(g, a.filter((j) => { const c = st.clube[j]; if (this.contratos.emprestimo.has(j)) return false; const id = st.idade(j, this.hoje); if (id <= PLANO_PLANTEL.excedente_emprestar_idade && this.planos.excedente(c, j)) return true; const plano = this.planos.porClube.get(c); if (plano?.emprestar.includes(j)) return id <= EMPRESTIMOS.idade_maxima; return w.reputacao[c] >= EMPRESTIMOS.emprestador_reputacao && id <= EMPRESTIMOS.idade_maxima && !plano && (this.ordem.get(j) ?? 0) >= 18; }));
+      this.emprestaveis.set(g, a.filter((j) => { const c = st.clube[j]; if (this.contratos.emprestimo.has(j)) return false; if (this.util?.paraEmprestar.includes(j)) return true; const id = st.idade(j, this.hoje); if (id <= PLANO_PLANTEL.excedente_emprestar_idade && this.planos.excedente(c, j)) return true; const plano = this.planos.porClube.get(c); if (plano?.emprestar.includes(j)) return id <= EMPRESTIMOS.idade_maxima; return w.reputacao[c] >= EMPRESTIMOS.emprestador_reputacao && id <= EMPRESTIMOS.idade_maxima && !plano && (this.ordem.get(j) ?? 0) >= 18; }));
     }
   }
 
@@ -798,6 +798,7 @@ export class Mercado {
     const w = this.w, st = w.jogadores!, e = w.economia!, s = e.clubes, k = this.contratos;
     const j = n.jogador, de = n.vendedor, para = n.comprador;
     const valorAntes = valorMercado(w, j, n.dia, e.inflacao);
+    if (this.util?.paraEmprestar.includes(j)) this.util.paraEmprestar = this.util.paraEmprestar.filter((x) => x !== j);
     if (n.tipo === 'emprestimo') {
       // Empréstimo com minutos mínimos (Prompt 18): prometidos quando o destino espera pô-lo a jogar.
       const expD = this.minutos.expectativaDestino(j, para, n.dia);
@@ -1248,7 +1249,7 @@ export class Mercado {
           const cand = this.alvos(c, g, alvoMin - 4, alvoMax, 16, PLANO_PLANTEL.excedente_emprestar_idade, segunda, rng).map((x) => x.j).filter((j) => {
             const d = st.clube[j];
             if (!serve(j, n)) return false;
-            if (this.planos.excedente(d, j)) return w.reputacao[d] > w.reputacao[c];
+            if (this.planos.excedente(d, j) || this.util?.paraEmprestar.includes(j)) return w.reputacao[d] > w.reputacao[c];
             return st.idade(j, segunda) <= EMPRESTIMOS.idade_maxima && (w.reputacao[d] >= EMPRESTIMOS.emprestador_reputacao || !!this.planos.porClube.get(d)?.emprestar.includes(j)) && w.reputacao[d] > w.reputacao[c] + 10;
           });
           const j = cand[0];
@@ -1358,28 +1359,47 @@ export class Mercado {
       { const mt = e.ia.mente, ctx = mt.contextos(c, segunda), g = this.grupo(j);
         if (this.plantel(c).some((x) => x !== j && this.grupo(x) === g && st.indisponivelAte[x] > segunda + CTX.lesao_dias && plano.lugar.get(x)?.titular)) ctx.lesao = 1;
         if (mt.decidirUmaVez(`e${j}|${c}`, this.fimJanela(c, segunda), c, 'emprestar', segunda, ctx, ['lesao', 'mudanca', 'titulo'], j, `fica com ${st.nomes[j]} em vez de o emprestar`).desvia) { this.ficaJanela.add(j); continue; } }
-      // Prompt 18: dos destinos amostrados que servem, escolhe o mais adequado (minutos esperados, força da liga,
-      // treinador que aposta em jovens); o destino pesa mais do que as condições.
-      let melhor = -1, mv = -Infinity;
-      for (let k = 0; k < P.colocar_amostra; k++) {
-        const d = emJogo[rng.int(0, emJogo.length - 1)];
-        // Quem luta pela permanência não quer jovens emprestados (quer jogadores feitos).
-        if (d === c || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.janelaAberta(d, segunda + 3)) continue;
-        // Prompt 18, Bloco 3: os empréstimos ficam do mesmo lado do mundo (Europa ou fora dela).
-        if (europeia(this.atractividade.regiao[d] ?? 'outra') !== europeia(this.atractividade.regiao[c] ?? 'outra')) continue;
-        const n = this.planos.porClube.get(d)?.necessidades.find((x) => x.motivo === 'profundidade' && st.fam[j * NP + IDX_POS[x.pos]] >= FAMILIARIDADE.natural && st.ovrNat(j) >= x.nivelMin);
-        // Prompt 18: também serve um destino onde ele seria titular (o clube menor ganha valor ao garantir minutos).
-        const expD = this.minutos.expectativaDestino(j, d, segunda);
-        if (!n && (expD < MIN.destino.titular || this.plantel(d).filter((x) => st.posNat[x] === st.posNat[j]).length >= MIN.destino_max_posicao)) continue;
-        const v = MIN.destino_peso_minutos * expD + MIN.destino_peso_liga * w.ligas[w.liga[d]].regras.forca_desportiva / 100 + MIN.destino_peso_treinador * ((w.motor?.treinadores[d]?.atributos.jovens ?? 10) - 10);
-        if (v > mv) { mv = v; melhor = d; }
-      }
+      const melhor = this.destinoEmprestimo(j, c, segunda, emJogo, recebidos, rng);
       if (melhor >= 0) {
         this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
         const ne = this.abrir('emprestimo', j, melhor, segunda + rng.int(0, 4), 0, 0, rng);
         if (ne) ne.emprestimo = this.termosEmprestimo(j, segunda, rng);
       }
     }
+    // Jogadores que o utilizador pôs para empréstimo: um por semana procura destino (o utilizador aceita ou recusa o pedido).
+    const u = this.util;
+    if (u && u.paraEmprestar.length && this.janelaAberta(u.clube, segunda + 3)) {
+      const ru = Rng.de(w.semente, 'emprestar-util', segunda);
+      const j = u.paraEmprestar.find((x) => st.clube[x] === u.clube && !this.contratos.emprestimo.has(x) && !this.negocios.some((n) => n.jogador === x));
+      const d = j === undefined ? -1 : this.destinoEmprestimo(j, u.clube, segunda, emJogo, recebidos, ru);
+      if (j !== undefined && d >= 0) {
+        this.scouting.conhecer(d, j, CONHECIMENTO.ganho_proposta, segunda);
+        const ne = this.abrir('emprestimo', j, d, segunda + ru.int(0, 4), 0, 0, ru);
+        if (ne) ne.emprestimo = this.termosEmprestimo(j, segunda, ru);
+      }
+    }
+  }
+
+  /** Destino de um empréstimo oferecido pelo clube c: o mais adequado de alguns clubes amostrados (−1 = nenhum). */
+  private destinoEmprestimo(j: number, c: number, segunda: number, emJogo: number[], recebidos: Map<number, number>, rng: Rng): number {
+    const w = this.w, st = w.jogadores!, P = PLANO_PLANTEL, NP = POS_NOMES.length;
+    // Prompt 18: dos destinos amostrados que servem, escolhe o mais adequado (minutos esperados, força da liga,
+    // treinador que aposta em jovens); o destino pesa mais do que as condições.
+    let melhor = -1, mv = -Infinity;
+    for (let k = 0; k < P.colocar_amostra; k++) {
+      const d = emJogo[rng.int(0, emJogo.length - 1)];
+      // Quem luta pela permanência não quer jovens emprestados (quer jogadores feitos).
+      if (d === c || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.janelaAberta(d, segunda + 3)) continue;
+      // Prompt 18, Bloco 3: os empréstimos ficam do mesmo lado do mundo (Europa ou fora dela).
+      if (europeia(this.atractividade.regiao[d] ?? 'outra') !== europeia(this.atractividade.regiao[c] ?? 'outra')) continue;
+      const n = this.planos.porClube.get(d)?.necessidades.find((x) => x.motivo === 'profundidade' && st.fam[j * NP + IDX_POS[x.pos]] >= FAMILIARIDADE.natural && st.ovrNat(j) >= x.nivelMin);
+      // Prompt 18: também serve um destino onde ele seria titular (o clube menor ganha valor ao garantir minutos).
+      const expD = this.minutos.expectativaDestino(j, d, segunda);
+      if (!n && (expD < MIN.destino.titular || this.plantel(d).filter((x) => st.posNat[x] === st.posNat[j]).length >= MIN.destino_max_posicao)) continue;
+      const v = MIN.destino_peso_minutos * expD + MIN.destino_peso_liga * w.ligas[w.liga[d]].regras.forca_desportiva / 100 + MIN.destino_peso_treinador * ((w.motor?.treinadores[d]?.atributos.jovens ?? 10) - 10);
+      if (v > mv) { mv = v; melhor = d; }
+    }
+    return melhor;
   }
 
   // ---------------------------------------------------------------- fim de época (chamado na passagem, antes da reposição de jovens)

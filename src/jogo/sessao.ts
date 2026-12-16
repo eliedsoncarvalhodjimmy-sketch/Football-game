@@ -81,6 +81,7 @@ export type Comando =
   | { tipo: 'responderOferta'; negocio: number; resposta: 'aceitar' | 'recusar' | { contra: number } }
   | { tipo: 'recompra'; negocio: number; exercer: boolean }
   | { tipo: 'listar'; jogador: string; listado: boolean }
+  | { tipo: 'emprestar'; jogador: string; sim: boolean }
   | { tipo: 'shortlist'; jogador: string; marcar: boolean }
   // A3: scouting e academia
   | { tipo: 'atribuirScouts'; ligas: string[] }
@@ -524,6 +525,7 @@ export class Sessao {
       case 'responderOferta': this.util().responder(cmd.negocio, cmd.resposta); break;
       case 'recompra': this.util().decidirRecompra(cmd.negocio, cmd.exercer); break;
       case 'listar': this.util().listar(idx(cmd.jogador), cmd.listado); break;
+      case 'emprestar': this.util().emprestar(idx(cmd.jogador), cmd.sim); break;
       case 'shortlist': {
         const j = st.idx(cmd.jogador);
         if (j === undefined) throw new Error('Jogador desconhecido.');

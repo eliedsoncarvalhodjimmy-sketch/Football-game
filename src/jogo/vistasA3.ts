@@ -55,7 +55,7 @@ export interface VistaMercado {
   recebidas: OfertaRecebida[]; feitas: ResumoNeg[];
   /** Eventos do mercado (Prompt 6, Bloco D): ofertas e recompras à espera de decisão, e avisos (uma frase cada). */
   eventos: EventoMercado[];
-  meus: { id: string; nome: string; pos: string; ovr: number; valor: number; listado: boolean }[];
+  meus: { id: string; nome: string; pos: string; ovr: number; valor: number; listado: boolean; emprestar: boolean; emprestado: boolean }[];
   ligas: string[];
 }
 
@@ -109,7 +109,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   const feitas: ResumoNeg[] = (u?.negs ?? []).slice().reverse().slice(0, 30).map((n) => ({
     id: n.id, tipo: n.tipo, jogador: st.ids[n.jogador], nome: st.nomes[n.jogador], clube: n.vendedor >= 0 ? w.clubes[n.vendedor].nome : 'livre', fase: n.fase, texto: FASE[n.fase], ronda: n.ronda, tensao: n.tensao,
   }));
-  const meus = m.plantel(c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), valor: valorMercado(w, j, dia, e.inflacao), listado: m.contratos.listado[j] > 0 }))
+  const meus = m.plantel(c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), valor: valorMercado(w, j, dia, e.inflacao), listado: m.contratos.listado[j] > 0, emprestar: !!u?.paraEmprestar.includes(j), emprestado: m.contratos.emprestimo.has(j) }))
     .sort((a, b) => b.ovr - a.ovr);
   const ligas = [...new Set([...listados, ...emprestimos, ...conhecidos].map((x) => x.liga).filter(Boolean))].sort();
   return {

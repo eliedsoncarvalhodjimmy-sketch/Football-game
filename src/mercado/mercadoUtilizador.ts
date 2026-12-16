@@ -119,6 +119,13 @@ export class MercadoUtilizador {
       pedido: 0, piso: 0, acordo: 0, ultimaClube: null, emprestimo: null, pede: null, pede0: null, ultimaJogador: null, negocio: null, historico: [],
     };
     const vn = vend >= 0 ? w.clubes[vend].nome : '';
+    const recusa = tipo === 'emprestimo' ? this.recusaEmprestimo(j, dia) : null;
+    if (recusa) {
+      n.fase = 'rompeu'; n.fala = `${vn}: "Não emprestamos: ${recusa}."`;
+      n.historico.push({ dia, texto: `Pedido de empréstimo ao ${vn}` }, { dia, texto: `${vn} recusa: ${recusa}` });
+      this.negs.push(n);
+      return n;
+    }
     if (tipo === 'transferencia') {
       const pp = precoPedido(w, m, j, c, dia, m.interessados(j).length + 1);
       n.pedido = pp.preco; n.piso = r4(pp.preco * NC.piso);
@@ -133,6 +140,17 @@ export class MercadoUtilizador {
     n.historico.push({ dia, texto: tipo === 'clausula' ? `Pagas a cláusula de rescisão (${fE(n.acordo)})` : tipo === 'livre' ? 'Abordagem a um jogador livre' : tipo === 'emprestimo' ? `Pedido de empréstimo ao ${vn}` : `Proposta de compra ao ${vn}` });
     this.negs.push(n);
     return n;
+  }
+
+  /** Motivo por que o dono não empresta (null = empresta). Empresta os listados, os que o plano manda emprestar e os
+   *  excedentes; os outros só se não forem do onze nem titulares do plano e forem jovens. */
+  recusaEmprestimo(j: number, dia: number): string | null {
+    const st = this.st, d = st.clube[j], m = this.m, plano = m.planos.porClube.get(d);
+    if (d < 0 || m.contratos.listado[j] > 0 || plano?.emprestar.includes(j) || m.planos.excedente(d, j)) return null;
+    const top = (this.w.plantel[d] ?? []).filter((x) => st.clube[x] === d).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 11);
+    if (plano?.lugar.get(j)?.titular || top.includes(j)) return 'é titular';
+    if (st.idade(j, dia) > NE.recusa_idade_maxima) return 'conta com ele no plantel';
+    return null;
   }
 
   private salarioExigido(j: number): number {
@@ -430,6 +448,15 @@ export class MercadoUtilizador {
   listar(j: number, listado: boolean) {
     if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
     this.m.contratos.listado[j] = listado ? 1 : 0;
+  }
+
+  /** Jogadores do utilizador disponíveis para empréstimo: os clubes pedem-nos e o mercado procura-lhes destino. */
+  paraEmprestar: number[] = [];
+  emprestar(j: number, sim: boolean) {
+    if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
+    if (sim && this.m.contratos.emprestimo.has(j)) throw new Error('O jogador está emprestado ao teu clube.');
+    this.paraEmprestar = this.paraEmprestar.filter((x) => x !== j);
+    if (sim) this.paraEmprestar.push(j);
   }
 
   marcar(j: number, sim: boolean) {

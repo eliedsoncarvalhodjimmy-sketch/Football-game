@@ -33,6 +33,9 @@ export const NEG_EMPRESTIMO = {
   /** Opção de compra aceite a partir de x × o valor de mercado. */
   opcao_minima: 1.2,
   opcoes_salario: [0.3, 0.5, 0.75, 1],
+  /** O dono só empresta quando lhe convém: listados, a emprestar ou excedentes do plano; senão, quem não é do onze nem
+   *  titular do plano e tem até x anos (pedido do utilizador, 16/12/2026). */
+  recusa_idade_maxima: 23,
 };
 
 /** Fase com o jogador e o agente. */
