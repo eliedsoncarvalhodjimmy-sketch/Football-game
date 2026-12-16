@@ -2673,3 +2673,7 @@ cerca de 6,5 dos 10 asiáticos.
 - Formador e jovens (16/12/2026): a ordem "o formador vende mais jovens do que o comprador de estrelas" (testes `desviosIA`) estava por um fio. Sem limite de seleccionadores era 19,4% contra 19,2%; com o limite trocava de sinal.
   - Ajuste no mercado: o formador resiste menos a vender os jovens da casa (`PRECO.arquetipo.formador_jovem` 1,3 → 1,2). Continua a pedir mais por eles.
   - Medido nas 5 épocas do teste: 19,9% de jovens nas vendas do formador, 15,9% nas do comprador de estrelas e 22,2% nas do clube-vendedor.
+- APK a correr código antigo (16/12/2026): na 1.2.7 o erro de 5 de Julho continuou a aparecer com `sessao-B1Hiqt-Q.js`, que é o ficheiro da 1.2.5 (a 1.2.7 traz `sessao-BUchTkEL.js`). O WebView do Android continuava a servir da sua cache o código da versão anterior, mesmo depois de instalada uma nova por cima.
+  - `MainActivity` (projecto Android, fora do repositório): em cada versão nova (versionCode diferente do guardado) limpa a cache do WebView e recarrega a página. As gravações (IndexedDB) não são tocadas.
+  - `main.ts`: nos builds empacotados (APK e link), um service worker que tenha ficado de uma versão antiga é removido com as suas caches.
+  - O erro da simulação mostra a versão (`FUTCEO_VERSAO` no build), para se ver logo que código está a correr.

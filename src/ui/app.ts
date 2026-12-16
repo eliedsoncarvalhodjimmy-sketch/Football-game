@@ -1,4 +1,5 @@
 import { iniciarPacoteImagens } from './pacoteImagens.ts';
+declare const __FUTCEO_VERSAO__: string;
 import { DATA_SOURCE } from '../config/fm27.ts';
 import type { TipoMarcador } from '../config/accoes.ts';
 // App (Prompt 5, Bloco A1): carregamento → entrada (contas predispostas) → carreiras gravadas → perfil → foto → clube → jogo.
@@ -541,7 +542,7 @@ async function simularDias(ate = Infinity) {
       const fimPausa = Date.now() + INTERFACE.simulacao_dia_ms;
       while (Date.now() < fimPausa && !SIM.parar && calAberto) await new Promise((ok) => setTimeout(ok, Math.min(100, fimPausa - Date.now())));
     }
-  } catch (e) { alert(`Erro na simulação: ${(e as Error).message}`); }
+  } catch (e) { alert(`Erro na simulação${typeof __FUTCEO_VERSAO__ === 'string' && __FUTCEO_VERSAO__ ? ` (versão ${__FUTCEO_VERSAO__})` : ''}: ${(e as Error).message}`); }
   SIM.aCorrer = false; E.aAvancar = false;
   SIM.parou = !SIM.jogo && !SIM.avisos.length;
   if (calAberto) { calAberto.simulando = false; calAberto.actualizar((await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } })).vista.dados as VistaCalendario); painelSim(); }

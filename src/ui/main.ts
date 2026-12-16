@@ -28,3 +28,13 @@ void (async () => {
 })();
 // O protótipo num link (DECISIONS 267) corre numa página que não aceita service workers: não se regista.
 if ('serviceWorker' in navigator && import.meta.env.PROD && !__FUTCEO_PACOTE_IMAGENS__) navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+// APK e link (16/12/2026): sem service worker. Se ficou algum de uma versão antiga, sai com as suas caches, para não servir
+// código velho depois de instalar uma versão nova por cima.
+if ('serviceWorker' in navigator && __FUTCEO_PACOTE_IMAGENS__) {
+  void navigator.serviceWorker.getRegistrations().then(async (rs) => {
+    if (!rs.length) return;
+    await Promise.all(rs.map((r) => r.unregister()));
+    if ('caches' in self) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    location.reload();
+  }).catch(() => undefined);
+}
