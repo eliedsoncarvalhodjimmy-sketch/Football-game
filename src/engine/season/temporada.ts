@@ -4,7 +4,7 @@ import { ehProvaEuropeia, plantelEuropeu } from '../../regras/listaEuropeia.ts';
 import { plantelLiga } from '../../regras/listaLiga.ts';
 import { ajustarDescanso } from '../calendar/descanso.ts';
 import { Rng } from '../../core/rng.ts';
-import { CALENDARIO } from '../../config/calendario.ts';
+import { CALENDARIO, SORTEIOS } from '../../config/calendario.ts';
 import type { World, Qualificado, PacoteInfo } from '../world.ts';
 import { baseDias } from '../calendar/datas.ts';
 import { planearTacas } from './tacas.ts';
@@ -314,6 +314,8 @@ export class Temporada {
     // Uma competição pode abrir a ronda seguinte quando a anterior termina na mesma semana
     // (ex.: ida e volta da barragem); repete até não haver jogos novos.
     for (;;) {
+      // Fase de liga sorteada logo a seguir ao fim dos play-offs de acesso (SORTEIOS), ainda na semana deles.
+      if (!this.fasesUEFACriadas && SORTEIOS.continentais_antecipados && this.acesso.size && [...this.acesso.values()].every((a) => a.terminada())) this.criarFasesUEFA();
       const lote: { c: Competicao; j: JogoR }[] = [];
       for (const c of this.comps) for (const j of c.jogosDaSemana(s)) if (!j.r && (!j.ida || j.ida.r)) lote.push({ c, j });
       if (!lote.length) break;

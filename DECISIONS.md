@@ -2737,3 +2737,8 @@ cerca de 6,5 dos 10 asiáticos.
   - **Reputação:** CA × 0,5 (`MERCADO_TREINADORES.reputacao_por_ca`): Iniesta 73, Kaká 68.
   - **Perfil táctico:** é gerado.
 - Pesquisa do staff (16/12/2026): no ecrã Staff, uma caixa procura por nome ou cargo (sem acentos nem maiúsculas). Encontra o staff do clube, todos os treinadores livres e seleccionadores (não só os 25 melhores) e todo o staff livre (não só os 8 melhores de cada cargo), até 40 de cada. "Treinador" encontra os treinadores livres pela reputação.
+- Sorteios das provas continentais antecipados (17/12/2026, pedido do utilizador): cada eliminatória continental (play-off de acesso, play-off de eliminatórias, oitavos, quartos, meias e final, também nas provas com grupos) é sorteada logo que se conhecem os apurados. Para a 1.ª ronda, logo no início da época; para as seguintes, logo a seguir ao último jogo da ronda anterior, como nas datas reais. A fase de liga é sorteada logo a seguir ao fim do play-off de acesso, ainda nessa semana.
+  - Os jogos aparecem no calendário a partir do sorteio. Antes, o sorteio era na segunda-feira da semana da 1.ª mão.
+  - O resultado do sorteio não muda: cada prova usa o seu próprio gerador, pela mesma ordem.
+  - `SORTEIOS.continentais_antecipados` (config/calendario.ts) volta ao comportamento antigo.
+  - As provas nacionais (play-offs e barragens) ficam como estavam.

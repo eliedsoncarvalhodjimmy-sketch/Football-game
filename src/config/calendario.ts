@@ -72,6 +72,13 @@ export const CALENDARIO = {
 };
 
 /**
+ * Sorteios das provas continentais (pedido do utilizador, 17/12/2026): cada eliminatória é sorteada logo que se conhecem os
+ * apurados (logo a seguir ao último jogo da ronda anterior, como nas datas reais), e a fase de liga logo a seguir ao play-off
+ * de acesso; os jogos aparecem no calendário nesse momento. `false` volta ao sorteio na semana da 1.ª mão.
+ */
+export const SORTEIOS = { continentais_antecipados: true };
+
+/**
  * Descanso entre jogos da mesma equipa (pedido do utilizador, DECISIONS 268): dias sem jogo entre dois jogos seguidos.
  * Mínimo obrigatório 2 (ex.: sábado → terça; domingo → quarta; quinta → domingo); o ideal é 3 (sábado → quarta).
  * O dia de cada jogo escolhe-se dentro dos dias da sua ranhura (`CALENDARIO.dias`), no início da semana.

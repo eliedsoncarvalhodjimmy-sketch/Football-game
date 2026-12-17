@@ -3,7 +3,7 @@
 // ainda em prova; na 1.ª ronda os melhores ficam isentos até a ronda seguinte
 // ter uma potência de 2. Jogo único em casa do melhor (ou neutro na final);
 // a duas mãos, a 2.ª mão é em casa do melhor.
-import type { Ranhura } from '../../config/calendario.ts';
+import { SORTEIOS, type Ranhura } from '../../config/calendario.ts';
 import type { Rng } from '../../core/rng.ts';
 import { vencedor, type Competicao, type JogoR, type RondaFutura } from './base.ts';
 
@@ -68,7 +68,9 @@ export class MataMata implements Competicao {
     const cfg = this.rondas[this.ronda];
     if (!cfg) return out;
     const chave = `${this.ronda}`;
-    if (cfg.slots[0].semana === s && !this.criados.has(chave)) {
+    // Continentais: sorteio logo que se conhecem os apurados (SORTEIOS); as outras, na semana da 1.ª mão.
+    const sorteia = this.tipo === 'continental' && SORTEIOS.continentais_antecipados ? cfg.slots[0].semana >= s : cfg.slots[0].semana === s;
+    if (sorteia && !this.criados.has(chave)) {
       this.criados.add(chave);
       this.criarRonda(cfg);
     }
