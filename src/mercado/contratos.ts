@@ -3,7 +3,14 @@
 import type { Estatuto } from '../config/contratosJogador.ts';
 import { ESTATUTOS } from '../config/contratosJogador.ts';
 
-export interface Emprestimo { dono: number; ate: number; salarioReceptor: number; opcao: number; obrigacao: boolean; minutos: number }
+export interface Emprestimo {
+  dono: number; ate: number; salarioReceptor: number; opcao: number; obrigacao: boolean; minutos: number;
+  /** 17/12/2026, relatório do adjunto: estatísticas da época no início do empréstimo (jogos, minutos, golos, assistências,
+   *  lesões; zeram na passagem de época) e OVR à chegada. */
+  base?: number[]; ovr0?: number;
+  /** Lesão grave já avaliada para devolução (o dia em que volta a estar disponível). */
+  lesaoVista?: number;
+}
 
 export class Contratos {
   cap = 0;

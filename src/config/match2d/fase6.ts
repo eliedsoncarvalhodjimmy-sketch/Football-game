@@ -17,7 +17,13 @@ export const JOGO_2D = {
 
 /** Centro de jogo (17/12/2026): o ecrã reproduz o filme do jogo (jogado uma vez, no worker). A 1×, um minuto de jogo
  *  passa num segundo (90 s o jogo todo). Bateria: no máximo 30 imagens por segundo. */
-export const CENTRO_JOGO = { segundos_por_segundo: 60, velocidades: [1, 2, 4, 8], velocidade_inicial: 1, fps_max: 30 };
+/** 17/12/2026 (o utilizador achou a animação muito corrida): a 1×, 30 s de jogo por segundo fora dos lances; nos lances
+ *  (remates, cabeceamentos, penáltis e golos) abranda para `lances.segundos_por_segundo`, de `antes_s` antes a `depois_s`
+ *  depois do lance. As velocidades multiplicam os dois ritmos. */
+export const CENTRO_JOGO = {
+  segundos_por_segundo: 30, velocidades: [1, 2, 4, 8], velocidade_inicial: 0, fps_max: 30,
+  lances: { tipos: ['remate', 'cabeceamento', 'penalti', 'golo'], antes_s: 10, depois_s: 4, segundos_por_segundo: 2.5 },
+};
 
 /** Notas do jogo 2D ao vivo (17/12/2026, centro de jogo): base e quanto cada acontecimento mexe na nota de quem o fez.
  *  No fim: resultado (± para todos) e baliza a zero (GR e defesas que jogaram pelo menos `zero_minutos`). Calibradas para
@@ -37,4 +43,5 @@ export const NOTAS_2D = {
 export const TREINADOR_2D = { lesao_continua_condicao: 0.6 };
 
 /** Centro de jogo: amostra das posições a cada x ticks (10 = 1 s de jogo) e pedaços enviados à página a cada y minutos. */
-export const FILME_2D = { passo_ticks: 10, pedaco_minutos: 5 };
+/** Pedaços de 1 minuto (17/12/2026): o ecrã começa e segue sem esperar por blocos grandes. */
+export const FILME_2D = { passo_ticks: 10, pedaco_minutos: 1 };

@@ -313,7 +313,7 @@ function htmlNxgn(v: VistaScouting, ui: UiAcademia) {
 
 // ---------------------------------------------------------------- Ficha de jogador (acções do mercado)
 
-export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null } } | null, id: string, meu: boolean, janelaAberta = true) {
+export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean } | null, id: string, meu: boolean, janelaAberta = true) {
   if (!m) return '';
   // Renovação (15/12/2026): abre a negociação dos termos com o agente (a mesma do Escritório), nunca renova de imediato.
   const renov = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
@@ -324,6 +324,7 @@ export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociac
     const itens = [renov,
       `<button class="btn" data-listar="${id}:${m.listado ? 0 : 1}">${m.listado ? 'Retirar da venda' : 'Pôr à venda'}</button>`,
       m.paraEmprestar === undefined ? '' : `<button class="btn" data-emprestar="${id}:${m.paraEmprestar ? 0 : 1}">${m.paraEmprestar ? 'Retirar do empréstimo' : 'Emprestar'}</button>`,
+      m.devolver ? `<button class="btn" data-devolver="${id}">Devolver ao clube dono (lesão grave)</button>` : '',
       r ? `<button class="btn perigo" data-rescindir="${id}" data-custo="${r.custo}" ${r.impedimento ? `disabled title="${esc(r.impedimento)}"` : ''}>Rescindir contrato</button>` : ''].filter(Boolean).join('');
     return `<details class="menu-acoes"><summary class="btn prim">Acções ▾</summary><div class="menu-acoes-lista">${itens.replace(/class="btn prim"/g, 'class="btn"')}</div></details>`;
   }

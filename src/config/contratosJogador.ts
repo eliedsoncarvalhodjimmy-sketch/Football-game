@@ -87,4 +87,8 @@ export const EMPRESTIMOS = {
   /** Clubes grandes (reputação ≥ x) emprestam jovens (≤ 21) que não jogam. */
   emprestador_reputacao: 70,
   idade_maxima: 21,
+  /** 17/12/2026: um emprestado com lesão de pelo menos x dias pode ser devolvido ao dono; a IA que o recebeu devolve-o
+   *  com esta probabilidade (o utilizador decide com o botão «Devolver»). */
+  devolucao_lesao_dias: 90,
+  devolucao_lesao_prob_ia: 0.6,
 };

@@ -7,7 +7,8 @@ import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { fimDeEpoca, fimEmprestimo, tectoSalario } from '../economia/contratos.ts';
 import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
 import { CONHECIMENTO } from '../config/scouting.ts';
-import { ESTATUTOS } from '../config/contratosJogador.ts';
+import { ESTATUTOS, EMPRESTIMOS } from '../config/contratosJogador.ts';
+import { lesaoGrave } from './emprestados.ts';
 import { valorMercado, precoPedido } from './valor.ts';
 import { salarioPedido } from './decisaoJogador.ts';
 import type { Mercado, Negocio } from './mercado.ts';
@@ -477,6 +478,21 @@ export class MercadoUtilizador {
   listar(j: number, listado: boolean) {
     if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
     this.m.contratos.listado[j] = listado ? 1 : 0;
+  }
+
+  /** Devolver um emprestado com lesão grave ao clube dono (17/12/2026). */
+  impedimentoDevolver(j: number, dia: number): string | null {
+    const em = this.m.contratos.emprestimo.get(j);
+    if (!em || this.st.clube[j] !== this.clube) return 'Não está emprestado ao teu clube.';
+    if (!lesaoGrave(this.w, j, dia)) return `Só com lesão de ${EMPRESTIMOS.devolucao_lesao_dias} dias ou mais.`;
+    return null;
+  }
+  devolver(j: number, dia: number) {
+    const imp = this.impedimentoDevolver(j, dia);
+    if (imp) throw new Error(imp);
+    const dono = this.m.contratos.emprestimo.get(j)!.dono;
+    this.m.devolverEmprestado(j, dia);
+    this.avisar(dia, `${this.st.nomes[j]} voltou ao ${this.w.clubes[dono].nome} (lesão grave).`);
   }
 
   /** Custo de rescindir o contrato de j (o salário que falta, pela fracção de NEG_RESCISAO). */

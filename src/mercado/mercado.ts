@@ -21,6 +21,7 @@ import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import { foraDaListaLiga } from '../regras/listaLiga.ts';
 import { VALOR, PRECO } from '../config/valor.ts';
 import { Contratos, type Emprestimo } from './contratos.ts';
+import { baseEmprestimo, lesaoGrave } from './emprestados.ts';
 import { Scouting } from '../scouting/conhecimento.ts';
 import { PROMOCAO } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
@@ -811,7 +812,7 @@ export class Mercado {
     if (n.tipo === 'emprestimo') {
       // Empréstimo com minutos mínimos (Prompt 18): prometidos quando o destino espera pô-lo a jogar.
       const expD = this.minutos.expectativaDestino(j, para, n.dia);
-      k.emprestimo.set(j, { dono: de, ate: fimEmprestimo(w, para, n.dia, n.emprestimo?.meses), salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
+      k.emprestimo.set(j, { base: baseEmprestimo(w, j), ovr0: st.ovrNat(j), dono: de, ate: fimEmprestimo(w, para, n.dia, n.emprestimo?.meses), salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
       this.mover(j, de, para, n.dia);
       this.recalcularFolha(de); this.recalcularFolha(para);
       this.estat.emprestimos++;
@@ -970,6 +971,7 @@ export class Mercado {
     if (mes === 4 || mes === 10) { this.gastoJanela.clear(); this.vendasJanela.clear(); this.ficaJanela.clear(); }
     // IA: novas abordagens (compras e empréstimos na janela; livres sempre que faltam jogadores).
     this.emprestimosAMeio(segunda);
+    this.devolucoesPorLesao(segunda);
     this.abordagens(segunda, rng);
     this.colocarEmprestimos(segunda, rng);
   }
@@ -1433,6 +1435,31 @@ export class Mercado {
     }
   }
 
+  /** Lesão grave de um emprestado (17/12/2026): a IA que o recebeu pode devolvê-lo ao dono; com o utilizador, fica o aviso
+   *  e o botão «Devolver» (comando devolverEmprestado). Avalia-se uma vez por lesão. */
+  private devolucoesPorLesao(segunda: number) {
+    const w = this.w, st = w.jogadores!;
+    for (const [j, em] of [...this.contratos.emprestimo]) {
+      const c = st.clube[j];
+      if (c < 0 || em.lesaoVista === st.indisponivelAte[j] || !lesaoGrave(w, j, segunda)) continue;
+      em.lesaoVista = st.indisponivelAte[j];
+      const dias = st.indisponivelAte[j] - segunda;
+      if (this.util && c === this.util.clube) { this.util.avisar(segunda, `${st.nomes[j]} (emprestado pelo ${w.clubes[em.dono].nome}) vai parar ${dias} dias: podes devolvê-lo ao clube dono.`); continue; }
+      if (!Rng.de(w.semente, 'devolve-lesao', st.ids[j], segunda).chance(EMPRESTIMOS.devolucao_lesao_prob_ia)) continue;
+      this.devolverEmprestado(j, segunda);
+      if (this.util && em.dono === this.util.clube) this.util.avisar(segunda, `O ${w.clubes[c].nome} devolveu ${st.nomes[j]}: lesão grave (${dias} dias de paragem).`);
+    }
+  }
+
+  /** Devolve um emprestado ao dono antes do fim (lesão grave): sem cláusula de compra. */
+  devolverEmprestado(j: number, dia: number) {
+    const k = this.contratos, em = k.emprestimo.get(j), c = this.w.jogadores!.clube[j];
+    if (!em || c < 0) throw new Error('O jogador não está emprestado.');
+    k.emprestimo.delete(j);
+    this.mover(j, c, em.dono, dia);
+    this.recalcularFolha(c); this.recalcularFolha(em.dono);
+  }
+
   /** Empréstimos que acabam a meio da época (duração negociada, 17/12/2026): devolvem-se na semana em que acabam. */
   private emprestimosAMeio(segunda: number) {
     const w = this.w;
@@ -1454,6 +1481,8 @@ export class Mercado {
           this.acabarEmprestimo(j, c, em, dia, limite);
           continue;
         }
+        // O empréstimo continua: as estatísticas da época acabaram de zerar (relatório do adjunto).
+        if (em) em.base = [0, 0, 0, 0, 0];
         // Sem contrato ainda (gerados que entram do exterior, juniores promovidos): a economia dá-lhes o primeiro contrato.
         if (st.fimContrato[j] > limite || st.fimContrato[j] === 0) continue;
         const pre = k.preContrato[j];

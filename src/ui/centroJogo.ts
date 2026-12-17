@@ -53,6 +53,10 @@ export class CentroJogo {
   private vel: number = CENTRO_JOGO.velocidades[CENTRO_JOGO.velocidade_inicial];
   private pausa = false;
   private saltar = false;
+  private lentos = true;
+  /** Segundos de jogo dos lances (remates, penáltis, golos), por ordem, e o primeiro que ainda conta. */
+  private lancesS: number[] = [];
+  private iLance = 0;
   private ult = 0;
   private lido = 0;
   // Estado do jogo no ecrã
@@ -91,7 +95,7 @@ export class CentroJogo {
       </div>
       <div class="cj-ctrl">
         <div class="seg" id="cj-vel" role="group" aria-label="Velocidade">${vels.map((v, k) => `<button data-v="${v}" class="${k === CENTRO_JOGO.velocidade_inicial ? 'on' : ''}">${v}×</button>`).join('')}</div>
-        <button class="btn" id="cj-pausa">Pausa</button><button class="btn" id="cj-fim">Saltar para o fim</button>
+        <button class="btn on" id="cj-lentos" aria-pressed="true" title="Abranda nos remates, penáltis e golos">Lances lentos</button><button class="btn" id="cj-pausa">Pausa</button><button class="btn" id="cj-fim">Saltar para o fim</button>
       </div>
       <div class="cj-relato" id="cj-relato" aria-live="polite"></div>
       <div class="cj-final" id="cj-final" hidden><b></b><button class="btn prim" id="cj-continuar">Continuar</button></div>
@@ -111,7 +115,8 @@ export class CentroJogo {
       el.querySelectorAll('#cj-vel button').forEach((x) => x.classList.toggle('on', x === b));
     });
     el.querySelector('#cj-pausa')!.addEventListener('click', (ev) => { this.pausa = !this.pausa; (ev.target as HTMLElement).textContent = this.pausa ? 'Continuar' : 'Pausa'; });
-    el.querySelector('#cj-fim')!.addEventListener('click', () => { this.saltar = true; });
+    el.querySelector('#cj-fim')!.addEventListener('click', (ev) => { this.saltar = true; (ev.target as HTMLButtonElement).disabled = true; (ev.target as HTMLElement).textContent = 'A saltar…'; });
+    el.querySelector('#cj-lentos')!.addEventListener('click', (ev) => { this.lentos = !this.lentos; const b = ev.target as HTMLElement; b.classList.toggle('on', this.lentos); b.setAttribute('aria-pressed', String(this.lentos)); });
     const fechar = () => this.fechar();
     el.querySelector('#cj-continuar')!.addEventListener('click', fechar);
     el.querySelector('#cj-fechar')!.addEventListener('click', fechar);
@@ -133,6 +138,8 @@ export class CentroJogo {
     this.pedacos.push({ desde: p.desde, pos });
     this.frames = p.desde + pos.length / 46;
     this.eventos.push(...p.eventos);
+    const L = CENTRO_JOGO.lances;
+    for (const x of p.eventos) if ((L.tipos as readonly string[]).includes(x[1])) this.lancesS.push(x[0] / 10);
     for (const x of p.estat) this.estat.push({ min: x.min, e: x.e, notas: new Map(x.notas) });
     if (p.fim) this.recebeuFim = true;
   }
@@ -237,7 +244,7 @@ export class CentroJogo {
     const maxG = Math.max(0, this.frames - 1);
     if (!this.semFilme) {
       if (this.saltar) this.g = maxG;
-      else if (!this.pausa) this.g = Math.min(maxG, this.g + dt * CENTRO_JOGO.segundos_por_segundo * this.vel);
+      else if (!this.pausa) { this.noLance = this.emLance(); this.g = Math.min(maxG, this.g + dt * (this.noLance ? CENTRO_JOGO.lances.segundos_por_segundo : CENTRO_JOGO.segundos_por_segundo) * this.vel); }
     }
     const tick = this.semFilme ? TICKS : Math.round((this.g + 1) * 10);
     if (!this.semFilme) this.avancarEventos(tick);
@@ -246,17 +253,32 @@ export class CentroJogo {
     this.placar(tick, acabou);
     const min = Math.floor(tick / 600);
     if (this.sujo || min !== this.uMinPainel) { this.uMinPainel = min; this.sujo = false; this.paineis(tick, acabou); }
-    if (acabou && this.vista) this.mostrarFinal();
+    if (acabou) this.mostrarFinal();
     requestAnimationFrame((t) => this.ciclo(t));
   }
 
+  /** O ecrã está num lance (abranda): de `antes_s` antes a `depois_s` depois de um remate, penálti ou golo. */
+  private emLance(): boolean {
+    if (!this.lentos) return false;
+    const L = CENTRO_JOGO.lances, a = this.lancesS;
+    while (this.iLance < a.length && a[this.iLance] < this.g - L.depois_s) this.iLance++;
+    return this.iLance < a.length && a[this.iLance] <= this.g + L.antes_s;
+  }
+
+  private noLance = false;
   private finalMostrado = false;
+  private finalProvisorio = false;
+  /** Final: com a vista (fim do dia), o definitivo; antes dela, o dos 90 minutos, para não ficar à espera do resto do dia
+   *  (17/12/2026: «Saltar para o fim» esperava pelos outros jogos todos). */
   private mostrarFinal() {
-    if (this.finalMostrado) return;
+    if (this.finalMostrado && !(this.finalProvisorio && this.vista)) return;
     this.finalMostrado = true;
-    const v = this.vista!, f = v.final, el = this.el.querySelector('#cj-final') as HTMLElement;
-    const extra = f.pen ? ` (penáltis ${f.pen[0]}–${f.pen[1]})` : f.prol ? ' (após prolongamento)' : '';
-    el.querySelector('b')!.textContent = `Final: ${v.nomes[0]} ${f.golos[0]} – ${f.golos[1]} ${v.nomes[1]}${extra}`;
+    const v = this.vista, el = this.el.querySelector('#cj-final') as HTMLElement;
+    this.finalProvisorio = !v;
+    if (v) {
+      const f = v.final, extra = f.pen ? ` (penáltis ${f.pen[0]}–${f.pen[1]})` : f.prol ? ' (após prolongamento)' : '';
+      el.querySelector('b')!.textContent = `Final: ${v.nomes[0]} ${f.golos[0]} – ${f.golos[1]} ${v.nomes[1]}${extra}`;
+    } else el.querySelector('b')!.textContent = `Fim dos 90 minutos: ${this.info.nomes[0]} ${this.golos[0]} – ${this.golos[1]} ${this.info.nomes[1]}`;
     el.hidden = false;
     (this.el.querySelector('#cj-fechar') as HTMLElement).hidden = false;
     (this.el.querySelector('.cj-ctrl') as HTMLElement).hidden = true;
@@ -321,6 +343,7 @@ export class CentroJogo {
       ctx.fillStyle = textoSobre(c); ctx.fillText(String(this.pessoas.get(id)?.numero ?? ''), p[0] * sx, p[1] * sy + 0.5);
     }
     const bola = pos(22);
+    if (this.noLance && !this.saltar && !this.pausa) { ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(6, 6, 54, 18); ctx.fillStyle = '#ffd23f'; ctx.fillText('LANCE', 12, 15.5); }
     if (bola) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bola[0] * sx, bola[1] * sy, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
   }
 

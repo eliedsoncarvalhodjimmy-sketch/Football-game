@@ -787,7 +787,7 @@ function ligarConteudo(alvo: HTMLElement) {
     }
     if (d.papelFicha !== undefined) { UI.papelFicha = d.papelFicha; const alvoV = document.getElementById('conteudo'); if (alvoV) desenharVista(alvoV); return; }
     if (d.jogador) { UI.jogador = d.jogador; UI.papelFicha = undefined; if (E.ecra !== 'jogador') UI.voltar = E.ecra; E.ecra = 'jogador'; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); return; }
-    if (d.ir) { if (d.ir === 'tactica') { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } else irPara(d.ir); return; }
+    if (d.ir) { if (d.ir === 'tactica' || d.ir === 'emprestados') { UI.plantel.tab = d.ir; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } else irPara(d.ir); return; }
     if (d.voltar) { E.ecra = UI.voltar; ecraJogo(); return; }
     if (d.tabp) { UI.plantel.tab = d.tabp as UiPlantel['tab']; return void carregarVista(); }
     if (d.filtro) { UI.plantel.filtro = d.filtro; return void carregarVista(); }

@@ -1065,3 +1065,4 @@ body.ed-aberto { overflow: hidden; }
 /* Contra-proposta a pedidos de empréstimo (17/12/2026). */
 .contra-emp { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .contra-emp select { background: var(--cartao-2); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 4px 6px; }
+.cj-ctrl .btn.on { border-color: var(--acento); color: var(--texto); background: color-mix(in srgb, var(--acento) 25%, transparent); }

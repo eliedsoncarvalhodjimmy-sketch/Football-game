@@ -10,9 +10,10 @@ import { escolherOnze, condicaoActual } from '../match/onze.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
+import { emprestadosDe } from '../mercado/emprestados.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria';
+export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -71,6 +72,26 @@ export class Gabinete {
         : 'Presidente, desta vez nenhum jogador nosso foi convocado. Aproveitamos a paragem para treinar com o grupo todo.'] });
   }
 
+  /** Relatório mensal dos emprestados (17/12/2026): o treinador adjunto diz como estão a jogar os nossos jogadores
+   *  emprestados (jogos, minutos, golos, assistências, lesões e o OVR desde que saíram). */
+  emprestados(dia: number) {
+    const w = this.w, st = w.jogadores;
+    if (!st) return;
+    const lista = emprestadosDe(w, this.c, dia);
+    if (!lista.length) return;
+    const jogadores = lista.map((x) => {
+      const dOvr = x.ovr - x.ovr0;
+      const les = x.lesaoDias > 0 ? `lesionado (${x.lesaoDias} dias)` : x.lesoes ? `${x.lesoes} ${x.lesoes === 1 ? 'lesão' : 'lesões'}, já recuperado` : 'sem lesões';
+      return { j: x.j, grupo: w.clubes[x.clube]?.nome ?? '', texto: `${x.jogos} J · ${x.minutos}′ · ${x.golos} G · ${x.assist} A · ${les} · OVR ${x.ovr0} → ${x.ovr} (${dOvr > 0 ? '+' : ''}${dOvr})` };
+    });
+    const sobem = lista.filter((x) => x.ovr > x.ovr0).length, poucos = lista.filter((x) => x.lesaoDias === 0 && x.jogos <= 1).length;
+    const lesionados = lista.filter((x) => x.lesaoDias > 0).length;
+    const mes = MESES[new Date(dia * 864e5).getUTCMonth()];
+    this.pôr({ dia, autor: 'adjunto', tipo: 'emprestados', titulo: `Emprestados: relatório de ${mes}`, jogadores,
+      linhas: [`Presidente, temos ${lista.length} ${lista.length === 1 ? 'jogador emprestado' : 'jogadores emprestados'}. Desde que saíram: ${sobem} ${sobem === 1 ? 'subiu' : 'subiram'} de nível${lesionados ? `, ${lesionados} ${lesionados === 1 ? 'está lesionado' : 'estão lesionados'}` : ''}${poucos ? `, ${poucos} quase não ${poucos === 1 ? 'joga' : 'jogam'}` : ''}.`,
+        'Os números são desde o início do empréstimo (na época actual). Pode vê-los no Plantel, separador Emprestados.'] });
+  }
+
   /** Mensagem de outro módulo (a pré-temporada). */
   publicar(m: Omit<Mensagem, 'id'>) { this.pôr(m); }
 
@@ -95,6 +116,7 @@ export class Gabinete {
     if (dd === 1) this.reuniaoMensal(d);
     else if (dd === 8) this.alertas(d);
     else if (dd === 15) this.jovens(d);
+    else if (dd === 2) this.emprestados(d);
     const aberta = !!w.mercado?.janelaAberta(c, d + 1);
     if (aberta && !this.janelaAberta) this.reuniaoJanela(d + 1);
     this.janelaAberta = aberta;
