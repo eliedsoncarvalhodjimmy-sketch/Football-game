@@ -55,6 +55,9 @@ export class Taca implements Competicao {
   private criada = -1;
   private isentos: number[] = [];
 
+  /** Volta a ligar a ordem de força (estado gravado, 18/12/2026). */
+  ligarForca(f: (c: number) => number) { this.forca = f; }
+
   constructor(
     public regras: RegrasTaca,
     porLiga: Map<string, number[]>,

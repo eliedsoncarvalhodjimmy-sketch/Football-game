@@ -84,48 +84,22 @@ export class Temporada {
       ligas.forEach((c, i) => {
         const r = c.regras;
         const rng = Rng.de(w.semente, 'playoffs', r.id, ep);
-        const rondasPO = (n: number): RondaCfg[] => {
-          if (n > m.playoffs.length) throw new Error(`${r.id}: play-off com ${n} rondas não cabe no calendário`);
-          return Array.from({ length: n }, (_, k) => ({ maos: 1, slots: [fds(m.playoffs[k])], neutra: k === n - 1 }));
-        };
-        const pc = r.formato.playoff_campeao;
-        if (pc) {
-          this.playoffsCampeao.set(r.id, new MataMata(`${r.id}_poc`, `${r.nome} (play-off de campeão)`, 'playoff',
-            () => (c.terminada() ? c.classificacao().slice(0, pc.equipas).map((x) => x.clube) : null), rondasPO, rng));
-        }
-        const po = r.subidas.playoff;
-        if (po) {
-          this.playoffsSubida.set(r.id, new MataMata(`${r.id}_pos`, `${r.nome} (play-off de subida)`, 'playoff',
-            () => (c.terminada() ? c.classificacao().slice(po.de - 1, po.ate).map((x) => x.clube) : null), rondasPO, rng));
-        }
-        const b = r.descidas.barragem;
+        if (r.formato.playoff_campeao) this.playoffsCampeao.set(r.id, new MataMata(`${r.id}_poc`, `${r.nome} (play-off de campeão)`, 'playoff', () => null, () => [], rng));
+        if (r.subidas.playoff) this.playoffsSubida.set(r.id, new MataMata(`${r.id}_pos`, `${r.nome} (play-off de subida)`, 'playoff', () => null, () => [], rng));
         const baixo = ligas[i + 1];
-        if (b && baixo) {
-          const ultima = m.playoffs[m.playoffs.length - 1];
-          this.barragens.set(r.id, new MataMata(`${r.id}_bar`, `Barragem ${r.nome} / ${baixo.regras.nome}`, 'barragem',
-            () => {
-              if (!c.terminada() || !baixo.terminada()) return null;
-              let rival: number;
-              if (b.adversario === 'playoff') {
-                const p = this.playoffsSubida.get(baixo.regras.id)!;
-                if (!p.terminada()) return null;
-                rival = p.vencedorFinal!;
-              } else rival = baixo.posicao(b.adversario);
-              return [c.posicao(b.posicao), rival];
-            },
-            () => [{ maos: b.maos, slots: b.maos === 2 ? [{ semana: ultima, ranhura: 'meio', dias: [2] }, { semana: ultima, ranhura: 'fds', dias: [6] }] : [{ semana: ultima, ranhura: 'fds', dias: [6] }] }],
-            rng));
+        if (r.descidas.barragem && baixo) {
+          this.abaixo.set(r.id, baixo.regras.id);
+          this.barragens.set(r.id, new MataMata(`${r.id}_bar`, `Barragem ${r.nome} / ${baixo.regras.nome}`, 'barragem', () => null, () => [], rng));
         }
       });
       if (p.tacas.length) {
         const porLiga = new Map(ligas.map((c) => [c.regras.id, c.clubes]));
-        const nivel = new Map<number, number>();
-        ligas.forEach((c) => c.clubes.forEach((x) => nivel.set(x, c.regras.nivel)));
+        ligas.forEach((c) => c.clubes.forEach((x) => this.nivelTaca.set(x, c.regras.nivel)));
         const meioLiga = new Set(ligas.flatMap((c) => c.jogos.filter((j) => j.ranhura === 'meio').map((j) => j.semana)));
         for (const s of this.semanasDeOutroCalendario(p)) meioLiga.add(s);
         const slots = planearTacas(p.tacas, porLiga, meioLiga, m);
         for (const t of p.tacas) {
-          this.tacas.set(t.id, new Taca(t, porLiga, (x) => nivel.get(x)! * 1000 - w.reputacao[x], slots.get(t.id)!, Rng.de(w.semente, 'taca', t.id, ep)));
+          this.tacas.set(t.id, new Taca(t, porLiga, () => 0, slots.get(t.id)!, Rng.de(w.semente, 'taca', t.id, ep)));
         }
       }
     }
@@ -144,13 +118,55 @@ export class Temporada {
       if (cfg.tipo !== 'fase_liga') continue;
       const q = w.qualificados.get(`${cfg.id}_PO`) ?? [];
       if (!q.length) continue;
-      const ordem = q.map((x) => x.clube).sort((a, b) => this.forcaContinental(b) - this.forcaContinental(a));
-      const dias = CALENDARIO.dias.continental[`${cfg.id}_PO`] ?? [2];
-      const [s1, s2] = m.continentais.acesso;
-      this.acesso.set(`${cfg.id}_PO`, new MataMata(`${cfg.id}_PO`, `${cfg.nome} (play-off de acesso)`, 'continental', () => ordem,
-        () => [{ maos: 2, slots: [{ semana: s1, ranhura: 'meio', dias }, { semana: s2, ranhura: 'meio', dias }] }], Rng.de(w.semente, 'acesso', cfg.id, ep)));
+      this.ordemAcesso.set(`${cfg.id}_PO`, q.map((x) => x.clube).sort((a, b) => this.forcaContinental(b) - this.forcaContinental(a)));
+      this.acesso.set(`${cfg.id}_PO`, new MataMata(`${cfg.id}_PO`, `${cfg.nome} (play-off de acesso)`, 'continental', () => null, () => [], Rng.de(w.semente, 'acesso', cfg.id, ep)));
     }
+    this.religar();
     this.comps = [...this.ligas.values(), ...this.playoffsCampeao.values(), ...this.playoffsSubida.values(), ...this.barragens.values(), ...this.tacas.values(), ...this.acesso.values(), ...this.continentais.values()];
+  }
+
+  /** Liga de baixo de cada liga com barragem, nível de cada clube (isenções das taças) e ordem dos play-offs de acesso. */
+  private abaixo = new Map<string, string>();
+  private nivelTaca = new Map<number, number>();
+  private ordemAcesso = new Map<string, number[]>();
+
+  /** Liga as funções dos play-offs, barragens, taças e acessos (no construtor e ao restaurar um estado gravado,
+   *  18/12/2026: as funções não se gravam). */
+  religar() {
+    const m = modelo(this.grupo), w = this.w;
+    const fds = (s: number) => ({ semana: s, ranhura: 'fds' as const, dias: CALENDARIO.dias.fds });
+    const rondasPO = (id: string) => (n: number): RondaCfg[] => {
+      if (n > m.playoffs.length) throw new Error(`${id}: play-off com ${n} rondas não cabe no calendário`);
+      return Array.from({ length: n }, (_, k) => ({ maos: 1, slots: [fds(m.playoffs[k])], neutra: k === n - 1 }));
+    };
+    for (const [id, mm] of this.playoffsCampeao) {
+      const c = this.ligas.get(id)!, pc = c.regras.formato.playoff_campeao!;
+      mm.ligar(() => (c.terminada() ? c.classificacao().slice(0, pc.equipas).map((x) => x.clube) : null), rondasPO(id));
+    }
+    for (const [id, mm] of this.playoffsSubida) {
+      const c = this.ligas.get(id)!, po = c.regras.subidas.playoff!;
+      mm.ligar(() => (c.terminada() ? c.classificacao().slice(po.de - 1, po.ate).map((x) => x.clube) : null), rondasPO(id));
+    }
+    for (const [id, mm] of this.barragens) {
+      const c = this.ligas.get(id)!, baixo = this.ligas.get(this.abaixo.get(id)!)!, b = c.regras.descidas.barragem!;
+      const ultima = m.playoffs[m.playoffs.length - 1];
+      mm.ligar(() => {
+        if (!c.terminada() || !baixo.terminada()) return null;
+        let rival: number;
+        if (b.adversario === 'playoff') {
+          const p = this.playoffsSubida.get(baixo.regras.id)!;
+          if (!p.terminada()) return null;
+          rival = p.vencedorFinal!;
+        } else rival = baixo.posicao(b.adversario);
+        return [c.posicao(b.posicao), rival];
+      }, () => [{ maos: b.maos, slots: b.maos === 2 ? [{ semana: ultima, ranhura: 'meio', dias: [2] }, { semana: ultima, ranhura: 'fds', dias: [6] }] : [{ semana: ultima, ranhura: 'fds', dias: [6] }] }]);
+    }
+    for (const t of this.tacas.values()) t.ligarForca((x) => this.nivelTaca.get(x)! * 1000 - w.reputacao[x]);
+    for (const [id, mm] of this.acesso) {
+      const ordem = this.ordemAcesso.get(id)!, dias = CALENDARIO.dias.continental[id] ?? [2];
+      const [s1, s2] = m.continentais.acesso;
+      mm.ligar(() => ordem, () => [{ maos: 2, slots: [{ semana: s1, ranhura: 'meio', dias }, { semana: s2, ranhura: 'meio', dias }] }]);
+    }
   }
 
   /**

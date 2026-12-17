@@ -17,6 +17,9 @@ export const INTERFACE = {
   simulacao_dia_ms: 3000,
   /** Com a app escondida (ecrã desligado, outra app) a simulação continua sem a pausa entre dias (16/12/2026). */
   simulacao_dia_ms_escondida: 0,
+  /** Estado gravado (18/12/2026): o estado inteiro do mundo é guardado no fim de cada x semanas; carregar abre-o e só
+   *  refaz os dias seguintes (em vez da carreira toda desde o início). */
+  estado_cada_semanas: 1,
 };
 
 /** Dicas do ecrã de carregamento (uma ao acaso). */

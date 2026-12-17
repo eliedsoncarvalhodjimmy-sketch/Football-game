@@ -27,8 +27,13 @@ export function abrirCarteira(e: Economia, c: number, fortuna: number, dia: numb
   const w = new Carteira(c, 0, Math.round(K.salario_omissao * Math.max(0, e.clubes.receitaPrevista[c])));
   w.mover(dia, 'abertura', Math.max(0, fortuna), 'património inicial');
   e.carteira = w;
-  e.dividas.aoPagarCarteira = (cc, v) => { if (e.carteira && cc === e.carteira.clube) e.carteira.mover(e.diaActual, 'reembolso', v, 'prestação do empréstimo ao clube'); };
+  ligarCarteira(e);
   return w;
+}
+
+/** As prestações dos empréstimos do Presidente entram na carteira (também ao restaurar um estado gravado). */
+export function ligarCarteira(e: Economia) {
+  e.dividas.aoPagarCarteira = (cc, v) => { if (e.carteira && cc === e.carteira.clube) e.carteira.mover(e.diaActual, 'reembolso', v, 'prestação do empréstimo ao clube'); };
 }
 
 function carteiraDe(e: Economia, c: number): Carteira | string {

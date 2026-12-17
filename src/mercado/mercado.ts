@@ -195,6 +195,9 @@ export class Mercado {
     this.reindexar();
   }
 
+  /** Funções que o estado gravado não guarda (18/12/2026). */
+  religar() { this.atractividade.ligar(() => this.registo); }
+
   /** Jogadores livres no início do mundo (LIVRES_INICIAIS): por liga, perto do nível dos clubes mais fracos dela. */
   private gerarLivresIniciais(dia: number) {
     const w = this.w, st = w.jogadores!, e = w.economia;

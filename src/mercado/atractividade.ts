@@ -52,6 +52,8 @@ export class Atractividade {
   private mesCalculado = -1;
 
   constructor(public w: World, private registo: () => Registo) {}
+  /** Volta a ligar o registo do mercado (estado gravado, 18/12/2026). */
+  ligar(registo: () => Registo) { this.registo = registo; }
 
   /** Uma vez por mês (cache pelo mês). */
   actualizar(dia: number) {

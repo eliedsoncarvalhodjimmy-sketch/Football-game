@@ -208,15 +208,27 @@ export class FaseLigaUEFA implements Competicao {
       this.jogos.push({ comp: this.id, ronda: cores[e] + 1, semana: m.continentais.fase_liga[cores[e]], ranhura: 'meio', dia: rng.pick(dias), casa: equipas[c].clube, fora: equipas[f].clube });
     });
     this.tabela = new Tabela(equipas.map((e) => e.clube));
-    const c = m.continentais;
+    this.cont = m.continentais;
+    this.dias = dias;
+    this.playoff = new MataMata(`${this.id}_pe`, `${this.nome} (play-off de eliminatórias)`, 'continental', () => null, () => [], rng);
+    this.final = new MataMata(`${this.id}_ko`, this.nome, 'continental', () => null, () => [], rng);
+    this.religar();
+  }
+
+  private cont: ModeloCalendario['continentais'];
+  private dias: number[];
+
+  /** Liga as funções dos play-offs e da fase final (no fim do construtor e ao restaurar um estado gravado). */
+  religar() {
+    const cfg = this.cfg, c = this.cont, dias = this.dias;
     const meio = (s: number) => ({ semana: s, ranhura: 'meio' as const, dias });
     const [d1, d2] = cfg.playoff as number[];
-    this.playoff = new MataMata(`${this.id}_pe`, `${this.nome} (play-off de eliminatórias)`, 'continental',
+    this.playoff.ligar(
       () => (this.terminouFase() ? this.classificacao().slice(d1 - 1, d2).map((l) => l.clube) : null),
-      () => [{ maos: 2, slots: [meio(c.playoff[0]), meio(c.playoff[1])] }], rng);
+      () => [{ maos: 2, slots: [meio(c.playoff[0]), meio(c.playoff[1])] }]);
     const [o1, o2] = cfg.directos_oitavos as number[];
     const diaFinal = this.id === 'UCL' ? { semana: c.final, ranhura: 'fds' as const, dias: [5] } : { semana: c.final, ranhura: 'meio' as const, dias };
-    this.final = new MataMata(`${this.id}_ko`, this.nome, 'continental',
+    this.final.ligar(
       () => {
         if (!this.playoff.terminada() || !this.terminouFase()) return null;
         const pos = new Map(this.classificacao().map((l, i) => [l.clube, i]));
@@ -229,7 +241,7 @@ export class FaseLigaUEFA implements Competicao {
         for (let i = 0; i < nr - 1; i++) r.push({ maos: 2, slots: [meio(pares[i][0]), meio(pares[i][1])] });
         r.push({ maos: 1, slots: [diaFinal], neutra: true });
         return r;
-      }, rng);
+      });
   }
 
   private terminouFase() {

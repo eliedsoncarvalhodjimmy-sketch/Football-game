@@ -45,6 +45,9 @@ export class MataMata implements Competicao {
     private rng: Rng,
   ) {}
 
+  /** Volta a ligar as funções (estado gravado, 18/12/2026: as funções não se gravam; o dono religa-as ao restaurar). */
+  ligar(obter: () => number[] | null, planear: (nRondas: number) => RondaCfg[]) { this.obter = obter; this.planear = planear; }
+
   private iniciar(): boolean {
     if (this.participantes) return true;
     const p = this.obter();

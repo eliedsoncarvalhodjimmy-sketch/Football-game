@@ -67,6 +67,9 @@ function ordemQuadro(K: number): number[] {
 }
 const nomeRonda = (n: number) => (n === 2 ? 'final' : n === 4 ? 'meias' : n === 8 ? 'quartos' : n === 16 ? 'oitavos' : n === 32 ? '1/16' : `1/${n / 2}`);
 
+/** Tarefa agendada das selecções. */
+type Tarefa = { k: 'convocar'; d: number; jan: Janela; Y: number } | { k: 'avaliar'; d: number } | { k: 'verao'; ini: number; Y: number; p: number };
+
 export class MundoSelecoes {
   readonly codigos = SELECOES_NACIONAIS.map((s) => s.codigo);
   readonly nomes = new Map(SELECOES_NACIONAIS.map((s) => [s.codigo, s.nome]));
@@ -86,7 +89,8 @@ export class MundoSelecoes {
   golosCarreira = new Map<number, number>();
   private preparadas = new Set<number>();
   private porDia = new Map<number, JogoSel[]>();
-  private agenda = new Map<number, (() => void)[]>();
+  /** Tarefas por dia (dados, não funções: o estado gravado de 18/12/2026 não guarda funções). */
+  private agenda = new Map<number, Tarefa[]>();
   private compDe = new Map<string, CompSel>();
   private aval = new Map<string, { pts: number; jogos: number; extra: number }>();
   private seq = 0;
@@ -121,7 +125,19 @@ export class MundoSelecoes {
     return out;
   }
 
-  private agendar(d: number, f: () => void) { const a = this.agenda.get(d); if (a) a.push(f); else this.agenda.set(d, [f]); }
+  private agendar(d: number, f: Tarefa) { const a = this.agenda.get(d); if (a) a.push(f); else this.agenda.set(d, [f]); }
+  private executar(t: Tarefa) {
+    if (t.k === 'convocar') { this.convocar(t.d, t.jan); this.amigaveis(t.jan, t.Y); }
+    else if (t.k === 'avaliar') this.avaliar(t.d);
+    else {
+      const { ini, Y } = t, verao = CICLO.verao[t.p] ?? [];
+      const nomes = verao.map((x) => `${COMP[x].nome} ${Y + 1}`);
+      this.convocar(ini - 3, { id: `verao-${Y + 1}`, nome: nomes.join(', '), ini, fim: ini + TORNEIO_VERAO.rondas.at(-1)!, jogos: [], torneio: verao.join(',') });
+      const equipas = verao.flatMap((x) => this.criarTorneio(x, Y, ini));
+      const conv = this.convocatorias.at(-1);
+      if (conv) conv.equipas = equipas;
+    }
+  }
   private marcar(j: JogoSel) { const a = this.porDia.get(j.dia); if (a) a.push(j); else this.porDia.set(j.dia, [j]); }
   jogosDoDia(d: number): JogoSel[] { return this.porDia.get(d) ?? []; }
 
@@ -130,7 +146,7 @@ export class MundoSelecoes {
     const Y = this.epocaDe(d);
     if (!this.preparadas.has(Y)) this.prepararEpoca(Y);
     const ag = this.agenda.get(d);
-    if (ag) { this.agenda.delete(d); for (const f of ag) f(); }
+    if (ag) { this.agenda.delete(d); for (const f of ag) this.executar(f); }
     for (const c of this.comps) if (!c.terminada && c.passo !== undefined && c.passo <= d) this.avancar(c, d);
     const js = this.porDia.get(d);
     if (js?.length) {
@@ -146,12 +162,12 @@ export class MundoSelecoes {
     for (const f of JANELAS_FIFA) {
       const ini = b + f.semana * 7, jan: Janela = { id: `${f.id}-${Y}`, nome: `Janela FIFA de ${f.nome}`, ini, fim: ini + f.dias - 1, jogos: f.jogos.map((o) => ini + o) };
       this.janelas.push(jan);
-      this.agendar(ini - 7, () => { this.convocar(ini - 7, jan); this.amigaveis(jan, Y); });
-      this.agendar(jan.fim, () => this.avaliar(jan.fim));
+      this.agendar(ini - 7, { k: 'convocar', d: ini - 7, jan, Y });
+      this.agendar(jan.fim, { k: 'avaliar', d: jan.fim });
     }
     // Contratos que acabam a 31 de Julho: renovação ou saída a 1 de Agosto.
     const ago = Math.floor(Date.UTC(Y, 7, 1) / DIA_MS);
-    if (ago > b) this.agendar(ago, () => this.avaliar(ago));
+    if (ago > b) this.agendar(ago, { k: 'avaliar', d: ago });
     const rng = Rng.de(this.w.semente, 'selecoes-epoca', Y);
     const uefa = this.porForca(this.ativas('UEFA'));
     if (CICLO.nacoes.fases.includes(p)) this.criarNacoes(Y, uefa, slots, rng);
@@ -165,13 +181,7 @@ export class MundoSelecoes {
     }
     const ini = b + TORNEIO_VERAO.semana * 7 + TORNEIO_VERAO.dia;
     const verao = CICLO.verao[p] ?? [];
-    if (verao.length) this.agendar(ini - 3, () => {
-      const nomes = verao.map((t) => `${COMP[t].nome} ${Y + 1}`);
-      this.convocar(ini - 3, { id: `verao-${Y + 1}`, nome: nomes.join(', '), ini, fim: ini + TORNEIO_VERAO.rondas.at(-1)!, jogos: [], torneio: verao.join(',') });
-      const equipas = verao.flatMap((t) => this.criarTorneio(t, Y, ini));
-      const conv = this.convocatorias.at(-1);
-      if (conv) conv.equipas = equipas;
-    });
+    if (verao.length) this.agendar(ini - 3, { k: 'verao', ini, Y, p });
   }
 
   ativas(conf: string): string[] { return this.codigos.filter((c) => CONFEDERACAO[c] === conf && !SUSPENSAS.includes(c)); }

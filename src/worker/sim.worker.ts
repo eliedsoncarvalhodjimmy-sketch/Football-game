@@ -6,12 +6,25 @@ import type { Sessao as TSessao, Etapa } from '../jogo/sessao.ts';
 import type { Pedido, Resposta } from './protocolo.ts';
 import { lerCamadaDadosReais } from '../dadosReais/armazem.ts';
 import { definirDadosReais } from '../dadosReais/runtime.ts';
+import { abrirEstados, gravarEstado, chaveEstado } from '../storage/estadoGravado.ts';
+import { INTERFACE } from '../config/interface.ts';
 
 const pronta: Promise<TSessao> = (async () => {
   const camada = await lerCamadaDadosReais();
   if (camada) definirDadosReais(camada);
   const [{ GlobSource }, { Sessao }] = await Promise.all([import('../data/GlobSource.ts'), import('../jogo/sessao.ts')]);
-  return new Sessao(new GlobSource());
+  const s = new Sessao(new GlobSource());
+  // Estado gravado (18/12/2026): no fecho de cada semana, o estado inteiro vai para o IndexedDB (carregar abre-o).
+  void abrirEstados();
+  s.aoFimSemana = () => {
+    const r = s.registo;
+    if (!r || r.semanas % INTERFACE.estado_cada_semanas !== 0) return;
+    let g: ReturnType<typeof s.estadoGravado> = null;
+    try { g = s.estadoGravado(); } catch (e) { console.warn('Estado gravado:', (e as Error).message); return; }
+    if (!g) return;
+    try { void gravarEstado(chaveEstado(r.semente, r.clube), g.estado); } catch (e) { console.warn('Estado gravado:', (e as Error).message); } finally { g.repor(); }
+  };
+  return s;
 })();
 /** Erro da simulação com o sítio onde aconteceu (ficheiro:linha:coluna do pacote), para o relatório do utilizador. */
 function comLocal(e: Error): Error {

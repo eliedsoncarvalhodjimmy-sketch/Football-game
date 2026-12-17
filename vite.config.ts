@@ -206,7 +206,7 @@ export default defineConfig({
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).
-  define: { __FUTCEO_FM27_IMPORTADO__: JSON.stringify(FM27_ACTIVO), __FUTCEO_PACOTE_IMAGENS__: JSON.stringify(PACOTE_IMAGENS), __FUTCEO_VERSAO__: JSON.stringify(process.env.FUTCEO_VERSAO ?? '') },
+  define: { __FUTCEO_FM27_IMPORTADO__: JSON.stringify(FM27_ACTIVO), __FUTCEO_PACOTE_IMAGENS__: JSON.stringify(PACOTE_IMAGENS), __FUTCEO_VERSAO__: JSON.stringify(process.env.FUTCEO_VERSAO ?? ''), __FUTCEO_BUILD__: JSON.stringify(String(Date.now())) },
   worker: { format: 'es' },
   // JSX dos componentes React (rostos e página de teste) sem plugin: o esbuild do Vite trata do .tsx.
   esbuild: { jsx: 'automatic' },

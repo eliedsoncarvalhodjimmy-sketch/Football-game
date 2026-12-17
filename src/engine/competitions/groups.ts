@@ -52,10 +52,21 @@ export class GruposEliminatorias implements Competicao {
       this.total += jogos.length;
       this.grupos.push({ clubes, tabela: new Tabela(clubes), jogos });
     }
-    const c = m.continentais;
+    this.cont = m.continentais;
+    this.dias = dias;
+    this.ko = new MataMata(`${this.id}_ko`, this.nome, 'continental', () => null, () => [], rng);
+    this.religar();
+  }
+
+  private cont: ModeloCalendario['continentais'];
+  private dias: number[];
+
+  /** Liga as funções da fase final (no fim do construtor e ao restaurar um estado gravado). */
+  religar() {
+    const c = this.cont, dias = this.dias;
     const meio = (s: number) => ({ semana: s, ranhura: 'meio' as const, dias });
-    const apuram = Number(cfg.apuram_por_grupo);
-    this.ko = new MataMata(`${this.id}_ko`, this.nome, 'continental',
+    const apuram = Number(this.cfg.apuram_por_grupo);
+    this.ko.ligar(
       () => {
         if (this.registados < this.total) return null;
         // Cabeças-de-série: 1.os classificados (por pontos, dg, gm) e depois os 2.os.
@@ -73,7 +84,7 @@ export class GruposEliminatorias implements Competicao {
         for (let i = 0; i < nr - 1; i++) r.push({ maos: 2, slots: [meio(pares[i][0]), meio(pares[i][1])] });
         r.push({ maos: 1, slots: [{ semana: c.final, ranhura: 'fds', dias: [5] }], neutra: true });
         return r;
-      }, rng);
+      });
   }
 
   classificacao(g: { tabela: Tabela }): LinhaTabela[] {

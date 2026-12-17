@@ -2,6 +2,7 @@
 // clube, perfil, semanas e comandos) e um resumo para a lista; carregar = reconstruir o jogo no worker.
 // Sem IndexedDB (navegação privada, testes), as gravações ficam em memória durante a sessão.
 import type { RegistoJogo } from '../jogo/sessao.ts';
+import { apagarEstado, chaveEstado } from './estadoGravado.ts';
 
 export interface Gravacao {
   conta: string;
@@ -56,8 +57,15 @@ export async function listar(conta: string): Promise<Gravacao[]> {
 }
 
 export async function apagar(conta: string, ranhura: number): Promise<void> {
+  const g = memoria.get(chave(conta, ranhura)) ?? (await tx('readonly', (s) => s.get(chave(conta, ranhura)) as IDBRequest<Gravacao | undefined>)) ?? null;
   memoria.delete(chave(conta, ranhura));
   await tx('readwrite', (s) => s.delete(chave(conta, ranhura)));
+  // Estado gravado da carreira (18/12/2026; dezenas de MB): sai quando nenhuma gravação dessa carreira fica.
+  if (g) {
+    const k = chaveEstado(g.registo.semente, g.registo.clube);
+    const todas = (await tx('readonly', (s) => s.getAll() as IDBRequest<Gravacao[]>)) ?? [...memoria.values()];
+    if (!todas.some((x) => chaveEstado(x.registo.semente, x.registo.clube) === k)) await apagarEstado(k);
+  }
 }
 
 /** Primeira ranhura livre (1…n), ou null. */

@@ -497,11 +497,18 @@ async function manterEcra(ligar: boolean) {
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) trinco = null; else if (SIM.aCorrer) void manterEcra(true); });
 /** Na APK: serviço em primeiro plano (notificação "A simular…") enquanto a simulação corre, para o Android não congelar a app. */
+let pararServico: ReturnType<typeof setTimeout> | null = null;
 function servicoSim(ligar: boolean) {
-  try {
-    const p = (window as unknown as { Capacitor?: { Plugins?: Record<string, Record<string, (() => Promise<void>) | undefined>> } }).Capacitor?.Plugins?.Simulacao;
-    void p?.[ligar ? 'iniciar' : 'parar']?.()?.catch(() => undefined);
-  } catch { /* fora da APK: nada */ }
+  const chamar = (m: 'iniciar' | 'parar') => {
+    try {
+      const p = (window as unknown as { Capacitor?: { Plugins?: Record<string, Record<string, (() => Promise<void>) | undefined>> } }).Capacitor?.Plugins?.Simulacao;
+      void p?.[m]?.()?.catch(() => undefined);
+    } catch { /* fora da APK: nada */ }
+  };
+  // 18/12/2026: parar logo depois de arrancar fechava a app no Android; pára só ao fim de 15 s sem simular.
+  if (pararServico) { clearTimeout(pararServico); pararServico = null; }
+  if (ligar) chamar('iniciar');
+  else pararServico = setTimeout(() => { pararServico = null; chamar('parar'); }, 15000);
 }
 /** Marca de "simulação em curso" (por carreira): fica se a app for fechada a meio e retoma ao abrir a carreira. */
 const chaveSim = () => `futceo-sim-${E.conta ?? ''}-${E.ranhura ?? ''}`;

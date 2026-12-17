@@ -19,19 +19,28 @@ import type { Config2D } from '../engine/match2d/Motor2D.ts';
 import { carregarDados, type Dados } from '../data/load.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
 import type { DataSource } from '../data/DataSource.ts';
-import { construirMundo, type World } from '../engine/world.ts';
+import { construirMundo, religarModulos, type World } from '../engine/world.ts';
 import { Simulador } from '../engine/simulador.ts';
 import { rotuloEpoca } from '../historico/historico.ts';
 import { ControladorUtilizador } from '../club/controladorUtilizador.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { VERSAO_MOTOR } from '../config/interface.ts';
+import { prepararEstado, restaurarClasses, impressao, type EstadoGravado } from './instantaneo.ts';
+import { lerEstado, chaveEstado } from '../storage/estadoGravado.ts';
+import { fisicoEditado, fotosGaleria } from '../editor/runtime.ts';
+
+declare const __FUTCEO_BUILD__: string;
+/** Compilação (o estado gravado só serve na mesma). */
+const BUILD = `${VERSAO_MOTOR}|${typeof __FUTCEO_BUILD__ === 'string' ? __FUTCEO_BUILD__ : ''}`;
+/** Campos da sessão que não entram no estado gravado (dados estáticos, filme e quem o recebe, ganchos, registo). */
+const FORA_DO_ESTADO = new Set(['dados', 'fonte', 'aoFilme', 'filme', 'registo', 'aoFimSemana', 'reconstruindoAte', 'comandosSaltados', 'semanasRestauradas']);
 export { avisoVersao } from './versao.ts';
 import { PERFIS_DONO } from '../config/perfis.ts';
 import { CARTEIRA } from '../config/dividas.ts';
 import { fortuna } from '../donos/dono.ts';
 import { abrirLivro } from '../club/store.ts';
-import { abrirCarteira, emprestarAoClube, doarAoClube, definirSalario } from '../economia/carteira.ts';
+import { abrirCarteira, ligarCarteira, emprestarAoClube, doarAoClube, definirSalario } from '../economia/carteira.ts';
 import { liquidar, type PedidoLiquidacao } from '../economia/liquidacao.ts';
 import type { Proposta } from '../economia/renegociacao.ts';
 import type { Mandato } from '../economia/director.ts';
@@ -361,8 +370,15 @@ export class Sessao {
     if (w.motor && w.jogadores) { w.pretemporada = new PreTemporada(w, c); w.pretemporada.preparar(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai'));
       w.gabinete = new Gabinete(w, c); w.gabinete.inicio(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai')); }
     this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
-    // Fase 6 do motor 2D: os jogos do clube do utilizador jogam-se no modo detalhado. O resumo fica na gravação (carregar
-    // não volta a simular) e a configuração do último jogo fica para o ecrã do jogo o mostrar por lances.
+    this.ligarJogo2d();
+    // Simulação dia a dia: a semana arranca já (dias dos jogos decididos), antes de qualquer comando do utilizador.
+    this.sim?.prepararSemana();
+  }
+
+  /** Fase 6 do motor 2D: os jogos do clube do utilizador jogam-se no modo detalhado. O resumo fica na gravação (carregar
+   *  não volta a simular) e a configuração do último jogo fica para o ecrã do jogo o mostrar por lances. */
+  private ligarJogo2d() {
+    const w = this.w!;
     if (w.motor && JOGO_2D.activo) w.motor.jogo2d = (casa, fora, neutro, dia, chave) => {
       const config = configJogo2D(w, casa, fora, neutro, dia, `${w.semente}|${chave}`);
       const guardados = (this.registo!.jogos2d ??= {});
@@ -381,8 +397,6 @@ export class Sessao {
       this.ultimoJogo2D = { chave, config, resumo, casa: casa.clube, fora: fora.clube, dia };
       return resumo;
     };
-    // Simulação dia a dia: a semana arranca já (dias dos jogos decididos), antes de qualquer comando do utilizador.
-    this.sim?.prepararSemana();
   }
 
   /** O último jogo do utilizador jogado no motor 2D (para o ecrã do jogo). */
@@ -842,8 +856,57 @@ export class Sessao {
       if (gm - gs > (k.maiorVitoria?.dif ?? 0)) k.maiorVitoria = { dif: gm - gs, texto: `${w.clubes[j.casa].nome} ${j.r.gc}–${j.r.gf} ${w.clubes[j.fora].nome}` };
     }
     this.jogosDaSemana = [];
+    // Estado gravado: no fecho da semana, antes de a seguinte arrancar (a reconstruir, só no fim).
+    if (this.aoFimSemana && (this.reconstruindoAte < 0 || this.registo!.semanas === this.reconstruindoAte)) this.aoFimSemana();
     this.sim!.prepararSemana();
     return jogos;
+  }
+
+  /** Chamado no fecho de cada semana, antes de a seguinte arrancar (o worker grava aí o estado). */
+  aoFimSemana: (() => void) | null = null;
+  private reconstruindoAte = -1;
+  /** Semanas que a última reconstrução tirou do estado gravado (0 = refez tudo). */
+  semanasRestauradas = 0;
+
+  /** Estado para gravar (só no fecho da semana, dentro de `aoFimSemana`): `repor` volta a pôr as funções. */
+  estadoGravado(): { estado: EstadoGravado; repor: () => void } | null {
+    const sim = this.sim, r = this.registo;
+    if (!this.w || !sim || !r || this.clube < 0 || sim.diaSemana !== 0 || sim.semanaPronta) return null;
+    const raiz: Record<string, unknown> = {};
+    for (const k of Object.keys(this)) if (!FORA_DO_ESTADO.has(k)) raiz[k] = (this as unknown as Record<string, unknown>)[k];
+    raiz.__runtime = { fisico: [...fisicoEditado], fotos: [...fotosGaleria], originais: [...originais] };
+    return prepararEstado({ build: BUILD, semente: r.semente, clube: r.clube, fonte: r.fonte ?? 'gerado', assinaturaFm27: r.assinaturaFm27 ?? '',
+      semanas: r.semanas, nComandos: r.comandos.length, impressao: impressao(JSON.stringify([r.edicoes ?? null, r.comandos])) }, raiz);
+  }
+
+  /** Estado gravado que serve para reconstruir `r` (mesma compilação e carreira; os mesmos comandos até lá). */
+  private async estadoPara(r: RegistoJogo): Promise<EstadoGravado | null> {
+    if (r.versaoMotor !== VERSAO_MOTOR) return null;
+    const e = await lerEstado(chaveEstado(r.semente, r.clube));
+    const m = e?.meta;
+    if (!e || !m || m.build !== BUILD || m.semente !== r.semente || m.clube !== r.clube || m.fonte !== (r.fonte ?? 'gerado')
+      || m.assinaturaFm27 !== (r.assinaturaFm27 ?? '') || m.semanas > r.semanas) return null;
+    const antes = (r.comandos ?? []).filter((c) => c.semana < m.semanas);
+    if (antes.length !== m.nComandos || impressao(JSON.stringify([r.edicoes ?? null, antes])) !== m.impressao) return null;
+    return e;
+  }
+
+  /** Abre um estado gravado: classes, campos da sessão, estado dos módulos e as funções religadas. */
+  private restaurar(e: EstadoGravado, r: RegistoJogo) {
+    restaurarClasses(e);
+    const { __runtime: rt, ...campos } = e.raiz as Record<string, unknown> & { __runtime: { fisico: [string, never][]; fotos: [string, string][]; originais: [string, Record<string, string | number>][] } };
+    Object.assign(this, campos);
+    limparRuntime();
+    for (const [k, v] of rt.fisico) fisicoEditado.set(k, v);
+    for (const [k, v] of rt.fotos) fotosGaleria.set(k, v);
+    for (const [k, v] of rt.originais) originais.set(k, v);
+    const w = this.w!;
+    religarModulos(w, this.dados!);
+    this.ligarJogo2d();
+    if (w.economia?.carteira) ligarCarteira(w.economia);
+    w.mercado?.religar();
+    this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: e.meta.semanas, dias: 0, comandos: (r.comandos ?? []).slice(0, e.meta.nComandos), jogos2d: { ...(r.jogos2d ?? {}) } };
+    this.sim!.prepararSemana();
   }
 
   /** O que pede a atenção do utilizador agora (simulação dia a dia: o que for novo depois de um dia pára a simulação).
@@ -918,17 +981,27 @@ export class Sessao {
     this.dados ??= await carregarDados(this.fonte);
     const aviso = avisoOrigem(r, this.dados);
     if (aviso) throw new Error(aviso);
-    await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes);
-    this.comecar(r.clube, r.perfil);
-    this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };
+    // Estado gravado (18/12/2026): abre-se o da última semana e só se refazem os dias seguintes.
+    let k0 = 0, est: EstadoGravado | null = null;
+    try { est = await this.estadoPara(r); } catch { est = null; }
+    if (est) {
+      prog('reconstrucao', 0.2, 'A abrir o estado gravado');
+      try { this.restaurar(est, r); k0 = est.meta.semanas; } catch { est = null; }
+    }
+    if (!est) {
+      await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes);
+      this.comecar(r.clube, r.perfil);
+      this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };
+    }
+    this.semanasRestauradas = k0;
     const n = r.semanas;
     const cmds = r.comandos ?? [];
     // Outra versão do motor (avisoVersao): um comando que já não seja válido no mundo reconstruído é saltado e contado;
     // na mesma versão, um comando inválido é um erro (a reconstrução tem de ser exacta).
     const outraVersao = r.versaoMotor !== VERSAO_MOTOR;
-    const validos: typeof cmds = [];
+    const validos: typeof cmds = this.registo!.comandos = est ? this.registo!.comandos : [];
     this.comandosSaltados = 0;
-    let q = 0;
+    let q = validos.length;
     const aplicarAte = (semana: number, dia: number) => {
       while (q < cmds.length && (cmds[q].semana < semana || (cmds[q].semana === semana && (cmds[q].dia ?? 0) <= dia))) {
         const c = cmds[q++];
@@ -936,10 +1009,13 @@ export class Sessao {
         try { this.aplicar(c.dados); validos.push(c); } catch { this.comandosSaltados++; }
       }
     };
-    for (let k = 0; k < n; k++) {
-      for (let d = 0; d < 7; d++) { aplicarAte(k, d); this.avancarDia(); }
-      if (k % 4 === 0 || k === n - 1) prog('reconstrucao', 0.3 + (0.7 * (k + 1)) / n, `A reconstruir a carreira: semana ${k + 1} de ${n}`);
-    }
+    this.reconstruindoAte = n;
+    try {
+      for (let k = k0; k < n; k++) {
+        for (let d = 0; d < 7; d++) { aplicarAte(k, d); this.avancarDia(); }
+        if (k % 4 === 0 || k === n - 1) prog('reconstrucao', 0.3 + (0.7 * (k + 1 - k0)) / Math.max(1, n - k0), `A reconstruir a carreira: semana ${k + 1} de ${n}`);
+      }
+    } finally { this.reconstruindoAte = -1; }
     // Semana a meio (simulação dia a dia).
     const nd = Math.max(0, Math.min(6, r.dias ?? 0));
     for (let d = 0; d < nd; d++) { aplicarAte(n, d); this.avancarDia(); }

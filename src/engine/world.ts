@@ -206,6 +206,14 @@ export class World {
   }
 }
 
+/** Estado dos módulos que vem dos dados (fotos editadas, rostos, selecções), ao restaurar um estado gravado (18/12/2026). */
+export function religarModulos(w: World, d: Dados) {
+  definirFotosEditadas(d.fm27?.edicoes ?? null);
+  definirRostosFm27(d.fm27?.rostos ?? null);
+  definirSelecoesFm27(d.fm27?.selecoes ?? null);
+  if (w.jogadores && d.fm27) quarentenaFotos((id) => w.jogadores?.idx(id) !== undefined);
+}
+
 export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World {
   const w = new World(op.semente, epoca, d.continental);
   w.modo = op.modo;
