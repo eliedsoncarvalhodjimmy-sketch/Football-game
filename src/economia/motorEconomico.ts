@@ -11,7 +11,8 @@ import { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
-import type { JogoR } from '../engine/competitions/base.ts';
+import { vencedor, type JogoR } from '../engine/competitions/base.ts';
+import { cfgSupertaca, type CfgSupertaca } from '../config/supertacas.ts';
 import type { Premio, RegrasLiga } from '../data/types.ts';
 import { CORTES_CRISE, DESCOBERTO, DIVIDA_INICIAL as DI, RECUPERACAO } from '../config/divida.ts';
 import { INFLACAO } from '../config/valor.ts';
@@ -715,10 +716,20 @@ export class Economia {
       const pf = j.r.gf > j.r.gc ? 3 : j.r.gc === j.r.gf ? 1 : 0;
       s.forma[j.casa] = 0.8 * (s.forma[j.casa] || 1.4) + 0.2 * pc;
       s.forma[j.fora] = 0.8 * (s.forma[j.fora] || 1.4) + 0.2 * pf;
+      const sup = cfgSupertaca(j.comp);
+      if (sup) this.premiosSupertaca(sup, j);
       if (j.neutro || w.liga[j.casa] < 0) continue;
-      const tipo = CONTINENTAIS.has(j.comp) ? 'continental' : this.ligaIds.has(j.comp) ? 'liga' : j.comp.includes('PO') || j.comp.includes('BAR') ? 'playoff' : 'taca';
+      const tipo = sup ? 'taca' : CONTINENTAIS.has(j.comp) ? 'continental' : this.ligaIds.has(j.comp) ? 'liga' : j.comp.includes('PO') || j.comp.includes('BAR') ? 'playoff' : 'taca';
       this.receber(j.casa, 'bilheteira', this.receitaJogo(j.casa, j.fora, tipo));
     }
+  }
+
+  /** Supertaças (18/12/2026): o prémio da ronda aos dois clubes no dia do jogo e, na final, o extra do vencedor. */
+  private premiosSupertaca(cfg: CfgSupertaca, j: JogoR) {
+    const P = cfg.premios, nR = cfg.formato === 'quatro' ? 2 : 1;
+    const v = P.rondas_eur[j.ronda - 1] ?? 0;
+    for (const c of [j.casa, j.fora]) if (v) this.receber(c, 'premios', v);
+    if (j.ronda === nR && P.campeao_extra_eur) this.receber(vencedor(j), 'premios', P.campeao_extra_eur);
   }
 
   mes(dia: number) {

@@ -25,9 +25,10 @@ export class JanelaPremios {
   }
 
   /** Categoria de uma competição (pelo id): liga, taça, continental 1–3 ou outra. */
-  categoria(comp: string, tipo: 'liga' | 'taca' | 'continental' | 'outra'): number {
+  categoria(comp: string, tipo: 'liga' | 'taca' | 'supertaca' | 'continental' | 'outra'): number {
     if (tipo === 'liga') return IDX_CAT.liga;
     if (tipo === 'taca') return IDX_CAT.taca;
+    if (tipo === 'supertaca') return IDX_CAT.supertaca;
     if (tipo === 'continental') return IDX_CAT[CATEGORIA_CONTINENTAL[comp] ?? 'continental_3'];
     return IDX_CAT.outra;
   }

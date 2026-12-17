@@ -40,6 +40,7 @@ export function titulosDaJanela(regs: RegistoEpoca[]): TituloJanela[] {
   for (const reg of regs) {
     for (const c of Object.values(reg.campeoes)) out.push({ cat: IDX_CAT.liga, clube: c, peso: PT.titulos.liga });
     for (const t of Object.values(reg.tacas)) if (t.vencedor !== undefined && t.vencedor >= 0) out.push({ cat: IDX_CAT.taca, clube: t.vencedor, peso: PT.titulos.taca });
+    for (const t of Object.values(reg.supertacas ?? {})) if (t.vencedor >= 0) out.push({ cat: IDX_CAT.supertaca, clube: t.vencedor, peso: PT.titulos.supertaca });
     for (const [id, x] of Object.entries(reg.continentais)) {
       const cat = CATEGORIA_CONTINENTAL[id] ?? 'continental_3';
       out.push({ cat: IDX_CAT[cat], clube: x.vencedor, peso: PT.titulos[cat] ?? 0 });

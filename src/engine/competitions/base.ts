@@ -29,7 +29,7 @@ export interface JogoR extends Jogo {
 export interface Competicao {
   id: string;
   nome: string;
-  tipo: 'liga' | 'playoff' | 'barragem' | 'taca' | 'continental';
+  tipo: 'liga' | 'playoff' | 'barragem' | 'taca' | 'continental' | 'supertaca';
   /** Jogos marcados para a semana (pode criar a ronda seguinte quando a anterior terminou). */
   jogosDaSemana(semana: number): JogoR[];
   /** Regista um jogo já simulado. */

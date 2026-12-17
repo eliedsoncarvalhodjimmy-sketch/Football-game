@@ -10,6 +10,7 @@ import { Temporada } from '../engine/season/temporada.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { MataMata } from '../engine/competitions/matamata.ts';
 import { Taca } from '../engine/competitions/taca.ts';
+import { Supertaca } from '../engine/competitions/supertaca.ts';
 import { FaseLigaUEFA } from '../engine/competitions/leaguePhase.ts';
 import { GruposEliminatorias } from '../engine/competitions/groups.ts';
 import { Tabela } from '../engine/competitions/table.ts';
@@ -58,7 +59,7 @@ import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 
 /** Classes que podem estar no estado (nome estável, mesmo com o código minificado). */
 const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
-  World, Simulador, Temporada, CompLiga, MataMata, Taca, FaseLigaUEFA, GruposEliminatorias, Tabela, Rng, Prestigio, JanelaPremios,
+  World, Simulador, Temporada, CompLiga, MataMata, Taca, Supertaca, FaseLigaUEFA, GruposEliminatorias, Tabela, Rng, Prestigio, JanelaPremios,
   Nxgn, Scouting, Conselhos, MissoesJovens, Romano, Imprensa, TreinoPosicao, PlayerStore, ControladorUtilizador, IAClubes,
   ControladorIA, ClubStore, MenteClubes, Direccao, Atractividade, MercadoUtilizador, Contratos, Direitos, Mercado, PlanosPlantel,
   MinutosJogadores, LigasJuvenis, Academia, PreTemporada, Gabinete, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,

@@ -1,5 +1,6 @@
 // Vista da Imprensa (Prompt 16, Bloco C): feed (notícias, rumores, destaques), relatórios semanais e resultados da
 // jornada de qualquer liga ou taça (com os destaques dessa jornada). As conferências ficam só como gancho.
+import { cfgSupertaca } from '../config/supertacas.ts';
 import { destaquesJogos, type ItemImprensa, type Ligacao, type Tom } from '../imprensa/imprensa.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -44,7 +45,7 @@ export function vistaImprensa(w: World, c: number, temporadas: Temporada[], lido
     const js = t.jogos.filter((j) => j.comp === cp.id && j.r);
     if (!js.length || jogosDe.has(cp.id)) continue;
     jogosDe.set(cp.id, js);
-    const grupo = cp.tipo === 'continental' ? 'Continentais' : w.pacotes.find((pk) => pk.manifest.piramide?.some((l) => cp.id.startsWith(l)) || pk.manifest.tacas?.includes(cp.id) || pk.ligas.some((li) => w.ligas[li].regras.id === cp.id))?.manifest.nome ?? 'Outras';
+    const grupo = cp.tipo === 'continental' || cp.id === 'UESC' ? 'Continentais' : w.pacotes.find((pk) => pk.manifest.piramide?.some((l) => cp.id.startsWith(l)) || pk.manifest.tacas?.includes(cp.id) || pk.ligas.some((li) => w.ligas[li].regras.id === cp.id || w.ligas[li].regras.id === cfgSupertaca(cp.id)?.liga))?.manifest.nome ?? 'Outras';
     comps.push({ id: cp.id, nome: cp.nome, grupo, minha: js.some((j) => j.casa === c || j.fora === c) });
   }
   const id = sel?.comp && jogosDe.has(sel.comp) ? sel.comp : jogosDe.has(ligaMinha) ? ligaMinha : comps[0]?.id ?? '';

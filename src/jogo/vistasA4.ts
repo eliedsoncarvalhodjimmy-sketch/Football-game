@@ -16,6 +16,9 @@ import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { FaseLigaUEFA } from '../engine/competitions/leaguePhase.ts';
+import { Taca } from '../engine/competitions/taca.ts';
+import { Supertaca } from '../engine/competitions/supertaca.ts';
+import { cfgSupertaca } from '../config/supertacas.ts';
 import { vencedor } from '../engine/competitions/base.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { NOME_CARGO, CARGOS, type Cargo } from '../config/staff.ts';
@@ -248,6 +251,8 @@ export interface VistaCompeticoes {
   /** Clubes do mundo (para a pesquisa das Competições: abre a ficha do clube). */
   clubes: { id: string; nome: string; cores: [string, string]; liga: string; ligaId: string; pais: string }[];
   sel: string;
+  /** Tipo da competição escolhida (liga, taca, supertaca, continental, ...). */
+  tipoSel: string;
   tabela: { pos: number; id: string; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; gm: number; gs: number; pts: number; zona: string }[] | null;
   jogos: { ronda: string; data: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean }[];
   calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
@@ -277,11 +282,13 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const st = w.jogadores!;
   // Grupo de cada competição no selector: o país do pacote (ligas, taças e play-offs) ou "Continentais".
   const grupoDe = (id: string, tipo: string) => {
-    if (tipo === 'continental') return 'Continentais';
-    const p = w.pacotes.find((pk) => pk.manifest.piramide?.some((l) => id.startsWith(l)) || pk.manifest.tacas?.includes(id) || pk.ligas.some((li) => w.ligas[li].regras.id === id));
+    if (tipo === 'continental' || id === 'UESC') return 'Continentais';
+    const ligaSup = cfgSupertaca(id)?.liga;
+    const p = w.pacotes.find((pk) => pk.manifest.piramide?.some((l) => id.startsWith(l)) || pk.manifest.tacas?.includes(id) || pk.ligas.some((li) => w.ligas[li].regras.id === id || w.ligas[li].regras.id === ligaSup));
     return p?.manifest.nome ?? 'Outras';
   };
-  const comps = t ? t.comps.map((x) => ({ id: x.id, nome: x.nome, tipo: x.tipo, grupo: grupoDe(x.id, x.tipo), minha: t.jogos.some((j) => j.comp === x.id && (j.casa === c || j.fora === c)) || (x instanceof CompLiga && x.clubes.includes(c)) })) : [];
+  const comps = t ? t.comps.map((x) => ({ id: x.id, nome: x.nome, tipo: x.tipo, grupo: grupoDe(x.id, x.tipo), minha: t.jogos.some((j) => j.comp === x.id && (j.casa === c || j.fora === c)) || (x instanceof CompLiga && x.clubes.includes(c))
+    || (x instanceof Taca && w.liga[c] >= 0 && x.regras.participantes.includes(w.ligas[w.liga[c]].regras.id)) || (x instanceof Supertaca && x.participantes.includes(c)) })) : [];
   const ligaMinha = w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.id : '';
   const id = sel && (comps.some((x) => x.id === sel) || w.historico?.competicoes(registos).includes(sel)) ? sel : ligaMinha;
   const comp = t?.comps.find((x) => x.id === id);
@@ -301,7 +308,10 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const res = (j: JogoR) => (j.r ? `${j.r.gc}–${j.r.gf}${j.r.pen ? ` (${j.r.pen[0]}–${j.r.pen[1]} g.p.)` : ''}` : '');
   const dataJ = (j: JogoR) => dataPt(j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0));
   const jogos = t && comp && !(comp instanceof CompLiga) ? t.jogos.filter((j) => j.comp === id).slice(-60).reverse().map((j) => ({ ronda: `Ronda ${j.ronda}`, data: dataJ(j), casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), meu: j.casa === c || j.fora === c })) : [];
-  const fases = t && comp ? fasesEliminar(w, t, id, c, dataJ) : [];
+  // Taças e supertaças (18/12/2026): eliminatórias por ronda, com o nome pela distância à final.
+  const nomeTaca = (nR: number) => (r: number) => (r === nR ? 'Final' : r === nR - 1 ? 'Meias-finais' : r === nR - 2 ? 'Quartos-de-final' : r === nR - 3 ? 'Oitavos-de-final' : `${r}.ª eliminatória`);
+  const fases = !t || !comp ? [] : comp instanceof Taca ? fasesEliminar(w, t, [id], c, dataJ, nomeTaca(comp.nRondas)) : comp instanceof Supertaca ? fasesEliminar(w, t, [id], c, dataJ, nomeTaca(comp.nRondas))
+    : fasesEliminar(w, t, [`${id}_pe`, `${id}_ko`], c, dataJ);
   // Calendário do clube: jogados e os próximos já sorteados.
   const meus: JogoR[] = [];
   if (t) {
@@ -329,14 +339,14 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const titulos = h ? h.titulos(id, registos).map((x) => ({ clube: x.clube, titulos: x.titulos, anteriores: x.anteriores, vices: x.vices, ultimo: x.epocas[0] ?? '', cores: coresDe(x.clube) })) : [];
   const premios = h ? (Object.keys(PREMIOS_HISTORICO) as (keyof typeof PREMIOS_HISTORICO)[]).map((k) => ({ id: k, nome: PREMIOS_HISTORICO[k].nome, lista: h.premios(k).map((p) => ({ ano: p.ano, jogador: p.jogador, clube: p.clube, nota: p.nota, fonte: p.fonte, cores: coresDe(p.clube) })) })) : [];
   const comps2: VistaCompeticoes['comps'] = [...comps];
-  for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
+  for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: cfgSupertaca(x)?.nome ?? x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));
-  return { comps: comps2, clubes: clubesV, sel: id, tabela, jogos, calendario, marcadores, assistentes, historico, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga };
+  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, marcadores, assistentes, historico, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga };
 }
 
-/** Eliminatórias das fases a eliminar de uma continental (ids `<id>_pe` e `<id>_ko`): jogadas e já sorteadas, agrupadas por ronda. */
-function fasesEliminar(w: World, t: Temporada, id: string, c: number, dataJ: (j: JogoR) => string): VistaCompeticoes['fases'] {
-  const sub = [`${id}_pe`, `${id}_ko`];
+/** Eliminatórias das fases a eliminar de uma continental (ids `<id>_pe` e `<id>_ko`) ou das rondas de uma taça (`[id]`, com
+ *  `nomeRonda`): jogadas e já sorteadas, agrupadas por ronda. */
+function fasesEliminar(w: World, t: Temporada, sub: string[], c: number, dataJ: (j: JogoR) => string, nomeRonda?: (r: number) => string): VistaCompeticoes['fases'] {
   const todos = t.jogos.filter((j) => sub.includes(j.comp));
   for (let s = t.semana; s < t.semana + 40; s++) for (const cp of t.comps) for (const j of cp.jogosPrevistos?.(s) ?? []) if (sub.includes(j.comp) && !todos.includes(j)) todos.push(j);
   if (!todos.length) return [];
@@ -348,10 +358,10 @@ function fasesEliminar(w: World, t: Temporada, id: string, c: number, dataJ: (j:
     const par = l.find((x) => (x[0].casa === j.fora && x[0].fora === j.casa) || (x[0].casa === j.casa && x[0].fora === j.fora));
     if (par) par.push(j); else l.push([j]);
   }
-  const ordemRonda = (k: string) => (k.startsWith(`${id}_pe`) ? 0 : 100) + Number(k.split(':')[1]);
+  const ordemRonda = (k: string) => (k.endsWith('_pe') || k.includes('_pe:') ? 0 : 100) + Number(k.split(':')[1]);
   const out: VistaCompeticoes['fases'] = [];
   for (const [k, ties] of [...rondas.entries()].sort(([a], [b]) => ordemRonda(a) - ordemRonda(b))) {
-    const nome = k.startsWith(`${id}_pe`) ? 'Play-off' : NOME_RONDA_KO[ties.length] ?? `Ronda ${k.split(':')[1]}`;
+    const nome = nomeRonda ? nomeRonda(Number(k.split(':')[1])) : k.includes('_pe:') ? 'Play-off' : NOME_RONDA_KO[ties.length] ?? `Ronda ${k.split(':')[1]}`;
     out.push({ nome, eliminatorias: ties.map((l) => {
       l.sort((x, y) => x.semana - y.semana || x.dia - y.dia);
       const A = l[0].casa, B = l[0].fora, cl = w.clubes;

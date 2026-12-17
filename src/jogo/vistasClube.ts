@@ -69,7 +69,8 @@ export interface VistaCalendario {
 function tipoDe(t: Temporada, comp: string): TipoJogoCal {
   const c = t.comps.find((x) => x.id === comp);
   if (!c) return 'liga';
-  if (c.tipo === 'taca') return 'taca';
+  if (c.tipo === 'taca' || (c.tipo === 'supertaca' && comp !== 'UESC')) return 'taca';
+  if (c.tipo === 'supertaca') return 'ucl';
   if (c.tipo !== 'continental') return 'liga';
   return comp.startsWith('UECL') ? 'uecl' : comp.startsWith('UEL') ? 'uel' : comp.startsWith('UCL') ? 'ucl' : 'cont';
 }

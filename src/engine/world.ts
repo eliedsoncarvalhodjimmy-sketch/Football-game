@@ -19,6 +19,7 @@ import { Mercado } from '../mercado/mercado.ts';
 import { Academia } from '../academia/academia.ts';
 import { HistoricoMundo } from '../historico/historico.ts';
 import { Rng } from '../core/rng.ts';
+import { baseSupertacasInicial } from './season/supertacas.ts';
 import { vagasIniciais, type EntradaLiga } from './season/qualify.ts';
 import { PlayerStore } from '../players/store.ts';
 import { gerarPlantel } from '../players/gerador.ts';
@@ -84,6 +85,9 @@ export class World {
   entradasVagas = new Map<string, EntradaLiga>();
   /** Campeões em título (UCL, UEL, UECL) e ligas com o bónus do ranking, para as próximas vagas. */
   detentores = new Map<string, number>();
+  /** Supertaças (18/12/2026): por liga principal, a última classificação (campeão primeiro) e o vencedor e o finalista da
+   *  taça principal da época anterior (null sem taça conhecida). */
+  baseSupertacas = new Map<string, { ordem: number[]; taca: [number, number] | null }>();
   bonusRanking: string[] = [];
   /** Jogadores (Fase 2) e plantel de cada clube (índices de jogadores). */
   jogadores: PlayerStore | null = null;
@@ -243,6 +247,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   // Vem antes das vagas: os vencedores reais da última época são os detentores da 1.ª (DECISIONS 266).
   w.historico = new HistoricoMundo(w, d.historico ?? {});
   w.qualificados = vagasIniciais(w, w.historico.ultimosVencedores());
+  baseSupertacasInicial(w);
   if (op.jogadores !== false) gerarJogadoresMundo(w, d, op.afinar !== false);
   if (op.jogadores !== false && d.fm27) quarentenaFotos((id) => w.jogadores?.idx(id) !== undefined);
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);

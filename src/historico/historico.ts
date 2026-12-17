@@ -103,7 +103,7 @@ export class HistoricoMundo {
   /** Competições com histórico (reais ou do jogo). */
   competicoes(registos: RegistoEpoca[]): string[] {
     const s = new Set(this.real.keys());
-    for (const r of registos) { for (const k of Object.keys(r.campeoes)) s.add(k); for (const k of Object.keys(r.tacas)) s.add(k); for (const k of Object.keys(r.continentais)) s.add(k); }
+    for (const r of registos) { for (const k of Object.keys(r.campeoes)) s.add(k); for (const k of Object.keys(r.tacas)) s.add(k); for (const k of Object.keys(r.supertacas ?? {})) s.add(k); for (const k of Object.keys(r.continentais)) s.add(k); }
     return [...s].sort();
   }
 
@@ -121,8 +121,8 @@ export class HistoricoMundo {
         const po = r.playoffsCampeao[id];
         out.push({ ...base, campeao: nome(campeao), vice: po ? nome(po.finalista) : nome(outros[0]), terceiro: nome(outros[po ? 0 : 1]), quarto: nome(outros[po ? 1 : 2]),
           melhorMarcador: m?.nome ?? '', clubeMarcador: m ? nome(m.clube) : '', golos: m?.golos ?? null, final: po?.final ?? '', clube: campeao });
-      } else if (r.tacas[id]) {
-        const x = r.tacas[id];
+      } else if (r.tacas[id] || r.supertacas?.[id]) {
+        const x = r.tacas[id] ?? r.supertacas![id];
         out.push({ ...base, campeao: nome(x.vencedor), vice: nome(x.finalista), final: x.final, clube: x.vencedor });
       } else if (r.continentais[id]) {
         const x = r.continentais[id];

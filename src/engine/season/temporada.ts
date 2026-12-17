@@ -12,6 +12,8 @@ import type { Competicao, JogoR } from '../competitions/base.ts';
 import { CompLiga } from '../competitions/liga.ts';
 import { MataMata, type RondaCfg } from '../competitions/matamata.ts';
 import { Taca } from '../competitions/taca.ts';
+import { Supertaca } from '../competitions/supertaca.ts';
+import { supertacasDaEpoca } from './supertacas.ts';
 import { FaseLigaUEFA, type Equipa } from '../competitions/leaguePhase.ts';
 import { GruposEliminatorias } from '../competitions/groups.ts';
 import { modelo } from '../calendar/scheduler.ts';
@@ -43,6 +45,8 @@ export class Temporada {
   /** Barragem indexada pela liga de cima. */
   barragens = new Map<string, MataMata>();
   tacas = new Map<string, Taca>();
+  /** Supertaças da época (18/12/2026): as nacionais e a europeia. */
+  supertacas = new Map<string, Supertaca>();
   continentais = new Map<string, FaseLigaUEFA | GruposEliminatorias>();
   /** Play-offs de acesso UEFA (UCL_PO, UEL_PO). */
   acesso = new Map<string, MataMata>();
@@ -71,6 +75,13 @@ export class Temporada {
     this.base = baseDias(ano, grupo);
     const fds = (s: number) => ({ semana: s, ranhura: 'fds' as const, dias: CALENDARIO.dias.fds });
     this.pacotes = w.pacotes.filter((p) => w.ligas[p.ligas[0]].regras.epoca.calendario === grupo);
+    // Supertaças: participantes da época anterior; as semanas a meio da semana em que jogam ficam fora das taças do país.
+    const comUEFA = (w.continental?.competicoes ?? []).some((c) => c.tipo === 'fase_liga' && (c.calendario ?? 'ago_mai') === grupo);
+    const sups = supertacasDaEpoca(w, new Set(this.pacotes.map((p) => w.ligas[p.ligas[0]].regras.id)), comUEFA);
+    const semanasSup = (p: PacoteInfo) => {
+      const clubes = new Set(p.ligas.flatMap((li) => w.ligas[li].clubes));
+      return sups.filter((x) => x.participantes.some((c) => clubes.has(c))).flatMap((x) => x.cfg.rondas.filter((r) => r.dias.every((d) => d < 5)).map((r) => r.semana));
+    };
     for (const p of this.pacotes) {
       // Fins-de-semana das finais continentais do outro calendário em que o pacote tem vagas (ex.: final da
       // Liga dos Campeões Asiática num sábado de Junho, com a K League a decorrer): sem jornadas de liga.
@@ -97,6 +108,7 @@ export class Temporada {
         ligas.forEach((c) => c.clubes.forEach((x) => this.nivelTaca.set(x, c.regras.nivel)));
         const meioLiga = new Set(ligas.flatMap((c) => c.jogos.filter((j) => j.ranhura === 'meio').map((j) => j.semana)));
         for (const s of this.semanasDeOutroCalendario(p)) meioLiga.add(s);
+        for (const s of semanasSup(p)) meioLiga.add(s);
         const slots = planearTacas(p.tacas, porLiga, meioLiga, m);
         for (const t of p.tacas) {
           this.tacas.set(t.id, new Taca(t, porLiga, () => 0, slots.get(t.id)!, Rng.de(w.semente, 'taca', t.id, ep)));
@@ -121,8 +133,9 @@ export class Temporada {
       this.ordemAcesso.set(`${cfg.id}_PO`, q.map((x) => x.clube).sort((a, b) => this.forcaContinental(b) - this.forcaContinental(a)));
       this.acesso.set(`${cfg.id}_PO`, new MataMata(`${cfg.id}_PO`, `${cfg.nome} (play-off de acesso)`, 'continental', () => null, () => [], Rng.de(w.semente, 'acesso', cfg.id, ep)));
     }
+    for (const { cfg, participantes } of sups) this.supertacas.set(cfg.id, new Supertaca(cfg.id, cfg.nome, participantes, cfg.rondas, cfg.neutra, Rng.de(w.semente, 'supertaca', cfg.id, ep)));
     this.religar();
-    this.comps = [...this.ligas.values(), ...this.playoffsCampeao.values(), ...this.playoffsSubida.values(), ...this.barragens.values(), ...this.tacas.values(), ...this.acesso.values(), ...this.continentais.values()];
+    this.comps = [...this.ligas.values(), ...this.playoffsCampeao.values(), ...this.playoffsSubida.values(), ...this.barragens.values(), ...this.tacas.values(), ...this.supertacas.values(), ...this.acesso.values(), ...this.continentais.values()];
   }
 
   /** Liga de baixo de cada liga com barragem, nível de cada clube (isenções das taças) e ordem dos play-offs de acesso. */
@@ -265,7 +278,7 @@ export class Temporada {
     const dia = this.base + j.semana * 7 + j.dia;
     const rng = Rng.de(w.semente, 'jogo', this.ano, j.comp, j.ronda, j.casa, j.fora, j.ida ? 2 : 1);
     // Prompt 20, Bloco 5: nos jogos UEFA só joga a lista europeia; na liga e nas taças nacionais, a lista da liga.
-    const nacional = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) || this.tacas.has(j.comp);
+    const nacional = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) || this.tacas.has(j.comp) || (this.supertacas.has(j.comp) && j.comp !== 'UESC');
     const pl: [number[], number[]] | undefined = ehProvaEuropeia(j.comp) ? [plantelEuropeu(w, j.casa, this.ano, dia), plantelEuropeu(w, j.fora, this.ano, dia)]
       : nacional ? [plantelLiga(w, j.casa, dia), plantelLiga(w, j.fora, dia)] : undefined;
     const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl);
@@ -294,7 +307,7 @@ export class Temporada {
     const jp = w.janelaPremios;
     let ctxC: CtxJanela | undefined, ctxF: CtxJanela | undefined;
     if (jp && jp.inicio >= 0) {
-      const tipo = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) ? 'liga' : this.tacas.has(j.comp) ? 'taca' : this.continentais.has(j.comp) ? 'continental' : 'outra';
+      const tipo = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) ? 'liga' : this.tacas.has(j.comp) ? 'taca' : this.supertacas.has(j.comp) ? 'supertaca' : this.continentais.has(j.comp) ? 'continental' : 'outra';
       const cat = jp.categoria(j.comp, tipo), grande = jp.grande(j.comp, tipo, j.casa, j.fora, !!j.decisivo);
       jp.contarJogo(cat, j.casa); jp.contarJogo(cat, j.fora);
       const def = (falhados: number) => Math.round(falhados * ESTATISTICAS_JANELA.penaltis_defendidos_fraccao);

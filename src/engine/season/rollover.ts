@@ -18,6 +18,8 @@ import { exJogador } from '../../pessoas/carreira.ts';
 import { bandaReputacao, gerarClube, clamp } from '../../gen/mundoFicticio.ts';
 import { empacotarJogos, textoResultado, type Movimento, type RegistoEpoca, type RegistoContinental } from '../history.ts';
 import { FaseLigaUEFA } from '../competitions/leaguePhase.ts';
+import { SUPERTACAS } from '../../config/supertacas.ts';
+import { actualizarBaseSupertacas } from './supertacas.ts';
 import type { RegrasLiga } from '../../data/types.ts';
 import type { MataMata } from '../competitions/matamata.ts';
 
@@ -56,7 +58,7 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
   const hist = historico.filter((r) => r.grupo === grupo);
   const reg: RegistoEpoca = {
     grupo, epoca: ep, tabelas: {}, campeoes: {}, playoffsCampeao: {}, playoffsSubida: {}, barragens: {}, movimentos: [],
-    tacas: {}, continentais: {}, acesso: {}, jogadores: {}, coeficientes: {}, bonusProxima: [], detentoresProxima: {},
+    tacas: {}, supertacas: {}, continentais: {}, acesso: {}, jogadores: {}, coeficientes: {}, bonusProxima: [], detentoresProxima: {},
     qualificadosProxima: {}, repAntes: Array.from(w.reputacao), repDepois: [], estatLiga: t.estatLiga, jogos: null, impressao: 0,
   };
   const pac = empacotarJogos(t.jogos);
@@ -81,6 +83,11 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
     reg.tacas[id] = { vencedor: tc.vencedorFinal!, finalista: tc.finalista!, final: textoResultado(tc.jogoFinal, tc.jogoFinal?.neutro === true) };
     somar(tc.vencedorFinal!, REPUTACAO.bonus.taca_vencedor);
     somar(tc.finalista!, REPUTACAO.bonus.taca_finalista);
+  }
+  for (const [id, sp] of t.supertacas) {
+    if (sp.vencedorFinal === null) continue;
+    reg.supertacas![id] = { vencedor: sp.vencedorFinal, finalista: sp.finalista!, final: textoResultado(sp.jogoFinal, sp.jogoFinal?.neutro === true) };
+    somar(sp.vencedorFinal, SUPERTACAS.reputacao.vencedor);
   }
   for (const [id, cc] of t.continentais) {
     const ko = cc instanceof FaseLigaUEFA ? cc.final : cc.ko;
@@ -181,6 +188,7 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
     for (const tc of p.tacas) if (tc.vaga_vencedor && reg.tacas[tc.id]) vencedoresTaca.set(tc.vaga_vencedor, reg.tacas[tc.id].vencedor);
     entradas.set(id1, { liga: id1, ordem: [camp, ...tabela.filter((x) => x !== camp)], pos: new Map(tabela.map((x, i) => [x, i + 1])), campeao: camp, vencedoresTaca });
   }
+  actualizarBaseSupertacas(w, t, reg);
   const todas = atribuirVagas(w, entradas, { detentores: w.detentores, bonus: w.bonusRanking });
   // Só se actualizam as competições deste calendário (e os seus play-offs de acesso).
   const minhas = new Set((w.continental?.competicoes ?? []).filter((c) => (c.calendario ?? 'ago_mai') === grupo).flatMap((c) => [c.id, `${c.id}_PO`]));

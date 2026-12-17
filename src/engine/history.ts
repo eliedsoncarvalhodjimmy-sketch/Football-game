@@ -39,6 +39,8 @@ export interface RegistoEpoca {
   barragens: Record<string, ResultadoMataMata & { participantes: number[] }>;
   movimentos: Movimento[];
   tacas: Record<string, ResultadoMataMata>;
+  /** Supertaças da época (18/12/2026; ausente nos registos anteriores). */
+  supertacas?: Record<string, ResultadoMataMata>;
   continentais: Record<string, RegistoContinental>;
   /** Melhores marcadores de cada liga na época (modo com jogadores). */
   jogadores: Record<string, { j: number; nome: string; clube: number; golos: number; assist: number; jogos: number; nota: number }[]>;
