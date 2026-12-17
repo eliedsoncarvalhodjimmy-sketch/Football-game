@@ -21,8 +21,9 @@ export interface CfgSupertaca {
   premios: { rondas_eur: number[]; campeao_extra_eur: number; confianca: 'A' | 'B' | 'estimado'; fonte: string };
 }
 
-/** Rondas típicas: final a abrir a época (sábado antes da 1.ª jornada) e o formato a quatro de Inverno (quartas). */
-const AGOSTO = [{ semana: 4, dias: [5] }];
+/** Rondas típicas: final a abrir a época (quarta-feira antes da 1.ª jornada, já dentro da janela dos prémios, que abre a 1
+ *  de Agosto no fim da semana 4) e o formato a quatro de Inverno (quartas). */
+const AGOSTO = [{ semana: 5, dias: [2] }];
 const INVERNO_4 = [{ semana: 27, dias: [2] }, { semana: 28, dias: [2] }];
 
 export const SUPERTACAS: { nacionais: CfgSupertaca[]; europeia: CfgSupertaca & { de: [string, string] }; reputacao: { vencedor: number } } = {
@@ -45,7 +46,7 @@ export const SUPERTACAS: { nacionais: CfgSupertaca[]; europeia: CfgSupertaca & {
       premios: { rondas_eur: [500000, 500000], campeao_extra_eur: 500000, confianca: 'estimado', fonte: 'TFF (formato a quatro em Janeiro); estimado' } },
     { id: 'GRE-SUP', nome: 'Supertaça da Grécia', liga: 'GRE1', formato: 'quatro', rondas: INVERNO_4, neutra: true,
       premios: { rondas_eur: [150000, 150000], campeao_extra_eur: 150000, confianca: 'estimado', fonte: 'EPO (formato a quatro em Janeiro); estimado' } },
-    { id: 'KSA-SUP', nome: 'Supertaça Saudita', liga: 'KSA1', formato: 'quatro', rondas: [{ semana: 4, dias: [1] }, { semana: 4, dias: [5] }], neutra: true,
+    { id: 'KSA-SUP', nome: 'Supertaça Saudita', liga: 'KSA1', formato: 'quatro', rondas: [{ semana: 5, dias: [1] }, { semana: 6, dias: [2] }], neutra: true,
       premios: { rondas_eur: [1000000, 1000000], campeao_extra_eur: 1000000, confianca: 'estimado', fonte: 'SAFF (formato a quatro em Agosto, no estrangeiro); estimado' } },
     { id: 'POL-SUP', nome: 'Superpuchar Polski', liga: 'POL1', formato: 'final', rondas: AGOSTO, neutra: false,
       premios: { rondas_eur: [100000], campeao_extra_eur: 50000, confianca: 'estimado', fonte: 'PZPN; estimado' } },

@@ -57,10 +57,10 @@ describe('Supertaças no mundo', async () => {
     for (const p of antes.values()) expect(new Set(p).size).toBe(p.length);
   });
 
-  it('jogam-se nas datas do config (Portugal: sábado antes da 1.ª jornada; Espanha: Janeiro) e o calendário continua válido', () => {
+  it('jogam-se nas datas do config (Portugal: quarta antes da 1.ª jornada; Espanha: Janeiro) e o calendário continua válido', () => {
     const jogos = t.jogos.filter((j) => j.comp === 'POR-SUP');
     expect(jogos.length).toBe(1);
-    expect(jogos[0].semana).toBe(4);
+    expect(jogos[0].semana).toBe(5);
     const esp = t.jogos.filter((j) => j.comp === 'ESP-SUP');
     expect(esp.map((j) => j.semana).sort()).toEqual([27, 27, 28]);
     const ids = new Set(ids0());
