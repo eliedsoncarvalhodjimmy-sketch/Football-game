@@ -2756,3 +2756,9 @@ cerca de 6,5 dos 10 asiáticos.
   - Entre clubes as caras repetem-se desde o início: há ~17 000 jogadores gerados para 5013 caras e ~17 000 membros do staff para 1360.
   - Os ilustrados continuam a ser a reserva quando o pack não está carregado.
   - As imagens vão soltas no APK (`dist/rostos-fm27/p/`) e carregam-se só quando aparecem no ecrã. Não entram nos pacotes base64 dos links nem no save.
+- OVR da Liga Africana com os dados reais (17/12/2026, pedido do utilizador): a AFR1 é toda gerada, e a afinação dos plantéis gerados subia os atributos até a força do onze bater com a força-alvo da reputação. Na escala do FM27 isso dava ao Sundowns e ao Al Ahly onzes de 73–80 e jogadores de 81–84, ao nível dos grandes europeus.
+  - Só no modo fm27, o OVR-alvo da AFR1 é comprimido: âncora 45 e factor 0,78 (`GERACAO_JOGADORES.ajuste_liga`).
+  - A força-alvo da afinação acompanha o alvo comprimido.
+  - Resultado: os melhores onzes ficam em 62–68 (J1 League 65, MLS 67), o melhor jogador em 76 e os mais fracos quase não mudam.
+  - As ligas asiáticas têm jogadores reais e estão coerentes (J1 65, K League 62, UAE 64): ficam como estão.
+  - O modo gerado não muda: lá todas as ligas são geradas na mesma escala.

@@ -1,5 +1,6 @@
 // Afinação do plantel gerado à força-alvo do clube (ver AFINACAO_PLANTEL em config/geracaoJogadores.ts).
-import { AFINACAO_PLANTEL as A, DERIVA_PLANTEL as DV } from '../config/geracaoJogadores.ts';
+import { AFINACAO_PLANTEL as A, DERIVA_PLANTEL as DV, GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
+import { ovrAlvoClube } from './gerador.ts';
 import { N_ATR, N_ATR_BASE, ATRIBUTOS } from '../config/atributos.ts';
 import { OVR_FM } from '../config/fm27.ts';
 /** Atributos que a afinação mexe: no modo gerado só os 39 de sempre (mesma sequência aleatória de antes). */
@@ -18,7 +19,11 @@ const GR_ATR = ATRIBUTOS.map((a) => a.grupo === 'guarda_redes');
 export function forcaAlvo(w: World, c: number): number {
   const l = w.liga[c];
   const fd = l >= 0 ? w.ligas[l].regras.forca_desportiva : 50;
-  return w.reputacao[c] * (FORCA.base + (FORCA.peso_forca_desportiva * fd) / 100);
+  const f = w.reputacao[c] * (FORCA.base + (FORCA.peso_forca_desportiva * fd) / 100);
+  // Ligas com o OVR-alvo comprimido (GERACAO_JOGADORES.ajuste_liga): a força-alvo acompanha, senão a afinação voltava a
+  // subir os atributos até à força antiga.
+  const aj = l >= 0 && w.fonte === 'fm27' ? G.ajuste_liga[w.ligas[l].regras.id] : undefined;
+  return aj ? (ovrAlvoClube(w, c) - G.ovr_base) / G.ovr_por_forca : f;
 }
 
 /** Força (média ataque/defesa, antes de modificadores) do onze que o treinador escolhe. */

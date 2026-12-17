@@ -12,6 +12,10 @@ export const GERACAO_JOGADORES = {
   reposicao_ancora: { ganho: 2, maximo: 8 },
   ovr_base: 35,
   ovr_por_forca: 0.6,
+  /** Ligas com o OVR-alvo comprimido, só no modo fm27 (17/12/2026): alvo = âncora + (alvo − âncora) × factor. A Liga Africana (toda gerada)
+   *  dava ao Sundowns e ao Al Ahly onzes de 73–80, ao nível dos grandes europeus; com isto os melhores ficam ~65 (o nível
+   *  da J1 League e da MLS) e os mais fracos quase não mudam. */
+  ajuste_liga: { AFR1: { ancora: 45, fator: 0.78 } } as Record<string, { ancora: number; fator: number }>,
   /** Composição do plantel (25): 3 GR, 8 defesas, 8 médios, 6 avançados. "ED|EE" = um dos dois lados. */
   composicao: ['GR', 'GR', 'GR', 'DC', 'DC', 'DC', 'DC', 'DD', 'DD', 'DE', 'DE', 'MDC', 'MDC', 'MC', 'MC', 'MC', 'MC', 'MO', 'MO', 'PL', 'PL', 'PL', 'ED', 'EE', 'ED|EE'] as (Posicao | 'ED|EE')[],
   /** Diferença de OVR face ao alvo pela ordem no plantel dentro da posição (1.º titular, 2.º, 3.º...). */

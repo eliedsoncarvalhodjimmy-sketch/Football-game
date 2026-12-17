@@ -195,7 +195,9 @@ export function ovrAlvoClube(w: World, c: number): number {
   const l = w.liga[c];
   const fd = l >= 0 ? w.ligas[l].regras.forca_desportiva : 40;
   const forca = w.reputacao[c] * (FORCA.base + (FORCA.peso_forca_desportiva * fd) / 100);
-  return G.ovr_base + G.ovr_por_forca * forca;
+  const alvo = G.ovr_base + G.ovr_por_forca * forca;
+  const aj = l >= 0 && w.fonte === 'fm27' ? G.ajuste_liga[w.ligas[l].regras.id] : undefined;
+  return aj ? aj.ancora + (alvo - aj.ancora) * aj.fator : alvo;
 }
 
 function paisEstrangeiro(rng: Rng, proprio: string): string {
