@@ -2742,3 +2742,17 @@ cerca de 6,5 dos 10 asiáticos.
   - O resultado do sorteio não muda: cada prova usa o seu próprio gerador, pela mesma ordem.
   - `SORTEIOS.continentais_antecipados` (config/calendario.ts) volta ao comportamento antigo.
   - As provas nacionais (play-offs e barragens) ficam como estavam.
+- Caras fotográficas do pack FM27 (17/12/2026, pedido do utilizador; uso pessoal, só no modo fm27):
+  - O pack (AssetBundle do Unity) não traz pastas de newgens e staff nem a idade. O nome de cada imagem só diz o sexo, um grupo, o tom de pele do FM (1–18), o penteado, a cor do cabelo e a barba.
+  - Entram só as 7000 caras masculinas, convertidas para WebP 256×256 (qualidade 75) com fundo cinzento liso. São 27 MB no total, fora do repositório, em `data/fm27/rostos-fm27/` (`scripts/rostos/pack-fm27.py` e `pack-fm27-indice.ts`).
+  - As 627 renderizações 3D antigas que o autor ainda não converteu ficam de fora (pouco detalhe na cara).
+  - Staff e jogadores separam-se pela barba: com barba (1360) para o staff, sem barba (5013) para os jogadores.
+  - O tom de pele vem do tom do FM no nome do ficheiro (`tom_fm_para_pele`), e não da cor medida, porque a luz das fotos muda muito a cor medida.
+  - A cara escolhe-se como nos rostos ilustrados: tom de pele e cor do cabelo dos traços da nacionalidade, com a idade fixa (a cara não muda com os anos), e, entre as que batem, pela semente da pessoa.
+  - Países sem perfil próprio usam o de um vizinho da região (`regiao_por_pais`). Os rostos ilustrados ficam iguais.
+  - Só mudam as caras automáticas: jogadores gerados (newgens e plantéis gerados) e todo o staff, treinadores e directores desportivos sem foto. Os jogadores reais do FM27 sem foto ficam com o rosto de sempre.
+  - Uma foto escolhida pelo utilizador ganha sempre: edições, chat, galeria e editor. O inventário das PROTEGIDAS está em `docs/relatorios/privado/` e o teste confirma o hash de cada ficheiro.
+  - Nunca há a mesma cara duas vezes no mesmo clube (plantel e staff à parte). Numa colisão, fica com a cara quem tem o id mais baixo e o outro passa à seguinte livre.
+  - Entre clubes as caras repetem-se desde o início: há ~17 000 jogadores gerados para 5013 caras e ~17 000 membros do staff para 1360.
+  - Os ilustrados continuam a ser a reserva quando o pack não está carregado.
+  - As imagens vão soltas no APK (`dist/rostos-fm27/p/`) e carregam-se só quando aparecem no ecrã. Não entram nos pacotes base64 dos links nem no save.

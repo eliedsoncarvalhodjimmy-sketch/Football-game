@@ -1,4 +1,5 @@
 // Carregamento dos pacotes através de uma DataSource.
+import type { IndiceRostosFm27 } from '../players/rostosFm27.ts';
 import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
 import type { DataSource } from './DataSource.ts';
 import type { Clube, Manifest, Pacote, RegrasLiga, RegrasTaca, Origem } from './types.ts';
@@ -48,7 +49,7 @@ export interface Dados {
   /** Contagens de registos por pacote e origem, para o validate-pack. */
   contagens: Record<string, Record<string, Record<Origem | 'sem_origem', number>>>;
   /** Importação do FM27 (Prompt 13): assinatura dos ficheiros e clubes donos fora do mundo (empréstimos). */
-  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null } | null;
+  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null; rostos?: IndiceRostosFm27 | null } | null;
 }
 
 const ORIGENS: Origem[] = ['real', 'gerado', 'teste', 'manual'];
@@ -112,7 +113,9 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
       try {
         if (selTxt || livTxt) selecoes = { seleccionadores: selTxt ? lerSeleccionadoresFm27(selTxt) : [], treinadoresLivres: livTxt ? lerTreinadoresLivresFm27(livTxt) : [] };
       } catch (e) { erros.push(`${id}/selecoes.json ou livres.json: ${(e as Error).message}`); }
-      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes };
+      // Caras fotográficas do pack FM27 (uso pessoal; src/players/rostosFm27.ts).
+      const rosTxt = await ds.lerTexto(id, 'rostos.json');
+      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes, rostos: rosTxt ? json<IndiceRostosFm27>(rosTxt, `${id}/rostos.json`, erros) : null };
       continue;
     }
     if (id.startsWith('_')) continue;

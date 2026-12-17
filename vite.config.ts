@@ -154,6 +154,42 @@ function fotosEditadas(): Plugin {
   };
 }
 
+/**
+ * Caras fotográficas do pack FM27 (uso pessoal; src/players/rostosFm27.ts): data/fm27/rostos-fm27/p/ (fora do repositório),
+ * servidas em /rostos-fm27/p/ e copiadas soltas para dist/rostos-fm27/p/ só no modo fm27 com a importação (nunca no gerado
+ * e nunca nos pacotes base64: são ~7000 ficheiros, carregados um a um quando aparecem no ecrã).
+ */
+function rostosFm27(): Plugin {
+  const pasta = resolve(__dirname, 'data/fm27/rostos-fm27/p');
+  const activo = () => process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/rostos.json')) && existsSync(pasta);
+  let outDir = 'dist';
+  return {
+    name: 'futceo-rostos-fm27',
+    configResolved(c) { outDir = c.build.outDir; },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const m = /\/rostos-fm27\/p\/(\d{4}\.webp)/.exec(req.url ?? '');
+        if (!m || !activo()) return next();
+        const f = resolve(pasta, m[1]);
+        if (!existsSync(f)) { res.statusCode = 404; res.end(); return; }
+        res.setHeader('Content-Type', 'image/webp');
+        res.setHeader('Cache-Control', 'max-age=31536000, immutable');
+        res.end(readFileSync(f));
+      });
+    },
+    closeBundle() {
+      if (!activo()) return;
+      mkdirSync(resolve(__dirname, outDir, 'rostos-fm27', 'p'), { recursive: true });
+      // Só as caras do índice (as renderizações 3D marcadas 'x' ficam de fora).
+      const ind = JSON.parse(readFileSync(resolve(__dirname, 'packs-fm27/_fm27/rostos.json'), 'utf8')) as { rostos: [number, string, string][] };
+      ind.rostos.forEach((r, i) => {
+        const n = `${String(i).padStart(4, '0')}.webp`;
+        if (r[2] !== 'x' && existsSync(resolve(pasta, n))) copyFileSync(resolve(pasta, n), resolve(__dirname, outDir, 'rostos-fm27', 'p', n));
+      });
+    },
+  };
+}
+
 /** Modo fm27 com a importação feita (senão: gerado em tudo, sem dados nem logos do FM27 no pacote). */
 const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json'));
 
@@ -166,7 +202,7 @@ function soLocal(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), pacoteImagens(), listaAssets(), soLocal()],
+  plugins: [logosLocais(), fotosJornalista(), fotosEditadas(), rostosFm27(), pacoteImagens(), listaAssets(), soLocal()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).

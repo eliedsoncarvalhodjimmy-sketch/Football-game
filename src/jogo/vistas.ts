@@ -1,5 +1,6 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
+import { rostoPackJogador } from './rostosPack.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { previsaoTreino } from '../players/treinoPosicao.ts';
 import { fisicoEdicoes } from '../players/fotosEditadas.ts';
@@ -126,7 +127,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
     estado: les ? 'lesionado' : susp ? 'suspenso' : 'apto',
     estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${st.indisponivelAte[j] - dia} dias`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',
     rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: pais, idade, posicao: pos, clubeId: c >= 0 ? w.clubes[c].id : '' },
-      { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' } }),
+      { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }),
     escalao,
     ...(escalao !== 'principal' && ac ? { potencial: potencialEstimado(st, j), conselho: TEXTO_CONSELHO[ac.conselho(j, dia)] ?? '', evolucao: st.ovrNat(j) - (ac.ovrInicio[j] || st.ovrNat(j)) } : {}),
   };

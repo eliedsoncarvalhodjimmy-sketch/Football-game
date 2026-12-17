@@ -23,6 +23,13 @@ import { PRESET_GLOBAL, presetDe } from './nationalityPresets.ts';
 import { generatePlayerFaceSemCache as rostoV1Congelado } from './rostosV1/faceGenerator.ts';
 
 import { fotoJogador } from './fotosEditadas.ts';
+import { ficheiroRostoFm27 } from './rostosFm27.ts';
+
+const BASE_SITIO: string = ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL) ?? '/';
+/** Foto num avatar SVG (viewBox 200×240, cantos arredondados). */
+function svgImagem(href: string, k: string, largura?: number): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"${largura ? ` width="${largura}" height="${Math.round(largura * 1.2)}"` : ''} role="img"><defs><clipPath id="${k}"><rect width="200" height="240" rx="18"/></clipPath></defs><image href="${href}" width="200" height="240" preserveAspectRatio="xMidYMid slice" clip-path="url(#${k})"/></svg>`;
+}
 export { hashSeed, mulberry32 };
 export type { ClubKit, FaceTraits };
 
@@ -187,6 +194,9 @@ export interface OpcoesRosto {
   kit?: ClubKit;
   /** Tamanho em píxeis (largura; a altura segue 200:240). Sem tamanho, o SVG ocupa o contentor. */
   largura?: number;
+  /** Cara fotográfica do pack FM27 (índice; src/players/rostosFm27.ts), escolhida pela vista com o clube à vista. Só
+   *  substitui o rosto automático: uma foto escolhida pelo utilizador (edições, galeria) ganha sempre. */
+  rostoFm27?: number;
 }
 
 /** Algoritmo v2 (o actual): traços + camadas → SVG. */
@@ -226,7 +236,8 @@ export const tamanhoCacheRostos = () => cache.size;
 export function generatePlayerFace(player: Player, opcoes: OpcoesRosto = {}): string {
   // Foto do Editor de base de dados (uso pessoal, só no fm27; DECISIONS 273).
   const foto = fotoJogador(player.id);
-  if (foto) { const k = `fe${player.id.replace(/\W/g, '')}`; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"${opcoes.largura ? ` width="${opcoes.largura}" height="${Math.round(opcoes.largura * 1.2)}"` : ''} role="img"><defs><clipPath id="${k}"><rect width="200" height="240" rx="18"/></clipPath></defs><image href="${foto}" width="200" height="240" preserveAspectRatio="xMidYMid slice" clip-path="url(#${k})"/></svg>`; }
+  if (foto) return svgImagem(foto, `fe${player.id.replace(/\W/g, '')}`, opcoes.largura);
+  if (opcoes.rostoFm27 != null && opcoes.rostoFm27 >= 0) return svgImagem(`${BASE_SITIO}${ficheiroRostoFm27(opcoes.rostoFm27)}`, `rf${opcoes.rostoFm27}`, opcoes.largura);
   const versao = player.faceVersion ?? FACE_VERSAO_ATUAL;
   const algoritmo = ALGORITMOS[versao];
   if (!algoritmo) throw new Error(`Versão de rosto desconhecida: ${versao}`);

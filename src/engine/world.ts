@@ -1,5 +1,6 @@
 // Estado do mundo em estruturas compactas. Os clubes são indexados por um
 // inteiro (0..N-1); os atributos usados na simulação vivem em arrays tipados.
+import { definirRostosFm27 } from '../players/rostosFm27.ts';
 import { JanelaPremios } from '../premios/janela.ts';
 import { Prestigio } from '../premios/prestigio.ts';
 import { Nxgn } from '../scouting/nxgn.ts';
@@ -222,6 +223,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   for (const pk of pacotes) w.adicionarClubes(completarPacote(pk, ctx, op));
   // Fotos da camada de edições: só no fm27; o modo gerado limpa qualquer camada que um mundo anterior tenha deixado.
   definirFotosEditadas(d.fm27?.edicoes ?? null);
+  definirRostosFm27(d.fm27?.rostos ?? null);
   definirSelecoesFm27(d.fm27?.selecoes ?? null);
   // FM27: clubes donos fora do mundo (só para o regresso dos emprestados), sem liga, sem plantel.
   if (d.fm27) {

@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { rostoPackPessoa } from './rostosPack.ts';
 import { SELECCIONADORES } from '../config/competicoesSelecoes.ts';
 import { fotoPorNome, fotoPessoa, chaveNome } from '../players/fotosEditadas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
@@ -75,7 +76,7 @@ const SUB_DEP: Record<Departamento, string> = {
 export function rostoPessoa(w: World, id: string, pais: string | undefined, idade: number | undefined, c: number): string {
   const cores = c >= 0 ? w.clubes[c].cores : ['#4a4f57', '#c9ccd1'];
   return generatePlayerFace({ id, nome: '', nacionalidade: pais || (c >= 0 ? w.clubes[c].pais : ''), idade: idade ?? 50, posicao: 'staff', clubeId: c >= 0 ? w.clubes[c].id : '' },
-    { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' } });
+    { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackPessoa(w, id, pais || (c >= 0 ? w.clubes[c].pais : ''), c) });
 }
 
 function vistaRenov(w: World, c: number, membro: string, dia: number): VistaRenov | undefined {

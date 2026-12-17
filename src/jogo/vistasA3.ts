@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { rostoPackJogador } from './rostosPack.ts';
 import { tectoSalario } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import { NXGN } from '../config/nxgn.ts';
@@ -145,7 +146,7 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
   const top = d >= 0 ? m.plantel(d).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 11) : [];
   return {
     neg: { ...n, jogador: st.ids[j], historico: n.historico.map((h) => ({ ...h })) },
-    jogador: { ...lm, rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: lm.pais, idade: lm.idade, posicao: lm.pos, clubeId: d >= 0 ? w.clubes[d].id : '' }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' } }), salarioActual: st.salario[j] },
+    jogador: { ...lm, rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: lm.pais, idade: lm.idade, posicao: lm.pos, clubeId: d >= 0 ? w.clubes[d].id : '' }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }), salarioActual: st.salario[j] },
     vendedor: d >= 0 ? w.clubes[d].nome : 'Jogador livre', coresVendedor: cores,
     orcamento: { transferencias: Math.round(e.clubes.orcTransferencias[c]), salarialLivre: Math.round(e.clubes.orcSalarios[c] - e.clubes.folha[c]) },
     trocas: m.plantel(c).map((x) => ({ id: st.ids[x], nome: st.nomes[x], pos: POSICOES[st.posNat[x]], valor: valorMercado(w, x, dia, e.inflacao) })).sort((a, b) => b.valor - a.valor),
@@ -309,7 +310,7 @@ export function vistaAcademia(w: World, c: number, dia: number): VistaAcademia {
     nivelAcademia: e.nivel(c, 'academia'),
     prontos,
     intake: { data: ui && ui.dia >= 0 ? dataPt(ui.dia) : '', jogadores: ac.relatorioIntake(c, dia).map((x) => ({ id: st.ids[x.jogador], nome: x.nome, pos: x.posicao, idade: x.idade, altura: x.altura, peso: x.peso, ovr: x.ovr, pt: x.pt, personalidade: x.personalidade, tom: x.tom,
-      rosto: generatePlayerFace({ id: st.ids[x.jogador], nome: x.nome, nacionalidade: x.pais, idade: x.idade, posicao: x.posicao, clubeId: w.clubes[c].id }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' } }) })) },
+      rosto: generatePlayerFace({ id: st.ids[x.jogador], nome: x.nome, nacionalidade: x.pais, idade: x.idade, posicao: x.posicao, clubeId: w.clubes[c].id }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, x.jogador) }) })) },
     excedente: ex ? { jogadores: ex.jogadores.filter((j) => st.clube[j] === c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), pot: [Math.max(st.ovrNat(j), st.pot[j] - 3), st.pot[j] + 2] as [number, number] })), sub18: ac.sub18[c].length, maximo: ESCALOES.sub18.maximo } : null,
     ligas: [tabela('sub18'), tabela('sub21')].filter((x): x is TabelaJuvenil => !!x),
   };

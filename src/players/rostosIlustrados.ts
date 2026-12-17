@@ -15,8 +15,8 @@ const ROSTOS = dados.rostos as Linha[];
 export const N_ROSTOS = ROSTOS.length;
 
 /** Claro / médio / escuro / ruivo pela cor medida do cabelo ('' = careca). */
-type Tom = 'escuro' | 'medio' | 'claro' | 'ruivo' | 'careca';
-function tomCabelo(hex: string): Tom {
+export type Tom = 'escuro' | 'medio' | 'claro' | 'ruivo' | 'careca';
+export function tomCabelo(hex: string): Tom {
   if (!hex) return 'careca';
   const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
   const l = 0.3 * r + 0.59 * g + 0.11 * b;
