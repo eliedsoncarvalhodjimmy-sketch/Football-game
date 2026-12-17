@@ -202,7 +202,7 @@ td.r, th.r { text-align: right; }
 @media (max-width: 640px) {
   .tl-linha { grid-template-columns: 34px minmax(0, 1fr) repeat(4, 24px) 32px 32px; font-size: 13px; min-height: 38px; }
   .tl-g { display: none; }
-  .tl-pos { font-size: 17px; } .tl-pts { font-size: 16px; } .tl-clube { padding: 0 6px; gap: 6px; } .tl-clube .escudo { display: none; }
+  .tl-pos { font-size: 17px; } .tl-pts { font-size: 16px; } .tl-clube { padding: 0 6px; gap: 6px; } .tl-clube .escudo { width: 18px; height: 18px; flex: none; }
   .tl-botoes { grid-template-columns: 1fr 1fr; } .tl-ciclo { grid-column: 1 / -1; } .tl-btn { font-size: 12px; }
 }
 .neg-foto { position: relative; aspect-ratio: 736/240; border-radius: 10px; overflow: hidden; }
@@ -1076,3 +1076,5 @@ body.ed-aberto { overflow: hidden; }
 .cam-meses > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .cam-meses span { width: 100%; background: var(--acento); border-radius: 3px 3px 0 0; min-height: 2px; }
 .cam-meses small { font-size: 10px; color: var(--suave); }
+.comp-clube { display: inline-flex; align-items: center; gap: 6px; }
+.comp-clube .escudo { flex: none; }

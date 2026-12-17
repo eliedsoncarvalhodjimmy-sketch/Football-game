@@ -253,14 +253,14 @@ export interface VistaCompeticoes {
   calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
   marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number; g: number; a: number; meu: boolean }[];
   assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number; g: number; a: number; meu: boolean }[];
-  historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string }[];
-  titulos: { clube: string; titulos: number; anteriores: number; vices: number; ultimo: string }[];
+  historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string; coresCampeao: [string, string] | null; coresVice: [string, string] | null }[];
+  titulos: { clube: string; titulos: number; anteriores: number; vices: number; ultimo: string; cores: [string, string] | null }[];
   inicio: number | null;
   /** Fases a eliminar das continentais (play-off, oitavos, …): uma entrada por fase, com as eliminatórias já sorteadas. */
   fases: { nome: string; eliminatorias: EliminatoriaV[] }[];
   /** Fase de liga das europeias: lugares directos aos oitavos e do play-off (para a legenda). */
   faseLiga: { directos: [number, number]; playoff: [number, number] } | null;
-  premios: { id: string; nome: string; lista: { ano: number; jogador: string; clube: string; nota: string; fonte: string }[] }[];
+  premios: { id: string; nome: string; lista: { ano: number; jogador: string; clube: string; nota: string; fonte: string; cores: [string, string] | null }[] }[];
 }
 
 export interface EliminatoriaV {
@@ -321,9 +321,13 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const marcadores = [...pl].sort((a, b) => st.eGolos[b] - st.eGolos[a] || st.eAssist[b] - st.eAssist[a]).slice(0, 20).filter((j) => st.eGolos[j] > 0).map(linha);
   const assistentes = [...pl].sort((a, b) => st.eAssist[b] - st.eAssist[a] || st.eGolos[b] - st.eGolos[a]).slice(0, 20).filter((j) => st.eAssist[j] > 0).map(linha);
   const h = w.historico;
-  const historico = h ? h.competicao(id, registos).map((l) => ({ epoca: l.epoca, campeao: l.campeao, vice: l.vice, terceiro: l.terceiro, marcador: l.melhorMarcador ? `${l.melhorMarcador}${l.clubeMarcador ? ` (${l.clubeMarcador})` : ''}${l.golos ? `, ${l.golos}` : ''}` : '', final: l.final, fonte: l.fonte })) : [];
-  const titulos = h ? h.titulos(id, registos).map((x) => ({ clube: x.clube, titulos: x.titulos, anteriores: x.anteriores, vices: x.vices, ultimo: x.epocas[0] ?? '' })) : [];
-  const premios = h ? (Object.keys(PREMIOS_HISTORICO) as (keyof typeof PREMIOS_HISTORICO)[]).map((k) => ({ id: k, nome: PREMIOS_HISTORICO[k].nome, lista: h.premios(k).map((p) => ({ ano: p.ano, jogador: p.jogador, clube: p.clube, nota: p.nota, fonte: p.fonte })) })) : [];
+  // Logos no histórico: o nome guardado procura o clube do mundo com o mesmo nome (sem par, fica só o texto).
+  const porNome = new Map<string, [string, string]>();
+  for (const k of w.clubes) if (!porNome.has(k.nome)) porNome.set(k.nome, k.cores);
+  const coresDe = (n: string) => porNome.get(n) ?? null;
+  const historico = h ? h.competicao(id, registos).map((l) => ({ coresCampeao: coresDe(l.campeao), coresVice: coresDe(l.vice), epoca: l.epoca, campeao: l.campeao, vice: l.vice, terceiro: l.terceiro, marcador: l.melhorMarcador ? `${l.melhorMarcador}${l.clubeMarcador ? ` (${l.clubeMarcador})` : ''}${l.golos ? `, ${l.golos}` : ''}` : '', final: l.final, fonte: l.fonte })) : [];
+  const titulos = h ? h.titulos(id, registos).map((x) => ({ clube: x.clube, titulos: x.titulos, anteriores: x.anteriores, vices: x.vices, ultimo: x.epocas[0] ?? '', cores: coresDe(x.clube) })) : [];
+  const premios = h ? (Object.keys(PREMIOS_HISTORICO) as (keyof typeof PREMIOS_HISTORICO)[]).map((k) => ({ id: k, nome: PREMIOS_HISTORICO[k].nome, lista: h.premios(k).map((p) => ({ ano: p.ano, jogador: p.jogador, clube: p.clube, nota: p.nota, fonte: p.fonte, cores: coresDe(p.clube) })) })) : [];
   const comps2: VistaCompeticoes['comps'] = [...comps];
   for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));

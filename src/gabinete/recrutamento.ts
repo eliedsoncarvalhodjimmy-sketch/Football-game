@@ -43,7 +43,7 @@ export function necessidades(w: World, c: number, dia: number): NecessidadeG[] {
     const precisa = Math.max(n + 1, Math.ceil(n * N.profundidade));
     if (js.length < precisa) out.push({ zona: z, motivo: 'profundidade', texto: `Só temos ${js.length} ${js.length === 1 ? nome : plural} utilizáve${js.length === 1 ? 'l' : 'is'} para ${n} lugar${n === 1 ? '' : 'es'} no ${f.id}.`, nivelTitular: nivel, u: 10 + precisa - js.length });
     else if (media - nivel > N.qualidade) out.push({ zona: z, motivo: 'qualidade', texto: `Os ${plural} titulares estão ${Math.round(media - nivel)} pontos abaixo da média do onze.`, nivelTitular: nivel, u: media - nivel });
-    else if (titulares[0] !== undefined && st.idade(titulares[0], dia) >= N.sucessao_idade) out.push({ zona: z, motivo: 'sucessao', texto: `${st.nomes[titulares[0]]} tem ${st.idade(titulares[0], dia)} anos: é altura de preparar o sucessor.`, nivelTitular: nivel, u: 1 });
+    else if (titulares[0] !== undefined && st.idade(titulares[0], dia) >= N.sucessao_idade) out.push({ zona: z, motivo: 'sucessao', texto: `${st.nomes[titulares[0]]} tem ${Math.floor(st.idade(titulares[0], dia))} anos: é altura de preparar o sucessor.`, nivelTitular: nivel, u: 1 });
   }
   return out.sort((a, b) => b.u - a.u).slice(0, N.maximo).map(({ u: _u, ...x }) => x);
 }

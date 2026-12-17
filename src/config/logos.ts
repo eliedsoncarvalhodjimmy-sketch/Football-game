@@ -5,7 +5,7 @@ export const LOGOS = {
   pasta: 'logos',
   mapa: 'logos_mapa.csv',
   /** Competições cujo logo se procura em competicoes/<id>.webp mesmo sem linha no mapa (um mapa importado antigo não as tem). */
-  por_convencao: ['UCL', 'UEL', 'UECL'],
+  por_convencao: ['UCL', 'UEL', 'UECL', 'CLI'],
   /** Tamanhos de apresentação (px): listas 24–48, ficha do clube até 128. */
   tamanho_lista: [24, 48] as [number, number],
   tamanho_ficha: 128,
