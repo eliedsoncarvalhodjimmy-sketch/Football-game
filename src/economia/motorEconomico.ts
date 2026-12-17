@@ -21,7 +21,7 @@ import { LIGAS_ECONOMIA, COMPONENTES_FIXOS, calcularDistribuicao, renegociarCont
 import { premiosTaca, multiplicadorCicloUEFA, ehCompeticaoUEFA, bonusValorUCL, pontosCoeficiente, PREMIOS_CONTINENTAIS, COEFICIENTE_UEFA } from './premiosCompeticoes.ts';
 import { lerAncoras, ligarAncoras, classesDaLiga, alvosPorClasse, type Ancora, type Classe, type Ligacao } from './receitasReais.ts';
 import { limiteSquadCost } from './fairPlay.ts';
-import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS } from '../config/infraestruturas.ts';
+import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS, INFRA_REAIS } from '../config/infraestruturas.ts';
 import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
 import { atrasosMes } from './atrasos.ts';
@@ -37,6 +37,7 @@ import { Dividas, prestacao } from './dividas.ts';
 import { DEF_CREDOR } from '../config/dividas.ts';
 import { GestaoDividas } from './gestaoDividas.ts';
 import { adeptosActivos, termoProcura, receitaAdeptos } from './adeptos.ts';
+import { VendasCamisolas, receitaMediaAno } from './camisolas.ts';
 import { garantirContratos, massaSalarial, salarioMercado, indiceRiqueza, fimDeEpoca, tectoSalario } from './contratos.ts';
 
 const EVENTOS_RETENCAO_DIAS = 2 * 365;
@@ -70,6 +71,8 @@ export class Economia {
   tvFixa = new Float64Array(0);
   /** Intensidade de rivalidade (1–3) por par "a|b" (a < b). */
   rivalidade = new Map<string, number>();
+  /** Vendas de camisolas do clube do utilizador (17/12/2026). */
+  camisolas = new VendasCamisolas();
   /** Dono de cada clube, objectivo da época, eventos financeiros e pontos a deduzir na época seguinte. */
   donos: Dono[] = [];
   objectivos: string[] = [];
@@ -303,6 +306,7 @@ export class Economia {
     this.tvFixa = t;
     const dia = this.w.jogadores ? diaReferencia(this.w) : 0;
     for (let c = n0; c < n; c++) this.iniciarClube(c, financas.get(this.w.clubes[c].id));
+    this.realismoInfra(n0, n);
     for (let c = n0; c < n; c++) this.clubes.receitaPrevista[c] = this.estimarReceita(c);
     this.cacheTV.clear();
     this.calibrarReceitas(n0, n, financas);
@@ -348,6 +352,21 @@ export class Economia {
       }
       k.prestacao = k.prestOriginal = Math.max(0, prestacao(k.capital, k.juro, k.meses, k.final));
     }
+  }
+
+  /** Instalações dos clubes reais (INFRA_REAIS): média de cada liga listada no alvo, mantendo a ordem entre clubes. */
+  private realismoInfra(n0: number, n: number) {
+    const w = this.w, s = this.clubes, R = INFRA_REAIS;
+    const porLiga = new Map<string, number[]>();
+    for (let c = n0; c < n; c++) {
+      const l = w.liga[c], id = l >= 0 ? w.ligas[l].regras.id : '';
+      if (s.origem[c] !== 'real' || !R.alvo[id]) continue;
+      porLiga.set(id, [...(porLiga.get(id) ?? []), c]);
+    }
+    for (const [id, cs] of porLiga) R.tipos.forEach((tipo, q) => {
+      const k = TIPOS_INFRA.indexOf(tipo), media = cs.reduce((a, c) => a + s.infra[c * N_INFRA + k], 0) / cs.length;
+      for (const c of cs) s.infra[c * N_INFRA + k] = clamp(Math.round(R.alvo[id][q] + (s.infra[c * N_INFRA + k] - media) * R.compressao), 1, 10);
+    });
   }
 
   private iniciarClube(c: number, f?: LinhaFinancas) {
@@ -654,6 +673,7 @@ export class Economia {
     this.garantir(w.clubes.length);
     // Receitas comerciais a mais pelos jogadores premiados (Prompt 8, Bloco C), por clube.
     const marcaPremios = this.w.prestigio?.comercial(segunda);
+    const util = w.motor?.clubeUtilizador ?? -1;
     for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
       const ind = indiceRiqueza(w, c);
@@ -677,7 +697,13 @@ export class Economia {
         }
       }
       this.receber(c, 'tv', this.tvFixa[c] / 52);
-      this.receber(c, 'comercial', ((s.patrocinio[c] + this.comercialAdeptos(c)) / 52) * (1 + (marcaPremios?.get(c) ?? 0)));
+      // Camisolas (17/12/2026): no clube do utilizador, a média que está no comercial dos adeptos dá lugar à venda da semana.
+      let camisolas = 0;
+      if (c === util && w.jogadores) {
+        const rec = this.camisolas.semana(w, c, segunda);
+        if (s.origem[c] === 'real') camisolas = rec - receitaMediaAno(w, c) / 52;
+      }
+      this.receber(c, 'comercial', ((s.patrocinio[c] + this.comercialAdeptos(c)) / 52) * (1 + (marcaPremios?.get(c) ?? 0)) + camisolas);
       const apoio = this.apoioClube(c);
       if (apoio) this.receber(c, 'outras', apoio / 52);
     }

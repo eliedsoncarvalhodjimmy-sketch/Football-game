@@ -1,6 +1,7 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
 import { emprestadosDe } from '../mercado/emprestados.ts';
+import { numerosDoClube, numeroDe } from '../players/numeros.ts';
 import { rostoPackJogador } from './rostosPack.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { previsaoTreino } from '../players/treinoPosicao.ts';
@@ -37,7 +38,7 @@ export interface LinhaJogador {
   jogos: number; titular: number; golos: number; assist: number; amarelos: number; vermelhos: number;
   papel: string; adequacao: number; moral: number; forma: number[]; condicao: number;
   fimContrato: number | null; salario: number; estado: 'apto' | 'lesionado' | 'suspenso'; estadoTexto: string;
-  rosto: string; escalao: Escalao; valor?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
+  rosto: string; escalao: Escalao; valor?: number; numero?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
 }
 
 /** Emprestado a outro clube (17/12/2026): o que fez desde que saiu (jogos, minutos, golos, assistências, lesões, OVR). */
@@ -47,6 +48,9 @@ export interface VistaPlantel { clube: string; cores: [string, string]; principa
 
 export interface VistaJogador {
   linha: LinhaJogador;
+  /** Número da camisola (17/12/2026) e, no clube do utilizador, quem tem cada número e o número que pede. */
+  numero: number;
+  numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null };
   clube: string; cores: [string, string]; pais: string; altura: number; peso: number; pe: string;
   /** Pés 1–20 (Prompt 13) e marca de que a altura é gerada (não vem dos dados). */
   peEsq: number; peDir: number; alturaGerada: boolean;
@@ -151,7 +155,8 @@ export function vistaPlantel(w: World, c: number, dia: number): VistaPlantel {
   const st = w.jogadores!;
   const ac = w.academia;
   const ordem = (a: LinhaJogador, b: LinhaJogador) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr;
-  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia), valor: Math.round(valorMercado(w, j, dia)) })).sort(ordem);
+  const nums = numerosDoClube(w, c);
+  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia), valor: Math.round(valorMercado(w, j, dia)), numero: nums.get(j) })).sort(ordem);
   const jov = (lista: number[] | undefined, e: Escalao) => (lista ?? []).filter((j) => st.clube[j] === c).map((j) => linhaJogador(w, j, dia, e)).sort(ordem);
   const emprestados: LinhaEmprestado[] = emprestadosDe(w, c, dia).map((x) => {
     const l = linhaJogador(w, x.j, dia), cl = w.clubes[x.clube];
@@ -212,6 +217,8 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
     altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: !fisicoEdicoes(st.ids[j])?.altura && !fisicoEditado.get(st.ids[j])?.altura, posicoes, grupos, papeis, papel, potencial: pot,
+    numero: numeroDe(w, j),
+    ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null } } : {}),
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     accoes, ocultos, marcador,

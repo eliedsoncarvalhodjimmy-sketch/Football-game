@@ -86,7 +86,7 @@ export function vistaPretemporada(w: World, c: number, dia: number): VistaPretem
 
 export interface MensagemVista {
   id: number; data: string; nova: boolean; arquivada: boolean;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial';
   tipo: string; titulo: string; linhas: string[];
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
   onze: { id: string; nome: string; pos: string }[] | null;
@@ -98,6 +98,8 @@ export interface VistaReunioes {
   recrutamento: PessoaVista | null;
   /** Treinador adjunto (mensagens das convocatórias). */
   adjunto: PessoaVista | null;
+  /** Director comercial (vendas de camisolas); sem ele, o financeiro. */
+  comercial: PessoaVista | null;
   mensagens: MensagemVista[];
   /** Há uma sugestão táctica do presidente à espera do próximo jogo. */
   sugestaoPendente: boolean;
@@ -117,5 +119,6 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number): V
     };
   });
   const pre = vistaPretemporada(w, c, dia);
-  return { pre, treinador: pre.treinador, recrutamento: pre.recrutamento, adjunto: pessoaStaff(w, c, 'treinador_assistente', 'Treinador adjunto'), mensagens: msgs, sugestaoPendente: !!w.motor?.sugestao };
+  return { pre, treinador: pre.treinador, recrutamento: pre.recrutamento, adjunto: pessoaStaff(w, c, 'treinador_assistente', 'Treinador adjunto'),
+    comercial: pessoaStaff(w, c, 'diretor_comercial', 'Director comercial') ?? pessoaStaff(w, c, 'diretor_financeiro', 'Director financeiro'), mensagens: msgs, sugestaoPendente: !!w.motor?.sugestao };
 }

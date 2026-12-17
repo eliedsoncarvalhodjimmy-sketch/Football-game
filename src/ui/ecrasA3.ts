@@ -313,7 +313,16 @@ function htmlNxgn(v: VistaScouting, ui: UiAcademia) {
 
 // ---------------------------------------------------------------- Ficha de jogador (acções do mercado)
 
-export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean } | null, id: string, meu: boolean, janelaAberta = true) {
+/** Mudar o número da camisola (17/12/2026): os números ocupados mostram quem os tem (perde moral se lho tirares). */
+function htmlMudarNumero(id: string, x: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number }) {
+  const dono = new Map(x.ocupados.map((o) => [o.n, o.nome]));
+  const sel = x.pedido ?? x.actual;
+  const ops = Array.from({ length: 99 }, (_, k) => k + 1).map((n) => `<option value="${n}" ${n === sel ? 'selected' : ''}>${n}${n === x.actual ? ' (actual)' : dono.has(n) ? ` · ${esc(dono.get(n)!)}` : ''}${n === x.pedido ? ' · pedido' : ''}</option>`).join('');
+  return `<div class="menu-num">${x.pedido ? `<span class="chip aviso">Pede o n.º ${x.pedido}</span>` : ''}<select data-num-sel="${id}" aria-label="Número da camisola">${ops}</select><button class="btn" data-mudar-numero="${id}">Mudar número</button></div>`;
+}
+
+export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean } | null, id: string, meu: boolean, janelaAberta = true,
+  numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number }) {
   if (!m) return '';
   // Renovação (15/12/2026): abre a negociação dos termos com o agente (a mesma do Escritório), nunca renova de imediato.
   const renov = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
@@ -324,6 +333,7 @@ export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociac
     const itens = [renov,
       `<button class="btn" data-listar="${id}:${m.listado ? 0 : 1}">${m.listado ? 'Retirar da venda' : 'Pôr à venda'}</button>`,
       m.paraEmprestar === undefined ? '' : `<button class="btn" data-emprestar="${id}:${m.paraEmprestar ? 0 : 1}">${m.paraEmprestar ? 'Retirar do empréstimo' : 'Emprestar'}</button>`,
+      numeros ? htmlMudarNumero(id, numeros) : '',
       m.devolver ? `<button class="btn" data-devolver="${id}">Devolver ao clube dono (lesão grave)</button>` : '',
       r ? `<button class="btn perigo" data-rescindir="${id}" data-custo="${r.custo}" ${r.impedimento ? `disabled title="${esc(r.impedimento)}"` : ''}>Rescindir contrato</button>` : ''].filter(Boolean).join('');
     return `<details class="menu-acoes"><summary class="btn prim">Acções ▾</summary><div class="menu-acoes-lista">${itens.replace(/class="btn prim"/g, 'class="btn"')}</div></details>`;

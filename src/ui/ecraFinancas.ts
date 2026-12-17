@@ -138,7 +138,25 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
         <div class="linha-kv"><span class="muted">Lugares no estádio</span><span>${a.capacidade.toLocaleString('pt-PT')}</span></div>
         <div class="linha-kv"><span class="muted">Patrocínio principal</span><span>${fM(a.patrocinio)}/ano</span></div>${a.comercialAdeptos ? `
         <div class="linha-kv"><span class="muted">Comercial dos adeptos</span><span>${fM(a.comercialAdeptos)}/ano</span></div>` : ''}</section>
+      ${htmlCamisolas(v)}
     </div>`;
+}
+
+/** Vendas de camisolas da época (17/12/2026). */
+function htmlCamisolas(v: VistaFinancas): string {
+  const k = v.camisolas;
+  if (!k) return '';
+  const n = (x: number) => x.toLocaleString('pt-PT'), max = Math.max(1, ...k.meses.map((m) => m.unidades));
+  return `<section class="c s12"><h2>Camisolas</h2>
+    <div class="linha-kv"><span class="muted">Vendidas na época</span><b>${n(k.unidades)}</b></div>
+    <div class="linha-kv"><span class="muted">Preço de venda</span><span>${k.preco} €</span></div>
+    <div class="linha-kv"><span class="muted">Facturação</span><span>${fM(k.faturacao)}</span></div>
+    <div class="linha-kv"><span class="muted">Receita do clube (royalties)</span><span>${fM(k.receita)}</span></div>
+    <div class="linha-kv"><span class="muted">Sem nome (só o emblema)</span><span>${n(k.semNome)}</span></div>
+    <div class="linha-kv"><span class="muted">Ano normal, pela massa de adeptos</span><span>${n(k.mediaAno)}</span></div>
+    <div class="cam-meses">${k.meses.map((m) => `<div title="${n(m.unidades)} camisolas"><span style="height:${Math.round((m.unidades / max) * 100)}%"></span><small>${m.mes}</small></div>`).join('')}</div>
+    <div class="tab-rolar"><table><thead><tr><th>#</th><th>Jogador</th><th class="r">Camisolas</th><th class="r">Facturação</th></tr></thead><tbody>
+    ${k.top.map((t, i) => `<tr class="clic" data-jogador="${t.id}"><td>${i + 1}</td><td><b>${esc(t.nome)}</b></td><td class="r">${n(t.unidades)}</td><td class="r">${fM(t.faturacao)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
 function receitasDespesas(p: VistaFinancasP12): string {

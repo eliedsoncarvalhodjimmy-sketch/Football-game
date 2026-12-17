@@ -31,6 +31,23 @@ export const EFEITOS_INFRA = {
 /** Níveis iniciais: à volta de 1 + 9 × (reputação/100)^1,3 × (0,6 + 0,4 × índice/100)^0,3, com ruído ±1. */
 export const NIVEIS_INICIAIS = { expoente_reputacao: 1.3, ruido: 1 };
 
+/** Instalações dos clubes reais (17/12/2026, pedido do utilizador: «mais realista», sobretudo a Liga Africana): os níveis
+ *  das folhas vinham altos demais em várias ligas (AFR1 com estádio 7,8 e CT 7,1 de média, acima da Liga portuguesa). Em
+ *  cada liga listada, nível = alvo + (nível das folhas − média das folhas na liga) × compressao, entre 1 e 10: a ordem
+ *  entre clubes mantém-se e a média da liga fica no alvo. Alvos por tipo: estádio, treino, academia, recrutamento
+ *  (o médico não vem das folhas). Ligas fora da lista ficam como nas folhas. */
+export const INFRA_REAIS = {
+  compressao: 0.6,
+  alvo: {
+    ENG1: [8.5, 8.5, 8, 8.5], ESP1: [8, 8, 8, 8], GER1: [8.5, 8, 8, 8], ITA1: [6.5, 7.5, 7, 7.5], FRA1: [7, 7.5, 8, 7.5],
+    POR1: [6, 6.5, 7.5, 7], NED1: [6.5, 7, 8, 7], BEL1: [6, 6.5, 7.5, 7], SCO1: [6.5, 6, 6.5, 5.5], TUR1: [7, 6, 5.5, 5.5],
+    ENG2: [6.5, 6.5, 6.5, 6], BRA1: [6.5, 6, 7, 7], ARG1: [5.5, 5, 7, 6], MEX1: [7, 6.5, 6, 6], USA1: [8, 7.5, 6.5, 6],
+    KSA1: [7, 6.5, 4.5, 6], UAE1: [6.5, 6, 4.5, 5], JPN1: [7, 6, 6.5, 5.5], KOR1: [6.5, 6, 6, 5], AFR1: [5, 4, 4.5, 4],
+  } as Record<string, [number, number, number, number]>,
+  /** Índices em TIPOS_INFRA de cada posição do alvo. */
+  tipos: ['estadio', 'treino', 'academia', 'recrutamento'] as const,
+};
+
 /** IA das obras: no máximo N em simultâneo; só se a caixa depois da obra ficar acima da reserva. */
 export const OBRAS_IA = {
   simultaneas: 2,

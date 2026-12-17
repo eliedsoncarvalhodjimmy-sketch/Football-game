@@ -1,5 +1,7 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 import { rostoPackPessoa } from './rostosPack.ts';
 import { SELECCIONADORES } from '../config/competicoesSelecoes.ts';
 import { fotoPorNome, fotoPessoa, chaveNome } from '../players/fotosEditadas.ts';
@@ -155,6 +157,9 @@ export interface VistaFinancas {
   dono: { nome: string; tipo: string; atributos: [string, number][] } | null;
   adeptos: { base: number; activos: number; comercialAdeptos: number; fidelidade: number; capacidade: number; precoFactor: number; receitaJogo: number; receitaBase: number; ocupacao: number; ocupacaoBase: number; patrocinio: number; patrocinioFim: number };
   bilhete: { minimo: number; maximo: number; passo: number };
+  /** Vendas de camisolas da época (17/12/2026; só o clube do utilizador). */
+  camisolas: { preco: number; unidades: number; semNome: number; faturacao: number; receita: number; mediaAno: number;
+    meses: { mes: string; unidades: number; faturacao: number }[]; top: { id: string; nome: string; unidades: number; faturacao: number }[] } | null;
   injeccoes: number; epoca: string;
   /** Prompt 12: separadores do ecrã de Finanças e painel da Direcção. */
   p12: VistaFinancasP12;
@@ -175,6 +180,12 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
   const custoStaff = e.staff.custo(c) + e.custoTreinador(c);
   let obras = 0;
   for (let k = 0; k < N_INFRA; k++) obras += s.obraFim[c * N_INFRA + k] > dia ? s.obraSemanal[c * N_INFRA + k] * Math.max(0, (s.obraFim[c * N_INFRA + k] - dia) / 7) : 0;
+  const vc = e.camisolas, pc = precoCamisola(w, c);
+  const camisolas = c === w.motor?.clubeUtilizador && vc.unidades ? {
+    preco: pc, unidades: vc.unidades, semNome: vc.semNome, faturacao: Math.round(vc.faturacao), receita: Math.round(vc.receita), mediaAno: Math.round(unidadesAno(w, c)),
+    meses: vc.meses.filter((m) => (m.mes >= 6 ? m.ano : m.ano - 1) === vc.epoca).map((m) => ({ mes: MESES_CURTOS[m.mes], unidades: m.unidades, faturacao: Math.round(m.faturacao) })),
+    top: vc.top().map(([j, u]) => ({ id: w.jogadores!.ids[j], nome: w.jogadores!.nomes[j], unidades: u, faturacao: u * pc })),
+  } : null;
   return {
     saude: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável', fairPlay: receita > 0 ? Math.round((massa / receita / e.limiteFairPlay(c)) * 100) : null,
     caixa: Math.round(s.caixa[c]), divida: { banco: Math.round(s.dividaBanco[c]), dono: Math.round(s.dividaDono[c]), parcelas: Math.round(s.dividaParcelas[c]), total: Math.round(s.divida(c)), juro: r1(s.juroBanco[c] * 100) },
@@ -189,7 +200,7 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
     orcTransferencias: Math.round(s.orcTransferencias[c]), orcSalarios: Math.round(s.orcSalarios[c]),
     objectivo: OBJECTIVO[e.objectivos[c]] ?? e.objectivos[c] ?? '', objectivoFalhado: s.objectivoFalhado[c],
     dono: d ? { nome: d.nome, tipo: NOME_DONO[d.tipo] ?? d.tipo, atributos: Object.entries(d.atributos).map(([k, v]) => [({ ambicao: 'Ambição', paciencia: 'Paciência', risco: 'Risco', gasto: 'Disposição para gastar', lealdade: 'Lealdade' } as Record<string, string>)[k] ?? k, v as number]) } : null,
-    adeptos: { base: Math.round(s.adeptos[c] * 1000), activos: Math.round(adeptosActivos(s.adeptos[c]) * 1000), comercialAdeptos: Math.round(e.comercialAdeptos(c)), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
+    camisolas, adeptos: { base: Math.round(s.adeptos[c] * 1000), activos: Math.round(adeptosActivos(s.adeptos[c]) * 1000), comercialAdeptos: Math.round(e.comercialAdeptos(c)), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
       ocupacao: Math.min(100, ocup(actual, f)), ocupacaoBase: Math.min(100, ocup(base, 1)), patrocinio: Math.round(s.patrocinio[c]), patrocinioFim: s.patrocinioFim[c] },
     bilhete: { minimo: BILHETE_UTILIZADOR.minimo, maximo: BILHETE_UTILIZADOR.maximo, passo: BILHETE_UTILIZADOR.passo },
     injeccoes: Math.round(s.injeccoes[c]), epoca,

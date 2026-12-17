@@ -12,6 +12,7 @@ import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
 import { PAPEIS, POSICOES } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
 import { JOGO_2D, TREINADOR_2D, FILME_2D } from '../config/match2d/fase6.ts';
+import { numerosDoClube } from '../players/numeros.ts';
 import { RAPIDO } from '../config/motor.ts';
 import { Rng } from '../core/rng.ts';
 import { Notas2D, golo as autoriaGolo } from './notas2d.ts';
@@ -108,16 +109,22 @@ function jogadorBase2D(w: World, j: number, factor: number, dia: number, numero:
     condicao: Math.max(0.3, Math.min(1, condicaoActual(st, j, dia) / 100)) };
 }
 
+/** Números das camisolas do clube (17/12/2026); sem clube ou sem número, o lugar na ficha de jogo. */
+function numeros2D(w: World, lado: Lado): (j: number, k: number) => number {
+  const m = lado.clube >= 0 && w.jogadores ? numerosDoClube(w, lado.clube) : null;
+  return (j, k) => m?.get(j) || k;
+}
+
 /** Equipa do Motor2D a partir de um lado preparado. */
 export function equipa2D(w: World, lado: Lado, factor: number, dia: number): JogadorBase2D[] {
-  const onze = lado.escolha.onze;
-  return onze.jogadores.map((j, k) => jogadorBase2D(w, j, factor, dia, k + 1, onze.formacao.lugares[k].pos, PAPEIS[onze.papeis[k]].id));
+  const onze = lado.escolha.onze, num = numeros2D(w, lado);
+  return onze.jogadores.map((j, k) => jogadorBase2D(w, j, factor, dia, num(j, k + 1), onze.formacao.lugares[k].pos, PAPEIS[onze.papeis[k]].id));
 }
 
 /** Suplentes do Motor2D (posição natural; ao entrar ficam com o lugar, a posição e o papel de quem sai). */
 function banco2D(w: World, lado: Lado, factor: number, dia: number): JogadorBase2D[] {
-  const st = w.jogadores!;
-  return lado.escolha.banco.map((j, k) => jogadorBase2D(w, j, factor, dia, 12 + k, POSICOES[st.posNat[j]], 'nenhum'));
+  const st = w.jogadores!, num = numeros2D(w, lado);
+  return lado.escolha.banco.map((j, k) => jogadorBase2D(w, j, factor, dia, num(j, 12 + k), POSICOES[st.posNat[j]], 'nenhum'));
 }
 
 /** Marcadores de bolas paradas fixados pelo utilizador no seu clube (ids do Motor2D); os outros clubes: o melhor pela acção. */

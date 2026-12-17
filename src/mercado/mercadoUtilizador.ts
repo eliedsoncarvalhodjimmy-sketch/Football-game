@@ -9,6 +9,8 @@ import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO,
 import { CONHECIMENTO } from '../config/scouting.ts';
 import { ESTATUTOS, EMPRESTIMOS } from '../config/contratosJogador.ts';
 import { lesaoGrave } from './emprestados.ts';
+import { mudarNumero } from '../players/numeros.ts';
+import { NUMEROS } from '../config/numeros.ts';
 import { valorMercado, precoPedido } from './valor.ts';
 import { salarioPedido } from './decisaoJogador.ts';
 import type { Mercado, Negocio } from './mercado.ts';
@@ -478,6 +480,19 @@ export class MercadoUtilizador {
   listar(j: number, listado: boolean) {
     if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
     this.m.contratos.listado[j] = listado ? 1 : 0;
+  }
+
+  /** Números pedidos pelas estrelas que chegaram (jogador → número que quer), até o utilizador decidir (17/12/2026). */
+  pedidosNumero = new Map<number, number>();
+  pedidoNumero(j: number, n: number, dono: number, dia: number) {
+    this.pedidosNumero.set(j, n);
+    this.avisar(dia, `${this.st.nomes[j]} pede a camisola ${n}, que é de ${this.st.nomes[dono]}. Decide na ficha do jogador (Acções › Mudar número).`);
+  }
+  /** Muda o número de j (comando do utilizador): quem o tinha perde moral; quem recebe o número que pediu ganha. */
+  mudarNumero(j: number, n: number, dia: number) {
+    const dono = mudarNumero(this.w, this.clube, j, n, dia);
+    if (this.pedidosNumero.get(j) === n) { this.st.moral[j] = Math.min(20, this.st.moral[j] + NUMEROS.ganho_pedido); this.pedidosNumero.delete(j); }
+    if (dono >= 0) this.avisar(dia, `${this.st.nomes[j]} fica com a camisola ${n}; ${this.st.nomes[dono]} muda para a ${this.st.numero[dono]} e não gostou.`);
   }
 
   /** Devolver um emprestado com lesão grave ao clube dono (17/12/2026). */

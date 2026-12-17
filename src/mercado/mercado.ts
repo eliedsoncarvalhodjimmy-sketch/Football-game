@@ -22,6 +22,7 @@ import { foraDaListaLiga } from '../regras/listaLiga.ts';
 import { VALOR, PRECO } from '../config/valor.ts';
 import { Contratos, type Emprestimo } from './contratos.ts';
 import { baseEmprestimo, lesaoGrave } from './emprestados.ts';
+import { fixarNumeros } from '../players/numeros.ts';
 import { Scouting } from '../scouting/conhecimento.ts';
 import { PROMOCAO } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
@@ -1016,6 +1017,8 @@ export class Mercado {
     w.romano?.semana(segunda);
     this.negocios = this.negocios.filter((n) => n.estado !== 'concluido' && n.estado !== 'falhou');
     this.util?.semana(segunda);
+    // Números das camisolas de quem chegou (17/12/2026): no clube do utilizador, as estrelas pedem e ele decide.
+    for (let c = 0; c < w.clubes.length; c++) fixarNumeros(w, c, segunda, this.util && c === this.util.clube ? (j, n, dono) => this.util!.pedidoNumero(j, n, dono, segunda) : undefined);
     if (this.concluidos.length > 4000) this.concluidos = this.concluidos.slice(-2000);
   }
 

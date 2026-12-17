@@ -8,7 +8,7 @@ import type { CabecalhoFilme, EventoFilme, PedacoFilme, PessoaFilme, EstatJogo2D
 import type { AudioManager } from '../audio/AudioManager.ts';
 import { AUDIO } from '../config/audio.ts';
 import { CENTRO_JOGO } from '../config/match2d/fase6.ts';
-import { escudoGenerico } from './icones.ts';
+import { escudo } from './icones.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Apelido para os painéis (o último nome; com partícula, os dois últimos). */
@@ -89,9 +89,9 @@ export class CentroJogo {
     const vels = CENTRO_JOGO.velocidades;
     el.innerHTML = `<div class="cj-topo"><span>${esc(info.competicao)} · ${esc(info.data)}</span><button class="btn" id="cj-fechar" hidden>Fechar</button></div>
       <div class="cj-placar">
-        <div class="cj-eq">${escudoGenerico(info.cores[0], 34)}<b>${esc(info.nomes[0])}</b><div class="cj-marc" id="cj-m0"></div></div>
+        <div class="cj-eq">${escudo(info.cores[0], 34)}<b>${esc(info.nomes[0])}</b><div class="cj-marc" id="cj-m0"></div></div>
         <div class="cj-res"><b id="cj-golos">0 – 0</b><span id="cj-tempo">0:00</span><small id="cj-extra"></small></div>
-        <div class="cj-eq dir">${escudoGenerico(info.cores[1], 34)}<b>${esc(info.nomes[1])}</b><div class="cj-marc" id="cj-m1"></div></div>
+        <div class="cj-eq dir">${escudo(info.cores[1], 34)}<b>${esc(info.nomes[1])}</b><div class="cj-marc" id="cj-m1"></div></div>
       </div>
       <div class="cj-ctrl">
         <div class="seg" id="cj-vel" role="group" aria-label="Velocidade">${vels.map((v, k) => `<button data-v="${v}" class="${k === CENTRO_JOGO.velocidade_inicial ? 'on' : ''}">${v}×</button>`).join('')}</div>

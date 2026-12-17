@@ -11,13 +11,15 @@ import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
+import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
+import { CAMISOLAS } from '../config/camisolas.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados';
+export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas';
 export interface Mensagem {
   id: number;
   dia: number;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial';
   tipo: TipoMensagem;
   titulo: string;
   linhas: string[];
@@ -92,6 +94,32 @@ export class Gabinete {
         'Os números são desde o início do empréstimo (na época actual). Pode vê-los no Plantel, separador Emprestados.'] });
   }
 
+  /** Vendas de camisolas (17/12/2026): no dia 3, o director comercial faz o balanço do mês anterior e da época. */
+  camisolas(dia: number) {
+    const v = this.w.economia?.camisolas, st = this.w.jogadores!;
+    const d = new Date((dia - 3) * 864e5), m = v?.meses.find((x) => x.ano === d.getUTCFullYear() && x.mes === d.getUTCMonth());
+    if (!v || !m || !m.unidades) return;
+    const preco = precoCamisola(this.w, this.c), n = (x: number) => Math.round(x).toLocaleString('pt-PT');
+    const topMes = [...m.porJogador].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, CAMISOLAS.top);
+    const epocaMesmo = v.meses.filter((x) => (x.mes >= 6 ? x.ano : x.ano - 1) === (m.mes >= 6 ? m.ano : m.ano - 1));
+    const uEp = epocaMesmo.reduce((s, x) => s + x.unidades, 0), fEp = epocaMesmo.reduce((s, x) => s + x.faturacao, 0), rEp = epocaMesmo.reduce((s, x) => s + x.receita, 0);
+    const porEp = new Map<number, number>();
+    for (const x of epocaMesmo) for (const [j, u] of x.porJogador) porEp.set(j, (porEp.get(j) ?? 0) + u);
+    const media = (unidadesAno(this.w, this.c) / 52) * (365 / 12 / 7);
+    const contexto = m.mes === 11 ? 'O Natal é sempre o melhor mês do ano.' : m.mes === 6 || m.mes === 7 ? 'É o lançamento do equipamento novo: o pico do arranque da época.' : m.mes === 5 ? 'Junho é o mês mais fraco: sem jogos, as lojas param.' : '';
+    const chegada = this.w.mercado?.contratos.chegada;
+    const estrela = topMes.find(([j]) => chegada && dia - chegada[j] <= 70 && chegada[j] <= dia);
+    const mes = MESES[m.mes];
+    const linhas = [
+      `Presidente, em ${mes} vendemos ${n(m.unidades)} camisolas a ${preco} € (${M(m.faturacao)} de facturação; ${M(m.receita)} para o clube, ${Math.round(CAMISOLAS.margem_clube * 100)}% em royalties).`,
+      `${m.unidades >= media * 1.1 ? 'Acima' : m.unidades <= media * 0.9 ? 'Abaixo' : 'Em linha com'} o normal para o mês (${n(media)} por mês em média, pela nossa massa de adeptos). ${contexto}`.trim(),
+      `Na época: ${n(uEp)} camisolas, ${M(fEp)} de facturação, ${M(rEp)} de receita para o clube.`,
+    ];
+    if (estrela) linhas.push(`A chegada de ${st.nomes[estrela[0]]} mexeu com as vendas: ${n(estrela[1])} camisolas com o nome dele só este mês.`);
+    this.pôr({ dia, autor: 'comercial', tipo: 'camisolas', titulo: `Camisolas: vendas de ${mes}`, linhas,
+      jogadores: topMes.map(([j, u], i) => ({ j, grupo: `Top ${CAMISOLAS.top} do mês`, texto: `${i + 1}.º · ${n(u)} camisolas no mês (${M(u * preco)}) · ${n(porEp.get(j) ?? u)} na época` })) });
+  }
+
   /** Mensagem de outro módulo (a pré-temporada). */
   publicar(m: Omit<Mensagem, 'id'>) { this.pôr(m); }
 
@@ -117,6 +145,7 @@ export class Gabinete {
     else if (dd === 8) this.alertas(d);
     else if (dd === 15) this.jovens(d);
     else if (dd === 2) this.emprestados(d);
+    else if (dd === 3) this.camisolas(d);
     const aberta = !!w.mercado?.janelaAberta(c, d + 1);
     if (aberta && !this.janelaAberta) this.reuniaoJanela(d + 1);
     this.janelaAberta = aberta;

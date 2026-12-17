@@ -84,6 +84,7 @@ export type Comando =
   | { tipo: 'emprestar'; jogador: string; sim: boolean }
   | { tipo: 'rescindir'; jogador: string }
   | { tipo: 'devolverEmprestado'; jogador: string }
+  | { tipo: 'mudarNumero'; jogador: string; numero: number }
   | { tipo: 'shortlist'; jogador: string; marcar: boolean }
   // A3: scouting e academia
   | { tipo: 'atribuirScouts'; ligas: string[] }
@@ -530,6 +531,7 @@ export class Sessao {
       case 'emprestar': this.util().emprestar(idx(cmd.jogador), cmd.sim); break;
       case 'rescindir': this.util().rescindir(idx(cmd.jogador), dia); break;
       case 'devolverEmprestado': this.util().devolver(idx(cmd.jogador), dia); break;
+      case 'mudarNumero': this.util().mudarNumero(idx(cmd.jogador), Math.round(cmd.numero), dia); break;
       case 'shortlist': {
         const j = st.idx(cmd.jogador);
         if (j === undefined) throw new Error('Jogador desconhecido.');

@@ -85,6 +85,10 @@ export class PlayerStore {
   condicao!: Uint8Array; // 0–100
   ritmo!: Uint8Array; // 0–100
   entrosamento!: Uint8Array; // 0–100
+  /** Número da camisola (17/12/2026; 0 = sem) e o clube a que pertence (+1; 0 = nenhum): ao mudar de clube, o número
+   *  antigo fica como o preferido. */
+  numero!: Uint8Array;
+  numeroClube!: Int32Array;
   /** Últimas 5 notas × 10 (0 = sem nota). */
   forma!: Uint8Array;
   lesaoDias!: Uint16Array;
@@ -179,6 +183,8 @@ export class PlayerStore {
     this.condicao = g(this.condicao, Uint8Array);
     this.ritmo = g(this.ritmo, Uint8Array);
     this.entrosamento = g(this.entrosamento, Uint8Array);
+    this.numero = g(this.numero, Uint8Array);
+    this.numeroClube = g(this.numeroClube, Int32Array);
     this.forma = g(this.forma, Uint8Array, 5);
     this.lesaoDias = g(this.lesaoDias, Uint16Array);
     this.lesaoTipo = g(this.lesaoTipo, Uint8Array);
