@@ -12,7 +12,7 @@ function digest(s: Sessao) {
   const w = s.w!, st = w.jogadores!, e = w.economia!;
   const temps = [...s.sim!.temporadas.values()].map((t) => t.jogos.map((j) => (j.r ? `${j.casa}-${j.fora}:${j.r.gc}-${j.r.gf}` : '')).join(','));
   return {
-    resumo: JSON.stringify({ ...s.resumo(), notificacoes: 0, imprensaNovos: 0, hereWeGo: null }),
+    resumo: JSON.stringify({ ...s.resumo(), notificacoes: 0, imprensaNovos: 0, hereWeGo: null, tarefas: s.resumo().tarefas.filter((t) => t.tipo !== 'gabinete') }),
     jogadores: impressao([st.clube, st.moral, st.eGolos, st.eJogos, st.numero].map((a) => Array.from(a.subarray(0, st.n)).join()).join('|') + Array.from({ length: st.n }, (_, j) => st.ovrNat(j)).join()),
     caixa: impressao(Array.from(e.clubes.caixa).map((x) => Math.round(x)).join()),
     temporadas: impressao(temps.join('#')),
