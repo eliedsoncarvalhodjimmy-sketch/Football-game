@@ -23,7 +23,7 @@ let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
 export const SELECTOR = ['jogador', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
-  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar']
+  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar']
   .map((k) => `[data-${k}]`).join(',');
 
 const euros = (t: string) => Number(t.replace(/[^\d]/g, '')) || 0;
@@ -44,6 +44,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.tabm) { U.mercado.tab = d.tabm; if (X.ecra() !== 'mercado') X.irPara('mercado'); else X.desenharVista(alvo); return true; }
   if (d.short) { const [id, s] = d.short.split(':'); if (await X.comando({ tipo: 'shortlist', jogador: id, marcar: s === '1' })) void X.carregarVista(); return true; }
   if (d.listar) { const [id, s] = d.listar.split(':'); if (await X.comando({ tipo: 'listar', jogador: id, listado: s === '1' })) void X.carregarVista(); return true; }
+  if (d.rescindir) { if (confirm(`Rescindir o contrato? O clube paga ${fE(Number(d.custo))} de indemnização e o jogador fica livre.`) && (await X.comando({ tipo: 'rescindir', jogador: d.rescindir }))) void X.carregarVista(); return true; }
   if (d.emprestar) { const [id, s] = d.emprestar.split(':'); if (await X.comando({ tipo: 'emprestar', jogador: id, sim: s === '1' })) void X.carregarVista(); return true; }
   // Fazer oferta: Comprar ou Empréstimo (o clube pode recusar o empréstimo).
   if (d.oferta) {

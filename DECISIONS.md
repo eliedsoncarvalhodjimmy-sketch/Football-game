@@ -2762,3 +2762,4 @@ cerca de 6,5 dos 10 asiáticos.
   - Resultado: os melhores onzes ficam em 62–68 (J1 League 65, MLS 67), o melhor jogador em 76 e os mais fracos quase não mudam.
   - As ligas asiáticas têm jogadores reais e estão coerentes (J1 65, K League 62, UAE 64): ficam como estão.
   - O modo gerado não muda: lá todas as ligas são geradas na mesma escala.
+- 17/12/2026 — Ficha do jogador: com a carreira iniciada sai o botão «Editar» (jogador, treinador, staff e clube); o editor de base de dados fica só nas Definições. As acções do próprio jogador ficam num menu «Acções» (Propor renovação, Pôr à venda, Emprestar, Rescindir contrato). Rescindir custa `NEG_RESCISAO.fraccao_salario` × salário em falta até ao fim do contrato (rubrica indemnizações), deixa o jogador livre e não se faz a emprestados ao clube nem com negociação aberta. O plantel principal mostra a nacionalidade e o valor de mercado (o mesmo da ficha).

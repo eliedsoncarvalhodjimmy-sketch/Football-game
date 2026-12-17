@@ -5,7 +5,7 @@
 import type { Direito } from './direitos.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { fimDeEpoca, tectoSalario } from '../economia/contratos.ts';
-import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
+import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
 import { CONHECIMENTO } from '../config/scouting.ts';
 import { ESTATUTOS } from '../config/contratosJogador.ts';
 import { valorMercado, precoPedido } from './valor.ts';
@@ -448,6 +448,34 @@ export class MercadoUtilizador {
   listar(j: number, listado: boolean) {
     if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
     this.m.contratos.listado[j] = listado ? 1 : 0;
+  }
+
+  /** Custo de rescindir o contrato de j (o salário que falta, pela fracção de NEG_RESCISAO). */
+  custoRescisao(j: number, dia: number): number {
+    return Math.round(NEG_RESCISAO.fraccao_salario * Math.max(0, (this.st.fimContrato[j] - dia) / 365) * this.st.salario[j]);
+  }
+
+  /** Porque não se pode rescindir com j (null = pode). */
+  impedimentoRescisao(j: number): string | null {
+    if (this.st.clube[j] !== this.clube) return 'O jogador não é do teu clube.';
+    if (this.m.contratos.emprestimo.has(j)) return 'Está emprestado ao teu clube: não se rescinde.';
+    if (this.activa(j)) return 'Há uma negociação aberta com este jogador.';
+    return null;
+  }
+
+  /** Rescinde o contrato (17/12/2026): o clube paga a indemnização, o jogador sai do plantel (ou dos escalões) e fica livre. */
+  rescindir(j: number, dia: number) {
+    const imp = this.impedimentoRescisao(j);
+    if (imp) throw new Error(imp);
+    const w = this.w, c = this.clube, custo = this.custoRescisao(j, dia);
+    w.economia!.clubes.lancar(c, 'indemnizacoes', custo);
+    for (const n of this.m.interessados(j)) this.m.falhar(n, `${this.st.nomes[j]} rescindiu com o clube`);
+    w.academia?.sair(j);
+    w.plantel[c] = w.plantel[c].filter((x) => x !== j);
+    this.paraEmprestar = this.paraEmprestar.filter((x) => x !== j);
+    this.m.tornarLivre(j, dia);
+    this.m.recalcularFolha(c);
+    this.avisar(dia, `Contrato de ${this.st.nomes[j]} rescindido: o clube pagou ${(custo / 1e6).toLocaleString('pt-PT', { maximumFractionDigits: 2 })} M€ de indemnização.`);
   }
 
   /** Jogadores do utilizador disponíveis para empréstimo: os clubes pedem-nos e o mercado procura-lhes destino. */

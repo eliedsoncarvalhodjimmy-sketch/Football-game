@@ -294,12 +294,20 @@ function htmlNxgn(v: VistaScouting, ui: UiAcademia) {
 
 // ---------------------------------------------------------------- Ficha de jogador (acções do mercado)
 
-export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean } | null, id: string, meu: boolean, janelaAberta = true) {
+export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null } } | null, id: string, meu: boolean, janelaAberta = true) {
   if (!m) return '';
   // Renovação (15/12/2026): abre a negociação dos termos com o agente (a mesma do Escritório), nunca renova de imediato.
   const renov = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
     : m.renovar === undefined ? '' : `<button class="btn prim" data-negociar="${id}:renovacao" ${m.renovar ? `disabled title="${esc(m.renovar)}"` : ''}>Propor renovação</button>`;
-  if (meu) return `${renov}<button class="btn" data-listar="${id}:${m.listado ? 0 : 1}">${m.listado ? 'Retirar da venda' : 'Pôr à venda'}</button>${m.paraEmprestar === undefined ? '' : `<button class="btn" data-emprestar="${id}:${m.paraEmprestar ? 0 : 1}">${m.paraEmprestar ? 'Retirar do empréstimo' : 'Emprestar'}</button>`}`;
+  // Menu «Acções» (17/12/2026): renovar, vender, emprestar e rescindir num só botão.
+  if (meu) {
+    const r = m.rescisao;
+    const itens = [renov,
+      `<button class="btn" data-listar="${id}:${m.listado ? 0 : 1}">${m.listado ? 'Retirar da venda' : 'Pôr à venda'}</button>`,
+      m.paraEmprestar === undefined ? '' : `<button class="btn" data-emprestar="${id}:${m.paraEmprestar ? 0 : 1}">${m.paraEmprestar ? 'Retirar do empréstimo' : 'Emprestar'}</button>`,
+      r ? `<button class="btn perigo" data-rescindir="${id}" data-custo="${r.custo}" ${r.impedimento ? `disabled title="${esc(r.impedimento)}"` : ''}>Rescindir contrato</button>` : ''].filter(Boolean).join('');
+    return `<details class="menu-acoes"><summary class="btn prim">Acções ▾</summary><div class="menu-acoes-lista">${itens.replace(/class="btn prim"/g, 'class="btn"')}</div></details>`;
+  }
   const neg = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
     : m.livre ? `<button class="btn prim" data-negociar="${id}:livre">Contratar (livre)</button>`
       : `<button class="btn prim" ${m.emprestavel ? `data-oferta="${id}"` : `data-negociar="${id}:transferencia"`} ${janelaAberta ? '' : 'title="A janela está fechada"'}>Fazer oferta</button>${m.clausula ? `<button class="btn" data-negociar="${id}:clausula">Pagar a cláusula (${fM(m.clausula)})</button>` : ''}`;

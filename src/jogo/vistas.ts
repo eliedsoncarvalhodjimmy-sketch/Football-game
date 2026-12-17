@@ -36,7 +36,7 @@ export interface LinhaJogador {
   jogos: number; titular: number; golos: number; assist: number; amarelos: number; vermelhos: number;
   papel: string; adequacao: number; moral: number; forma: number[]; condicao: number;
   fimContrato: number | null; salario: number; estado: 'apto' | 'lesionado' | 'suspenso'; estadoTexto: string;
-  rosto: string; escalao: Escalao; potencial?: [number, number]; conselho?: string; evolucao?: number;
+  rosto: string; escalao: Escalao; valor?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
 }
 
 export interface VistaPlantel { clube: string; cores: [string, string]; principal: LinhaJogador[]; sub21: LinhaJogador[]; sub18: LinhaJogador[]; maxSub: number }
@@ -58,7 +58,7 @@ export interface VistaJogador {
   /** Jogador de outro clube: o que o scouting sabe (conhecimento %, OVR em intervalo) e o que se pode fazer. */
   scouting: { conhecimento: number; ovr: [number, number]; scout: string | null; vies: string | null } | null;
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
-  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean } | null;
+  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null } } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
   /** Prompt 13: valor das acções (1–20) que os motores usam; null num jogador de outro clube (só há intervalos). */
@@ -147,7 +147,7 @@ export function vistaPlantel(w: World, c: number, dia: number): VistaPlantel {
   const st = w.jogadores!;
   const ac = w.academia;
   const ordem = (a: LinhaJogador, b: LinhaJogador) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr;
-  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => linhaJogador(w, j, dia)).sort(ordem);
+  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia), valor: Math.round(valorMercado(w, j, dia)) })).sort(ordem);
   const jov = (lista: number[] | undefined, e: Escalao) => (lista ?? []).filter((j) => st.clube[j] === c).map((j) => linhaJogador(w, j, dia, e)).sort(ordem);
   return { clube: w.clubes[c].nome, cores: w.clubes[c].cores, principal, sub21: jov(ac?.sub21[c], 'sub21'), sub18: jov(ac?.sub18[c], 'sub18'), maxSub: 30 };
 }
@@ -196,6 +196,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const mercado: VistaJogador['mercado'] = m ? { listado: m.contratos.listado[j] > 0, shortlist: !!m.util?.shortlist.includes(j), negociacao: m.util?.activa(j)?.id ?? null, clausula: m.contratos.clausula[j] || 0, livre: c === -3,
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j),
     ...(meu && !m.contratos.emprestimo.has(j) ? { paraEmprestar: !!m.util?.paraEmprestar.includes(j) } : {}),
+    ...(meu && m.util ? { rescisao: { custo: m.util.custoRescisao(j, dia), impedimento: m.util.impedimentoRescisao(j) } } : {}),
     ...(meu ? { renovar: m.contratos.emprestimo.has(j) ? 'Está emprestado ao teu clube.' : (st.fimContrato[j] - dia) / 365 > RENOVACAO.anos_maximos ? `Só se renova com ${RENOVACAO.anos_maximos} anos ou menos de contrato.` : null } : {}) } : null;
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,

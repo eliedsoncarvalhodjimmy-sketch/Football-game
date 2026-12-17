@@ -38,6 +38,10 @@ export const NEG_EMPRESTIMO = {
   recusa_idade_maxima: 23,
 };
 
+/** Rescisão de contrato pelo utilizador (17/12/2026): o clube paga esta fracção do salário que falta até ao fim do
+ *  contrato e o jogador fica livre. */
+export const NEG_RESCISAO = { fraccao_salario: 1 };
+
 /** Fase com o jogador e o agente. */
 export const NEG_JOGADOR = {
   /** Papéis no plantel (prometidos no contrato), do mais ao menos importante, e o estatuto do motor de cada um. */
