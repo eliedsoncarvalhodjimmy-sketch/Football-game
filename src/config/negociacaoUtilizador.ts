@@ -32,7 +32,19 @@ export const NEG_EMPRESTIMO = {
   salario_titular: 0.3,
   /** Opção de compra aceite a partir de x × o valor de mercado. */
   opcao_minima: 1.2,
-  opcoes_salario: [0.3, 0.5, 0.75, 1],
+  /** Percentagens do salário que o utilizador pode propor (17/12/2026: de 10 em 10%). */
+  opcoes_salario: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+  /** Duração negociável (meses, 17/12/2026): de 6 meses a 2 anos. Sem duração (IA ↔ IA), acaba no fim da época. */
+  duracoes: [6, 12, 18, 24],
+  /** O dono pede +x do salário por cada ano além do primeiro. */
+  salario_por_ano_extra: 0.1,
+  /** Obrigação de compra aceite a partir de x × o valor (o dono tem a venda garantida). */
+  obrigacao_minima: 1.0,
+  /** Contra-proposta do utilizador a um pedido recebido: o clube que pede aceita pagar até +x do salário que ofereceu,
+   *  uma opção até x × o valor e uma obrigação até x × o valor (e só se tiver caixa para ela). */
+  contra_salario_margem: 0.25,
+  contra_opcao_maxima: 1.5,
+  contra_obrigacao_maxima: 1.2,
   /** O dono só empresta quando lhe convém: listados, a emprestar ou excedentes do plano; senão, quem não é do onze nem
    *  titular do plano e tem até x anos (pedido do utilizador, 16/12/2026). */
   recusa_idade_maxima: 23,

@@ -64,6 +64,13 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.negAbrir) { abrirNegociacao(Number(d.negAbrir)); return true; }
   if (d.resp) {
     const [id, acao] = d.resp.split(':');
+    if (acao === 'contra-emp') {
+      const q = (k: string) => alvo.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-emp-${k}="${id}"]`)?.value ?? '';
+      const cl = q('cl'), op = cl === 'sem' ? 0 : euros(q('op'));
+      const emprestimo = { salario: Number(q('sal')), meses: Number(q('meses')), opcao: op, obrigacao: cl === 'obrigatoria' && op > 0 };
+      if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: { emprestimo } })) void X.carregarVista();
+      return true;
+    }
     const contra = acao === 'contra' ? euros(alvo.querySelector<HTMLInputElement>(`[data-contra-val="${id}"]`)?.value ?? '') : 0;
     if (acao === 'aceitar' && !confirm('Aceitar a oferta? O jogador ainda tem de acertar o contrato com o outro clube.')) return true;
     if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: acao === 'contra' ? { contra } : (acao as 'aceitar' | 'recusar') })) void X.carregarVista();
@@ -74,7 +81,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
     switch (d.neg) {
       case 'desistir': if (confirm('Terminar a negociação?') && (await X.comando({ tipo: 'desistir', id: v.neg.id }))) void X.carregarVista(); return true;
       case 'enviar': {
-        const cmd: Comando = v.neg.fase === 'clube' ? (v.neg.tipo === 'emprestimo' ? { tipo: 'propostaEmprestimo', id: v.neg.id, salario: r.salarioEmp, opcao: r.opcao }
+        const cmd: Comando = v.neg.fase === 'clube' ? (v.neg.tipo === 'emprestimo' ? { tipo: 'propostaEmprestimo', id: v.neg.id, salario: r.salarioEmp, opcao: r.opcao, obrigacao: !!r.opcao && r.obrigacao, meses: r.meses }
           : { tipo: 'propostaClube', id: v.neg.id, valor: r.valor, vendaFutura: r.vendaFutura, parcelas: r.parcelas, troca: r.troca })
           : { tipo: 'propostaJogador', id: v.neg.id, proposta: ct! };
         if (await X.comando(cmd)) { U.rascNeg = null; void X.carregarVista(); }
@@ -83,7 +90,13 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
       case 'venda': r.vendaFutura = rodar(NEG_CLUBE.venda_futura_opcoes, r.vendaFutura); break;
       case 'parcelas': r.parcelas = rodar(NEG_CLUBE.parcelas.map((x) => x.id), r.parcelas); break;
       case 'salemp': r.salarioEmp = rodar(NEG_EMPRESTIMO.opcoes_salario, r.salarioEmp); break;
-      case 'opcao': r.opcao = r.opcao ? 0 : v.emprestimo?.opcaoMinima ?? 0; break;
+      // Cláusula de compra: sem → opcional → obrigatória → sem (17/12/2026).
+      case 'opcao':
+        if (!r.opcao) { r.opcao = v.emprestimo?.opcaoMinima ?? 0; r.obrigacao = false; }
+        else if (!r.obrigacao) { r.obrigacao = true; r.opcao = Math.max(v.emprestimo?.obrigacaoMinima ?? 0, Math.min(r.opcao, v.emprestimo?.opcaoMinima ?? r.opcao)); }
+        else { r.opcao = 0; r.obrigacao = false; }
+        break;
+      case 'meses': r.meses = rodar(v.emprestimo?.duracoes.length ? v.emprestimo.duracoes : NEG_EMPRESTIMO.duracoes, r.meses); break;
       case 'papel': if (ct) ct.papel = rodar(NEG_JOGADOR.papeis, ct.papel); break;
       case 'anos': if (ct) ct.anos = rodar(NEG_JOGADOR.anos_opcoes, ct.anos); break;
       case 'clausula': if (ct) ct.clausula = ct.clausula ? 0 : Math.round((v.jogador.valor * 3) / 1e5) * 1e5; break;

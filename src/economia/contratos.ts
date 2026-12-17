@@ -30,6 +30,20 @@ export function fimDeEpoca(w: World, c: number, dia: number, anos: number): numb
   return Math.floor(fim / 86400000);
 }
 
+/** Fim de um empréstimo de `meses` meses que começa em `dia` (17/12/2026). Sem meses: o fim da época (como antes).
+ *  Se o fim cair a menos de 60 dias de um fim de época, acaba nesse fim de época. */
+export function fimEmprestimo(w: World, c: number, dia: number, meses?: number): number {
+  if (!meses) return fimDeEpoca(w, c, dia + 60, 1);
+  const alvo = dia + Math.round(meses * 30.44);
+  const e = fimDeEpoca(w, c, alvo - 60, 1);
+  return e - alvo <= 60 ? e : alvo;
+}
+
+/** O empréstimo acaba a meio da época (devolve-se na semana em que acaba; os outros, na passagem de época). */
+export function emprestimoAMeio(w: World, c: number, ate: number): boolean {
+  return ate !== fimDeEpoca(w, c, ate, 1);
+}
+
 /** Tecto do salário fixo de um jogador no clube c (SALARIO.tecto_liga; sem tecto, Infinity). */
 export function tectoSalario(w: World, c: number): number {
   const l = c >= 0 ? w.liga[c] : -1;

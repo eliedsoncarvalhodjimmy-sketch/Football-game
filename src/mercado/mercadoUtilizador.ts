@@ -4,7 +4,7 @@
 // gravados reproduzem as mesmas negociações ao carregar.
 import type { Direito } from './direitos.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
-import { fimDeEpoca, tectoSalario } from '../economia/contratos.ts';
+import { fimDeEpoca, fimEmprestimo, tectoSalario } from '../economia/contratos.ts';
 import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
 import { CONHECIMENTO } from '../config/scouting.ts';
 import { ESTATUTOS } from '../config/contratosJogador.ts';
@@ -21,7 +21,10 @@ export type FaseNeg = 'clube' | 'jogador' | 'registo' | 'concluida' | 'rompeu' |
 export interface EventoMercado { tipo: 'oferta' | 'recompra' | 'aviso'; dia: number; ref: number | null; decisoes: string[]; texto: string }
 
 export interface PropostaClube { valor: number; vendaFutura: number; parcelas: string; troca: number | null }
-export interface PropostaEmprestimo { salario: number; opcao: number }
+/** Termos de um empréstimo (17/12/2026): % do salário paga por quem recebe, cláusula de compra (0 = sem; obrigatória ou
+ *  opcional) e duração em meses (6 a 24; sem ela, até ao fim da época). */
+export interface PropostaEmprestimo { salario: number; opcao: number; obrigacao?: boolean; meses?: number }
+export type RespostaOferta = 'aceitar' | 'recusar' | { contra: number } | { emprestimo: PropostaEmprestimo };
 export interface Bonus { tipo: (typeof NJ.bonus_tipos)[number]; modo: (typeof NJ.bonus_modos)[number]; n: number; valor: number }
 export interface PropostaJogador { papel: Papel; anos: number; salario: number; premio: number; agente: number; clausula: number; bonus: Bonus | null }
 
@@ -43,6 +46,12 @@ export interface NegUtilizador {
   ultimaJogador: PropostaJogador | null;
   negocio: number | null;
   historico: { dia: number; texto: string }[];
+}
+
+/** Termos de um empréstimo numa frase (duração, % do salário, cláusula de compra). */
+export function termosEmprestimoTexto(t: { salario: number; opcao: number; obrigacao?: boolean; meses?: number } | undefined | null): string {
+  if (!t) return 'até ao fim da época';
+  return `${t.meses ? `${t.meses} meses` : 'até ao fim da época'} · paga ${Math.round(t.salario * 100)}% do salário${t.opcao ? ` · ${t.obrigacao ? 'obrigação' : 'opção'} de compra de ${fE(t.opcao)}` : ''}`;
 }
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -78,7 +87,7 @@ export function avaliarJogador(pe: { salario: number; premio: number; agente: nu
 export class MercadoUtilizador {
   negs: NegUtilizador[] = [];
   /** Respostas às ofertas recebidas (id do Negocio da IA → resposta). */
-  respostas = new Map<number, 'aceitar' | 'recusar' | { contra: number }>();
+  respostas = new Map<number, RespostaOferta>();
   shortlist: number[] = [];
   private seq = 0;
 
@@ -153,10 +162,23 @@ export class MercadoUtilizador {
     return null;
   }
 
-  private salarioExigido(j: number): number {
+  private salarioExigido(j: number, meses = 12): number {
     const st = this.st, d = st.clube[j];
     const top = (this.w.plantel[d] ?? []).filter((x) => st.clube[x] === d).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 11);
-    return Math.min(1, NE.salario_base + (top.includes(j) ? NE.salario_titular : 0));
+    return Math.min(1, NE.salario_base + (top.includes(j) ? NE.salario_titular : 0) + NE.salario_por_ano_extra * Math.max(0, meses - 12) / 12);
+  }
+
+  /** Contra-proposta do utilizador a um pedido de empréstimo recebido: porque o clube que pede a recusa (null = aceita). */
+  recusaContraEmprestimo(n: Negocio, t: PropostaEmprestimo): string | null {
+    const ofereceu = n.emprestimo?.salario ?? 1;
+    if (t.salario > Math.min(1, ofereceu + NE.contra_salario_margem) + 1e-9) return `paga no máximo ${Math.round(Math.min(1, ofereceu + NE.contra_salario_margem) * 100)}% do salário`;
+    if (t.opcao > 0) {
+      const valor = valorMercado(this.w, n.jogador, n.dia, this.w.economia!.inflacao);
+      const max = (t.obrigacao ? NE.contra_obrigacao_maxima : NE.contra_opcao_maxima) * valor;
+      if (t.opcao > max) return `a ${t.obrigacao ? 'obrigação' : 'opção'} de compra vai no máximo a ${fE(r4(max))}`;
+      if (t.obrigacao && this.w.economia!.clubes.caixa[n.comprador] < t.opcao) return 'não tem dinheiro para a obrigação de compra';
+    }
+    return null;
   }
 
   private papelPedido(j: number, dia: number): Papel {
@@ -249,18 +271,20 @@ export class MercadoUtilizador {
     const n = this.neg(id, 'clube');
     if (n.tipo !== 'emprestimo') throw new Error('Não é um pedido de empréstimo.');
     const vn = this.w.clubes[n.vendedor].nome;
-    const exig = this.salarioExigido(n.jogador);
+    const exig = this.salarioExigido(n.jogador, p.meses);
     const valor = valorMercado(this.w, n.jogador, dia, this.w.economia!.inflacao);
-    const opcaoOk = !p.opcao || p.opcao >= NE.opcao_minima * valor;
-    n.emprestimo = p;
+    const opMin = (p.obrigacao ? NE.obrigacao_minima : NE.opcao_minima) * valor;
+    const opcaoOk = !p.opcao || p.opcao >= opMin;
+    if (p.meses && this.st.fimContrato[n.jogador] < fimEmprestimo(this.w, this.clube, dia, p.meses)) throw new Error('O contrato do jogador acaba antes do fim do empréstimo: escolhe uma duração mais curta.');
+    n.emprestimo = { ...p };
     if (p.salario >= exig && opcaoOk) {
-      n.historico.push({ dia, texto: `${vn} aceita emprestar (${Math.round(p.salario * 100)}% do salário pago por ti${p.opcao ? `, opção de compra de ${fE(p.opcao)}` : ''})` });
+      n.historico.push({ dia, texto: `${vn} aceita emprestar (${p.meses ? `${p.meses} meses, ` : ''}${Math.round(p.salario * 100)}% do salário pago por ti${p.opcao ? `, ${p.obrigacao ? 'obrigação' : 'opção'} de compra de ${fE(p.opcao)}` : ''})` });
       return this.registar(n, dia, null);
     }
     n.tensao = Math.min(100, n.tensao + NC.tensao_base * 2);
     if (n.tensao >= 100) { n.fase = 'rompeu'; n.fala = `${vn}: "Não emprestamos."`; return n; }
     n.ronda++;
-    n.fala = p.salario < exig ? `${vn}: "Só emprestamos se pagarem ${Math.round(exig * 100)}% do salário."` : `${vn}: "A opção de compra tem de ser pelo menos ${fE(r4(NE.opcao_minima * valor))}."`;
+    n.fala = p.salario < exig ? `${vn}: "Só emprestamos se pagarem ${Math.round(exig * 100)}% do salário."` : `${vn}: "A ${p.obrigacao ? 'obrigação' : 'opção'} de compra tem de ser pelo menos ${fE(r4(opMin))}."`;
     n.historico.push({ dia, texto: `${vn} recusa os termos do empréstimo` });
     return n;
   }
@@ -345,7 +369,7 @@ export class MercadoUtilizador {
     neg.pedido = n.acordo;
     if (p) { neg.salario = p.salario; neg.estatuto = NJ.estatuto[p.papel]; }
     else { neg.salario = st.salario[n.jogador]; }
-    if (n.tipo === 'emprestimo') neg.emprestimo = { salario: n.emprestimo!.salario, opcao: n.emprestimo!.opcao, obrigacao: false };
+    if (n.tipo === 'emprestimo') neg.emprestimo = { salario: n.emprestimo!.salario, opcao: n.emprestimo!.opcao, obrigacao: !!n.emprestimo!.opcao && !!n.emprestimo!.obrigacao, ...(n.emprestimo!.meses ? { meses: n.emprestimo!.meses } : {}) };
     neg.util = termos ?? undefined;
     n.negocio = neg.id;
     n.fase = 'registo';
@@ -394,8 +418,8 @@ export class MercadoUtilizador {
     const w = this.w, st = this.st, m = this.m, M = (x: number) => fE(x);
     const out: EventoMercado[] = [];
     for (const n of m.negocios) if (n.vendedor === this.clube && n.aguardaUtilizador && n.estado === 'oferta') out.push({
-      tipo: 'oferta', dia: n.dia, ref: n.id, decisoes: n.tipo === 'emprestimo' ? ['aceitar', 'recusar'] : ['aceitar', 'recusar', 'contra'],
-      texto: n.tipo === 'emprestimo' ? `O ${w.clubes[n.comprador].nome} pede ${st.nomes[n.jogador]} emprestado.` : `O ${w.clubes[n.comprador].nome} oferece ${M(n.oferta)} por ${st.nomes[n.jogador]}.`,
+      tipo: 'oferta', dia: n.dia, ref: n.id, decisoes: ['aceitar', 'recusar', 'contra'],
+      texto: n.tipo === 'emprestimo' ? `O ${w.clubes[n.comprador].nome} pede ${st.nomes[n.jogador]} emprestado (${termosEmprestimoTexto(n.emprestimo)}).` : `O ${w.clubes[n.comprador].nome} oferece ${M(n.oferta)} por ${st.nomes[n.jogador]}.`,
     });
     for (const p of this.recomprasPendentes()) out.push({
       tipo: 'recompra', dia, ref: p.negocio, decisoes: ['exercer', 'recusar'],
@@ -430,17 +454,22 @@ export class MercadoUtilizador {
     this.recompras.set(id, exercer ? 'exercer' : 'recusar');
   }
 
-  respostaOferta(n: Negocio): 'aceitar' | 'recusar' | { contra: number } | 'aguarda' | 'expirou' {
+  respostaOferta(n: Negocio): RespostaOferta | 'aguarda' | 'expirou' {
     const r = this.respostas.get(n.id);
     if (r) { this.respostas.delete(n.id); return r; }
     if (n.dia - n.inicio > OR.espera_dias) return 'expirou';
     return 'aguarda';
   }
 
-  responder(id: number, r: 'aceitar' | 'recusar' | { contra: number }) {
+  responder(id: number, r: RespostaOferta) {
     const n = this.m.negocios.find((x) => x.id === id && x.vendedor === this.clube && x.estado === 'oferta');
     if (!n) throw new Error('A oferta já não está activa.');
-    if (typeof r === 'object' && !(r.contra > n.oferta)) throw new Error('A contra-proposta tem de ser maior do que a oferta.');
+    if (typeof r === 'object' && 'emprestimo' in r) {
+      if (n.tipo !== 'emprestimo') throw new Error('Não é um pedido de empréstimo.');
+      const t = r.emprestimo;
+      if (!(t.salario >= 0 && t.salario <= 1) || (t.meses !== undefined && !NE.duracoes.includes(t.meses)) || !(t.opcao >= 0)) throw new Error('Termos do empréstimo inválidos.');
+      if (this.st.fimContrato[n.jogador] < fimEmprestimo(this.w, n.comprador, n.dia, t.meses)) throw new Error('O contrato do jogador acaba antes do fim do empréstimo: escolhe uma duração mais curta.');
+    } else if (typeof r === 'object' && !(r.contra > n.oferta)) throw new Error('A contra-proposta tem de ser maior do que a oferta.');
     this.respostas.set(id, r);
     n.aguardaUtilizador = false;
   }

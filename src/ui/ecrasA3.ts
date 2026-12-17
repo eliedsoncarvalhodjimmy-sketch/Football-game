@@ -87,18 +87,31 @@ function negociacoesFeitas(v: VistaMercado) {
   return `<section class="c s12"><h2>As tuas negociações</h2>${v.feitas.length ? v.feitas.map((n) => `<div class="linha-kv clic" data-neg-abrir="${n.id}"><span><b>${esc(n.nome)}</b> <span class="muted">${esc(n.clube)} · ${({ transferencia: 'compra', emprestimo: 'empréstimo', livre: 'livre', clausula: 'cláusula' } as Record<string, string>)[n.tipo]}</span></span><span class="chip ${n.fase === 'concluida' ? 'bom' : ['rompeu', 'rompeu_jogador', 'falhou', 'desistiu'].includes(n.fase) ? 'mau' : 'aviso'}">${n.texto}</span></div>`).join('') : '<div class="rot">Ainda não negociaste nenhum jogador. Abre a ficha de um jogador ou usa as listas acima.</div>'}</section>`;
 }
 
+/** Contra-proposta a um pedido de empréstimo (17/12/2026): duração, % do salário e cláusula de compra. */
+function contraEmprestimo(o: VistaMercado['recebidas'][number]) {
+  const t = o.emprestimo!, id = o.negocio;
+  const meses = t.meses ?? (t.duracoes.includes(12) ? 12 : t.duracoes[0] ?? 12);
+  const opc = (vals: (number | string)[], sel: number | string, txt: (x: never) => string) => vals.map((x) => `<option value="${x}" ${x === sel ? 'selected' : ''}>${txt(x as never)}</option>`).join('');
+  const sal = Math.min(1, Math.round(t.salario * 10) / 10);
+  const cl = !t.opcao ? 'sem' : t.obrigacao ? 'obrigatoria' : 'opcional';
+  return `<span class="contra-emp"><select data-emp-meses="${id}" aria-label="Duração">${opc(t.duracoes, meses, (m: number) => duracaoTxt(m))}</select><select data-emp-sal="${id}" aria-label="Salário pago por eles">${opc([0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], sal, (x: number) => `pagam ${Math.round(x * 100)}%`)}</select><select data-emp-cl="${id}" aria-label="Cláusula de compra">${opc(['sem', 'opcional', 'obrigatoria'], cl, (x: string) => x === 'sem' ? 'sem cláusula' : x === 'opcional' ? 'opção de compra' : 'obrigação de compra')}</select><input class="inp-eur" data-emp-op="${id}" inputmode="numeric" value="${fE(t.opcao || Math.round(o.valor * 1.2 / 1e5) * 1e5)}" aria-label="Valor da cláusula de compra"><button class="btn" data-resp="${id}:contra-emp" ${t.duracoes.length ? '' : 'disabled'}>Contra-proposta</button></span>`;
+}
+
 function htmlOfertas(v: VistaMercado) {
   const tipo: Record<string, string> = { transferencia: 'compra', emprestimo: 'empréstimo', clausula: 'cláusula de rescisão', pre_contrato: 'pré-contrato', livre: 'livre', formacao: 'formação' };
   return `<div class="grelha"><section class="c s6"><h2>Recebidas</h2>${v.recebidas.length ? v.recebidas.map((o) => `<div class="oferta">
-      <div class="linha-kv"><span>${escudo(o.cores, 18)} <b>${esc(o.comprador)}</b> · ${tipo[o.tipo] ?? o.tipo}${o.tipo === 'emprestimo' ? '' : ` · <b>${fM(o.oferta)}</b>`} por <span class="clic" data-jogador="${o.jogador}"><b>${esc(o.nome)}</b></span> <span class="muted">${o.pos}${o.valor ? ` · valor ${fM(o.valor)}` : ''}</span></span><span class="chip ${o.aguarda ? 'mau' : o.estado === 'concluído' ? 'bom' : ''}">${esc(o.estado)}</span></div>
-      ${o.aguarda ? `<div class="oferta-acoes"><button class="btn" data-resp="${o.negocio}:recusar">Recusar</button>${o.tipo !== 'emprestimo' ? `<input class="inp-eur" data-contra-val="${o.negocio}" inputmode="numeric" value="${fE(Math.round(Math.max(o.oferta * 1.2, o.valor) / 1e5) * 1e5)}" aria-label="Contra-proposta em euros"><button class="btn" data-resp="${o.negocio}:contra">Contra-proposta</button>` : ''}<button class="btn prim" data-resp="${o.negocio}:aceitar">Aceitar</button></div>` : ''}
+      <div class="linha-kv"><span>${escudo(o.cores, 18)} <b>${esc(o.comprador)}</b> · ${tipo[o.tipo] ?? o.tipo}${o.tipo === 'emprestimo' ? (o.emprestimo ? ` · <b>${esc(o.emprestimo.texto)}</b>` : '') : ` · <b>${fM(o.oferta)}</b>`} por <span class="clic" data-jogador="${o.jogador}"><b>${esc(o.nome)}</b></span> <span class="muted">${o.pos}${o.valor ? ` · valor ${fM(o.valor)}` : ''}</span></span><span class="chip ${o.aguarda ? 'mau' : o.estado === 'concluído' ? 'bom' : ''}">${esc(o.estado)}</span></div>
+      ${o.aguarda ? `<div class="oferta-acoes"><button class="btn" data-resp="${o.negocio}:recusar">Recusar</button>${o.tipo !== 'emprestimo' ? `<input class="inp-eur" data-contra-val="${o.negocio}" inputmode="numeric" value="${fE(Math.round(Math.max(o.oferta * 1.2, o.valor) / 1e5) * 1e5)}" aria-label="Contra-proposta em euros"><button class="btn" data-resp="${o.negocio}:contra">Contra-proposta</button>` : o.emprestimo ? contraEmprestimo(o) : ''}<button class="btn prim" data-resp="${o.negocio}:aceitar">Aceitar</button></div>` : ''}
       ${o.rondas.length ? `<div class="rot">${o.rondas.map(esc).join('<br>')}</div>` : ''}</div>`).join('') : '<div class="rot">Nenhuma oferta por jogadores teus. As ofertas esperam pela tua resposta até 2 semanas.</div>'}</section>
     ${negociacoesFeitas(v).replace('c s12', 'c s6').replace('As tuas negociações', 'Feitas')}</div>`;
 }
 
 // ---------------------------------------------------------------- Negociação
 
-export interface RascNeg { valor: number; vendaFutura: number; parcelas: string; troca: string | null; salarioEmp: number; opcao: number; contrato: PropostaJogador | null }
+export interface RascNeg { valor: number; vendaFutura: number; parcelas: string; troca: string | null; salarioEmp: number; opcao: number; obrigacao: boolean; meses: number; contrato: PropostaJogador | null }
+
+/** Duração de um empréstimo em texto (6 meses, 1 ano, 18 meses, 2 anos). */
+export function duracaoTxt(meses: number) { return meses === 12 ? '1 ano' : meses === 24 ? '2 anos' : `${meses} meses`; }
 
 export function rascunhoInicial(v: VistaNegociacao): RascNeg {
   const n = v.neg;
@@ -106,7 +119,8 @@ export function rascunhoInicial(v: VistaNegociacao): RascNeg {
   const pe = n.pede;
   return {
     valor: uc?.valor ?? Math.round(n.pedido * 0.9 / 1e4) * 1e4, vendaFutura: uc?.vendaFutura ?? 0, parcelas: uc?.parcelas ?? 'vista', troca: null,
-    salarioEmp: n.emprestimo?.salario ?? v.emprestimo?.opcoes[1] ?? 0.5, opcao: n.emprestimo?.opcao ?? 0,
+    salarioEmp: n.emprestimo?.salario ?? v.emprestimo?.exigido ?? 0.5, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao,
+    meses: n.emprestimo?.meses ?? (v.emprestimo?.duracoes.includes(12) ? 12 : v.emprestimo?.duracoes[0] ?? 12),
     contrato: uj ? { ...uj } : pe ? { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.85 / 1e4) * 1e4, premio: Math.round(pe.premio * 0.8 / 1e3) * 1e3, agente: pe.agente, clausula: 0, bonus: null } : null,
   };
 }
@@ -129,13 +143,18 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
       <div class="neg2-menu" role="group" aria-label="Acções da negociação"><span class="neg2-roda"></span><div class="neg2-ops">${ops}<button class="neg2-op fim" data-neg="desistir">Terminar negociação</button></div></div></div>`;
   if (n.fase === 'clube' && n.tipo === 'emprestimo') {
     const e = v.emprestimo!;
-    const ok = r.salarioEmp >= e.exigido && (!r.opcao || r.opcao >= e.opcaoMinima);
-    return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar">Enviar pedido</button><button class="neg2-op" data-neg="salemp">Salário pago por ti: ${pct(r.salarioEmp)}</button><button class="neg2-op" data-neg="opcao">Opção de compra: ${r.opcao ? 'sim' : 'não'}</button>`)}
+    // Termos negociáveis (17/12/2026): duração, % do salário e cláusula de compra (opcional ou obrigatória).
+    const exigido = Math.min(1, e.exigido + e.porAnoExtra * Math.max(0, r.meses - 12) / 12);
+    const opMin = r.obrigacao ? e.obrigacaoMinima : e.opcaoMinima;
+    const ok = e.duracoes.includes(r.meses) && r.salarioEmp >= exigido - 1e-9 && (!r.opcao || r.opcao >= opMin);
+    const clausula = !r.opcao ? 'sem' : r.obrigacao ? 'obrigatória' : 'opcional';
+    return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar" ${e.duracoes.length ? '' : 'disabled'}>Enviar pedido</button><button class="neg2-op" data-neg="meses">Duração: ${duracaoTxt(r.meses)}</button><button class="neg2-op" data-neg="salemp">Salário pago por ti: ${pct(r.salarioEmp)}</button><button class="neg2-op" data-neg="opcao">Cláusula de compra: ${clausula}</button>`)}
       <aside class="neg2-painel">${orc}<div class="np-tit">Pedido ao clube / <span>Empréstimo</span></div>${jog}
+        <div class="np-l np-pad"><span>Duração</span><b>${duracaoTxt(r.meses)}</b></div>
         <div class="np-l np-pad"><span>Salário do jogador</span><b>${fE(p.salarioActual)}/ano</b></div>
         <div class="np-l np-pad"><span>Pagas</span><b>${pct(r.salarioEmp)} (${fE(p.salarioActual * r.salarioEmp)}/ano)</b></div>
-        ${r.opcao ? `<label class="np-campo"><span>Opção de compra</span><input data-eur="opcao" inputmode="numeric" value="${fE(r.opcao)}"></label>` : ''}
-        <div class="np-dica ${ok ? 'bom' : ''}">${ok ? 'O clube deve aceitar.' : r.salarioEmp < e.exigido ? `O clube quer que pagues pelo menos ${pct(e.exigido)} do salário.` : `A opção de compra tem de ser pelo menos ${fE(e.opcaoMinima)}.`}</div></aside></section>${hist}</div>`;
+        ${r.opcao ? `<label class="np-campo"><span>${r.obrigacao ? 'Obrigação' : 'Opção'} de compra</span><input data-eur="opcao" inputmode="numeric" value="${fE(r.opcao)}"></label>` : ''}
+        <div class="np-dica ${ok ? 'bom' : ''}">${!e.duracoes.length ? 'O contrato do jogador acaba antes de qualquer empréstimo possível.' : !e.duracoes.includes(r.meses) ? `O contrato do jogador só permite até ${duracaoTxt(Math.max(...e.duracoes))}.` : ok ? 'O clube deve aceitar.' : r.salarioEmp < exigido - 1e-9 ? `Com ${duracaoTxt(r.meses)}, o clube quer que pagues pelo menos ${pct(exigido)} do salário.` : `A ${r.obrigacao ? 'obrigação' : 'opção'} de compra tem de ser pelo menos ${fE(opMin)}.`}</div></aside></section>${hist}</div>`;
   }
   if (n.fase === 'clube') {
     const troca = r.troca ? v.trocas.find((t) => t.id === r.troca) ?? null : null;

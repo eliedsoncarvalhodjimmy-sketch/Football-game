@@ -20,7 +20,7 @@ import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import { foraDaListaLiga } from '../regras/listaLiga.ts';
 import { VALOR, PRECO } from '../config/valor.ts';
-import { Contratos } from './contratos.ts';
+import { Contratos, type Emprestimo } from './contratos.ts';
 import { Scouting } from '../scouting/conhecimento.ts';
 import { PROMOCAO } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
@@ -29,7 +29,7 @@ import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
 import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal } from './valor.ts';
 import { saoRivais } from '../match/rapido.ts';
 import { aceita, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
-import { salarioMercado, indiceRiqueza, fimDeEpoca, tectoSalario } from '../economia/contratos.ts';
+import { salarioMercado, indiceRiqueza, fimDeEpoca, fimEmprestimo, emprestimoAMeio, tectoSalario } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { MercadoUtilizador, TermosUtilizador } from './mercadoUtilizador.ts';
@@ -75,7 +75,8 @@ export interface Negocio {
   contra?: number;
   motivo?: string;
   /** Empréstimo: fracção do salário paga pelo clube que recebe, opção/obrigação de compra. */
-  emprestimo?: { salario: number; opcao: number; obrigacao: boolean };
+  /** Termos do empréstimo; meses (17/12/2026): duração negociada (sem ela, até ao fim da época). */
+  emprestimo?: { salario: number; opcao: number; obrigacao: boolean; meses?: number };
   /** Negócio fechado pelo utilizador (Prompt 5): os termos que ele acordou substituem os sorteados. */
   util?: TermosUtilizador;
   /** Oferta por um jogador do utilizador à espera da resposta dele. */
@@ -527,11 +528,19 @@ export class Mercado {
       if (n.tipo === 'emprestimo' && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} não empresta: plantel no mínimo`);
       // DECISIONS 265: o empréstimo acaba no fim da época do clube que recebe; não pode ir além do contrato com o dono
       // (senão o jogador voltaria já sem contrato e ficaria no plantel sem passar pela renovação).
-      if (n.tipo === 'emprestimo' && st.fimContrato[n.jogador] < fimDeEpoca(w, n.comprador, n.dia + 60, 1)) return this.falhar(n, `o contrato de ${st.nomes[n.jogador]} acaba antes do fim do empréstimo`);
+      if (n.tipo === 'emprestimo' && st.fimContrato[n.jogador] < fimEmprestimo(w, n.comprador, n.dia, n.emprestimo?.meses)) return this.falhar(n, `o contrato de ${st.nomes[n.jogador]} acaba antes do fim do empréstimo`);
       if (n.tipo === 'emprestimo' && this.util && n.vendedor === this.util.clube) {
         const r = this.util.respostaOferta(n);
         if (r === 'aguarda') { n.aguardaUtilizador = true; return; }
-        if (r !== 'aceitar') return this.falhar(n, r === 'expirou' ? `${w.clubes[n.vendedor].nome} não respondeu ao pedido de empréstimo` : `${w.clubes[n.vendedor].nome} recusa emprestar`);
+        // Contra-proposta de termos (17/12/2026): o clube que pede aceita ou desiste.
+        if (typeof r === 'object' && 'emprestimo' in r) {
+          const motivo = this.util.recusaContraEmprestimo(n, r.emprestimo);
+          if (motivo) return this.falhar(n, `${cn} recusa os termos do empréstimo: ${motivo}`);
+          const t = r.emprestimo;
+          n.emprestimo = { salario: t.salario, opcao: t.opcao, obrigacao: !!t.opcao && !!t.obrigacao, ...(t.meses ? { meses: t.meses } : {}) };
+          n.rondas.push({ dia: n.dia, texto: `${cn} aceita os teus termos do empréstimo` });
+          if (st.fimContrato[n.jogador] < fimEmprestimo(w, n.comprador, n.dia, t.meses)) return this.falhar(n, `o contrato de ${st.nomes[n.jogador]} acaba antes do fim do empréstimo`);
+        } else if (r !== 'aceitar') return this.falhar(n, r === 'expirou' ? `${w.clubes[n.vendedor].nome} não respondeu ao pedido de empréstimo` : `${w.clubes[n.vendedor].nome} recusa emprestar`);
       }
       if (n.tipo === 'emprestimo') { n.estado = 'termos'; n.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} aceita emprestar` }); return; }
       if (st.clube[n.jogador] !== n.vendedor) return this.falhar(n, 'o jogador já saiu do clube');
@@ -583,7 +592,7 @@ export class Mercado {
         if (r === 'aguarda') { n.aguardaUtilizador = true; return; }
         n.aguardaUtilizador = false;
         if (r === 'expirou') return this.falhar(n, `${w.clubes[n.vendedor].nome} não respondeu à oferta`);
-        if (r === 'recusar') return this.falhar(n, `${w.clubes[n.vendedor].nome} recusa vender`);
+        if (r === 'recusar' || (typeof r === 'object' && 'emprestimo' in r)) return this.falhar(n, `${w.clubes[n.vendedor].nome} recusa vender`);
         resp = r;
       } else resp = e.controlador(n.vendedor).responderOferta?.(w, e, n.vendedor, { jogador: n.jogador, comprador: n.comprador, oferta: n.oferta, pedido: n.pedido }) ?? this.respostaIA(n);
       if (resp === 'aceitar') {
@@ -802,11 +811,11 @@ export class Mercado {
     if (n.tipo === 'emprestimo') {
       // Empréstimo com minutos mínimos (Prompt 18): prometidos quando o destino espera pô-lo a jogar.
       const expD = this.minutos.expectativaDestino(j, para, n.dia);
-      k.emprestimo.set(j, { dono: de, ate: fimDeEpoca(w, para, n.dia + 60, 1), salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
+      k.emprestimo.set(j, { dono: de, ate: fimEmprestimo(w, para, n.dia, n.emprestimo?.meses), salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
       this.mover(j, de, para, n.dia);
       this.recalcularFolha(de); this.recalcularFolha(para);
       this.estat.emprestimos++;
-      n.rondas.push({ dia: n.dia, texto: `empréstimo concluído até ${data(k.emprestimo.get(j)!.ate)} (${Math.round(100 * (n.emprestimo?.salario ?? 1))}% do salário pago pelo ${w.clubes[para].nome}${n.emprestimo?.opcao ? `, ${n.emprestimo.obrigacao ? 'obrigação' : 'opção'} de compra por ${M(n.emprestimo.opcao)}` : ''})` });
+      n.rondas.push({ dia: n.dia, texto: `empréstimo concluído até ${data(k.emprestimo.get(j)!.ate)}${n.emprestimo?.meses ? ` (${n.emprestimo.meses} meses)` : ''} (${Math.round(100 * (n.emprestimo?.salario ?? 1))}% do salário pago pelo ${w.clubes[para].nome}${n.emprestimo?.opcao ? `, ${n.emprestimo.obrigacao ? 'obrigação' : 'opção'} de compra por ${M(n.emprestimo.opcao)}` : ''})` });
     } else {
       const fee = n.tipo === 'livre' ? 0 : n.oferta;
       if (fee > 0) {
@@ -960,6 +969,7 @@ export class Mercado {
     const mes = new Date(segunda * 864e5).getUTCMonth();
     if (mes === 4 || mes === 10) { this.gastoJanela.clear(); this.vendasJanela.clear(); this.ficaJanela.clear(); }
     // IA: novas abordagens (compras e empréstimos na janela; livres sempre que faltam jogadores).
+    this.emprestimosAMeio(segunda);
     this.abordagens(segunda, rng);
     this.colocarEmprestimos(segunda, rng);
   }
@@ -1404,6 +1414,34 @@ export class Mercado {
 
   // ---------------------------------------------------------------- fim de época (chamado na passagem, antes da reposição de jovens)
 
+  /** Fim de um empréstimo: opção/obrigação de compra ou regresso ao dono (se o contrato também acabou, fica livre). */
+  private acabarEmprestimo(j: number, c: number, em: Emprestimo, dia: number, limite: number) {
+    const w = this.w, st = w.jogadores!, k = this.contratos;
+    const rng = Rng.de(w.semente, 'fim-emprestimo', st.ids[j], dia);
+    if (em.opcao > 0 && (em.obrigacao || (st.ovrNat(j) >= 50 && rng.chance(0.4))) && w.economia!.clubes.caixa[c] > em.opcao) {
+      const n: Negocio = { id: ++this.seq, tipo: 'transferencia', jogador: j, vendedor: em.dono, comprador: c, estado: 'registo', oferta: em.opcao, pedido: em.opcao, maximo: em.opcao, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${w.clubes[c].nome} ${em.obrigacao ? 'cumpre a obrigação' : 'exerce a opção'} de compra (${M(em.opcao)})` }] };
+      k.emprestimo.delete(j);
+      st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);
+      // Com recompra de outro clube, o titular é notificado (o negócio espera na fila); senão conclui já.
+      if (this.notificarRecompra(n, 'concluir')) this.negocios.push(n); else this.concluir(n, rng);
+    } else {
+      k.emprestimo.delete(j);
+      this.mover(j, c, em.dono, dia);
+      // Volta ao clube dono; se o contrato também acabou, fica livre.
+      if (st.fimContrato[j] <= limite && k.preContrato[j] < 0) { w.plantel[em.dono] = w.plantel[em.dono].filter((x) => x !== j); this.tornarLivre(j, dia); }
+      this.recalcularFolha(em.dono);
+    }
+  }
+
+  /** Empréstimos que acabam a meio da época (duração negociada, 17/12/2026): devolvem-se na semana em que acabam. */
+  private emprestimosAMeio(segunda: number) {
+    const w = this.w;
+    for (const [j, em] of [...this.contratos.emprestimo]) {
+      const c = w.jogadores!.clube[j];
+      if (em.ate <= segunda && c >= 0 && emprestimoAMeio(w, c, em.ate)) this.acabarEmprestimo(j, c, em, segunda, segunda);
+    }
+  }
+
   fimDeContratos(t: Temporada, dia: number) {
     const w = this.w, st = w.jogadores!, k = this.contratos;
     const limite = dia + 45;
@@ -1413,20 +1451,7 @@ export class Mercado {
         // Empréstimos que acabam: opção/obrigação de compra ou regresso.
         const em = k.emprestimo.get(j);
         if (em && em.ate <= limite) {
-          const rng = Rng.de(w.semente, 'fim-emprestimo', st.ids[j], dia);
-          if (em.opcao > 0 && (em.obrigacao || (st.ovrNat(j) >= 50 && rng.chance(0.4))) && w.economia!.clubes.caixa[c] > em.opcao) {
-            const n: Negocio = { id: ++this.seq, tipo: 'transferencia', jogador: j, vendedor: em.dono, comprador: c, estado: 'registo', oferta: em.opcao, pedido: em.opcao, maximo: em.opcao, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${w.clubes[c].nome} ${em.obrigacao ? 'cumpre a obrigação' : 'exerce a opção'} de compra (${M(em.opcao)})` }] };
-            k.emprestimo.delete(j);
-            st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);
-            // Com recompra de outro clube, o titular é notificado (o negócio espera na fila); senão conclui já.
-            if (this.notificarRecompra(n, 'concluir')) this.negocios.push(n); else this.concluir(n, rng);
-          } else {
-            k.emprestimo.delete(j);
-            this.mover(j, c, em.dono, dia);
-            // Volta ao clube dono; se o contrato também acabou, fica livre.
-            if (st.fimContrato[j] <= limite && k.preContrato[j] < 0) { w.plantel[em.dono] = w.plantel[em.dono].filter((x) => x !== j); this.tornarLivre(j, dia); }
-            this.recalcularFolha(em.dono);
-          }
+          this.acabarEmprestimo(j, c, em, dia, limite);
           continue;
         }
         // Sem contrato ainda (gerados que entram do exterior, juniores promovidos): a economia dá-lhes o primeiro contrato.

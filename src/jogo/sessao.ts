@@ -39,7 +39,7 @@ import { pedirVerba } from '../economia/projeccao.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
 import { vistaMembroStaff, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
-import { MercadoUtilizador, type TipoNeg, type PropostaJogador } from '../mercado/mercadoUtilizador.ts';
+import { MercadoUtilizador, type TipoNeg, type PropostaJogador, type RespostaOferta } from '../mercado/mercadoUtilizador.ts';
 import type { PosicaoMissao } from '../scouting/missoesJovens.ts';
 import { SCOUTS } from '../config/scouting.ts';
 import { TIPOS_INFRA } from '../config/infraestruturas.ts';
@@ -75,10 +75,10 @@ export type Comando =
   // A3: mercado
   | { tipo: 'negociar'; jogador: string; negocio: TipoNeg }
   | { tipo: 'propostaClube'; id: number; valor: number; vendaFutura: number; parcelas: string; troca: string | null }
-  | { tipo: 'propostaEmprestimo'; id: number; salario: number; opcao: number }
+  | { tipo: 'propostaEmprestimo'; id: number; salario: number; opcao: number; obrigacao?: boolean; meses?: number }
   | { tipo: 'propostaJogador'; id: number; proposta: PropostaJogador }
   | { tipo: 'desistir'; id: number }
-  | { tipo: 'responderOferta'; negocio: number; resposta: 'aceitar' | 'recusar' | { contra: number } }
+  | { tipo: 'responderOferta'; negocio: number; resposta: RespostaOferta }
   | { tipo: 'recompra'; negocio: number; exercer: boolean }
   | { tipo: 'listar'; jogador: string; listado: boolean }
   | { tipo: 'emprestar'; jogador: string; sim: boolean }
@@ -520,7 +520,7 @@ export class Sessao {
         this.util().propostaClube(cmd.id, { valor: cmd.valor, vendaFutura: cmd.vendaFutura, parcelas: cmd.parcelas, troca: t }, dia);
         break;
       }
-      case 'propostaEmprestimo': this.util().propostaEmprestimo(cmd.id, { salario: cmd.salario, opcao: cmd.opcao }, dia); break;
+      case 'propostaEmprestimo': this.util().propostaEmprestimo(cmd.id, { salario: cmd.salario, opcao: cmd.opcao, ...(cmd.meses ? { meses: cmd.meses, obrigacao: !!cmd.obrigacao } : {}) }, dia); break;
       case 'propostaJogador': this.util().propostaJogador(cmd.id, cmd.proposta, dia); break;
       case 'desistir': this.util().desistir(cmd.id, dia); break;
       case 'responderOferta': this.util().responder(cmd.negocio, cmd.resposta); break;

@@ -1,7 +1,7 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
 import { rostoPackJogador } from './rostosPack.ts';
-import { tectoSalario } from '../economia/contratos.ts';
+import { tectoSalario, fimEmprestimo } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { grupoPos } from '../mercado/valor.ts';
@@ -13,7 +13,7 @@ import { SCOUTS } from '../config/scouting.ts';
 import { ESCALOES } from '../config/academia.ts';
 import { valorMercado, precoPedido } from '../mercado/valor.ts';
 import { salarioPedido } from '../mercado/decisaoJogador.ts';
-import type { NegUtilizador, EventoMercado } from '../mercado/mercadoUtilizador.ts';
+import { termosEmprestimoTexto, type NegUtilizador, type EventoMercado } from '../mercado/mercadoUtilizador.ts';
 import { linhaJogador, type LinhaJogador } from './vistas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { dadosMotionNeg, type DadosMotionNeg } from './motionNeg.ts';
@@ -45,7 +45,9 @@ export function linhaMercado(w: World, c: number, j: number, dia: number): Linha
   };
 }
 
-export interface OfertaRecebida { negocio: number; jogador: string; nome: string; pos: string; comprador: string; cores: [string, string]; tipo: string; oferta: number; valor: number; aguarda: boolean; estado: string; rondas: string[] }
+export interface OfertaRecebida { negocio: number; jogador: string; nome: string; pos: string; comprador: string; cores: [string, string]; tipo: string; oferta: number; valor: number; aguarda: boolean; estado: string; rondas: string[];
+  /** Pedido de empréstimo (17/12/2026): termos pedidos e durações possíveis com o contrato do jogador. */
+  emprestimo?: { salario: number; opcao: number; obrigacao: boolean; meses: number | null; texto: string; duracoes: number[] } }
 export interface ResumoNeg { id: number; tipo: string; jogador: string; nome: string; clube: string; fase: string; texto: string; ronda: number; tensao: number }
 
 export interface VistaMercado {
@@ -100,6 +102,8 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
     tipo: n.tipo, oferta: n.oferta, valor: valorMercado(w, n.jogador, dia, e.inflacao), aguarda: !!n.aguardaUtilizador,
     estado: n.aguardaUtilizador ? 'à espera da tua resposta' : n.estado === 'oferta' ? 'oferta' : n.estado === 'termos' ? 'termos com o jogador' : n.estado === 'exames' ? 'exames médicos' : 'registo',
     rondas: n.rondas.slice(-4).map((r) => `${dataPt(r.dia)} · ${r.texto}`),
+    ...(n.tipo === 'emprestimo' ? { emprestimo: { salario: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, meses: n.emprestimo?.meses ?? null, texto: termosEmprestimoTexto(n.emprestimo),
+      duracoes: NEG_EMPRESTIMO.duracoes.filter((ms) => st.fimContrato[n.jogador] >= fimEmprestimo(w, n.comprador, n.dia, ms)) } } : {}),
   }));
   // Concluídos recentes com jogadores do utilizador (vendas e saídas).
   for (const n of m.concluidos.slice(-200)) if (n.vendedor === c && dia - n.dia <= 60) recebidas.push({
@@ -129,7 +133,9 @@ export interface VistaNegociacao {
   trocas: { id: string; nome: string; pos: string; valor: number }[];
   parcelas: { id: string; nome: string }[]; vendaFutura: number[];
   papeis: readonly string[]; anos: number[]; bonusTipos: readonly string[]; bonusModos: readonly string[]; bonusN: number[];
-  emprestimo: { exigido: number; opcaoMinima: number; opcoes: number[] } | null;
+  /** Empréstimo (17/12/2026): exigido para 12 meses (+porAnoExtra por ano a mais), mínimos da opção e da obrigação, durações
+   *  possíveis com o contrato do jogador. */
+  emprestimo: { exigido: number; porAnoExtra: number; opcaoMinima: number; obrigacaoMinima: number; opcoes: number[]; duracoes: number[] } | null;
   posicao: string;
   /** Prompt 18, Bloco 4: dados reais para os motion graphics. */
   motion: DadosMotionNeg;
@@ -152,7 +158,7 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
     trocas: m.plantel(c).map((x) => ({ id: st.ids[x], nome: st.nomes[x], pos: POSICOES[st.posNat[x]], valor: valorMercado(w, x, dia, e.inflacao) })).sort((a, b) => b.valor - a.valor),
     parcelas: NEG_CLUBE.parcelas.map((p) => ({ id: p.id, nome: p.nome })), vendaFutura: NEG_CLUBE.venda_futura_opcoes,
     papeis: NEG_JOGADOR.papeis, anos: NEG_JOGADOR.anos_opcoes, bonusTipos: NEG_JOGADOR.bonus_tipos, bonusModos: NEG_JOGADOR.bonus_modos, bonusN: NEG_JOGADOR.bonus_n,
-    emprestimo: n.tipo === 'emprestimo' ? { exigido: Math.min(1, NEG_EMPRESTIMO.salario_base + (top.includes(j) ? NEG_EMPRESTIMO.salario_titular : 0)), opcaoMinima: Math.round(NEG_EMPRESTIMO.opcao_minima * valor / 1e4) * 1e4, opcoes: NEG_EMPRESTIMO.opcoes_salario } : null,
+    emprestimo: n.tipo === 'emprestimo' ? { exigido: Math.min(1, NEG_EMPRESTIMO.salario_base + (top.includes(j) ? NEG_EMPRESTIMO.salario_titular : 0)), porAnoExtra: NEG_EMPRESTIMO.salario_por_ano_extra, opcaoMinima: Math.round(NEG_EMPRESTIMO.opcao_minima * valor / 1e4) * 1e4, obrigacaoMinima: Math.round(NEG_EMPRESTIMO.obrigacao_minima * valor / 1e4) * 1e4, opcoes: NEG_EMPRESTIMO.opcoes_salario, duracoes: NEG_EMPRESTIMO.duracoes.filter((ms) => st.fimContrato[j] >= fimEmprestimo(w, c, dia, ms)) } : null,
     posicao: POSICOES[st.posNat[j]],
     motion: dadosMotionNeg(w, c, n, dia),
   };
