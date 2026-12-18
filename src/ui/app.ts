@@ -1,5 +1,6 @@
 import { iniciarPacoteImagens } from './pacoteImagens.ts';
 declare const __FUTCEO_VERSAO__: string;
+import type { EscolhaTreino } from '../config/condicao.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
 import type { TipoMarcador } from '../config/accoes.ts';
 // App (Prompt 5, Bloco A1): carregamento → entrada (contas predispostas) → carreiras gravadas → perfil → foto → clube → jogo.
@@ -811,6 +812,8 @@ function ligarConteudo(alvo: HTMLElement) {
     if (d.tabp) { UI.plantel.tab = d.tabp as UiPlantel['tab']; return void carregarVista(); }
     if (d.filtro) { UI.plantel.filtro = d.filtro; return void carregarVista(); }
     const v = UI.vista?.ecra === 'tactica' ? UI.vista.dados : null;
+    // 18/12/2026: intensidade do treino (aplica-se logo; não é uma sugestão ao treinador).
+    if (v && d.treino) { void comando({ tipo: 'intensidadeTreino', escolha: d.treino as EscolhaTreino }).then((ok) => { if (ok) void carregarVista(); }); return; }
     const r = UI.rascunho;
     if (!v || !r) return;
     if (d.estilo) {

@@ -104,8 +104,9 @@ export const MODIFICADORES = {
   limite_total: 0.15,
   moral: { limite: 0.05, referencia: 13, por_ponto: 0.0075 },
   forma: { limite: 0.04, referencia: 6.6, por_ponto: 0.04 },
-  /** Cansaço: média da condição do onze abaixo de 80% tira rendimento. */
-  cansaco: { limiar: 80, por_ponto: 0.004, limite: 0.08 },
+  /** Cansaço: média da condição do onze abaixo do limiar tira rendimento (18/12/2026: 80 → 90, 0,004 → 0,006 por ponto,
+   *  limite 8% → 10%, para a condição pesar a sério). */
+  cansaco: { limiar: 90, por_ponto: 0.006, limite: 0.1 },
   /** Entrosamento (0–100) do onze com a táctica. */
   entrosamento: { referencia: 70, por_ponto: 0.0015, limite: 0.05 },
   /** Treinador: qualidade táctica, motivação e adequação da táctica ao plantel. */

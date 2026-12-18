@@ -69,6 +69,7 @@ import { parseChave, idCutsceneDaCompeticao, faseContinental, primeiraDaFase } f
 import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
 import { PreTemporada, type PedidoAmigavel } from '../gabinete/pretemporada.ts';
 import { TreinoPosicao } from '../players/treinoPosicao.ts';
+import { ESCOLHAS_TREINO, type EscolhaTreino } from '../config/condicao.ts';
 import { promover as promoverStaff } from '../staff/promocao.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
 import { vistaReunioes, type VistaReunioes } from './vistaGabinete.ts';
@@ -113,6 +114,8 @@ export type Comando =
   | { tipo: 'promoverStaff'; membro: string; para: 'principal' | 'assistente'; motivo?: 'mutuo_acordo' | 'resultados' }
   // 15/12: treino para mudar de posição (`posicao` null = cancelar).
   | { tipo: 'treinoPosicao'; jogador: string; posicao: string | null }
+  // 18/12/2026: intensidade do treino do clube ('auto' = o treinador decide).
+  | { tipo: 'intensidadeTreino'; escolha: EscolhaTreino }
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
   | { tipo: 'obra'; infra: (typeof TIPOS_INFRA)[number] }
   | { tipo: 'orcamentos'; transferencias: number }
@@ -634,6 +637,13 @@ export class Sessao {
       case 'promoverStaff':
         promoverStaff(w, c, cmd.membro, cmd.para, cmd.motivo ?? 'mutuo_acordo', this.hoje);
         break;
+      case 'intensidadeTreino': {
+        const k = ESCOLHAS_TREINO.indexOf(cmd.escolha);
+        if (k < 0) throw new Error('Intensidade de treino desconhecida.');
+        w.economia!.clubes.treino[c] = k;
+        w.economia!.actualizarCondicao(dia, c);
+        break;
+      }
       case 'treinoPosicao': {
         const tp = w.treinoPosicao!, j = idx(cmd.jogador);
         if (cmd.posicao === null) { tp.treinos.delete(j); break; }

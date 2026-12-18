@@ -221,9 +221,26 @@ export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number
       ${pendente ? '<div class="chip info" style="margin-top:10px"><span class="pt"></span>Sugestão enviada: o treinador decide no próximo jogo</div>' : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-repor="1">Repor o plano do treinador</button>${pendente ? '<button class="btn" data-cancelar="1">Retirar sugestão</button>' : ''}<button class="btn prim" data-enviar="1">Enviar sugestão</button></div>
     </section>
+    <section class="c s12"><h2>Treino e condição física</h2>
+      <div class="seg seg-peq" role="group" aria-label="Intensidade do treino">${v.treino.opcoes.map((o) => `<button data-treino="${o.id}" class="${v.treino.escolha === o.id ? 'on' : ''}" title="${esc(o.texto)}">${esc(o.nome)}</button>`).join('')}</div>
+      <div class="rot" style="margin-top:8px">${esc(v.treino.opcoes.find((o) => o.id === v.treino.escolha)?.texto ?? '')}. Esta semana: <b>${esc(v.treino.efectiva)}</b>.</div>
+      <div class="linha-kv"><span class="muted">Condição média do plantel</span><b>${v.treino.condicaoMedia}%</b></div>
+      <div class="linha-kv"><span class="muted">Cansados (o treinador tende a poupá-los)</span><span>${v.treino.cansados}</span></div>
+      <div class="linha-kv"><span class="muted">Recuperação entre jogos</span><span>${pctTreino(v.treino.recuperacao)}</span></div>
+      <div class="linha-kv"><span class="muted">Taxa de lesões</span><span>${pctTreino(v.treino.lesoes)}</span></div>
+      <div class="linha-kv"><span class="muted">Evolução dos jogadores</span><span>${v.treino.desenvolvimento > 0 ? '+' : ''}${v.treino.desenvolvimento} pts de desenvolvimento</span></div>
+      <div class="linha-kv"><span class="muted">Fisioterapeuta (fisioterapia)</span><span>${v.treino.fisioterapeuta ? `${esc(v.treino.fisioterapeuta.nome)} · ${v.treino.fisioterapeuta.fisioterapia}` : 'nenhum'}</span></div>
+      <div class="linha-kv"><span class="muted">Preparador físico (condição física)</span><span>${v.treino.preparador ? `${esc(v.treino.preparador.nome)} · ${v.treino.preparador.condicao}` : 'nenhum'}</span></div>
+      <div class="rot" style="margin-top:8px">Jogar cansado tira rendimento à equipa e aumenta o risco de lesão. A recuperação depende do fisioterapeuta, do preparador físico, do departamento médico e da intensidade do treino.</div></section>
     <section class="c s12"><h2>Bolas paradas</h2>
       <div class="bp-grelha">${v.bolasParadas.map((b) => `<label class="bp-l">${b.nome}<select data-marcador="${b.tipo}" aria-label="Marcador: ${b.nome}">
         <option value="">Treinador escolhe (${esc(b.treinador)})</option>${b.opcoes.map((o) => `<option value="${o.id}" ${o.id === b.fixo ? 'selected' : ''}>${esc(o.nome)} · ${o.v.toFixed(1)}</option>`).join('')}</select></label>`).join('')}</div>
       <div class="rot" style="margin-top:8px">Os marcadores são do teu clube: o escolhido marca sempre que está em campo; senão, o treinador escolhe o melhor pela acção (o valor da acção, 1–20, aparece ao lado do nome).</div></section>
   </div>`;
+}
+
+/** Factor em percentagem relativa (1,12 → "+12%"). */
+function pctTreino(f: number): string {
+  const p = Math.round((f - 1) * 100);
+  return p === 0 ? 'normal' : `${p > 0 ? '+' : ''}${p}%`;
 }

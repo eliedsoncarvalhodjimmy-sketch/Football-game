@@ -1,6 +1,7 @@
 // Staff (cargos do utilizador): academia, recrutamento, equipa técnica, direcção financeira e comercial. Cada membro tem os
 // atributos do seu cargo (1–20) e um "nivel" (a média) para salário e mercado. Gerado por clube; editável em staff.csv.
 import { Rng } from '../core/rng.ts';
+import { RECUPERACAO_CLUBE as RC } from '../config/condicao.ts';
 import { CARGOS, STAFF as S, EFEITOS_STAFF as EF, type Cargo } from '../config/staff.ts';
 import { CARGO_POR_ID, AREAS_COACH, type AtributoStaff } from '../config/cargos.ts';
 import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
@@ -154,6 +155,12 @@ export class StaffMundo {
   factorDiasLesao(c: number): number {
     const v = (this.atr(c, 'fisioterapeuta', 'fisioterapia') + this.atr(c, 'fisioterapeuta', 'recuperacao_lesoes')) / 2;
     return clamp(1 - EF.medico * (v - 10), 1 - EF.limite, 1 + EF.limite);
+  }
+
+  /** Recuperação da condição entre jogos (18/12/2026): fisioterapia do fisioterapeuta e condição física do preparador físico. */
+  factorRecuperacao(c: number): number {
+    const v = RC.fisioterapia * (this.atr(c, 'fisioterapeuta', 'fisioterapia') - 10) + RC.condicao_fisica * (this.atr(c, 'preparador_fisico', 'condicao_fisica') - 10);
+    return clamp(1 + v, 1 - RC.limite, 1 + RC.limite);
   }
 
   /** Coach na área "Táctica": soma à parcela do treinador (substitui o antigo analista). */

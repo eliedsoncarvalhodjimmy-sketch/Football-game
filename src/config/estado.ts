@@ -15,7 +15,8 @@ export const ESTADO = {
   /** Lesões: probabilidade base por jogo; multiplicadores pela propensão e pela condição. */
   lesao_base_por_jogo: 0.012,
   lesao_por_propensao: (les: number) => 0.5 + les / 13,
-  lesao_por_condicao: (cond: number) => (cond >= 80 ? 1 : 1 + (80 - cond) / 20),
+  /** 18/12/2026: 1 + (80 − cond)/20 → /15 (jogar cansado arrisca mais). */
+  lesao_por_condicao: (cond: number) => (cond >= 80 ? 1 : 1 + (80 - cond) / 15),
   /** Gravidade (dias): ligeira, média, grave, com probabilidades. */
   gravidade: [
     { tipo: 'ligeira', p: 0.62, dias: [3, 14] },

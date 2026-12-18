@@ -101,6 +101,9 @@ export class PlayerStore {
   indisponivelAte!: Int32Array;
   /** Dia do último jogo (para a recuperação física). */
   ultimoJogo!: Int32Array;
+  /** Factor de recuperação da condição por clube (18/12/2026; índice do clube; 0 = sem valor, conta 1). Escreve-o a economia
+   *  todas as semanas e quando o utilizador muda a intensidade do treino. */
+  recupClube = new Float32Array(0);
   // ---- Estatísticas da época (todas as competições) ----
   eJogos!: Uint16Array;
   eTitular!: Uint16Array;

@@ -124,6 +124,8 @@ export class Simulador {
 
   private arranqueSemana() {
     this.semanaTAntes = this.temporadas.get('ago_mai');
+    // Condição (18/12/2026): intensidade do treino da semana e recuperação de cada clube.
+    this.w.economia?.actualizarCondicao(this.segunda);
     // Evolução mensal dos jogadores no 1.º dia de cada mês (se calhar nesta semana).
     const st = this.w.jogadores;
     if (st) {

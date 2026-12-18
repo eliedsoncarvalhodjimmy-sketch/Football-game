@@ -22,6 +22,8 @@ import { LIGAS_ECONOMIA, COMPONENTES_FIXOS, calcularDistribuicao, renegociarCont
 import { premiosTaca, multiplicadorCicloUEFA, ehCompeticaoUEFA, bonusValorUCL, pontosCoeficiente, PREMIOS_CONTINENTAIS, COEFICIENTE_UEFA } from './premiosCompeticoes.ts';
 import { lerAncoras, ligarAncoras, classesDaLiga, alvosPorClasse, type Ancora, type Classe, type Ligacao } from './receitasReais.ts';
 import { limiteSquadCost } from './fairPlay.ts';
+import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, TREINO_AUTO, RECUPERACAO_CLUBE as RCL, type IntensidadeTreino } from '../config/condicao.ts';
+import { condicaoActual } from '../match/onze.ts';
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS, INFRA_REAIS } from '../config/infraestruturas.ts';
 import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
@@ -270,9 +272,48 @@ export class Economia {
     return this.clubes.infra[c * N_INFRA + TIPOS_INFRA.indexOf(tipo)];
   }
 
-  /** Efeito do centro de treino: pontos a somar ao "desenvolvimento" do treinador. */
+  /** Efeito do centro de treino e da intensidade do treino: pontos a somar ao "desenvolvimento" do treinador. */
   bonusTreino(c: number): number {
-    return c < this.clubes.n ? EI.treino_desenvolvimento * (this.nivel(c, 'treino') - 5) : 0;
+    return c < this.clubes.n ? EI.treino_desenvolvimento * (this.nivel(c, 'treino') - 5) + this.intensidade(c).desenvolvimento : 0;
+  }
+
+  /** Intensidade do treino efectiva do clube (18/12/2026; normal enquanto não houver decisão). */
+  intensidade(c: number) {
+    const k = c < this.clubes.n ? this.clubes.treinoEfectivo[c] : 0;
+    return INTENSIDADE_TREINO[(k ? ESCOLHAS_TREINO[k] : 'normal') as IntensidadeTreino];
+  }
+
+  /** Factor de recuperação da condição: staff (fisioterapeuta, preparador físico), departamento médico e intensidade. */
+  factorRecuperacao(c: number): number {
+    if (c >= this.clubes.n) return 1;
+    const staff = this.staff?.porClube[c] ? this.staff.factorRecuperacao(c) : 1;
+    return staff * (1 + RCL.medico * (this.nivel(c, 'medico') - 5)) * this.intensidade(c).recuperacao;
+  }
+
+  /** Decide a intensidade efectiva de cada clube (a escolhida, ou a do treinador) e escreve o factor de recuperação na
+   *  loja dos jogadores. Semanal e quando o utilizador muda a escolha (`so`: só esse clube). */
+  actualizarCondicao(dia: number, so?: number) {
+    const st = this.w.jogadores, s = this.clubes;
+    if (!st) return;
+    if (st.recupClube.length < s.n) { const b = new Float32Array(s.n); b.set(st.recupClube); st.recupClube = b; }
+    const mes = new Date(dia * 864e5).getUTCMonth() + 1;
+    for (let c = so ?? 0; c < (so === undefined ? s.n : so + 1); c++) {
+      s.treinoEfectivo[c] = s.treino[c] ? s.treino[c] : ESCOLHAS_TREINO.indexOf(this.treinoDoTreinador(c, dia, mes));
+      st.recupClube[c] = this.factorRecuperacao(c);
+    }
+  }
+
+  /** O treinador decide: leve com o plantel cansado, intenso na pré-temporada ou com o plantel fresco e um formador. */
+  private treinoDoTreinador(c: number, dia: number, mes: number): IntensidadeTreino {
+    const st = this.w.jogadores!, A = TREINO_AUTO;
+    const pl = (this.w.plantel[c] ?? []).filter((j) => st.clube[j] === c && st.ultimoJogo[j] > 0);
+    if (A.meses_intenso.includes(mes)) return 'intensa';
+    if (!pl.length) return 'normal';
+    const usados = pl.sort((a, b) => st.ultimoJogo[b] - st.ultimoJogo[a]).slice(0, A.plantel);
+    const media = usados.reduce((x, j) => x + condicaoActual(st, j, dia), 0) / usados.length;
+    if (media < A.cansado) return 'leve';
+    const dev = this.w.motor?.treinadores[c]?.atributos.desenvolvimento ?? 10;
+    return media >= A.fresco && dev >= A.desenvolvimento_intenso ? 'intensa' : 'normal';
   }
 
   /** Efeito das instalações médicas: factor dos dias de lesão. */
@@ -283,7 +324,7 @@ export class Economia {
 
   /** Taxa de lesões (preparador físico). */
   factorTaxaLesao(c: number): number {
-    return this.staff?.porClube[c] ? this.staff.factorTaxaLesao(c) : 1;
+    return (this.staff?.porClube[c] ? this.staff.factorTaxaLesao(c) : 1) * this.intensidade(c).lesoes;
   }
 
   private receber(c: number, r: Rubrica, valor: number) {

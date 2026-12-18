@@ -35,8 +35,16 @@ export function condicaoActual(st: PlayerStore, j: number, dia: number): number 
   const ult = st.ultimoJogo[j];
   if (!ult) return st.condicao[j];
   // Forma física natural (Prompt 13): recupera mais depressa ou mais devagar.
-  return Math.min(100, st.condicao[j] + Math.max(0, dia - ult) * ESTADO.recuperacao_por_dia * factorRecuperacao(st.atr[j * N_ATR + IDX.ffn]));
+  // Clube (18/12/2026): fisioterapeuta, preparador físico, departamento médico e intensidade do treino.
+  const fc = st.recupClube[st.clube[j]] || 1;
+  return Math.min(100, st.condicao[j] + Math.max(0, dia - ult) * ESTADO.recuperacao_por_dia * factorRecuperacao(st.atr[j * N_ATR + IDX.ffn]) * fc);
 }
+
+/** Limiar de rotação do treinador (condição abaixo da qual poupa), pela gestão de pessoas. */
+export const limiarRotacao = (t: Treinador) => T.rotacao.limiar + (t.atributos.gestao - 10) * T.rotacao.por_gestao;
+
+/** Factor de rotação de um jogador com esta condição (1 = sem penalização). */
+export const factorRotacao = (cond: number, limiar: number = T.rotacao.limiar) => 1 - Math.min(T.rotacao.maximo, Math.max(0, (limiar - cond) * T.rotacao.por_ponto));
 
 export function disponivel(st: PlayerStore, j: number, dia: number): boolean {
   return st.indisponivelAte[j] <= dia && st.suspensao[j] === 0;
@@ -58,7 +66,7 @@ function melhorPapelGR(st: PlayerStore, j: number): number {
 }
 
 /** Preenche um plano com os melhores jogadores disponíveis (escolha gulosa por lugar). */
-export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array): { jogadores: number[]; valor: number } {
+export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array, limiar?: number): { jogadores: number[]; valor: number } {
   const n = candidatos.length;
   const usados = new Uint8Array(n);
   const jogadores: number[] = new Array(11);
@@ -68,7 +76,7 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
   const naturais = new Int32Array(12);
   for (let k = 0; k < n; k++) {
     const c = condicoes ? condicoes[k] : condicaoActual(st, candidatos[k], dia);
-    rot[k] = c < T.condicao_rotacao ? 1 - T.penalizacao_rotacao : 1;
+    rot[k] = factorRotacao(c, limiar);
     naturais[st.posNat[candidatos[k]]]++;
   }
   // Ordem: guarda-redes, depois os lugares com menos candidatos naturais.
@@ -131,9 +139,10 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   if (cand.length < 11) cand = plantel.filter((j) => st.clube[j] >= 0); // emergência: joga quem houver
   const planos = forcar ? [forcar] : planosDoTreinador(t);
   const condicoes = Float32Array.from(cand, (j) => condicaoActual(st, j, dia));
+  const limiar = limiarRotacao(t);
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
   const avaliar = (p0: Plano, jogadores?: number[]) => {
-    const js = jogadores ?? preencher(st, cand, p0, dia, condicoes).jogadores;
+    const js = jogadores ?? preencher(st, cand, p0, dia, condicoes, limiar).jogadores;
     // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
     const s = p0.formacao.lugares.findIndex((l) => l.pos === 'GR'), rg = s >= 0 ? melhorPapelGR(st, js[s]) : -1;
     const p = rg < 0 || rg === p0.papeis[s] ? p0 : { ...p0, papeis: p0.papeis.map((x, i) => (i === s ? rg : x)) };

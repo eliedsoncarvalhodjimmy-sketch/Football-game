@@ -74,6 +74,10 @@ export class ClubStore {
   infra = new Uint8Array(0);
   obraFim = new Int32Array(0);
   obraSemanal = new Float64Array(0);
+  /** Intensidade do treino (18/12/2026): a escolha (índice de ESCOLHAS_TREINO; 0 = o treinador decide) e a efectiva da
+   *  semana (índice de ESCOLHAS_TREINO; 0 = ainda não decidida, conta normal). */
+  treino = new Uint8Array(0);
+  treinoEfectivo = new Uint8Array(0);
   // Patrocínio.
   patrocinio = new Float64Array(0); // €/ano
   patrocinioFim = new Int32Array(0); // ano (época) do fim
