@@ -53,9 +53,10 @@ export const PENALTI = { base: 0.76, ponto_marcador: 0.012, ponto_gr: 0.012, min
 /** Cartões. Amarelo numa falta = base + táctica (corta um ataque prometedor) + agressividade; vermelho directo quando
  *  a falta tira uma ocasião clara de golo (último homem, central, perto da área) ou, raro, por violência. */
 export const CARTOES = {
-  amarelo_base: 0.03, amarelo_tactica: 0.18, amarelo_agr: 0.008, amarelo_por_tras: 0.08,
+  // 18/12/2026: −20% nos amarelos (4,5 → ~3,6 por jogo) e metade nos vermelhos (0,39 → ~0,2), pedido do utilizador.
+  amarelo_base: 0.024, amarelo_tactica: 0.145, amarelo_agr: 0.0065, amarelo_por_tras: 0.065,
   /** Ocasião clara: o atacante (referencial dele) com x acima disto, |y − 34| abaixo e nenhum outro defensor mais perto da baliza. */
-  ocasiao_x: 80, ocasiao_largura: 12, vermelho_ocasiao: 0.05, vermelho_violento: 0.004,
+  ocasiao_x: 80, ocasiao_largura: 12, vermelho_ocasiao: 0.025, vermelho_violento: 0.002,
   /** Ataque prometedor (para o amarelo táctico): atacante de frente com x acima disto ou equipa em transição. */
   promissor_x: 55,
   /** Na própria área o defensor arrisca muito menos a falta (dá penálti): a probabilidade multiplica por isto. */

@@ -10,7 +10,8 @@ export const RAPIDO = {
   conversao: 0.11,
   autogolos: 0.03,
   golos_com_assistencia: 0.78,
-  amarelos_por_equipa: 1.85,
+  /** 18/12/2026: ~3,4 por jogo (era 3,7; o utilizador achou demasiados). */
+  amarelos_por_equipa: 1.7,
   vermelhos_por_equipa: 0.06,
   substituicoes_media: 3,
   substituicoes_max: 5,
@@ -63,7 +64,7 @@ export const DETALHADO = {
   /** Faltas por duelo defensivo ganho; fracção na área (penálti); cartões. */
   falta_por_duelo: 0.12,
   falta_na_area: 0.035,
-  amarelo_por_falta: 0.16,
+  amarelo_por_falta: 0.135, // 18/12/2026: era 0,16 (amarelos a mais).
   /** Bolas paradas: livres perigosos e cantos por ataque falhado. */
   canto_por_ataque_falhado: 0.18,
   /** Prompt 13: lançamento longo para a área por ataque falhado (só com um especialista; ver config/accoes.ts). */
