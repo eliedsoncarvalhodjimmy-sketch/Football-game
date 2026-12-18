@@ -5,9 +5,7 @@
 // Cada fecho marca o jogo (`fechado`): um segundo fecho do mesmo jogo não conta nada (idempotente pelo jogo).
 // Totais da carreira no PlayerStore (cJogos, cGolos, cAssist, internacionalizacoes, selGolos) e a época corrente pela
 // selecção (eSelJogos, eSelGolos); o registo por época (todas as épocas jogadas) é esta tabela compacta.
-import { ESTIMATIVA_CARREIRA as E, MARCOS_CARREIRA as M } from '../config/carreira.ts';
-import { POSICOES } from '../config/papeis.ts';
-import { N_ATR, IDX } from '../config/atributos.ts';
+import { MAXIMO_CARREIRA, MARCOS_CARREIRA as M } from '../config/carreira.ts';
 import type { PlayerStore } from './store.ts';
 import type { World } from '../engine/world.ts';
 
@@ -16,7 +14,7 @@ export interface Fechavel { fechado?: 1 }
 export interface MarcoCarreira { dia: number; j: number; tipo: 'internacionalizacoes' | 'golos_carreira' | 'golos_selecao' | 'recorde_selecao'; n: number; eq?: string }
 export interface EpocaCarreira { epoca: number; clube: number; jogos: number; golos: number; assist: number; selJogos: number; selGolos: number }
 
-const U16 = E.maximo;
+const U16 = MAXIMO_CARREIRA;
 const mais = (a: Uint16Array, j: number, n = 1) => { a[j] = Math.min(U16, a[j] + n); };
 const mais8 = (a: Uint8Array, j: number, n = 1) => { a[j] = Math.min(255, a[j] + n); };
 
@@ -114,29 +112,8 @@ export function fecharJogoSelecao(w: World, jogo: Fechavel, dia: number, lados: 
   return true;
 }
 
-const interp = (pts: [number, number][], x: number) => {
-  if (x <= pts[0][0]) return pts[0][1];
-  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, va] = pts[i - 1], [b, vb] = pts[i]; return va + ((x - a) / (b - a)) * (vb - va); }
-  return pts[pts.length - 1][1];
-};
-
-/** Números iniciais (os ficheiros não trazem jogos nem golos de carreira): estimados pela idade, posição e nível, e
- *  marcados (carEstimada: 1 = clube, 2 = golos pela selecção). Determinístico, sem sorteios. Os recém-gerados ficam a zero. */
-export function iniciarCarreira(w: World, dia: number) {
-  const st = w.jogadores!;
+/** Arranque do registo: os ficheiros não trazem jogos nem golos de carreira, que contam a partir de zero (as
+ *  internacionalizações iniciais continuam a do Prompt 6B). Recordes das selecções vazios. */
+export function iniciarCarreira(w: World) {
   w.carreiras ??= new CarreiraEpocas();
-  for (let j = 0; j < st.n; j++) {
-    const anos = Math.max(0, st.idade(j, dia) - E.idade_inicio);
-    const pos = POSICOES[st.posNat[j]];
-    const jogos = Math.round(anos * interp(E.jogos_por_epoca, st.ovrNat(j)));
-    const tg = (E.golos_por_jogo[pos] ?? 0) * (st.atr[j * N_ATR + IDX.fin] / 14), ta = (E.assist_por_jogo[pos] ?? 0) * (st.atr[j * N_ATR + IDX.pas] / 14);
-    st.cJogos[j] = Math.min(U16, jogos); st.cGolos[j] = Math.min(U16, Math.round(jogos * tg)); st.cAssist[j] = Math.min(U16, Math.round(jogos * ta));
-    st.selGolos[j] = Math.min(U16, Math.round(st.internacionalizacoes[j] * tg * E.factor_selecao));
-    st.carEstimada[j] = (anos > 0 ? 1 : 0) | (st.selGolos[j] > 0 || st.intEstimada[j] ? 2 : 0);
-  }
-  // Recorde de cada selecção (para as notícias de recorde): o melhor marcador actual de cada país.
-  for (let j = 0; j < st.n; j++) {
-    const p = st.paises[st.pais[j]];
-    if (st.selGolos[j] > (w.carreiras.recordes.get(p)?.n ?? 0)) w.carreiras.recordes.set(p, { n: st.selGolos[j], j });
-  }
 }

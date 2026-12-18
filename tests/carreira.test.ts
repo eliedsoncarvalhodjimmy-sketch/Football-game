@@ -94,7 +94,9 @@ describe('Carreira: internacionalizações e golos', () => {
 
   it('recarregar a meio não conta a dobrar', async () => {
     const a = await sessao();
-    for (let n = 0; n < 10; n++) a.avancarDia();
+    // Até haver jogos oficiais (a contagem começa do zero) e mais uns dias, para recarregar a meio de uma semana com jogos.
+    while (!soma(a.w!.jogadores!.cJogos)) a.avancarDia();
+    for (let n = 0; n < 3; n++) a.avancarDia();
     const r = new Sessao(fontePacotes());
     await r.carregar(JSON.parse(JSON.stringify(a.registo)));
     expect(r.hoje).toBe(a.hoje);

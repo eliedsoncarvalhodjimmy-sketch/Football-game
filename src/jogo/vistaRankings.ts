@@ -49,9 +49,9 @@ export function vistaRankings(w: World, clubeUtil: number, compId: string, ambit
   return {
     ambito: amb, periodo, pais, liga,
     tabelas: [
-      tabela('golos', ep ? 'Melhores marcadores da época (clubes)' : 'Melhores marcadores de sempre (clubes)', ep ? (j) => st.eGolos[j] : (j) => st.cGolos[j], (j) => (st.carEstimada[j] & 1) === 1),
+      tabela('golos', ep ? 'Melhores marcadores da época (clubes)' : 'Melhores marcadores de sempre (clubes)', ep ? (j) => st.eGolos[j] : (j) => st.cGolos[j], () => false),
       tabela('internacionalizacoes', ep ? 'Mais internacionalizações na época' : 'Mais internacionalizações', ep ? (j) => st.eSelJogos[j] : (j) => st.internacionalizacoes[j], (j) => st.intEstimada[j] === 1),
-      tabela('golos_selecao', ep ? 'Melhores marcadores das selecções na época' : 'Melhores marcadores das selecções', ep ? (j) => st.eSelGolos[j] : (j) => st.selGolos[j], (j) => (st.carEstimada[j] & 2) === 2),
+      tabela('golos_selecao', ep ? 'Melhores marcadores das selecções na época' : 'Melhores marcadores das selecções', ep ? (j) => st.eSelGolos[j] : (j) => st.selGolos[j], () => false),
     ],
   };
 }

@@ -43,7 +43,7 @@ export function vistaSelecoes(w: World, dia: number, c = -1, compId?: string): V
   const selecoes = construirSelecoes(w, dia).map((s) => {
     const js = ms ? (cv?.porSelecao.get(s.codigo) ?? ms.convocados.get(s.codigo) ?? []) : s.convocados.map((x) => x.j);
     const convocados = js.filter((j) => j < st.n).map((j) => ({ id: st.ids[j], fm_uid: /^fm\d+$/.test(st.ids[j]) ? Number(st.ids[j].slice(2)) : null, nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j),
-      clube: st.clube[j] >= 0 ? w.clubes[st.clube[j]].nome : 'Livre', meu: c >= 0 && st.clube[j] === c, internacionalizacoes: st.internacionalizacoes[j], golos: st.selGolos[j], estimado: st.intEstimada[j] === 1 || (st.carEstimada[j] & 2) === 2 }));
+      clube: st.clube[j] >= 0 ? w.clubes[st.clube[j]].nome : 'Livre', meu: c >= 0 && st.clube[j] === c, internacionalizacoes: st.internacionalizacoes[j], golos: st.selGolos[j], estimado: st.intEstimada[j] === 1 }));
     const onze = convocados.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 11);
     const t = ms?.treinadores.get(s.codigo);
     const jogos = (porEq.get(s.codigo) ?? []).sort((a, b) => a.dia - b.dia);

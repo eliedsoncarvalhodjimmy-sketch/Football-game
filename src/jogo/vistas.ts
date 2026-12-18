@@ -257,8 +257,8 @@ function carreiraJogador(w: World, j: number): VistaJogador['carreira'] {
   for (const e of w.carreiras?.epocas(j) ?? []) epocas.push({ epoca: epocaTxt(e.epoca), clube: nomeC(e.clube), jogos: e.jogos, golos: e.golos, assist: e.assist, selJogos: e.selJogos, selGolos: e.selGolos, actual: false });
   return {
     epocas,
-    total: { jogos: st.cJogos[j], golos: st.cGolos[j], assist: st.cAssist[j], estimado: (st.carEstimada[j] & 1) === 1 },
-    selecao: { pais: st.paises[st.pais[j]], jogos: st.internacionalizacoes[j], golos: st.selGolos[j], estimado: st.internacionalizacoes[j] > 0 && (st.intEstimada[j] === 1 || (st.carEstimada[j] & 2) === 2) },
+    total: { jogos: st.cJogos[j], golos: st.cGolos[j], assist: st.cAssist[j], estimado: false },
+    selecao: { pais: st.paises[st.pais[j]], jogos: st.internacionalizacoes[j], golos: st.selGolos[j], estimado: st.internacionalizacoes[j] > 0 && st.intEstimada[j] === 1 },
   };
 }
 

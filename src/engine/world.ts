@@ -283,8 +283,8 @@ export function gerarJogadoresMundo(w: World, d: Dados, afinar = true) {
   for (let c = 0; c < w.clubes.length; c++) registarReferencia(w, st, c);
   // Jogos pela selecção (Prompt 6B): os que não vieram dos ficheiros estimam-se (e ficam assinalados).
   iniciarInternacionalizacoes(w, dia);
-  // Carreira (18/12/2026): jogos e golos pelo clube e golos pela selecção, estimados (os ficheiros não os trazem).
-  iniciarCarreira(w, dia);
+  // Carreira (18/12/2026): jogos e golos pelo clube e pela selecção contam desde o início do jogo.
+  iniciarCarreira(w);
 }
 
 /** Economia (Prompt 3): estádios e rivalidades editáveis (estadios.csv, rivalidades.csv) e finanças iniciais (financas.csv). */

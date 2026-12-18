@@ -125,9 +125,9 @@ export class PlayerStore {
   /** 1 = o número inicial foi estimado (os ficheiros não o traziam). */
   intEstimada!: Uint8Array;
   // ---- Carreira (18/12/2026; src/players/carreira.ts): totais pelo clube (jogos oficiais, golos, assistências) e golos
-  // pela selecção A; a época corrente pela selecção; carEstimada: 1 = totais do clube estimados, 2 = golos pela selecção. ----
+  // pela selecção A (desde o início do jogo); a época corrente pela selecção. ----
   cJogos!: Uint16Array; cGolos!: Uint16Array; cAssist!: Uint16Array; selGolos!: Uint16Array;
-  eSelJogos!: Uint8Array; eSelGolos!: Uint8Array; carEstimada!: Uint8Array;
+  eSelJogos!: Uint8Array; eSelGolos!: Uint8Array;
   // ---- Janela dos prémios (Prompt 8): 1 de Agosto a 28 de Julho, somada entre clubes; nada a zera antes do cálculo ----
   wJogos!: Uint16Array; wTitular!: Uint16Array; wMinutos!: Uint16Array; wGolos!: Uint16Array; wAssist!: Uint16Array;
   wAmarelos!: Uint16Array; wVermelhos!: Uint16Array;
@@ -210,7 +210,7 @@ export class PlayerStore {
     this.internacionalizacoes = g(this.internacionalizacoes, Uint16Array);
     this.intEstimada = g(this.intEstimada, Uint8Array);
     for (const k of ['cJogos', 'cGolos', 'cAssist', 'selGolos'] as const) this[k] = g(this[k], Uint16Array);
-    for (const k of ['eSelJogos', 'eSelGolos', 'carEstimada'] as const) this[k] = g(this[k], Uint8Array);
+    for (const k of ['eSelJogos', 'eSelGolos'] as const) this[k] = g(this[k], Uint8Array);
     for (const k of ['wJogos', 'wTitular', 'wMinutos', 'wGolos', 'wAssist', 'wAmarelos', 'wVermelhos', 'wRematesSofridos', 'wDefesas', 'wPenaltisDefendidos', 'wSemSofrer', 'wXgSofrido', 'wErros', 'wGrandes'] as const) this[k] = g(this[k], Uint16Array);
     this.wNotas = g(this.wNotas, Int32Array);
     this.wNotasGrandes = g(this.wNotasGrandes, Int32Array);
