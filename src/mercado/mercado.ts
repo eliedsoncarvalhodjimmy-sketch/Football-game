@@ -27,7 +27,7 @@ import { Contratos, type Emprestimo } from './contratos.ts';
 import { baseEmprestimo, lesaoGrave } from './emprestados.ts';
 import { fixarNumeros } from '../players/numeros.ts';
 import { Scouting } from '../scouting/conhecimento.ts';
-import { PROMOCAO } from '../config/academia.ts';
+import { PROMOCAO, JUNIORES } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
@@ -1359,7 +1359,7 @@ export class Mercado {
           if (custo > orcN || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
           // A estrela escolhe-se pelo nível (o custo só desempata); as outras pelo nível face ao custo.
           const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] ? 2 : 0) + (natural(j, n) ? bNatural : 0)
-            + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0);
+            + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0) + (w.academia?.destaques.has(j) ? JUNIORES.destaques.interesse : 0);
           if (v > mv) { mv = v; melhor = j; mp = custo; }
         }
         // Livres conhecidos que servem a necessidade: sem custo de transferência, preferidos.

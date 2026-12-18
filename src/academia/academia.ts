@@ -21,7 +21,10 @@ import {
   ESCALOES, EXCEDENTE as EX, CORTE_RELATIVO, RELATORIO_INTAKE as RI, PERSONALIDADE, PERSONALIDADE_NEUTRA, INTAKE as I, MINUTOS_JUVENIS as MJ, DESENVOLVIMENTO_JUVENIL as DJ, PROMOCAO as PR,
   ALICIAMENTO as AL, COMPENSACAO as CO, DESPROMOCAO, FORCA_JUVENIL as FJ, TABELA_JOVENS as TJ, daTabela, ESCALA_TABELA_FM,
   INCLINACAO_TABELA, DESLOCAMENTO_FRACOS, TETO_JUNIOR, CRESCIMENTO_ATE_18, POTENCIAL_DINAMICO as PD, CONTRATO_JUNIOR as CJ,
+  JUNIORES as JN,
 } from '../config/academia.ts';
+import { EVOLUCAO } from '../config/evolucao.ts';
+import { valorBruto } from '../mercado/valor.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import { LigasJuvenis } from './ligasJuvenis.ts';
 import { MissoesJovens } from '../scouting/missoesJovens.ts';
@@ -108,6 +111,11 @@ export class Academia {
   /** Registo: promoções à equipa principal (para a comparação formador × comprador) e aliciamentos. */
   promovidos: { dia: number; clube: number; jogador: number; idade: number; ovr: number; foraDaCurva: boolean; motivo: string }[] = [];
   aliciados: { dia: number; de: number; para: number; jogador: number; compensacao: number }[] = [];
+  /** Ritmo (18/12/2026): jogadores da equipa principal que também jogam pelo Sub-21 neste mês (clubes da IA). */
+  ritmo = new Map<number, number[]>();
+  /** Destaques das competições juvenis (todas as ligas) e quantos clubes passaram a segui-los. */
+  destaques = new Set<number>();
+  interesse = new Map<number, number>();
   foraDaCurva: { dia: number; clube: number; jogador: number; idade: number; ovr: number; pot: number; para: string }[] = [];
   private seq = 0;
   /** Âncora por liga: OVR médio da equipa principal no início e o actual (recalculado uma vez por dia de passagem). */
@@ -175,6 +183,14 @@ export class Academia {
     const fd = l >= 0 ? this.w.ligas[l].regras.forca_desportiva : 30;
     return clamp(base + MJ.por_nivel_academia * (this.nivelAcademia(c) - 5) + (MJ.por_campeonato * fd) / 100, 0, 1);
   }
+
+  /** Crescimento dos juniores por escalão (18/12/2026): os mais novos no Sub-21 crescem mais do que no Sub-18. */
+  multEscalao(j: number, dia: number): number {
+    return this.escalao[j] === ESC.sub21 && this.w.jogadores!.idade(j, dia) < JN.idade_sub21_novos + 1 ? 1 + JN.bonus_sub21_novos : 1;
+  }
+
+  /** Parte dos minutos (0–1) que os jogos pelo Sub-21 dão a um jogador da equipa principal (ritmo), com peso menor. */
+  parteRitmo(j: number): number { return JN.ritmo.peso * Math.min(1, (this.ligas.minRitmo[j] ?? 0) / EVOLUCAO.minutos_mes_referencia); }
 
   /** "Desenvolvimento" (1–20) dos juniores: coordenador da academia e nível da academia. */
   desenvolvimento(c: number): number { return clamp(this.coordenador(c) + DJ.por_nivel_academia * (this.nivelAcademia(c) - 5), 1, 20); }
@@ -803,6 +819,7 @@ export class Academia {
   /** Semana: ligas juvenis e missões do olheiro de jovens. */
   semana(segunda: number) {
     this.ligas.semana(segunda);
+    if (Math.floor(segunda / 7) % 2 === 0) this.actualizarDestaques(segunda);
     this.missoes.semana(segunda);
   }
 
@@ -848,7 +865,61 @@ export class Academia {
   }
 
   /** Aliciamento anual (Julho): clubes maiores levam os melhores jovens do Sub-18 (16–18) de clubes menores que conhecem. */
-  aliciar(dia: number) {
+  /** IA (mensal, 18/12/2026): não deixar juniores perder valor parados nos escalões, e dar ritmo no Sub-21 a quem não
+   *  joga na equipa principal. O clube do utilizador decide sozinho. */
+  private decisoesIA(dia: number) {
+    const w = this.w, st = w.jogadores!, e = w.economia;
+    if (!e) return;
+    this.ritmo.clear();
+    for (let c = 0; c < w.clubes.length; c++) {
+      if (w.liga[c] < 0 || e.controlador(c).tipo === 'utilizador') continue;
+      const plantel = () => w.plantel[c].filter((j) => st.clube[j] === c).length;
+      const teto = PR.plantel_alvo + JN.ia.plantel_folga;
+      const vs = new Map<number, number>();
+      for (const j of [...this.sub21[c], ...this.sub18[c]]) vs.set(j, valorBruto(w, j, dia));
+      for (const j of [...vs.keys()].sort((a, b) => vs.get(b)! - vs.get(a)! || a - b)) {
+        const em = w.mercado?.contratos.emprestimo.get(j);
+        if (st.clube[j] !== c || (em && em.dono !== c)) continue;
+        const v = vs.get(j)!, idade = st.idade(j, dia);
+        if (v < JN.ia.subir_sub21_valor) break;
+        if (idade >= JN.ia.promover_idade && v >= JN.ia.promover_valor && plantel() < teto) { this.promover(j, dia, false, 'valor'); continue; }
+        if (this.escalao[j] === ESC.sub18 && idade >= JN.ia.subir_sub21_idade && v >= JN.ia.subir_sub21_valor && !this.vagaEscalao(c, ESC.sub21)) this.moverPara(j, ESC.sub21, c);
+      }
+      // Ritmo: os mais novos da equipa principal fora dos melhores jogam também pelo Sub-21 (os de maior potencial primeiro).
+      const pl = w.plantel[c].filter((j) => st.clube[j] === c);
+      const melhores = new Set([...pl].sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).slice(0, JN.ritmo.fora_dos));
+      const r = pl.filter((j) => !melhores.has(j) && st.idade(j, dia) < JN.ritmo.idade_maxima + 1 && !w.mercado?.contratos.emprestimo.has(j))
+        .sort((a, b) => st.pot[b] - st.pot[a] || a - b).slice(0, JN.ritmo.maximo);
+      if (r.length) this.ritmo.set(c, r);
+    }
+  }
+
+  /** Destaques das competições juvenis de todas as ligas (de 2 em 2 semanas): os clubes da IA do país passam a segui-los. */
+  actualizarDestaques(dia: number) {
+    const w = this.w, st = w.jogadores!, L = this.ligas, D = JN.destaques, m = w.mercado, e = w.economia;
+    this.destaques.clear();
+    for (const lg of L.ligas) {
+      const js: number[] = [];
+      for (const c of lg.clubes) for (const j of lg.esc === 'sub18' ? this.sub18[c] : this.sub21[c]) if (st.clube[j] === c && L.jogos[j] >= D.jogos_minimos) js.push(j);
+      const nota = (j: number) => L.notas[j] / L.jogos[j];
+      for (const j of [...js].sort((a, b) => nota(b) - nota(a) || a - b).slice(0, D.por_liga)) this.destaques.add(j);
+      const marcador = [...js].sort((a, b) => L.golos[b] - L.golos[a] || a - b)[0];
+      if (marcador !== undefined && L.golos[marcador] > 0) this.destaques.add(marcador);
+    }
+    if (!m || !e) return;
+    const rng = Rng.de(w.semente, 'destaques-juvenis', dia);
+    const porPais = new Map<string, number[]>();
+    for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && e.controlador(c).tipo !== 'utilizador') { const p = w.clubes[c].pais; (porPais.get(p) ?? porPais.set(p, []).get(p)!).push(c); }
+    for (const j of [...this.destaques].sort((a, b) => a - b)) {
+      const d = st.clube[j];
+      const cand = (porPais.get(w.clubes[d].pais) ?? []).filter((c) => c !== d && w.reputacao[c] >= w.reputacao[d] - D.margem_reputacao);
+      let n = 0;
+      for (let k = 0; k < D.clubes && cand.length; k++) { const c = cand.splice(rng.int(0, cand.length - 1), 1)[0]; m.scouting.conhecer(c, j, D.conhecimento, dia); n++; }
+      this.interesse.set(j, (this.interesse.get(j) ?? 0) + n);
+    }
+  }
+
+  aliciar(dia: number, soDestaques = false) {
     const w = this.w, st = w.jogadores!, m = w.mercado, e = w.economia;
     if (!m || !e) return;
     const sc = m.scouting;
@@ -859,12 +930,12 @@ export class Academia {
       let melhor = -1, mv = -Infinity;
       for (const j of sc.conhecidos(c)) {
         const d = st.clube[j];
-        if (d < 0 || d === c || this.escalao[j] !== ESC.sub18) continue;
+        if (d < 0 || d === c || this.escalao[j] !== ESC.sub18 || (soDestaques && !this.destaques.has(j))) continue;
         if (w.reputacao[c] < w.reputacao[d] + AL.diferenca_reputacao) continue;
         const a = st.idade(j, dia);
         if (a < AL.idade[0] || a >= AL.idade[1] + 1) continue;
         if (sc.nivel(c, j, dia) < 35) continue;
-        const pot = sc.estimarPotencial(c, j, dia).estimado;
+        const pot = sc.estimarPotencial(c, j, dia).estimado + (this.destaques.has(j) ? JN.destaques.aliciar : 0);
         if (pot < L - AL.margem_potencial || pot <= mv) continue;
         mv = pot; melhor = j;
       }
@@ -889,6 +960,8 @@ export class Academia {
     const mes = new Date(dia * 864e5).getUTCMonth();
     if (mes === I.mes) for (let c = 0; c < w.clubes.length; c++) this.intake(c, dia);
     if (mes === 6) this.aliciar(dia);
+    else if (mes === JN.destaques.mes_aliciar_inverno) this.aliciar(dia, true);
+    this.decisoesIA(dia);
     // Excedente do Sub-18 que o utilizador não decidiu até ao prazo: aplica-se a proposta do gestor.
     if (mes === EX.prazo_utilizador_mes) for (const c of [...this.excedente.keys()]) this.decidirExcedente(c, dia);
     if (!e) return;

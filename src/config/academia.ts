@@ -246,3 +246,29 @@ export const DESPROMOCAO = {
    *  inscrição, não um mínimo; o mínimo é uma ficha de jogo: 11 + 7 suplentes). */
   plantel_minimo: 18,
 };
+
+/** Juniores (18/12/2026, pedido do utilizador): valor no Sub-18, desenvolvimento por escalão, decisões da IA, destaques
+ *  das competições juvenis, relatório quinzenal do chefe de desenvolvimento juvenil e pedidos dos treinadores. */
+export const JUNIORES = {
+  /** Um jogador no Sub-18 não vale mais do que isto (só por estar no Sub-18). */
+  tecto_valor_sub18: 3_000_000,
+  /** Os minutos nas ligas juvenis já pesam menos do que os da equipa principal (parte 0,2–0,65 + academia/campeonato
+   *  contra 1 e o bónus de jovem titular). Jogadores com esta idade ou menos no Sub-21 crescem × (1 + bónus) face ao Sub-18. */
+  idade_sub21_novos: 18,
+  bonus_sub21_novos: 0.15,
+  /** IA (mensal): sobe à equipa principal o Sub-21 (17+) que já vale ≥ promover_valor, até ao plantel-alvo + folga
+   *  (os que sobram vão emprestados pelo plano de plantel); sobe ao Sub-21 o Sub-18 (16+) que valeria ≥ subir_sub21_valor. */
+  ia: { promover_valor: 5_000_000, promover_idade: 17, plantel_folga: 2, subir_sub21_valor: 3_000_000, subir_sub21_idade: 16 },
+  /** Ritmo (IA, mensal): até `maximo` jogadores da equipa principal com ≤ idade_maxima, fora dos `fora_dos` melhores, jogam
+   *  também pelo Sub-21 nesse mês; esses minutos contam para a evolução com este peso. */
+  ritmo: { idade_maxima: 21, fora_dos: 16, maximo: 3, peso: 0.6 },
+  /** Destaques (de 2 em 2 semanas, todas as ligas juvenis): os `por_liga` melhores pela nota (com ≥ jogos_minimos) e o
+   *  melhor marcador. Até `clubes` clubes da IA do país (reputação ≥ a do clube − margem) passam a conhecê-los
+   *  (+ conhecimento); na compra valem + interesse; no aliciamento, + aliciar no potencial estimado. */
+  destaques: { jogos_minimos: 4, por_liga: 3, clubes: 3, margem_reputacao: 5, conhecimento: 25, interesse: 3, aliciar: 4, mes_aliciar_inverno: 0 },
+  /** Relatório do chefe de desenvolvimento juvenil: dias do mês; quantos "mais evoluíram". */
+  relatorio: { dias: [5, 20], evoluidos: 3 },
+  /** Pedidos dos treinadores do Sub-21/Sub-18 (ou do chefe juvenil): mínimos por grupo de posições e do escalão;
+   *  no máximo um pedido por escalão a cada `intervalo_dias`. */
+  pedidos: { minimos: { GR: 2, DEF: 5, MED: 5, AVA: 3 } as Record<string, number>, minimo_escalao: 16, intervalo_dias: 60, candidatos: 4 },
+};

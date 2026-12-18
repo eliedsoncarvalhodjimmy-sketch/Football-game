@@ -15,13 +15,15 @@ import { emprestadosDe } from '../mercado/emprestados.ts';
 import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
 import { CAMISOLAS } from '../config/camisolas.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
+import { JUNIORES as JN } from '../config/academia.ts';
+import { POSICOES } from '../config/papeis.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
+export type TipoMensagem = 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
 export interface Mensagem {
   id: number;
   dia: number;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador' | 'juvenil';
   tipo: TipoMensagem;
   /** Balneário (18/12/2026): pedido a que a mensagem responde e o jogador que fala (capitão ou queixoso). */
   pedido?: number;
@@ -53,6 +55,9 @@ export class Gabinete {
   mantidas = new Set<number>();
   private seq = 0;
   private janelaAberta = false;
+  /** Relatório juvenil (18/12/2026): OVR dos juniores no último relatório; último pedido por escalão. */
+  private ovrJovens = new Map<number, number>();
+  private ultimoPedido = new Map<string, number>();
 
   constructor(public w: World, public c: number) {}
 
@@ -209,6 +214,7 @@ export class Gabinete {
     for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, d);
     const dd = new Date(d * 864e5).getUTCDate();
     if (new Date(d * 864e5).getUTCDay() === 1) this.resumoConselhos(d);
+    if ((JN.relatorio.dias as readonly number[]).includes(dd)) { this.relatorioJuvenil(d); this.pedidosJuvenis(d); }
     if (dd === 1) this.reuniaoMensal(d);
     else if (dd === 8) this.alertas(d);
     else if (dd === 15) this.jovens(d);
@@ -324,6 +330,71 @@ export class Gabinete {
     if (!al.length) return;
     this.pôr({ dia, autor: 'recrutamento', tipo: 'jovens', titulo: 'Relatório de jovens talentos', linhas: [`${al.length} jovens que podem ser jogadores de equipa principal, ao alcance do orçamento.`],
       jogadores: al.map((a) => ({ j: a.j, texto: `~${M(a.preco)} · ${a.opiniao}`, grupo: 'Jovens', preco: a.preco, estimado: a.estimado, rotulo: 'potencial est.' })) });
+  }
+
+  /** Relatório quinzenal do chefe de desenvolvimento juvenil (18/12/2026): quem mais evoluiu, como vão as equipas nas
+   *  competições juvenis e os destaques individuais (com o interesse de outros clubes). */
+  relatorioJuvenil(dia: number) {
+    const w = this.w, c = this.c, ac = w.academia, st = w.jogadores!;
+    if (!ac) return;
+    const L = ac.ligas, jovens = ac.jovens(c).filter((j) => st.clube[j] === c);
+    if (!jovens.length) return;
+    const jogadores: NonNullable<Mensagem['jogadores']> = [];
+    // Quem mais evoluiu desde o último relatório (no primeiro, desde que entrou na academia).
+    const ganho = (j: number) => st.ovrNat(j) - (this.ovrJovens.get(j) ?? ac.ovrInicio[j] ?? st.ovrNat(j));
+    for (const j of [...jovens].filter((j) => ganho(j) > 0).sort((a, b) => ganho(b) - ganho(a) || a - b).slice(0, JN.relatorio.evoluidos)) jogadores.push({ j, texto: `+${ganho(j)} de OVR`, grupo: 'Mais evoluíram' });
+    const linhas: string[] = ['Presidente, o relatório quinzenal da formação.'];
+    for (const esc of ['sub21', 'sub18'] as const) {
+      const nome = esc === 'sub21' ? 'Sub-21' : 'Sub-18', lg = L.ligaDe(c, esc);
+      if (lg) {
+        const tab = L.classificacao(lg), pos = tab.findIndex((x) => x.clube === c), t = tab[pos];
+        if (t && t.j) linhas.push(`${nome}: ${pos + 1}.º em ${tab.length} (${t.v}V ${t.e}E ${t.d}D, ${t.gm}-${t.gs}, ${t.pts} pts).`);
+        else linhas.push(`${nome}: a liga ainda não começou.`);
+      } else linhas.push(`${nome}: joga amigáveis (sem liga juvenil nesta divisão).`);
+    }
+    for (const j of jovens.filter((x) => ac.destaques.has(x))) {
+      const n = L.jogos[j], nota = n ? (L.notas[j] / n / 10).toFixed(1).replace('.', ',') : '—', int = ac.interesse.get(j) ?? 0;
+      jogadores.push({ j, texto: `${n} jogos, ${L.golos[j]} golos, nota ${nota}${int ? ` · ${int} ${int === 1 ? 'clube segue-o' : 'clubes seguem-no'}` : ''}`, grupo: 'Destaques' });
+    }
+    if (!jogadores.some((x) => x.grupo === 'Destaques')) linhas.push('Sem destaques individuais nas competições juvenis nesta quinzena.');
+    else linhas.push('Os destaques chamam a atenção de outros clubes: podem chegar propostas.');
+    for (const j of jovens) this.ovrJovens.set(j, st.ovrNat(j));
+    for (const j of [...this.ovrJovens.keys()]) if (st.clube[j] !== c || !ac.escalao[j]) this.ovrJovens.delete(j);
+    this.pôr({ dia, autor: 'juvenil', tipo: 'juvenil', titulo: 'Formação: relatório quinzenal', linhas, jogadores });
+  }
+
+  /** Pedidos dos treinadores do Sub-21/Sub-18 ou do chefe juvenil (18/12/2026): com o escalão desequilibrado ou curto,
+   *  pedem ao chefe de recrutamento que fale com o presidente, com alternativas. */
+  pedidosJuvenis(dia: number) {
+    const w = this.w, c = this.c, ac = w.academia, st = w.jogadores!, P = JN.pedidos;
+    if (!ac) return;
+    const grupo = (j: number) => { const p = POSICOES[st.posNat[j]]; return p === 'GR' ? 'GR' : p === 'DC' || p === 'DD' || p === 'DE' || p === 'ALD' || p === 'ALE' ? 'DEF' : p === 'PL' || p === 'ED' || p === 'EE' ? 'AVA' : 'MED'; };
+    const NG: Record<string, string> = { GR: 'guarda-redes', DEF: 'defesas', MED: 'médios', AVA: 'avançados' };
+    const faltas: { esc: 'sub21' | 'sub18'; falta: string[]; curto: boolean }[] = [];
+    for (const esc of ['sub21', 'sub18'] as const) {
+      const lista = (esc === 'sub21' ? ac.sub21[c] : ac.sub18[c]).filter((j) => st.clube[j] === c);
+      const n: Record<string, number> = { GR: 0, DEF: 0, MED: 0, AVA: 0 };
+      for (const j of lista) n[grupo(j)]++;
+      const falta = Object.keys(P.minimos).filter((g) => n[g] < P.minimos[g]).map((g) => `${P.minimos[g] - n[g]} ${NG[g]}`);
+      const curto = lista.length < P.minimo_escalao;
+      if ((falta.length || curto) && dia - (this.ultimoPedido.get(esc) ?? -1e9) >= P.intervalo_dias) faltas.push({ esc, falta, curto });
+    }
+    if (!faltas.length) return;
+    const quem = faltas.length > 1 ? 'O chefe de desenvolvimento juvenil' : faltas[0].esc === 'sub21' ? 'O treinador do Sub-21' : 'O treinador do Sub-18';
+    const linhas = [`Presidente, ${quem.charAt(0).toLowerCase() + quem.slice(1)} pediu-me para falar consigo.`];
+    const jogadores: NonNullable<Mensagem['jogadores']> = [];
+    for (const f of faltas) {
+      this.ultimoPedido.set(f.esc, dia);
+      const nome = f.esc === 'sub21' ? 'Sub-21' : 'Sub-18';
+      linhas.push(`${nome}: ${f.falta.length ? `faltam ${f.falta.join(', ')}` : ''}${f.falta.length && f.curto ? '; ' : ''}${f.curto ? `só ${(f.esc === 'sub21' ? ac.sub21[c] : ac.sub18[c]).length} jogadores (mínimo para competir: ${P.minimo_escalao})` : ''}.`);
+      // Alternativas: subir do Sub-18 (para o Sub-21) ou despromover da equipa principal (≤ 21) na posição que falta.
+      const gruposFalta = new Set(Object.keys(P.minimos).filter((g) => f.falta.some((x) => x.endsWith(NG[g]))));
+      const fonte = f.esc === 'sub21' ? [...ac.sub18[c], ...w.plantel[c].filter((j) => st.idade(j, dia) < 22)] : [];
+      for (const j of fonte.filter((j) => st.clube[j] === c && (!gruposFalta.size || gruposFalta.has(grupo(j)))).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).slice(0, P.candidatos))
+        jogadores.push({ j, texto: ac.escalao[j] ? 'pode subir do Sub-18' : 'pode descer da equipa principal para ganhar ritmo', grupo: `Alternativas (${nome})` });
+    }
+    linhas.push('Alternativas: subir jovens do escalão de baixo, descer da equipa principal quem precisa de minutos, uma missão do olheiro de jovens nessas posições, ou contratar a um Sub-21/Sub-18 de outro clube no Mercado.');
+    this.pôr({ dia, autor: 'recrutamento', tipo: 'juvenil', titulo: `Pedido da formação: ${faltas.map((f) => (f.esc === 'sub21' ? 'Sub-21' : 'Sub-18')).join(' e ')} ${faltas.length > 1 ? 'desequilibrados' : 'desequilibrado'}`, linhas, jogadores });
   }
 
   private alertas(dia: number) {

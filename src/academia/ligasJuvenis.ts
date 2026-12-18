@@ -52,6 +52,8 @@ export class LigasJuvenis {
   notas = new Uint32Array(0); // soma das notas × 10
   /** Minutos desde a última evolução dos juniores (dia 15 de cada mês). */
   minMes = new Uint16Array(0);
+  /** Minutos pelo Sub-21 de jogadores da equipa principal (ritmo, 18/12/2026), desde a última evolução (dia 1). */
+  minRitmo = new Uint16Array(0);
   /** Liga de cada clube por escalão (índice em `ligas`), para a interface. */
   private ligaDoClube = new Map<string, number>();
 
@@ -59,10 +61,11 @@ export class LigasJuvenis {
 
   garantir() {
     const cap = this.w.jogadores!.cap;
+    if (this.minRitmo.length < this.jogos.length) { const b = new Uint16Array(this.jogos.length); b.set(this.minRitmo); this.minRitmo = b; }
     if (this.jogos.length >= cap) return;
     const g = <T extends Uint16Array | Uint32Array>(a: T, C: new (n: number) => T) => { const b = new C(cap); b.set(a); return b; };
     this.jogos = g(this.jogos, Uint16Array); this.golos = g(this.golos, Uint16Array); this.assist = g(this.assist, Uint16Array);
-    this.notas = g(this.notas, Uint32Array); this.minMes = g(this.minMes, Uint16Array);
+    this.notas = g(this.notas, Uint32Array); this.minMes = g(this.minMes, Uint16Array); this.minRitmo = g(this.minRitmo, Uint16Array);
   }
 
   /** Época juvenil de um dia: começa em Agosto. */
@@ -175,7 +178,8 @@ export class LigasJuvenis {
   /** Onze do escalão (1 GR, 4 DEF, 4 MED, 2 AVA pelos melhores OVR; falta → o melhor que sobra) e 3 suplentes. */
   onze(c: number, esc: Escalao): { onze: number[]; suplentes: number[] } {
     const st = this.w.jogadores!;
-    const lista = (esc === 'sub18' ? this.ac.sub18[c] : this.ac.sub21[c]).filter((j) => st.clube[j] === c && st.lesaoDias[j] <= 0);
+    const base = esc === 'sub18' ? this.ac.sub18[c] : [...this.ac.sub21[c], ...(this.ac.ritmo.get(c) ?? [])];
+    const lista = base.filter((j) => st.clube[j] === c && st.lesaoDias[j] <= 0);
     const ord = [...lista].sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
     const grupo = (j: number) => { const p = POSICOES[st.posNat[j]]; return p === 'GR' ? 'GR' : p === 'DC' || p === 'DD' || p === 'DE' || p === 'ALD' || p === 'ALE' ? 'DEF' : p === 'PL' || p === 'ED' || p === 'EE' ? 'AVA' : 'MED'; };
     const quer: Record<string, number> = { GR: 1, DEF: 4, MED: 4, AVA: 2 };
@@ -258,7 +262,8 @@ export class LigasJuvenis {
     }
     const res = marcados > sofridos ? LJ.nota_vitoria : marcados < sofridos ? -LJ.nota_vitoria : 0;
     for (const [j, mins] of minutos) {
-      this.minMes[j] = Math.min(65535, this.minMes[j] + mins);
+      if (this.ac.escalao[j]) this.minMes[j] = Math.min(65535, this.minMes[j] + mins);
+      else this.minRitmo[j] = Math.min(65535, this.minRitmo[j] + mins);
       if (amigavel) continue;
       const g = marcadores.get(j) ?? 0, a = assistentes.get(j) ?? 0;
       const gr = st.posNat[j] === 0 ? -LJ.nota_sofrido * Math.max(0, sofridos - 1) + (sofridos === 0 ? LJ.nota_vitoria : 0) : 0;
@@ -272,6 +277,7 @@ export class LigasJuvenis {
   /** Parte dos minutos (0–1) para a evolução dos juniores: minutos reais desde a última evolução. */
   parteMinutos(j: number): number { return clamp(LJ.parte_minima + LJ.parte_escala * Math.min(1, (this.minMes[j] ?? 0) / LJ.minutos_mes_referencia), 0, 1); }
   zerarMinutos() { this.minMes.fill(0); }
+  zerarRitmo() { this.minRitmo.fill(0); }
 
   classificacao(L: LigaJuvenil): LinhaTabela[] {
     return [...L.tabela.values()].sort((a, b) => b.pts - a.pts || (b.gm - b.gs) - (a.gm - a.gs) || b.gm - a.gm || a.clube - b.clube);
@@ -287,7 +293,7 @@ export class LigasJuvenis {
   }
 
   bytes(): number {
-    return this.jogos.byteLength * 3 + this.notas.byteLength + this.minMes.byteLength + this.ligas.reduce((a, L) => a + L.jogos.length * 24 + L.clubes.length * 40, 0) + this.historico.length * 48;
+    return this.jogos.byteLength * 3 + this.notas.byteLength + this.minMes.byteLength + this.minRitmo.byteLength + this.ligas.reduce((a, L) => a + L.jogos.length * 24 + L.clubes.length * 40, 0) + this.historico.length * 48;
   }
 }
 

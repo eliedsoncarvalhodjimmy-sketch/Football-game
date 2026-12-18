@@ -1,6 +1,7 @@
 // Valor de mercado e preço pedido (Prompt 4, Bloco A). Todos os factores limitados e em config/valor.ts.
 import { VALOR as V, PRECO as P } from '../config/valor.ts';
 import { NXGN } from '../config/nxgn.ts';
+import { JUNIORES as J } from '../config/academia.ts';
 import { IDOLO, EFEITO_DD } from '../config/direccao.ts';
 import { POSICOES, type Posicao } from '../config/papeis.ts';
 import { VALOR_MERCADO, type Curva } from '../config/valorMercado.ts';
@@ -17,6 +18,8 @@ const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 export function valorMercado(w: World, j: number, dia: number, inflacao = 1): number {
   const v = valorBruto(w, j, dia, inflacao);
   const top3 = w.mercado ? v >= w.mercado.limiarTop3 : false;
+  // 18/12/2026: no Sub-18 (escalão 2) o valor fica limitado, só por estar lá.
+  if (w.academia && w.academia.escalao[j] === 2) return Math.min(v, J.tecto_valor_sub18 * inflacao);
   return Math.min(v, top3 ? V.tecto_top3 : V.tecto);
 }
 

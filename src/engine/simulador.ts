@@ -135,7 +135,7 @@ export class Simulador {
         // Juniores (Bloco C): evoluem a meio do mês, numa semana mais leve do que a do dia 1.
         const ac0 = this.w.academia;
         if (ac0 && new Date(d * 86400000).getUTCDate() === 15) {
-          evoluirMes(this.w, st, d, { parteMinutos: (i) => ac0.minutos(i), desenvolvimentoTreinador: (c) => ac0.desenvolvimento(c) + (this.w.economia?.bonusTreino(c) ?? 0) }, (i) => ac0.escalao[i] !== 0);
+          evoluirMes(this.w, st, d, { parteMinutos: (i) => ac0.minutos(i), desenvolvimentoTreinador: (c) => ac0.desenvolvimento(c) + (this.w.economia?.bonusTreino(c) ?? 0), multCrescimento: (i) => ac0.multEscalao(i, d) }, (i) => ac0.escalao[i] !== 0);
           ac0.aplicarTeto(d);
           ac0.ligas.zerarMinutos();
         }
@@ -151,11 +151,13 @@ export class Simulador {
           const w = this.w;
           const fdL = (c: number) => (w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.forca_desportiva : 30);
           evoluirMes(this.w, st, d, {
-            parteMinutos: pm, desenvolvimentoTreinador: dev,
+            // 18/12/2026: minutos pelo Sub-21 (ritmo) contam com peso menor; o bónus de jovem titular só pelos da equipa principal.
+            parteMinutos: ac ? (i) => Math.min(1, pm(i) + ac.parteRitmo(i)) : pm, desenvolvimentoTreinador: dev,
             multCrescimento: (i) => { const p = pm(i); if (p < JOVEM_TITULAR.minutos_minimos || st.idade(i, d) > JOVEM_TITULAR.idade_maxima) return 1; const tj = m?.treinadores[st.clube[i]]?.atributos.jovens ?? 10; return 1 + JOVEM_TITULAR.bonus * p * (fdL(st.clube[i]) / 100) * (0.8 + (0.4 * st.moral[i]) / 20) * Math.max(0.5, 1 + (tj - 10) * EFEITOS_TREINADOR.jovens_por_ponto); },
             ajuste: ac ? (i) => -ANCORA_EVOLUCAO.ganho * ac.derivaLiga(st.clube[i], d) : undefined,
           }, ac ? (i) => ac.escalao[i] === 0 : undefined);
           ac?.aplicarTeto(d);
+          ac?.ligas.zerarRitmo();
           this.w.mercado?.minutos.fecharMes(); // o mercado lê-os no dia 8 (Prompt 18: o contador já estava a zero)
           st.minMes.fill(0);
           m?.cache.limpar();
