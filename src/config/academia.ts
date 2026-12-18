@@ -242,6 +242,6 @@ export const DESPROMOCAO = {
   moral_principal: 4,
   moral_sub21: 2,
   moral_titular: 3,
-  /** A equipa principal não fica abaixo deste número de jogadores. */
-  plantel_minimo: 22,
+  /** A equipa principal não fica abaixo deste número de jogadores (o limite do utilizador). */
+  plantel_minimo: 25,
 };
