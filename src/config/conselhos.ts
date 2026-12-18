@@ -16,6 +16,9 @@ export const CONSELHOS = {
   caro: 1.4,
   /** Alternativa: OVR visto ≥ alvo − x e preço ≤ y × o do alvo. */
   alternativa_margem: 2, alternativa_preco: 0.6,
+  /** Perfil parecido (18/12/2026): mesma posição natural, idade a ± x anos e adequação ao papel preferido do alvo ≥ a do
+   *  alvo − y (escala 1–20). */
+  alternativa_idade: 2, alternativa_adequacao: 2,
   /** Plantel a perder valor: a partir desta idade, ou contrato a acabar em x meses sem renovação. */
   perder_idade: 30, perder_meses: 12,
   /** Oportunidade: contrato a acabar em x meses, ou clube em crise (saúde 2). */

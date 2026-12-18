@@ -270,7 +270,7 @@ function dividas(p: VistaFinancasP12, ui: UiFin): string {
   const tabela = `<div class="tab-wrap"><table class="tab-div"><thead><tr><th>Credor</th><th class="r">Em falta</th><th class="r">Juro/mês</th><th class="r">Prestação</th><th class="r so-l">Meses</th><th class="r so-xl">Final</th><th class="r so-xl">Juros em falta</th><th></th></tr></thead><tbody>
     ${d.contratos.map((k) => `<tr class="${ui.reneg?.contrato === k.id || ui.liq?.contrato === k.id ? 'sel' : ''}"><td><b>${esc(k.nome)}</b><div class="rot">${k.garantias.length ? `garantia: ${k.garantias.map(esc).join(', ')}` : 'sem garantia'}${k.renegociacoes ? ` · ${k.renegociacoes}× renegociado` : ''}${k.emAtraso ? ` · <span style="color:var(--mau)">${k.emAtraso >= 2 ? `${k.emAtraso} meses em atraso: sanções` : 'em atraso: aviso'}</span>` : k.atrasos ? ` · <span style="color:var(--mau)">${k.atrasos} atraso(s)</span>` : ''}${k.modo === 'delegar' ? ' · delegado' : ''}</div></td>
       <td class="r" data-l="Em falta">${fM(k.capital)}</td><td class="r" data-l="Juro/mês">${pct(k.juro)}</td><td class="r" data-l="Prestação">${fM(k.prestacao)}</td><td class="r so-l">${k.meses}</td><td class="r so-xl">${k.final ? fM(k.final) : '—'}</td><td class="r so-xl">${fM(k.jurosFalta)}</td>
-      <td class="r acoes-div">${k.pendente ? `<span class="chip info">${esc(k.pendente)}</span>` : `<button class="btn" data-fin-reneg="${k.id}" ${k.bloqueio ? `disabled title="${esc(k.bloqueio)}"` : ''}>Renegociar</button>`}<button class="btn" data-fin-liq="${k.id}">Liquidar</button></td></tr>
+      <td class="r acoes-div">${k.pendente ? `<span class="chip info">${esc(k.pendente)}</span>` : k.origem === 'carteira' ? `<button class="btn" data-fin-prazo="${k.id}" data-cap="${k.capital}" data-juro="${k.juro}">Prazo / prestação</button>` : `<button class="btn" data-fin-reneg="${k.id}" ${k.bloqueio ? `disabled title="${esc(k.bloqueio)}"` : ''}>Renegociar</button>`}<button class="btn" data-fin-liq="${k.id}">Liquidar</button></td></tr>
       ${k.bloqueio && !k.pendente ? `<tr class="sub"><td colspan="8" class="rot">${esc(k.bloqueio)}</td></tr>` : ''}`).join('') || '<tr><td colspan="8" class="muted">Sem dívidas.</td></tr>'}
     </tbody></table></div>`;
   // Painel de renegociação.
@@ -336,7 +336,11 @@ function dividas(p: VistaFinancasP12, ui: UiFin): string {
   const cart = w ? `<section class="c s12"><h2>Carteira pessoal do Presidente</h2><div class="cart-grelha">
       <div><div class="rot">Saldo</div><div class="num grande">${fM(w.saldo)}</div><div class="rot">Salário de Presidente: ${fM(w.salario)}/ano (máx. ${fM(w.salarioMax)})</div></div>
       <div class="cart-acoes"><label class="rot">Valor (€)<input class="in-fin" type="number" min="0" step="100000" data-fin-cval placeholder="ex.: 1000000"></label>
-        <div class="aprov-b"><button class="btn" data-fin-cart="emprestar">Emprestar ao clube (0%)</button><button class="btn" data-fin-cart="doar">Doar (até ${fM(w.doacaoMax)})</button><button class="btn" data-fin-cart="salario">Definir como salário anual</button></div></div>
+        <label class="rot">Empréstimo: prazo (meses)<input class="in-fin" type="number" min="1" max="${w.mesesMax}" step="1" data-fin-cmeses placeholder="${w.mesesOmissao}"></label>
+        <label class="rot">ou prestação mensal (€)<input class="in-fin" type="number" min="0" step="10000" data-fin-cprest placeholder="opcional"></label>
+        <label class="rot chk"><input type="checkbox" data-fin-corc> Somar ao orçamento de transferências</label>
+        <div class="aprov-b"><button class="btn" data-fin-cart="emprestar">Emprestar ao clube (0%)</button><button class="btn" data-fin-cart="doar">Doar (até ${fM(w.doacaoMax)})</button><button class="btn" data-fin-cart="salario">Definir como salário anual</button></div>
+        <div class="rot">Os teus empréstimos aparecem nas dívidas, mas não contam para a insolvência nem para o tamanho da dívida.</div></div>
       <div>${w.movimentos.map((x) => `<div class="linha-kv"><span class="muted">${x.dia.slice(8)}/${x.dia.slice(5, 7)} ${esc(x.texto)}</span><span style="color:${cor(x.valor)}">${sinal(x.valor)}</span></div>`).join('')}</div></div></section>` : '';
   return `<div class="grelha">
     <section class="c s4"><h2>Por credor</h2>${anel(d.porCredor, 'Dívida por credor')}</section>

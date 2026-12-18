@@ -36,6 +36,8 @@ export interface Missao {
   fim: number;
   custo: number;
   estado: 'em curso' | 'concluida';
+  /** Relatório eliminado pelo utilizador depois de o ler (18/12/2026): deixa de aparecer; os nomes continuam contratáveis. */
+  arquivada?: boolean;
   /** Jogadores do relatório (índices no PlayerStore) e os intervalos vistos pelo olheiro. */
   nomes: { jogador: number; ovr: [number, number]; pt: [number, number] }[];
 }

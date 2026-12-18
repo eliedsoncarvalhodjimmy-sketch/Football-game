@@ -58,13 +58,14 @@ import { CacheRatings } from '../match/ratings.ts';
 import { HistoricoMundo } from '../historico/historico.ts';
 import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import { CarreiraEpocas } from '../players/carreira.ts';
+import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
 
 /** Classes que podem estar no estado (nome estável, mesmo com o código minificado). */
 const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
   World, Simulador, Temporada, CompLiga, MataMata, Taca, Supertaca, FaseLigaUEFA, GruposEliminatorias, Tabela, Rng, Prestigio, JanelaPremios,
   Nxgn, Scouting, Conselhos, MissoesJovens, Romano, Imprensa, TreinoPosicao, PlayerStore, ControladorUtilizador, IAClubes,
   ControladorIA, ClubStore, MenteClubes, Direccao, Atractividade, MercadoUtilizador, Contratos, Direitos, Mercado, PlanosPlantel,
-  MinutosJogadores, LigasJuvenis, Academia, PreTemporada, Gabinete, Balneario, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
+  MinutosJogadores, PlanosRecrutamento, LigasJuvenis, Academia, PreTemporada, Gabinete, Balneario, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
   GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas,
 };
 const NOME = new Map<object, string>(Object.entries(CLASSES).map(([n, c]) => [c.prototype as object, n]));

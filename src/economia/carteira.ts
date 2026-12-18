@@ -4,7 +4,7 @@
 // de capital, dentro do limite de 25 % da receita por época).
 import { CARTEIRA as K } from '../config/dividas.ts';
 import { INJECCAO_MAXIMA } from '../config/divida.ts';
-import { novoContrato } from './dividas.ts';
+import { novoContrato, prestacao } from './dividas.ts';
 import type { Economia } from './motorEconomico.ts';
 
 export interface MovimentoCarteira { dia: number; tipo: 'abertura' | 'salario' | 'emprestimo' | 'doacao' | 'reembolso'; valor: number; texto: string }
@@ -18,6 +18,11 @@ export class Carteira {
     this.movimentos.push({ dia, tipo, valor, texto });
     if (this.movimentos.length > 400) this.movimentos.splice(0, this.movimentos.length - 400);
   }
+}
+
+/** Dívida ao Presidente (18/12/2026): conta no balanço das dívidas, mas não na insolvência nem no tamanho da dívida. */
+export function dividaPresidente(e: Economia, c: number): number {
+  return e.carteira && e.carteira.clube === c ? e.dividas.soma(c, (k) => k.credor === 'dono' && k.origem === 'carteira') : 0;
 }
 
 const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2).replace('.', ',')} M€` : `${Math.round(x / 1e3)} mil €`);
@@ -55,8 +60,28 @@ export function doacaoMaxima(e: Economia, c: number): number {
   return Math.max(0, INJECCAO_MAXIMA * Math.max(1, e.clubes.receitaPrevista[c]) - e.clubes.injeccoes[c]);
 }
 
-/** Empréstimo do Presidente ao clube: sai da carteira, entra na caixa, cria um contrato do credor "Dono". */
-export function emprestarAoClube(e: Economia, c: number, valor: number, juro: number, meses: number, dia: number, paraCaixa = true): string {
+/** Prazo (meses) que dá a prestação mensal pedida pelo Presidente (18/12/2026), ao juro dado; null se não chegar a pagar o juro. */
+export function mesesPorPrestacao(valor: number, juro: number, mensal: number): number | null {
+  if (!(mensal > 0) || !(valor > 0)) return null;
+  if (juro <= 0) return Math.max(1, Math.ceil(valor / mensal - 1e-9));
+  const x = 1 - (juro * valor) / mensal;
+  return x <= 0 ? null : Math.max(1, Math.ceil(-Math.log(x) / Math.log(1 + juro) - 1e-9));
+}
+
+/** O Presidente muda o prazo de um empréstimo seu ao clube (18/12/2026): a prestação recalcula-se para o que falta. */
+export function alterarPrazoPresidente(e: Economia, c: number, id: string, meses: number): string {
+  if (!(e.carteira && e.carteira.clube === c)) return 'só o Presidente do clube tem carteira pessoal';
+  const k = e.dividas.de(c).find((x) => x.id === id);
+  if (!k || k.credor !== 'dono' || k.origem !== 'carteira') return 'esse empréstimo não é do Presidente';
+  if (!(meses >= 1) || meses > K.meses_max) return `o prazo tem de estar entre 1 e ${K.meses_max} meses`;
+  k.meses = Math.round(meses); k.carencia = 0; k.final = 0;
+  k.prestacao = Math.max(0, prestacao(k.capital, k.juro, k.meses));
+  return '';
+}
+
+/** Empréstimo do Presidente ao clube: sai da carteira, entra na caixa, cria um contrato do credor "Dono". Com
+ *  `orcamento`, o valor soma-se também ao orçamento de transferências (18/12/2026). */
+export function emprestarAoClube(e: Economia, c: number, valor: number, juro: number, meses: number, dia: number, paraCaixa = true, orcamento = false): string {
   const w = carteiraDe(e, c);
   if (typeof w === 'string') return w;
   if (!(valor > 0)) return 'valor inválido';
@@ -65,6 +90,7 @@ export function emprestarAoClube(e: Economia, c: number, valor: number, juro: nu
   if (valor > w.saldo + 0.5) return `saldo insuficiente na carteira: faltam ${M(valor - w.saldo)}`;
   w.mover(dia, 'emprestimo', -valor, `empréstimo ao clube (${(100 * juro).toFixed(2).replace('.', ',')}%/mês, ${meses} meses)`);
   if (paraCaixa) e.clubes.mover(c, valor, 'emprestimos', 'empréstimo do Presidente');
+  if (orcamento) e.clubes.orcTransferencias[c] += valor;
   e.dividas.de(c).push(novoContrato(e.dividas.novoId(c), 'dono', valor, juro, Math.round(meses), dia, 'carteira'));
   e.dividas.sincronizar(e.clubes, c);
   e.eventos.push({ dia, clube: c, tipo: 'emprestimo_dono', texto: `o Presidente empresta ${M(valor)} ao clube`, valor });
@@ -72,7 +98,7 @@ export function emprestarAoClube(e: Economia, c: number, valor: number, juro: nu
 }
 
 /** Doação do Presidente ao clube: sai da carteira, entra na caixa, conta como injecção de capital (limite de 25 %). */
-export function doarAoClube(e: Economia, c: number, valor: number, dia: number, paraCaixa = true): string {
+export function doarAoClube(e: Economia, c: number, valor: number, dia: number, paraCaixa = true, orcamento = false): string {
   const w = carteiraDe(e, c);
   if (typeof w === 'string') return w;
   if (!(valor > 0)) return 'valor inválido';
@@ -82,6 +108,7 @@ export function doarAoClube(e: Economia, c: number, valor: number, dia: number, 
   w.mover(dia, 'doacao', -valor, 'doação ao clube');
   if (paraCaixa) e.clubes.mover(c, valor, 'capital', 'doação do Presidente');
   e.clubes.injeccoes[c] += valor;
+  if (orcamento) e.clubes.orcTransferencias[c] += valor;
   e.eventos.push({ dia, clube: c, tipo: 'capital_dono', texto: `o Presidente doa ${M(valor)} ao clube`, valor });
   return '';
 }

@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { restricoesMercado } from '../club/proibicao.ts';
 import { rostoPackJogador } from './rostosPack.ts';
 import { tectoSalario, fimEmprestimo } from '../economia/contratos.ts';
@@ -180,6 +181,8 @@ export interface VistaScouting {
   equipa: { nome: string; cargo: string; idade: number; nivel: number; atributos: [string, number][]; tarefa: string }[];
   atribuicao: { id: string; nome: string; pais: string; familiaridade: number }[];
   ligasDisponiveis: { id: string; nome: string; pais: string; nivel: number; familiaridade: number }[];
+  /** Plano de recrutamento da época (18/12/2026). */
+  plano: { perfil: string; horizonte: string; prioridades: string[]; orcamento: number; ligas: string[]; revisto: string | null } | null;
   missoes: { id: number; pais: string; paisNome: string; posicao: string; semanas: number; custo: number; estado: string; fim: string;
     relatorio: { id: string; nome: string; pos: string; idade: number; nascimento: string; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; clube: string; destaque: string | null; estado: string; compensacao: number; pais: string }[] }[];
   paises: { codigo: string; nome: string; zona: string; custoSemana: number; perfil: string[] }[];
@@ -257,6 +260,7 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
   const ligaInfo = (li: number) => { const L = w.ligas[li]; const pk = w.pacotes.find((p) => p.ligas.includes(li)); return { id: L.regras.id, nome: L.regras.nome, pais: pk?.manifest.nome ?? '', nivel: L.regras.nivel, familiaridade: r1(sc.fam[c * sc.nLigas + li]) }; };
   void nomePais;
   return {
+    plano: (() => { const p = w.mercado!.recrutamento.porClube.get(c); return p ? { perfil: NOME_PERFIL[p.perfil], horizonte: NOME_HORIZONTE[p.horizonte], prioridades: p.prioridades.map((x) => x.texto), orcamento: Math.max(0, Math.round(e.clubes.orcTransferencias[c])), ligas: p.ligas.map((l) => w.ligas[l]?.regras.nome ?? '').filter(Boolean), revisto: p.revisto !== p.dia ? dataPt(p.revisto) : null } : null; })(),
     recrutamento: e.nivel(c, 'recrutamento'), maxLigas: olheiros.length * SCOUTS.ligas_por_scout,
     equipa: ms.map((x) => {
       let tarefa = '';
@@ -267,7 +271,7 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
     }),
     atribuicao: at.map(ligaInfo).map((x) => ({ id: x.id, nome: x.nome, pais: x.pais, familiaridade: x.familiaridade })),
     ligasDisponiveis: w.ligas.map((L, li) => (L.clubes.length && li !== w.liga[c] ? ligaInfo(li) : null)).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.pais.localeCompare(b.pais, 'pt') || a.nivel - b.nivel),
-    missoes: mj.missoes.filter((x) => x.clube === c).slice().reverse().map((x) => ({
+    missoes: mj.missoes.filter((x) => x.clube === c && !x.arquivada).slice().reverse().map((x) => ({
       id: x.id, pais: x.pais, paisNome: PAISES_SCOUT[x.pais]?.nome ?? x.pais, posicao: x.posicao, semanas: x.semanas, custo: x.custo, estado: x.estado === 'em curso' ? 'em curso' : 'concluída', fim: dataPt(x.fim),
       relatorio: x.estado === 'em curso' ? [] : mj.relatorio(x, dia).map((l) => ({
         id: st.ids[l.jogador], nome: l.nome, pos: l.posicao, idade: l.idade, nascimento: dataPt(l.nascimento), altura: l.altura, peso: l.peso, ovr: l.ovr, pt: l.pt, clube: l.clube, destaque: l.destaque,

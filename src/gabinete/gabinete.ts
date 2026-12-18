@@ -14,9 +14,10 @@ import type { JogoR } from '../engine/competitions/base.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
 import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
 import { CAMISOLAS } from '../config/camisolas.ts';
+import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
+export type TipoMensagem = 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -34,13 +35,20 @@ export interface Mensagem {
   formacao?: string;
 }
 
+/** 1.º de Agosto (G.arquivo_pretemporada) seguinte ao dia `d` (ou o próprio). */
+export function arquivoPretemporada(d: number): number {
+  const x = new Date(d * 864e5), y = x.getUTCFullYear(), { mes, dia } = G.arquivo_pretemporada;
+  const k = Date.UTC(y, mes, dia) / 864e5;
+  return k >= d ? k : Date.UTC(y + 1, mes, dia) / 864e5;
+}
+
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const M = (v: number) => `${(v / 1e6).toFixed(1).replace('.', ',')} M€`;
 
 export class Gabinete {
   mensagens: Mensagem[] = [];
-  /** Arquivadas pelo presidente (ids). */
-  arquivadas = new Set<number>();
+  /** Arquivadas pelo presidente (id → dia do arquivamento). */
+  arquivadas = new Map<number, number>();
   /** Desarquivadas pelo presidente (ficam fora do arquivo automático). */
   mantidas = new Set<number>();
   private seq = 0;
@@ -51,15 +59,31 @@ export class Gabinete {
   ultimoId(): number { return this.seq; }
 
   /** Reuniões (16/12/2026): o presidente arquiva, desarquiva ou elimina mensagens. Não mexe na simulação. */
-  arrumar(ids: number[], accao: 'arquivar' | 'desarquivar' | 'eliminar') {
+  arrumar(ids: number[], accao: 'arquivar' | 'desarquivar' | 'eliminar', dia: number) {
     const s = new Set(ids);
-    if (accao === 'eliminar') { this.mensagens = this.mensagens.filter((m) => !s.has(m.id)); for (const i of s) { this.arquivadas.delete(i); this.mantidas.delete(i); } }
-    else for (const i of s) { if (accao === 'arquivar') { this.arquivadas.add(i); this.mantidas.delete(i); } else { this.arquivadas.delete(i); this.mantidas.add(i); } }
+    if (accao === 'eliminar') this.eliminar(s);
+    else for (const i of s) { if (accao === 'arquivar') { if (!this.arquivadas.has(i)) this.arquivadas.set(i, dia); this.mantidas.delete(i); } else { this.arquivadas.delete(i); this.mantidas.add(i); } }
   }
 
-  /** Arquivada: à mão, ou sozinha ao fim de `arquivar_apos_dias` (excepto se o presidente a desarquivou). */
+  private eliminar(s: Set<number>) {
+    this.mensagens = this.mensagens.filter((m) => !s.has(m.id));
+    for (const i of s) { this.arquivadas.delete(i); this.mantidas.delete(i); }
+  }
+
+  /** Dia em que a mensagem passa (passou) a arquivada: à mão; sozinha ao fim de `arquivar_apos_dias`;
+   *  as de pré-temporada no 1.º de Agosto seguinte (18/12/2026). null: o presidente desarquivou-a. */
+  arquivadaEm(m: Mensagem): number | null {
+    const a = this.arquivadas.get(m.id);
+    if (a !== undefined) return a;
+    if (this.mantidas.has(m.id)) return null;
+    const auto = m.dia + G.arquivar_apos_dias + 1;
+    return m.tipo === 'pretemporada' || m.tipo === 'plano' ? Math.min(auto, arquivoPretemporada(m.dia)) : auto;
+  }
+
+  /** Arquivada: à mão, ou sozinha (excepto se o presidente a desarquivou). */
   arquivada(m: Mensagem, dia: number): boolean {
-    return this.arquivadas.has(m.id) || (!this.mantidas.has(m.id) && dia - m.dia > G.arquivar_apos_dias);
+    const a = this.arquivadaEm(m);
+    return a !== null && dia >= a;
   }
 
   /** Convocatórias das selecções (15/12/2026): no dia em que saem, o treinador adjunto diz quem dos nossos foi chamado. */
@@ -124,6 +148,40 @@ export class Gabinete {
       jogadores: topMes.map(([j, u], i) => ({ j, grupo: `Top ${CAMISOLAS.top} do mês`, texto: `${i + 1}.º · ${n(u)} camisolas no mês (${M(u * preco)}) · ${n(porEp.get(j) ?? u)} na época` })) });
   }
 
+  /** Reunião de início de época (18/12/2026): o plano de recrutamento que o treinador e o chefe de recrutamento fixaram
+   *  (prioridades, perfil, horizonte, orçamento e ligas); em Janeiro, a revisão. */
+  planoRecrutamento(dia: number) {
+    const w = this.w, p = w.mercado?.recrutamento.porClube.get(this.c);
+    if (!p) return;
+    const rev = p.revisto !== p.dia;
+    const ligas = p.ligas.map((l) => w.ligas[l]?.regras.nome).filter(Boolean);
+    const linhas = [
+      `${rev ? 'Revimos o plano a meio da época' : 'Na reunião de início de época, o treinador e eu fixámos o plano de recrutamento'}: perfil ${NOME_PERFIL[p.perfil]}, ${NOME_HORIZONTE[p.horizonte]}.`,
+      p.prioridades.length ? `Prioridades: ${p.prioridades.map((x, i) => `${i + 1}) ${x.texto}`).join('; ')}.` : 'O plantel não tem posições prioritárias: ficamos atentos a oportunidades.',
+      p.orcamento > 0 ? `Orçamento de transferências: ${M(p.orcamento)}.` : 'Orçamento de transferências: ainda sem verba; procuramos livres, empréstimos e negócios que se paguem com vendas até o presidente o definir.',
+      ligas.length ? `Os olheiros vão observar: ${ligas.join(', ')}. Vou mudando as ligas ao longo do ano${w.mercado!.scouting.fixas.has(this.c) ? ' (agora seguem as que o presidente escolheu)' : ''}.` : 'Não temos olheiros para enviar a outras ligas.',
+    ];
+    this.pôr({ dia, autor: 'reuniao', tipo: 'plano', titulo: rev ? 'Revisão do plano de recrutamento' : 'Início de época: plano de recrutamento', linhas });
+  }
+
+  /** Resumo semanal dos conselhos dos olheiros pelo chefe de recrutamento (18/12/2026), à segunda-feira. */
+  private ultimoConselho = 0;
+  resumoConselhos(dia: number) {
+    const w = this.w, st = w.jogadores!, cs = w.mercado?.conselhos;
+    if (!cs) return;
+    const novos = cs.caixa.filter((x) => x.id > this.ultimoConselho);
+    if (!novos.length) return;
+    this.ultimoConselho = Math.max(...novos.map((x) => x.id));
+    const n = (t: string) => novos.filter((x) => x.tipo === t).length;
+    const conta = [['recomendar', 'para contratar'], ['alternativa', 'alternativas mais baratas'], ['oportunidade', 'oportunidades'], ['caro', 'demasiado caros'], ['oculto', 'com riscos de carácter'], ['lesoes', 'com historial de lesões'], ['perder_valor', 'do nosso plantel a perder valor']]
+      .filter(([t]) => n(t)).map(([t, s]) => `${n(t)} ${s}`);
+    const linhas = [`Presidente, os olheiros deixaram ${novos.length} ${novos.length === 1 ? 'conselho' : 'conselhos'} esta semana: ${conta.join(', ')}.`];
+    const porque: Record<string, string> = { recomendar: 'entra no onze', alternativa: 'faz o mesmo papel por menos dinheiro', oportunidade: 'pode sair barato', caro: 'pedem mais do que vale', oculto: 'pode render abaixo do que promete', lesoes: 'risco físico', perder_valor: 'vale mais vender agora' };
+    for (const x of [...novos].sort((a, b) => b.confianca - a.confianca).slice(0, 3)) linhas.push(`${st.nomes[x.jogador]}: ${porque[x.tipo] ?? ''} (confiança ${x.confianca}%${x.confianca < 50 ? ', ainda os conhecemos pouco' : ''}).`);
+    linhas.push('A confiança mostra quanto os conhecemos: abaixo de 50% vale a pena observá-los mais antes de avançar. Os conselhos estão no Recrutamento.');
+    this.pôr({ dia, autor: 'recrutamento', tipo: 'conselhos', titulo: 'Resumo semanal dos conselhos dos olheiros', linhas });
+  }
+
   /** Mensagem de outro módulo (a pré-temporada). */
   publicar(m: Omit<Mensagem, 'id'>) { this.pôr(m); }
 
@@ -144,8 +202,13 @@ export class Gabinete {
   dia(d: number, jogos: JogoR[], t: Temporada | undefined) {
     const w = this.w, c = this.c;
     if (!w.jogadores || !w.motor) return;
+    // 18/12/2026: arquivadas há `eliminar_arquivadas_dias` saem sozinhas.
+    const velhas = new Set<number>();
+    for (const m of this.mensagens) { const a = this.arquivadaEm(m); if (a !== null && d - a >= G.eliminar_arquivadas_dias) velhas.add(m.id); }
+    if (velhas.size) this.eliminar(velhas);
     for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, d);
     const dd = new Date(d * 864e5).getUTCDate();
+    if (new Date(d * 864e5).getUTCDay() === 1) this.resumoConselhos(d);
     if (dd === 1) this.reuniaoMensal(d);
     else if (dd === 8) this.alertas(d);
     else if (dd === 15) this.jovens(d);

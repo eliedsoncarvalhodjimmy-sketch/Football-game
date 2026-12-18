@@ -142,11 +142,11 @@ export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
   <div class="grelha">${htmlPre(v.pre, ui)}
     <section class="c s12"><h2>Gabinete</h2><div class="reu-accoes">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}${f('balneario', `Balneário${v.mensagens.some((m) => m.pedido?.estado === 'aberto') ? ' •' : ''}`)}${f('arquivadas', `Arquivadas${nArq ? ` (${nArq})` : ''}`)}
       ${ms.length ? (ui.filtro === 'arquivadas' ? '<button class="btn" data-reu-del-todas="1">Eliminar todas as arquivadas</button>' : '<button class="btn" data-reu-arq-todas="1">Arquivar estas</button>') : ''}</div>
-    ${ms.length ? ms.map((m) => htmlMensagem(m, v)).join('') : `<div class="rot">${ui.filtro === 'arquivadas' ? 'Sem mensagens arquivadas.' : 'Sem mensagens por ler: chegam com os jogos, no início de cada mês e quando abre a janela. As antigas (mais de 3 semanas) passam para Arquivadas.'}</div>`}</section>
+    ${ms.length ? ms.map((m) => htmlMensagem(m, v)).join('') : `<div class="rot">${ui.filtro === 'arquivadas' ? 'Sem mensagens arquivadas. São eliminadas sozinhas 45 dias depois do arquivamento.' : 'Sem mensagens por ler: chegam com os jogos, no início de cada mês e quando abre a janela. As antigas (mais de 3 semanas) passam para Arquivadas, as da pré-temporada a 1 de Agosto; as arquivadas são eliminadas 45 dias depois.'}</div>`}</section>
   </div>`;
 }
 
-/** Mensagens do filtro: as arquivadas só no separador próprio (à mão ou com mais de 3 semanas). */
+/** Mensagens do filtro: as arquivadas só no separador próprio (à mão, com mais de 3 semanas ou as da pré-temporada desde 1 de Agosto). */
 function visiveis(v: VistaReunioes, ui: UiReunioes): MensagemVista[] {
   if (ui.filtro === 'arquivadas') return v.mensagens.filter((m) => m.arquivada);
   // Pedidos do balneário por responder nunca vão para o arquivo automático.

@@ -105,11 +105,12 @@ export class Conselhos {
     // Só os que têm clube (um da shortlist pode ter ficado livre: sem clube não há preço pedido).
     const alvos = [...recs.map((r) => r.j), ...(this.m.util?.shortlist ?? [])].filter((a) => st.clube[a] >= 0 && st.clube[a] !== c).slice(0, 6);
     for (const a of alvos) {
-      const ga = grupoPos(st.posNat[a]), pa = precoDe(a);
+      const pa = precoDe(a), ia = st.idade(a, dia), papel = st.papelPref[a], adA = st.adequacao(a, papel);
       const va = this.visto(c, a, q, sc.nivel(c, a, dia), ano);
       let melhor = -1, mv = -Infinity, mp = 0;
       for (const j of sc.conhecidos(c)) {
-        if (j === a || st.clube[j] < 0 || st.clube[j] === c || grupoPos(st.posNat[j]) !== ga) continue;
+        if (j === a || st.clube[j] < 0 || st.clube[j] === c || st.posNat[j] !== st.posNat[a]) continue;
+        if (Math.abs(st.idade(j, dia) - ia) > K.alternativa_idade || st.adequacao(j, papel) < adA - K.alternativa_adequacao) continue;
         const conh = sc.nivel(c, j, dia);
         if (conh < K.conhecimento_minimo) continue;
         const vis = this.visto(c, j, q, conh, ano), p = precoDe(j);
@@ -117,7 +118,7 @@ export class Conselhos {
       }
       if (melhor >= 0) out.push({ tipo: 'alternativa', jogador: melhor, alvo: a, confianca: this.confianca(q, sc.nivel(c, melhor, dia)), preco: Math.round(mp / 1e4) * 1e4,
         certo: st.ovrNat(melhor) >= st.ovrNat(a) - K.alternativa_margem - 1, p: 7,
-        texto: `Alternativa mais barata a ${st.nomes[a]}: ${st.nomes[melhor]} (${M(mp)} contra ${M(pa)}), nível parecido.` });
+        texto: `Alternativa mais barata a ${st.nomes[a]}: ${st.nomes[melhor]} (${M(mp)} contra ${M(pa)}), nível parecido, mesma posição, ${Math.floor(st.idade(melhor, dia))} anos contra ${Math.floor(ia)} e perfil para o mesmo papel.` });
     }
     // O meu plantel: quem vai perder valor (idade ou contrato a acabar).
     for (const j of meus) {
@@ -128,6 +129,13 @@ export class Conselhos {
         out.push({ tipo: 'perder_valor', jogador: j, confianca: 90, certo: true, p: 4, texto: `${st.nomes[j]} acaba contrato em ${Math.round(meses)} meses: renova ou vende antes de sair a custo zero.` });
     }
     return out.sort((a, b) => b.p - a.p || a.jogador - b.jogador).map(({ p: _p, ...x }) => x);
+  }
+
+  /** Elimina um conselho lido (18/12/2026): não volta, porque o mesmo conselho sobre o mesmo jogador não se repete. */
+  eliminar(id: number) {
+    const i = this.caixa.findIndex((x) => x.id === id);
+    if (i < 0) throw new Error('Conselho inexistente.');
+    this.caixa.splice(i, 1);
   }
 
   /** Semana: novos conselhos para o clube do utilizador (sem repetir o mesmo conselho sobre o mesmo jogador). */

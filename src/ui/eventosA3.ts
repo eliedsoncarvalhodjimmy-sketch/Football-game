@@ -23,7 +23,7 @@ let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
 export const SELECTOR = ['jogador', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
-  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar']
+  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'eliminar-conselho']
   .map((k) => `[data-${k}]`).join(',');
 
 const euros = (t: string) => Number(t.replace(/[^\d]/g, '')) || 0;
@@ -135,6 +135,8 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.mpais) { A.pais = d.mpais; X.desenharVista(alvo); return true; }
   if (d.zoom) { A.zoom = d.zoom; X.desenharVista(alvo); return true; }
   if (d.missao) { A.missao = Number(d.missao); X.desenharVista(alvo); return true; }
+  if (d.eliminarMissao) { if (confirm('Eliminar este relatório? Os jogadores continuam contratáveis.') && (await X.comando({ tipo: 'eliminarMissao', id: Number(d.eliminarMissao) }))) { if (A.missao === Number(d.eliminarMissao)) A.missao = null; void X.carregarVista(); } return true; }
+  if (d.eliminarConselho) { if (await X.comando({ tipo: 'eliminarConselho', id: Number(d.eliminarConselho) })) void X.carregarVista(); return true; }
   if (d.verTr) { A.verTr = A.verTr === Number(d.verTr) ? null : Number(d.verTr); X.desenharVista(alvo); return true; }
   if (d.missaoEnviar) {
     const v = U.vista?.ecra === 'scouting' ? U.vista.dados : null;

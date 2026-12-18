@@ -41,7 +41,7 @@ import { PERFIS_DONO } from '../config/perfis.ts';
 import { CARTEIRA } from '../config/dividas.ts';
 import { fortuna } from '../donos/dono.ts';
 import { abrirLivro } from '../club/store.ts';
-import { abrirCarteira, ligarCarteira, emprestarAoClube, doarAoClube, definirSalario } from '../economia/carteira.ts';
+import { abrirCarteira, ligarCarteira, emprestarAoClube, doarAoClube, definirSalario, mesesPorPrestacao, alterarPrazoPresidente } from '../economia/carteira.ts';
 import { liquidar, type PedidoLiquidacao } from '../economia/liquidacao.ts';
 import type { Proposta } from '../economia/renegociacao.ts';
 import type { Mandato } from '../economia/director.ts';
@@ -106,6 +106,8 @@ export type Comando =
   | { tipo: 'atribuirScouts'; ligas: string[] }
   | { tipo: 'missao'; pais: string; posicao: PosicaoMissao; semanas: number }
   | { tipo: 'contratarJovem'; jogador: string }
+  | { tipo: 'eliminarMissao'; id: number }
+  | { tipo: 'eliminarConselho'; id: number }
   | { tipo: 'excedente'; libertar: string[] }
   | { tipo: 'libertarJovem'; jogador: string }
   // A4: staff, treinador, finanças, infraestruturas
@@ -130,7 +132,8 @@ export type Comando =
   | { tipo: 'orcamentos'; transferencias: number }
   | { tipo: 'precoBilhete'; factor: number }
   | { tipo: 'liquidar'; pedido: PedidoLiquidacao }
-  | { tipo: 'carteira'; accao: 'emprestar' | 'doar'; valor: number; juro?: number; meses?: number }
+  | { tipo: 'carteira'; accao: 'emprestar' | 'doar'; valor: number; juro?: number; meses?: number; prestacao?: number; orcamento?: boolean }
+  | { tipo: 'prazoPresidente'; contrato: string; meses?: number; prestacao?: number }
   | { tipo: 'salarioPresidente'; anual: number }
   // Prompt 16 A: director desportivo do clube do utilizador
   | { tipo: 'contratarDD'; dd: string }
@@ -536,7 +539,7 @@ export class Sessao {
         break;
       }
       case 'cancelarSugestao': m.sugestao = null; break;
-      case 'mensagens': w.gabinete?.arrumar(cmd.ids, cmd.accao); break;
+      case 'mensagens': w.gabinete?.arrumar(cmd.ids, cmd.accao, dia); break;
       case 'marcador': {
         // Marcadores de bolas paradas do clube do utilizador (null = volta a escolher o treinador).
         if (cmd.jogador === null) delete m.marcadores[cmd.marcador];
@@ -586,6 +589,14 @@ export class Sessao {
         if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
+      case 'eliminarMissao': {
+        const ms = w.academia!.missoes.missoes.find((x) => x.id === cmd.id && x.clube === c);
+        if (!ms) throw new Error('Missão inexistente.');
+        if (ms.estado !== 'concluida') throw new Error('Só se elimina o relatório de uma missão concluída.');
+        ms.arquivada = true;
+        break;
+      }
+      case 'eliminarConselho': w.mercado!.conselhos.eliminar(cmd.id); break;
       case 'contratarJovem': {
         const j = st.idx(cmd.jogador);
         if (j === undefined) throw new Error('Jogador desconhecido.');
@@ -739,7 +750,26 @@ export class Sessao {
       }
       case 'carteira': {
         const e = w.economia!;
-        const r = cmd.accao === 'emprestar' ? emprestarAoClube(e, c, cmd.valor, cmd.juro ?? 0, cmd.meses ?? CARTEIRA.meses_omissao, dia) : doarAoClube(e, c, cmd.valor, dia);
+        const juro = cmd.juro ?? 0;
+        let meses = cmd.meses ?? CARTEIRA.meses_omissao;
+        if (cmd.prestacao !== undefined) {
+          const n = mesesPorPrestacao(cmd.valor, juro, cmd.prestacao);
+          if (n === null) throw new Error('A prestação não chega para pagar o juro.');
+          meses = n;
+        }
+        const r = cmd.accao === 'emprestar' ? emprestarAoClube(e, c, cmd.valor, juro, meses, dia, true, !!cmd.orcamento) : doarAoClube(e, c, cmd.valor, dia, true, !!cmd.orcamento);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'prazoPresidente': {
+        const e = w.economia!, k = e.dividas.de(c).find((x) => x.id === cmd.contrato);
+        let meses = cmd.meses ?? 0;
+        if (cmd.prestacao !== undefined) {
+          const n = k ? mesesPorPrestacao(k.capital, k.juro, cmd.prestacao) : null;
+          if (n === null) throw new Error('A prestação não chega para pagar o juro.');
+          meses = n;
+        }
+        const r = alterarPrazoPresidente(e, c, cmd.contrato, meses);
         if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }

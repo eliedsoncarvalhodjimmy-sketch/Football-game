@@ -17,6 +17,7 @@ import { folgaFinanciamento, cobrirFalta } from '../club/financas.ts';
 import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contratosJogador.ts';
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
 import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES, RIVAL_DIRECTO } from '../config/negociacao.ts';
+import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
 import { PlanosPlantel, type Necessidade } from './planoPlantel.ts';
 import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
@@ -158,6 +159,8 @@ export class Mercado {
   util: MercadoUtilizador | null = null;
   /** Prompt 18, Bloco 2: necessidade, expectativa e défice de minutos (mensal). */
   minutos: MinutosJogadores;
+  /** Plano de recrutamento por época de cada clube (18/12/2026). */
+  recrutamento: PlanosRecrutamento;
   /** Prompt 18, Bloco 3: atractividade dos clubes (peso continental, região, montra), calculada no mês. */
   atractividade: Atractividade;
 
@@ -167,6 +170,7 @@ export class Mercado {
     this.conselhos = new Conselhos(w, this);
     this.direitos = new Direitos(w);
     this.planos = new PlanosPlantel(w, this);
+    this.recrutamento = new PlanosRecrutamento(w, this);
     this.minutos = new MinutosJogadores(w, this);
     this.atractividade = new Atractividade(w, () => this.registo);
     this.contratos.garantir(st.cap);
@@ -1073,6 +1077,9 @@ export class Mercado {
     this.rngSemana.clear(); this.adiadosSemana.clear();
     this.scouting.semana(segunda, jogos);
     this.conselhos.semana(segunda);
+    const planosNovos = this.recrutamento.semana(segunda + 7);
+    const cu = w.motor?.clubeUtilizador ?? -1;
+    if (cu >= 0 && planosNovos.includes(cu)) w.gabinete?.planoRecrutamento(segunda + 7);
     this.direitos.caducar(segunda);
     // Prompt 16, Bloco D: o jornalista de mercado lê os estados reais da semana (antes de se apagarem os que caíram).
     w.romano?.semana(segunda);
@@ -1341,6 +1348,9 @@ export class Mercado {
         }
         // Compra: candidatos que servem a posição, na faixa de nível e de idade da necessidade, dentro do orçamento.
         const cand = this.alvos(c, g, alvoMin, alvoMax, i0, i1, segunda, rng).filter((x) => serve(x.j, n));
+        // Plano de recrutamento (18/12/2026): os do perfil planeado para a posição primeiro (ordem estável, sem sorteios).
+        const prio = this.recrutamento.prioridade(c, n.pos);
+        if (prio) { const dentro = (j: number) => { const a = st.idade(j, segunda); return a >= prio.idade[0] && a <= prio.idade[1] ? 1 : 0; }; cand.sort((x, y) => dentro(y.j) - dentro(x.j)); }
         let melhor = -1, mv = -Infinity, mp = 0;
         for (const { j, est } of cand.slice(0, nCand)) {
           const pp = precoPedido(w, this, j, c, segunda, 1);

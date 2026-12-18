@@ -208,7 +208,7 @@ export class Scouting {
 
   /** Atribui as ligas aos scouts do clube: pela filosofia (formador, vendedor e analítico: ligas baratas; compradores: ligas fortes),
    *  pela proximidade (mesma confederação) e pela relação qualidade/preço da liga. */
-  atribuir(c: number, rng: Rng) {
+  atribuir(c: number, rng: Rng, perfil?: 'jovem' | 'rendimento') {
     const w = this.w, e = w.economia!;
     const n = (e.staff.porClube[c] ?? []).filter((m) => m.cargo === 'olheiro').length;
     const l0 = w.liga[c];
@@ -225,6 +225,9 @@ export class Scouting {
       let p = Math.max(0.1, barato) * (conf === conf0 ? 1.5 : 1) * (L.regras.nivel === 1 ? 1.5 : 0.6);
       if (arq === 'comprador_estrelas' || arq === 'magnata_impaciente') p *= fd / 50;
       if (arq === 'formador' || arq === 'vendedor' || arq === 'analitico') p *= Math.max(0.3, barato);
+      // Plano de recrutamento (18/12/2026): jovens → ligas baratas e de formação; rendimento imediato → ligas fortes.
+      if (perfil === 'jovem') p *= Math.max(0.3, barato);
+      else if (perfil === 'rendimento') p *= Math.max(0.3, fd / 50);
       return p;
     });
     const tot = pesos.reduce((a, b) => a + b, 0);

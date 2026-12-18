@@ -7,6 +7,10 @@ export const GABINETE = {
   maximo_mensagens: 80,
   /** Reuniões (16/12/2026): mensagens com mais de N dias passam sozinhas para "Arquivadas". */
   arquivar_apos_dias: 21,
+  /** 18/12/2026: mensagens e reunião de pré-temporada arquivam-se sempre neste dia (mês 0-11). */
+  arquivo_pretemporada: { mes: 7, dia: 1 },
+  /** 18/12/2026: as arquivadas (à mão ou sozinhas) são eliminadas N dias depois do arquivamento. */
+  eliminar_arquivadas_dias: 45,
   /** Antevisão do treinador: N dias antes do jogo (ou logo, se o jogo já estiver mais perto). */
   antevisao_dias: 3,
   /** Zonas do campo (por posição natural) e quantos titulares de cada a formação pede. */

@@ -20,7 +20,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'rank-amb', 'rank-per', 'fasec', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-verba']
+export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'rank-amb', 'rank-per', 'fasec', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -175,8 +175,19 @@ async function eventoFin(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
     const val = num(alvo, '[data-fin-cval]');
     if (!(val >= 0)) return true;
     if (d.finCart === 'salario') return feito(await X.comando({ tipo: 'salarioPresidente', anual: val }));
-    if (!(val > 0) || !confirm(`${d.finCart === 'emprestar' ? 'Emprestar' : 'Doar'} ${fE(val)} ao clube?`)) return true;
-    return feito(await X.comando({ tipo: 'carteira', accao: d.finCart === 'emprestar' ? 'emprestar' : 'doar', valor: val }));
+    const emp = d.finCart === 'emprestar', meses = num(alvo, '[data-fin-cmeses]'), prest = num(alvo, '[data-fin-cprest]');
+    const orc = !!(alvo.querySelector('[data-fin-corc]') as HTMLInputElement | null)?.checked;
+    const prazo = emp ? (prest > 0 ? `, prestação de ${fE(prest)}/mês` : meses > 0 ? `, ${meses} meses` : '') : '';
+    if (!(val > 0) || !confirm(`${emp ? 'Emprestar' : 'Doar'} ${fE(val)} ao clube${prazo}${orc ? ', somado ao orçamento de transferências' : ''}?`)) return true;
+    return feito(await X.comando({ tipo: 'carteira', accao: emp ? 'emprestar' : 'doar', valor: val, ...(emp && prest > 0 ? { prestacao: prest } : emp && meses > 0 ? { meses } : {}), ...(orc ? { orcamento: true } : {}) }));
+  }
+  if (d.finPrazo) {
+    const r = prompt('Prazo em meses (ex.: 36) ou prestação mensal em euros com € (ex.: 50000€):');
+    if (!r) return true;
+    const t = r.replace(/\s/g, '');
+    const v = Number(t.replace('€', '').replace(',', '.'));
+    if (!(v > 0)) return true;
+    return feito(await X.comando({ tipo: 'prazoPresidente', contrato: d.finPrazo, ...(t.includes('€') ? { prestacao: v } : { meses: Math.round(v) }) }));
   }
   if (d.finVerba) {
     const val = num(alvo, '[data-fin-verba-valor]'), dest = (alvo.querySelector('[data-fin-verba-destino]') as HTMLSelectElement | null)?.value ?? 'transferencias';

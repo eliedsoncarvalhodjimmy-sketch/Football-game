@@ -1,6 +1,7 @@
 // Dívida, administração, fair play financeiro, donos e venda de clubes (Prompt 3, Bloco B).
 // Funções chamadas pelo motor económico: mensal (financiamento, amortização, insolvência),
 // fecho de época (amortização bancária, sanções, objectivo do dono, venda, eventos raros) e abertura (objectivo, injecção, pontos).
+import { dividaPresidente } from '../economia/carteira.ts';
 import { proibicaoContratar } from './proibicao.ts';
 import { Rng } from '../core/rng.ts';
 import { DIVIDA as DV, ADMINISTRACAO as AD, RECUPERACAO as RJ, PONTOS_CAIXA as PC, FAIR_PLAY_AVISO as FPA, INJECCAO_MAXIMA, INJECCAO_MASSA, DIVIDA_INICIAL as DI } from '../config/divida.ts';
@@ -47,10 +48,11 @@ export function capacidadeRestante(e: Economia, c: number, capital = true): numb
   return Math.max(0, (capital ? Math.min(cap, tecto) : cap) - e.clubes.injeccoes[c]);
 }
 
-/** Dívida efectiva ÷ receita: banco + dono + parcelas + caixa negativa (salários e fornecedores em atraso). */
+/** Dívida efectiva ÷ receita: banco + dono + parcelas + caixa negativa (salários e fornecedores em atraso). Os
+ *  empréstimos do Presidente (utilizador) ficam de fora (18/12/2026). */
 export function racioDivida(e: Economia, c: number): number {
   const s = e.clubes;
-  return (s.divida(c) + Math.max(0, -s.caixa[c])) / Math.max(1, s.receitaPrevista[c]);
+  return (s.divida(c) - dividaPresidente(e, c) + Math.max(0, -s.caixa[c])) / Math.max(1, s.receitaPrevista[c]);
 }
 
 /** Folga herdada (Bloco 4): rácio inicial acima da referência, a descer até zero em DI.folga_anos. */
@@ -88,7 +90,7 @@ function tectoBanco(e: Economia, c: number): number {
 export function folgaFinanciamento(e: Economia, c: number): number {
   const s = e.clubes;
   if (s.administracaoAte[c]) return 0;
-  const banco = e.calcularSaude(c) >= 2 ? 0 : Math.max(0, tectoBanco(e, c) - s.divida(c));
+  const banco = e.calcularSaude(c) >= 2 ? 0 : Math.max(0, tectoBanco(e, c) - s.divida(c) + dividaPresidente(e, c));
   return capacidadeRestante(e, c) + banco;
 }
 
@@ -112,7 +114,7 @@ export function cobrirFalta(e: Economia, c: number, dia: number, rng: Rng) {
         if (v > 0) { s.mover(c, v, 'emprestimos', 'empréstimo do dono'); e.dividas.emprestar(s, c, 'dono', v, dia, GERACAO_DIVIDA.dono_juro); evento(e, { dia, clube: c, tipo: 'emprestimo_dono', texto: 'empréstimo do dono', valor: v }); }
       } else if (via === 'banco') {
         const tecto = tectoBanco(e, c);
-        const div = s.divida(c);
+        const div = s.divida(c) - dividaPresidente(e, c);
         const saude = e.calcularSaude(c);
         if (saude === 2 && div > tecto / 2) continue;
         const v = Math.min(defice, tecto - div);

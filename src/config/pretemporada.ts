@@ -25,8 +25,9 @@ export const PRETEMPORADA = {
   entrosamento_por_jogo: 2,
   /** Minutos de cada participante (duas equipas, uma por parte). */
   minutos: 45,
-  /** Jovens da academia levados aos amigáveis (os de maior potencial). */
-  jovens: 4,
+  /** 18/12/2026: jovens dos Sub-21/Sub-18 chamados à pré-temporada (os de maior potencial): `alvo_plantel` − tamanho do
+   *  plantel principal, entre `minimo` e `maximo` (plantel de 25 → 10; de 22 → 12). Todos rodam pelos amigáveis. */
+  jovens: { minimo: 10, maximo: 12, alvo_plantel: 34 },
   /** Receitas: em casa, uma fracção da bilheteira de um jogo de liga; fora, um cachet pela reputação (€ por ponto
    *  acima de 20), multiplicado na digressão. */
   receitas: { bilheteira_casa: 0.35, cachet_base: 40_000, cachet_por_ponto: 6_000, mult_digressao: 3 },

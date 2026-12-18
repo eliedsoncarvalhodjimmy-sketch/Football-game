@@ -56,7 +56,7 @@ export interface VistaFinancasP12 {
     relatorios: { dia: string; titulo: string; texto: string }[];
     modo: 'eu' | 'delegar'; mandato: Mandato; temDirector: boolean;
     conselho: { resumo: string; recomendacoes: { texto: string; prob: [number, number]; riscos: string[]; grave: boolean }[]; liquidarPrimeiro: string[] } | null;
-    carteira: { saldo: number; salario: number; salarioMax: number; doacaoMax: number; juroMax: number; movimentos: { dia: string; texto: string; valor: number }[] } | null;
+    carteira: { saldo: number; salario: number; salarioMax: number; doacaoMax: number; juroMax: number; mesesMax: number; mesesOmissao: number; movimentos: { dia: string; texto: string; valor: number }[] } | null;
   };
   /** Prompt 20, Bloco 7: decomposição da receita recorrente e comparação com a âncora real (se houver). */
   receita: {
@@ -165,7 +165,7 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
       relatorios: g.relatorios.filter((r) => r.clube === c).slice(-10).reverse().map((r) => ({ dia: data(r.dia), titulo: r.titulo, texto: r.texto })),
       modo, mandato: g.mandatos.get(c) ?? MANDATO_PADRAO, temDirector: !!dirM,
       conselho: dirM ? { resumo: conselho.resumo, recomendacoes: conselho.recomendacoes.map((r) => ({ texto: r.texto, prob: [Math.round(r.probabilidade[0]), Math.round(r.probabilidade[1])] as [number, number], riscos: r.riscos, grave: r.grave })), liquidarPrimeiro: conselho.liquidarPrimeiro.map((x) => x.motivo) } : null,
-      carteira: wc ? { saldo: Math.round(wc.saldo), salario: wc.salarioAnual, salarioMax: Math.round(CARTEIRA.salario_max * s.receitaPrevista[c]), doacaoMax: Math.round(Math.min(wc.saldo, doacaoMaxima(e, c))), juroMax: CARTEIRA.juro_max, movimentos: wc.movimentos.slice(-8).reverse().map((m) => ({ dia: data(m.dia), texto: m.texto, valor: Math.round(m.valor) })) } : null,
+      carteira: wc ? { saldo: Math.round(wc.saldo), salario: wc.salarioAnual, salarioMax: Math.round(CARTEIRA.salario_max * s.receitaPrevista[c]), doacaoMax: Math.round(Math.min(wc.saldo, doacaoMaxima(e, c))), juroMax: CARTEIRA.juro_max, mesesMax: CARTEIRA.meses_max, mesesOmissao: CARTEIRA.meses_omissao, movimentos: wc.movimentos.slice(-8).reverse().map((m) => ({ dia: data(m.dia), texto: m.texto, valor: Math.round(m.valor) })) } : null,
     },
     receita: receitaClube(w, c),
     direccao: { meta, directiva: dv, capacidade: Math.round(capacidadeRestante(e, c)), verbaPedida: e.verbaPedida.get(c) === epoca, verbaTexto: e.verbaTexto.get(c) ?? '', accionista: d ? d.nome : null },

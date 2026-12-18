@@ -9,6 +9,7 @@ import { rostoPessoa } from './vistasA4.ts';
 import { linhaJogador } from './vistas.ts';
 import { OPCOES, type TipoPedido, type EstadoPedido } from '../balneario/balneario.ts';
 import type { Avaliacao, LocalAmigavel } from '../gabinete/pretemporada.ts';
+import { arquivoPretemporada } from '../gabinete/gabinete.ts';
 import { falaRecrutamentoPretemporada } from '../gabinete/recrutamento.ts';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -58,6 +59,8 @@ export function vistaPretemporada(w: World, c: number, dia: number): VistaPretem
   const st = w.jogadores!;
   const vazio: VistaPretemporada = { existe: false, epoca: '', estado: null, treinador: pessoaTreinador(w, c), recrutamento: pessoaStaff(w, c, 'chefe_recrutamento', 'Chefe de recrutamento'), falaTreinador: [], falaRecrutamento: [], amigaveis: [], proposta: [], datas: [], candidatos: [], reputacao: Math.round(w.reputacao[c]), digressaoPossivel: false, receitas: 0, relatorio: null, hoje: dia };
   if (!pt || !t || !p) return vazio;
+  // 18/12/2026: a reunião de pré-temporada arquiva-se no 1.º de Agosto seguinte à abertura.
+  if (dia >= arquivoPretemporada(p.aberto)) return vazio;
   const linha = (a: { adv: number; dia: number; local: LocalAmigavel; razao: string; resultado?: { gm: number; gs: number } }): LinhaAmigavel => {
     const k = w.clubes[a.adv];
     return { adversario: k.id, nome: k.nome, cores: k.cores, pais: k.pais, reputacao: Math.round(w.reputacao[a.adv]), dia: a.dia, data: dataCurta(a.dia), local: a.local, razao: a.razao, resultado: a.resultado ? `${a.resultado.gm}-${a.resultado.gs}` : null };
@@ -70,7 +73,8 @@ export function vistaPretemporada(w: World, c: number, dia: number): VistaPretem
     ? [`Fizemos ${p.amigaveis.length} amigáveis: ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm > a.resultado.gs).length} vitórias, ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm === a.resultado.gs).length} empates e ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm < a.resultado.gs).length} derrotas.`,
       'Deixo a minha avaliação de quem jogou, com o que aconselho para os jovens.']
     : [`Presidente, para a pré-temporada proponho ${n} jogos${tour ? ', com uma digressão' : ''}. A ideia é subir a carga aos poucos e chegar à 1.ª jornada com as rotinas do ${tr.formacoes[0]} afinadas.`,
-      `Menos de ${PRETEMPORADA.efeito.referencia} jogos e chegamos curtos de ritmo; mais de ${PRETEMPORADA.efeito.sem_fadiga} e começamos a época cansados.`];
+      `Menos de ${PRETEMPORADA.efeito.referencia} jogos e chegamos curtos de ritmo; mais de ${PRETEMPORADA.efeito.sem_fadiga} e começamos a época cansados.`,
+      `Quero testar todo o plantel principal e chamo ${pt.convocados(dia).length} jovens dos Sub-21 e Sub-18: na 2.ª parte de cada jogo entra quem jogou menos.`];
   const rel = p.relatorio?.map((x) => ({ jogador: st.ids[x.j], nome: st.nomes[x.j], pos: POSICOES[st.posNat[x.j]], idade: Math.floor(st.idade(x.j, dia)), nota: x.nota, jogos: x.jogos, tipo: x.tipo, conselho: x.conselho })) ?? null;
   const porJogar = p.amigaveis.filter((a) => !a.resultado).map((a) => a.dia);
   const livres = new Set([...pt.datas(t, dia), ...porJogar.filter((d) => d >= dia)]);

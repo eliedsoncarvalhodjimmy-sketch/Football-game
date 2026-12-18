@@ -43,6 +43,13 @@ export class PreTemporada {
 
   constructor(public w: World, public c: number) {}
 
+  /** Jovens dos Sub-21/Sub-18 chamados à pré-temporada (18/12/2026): os de maior potencial, 10 a 12. */
+  convocados(dia: number): number[] {
+    const st = this.w.jogadores!, J = P.jovens;
+    const n = Math.max(J.minimo, Math.min(J.maximo, J.alvo_plantel - this.plantel().length));
+    return (this.w.academia?.jovens(this.c) ?? []).filter((j) => st.clube[j] === this.c && st.indisponivelAte[j] <= dia).sort((x, y) => st.pot[y] - st.pot[x] || x - y).slice(0, n);
+  }
+
   plantel(): number[] {
     const st = this.w.jogadores!;
     return (this.w.plantel[this.c] ?? []).filter((j) => st.clube[j] === this.c);
@@ -160,12 +167,13 @@ export class PreTemporada {
     const g = emCasa ? golosRapido(w, nosso, deles, a.local === 'neutro', rng) : golosRapido(w, deles, nosso, false, rng);
     const gm = emCasa ? g.gc : g.gf, gs = emCasa ? g.gf : g.gc;
     a.resultado = { gm, gs };
-    // Participantes: o onze na 1.ª parte; na 2.ª, os seguintes do plantel e os jovens de maior potencial da academia.
+    // Participantes (18/12/2026): o onze na 1.ª parte; na 2.ª, quem jogou menos até aqui entre o resto do plantel e os
+    // jovens chamados, para o treinador testar todos.
     const onze = nosso.escolha.onze.jogadores;
     const disp = (j: number) => st.indisponivelAte[j] <= a.dia;
-    const jovens = (w.academia?.jovens(c) ?? []).filter(disp).sort((x, y) => st.pot[y] - st.pot[x] || x - y).slice(0, P.jovens);
-    const resto = pl.filter((j) => disp(j) && !onze.includes(j)).sort((x, y) => st.ovrNat(y) - st.ovrNat(x) || x - y);
-    const segunda = [...jovens, ...resto].slice(0, 11);
+    const jogos = (j: number) => p.notas.get(j)?.n ?? 0;
+    const resto = [...pl, ...this.convocados(a.dia)].filter((j) => disp(j) && !onze.includes(j));
+    const segunda = resto.sort((x, y) => jogos(x) - jogos(y) || st.ovrNat(y) - st.ovrNat(x) || x - y).slice(0, 11);
     const res = Math.sign(gm - gs);
     // Nota relativa à equipa de cada parte: o jovem da 2.ª parte compara-se com quem jogou com ele.
     const mediaDe = (l: number[]) => (l.length ? l.reduce((s, j) => s + st.ovrNat(j), 0) / l.length : 0);
