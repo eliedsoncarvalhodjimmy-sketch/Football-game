@@ -46,6 +46,8 @@ import type { Proposta } from '../economia/renegociacao.ts';
 import type { Mandato } from '../economia/director.ts';
 import { pedirVerba } from '../economia/projeccao.ts';
 import { POSICOES } from '../config/papeis.ts';
+import { generatePlayerFace } from '../players/faceGenerator.ts';
+import { rostoPackJogador } from './rostosPack.ts';
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
 import { vistaMembroStaff, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
 import { MercadoUtilizador, type TipoNeg, type PropostaJogador, type RespostaOferta } from '../mercado/mercadoUtilizador.ts';
@@ -266,6 +268,8 @@ export interface InfoJogo2D {
   chave: string; nomes: [string, string]; siglas: [string, string]; cores: [[string, string], [string, string]]; data: string; competicao: string;
   dadosCutscene: DadosCutscene | null; escudoCasaId: string; escudoForaId: string;
   lotacao: number; jogoImportante: boolean;
+  /** Rostos (SVG) dos jogadores dos dois plantéis, por id do filme ("j123"), para o campo do centro de jogo (18/12/2026). */
+  rostos?: Record<string, string>;
 }
 
 /** Filme do jogo aos pedaços (centro de jogo, 17/12/2026): o worker manda-os enquanto o dia corre. */
@@ -1126,6 +1130,20 @@ export class Sessao {
     return { idComp, primeiraFase: primeiraDaFase(chave, Object.keys(this.registo?.jogos2d ?? {})) };
   }
 
+  /** Rostos dos jogadores dos dois clubes (os mesmos das listas e da ficha: fotos editadas e pack FM27 incluídos). */
+  private rostosJogo(casa: number, fora: number, dia: number): Record<string, string> {
+    const w = this.w!, st = w.jogadores!, out: Record<string, string> = {};
+    for (const c of [casa, fora]) {
+      const cores = w.clubes[c].cores;
+      for (const j of w.plantel[c] ?? []) {
+        if (st.clube[j] !== c) continue;
+        out[`j${j}`] = generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: st.paises[st.pais[j]] ?? '', idade: Math.floor(st.idade(j, dia)), posicao: POSICOES[st.posNat[j]], clubeId: w.clubes[c].id },
+          { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) });
+      }
+    }
+    return out;
+  }
+
   /** O que o centro de jogo mostra antes do apito inicial. */
   private infoJogo2D(chave: string, casa: number, fora: number, dia: number): InfoJogo2D {
     const w = this.w!;
@@ -1145,7 +1163,7 @@ export class Sessao {
     for (const t of this.sim?.temporadas.values() ?? []) { const c = t.comps.find((x) => x.id === p?.comp); if (c) { competicao = c.nome; break; } }
     return {
       chave, nomes: [w.clubes[casa].nome, w.clubes[fora].nome], siglas: [w.clubes[casa].nome_curto, w.clubes[fora].nome_curto], cores: [cor(casa), cor(fora)], data: dataPt(dia), competicao,
-      dadosCutscene, escudoCasaId: w.clubes[casa].id, escudoForaId: w.clubes[fora].id,
+      dadosCutscene, escudoCasaId: w.clubes[casa].id, escudoForaId: w.clubes[fora].id, rostos: this.rostosJogo(casa, fora, dia),
       lotacao, jogoImportante: idComp !== null,
     };
   }

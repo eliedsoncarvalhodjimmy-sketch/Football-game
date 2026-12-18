@@ -313,9 +313,9 @@ export class CentroJogo {
     if (r.textContent !== txt) { r.textContent = txt; r.style.setProperty('--c', this.cores[this.relatoEq]); r.style.setProperty('--t', textoSobre(this.cores[this.relatoEq])); }
   }
 
-  /** Os dois onzes no campo (18/12/2026, em vez das bolinhas em tempo real): cada um na sua formação, com as
-   *  substituições, os expulsos (saem do campo) e as mudanças tácticas do treinador. */
-  private htmlCampo(): string {
+  /** Os dois onzes no campo (18/12/2026, como pediu o utilizador: campo vertical, casa em baixo e visitante em cima; cada
+   *  jogador com o rosto, o número, o nome e a nota ao vivo), com substituições, expulsos (saem) e mudanças tácticas. */
+  private htmlCampo(notas?: Map<string, number>): string {
     const lado = (e: 0 | 1) => {
       const c = this.campo[e], app = FORMACAO_POR_ID[c.formacao], f = FORMAS_2D[c.formacao] ?? FORMAS_2D['4-4-2'];
       return c.ids.map((id, k) => {
@@ -323,13 +323,23 @@ export class CentroJogo {
         const a = app?.lugares[k], l = f.lugares[k];
         if (!id || (!a && !l) || this.fora.has(id)) return '';
         const p = this.pessoas.get(id); if (!p) return '';
-        const [x, y] = a ? [(a.x - 4) / 80, a.y / 100] : [l.semBola[0] / 0.6, l.semBola[1]], left = e === 0 ? 4 + x * 41 : 96 - x * 41, top = 7 + (e === 0 ? y : 1 - y) * 86;
-        const marcas = `${this.lances.some((q) => (q.tipo === 'golo') && q.j === id) ? '⚽' : ''}${this.amarelos.get(id) ? '🟨' : ''}${this.entrou.has(id) ? '<i class="ent">▲</i>' : ''}${this.lesionados.has(id) ? '<i class="les">✚</i>' : ''}`;
-        return `<div class="cj-jc" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%"><span class="cj-cam" style="background:${this.cores[e]};color:${textoSobre(this.cores[e])}">${p.numero}</span><small>${esc(apelido(p.nome))}${marcas ? ` ${marcas}` : ''}</small></div>`;
+        const [x, y] = a ? [(a.x - 4) / 80, a.y / 100] : [l.semBola[0] / 0.6, l.semBola[1]];
+        // Casa a atacar para cima (direita à direita); visitante a atacar para baixo (espelhado).
+        // Linhas espaçadas: o GR junto à baliza; os outros dos 85% (defesas) aos 56% (avançados) da altura, para não chocarem no meio.
+        const prof = (a ? a.pos === 'GR' : l.chave === 'GR') ? 95.5 : 85 - Math.max(0, Math.min(1, (x - 0.17) / 0.83)) * 29;
+        const top = e === 0 ? prof : 100 - prof, left = e === 0 ? 8 + y * 84 : 92 - y * 84;
+        const n = notas?.get(id), golos = this.lances.filter((q) => q.tipo === 'golo' && q.j === id).length;
+        const marcas = `${'⚽'.repeat(golos)}${this.amarelos.get(id) ? '<i class="cart am"></i>' : ''}${this.entrou.has(id) ? '<i class="ent">▲</i>' : ''}${this.lesionados.has(id) ? '<i class="les">✚</i>' : ''}`;
+        const rosto = this.info.rostos?.[id];
+        const cara = rosto ? `<span class="cj-rosto">${rosto}</span>` : `<span class="cj-cam" style="background:${this.cores[e]};color:${textoSobre(this.cores[e])}">${p.numero}</span>`;
+        return `<div class="cj-jc" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%">
+          <div class="cj-av">${cara}<b class="cj-nt ${n === undefined ? '' : n >= 7.5 ? 'alta' : n < 6 ? 'baixa' : ''}">${n !== undefined ? n.toFixed(1).replace('.0', '') : '–'}</b><b class="cj-nr" style="background:${this.cores[e]};color:${textoSobre(this.cores[e])}">${p.numero}</b>${marcas ? `<span class="cj-mk">${marcas}</span>` : ''}</div>
+          <small>${esc(apelido(p.nome))}</small></div>`;
       }).join('');
     };
-    return `<div class="cj-onzes"><div class="cj-relva"><i class="meio"></i><i class="circ"></i><i class="area a0"></i><i class="area a1"></i>${lado(0)}${lado(1)}</div>
-      <div class="cj-forms"><span><i style="background:${this.cores[0]}"></i>${esc(this.info.siglas[0] || this.info.nomes[0])} · ${esc(this.campo[0].formacao)}</span><span>${esc(this.campo[1].formacao)} · ${esc(this.info.siglas[1] || this.info.nomes[1])}<i style="background:${this.cores[1]}"></i></span></div></div>`;
+    return `<div class="cj-onzes"><div class="cj-forms"><span><i style="background:${this.cores[1]}"></i>${esc(this.info.nomes[1])} · ${esc(this.campo[1].formacao)}</span></div>
+      <div class="cj-relva"><i class="meio"></i><i class="circ"></i><i class="area a0"></i><i class="area a1"></i><i class="peq a0"></i><i class="peq a1"></i>${lado(1)}${lado(0)}</div>
+      <div class="cj-forms"><span><i style="background:${this.cores[0]}"></i>${esc(this.info.nomes[0])} · ${esc(this.campo[0].formacao)}</span></div></div>`;
   }
 
   private paineis(tick = 0, acabou = false) {
@@ -348,7 +358,7 @@ export class CentroJogo {
     for (let k = this.estat.length - 1; k >= 0; k--) if (this.estat[k].min <= min) { est = this.estat[k].e; notas = this.estat[k].notas; break; }
     if (acabou && v?.resumo.estat) est = v.resumo.estat;
     if (acabou && v?.resumo.notas) notas = new Map([...v.resumo.notas[0], ...v.resumo.notas[1]].map(([j, n]) => [`j${j}`, n]));
-    q('#cj-onzes').innerHTML = this.htmlCampo();
+    q('#cj-onzes').innerHTML = this.htmlCampo(notas);
     q('#cj-est').innerHTML = est ? this.htmlEstat(est) : '<p class="cj-vazio">Sem estatísticas ainda.</p>';
     // Lances (mais recentes primeiro).
     q('#cj-lances').innerHTML = this.lances.length ? [...this.lances].reverse().map((l) => {
