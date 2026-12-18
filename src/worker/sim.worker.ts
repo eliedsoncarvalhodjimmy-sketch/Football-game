@@ -49,11 +49,13 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
         const antes = sessao.marcasAtencao();
         // Centro de jogo: o filme do jogo do utilizador sai aos pedaços enquanto o dia corre.
         sessao.aoFilme = (parte) => (self as unknown as Worker).postMessage({ id: p.id, tipo: 'filme', parte } satisfies Resposta);
-        try { sessao.avancarDia(); } catch (e) { throw comLocal(e as Error); } finally { sessao.aoFilme = null; }
+        // «Saltar para o fim» (19/12/2026): o jogo do utilizador joga-se primeiro por blocos (cedendo a vez para ouvir o pedido).
+        try { await sessao.prepararJogo2D(() => new Promise((r) => setTimeout(r, 0))); sessao.avancarDia(); } catch (e) { throw comLocal(e as Error); } finally { sessao.aoFilme = null; }
         const avisos = [...sessao.marcasAtencao()].filter(([k]) => !antes.has(k)).map(([, v]) => v);
         responder({ id: p.id, tipo: 'dia', resumo: sessao.resumo(), registo: sessao.registo!, avisos });
         break;
       }
+      case 'saltarJogo': sessao.saltarJogo = true; responder({ id: p.id, tipo: 'ok' }); break;
       case 'resumo': estado(); break;
       case 'comando': sessao.comando(p.comando); if (sessao.clube < 0) responder({ id: p.id, tipo: 'edicoes', edicoes: sessao.registo!.edicoes ?? null }); else estado(); break;
       case 'vista': responder({ id: p.id, tipo: 'vista', vista: sessao.vista(p.pedido) }); break;

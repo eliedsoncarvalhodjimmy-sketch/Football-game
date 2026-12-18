@@ -470,7 +470,7 @@ ouvirFilme((parte) => {
   filmeAberto = { chave: parte.chave, receber: (p) => (centro ? centro.receber(p) : pend.push(p)) };
   filmeActual = { chave: parte.chave, terminar: (v) => (centro ? centro.terminar(v) : (fim = v)) };
   const abrir = () => {
-    centro = new CentroJogo(parte.info, parte.cab, () => ecraJogo(), audio);
+    centro = new CentroJogo(parte.info, parte.cab, () => ecraJogo(), audio, () => { void pedir({ tipo: 'saltarJogo' }); });
     for (const p of pend.splice(0)) centro.receber(p);
     if (fim) centro.terminar(fim);
   };

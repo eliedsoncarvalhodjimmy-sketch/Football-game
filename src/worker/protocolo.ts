@@ -9,6 +9,7 @@ export type Pedido =
   | { id: number; tipo: 'carregar'; registo: RegistoJogo }
   | { id: number; tipo: 'avancar'; semanas: number }
   | { id: number; tipo: 'avancarDia' }
+  | { id: number; tipo: 'saltarJogo' }
   | { id: number; tipo: 'resumo' }
   | { id: number; tipo: 'comando'; comando: Comando }
   | { id: number; tipo: 'vista'; pedido: PedidoVista };

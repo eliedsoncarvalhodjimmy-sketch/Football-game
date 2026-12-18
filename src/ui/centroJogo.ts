@@ -83,7 +83,7 @@ export class CentroJogo {
   private timerTensao: ReturnType<typeof setTimeout> | null = null;
   private ambiente: { id: string; vol: number } | null = null;
 
-  constructor(private info: InfoJogo2D, private cab: CabecalhoFilme, private aoFechar: () => void, private audio?: AudioManager) {
+  constructor(private info: InfoJogo2D, private cab: CabecalhoFilme, private aoFechar: () => void, private audio?: AudioManager, private aoSaltar?: () => void) {
     this.chave = info.chave;
     const c0 = info.cores[0][0], c1 = info.cores[1][0] === c0 ? info.cores[1][1] : info.cores[1][0];
     this.cores = [c0, c1];
@@ -122,7 +122,7 @@ export class CentroJogo {
       el.querySelectorAll('#cj-vel button').forEach((x) => x.classList.toggle('on', x === b));
     });
     el.querySelector('#cj-pausa')!.addEventListener('click', (ev) => { this.pausa = !this.pausa; (ev.target as HTMLElement).textContent = this.pausa ? 'Continuar' : 'Pausa'; });
-    el.querySelector('#cj-fim')!.addEventListener('click', (ev) => { this.saltar = true; (ev.target as HTMLButtonElement).disabled = true; (ev.target as HTMLElement).textContent = 'A saltar…'; });
+    el.querySelector('#cj-fim')!.addEventListener('click', (ev) => { this.saltar = true; if (!this.recebeuFim) this.aoSaltar?.(); (ev.target as HTMLButtonElement).disabled = true; (ev.target as HTMLElement).textContent = 'A saltar…'; });
     const fechar = () => this.fechar();
     el.querySelector('#cj-continuar')!.addEventListener('click', fechar);
     el.querySelector('#cj-fechar')!.addEventListener('click', fechar);
@@ -267,7 +267,8 @@ export class CentroJogo {
       if (this.saltar) this.g = maxG;
       else if (!this.pausa) { this.noLance = this.emLance(); this.g = Math.min(maxG, this.g + dt * (this.noLance ? CENTRO_JOGO.lances.segundos_por_segundo : CENTRO_JOGO.segundos_por_segundo) * this.vel); }
     }
-    const tick = this.semFilme ? TICKS : Math.round((this.g + 1) * 10);
+    // Saltar (19/12/2026): o resto do jogo vem sem posições (modelo rápido), por isso aplica os eventos todos até ao fim.
+    const tick = this.semFilme || (this.saltar && this.recebeuFim) ? TICKS : Math.round((this.g + 1) * 10);
     if (!this.semFilme) this.avancarEventos(tick);
     const acabou = this.recebeuFim && (this.semFilme || this.g >= maxG);
     this.placar(tick, acabou);

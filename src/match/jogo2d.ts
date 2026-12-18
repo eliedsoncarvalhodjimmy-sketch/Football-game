@@ -11,7 +11,7 @@ import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
 import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
 import { PAPEIS, POSICOES } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
-import { JOGO_2D, TREINADOR_2D, FILME_2D, TACTICA_JOGO } from '../config/match2d/fase6.ts';
+import { JOGO_2D, TREINADOR_2D, FILME_2D, TACTICA_JOGO, SALTAR_2D } from '../config/match2d/fase6.ts';
 import { numerosDoClube } from '../players/numeros.ts';
 import { RAPIDO } from '../config/motor.ts';
 import { Rng } from '../core/rng.ts';
@@ -216,6 +216,17 @@ const grupo = (pos: string) => (pos === 'GR' ? 'G' : ['DC', 'DD', 'DE', 'ALD', '
  * substituições), notas ao vivo e, se pedido, o filme aos pedaços. Tudo determinístico pela configuração.
  */
 export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: CabecalhoFilme): void; pedaco(p: PedacoFilme): void }): Resumo2D {
+  const jg = iniciarJogoCompleto(cfg, emitir);
+  jg.avancar(TICKS_90);
+  return jg.resumo();
+}
+
+/** O mesmo jogo por blocos (19/12/2026): `avancar(n)` joga n ticks; quem conduz pode ceder a vez entre blocos (o worker
+ *  ouve o «Saltar para o fim»). `terminarRapido()` acaba o que falta sem o motor 2D (golos pelo ritmo de xG, substituições
+ *  planeadas): só quando o utilizador salta. Sem saltar, o resultado é exactamente o de `jogarCompleto`. */
+export interface JogoCompleto { readonly acabou: boolean; readonly tick: number; avancar(n: number): void; terminarRapido(): void; resumo(): Resumo2D }
+
+export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: CabecalhoFilme): void; pedaco(p: PedacoFilme): void }): JogoCompleto {
   const m = new Motor2D(cfg), s = m.estado;
   const rng = Rng.de(0, 'treinador2d', cfg.semente ?? '');
   const notas = new Notas2D();
@@ -254,7 +265,8 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
     for (const j of s.jogadores) { const k = porId.get(j.id); if (k !== undefined) { f[2 * k] = Math.round(j.p.x * 10); f[2 * k + 1] = Math.round(j.p.y * 10); } }
     pos.push(...f, Math.round(s.bola.p.x * 10), Math.round(s.bola.p.y * 10));
   };
-  for (let t = 0; t < TICKS_90; t++) {
+  let t = 0;
+  const passoTick = () => {
     m.passo();
     notas.ler(m.registo, emCampo);
     // Substituições pendentes: só com a bola parada (e nunca num penálti).
@@ -324,7 +336,79 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
         desde = s.tick / passo; pos = []; evs = []; est = [];
       }
     }
-  }
+  };
+  /** Saltar (19/12/2026): o resto do jogo sem o motor 2D. Golos: Poisson pelo ritmo de xG (o do jogo até aqui, misturado
+   *  com o esperado pela força das equipas em campo), marcadores pelo peso da posição; as substituições planeadas
+   *  fazem-se no minuto previsto. Determinístico pela semente da configuração e pelo tick em que se saltou. */
+  const terminarRapido = () => {
+    if (t >= TICKS_90) return;
+    const R = SALTAR_2D, rr = Rng.de(0, 'saltar2d', cfg.semente ?? '', t);
+    const resto = (TICKS_90 - t) / TICKS_90, jogado = Math.max(R.minimo_jogado, t / TICKS_90);
+    const forca = (e: number) => { const js = s.jogadores.filter((j) => j.equipa === e); return js.reduce((x, j) => x + R.atributos.reduce((y, k) => y + ((j.attrs as Record<string, number | undefined>)[k] ?? 10), 0) / R.atributos.length, 0) * Math.sqrt(js.length / 11); };
+    const F = [forca(0), forca(1)];
+    const peso = Math.min(R.peso_jogo_max, t / TICKS_90);
+    const lam = [0, 1].map((e) => {
+      const prior = R.golos_base * Math.pow(F[e] / Math.max(1, F[1 - e]), R.expoente);
+      return resto * ((1 - peso) * prior + peso * (s.estat.xg[e] / jogado));
+    });
+    // Acontecimentos que faltam, por minuto: substituições planeadas e golos.
+    const evts: { tick: number; e: 0 | 1; golo: boolean }[] = [];
+    for (const e of [0, 1] as const) {
+      const n = rr.poisson(lam[e]);
+      for (let k = 0; k < n; k++) evts.push({ tick: rr.int(t + 1, TICKS_90 - 1), e, golo: true });
+      for (const minuto of plano[e]) if (minuto * 600 > t) evts.push({ tick: minuto * 600, e, golo: false });
+    }
+    evts.sort((a, b) => a.tick - b.tick || a.e - b.e || Number(a.golo) - Number(b.golo));
+    const novos: Evento2D[] = [];
+    const pesoPos = (pos: string) => R.peso_marcador[pos] ?? R.peso_marcador_outros;
+    for (const x of evts) {
+      s.tick = x.tick;
+      const js = s.jogadores.filter((j) => j.equipa === x.e);
+      if (!x.golo) {
+        if (!restam(x.e)) continue;
+        const c = js.filter((j) => j.pos !== 'GR' && !entrou.has(j.id)).sort((a, b) => a.condicao - b.condicao)[0];
+        if (!c) continue;
+        const k = slots[x.e].indexOf(c.id), b = k >= 0 ? escolher(x.e, posSlot[x.e][k]) : null;
+        if (!b || !m.substituir(c.id, b)) continue;
+        const min = Math.min(90, Math.floor(x.tick / 600) + 1);
+        slots[x.e][k] = b.id; feitas[x.e]++;
+        notas.entrar(b.id, posSlot[x.e][k], x.e); entrou.set(b.id, min); saiu.set(c.id, min);
+        subs.push({ e: x.e, min, sai: c.id, entra: b.id, lesao: false, lugar: k });
+        if (emitir) evs.push([x.tick, 'substituicao', x.e, b.id, c.id, '']);
+        continue;
+      }
+      let tot = 0; for (const j of js) tot += pesoPos(j.pos);
+      let r = rr.next() * tot, marc = js[js.length - 1];
+      for (const j of js) { r -= pesoPos(j.pos); if (r <= 0) { marc = j; break; } }
+      const outros = js.filter((j) => j !== marc && j.pos !== 'GR');
+      const ass = outros.length && rr.chance(R.prob_assistencia) ? outros[rr.int(0, outros.length - 1)] : null;
+      const xg = R.xg_golo;
+      if (ass) novos.push({ tick: x.tick - 20, tipo: 'passe', equipa: x.e, jogador: ass.id, outro: marc.id, x: ass.p.x, y: ass.p.y });
+      novos.push({ tick: x.tick - 5, tipo: 'remate', equipa: x.e, jogador: marc.id, x: marc.p.x, y: marc.p.y, previsto: xg });
+      novos.push({ tick: x.tick, tipo: 'golo', equipa: x.e, jogador: marc.id, x: marc.p.x, y: marc.p.y });
+      m.registo.push(...novos.splice(0));
+      s.estat.golos[x.e]++; s.estat.remates[x.e]++; s.estat.aBaliza[x.e]++; s.estat.xg[x.e] += xg;
+      if (emitir) evs.push([x.tick, 'golo', x.e, marc.id, ass?.id ?? '', '']);
+    }
+    // Restantes remates e xG esperados (sem golo), para as estatísticas finais não ficarem paradas.
+    for (const e of [0, 1] as const) { s.estat.remates[e] += Math.round(lam[e] / R.xg_por_remate); s.estat.xg[e] += lam[e] * R.xg_sem_golo; }
+    s.tick = TICKS_90;
+    notas.ler(m.registo, emCampo);
+    t = TICKS_90;
+    if (emitir) {
+      est.push({ min: 90, e: estatAgora(s.estat), notas: [...notas.nota].map(([id, n]) => [id, Math.round(n * 10) / 10] as [string, number]) });
+      emitir.pedaco({ desde, pos: Int16Array.from(pos), eventos: evs, estat: est, fim: true });
+      pos = []; evs = []; est = [];
+    }
+  };
+  return {
+    get acabou() { return t >= TICKS_90; },
+    get tick() { return t; },
+    avancar(n: number) { for (let k = 0; k < n && t < TICKS_90; k++, t++) passoTick(); },
+    terminarRapido,
+    resumo: () => resumoFinal(),
+  };
+  function resumoFinal(): Resumo2D {
   const tit = cfg.equipas.map((q) => q.jogadores.map((p) => idx(p.id))) as [number[], number[]];
   const r = resumir(m.registo, s.estat, tit);
   // Minutos: quem saiu joga até sair; quem entrou, desde que entrou (até ser expulso, se for).
@@ -364,6 +448,7 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
   r.estat = estatAgora(s.estat);
   if (tacticas.length) r.tacticas = tacticas;
   return r;
+  }
 }
 
 /** Resumo completo (com os minutos dos titulares) de uma configuração jogada. */

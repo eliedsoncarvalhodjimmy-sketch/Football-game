@@ -13,8 +13,9 @@ import { EDITOR } from '../config/editor.ts';
 import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
 import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
 import { DD_ACEITA } from '../config/direccao.ts';
-import { configJogo2D, jogarCompleto, type Resumo2D, type CabecalhoFilme, type PedacoFilme, type PessoaFilme, type ConfigJogo2D } from '../match/jogo2d.ts';
-import { JOGO_2D } from '../config/match2d/fase6.ts';
+import { configJogo2D, jogarCompleto, iniciarJogoCompleto, type Resumo2D, type CabecalhoFilme, type PedacoFilme, type PessoaFilme, type ConfigJogo2D } from '../match/jogo2d.ts';
+import { JOGO_2D, SALTAR_2D } from '../config/match2d/fase6.ts';
+import { MOTOR } from '../config/motor.ts';
 import type { Config2D } from '../engine/match2d/Motor2D.ts';
 import { carregarDados, type Dados } from '../data/load.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
@@ -35,7 +36,7 @@ declare const __FUTCEO_BUILD__: string;
 /** Compilação (o estado gravado só serve na mesma). */
 const BUILD = `${VERSAO_MOTOR}|${typeof __FUTCEO_BUILD__ === 'string' ? __FUTCEO_BUILD__ : ''}`;
 /** Campos da sessão que não entram no estado gravado (dados estáticos, filme e quem o recebe, ganchos, registo). */
-const FORA_DO_ESTADO = new Set(['dados', 'fonte', 'aoFilme', 'filme', 'registo', 'aoFimSemana', 'reconstruindoAte', 'comandosSaltados', 'semanasRestauradas']);
+const FORA_DO_ESTADO = new Set(['dados', 'fonte', 'aoFilme', 'filme', 'pre2d', 'saltarJogo', 'registo', 'aoFimSemana', 'reconstruindoAte', 'comandosSaltados', 'semanasRestauradas']);
 export { avisoVersao } from './versao.ts';
 import { PERFIS_DONO } from '../config/perfis.ts';
 import { CARTEIRA } from '../config/dividas.ts';
@@ -405,6 +406,10 @@ export class Sessao {
       const config = configJogo2D(w, casa, fora, neutro, dia, `${w.semente}|${chave}`);
       const guardados = (this.registo!.jogos2d ??= {});
       let resumo = guardados[chave];
+      // Jogo já jogado por blocos antes do dia (prepararJogo2D), com a mesma configuração: é esse.
+      const pre = this.pre2d;
+      this.pre2d = null;
+      if (!resumo && pre && pre.chave === chave && pre.assin === JSON.stringify(config)) resumo = pre.resumo;
       if (!resumo) {
         // Centro de jogo: o filme vai saindo aos pedaços (o ecrã abre logo no cabeçalho, enquanto o dia corre).
         const f = { chave, cab: null as CabecalhoFilme | null, pedacos: [] as PedacoFilme[] };
@@ -420,6 +425,41 @@ export class Sessao {
       return resumo;
     };
   }
+
+  /** «Saltar para o fim» (19/12/2026). O jogo do utilizador de hoje joga-se ANTES do dia, por blocos, a ceder a vez ao
+   *  worker entre blocos: assim ouve o «Saltar» e acaba o resto pelo modelo rápido (terminarRapido). O dia corre a seguir
+   *  e o gancho do 2D usa este resumo se a configuração for a mesma (senão joga-o como antes). Sem saltar, o resultado é
+   *  igual ao de sempre (a mesma configuração e o mesmo motor). */
+  async prepararJogo2D(ceder: () => Promise<void>): Promise<void> {
+    this.pre2d = null;
+    const w = this.w, sim = this.sim;
+    if (!w?.motor?.jogo2d || !JOGO_2D.activo || !sim || this.clube < 0 || MOTOR.modo_forca !== 'onze' || !w.jogadores) return;
+    if (w.motor.sugestao) return; // a sugestão do onze é consumida no próprio jogo: aí joga-se como antes
+    const hoje = sim.jogoDeHoje(this.clube);
+    if (!hoje) return;
+    const { casa, fora, dia, chave } = hoje.t.ladosJogo(hoje.j);
+    if (this.registo!.jogos2d?.[chave]) return;
+    const config = configJogo2D(w, casa, fora, !!hoje.j.neutro, dia, `${w.semente}|${chave}`);
+    const assin = JSON.stringify(config);
+    const f = { chave, cab: null as CabecalhoFilme | null, pedacos: [] as PedacoFilme[] };
+    this.filme = f;
+    const info = this.infoJogo2D(chave, casa.clube, fora.clube, dia);
+    const jg = iniciarJogoCompleto(config, {
+      cabecalho: (cab) => { f.cab = cab; this.aoFilme?.({ k: 'cabecalho', chave, cab, info, cutscene: this.infoCutscene(chave) }); },
+      pedaco: (p) => { f.pedacos.push(p); this.aoFilme?.({ k: 'pedaco', chave, p }); },
+    });
+    this.saltarJogo = false;
+    while (!jg.acabou) {
+      if (this.saltarJogo) { jg.terminarRapido(); break; }
+      jg.avancar(SALTAR_2D.bloco_ticks);
+      if (!jg.acabou) await ceder();
+    }
+    this.saltarJogo = false;
+    this.pre2d = { chave, assin, resumo: jg.resumo() };
+  }
+  /** O jogo de hoje já jogado (prepararJogo2D) e o pedido de saltar para o fim (o worker liga-o). */
+  pre2d: { chave: string; assin: string; resumo: Resumo2D } | null = null;
+  saltarJogo = false;
 
   /** O último jogo do utilizador jogado no motor 2D (para o ecrã do jogo). */
   ultimoJogo2D: { chave: string; config: ConfigJogo2D; resumo: Resumo2D; casa: number; fora: number; dia: number } | null = null;

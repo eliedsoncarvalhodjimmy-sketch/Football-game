@@ -60,3 +60,16 @@ export const TACTICA_JOGO = {
   estilos_ofensivos: ['gegenpressen', 'tiki_taka', 'futebol_total', 'pelas_alas', 'jogo_direto'],
   estilos_defensivos: ['catenaccio', 'bloco_medio_baixo', 'contra_ataque'],
 };
+
+/** «Saltar para o fim» (19/12/2026): o resto do jogo sem o motor 2D. Golos ~ Poisson com λ = fracção que falta ×
+ *  ((1−peso)·prior + peso·ritmo de xG observado), peso = fracção jogada (até `peso_jogo_max`); prior =
+ *  golos_base × (força/força adversária)^expoente (a vantagem de casa já vem nos atributos). Força = média dos `atributos` dos que estão em campo. */
+export const SALTAR_2D = {
+  golos_base: 1.35, expoente: 2.5, peso_jogo_max: 0.7, minimo_jogado: 0.05,
+  atributos: ['fin', 'pas', 'tec', 'dri', 'des', 'mar', 'pos', 'dec', 'vel'],
+  peso_marcador: { PL: 6, EE: 3, ED: 3, MO: 3, MC: 1.5, MDC: 0.7, ALD: 0.6, ALE: 0.6, DE: 0.5, DD: 0.5, DC: 0.6, GR: 0 } as Record<string, number>,
+  peso_marcador_outros: 1,
+  prob_assistencia: 0.7, xg_golo: 0.3, xg_por_remate: 0.11, xg_sem_golo: 0.6,
+  /** Ticks por bloco no worker (entre blocos, o worker ouve o «Saltar»). */
+  bloco_ticks: 900,
+} as const;

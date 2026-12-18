@@ -111,6 +111,15 @@ export class Simulador {
     return out;
   }
 
+  /** O jogo de hoje do clube `c` ainda por jogar (o lote da semana já decidido), com a temporada dele. */
+  jogoDeHoje(c: number): { t: Temporada; j: JogoR } | null {
+    this.prepararSemana();
+    const d = this.diaSemana;
+    for (const p of this.semanaPassos) for (const j of p.t.pendentes)
+      if (!j.r && (j.casa === c || j.fora === c) && Math.max(0, Math.min(6, j.dia)) === d) return { t: p.t, j };
+    return null;
+  }
+
   /** A semana já arrancou (evolução, selecções, dias dos jogos decididos)? */
   semanaPronta = false;
 

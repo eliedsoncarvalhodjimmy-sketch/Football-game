@@ -21,7 +21,7 @@ import { modelo } from '../calendar/scheduler.ts';
 import { jogoRapido, prolongamento, penaltis } from '../match/quickSim.ts';
 import { MOTOR } from '../../config/motor.ts';
 import { SIMULACAO_ONZE } from '../../config/simulacao.ts';
-import { prepararLados, golosRapido, registarLado, desempatePenaltis, saoRivais, type CtxJanela } from '../../match/rapido.ts';
+import { prepararLados, golosRapido, registarLado, desempatePenaltis, saoRivais, type CtxJanela, type Lado } from '../../match/rapido.ts';
 import { ESTATISTICAS_JANELA } from '../../config/premios.ts';
 
 export interface Estatisticas {
@@ -274,7 +274,9 @@ export class Temporada {
   }
 
   /** Modo rápido com jogadores (Fase 2): onzes, ratings e modificadores → golos; depois estatísticas e estado. */
-  private simularOnze(j: JogoR) {
+  /** Os lados de um jogo, como o modo «onze» os prepara (rng do próprio jogo). Também para o jogo 2D preparado antes do
+   *  dia (19/12/2026: o «Saltar para o fim» precisa de o jogar por blocos). */
+  ladosJogo(j: JogoR): { casa: Lado; fora: Lado; dia: number; rng: Rng; chave: string } {
     const w = this.w;
     const dia = this.base + j.semana * 7 + j.dia;
     const rng = Rng.de(w.semente, 'jogo', this.ano, j.comp, j.ronda, j.casa, j.fora, j.ida ? 2 : 1);
@@ -283,10 +285,16 @@ export class Temporada {
     const pl: [number[], number[]] | undefined = ehProvaEuropeia(j.comp) ? [plantelEuropeu(w, j.casa, this.ano, dia), plantelEuropeu(w, j.fora, this.ano, dia)]
       : nacional ? [plantelLiga(w, j.casa, dia), plantelLiga(w, j.fora, dia)] : undefined;
     const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl);
+    return { casa, fora, dia, rng, chave: `${this.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}` };
+  }
+
+  private simularOnze(j: JogoR) {
+    const w = this.w;
+    const { casa, fora, dia, rng, chave } = this.ladosJogo(j);
     // Fase 6 do motor 2D: o jogo do clube do utilizador corre no motor 2D (modo detalhado); os outros no modo rápido.
     const u = w.motor!.clubeUtilizador;
     const d2 = w.motor!.jogo2d && (j.casa === u || j.fora === u)
-      ? w.motor!.jogo2d(casa, fora, !!j.neutro, dia, `${this.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}`) : null;
+      ? w.motor!.jogo2d(casa, fora, !!j.neutro, dia, chave) : null;
     const { gc, gf, xg } = d2 ? { gc: d2.golos[0], gf: d2.golos[1], xg: d2.xg } : golosRapido(w, casa, fora, !!j.neutro, rng);
     j.r = { gc, gf };
     let duracao = 90;
