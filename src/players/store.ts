@@ -75,6 +75,8 @@ export class PlayerStore {
   peDir!: Uint8Array;
   /** País de formação (índice em `paises`). */
   pais!: Uint16Array;
+  /** Outra nacionalidade (índice em `paises` + 1; 0 = nenhuma), para a inscrição (18/12/2026). */
+  pais2!: Uint16Array;
   origem!: Uint8Array;
   /** Marcas do FM27 (Prompt 13, bits em MARCA_FM): estimado, por confirmar, gerado na academia, excedente. */
   marcaFm!: Uint8Array;
@@ -176,6 +178,7 @@ export class PlayerStore {
     this.peEsq = g(this.peEsq, Uint8Array);
     this.peDir = g(this.peDir, Uint8Array);
     this.pais = g(this.pais, Uint16Array);
+    this.pais2 = g(this.pais2, Uint16Array);
     this.origem = g(this.origem, Uint8Array);
     this.marcaFm = g(this.marcaFm, Uint8Array);
     this.valorRef = g(this.valorRef, Int32Array);

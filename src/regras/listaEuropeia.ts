@@ -15,9 +15,11 @@ export function ehProvaEuropeia(comp: string): boolean {
 /** Dados de inscrição de um jogador num clube. */
 export function jogadorInscricao(w: World, j: number, c: number, dia: number): JogadorInscricao {
   const st = w.jogadores!;
-  const pais = st.paises[st.pais[j]], local = pais === w.clubes[c].pais;
+  const pc = w.clubes[c].pais, pais = st.paises[st.pais[j]], pais2 = st.pais2[j] ? st.paises[st.pais2[j] - 1] : '';
+  // Dupla nacionalidade (18/12/2026): conta a mais favorável (ex.: Firpo, dominicano com passaporte espanhol).
+  const local = pais === pc || pais2 === pc;
   // Extracomunitário: de fora da confederação do país do clube (a UE não está nos dados).
-  const naoUE = !local && CONFEDERACAO_PAIS[pais] !== CONFEDERACAO_PAIS[w.clubes[c].pais];
+  const naoUE = !local && CONFEDERACAO_PAIS[pais] !== CONFEDERACAO_PAIS[pc] && (!pais2 || CONFEDERACAO_PAIS[pais2] !== CONFEDERACAO_PAIS[pc]);
   return { id: j, gr: st.posNat[j] === 0, idade: st.idade(j, dia), nascimento: new Date(st.nasc[j] * 864e5).toISOString().slice(0, 10), nacional: local, estrangeiro: !local, naoUE, formadoLocal: local, formadoClube: (w.mercado?.contratos.formadoClube[j] ?? -1) === c && local };
 }
 

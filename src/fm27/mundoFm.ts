@@ -9,6 +9,7 @@ import { MARCA_FM, type PlayerStore } from '../players/store.ts';
 import { Rng } from '../core/rng.ts';
 import { fimDeEpoca } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
+import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 
 const PES = ['direito', 'esquerdo', 'ambos'];
 const diaDe = (iso: string) => Math.round(new Date(`${iso}T00:00:00Z`).getTime() / 86400000);
@@ -43,6 +44,12 @@ export function carregarJogadoresFm(w: World, st: PlayerStore, linhas: Record<st
     if (c === undefined) continue;
     est.comDados[c] = 1;
     const i = st.novo(r.id, r.nome, r.pais_formacao);
+    // Outra nacionalidade (18/12/2026): a do país do clube, senão uma da mesma confederação, senão a primeira.
+    const outras = (r.pais2 ?? '').split(';').filter(Boolean);
+    if (outras.length) {
+      const pc = w.clubes[c].pais, conf = CONFEDERACAO_PAIS[pc];
+      st.pais2[i] = st.codigoPais(outras.find((p) => p === pc) ?? outras.find((p) => CONFEDERACAO_PAIS[p] === conf) ?? outras[0]) + 1;
+    }
     st.nasc[i] = diaDe(r.data_nascimento);
     st.clube[i] = c;
     const pos = r.posicao as Posicao;

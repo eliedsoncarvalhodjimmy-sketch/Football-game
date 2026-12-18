@@ -42,7 +42,15 @@ export function plantelLiga(w: World, c: number, dia: number): number[] {
     // Ao fechar a janela, o clube do utilizador recebe a lista e quem ficou de fora.
     if (!aberta && c === w.motor?.clubeUtilizador) {
       const fora = foraDaListaLiga(w, c, dia, pl);
-      e.registar(dia, c, 'aviso', `Lista da liga: ${lista.length} inscritos${R.max_plantel_lista ? ` (máximo ${R.max_plantel_lista}${R.isencao_sub21 ? ', sub-21 fora da lista' : ''})` : ''}${fora.length ? `; não inscritos (não jogam a liga nem as taças): ${fora.map((j) => st.nomes[j]).join(', ')}` : ''}`);
+      // Aviso explicado (18/12/2026): diz porque ficou cada um de fora (limite de extracomunitários ou lista cheia).
+      const ji = new Map(fora.map((j) => [j, jogadorInscricao(w, j, c, dia)]));
+      const nue = lista.filter((x) => x.naoUE).length, cheio = R.max_plantel_lista != null && lista.length >= R.max_plantel_lista;
+      const porNue = fora.filter((j) => ji.get(j)!.naoUE && R.max_nao_UE != null && nue >= R.max_nao_UE), resto = fora.filter((j) => !porNue.includes(j));
+      const partes = [
+        porNue.length ? `fora por serem extracomunitários (limite de ${R.max_nao_UE}, já preenchido): ${porNue.map((j) => st.nomes[j]).join(', ')}` : '',
+        resto.length ? `fora por ${cheio ? 'falta de vaga na lista' : 'regras de inscrição'}: ${resto.map((j) => st.nomes[j]).join(', ')}` : '',
+      ].filter(Boolean);
+      e.registar(dia, c, 'aviso', `Lista da liga fechada: ${lista.length} inscritos${R.max_plantel_lista ? ` de ${R.max_plantel_lista} possíveis${R.isencao_sub21 ? ' (sub-21 jogam sem ocupar vaga)' : ''}` : ''}.${partes.length ? ` Não podem jogar a liga nem as taças até à próxima janela — ${partes.join('; ')}.` : ' Todo o plantel está inscrito.'}`);
     }
     L = novo;
     e.listasLiga.set(c, L);

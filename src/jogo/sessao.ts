@@ -936,7 +936,7 @@ export class Sessao {
       out.set(`cs${m.id}|${m.contratoFim}`, { tipo: 'contrato', texto: `${m.nome} (staff): o contrato acaba a ${new Date(m.contratoFim * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })} — pede a renovação`, ecra: 'membroStaff', alvo: m.id, dia: m.contratoFim - NOTIF_CONTRATO_DIAS });
     const e = w.economia;
     if (e) {
-      for (const ev of e.eventos) if (ev.clube === c) out.set(`e${ev.dia}|${ev.tipo}|${ev.texto}`, { tipo: 'financas', texto: ev.texto, ecra: 'financas', dia: ev.dia });
+      for (const ev of e.eventos) if (ev.clube === c) out.set(`e${ev.dia}|${ev.tipo}|${ev.texto}`, { tipo: 'financas', texto: ev.texto, ecra: /^Lista (da liga|europeia)/.test(ev.texto) ? 'plantel' : 'financas', dia: ev.dia });
       for (const a of e.gestaoDividas.aprovacoes) if (a.clube === c) out.set(`ap${a.id}`, { tipo: 'financas', texto: `Director financeiro pede aprovação: ${a.motivo}`, ecra: 'financas' });
     }
     return out;

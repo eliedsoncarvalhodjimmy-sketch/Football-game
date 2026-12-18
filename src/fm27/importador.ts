@@ -21,7 +21,7 @@ import { coresDeTexto } from '../data/escudos.ts';
 export const CABECALHO_FM = [
   'id', 'nome', 'data_nascimento', 'pais_formacao', 'clube', 'posicao', 'secundarias', 'pe', 'potencial',
   ...ATRIBUTOS.map((a) => a.id), ...OCULTOS.map((o) => o.id), 'pe_esquerdo', 'pe_direito',
-  'equipa', 'emprestado_de', 'salario', 'contrato_inicio', 'contrato_fim', 'estatuto', 'estatuto_fm', 'valor', 'marcas', 'fm_uid', 'origem',
+  'equipa', 'emprestado_de', 'salario', 'contrato_inicio', 'contrato_fim', 'estatuto', 'estatuto_fm', 'valor', 'marcas', 'fm_uid', 'origem', 'pais2',
 ];
 const CAB_CLUBES = ['id', 'nome', 'nome_curto', 'cidade', 'pais', 'cor1', 'cor2', 'reputacao', 'estadio', 'capacidade', 'liga', 'origem', 'folhas_id', 'fm27'];
 
@@ -278,6 +278,8 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
       ...Array.from(j.atr.subarray(0, N_ATR)), ...Array.from(j.ocu), j.peEsq, j.peDir,
       equipa, dono, sal ? Math.round(sal * SEMANAS_ANO) : '', r.contrato_inicio ?? '', r.contrato_fim ?? '', ESTATUTO_FM[r.estatuto_plantel] ?? 'suplente', r.estatuto_plantel ?? '',
       valor ? Math.round(num(valor)) : '', marcas.join(';'), r.fm_uid, 'real',
+      // Outras nacionalidades (18/12/2026): contam na inscrição (dupla nacionalidade comunitária).
+      (r.outras_nacionalidades ?? '').split(/[;,]/).map((x) => PAIS_FM[x.trim()]).filter((x) => x && x !== pais).join(';'),
     ];
     const pid = pacoteDoClube.get(clube)!;
     porPacoteJog.set(pid, [...(porPacoteJog.get(pid) ?? []), linha]);
