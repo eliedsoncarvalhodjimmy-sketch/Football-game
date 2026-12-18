@@ -55,7 +55,7 @@ export const ATRACTIVIDADE = {
   perda_europa_queda: 0.4,
   perda_europa_top: 5,
   /** 18 → 30 com a lista de inscrição (DECISIONS 289): com 18 o efeito ficava abaixo do ruído da simulação. */
-  perda_europa_descontentamento: 30,
+  perda_europa_descontentamento: 35,
 };
 
 /** Metas dos fluxos (Prompt 18, PARAGEM D, fixadas com o utilizador; DECISIONS 285). Medidas em 5 épocas, semente 2026. */
