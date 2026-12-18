@@ -273,6 +273,17 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
       cx.jogadores.push({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrPos(j, cx.pos), pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia) });
     });
   }
+  // Todos nas escolhas (18/12/2026): quem sobra vai para o lugar onde rende mais, mesmo fora da posição (GR só na baliza).
+  for (const j of restantes.splice(0)) {
+    const gr = POSICOES[st.posNat[j]] === 'GR';
+    let melhor: CaixaTactica | null = null, val = -Infinity;
+    for (const cx of caixas) {
+      if ((cx.pos === 'GR') !== gr) continue;
+      const v = st.ovrPos(j, cx.pos) - cx.jogadores.length * 0.5;
+      if (v > val) { val = v; melhor = cx; }
+    }
+    melhor?.jogadores.push({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrPos(j, melhor.pos), pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia) });
+  }
   const media = (js: number[]) => Math.round(js.reduce((s, j) => s + st.ovrNat(j), 0) / Math.max(1, js.length));
   const segundos = caixas.map((cx) => cx.jogadores[1]?.j).filter((j): j is number => j !== undefined);
   const moral = plantel.reduce((s, j) => s + st.moral[j], 0) / Math.max(1, plantel.length);

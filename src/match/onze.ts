@@ -79,30 +79,50 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
     return naturais[IDX_POS[lugares[a].pos]] - naturais[IDX_POS[lugares[b].pos]];
   });
   const GR = IDX_POS.GR;
-  for (const s of ordem) {
-    const l = lugares[s];
-    const pos = IDX_POS[l.pos];
-    const papel = plano.papeis[s];
-    const querGR = pos === GR;
-    let melhor = -1, mv = -1;
-    for (let k = 0; k < n; k++) {
-      if (usados[k]) continue;
-      const j = candidatos[k];
-      if (querGR !== (st.posNat[j] === GR)) continue;
+  // Valor de cada candidato em cada lugar (−1: não pode, GR só na baliza).
+  const V = lugares.map((l, s) => {
+    const pos = IDX_POS[l.pos], papel = plano.papeis[s], querGR = pos === GR;
+    return Float64Array.from(candidatos, (j, k) => {
+      if (querGR !== (st.posNat[j] === GR)) return -1;
       // Na baliza o treinador escolhe o melhor guarda-redes, não o mais talhado para o papel; o papel adapta-se depois.
       const pp = querGR ? melhorPapelGR(st, j) : papel;
-      const v = st.adequacao(j, pp) * factorLugar(st, j, pos, pp) * (querGR ? 1 : rot[k]) * (st.fam[j * N_POS + pos] < FAMILIARIDADE.competente ? T.aversao_desconfortavel : 1);
-      if (v > mv) { mv = v; melhor = k; }
-    }
+      return st.adequacao(j, pp) * factorLugar(st, j, pos, pp) * (querGR ? 1 : rot[k]) * (st.fam[j * N_POS + pos] < FAMILIARIDADE.competente ? T.aversao_desconfortavel : 1);
+    });
+  });
+  const em = new Int32Array(11).fill(-1), fixo = new Uint8Array(11);
+  for (const s of ordem) {
+    let melhor = -1, mv = -1;
+    for (let k = 0; k < n; k++) if (!usados[k] && V[s][k] > mv) { mv = V[s][k]; melhor = k; }
     if (melhor < 0) { // sem jogador adequado (plantel curto): qualquer um
       melhor = usados.indexOf(0);
       if (melhor < 0) melhor = 0;
-      mv = 5;
+      fixo[s] = 1;
     }
     usados[melhor] = 1;
-    jogadores[s] = candidatos[melhor];
-    valor += mv;
+    em[s] = melhor;
   }
+  // Melhoria local (18/12/2026): a escolha gulosa punha um médio criativo na ala e deixava o extremo no banco. Trocas
+  // entre lugares, entradas do banco e "este passa para ali e entra um do banco" até não haver ganho.
+  const val = (s: number, k: number) => (fixo[s] ? -1 : V[s][k]);
+  for (let volta = 0, mudou = true; mudou && volta < 6; volta++) {
+    mudou = false;
+    for (let a = 0; a < 11; a++) {
+      if (fixo[a]) continue;
+      for (let b = a + 1; b < 11; b++) {
+        if (fixo[b] || V[a][em[b]] < 0 || V[b][em[a]] < 0) continue;
+        if (V[a][em[b]] + V[b][em[a]] > val(a, em[a]) + val(b, em[b]) + 1e-9) { const t = em[a]; em[a] = em[b]; em[b] = t; mudou = true; }
+      }
+      for (let k = 0; k < n; k++) {
+        if (usados[k]) continue;
+        if (V[a][k] > val(a, em[a]) + 1e-9) { usados[em[a]] = 0; usados[k] = 1; em[a] = k; mudou = true; continue; }
+        for (let b = 0; b < 11; b++) {
+          if (b === a || fixo[b] || V[b][em[a]] < 0 || V[a][k] < 0) continue;
+          if (V[b][em[a]] + V[a][k] > val(a, em[a]) + val(b, em[b]) + 1e-9) { usados[em[b]] = 0; usados[k] = 1; em[b] = em[a]; em[a] = k; mudou = true; break; }
+        }
+      }
+    }
+  }
+  for (let s = 0; s < 11; s++) { jogadores[s] = candidatos[em[s]]; valor += fixo[s] ? 5 : V[s][em[s]]; }
   return { jogadores, valor };
 }
 
