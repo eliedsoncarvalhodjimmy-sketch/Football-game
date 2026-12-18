@@ -134,7 +134,11 @@ export interface VistaNegociacao {
   vendedor: string; coresVendedor: [string, string];
   orcamento: { transferencias: number; salarialLivre: number };
   trocas: { id: string; nome: string; pos: string; valor: number }[];
-  parcelas: { id: string; nome: string }[]; vendaFutura: number[];
+  /** Contra-propostas do clube (18/12/2026): exigências actuais (o jogador pedido na troca já com nome e valor) e os
+   *  jogadores que o clube recusou na troca. */
+  exigeClube: { vendaFutura: number; vista: number; troca: { id: string; nome: string; valor: number } | null } | null;
+  recusadas: string[];
+  parcelas: { id: string; nome: string; n: number; vista: number }[]; vendaFutura: number[];
   papeis: readonly string[]; anos: number[]; bonusTipos: readonly string[]; bonusModos: readonly string[]; bonusN: number[];
   /** Empréstimo (17/12/2026): exigido para 12 meses (+porAnoExtra por ano a mais), mínimos da opção e da obrigação, durações
    *  possíveis com o contrato do jogador. */
@@ -154,12 +158,14 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
   const valor = valorMercado(w, j, dia, e.inflacao);
   const top = d >= 0 ? m.plantel(d).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 11) : [];
   return {
-    neg: { ...n, jogador: st.ids[j], historico: n.historico.map((h) => ({ ...h })) },
+    neg: { ...n, jogador: st.ids[j], historico: n.historico.map((h) => ({ ...h })), exige: null, recusadas: [], pede: n.pede ? { ...n.pede, exige: n.pede.exige ? structuredClone(n.pede.exige) : undefined } : null },
     jogador: { ...lm, rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: lm.pais, idade: lm.idade, posicao: lm.pos, clubeId: d >= 0 ? w.clubes[d].id : '' }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }), salarioActual: st.salario[j] },
     vendedor: d >= 0 ? w.clubes[d].nome : 'Jogador livre', coresVendedor: cores,
     orcamento: { transferencias: Math.round(e.clubes.orcTransferencias[c]), salarialLivre: Math.round(e.clubes.orcSalarios[c] - e.clubes.folha[c]) },
-    trocas: m.plantel(c).map((x) => ({ id: st.ids[x], nome: st.nomes[x], pos: POSICOES[st.posNat[x]], valor: valorMercado(w, x, dia, e.inflacao) })).sort((a, b) => b.valor - a.valor),
-    parcelas: NEG_CLUBE.parcelas.map((p) => ({ id: p.id, nome: p.nome })), vendaFutura: NEG_CLUBE.venda_futura_opcoes,
+    trocas: (m.util?.trocaveis() ?? []).filter((x) => !(n.recusadas ?? []).includes(x)).map((x) => ({ id: st.ids[x], nome: st.nomes[x], pos: POSICOES[st.posNat[x]], valor: valorMercado(w, x, dia, e.inflacao) })).sort((a, b) => b.valor - a.valor),
+    exigeClube: n.exige ? { vendaFutura: n.exige.vendaFutura, vista: n.exige.vista, troca: n.exige.troca !== null && st.clube[n.exige.troca] === c ? { id: st.ids[n.exige.troca], nome: st.nomes[n.exige.troca], valor: valorMercado(w, n.exige.troca, dia, e.inflacao) } : null } : null,
+    recusadas: (n.recusadas ?? []).map((x) => st.nomes[x]),
+    parcelas: NEG_CLUBE.parcelas.map((p) => ({ id: p.id, nome: p.nome, n: p.n, vista: p.vista })), vendaFutura: NEG_CLUBE.venda_futura_opcoes,
     papeis: NEG_JOGADOR.papeis, anos: NEG_JOGADOR.anos_opcoes, bonusTipos: NEG_JOGADOR.bonus_tipos, bonusModos: NEG_JOGADOR.bonus_modos, bonusN: NEG_JOGADOR.bonus_n,
     emprestimo: n.tipo === 'emprestimo' ? { exigido: Math.min(1, NEG_EMPRESTIMO.salario_base + (top.includes(j) ? NEG_EMPRESTIMO.salario_titular : 0)), porAnoExtra: NEG_EMPRESTIMO.salario_por_ano_extra, opcaoMinima: Math.round(NEG_EMPRESTIMO.opcao_minima * valor / 1e4) * 1e4, obrigacaoMinima: Math.round(NEG_EMPRESTIMO.obrigacao_minima * valor / 1e4) * 1e4, opcoes: NEG_EMPRESTIMO.opcoes_salario, duracoes: NEG_EMPRESTIMO.duracoes.filter((ms) => st.fimContrato[j] >= fimEmprestimo(w, c, dia, ms)) } : null,
     posicao: POSICOES[st.posNat[j]],

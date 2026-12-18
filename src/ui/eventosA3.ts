@@ -95,6 +95,16 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
         if (await X.comando(cmd)) { U.rascNeg = null; void X.carregarVista(); }
         return true;
       }
+      // Aceitar o jogador que o clube pediu na troca (18/12/2026): escolhe-o e acerta o dinheiro ao que falta.
+      case 'aceitar-troca': {
+        const t = v.exigeClube?.troca;
+        if (t) {
+          const parc = NEG_CLUBE.parcelas.find((x) => x.id === r.parcelas) ?? NEG_CLUBE.parcelas[0];
+          r.troca = t.id;
+          r.valor = Math.max(0, Math.ceil((v.neg.pedido * (1 - r.vendaFutura * NEG_CLUBE.venda_futura_por_ponto) * (1 + parc.extra) - NEG_CLUBE.troca_valor * t.valor) / 1e4) * 1e4);
+        }
+        break;
+      }
       case 'venda': r.vendaFutura = rodar(NEG_CLUBE.venda_futura_opcoes, r.vendaFutura); break;
       case 'parcelas': r.parcelas = rodar(NEG_CLUBE.parcelas.map((x) => x.id), r.parcelas); break;
       case 'salemp': r.salarioEmp = rodar(NEG_EMPRESTIMO.opcoes_salario, r.salarioEmp); break;

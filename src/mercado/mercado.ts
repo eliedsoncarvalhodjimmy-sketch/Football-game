@@ -834,7 +834,27 @@ export class Mercado {
     return base;
   }
 
+  /** Troca do utilizador (18/12/2026): o jogador oferecido passa para o vendedor logo no fecho do acordo. */
+  entregarTroca(n: Negocio) {
+    const st = this.w.jogadores!, t = n.util?.troca ?? null;
+    if (!n.util || t === null || n.util.trocaEntregue || st.clube[t] !== n.comprador) return;
+    this.mover(t, n.comprador, n.vendedor, n.dia);
+    this.contratos.listado[t] = 0;
+    if (this.util) this.util.paraEmprestar = this.util.paraEmprestar.filter((x) => x !== t);
+    n.util.trocaEntregue = true;
+    this.recalcularFolha(n.comprador); this.recalcularFolha(n.vendedor);
+    n.rondas.push({ dia: n.dia, texto: `${st.nomes[t]} segue para o ${this.w.clubes[n.vendedor].nome} na troca` });
+  }
+
   falhar(n: Negocio, motivo: string) {
+    // Negócio caído: o jogador da troca (já entregue) volta.
+    const t = n.util?.troca ?? null, st = this.w.jogadores!;
+    if (n.util?.trocaEntregue && t !== null && st.clube[t] === n.vendedor) {
+      this.mover(t, n.vendedor, n.comprador, n.dia);
+      n.util.trocaEntregue = false;
+      this.recalcularFolha(n.comprador); this.recalcularFolha(n.vendedor);
+      n.rondas.push({ dia: n.dia, texto: `${st.nomes[t]} volta ao ${this.w.clubes[n.comprador].nome}` });
+    }
     n.estado = 'falhou';
     n.motivo = motivo;
     n.rondas.push({ dia: n.dia, texto: `negócio falha: ${motivo}` });
@@ -876,7 +896,7 @@ export class Mercado {
         receber(vista);
         if (vista < fee) {
           parcelar(fee - vista, modo.n, modo.dias);
-          n.rondas.push({ dia: n.dia, texto: `pagamento: ${M(vista)} à vista e ${modo.n} parcelas anuais de ${M((fee - vista) / modo.n)}` });
+          n.rondas.push({ dia: n.dia, texto: `pagamento: ${M(vista)} à vista e ${modo.n} parcelas ${modo.dias >= 365 ? 'anuais' : 'semestrais'} de ${M((fee - vista) / modo.n)}` });
         } else n.rondas.push({ dia: n.dia, texto: `pagamento: ${M(fee)} à vista` });
         // Avisos ao utilizador: a % de venda futura que recebe.
         for (const p of partilhas) if (this.util && p.clube === this.util.clube) this.util.avisar(n.dia, `Recebes ${M(p.fraccao * fee)} (${Math.round(100 * p.fraccao)}% de venda futura) pela transferência de ${st.nomes[j]} do ${w.clubes[de].nome} para o ${w.clubes[para].nome}.`);
@@ -890,7 +910,7 @@ export class Mercado {
         if (n.util) {
           if (n.util.vendaFutura > 0) this.direitos.criar(j, 'venda_futura', de, n.util.vendaFutura / 100, n.dia, fee, DIREITOS.venda_futura.validade_anos);
           const t = n.util.troca;
-          if (t !== null && st.clube[t] === para) {
+          if (t !== null && !n.util.trocaEntregue && st.clube[t] === para) {
             this.mover(t, para, de, n.dia);
             k.listado[t] = 0;
             n.rondas.push({ dia: n.dia, texto: `${st.nomes[t]} segue para o ${w.clubes[de].nome} na troca` });

@@ -1,7 +1,7 @@
 // Ecrãs da Parte A3 (desenho do protótipo, dados reais do motor): Mercado (com a negociação), Academia e Recrutamento.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
 import type { VistaMercado, VistaNegociacao, VistaScouting, VistaAcademia, LinhaMercado, TabelaJuvenil } from '../jogo/vistasA3.ts';
-import { avaliarClube, avaliarJogador, type PropostaJogador } from '../mercado/mercadoUtilizador.ts';
+import { avaliarClube, avaliarJogador, faltasJogador, type PropostaJogador } from '../mercado/mercadoUtilizador.ts';
 import { MAPA_MUNDO, ZOOM_MAPA } from './mapaMundo.ts';
 import { esc, fE, fM } from './ecras.ts';
 import { svg, escudo } from './icones.ts';
@@ -117,12 +117,21 @@ export function duracaoTxt(meses: number) { return meses === 12 ? '1 ano' : mese
 export function rascunhoInicial(v: VistaNegociacao): RascNeg {
   const n = v.neg;
   const uc = n.ultimaClube, uj = n.ultimaJogador;
-  const pe = n.pede;
+  const pe = n.pede, ex = v.exigeClube, exj = pe?.exige;
+  // Com exigências (18/12/2026), o rascunho já as cumpre (venda futura e parcela à vista); o resto fica como estava.
+  const parc0 = uc?.parcelas ?? 'vista', pv = v.parcelas.find((x) => x.id === parc0);
+  const parcelas = ex?.vista && pv && pv.n > 0 && pv.vista < ex.vista ? (v.parcelas.find((x) => x.n > 0 && x.vista >= ex.vista)?.id ?? 'vista') : parc0;
+  const ct = uj ? { ...uj, bonus: uj.bonus ? { ...uj.bonus } : null } : null;
+  if (ct && exj) {
+    if (exj.premio) ct.premio = Math.max(ct.premio, exj.premio);
+    if (exj.bonus && !(ct.bonus && ct.bonus.tipo === exj.bonus.tipo && ct.bonus.modo === 'Por cada' && ct.bonus.valor >= exj.bonus.valor)) ct.bonus = { tipo: exj.bonus.tipo, modo: 'Por cada', n: 10, valor: exj.bonus.valor };
+    if (exj.clausula) ct.clausula = exj.clausula.obrigatoria ? (ct.clausula > 0 && ct.clausula <= exj.clausula.maximo ? ct.clausula : exj.clausula.maximo) : Math.min(ct.clausula, exj.clausula.maximo);
+  }
   return {
-    valor: uc?.valor ?? Math.round(n.pedido * 0.9 / 1e4) * 1e4, vendaFutura: uc?.vendaFutura ?? 0, parcelas: uc?.parcelas ?? 'vista', troca: null,
+    valor: uc?.valor ?? Math.round(n.pedido * 0.9 / 1e4) * 1e4, vendaFutura: Math.max(uc?.vendaFutura ?? 0, ex?.vendaFutura ?? 0), parcelas, troca: null,
     salarioEmp: n.emprestimo?.salario ?? v.emprestimo?.exigido ?? 0.5, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao,
     meses: n.emprestimo?.meses ?? (v.emprestimo?.duracoes.includes(12) ? 12 : v.emprestimo?.duracoes[0] ?? 12),
-    contrato: uj ? { ...uj } : pe ? { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.85 / 1e4) * 1e4, premio: Math.round(pe.premio * 0.8 / 1e3) * 1e3, agente: pe.agente, clausula: 0, bonus: null } : null,
+    contrato: ct ? ct : pe ? { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.85 / 1e4) * 1e4, premio: Math.round(pe.premio * 0.8 / 1e3) * 1e3, agente: pe.agente, clausula: 0, bonus: null } : null,
   };
 }
 
@@ -159,19 +168,27 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
   }
   if (n.fase === 'clube') {
     const troca = r.troca ? v.trocas.find((t) => t.id === r.troca) ?? null : null;
-    const av = avaliarClube(n.pedido, { valor: r.valor, vendaFutura: r.vendaFutura, parcelas: r.parcelas, troca: troca ? 0 : null }, troca?.valor ?? 0);
+    const ex = v.exigeClube;
+    const av = avaliarClube(n.pedido, { valor: r.valor, vendaFutura: r.vendaFutura, parcelas: r.parcelas, troca: troca ? 0 : null }, troca?.valor ?? 0, ex ? { vendaFutura: ex.vendaFutura, vista: ex.vista, troca: null } : null);
     const parc = v.parcelas.find((x) => x.id === r.parcelas)!;
+    // Contra-proposta do clube (18/12/2026): o que exige e o jogador que pede na troca (aceitar = escolhê-lo e enviar).
+    const exTxt = ex ? [ex.vendaFutura ? `${ex.vendaFutura}% de venda futura` : '', ex.vista ? `pelo menos ${Math.round(ex.vista * 100)}% à vista` : ''].filter(Boolean) : [];
+    const exige = (exTxt.length || ex?.troca || v.recusadas.length) ? `<div class="np-sec"><span class="np-ic">!</span>Exigências do clube</div>
+        ${exTxt.length ? `<div class="np-l np-pad"><span>Exige</span><b>${esc(exTxt.join(' · '))}</b></div>` : ''}
+        ${ex?.troca ? `<div class="np-l np-pad"><span>Pede na troca</span><b>${esc(ex.troca.nome)} (${fM(ex.troca.valor)})</b></div>${r.troca === ex.troca.id ? '' : `<button class="btn" style="margin:4px 0 8px" data-neg="aceitar-troca">Aceitar ${esc(ex.troca.nome)} na troca</button>`}` : ''}
+        ${v.recusadas.length ? `<div class="np-l np-pad"><span>Recusados na troca</span><b>${esc(v.recusadas.join(', '))}</b></div>` : ''}` : '';
     return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar">Enviar proposta</button><button class="neg2-op" data-neg="venda">Venda futura: ${r.vendaFutura}%</button><button class="neg2-op" data-neg="parcelas">Pagamento: ${esc(parc.nome.toLowerCase())}</button>`)}
       <aside class="neg2-painel">${orc}<div class="np-tit">Proposta ao clube / <span>Compra</span></div>${jog}
         <div class="np-l np-pad"><span>Valor de mercado</span><b>${fE(p.valor)}</b></div>
         <div class="np-l np-pad"><span>O clube pede</span><b>${fE(n.pedido)}</b></div>
+        ${exige}
         <div class="np-sec"><span class="np-ic">⇄</span>Troca de jogador</div>
         <label class="np-campo"><span>Jogador do teu plantel (conta ${80}% do valor)</span><select data-troca="1"><option value="">Nenhum</option>${v.trocas.map((t) => `<option value="${t.id}" ${t.id === r.troca ? 'selected' : ''}>${esc(t.nome)} · ${t.pos} · ${fM(t.valor)}</option>`).join('')}</select></label>
         <div class="np-sec"><span class="np-ic">€</span>Financeiro</div>
         <div class="np-l np-pad"><span>Venda futura</span><b>${r.vendaFutura ? `${r.vendaFutura}%` : '—'}</b></div>
         <div class="np-l np-pad"><span>Pagamento</span><b>${esc(parc.nome)}</b></div>
         <label class="np-soma"><span>Valor da transferência</span><input data-eur="valor" inputmode="numeric" autocomplete="off" value="${fE(r.valor)}" aria-label="Valor da transferência em euros"></label>
-        <div class="np-dica ${av.ok ? 'bom' : ''}" id="neg-dica">${av.ok ? 'O clube deve aceitar.' : `Abaixo do que o clube exige (${fE(Math.ceil(av.exigido - av.troca))}).`}</div></aside></section>${hist}</div>`;
+        <div class="np-dica ${av.ok ? 'bom' : ''}" id="neg-dica">${av.faltas.length ? `Falta: ${esc(av.faltas.join(' e '))}.` : av.ok ? `O clube deve aceitar${troca && troca.id !== ex?.troca?.id ? ` (se quiser ${esc(troca.nome)} na troca)` : ''}.` : `Abaixo do que o clube exige (${fE(Math.ceil(av.exigido - av.troca))}).`}</div></aside></section>${hist}</div>`;
   }
   const ct = r.contrato!, pe = n.pede!;
   const av = avaliarJogador(pe, ct, p.valor, v.posicao);
@@ -191,7 +208,8 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
       ${eur('agente', `Taxa do agente <small class="muted">(pede ${fE(pe.agente)})</small>`, ct.agente)}
       ${b ? `<div class="np-bonus"><span class="rot">Bónus (opcional, difícil de cumprir)</span><div class="np-bonus-l"><button class="btn" data-neg="bmodo">${b.modo}</button>${b.modo === 'Ao chegar a' ? `<button class="btn" data-neg="bn">${b.n}</button>` : ''}<button class="btn" data-neg="btipo">${b.tipo.toLowerCase()}</button></div>
         ${eur('bonus', b.modo === 'Por cada' ? `Valor por cada ${({ Golos: 'golo', Jogos: 'jogo', 'Assistências': 'assistência', 'Jogos sem sofrer golos': 'jogo sem sofrer golos' } as Record<string, string>)[b.tipo]}` : `Valor ao chegar a ${b.n} ${b.tipo.toLowerCase()}`, b.valor)}</div>` : ''}
-      <div class="np-dica ${av.ok ? 'bom' : ''}" id="neg-dica">${av.bonusInvalido ? 'Jogos sem sofrer golos é só para guarda-redes e defesas.' : !av.agenteOk ? 'O agente não aceita uma taxa tão baixa.' : av.ok ? 'O jogador deve aceitar.' : 'O jogador espera mais.'}</div>
+      ${pe.exige ? `<div class="np-l np-pad"><span>O agente exige</span><b>${esc(faltasJogador(pe.exige, { ...ct, premio: 0, clausula: pe.exige.clausula?.obrigatoria ? 0 : Infinity, bonus: null }).join(' · '))}</b></div>` : ''}
+      <div class="np-dica ${av.ok ? 'bom' : ''}" id="neg-dica">${av.bonusInvalido ? 'Jogos sem sofrer golos é só para guarda-redes e defesas.' : !av.agenteOk ? 'O agente não aceita uma taxa tão baixa.' : av.faltas.length ? `Falta: ${esc(av.faltas.join(' e '))}.` : av.ok ? 'O jogador deve aceitar.' : 'O jogador espera mais.'}</div>
     </aside></section>${hist}</div>`;
 }
 

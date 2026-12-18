@@ -13,6 +13,9 @@ import { lesaoGrave } from './emprestados.ts';
 import { mudarNumero } from '../players/numeros.ts';
 import { NUMEROS } from '../config/numeros.ts';
 import { valorMercado, precoPedido } from './valor.ts';
+import { planearDireitos } from './direitos.ts';
+import { DIREITOS } from '../config/contratosJogador.ts';
+import { aleatorio } from '../engine/decision/rng.ts';
 import { salarioPedido } from './decisaoJogador.ts';
 import type { Mercado, Negocio } from './mercado.ts';
 import type { World } from '../engine/world.ts';
@@ -32,9 +35,33 @@ export type RespostaOferta = 'aceitar' | 'recusar' | { contra: number } | { empr
 export interface Bonus { tipo: (typeof NJ.bonus_tipos)[number]; modo: (typeof NJ.bonus_modos)[number]; n: number; valor: number }
 export interface PropostaJogador { papel: Papel; anos: number; salario: number; premio: number; agente: number; clausula: number; bonus: Bonus | null }
 
-/** Termos acordados pelo utilizador, levados pelo Negocio até ao registo. */
+/** Termos acordados pelo utilizador, levados pelo Negocio até ao registo. `trocaEntregue`: o jogador da troca já passou
+ *  para o vendedor no fecho do acordo (volta se o negócio cair). */
 export interface TermosUtilizador {
   parcelas: string; vendaFutura: number; troca: number | null; premio: number; agente: number; anos: number; clausula: number; bonus: Bonus | null;
+  trocaEntregue?: boolean;
+}
+
+/** Exigências do clube vendedor numa contra-proposta (18/12/2026): % mínima de venda futura, fracção mínima à vista
+ *  (pagando a prazo) e o jogador que pede na troca (sugestão: o utilizador pode aceitar, recusar ou oferecer outro). */
+export interface ExigeClube { vendaFutura: number; vista: number; troca: number | null }
+/** Exigências do agente (18/12/2026): prémio de assinatura mínimo, bónus "por cada" mínimo, cláusula de rescisão
+ *  (obrigatória até um máximo, ou só um máximo). */
+export interface ExigeJogador { premio?: number; bonus?: { tipo: Bonus['tipo']; valor: number }; clausula?: { obrigatoria: boolean; maximo: number } }
+
+const UNIDADE_BONUS: Record<string, string> = { Golos: 'golo', Jogos: 'jogo', 'Assistências': 'assistência', 'Jogos sem sofrer golos': 'jogo sem sofrer golos' };
+
+/** Exigências do agente que a proposta não cumpre (em texto). */
+export function faltasJogador(ex: ExigeJogador | undefined, p: PropostaJogador): string[] {
+  const f: string[] = [];
+  if (!ex) return f;
+  if (ex.premio && p.premio < ex.premio - 1) f.push(`prémio de assinatura de ${fE(ex.premio)}`);
+  if (ex.bonus && !(p.bonus && p.bonus.tipo === ex.bonus.tipo && p.bonus.modo === 'Por cada' && p.bonus.valor >= ex.bonus.valor - 1)) f.push(`bónus de ${fE(ex.bonus.valor)} por cada ${UNIDADE_BONUS[ex.bonus.tipo]}`);
+  if (ex.clausula) {
+    const c = p.clausula, mx = ex.clausula.maximo;
+    if (ex.clausula.obrigatoria ? !(c > 0 && c <= mx + 1) : c > mx + 1) f.push(ex.clausula.obrigatoria ? `cláusula de rescisão de no máximo ${fE(mx)}` : `cláusula de rescisão retirada ou de no máximo ${fE(mx)}`);
+  }
+  return f;
 }
 
 export interface NegUtilizador {
@@ -45,11 +72,14 @@ export interface NegUtilizador {
   ultimaClube: PropostaClube | null;
   emprestimo: PropostaEmprestimo | null;
   /** O que o jogador pede (actualizado a cada recusa) e o pedido inicial (para o mínimo). */
-  pede: { salario: number; premio: number; agente: number; papel: Papel } | null;
+  pede: { salario: number; premio: number; agente: number; papel: Papel; exige?: ExigeJogador } | null;
   pede0: { salario: number; agente: number } | null;
   ultimaJogador: PropostaJogador | null;
   negocio: number | null;
   historico: { dia: number; texto: string }[];
+  /** Contra-propostas do clube (18/12/2026): exigências actuais e jogadores recusados na troca. */
+  exige?: ExigeClube | null;
+  recusadas?: number[];
 }
 
 /** Termos de um empréstimo numa frase (duração, % do salário, cláusula de compra). */
@@ -62,18 +92,22 @@ const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
 const r4 = (x: number) => Math.round(x / 1e4) * 1e4;
 const r3 = (x: number) => Math.round(x / 1e3) * 1e3;
 
-/** Proposta ao clube: o vendedor exige o pedido, menos a venda futura, mais o extra das parcelas; a troca conta x do valor. */
-export function avaliarClube(pedido: number, p: PropostaClube, valorTroca: number) {
+/** Proposta ao clube: o vendedor exige o pedido, menos a venda futura, mais o extra das parcelas; a troca conta x do valor.
+ *  Com exigências (18/12/2026), a proposta tem também de as cumprir (faltas em texto). */
+export function avaliarClube(pedido: number, p: PropostaClube, valorTroca: number, exige?: ExigeClube | null) {
   const parc = NC.parcelas.find((x) => x.id === p.parcelas) ?? NC.parcelas[0];
   const troca = p.troca !== null ? NC.troca_valor * valorTroca : 0;
   const efectivo = p.valor + troca;
   const exigido = pedido * (1 - p.vendaFutura * NC.venda_futura_por_ponto) * (1 + parc.extra);
-  return { efectivo, exigido, troca, ok: efectivo >= exigido - 1 };
+  const faltas: string[] = [];
+  if (exige?.vendaFutura && p.vendaFutura < exige.vendaFutura) faltas.push(`${exige.vendaFutura}% de venda futura`);
+  if (exige?.vista && parc.n > 0 && parc.vista < exige.vista - 1e-9) faltas.push(`pelo menos ${Math.round(exige.vista * 100)}% à vista`);
+  return { efectivo, exigido, troca, faltas, ok: efectivo >= exigido - 1 && !faltas.length };
 }
 
 /** Proposta ao jogador: salário pesa mais; o agente bloqueia abaixo de x da taxa; papel abaixo do pedido custa; cláusula até
  *  N × o valor agrada; bónus ajuda pouco. Aceita com pontuação ≥ 1. */
-export function avaliarJogador(pe: { salario: number; premio: number; agente: number; papel: Papel }, p: PropostaJogador, valor: number, posicao: string) {
+export function avaliarJogador(pe: { salario: number; premio: number; agente: number; papel: Papel; exige?: ExigeJogador }, p: PropostaJogador, valor: number, posicao: string) {
   const ip = NJ.papeis.indexOf(p.papel) - NJ.papeis.indexOf(pe.papel);
   // Prémio acima do pedido vale salário (16/12/2026); o próprio termo do prémio fica no máximo a 1.
   const eqSal = Math.min(NJ.premio_substitui * pe.salario, (NJ.premio_valor * Math.max(0, p.premio - pe.premio)) / Math.max(1, p.anos));
@@ -85,7 +119,8 @@ export function avaliarJogador(pe: { salario: number; premio: number; agente: nu
   const bonusInvalido = !!p.bonus && p.bonus.tipo === 'Jogos sem sofrer golos' && !['GR', 'DC', 'DD', 'DE', 'ALD', 'ALE'].includes(posicao);
   if (p.bonus && !bonusInvalido) sc += Math.min(NJ.bonus_max, p.bonus.modo === 'Por cada' ? (p.bonus.valor * p.bonus.n / 1e6) * NJ.bonus_por_cada : (p.bonus.valor / 1e6) * NJ.bonus_ao_chegar);
   const agenteOk = p.agente >= pe.agente * NJ.agente_minimo;
-  return { sc, agenteOk, bonusInvalido, ok: agenteOk && !bonusInvalido && sc >= 1 };
+  const faltas = faltasJogador(pe.exige, p);
+  return { sc, agenteOk, bonusInvalido, faltas, ok: agenteOk && !bonusInvalido && sc >= 1 && !faltas.length };
 }
 
 export class MercadoUtilizador {
@@ -140,6 +175,7 @@ export class MercadoUtilizador {
     const n: NegUtilizador = {
       id: ++this.seq, tipo, jogador: j, vendedor: tipo === 'livre' ? -1 : vend, fase: 'clube', ronda: 1, tensao: NC.tensao_inicial, fala: '', inicio: dia,
       pedido: 0, piso: 0, acordo: 0, ultimaClube: null, emprestimo: null, pede: null, pede0: null, ultimaJogador: null, negocio: null, historico: [],
+      exige: null, recusadas: [],
     };
     const vn = vend >= 0 ? w.clubes[vend].nome : '';
     const recusa = tipo === 'emprestimo' ? this.recusaEmprestimo(j, dia) : null;
@@ -251,7 +287,58 @@ export class MercadoUtilizador {
   /** Avaliação da proposta ao clube (a interface usa a mesma função antes de enviar). */
   avaliarClube(n: NegUtilizador, p: PropostaClube, dia: number) {
     const troca = p.troca !== null ? valorMercado(this.w, p.troca, dia, this.w.economia!.inflacao) : 0;
-    return avaliarClube(n.pedido, p, troca);
+    return avaliarClube(n.pedido, p, troca, n.exige);
+  }
+
+  /** Jogadores do plantel que se podem dar em troca: não emprestados (de nem para nós). */
+  trocaveis(): number[] {
+    const st = this.st, k = this.m.contratos;
+    return this.m.plantel(this.clube).filter((x) => st.clube[x] === this.clube && !k.emprestimo.has(x));
+  }
+
+  /** O vendedor quer t na troca (18/12/2026)? Só se entrar nas contas dele: OVR perto da média dos 18 melhores, ou jovem
+   *  com potencial para lá chegar; nunca acima da idade máxima. */
+  interessaTroca(t: number, d: number, dia: number): boolean {
+    const st = this.st, X = NC.exige, idade = st.idade(t, dia);
+    if (idade > X.troca_idade_maxima) return false;
+    const top = this.m.plantel(d).map((x) => st.ovrNat(x)).sort((a, b) => b - a).slice(0, 18);
+    const media = top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0;
+    return st.ovrNat(t) >= media - X.troca_ovr_margem || (idade <= X.troca_idade_jovem && st.pot[t] >= media);
+  }
+
+  /** Jogador do utilizador que o vendedor pede na troca, com valor à volta de uma parte do pedido (ou null). */
+  private trocaPedida(n: NegUtilizador, dia: number): number | null {
+    const st = this.st, X = NC.exige, rec = n.recusadas ?? [], inf = this.w.economia!.inflacao;
+    const meus = this.trocaveis();
+    const prot = [...meus].sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, X.troca_protegidos);
+    let melhor: number | null = null, dist = Infinity;
+    for (const x of meus) {
+      if (rec.includes(x) || prot.includes(x) || !this.interessaTroca(x, n.vendedor, dia)) continue;
+      const v = valorMercado(this.w, x, dia, inf);
+      if (v < X.troca_pedido_valor[0] * n.pedido || v > X.troca_pedido_valor[1] * n.pedido) continue;
+      const dd = Math.abs(v - X.troca_pedido_alvo * n.pedido);
+      if (dd < dist || (dd === dist && melhor !== null && x < melhor)) { dist = dd; melhor = x; }
+    }
+    return melhor;
+  }
+
+  /** % de venda futura que o vendedor pediria (0 = nenhuma): a de planearDireitos (10–25%) ou, para jovens, o mínimo;
+   *  um formador ou clube-vendedor sobe-a com o potencial de um jovem, até 50%. */
+  private vendaFuturaPedida(n: NegUtilizador, dia: number): number {
+    const st = this.st, j = n.jogador, X = NC.exige, VF = DIREITOS.venda_futura;
+    const livre = VF.limite - this.m.direitos.vendaFuturaActiva(j);
+    const idade = st.idade(j, dia);
+    if (idade > VF.idade_max || livre < 0.05) return 0;
+    let v = planearDireitos(this.w, this.m.contratos, this.m.direitos, j, n.vendedor, this.clube, n.pedido, dia, `${this.w.semente}|negu|${n.id}`).vendaFutura || VF.pct[0];
+    const arq = this.w.economia!.ia?.arquetipo[n.vendedor];
+    if ((arq === 'formador' || arq === 'vendedor') && idade <= X.venda_futura_idade_jovem) v += (X.venda_futura_formador_por_potencial / 100) * 10 * Math.min(1, Math.max(0, (st.pot[j] - st.ovrNat(j)) / 15));
+    return Math.min(X.venda_futura_maximo, Math.floor(livre * 20) * 5, Math.round(v * 20) * 5);
+  }
+
+  /** Fracção mínima à vista que o vendedor aceita num pagamento a prazo (pela saúde financeira e pelo arquétipo). */
+  vistaMinima(d: number): number {
+    const X = NC.exige, s = this.w.economia!.clubes;
+    return Math.min(1, X.vista_minima[Math.min(X.vista_minima.length - 1, s.saude[d] ?? 0)] + (this.w.economia!.ia?.arquetipo[d] === 'magnata_impaciente' ? X.vista_magnata : 0));
   }
 
   propostaClube(id: number, p: PropostaClube, dia: number) {
@@ -259,26 +346,80 @@ export class MercadoUtilizador {
     if (n.tipo !== 'transferencia') throw new Error('Esta negociação não passa pelo clube.');
     if (!(p.valor >= 0)) throw new Error('Escreve um valor.');
     if (!NC.venda_futura_opcoes.includes(p.vendaFutura)) throw new Error('Percentagem de venda futura inválida.');
-    if (p.troca !== null && this.st.clube[p.troca] !== this.clube) throw new Error('O jogador da troca tem de ser do teu plantel.');
+    if (p.troca !== null && !this.trocaveis().includes(p.troca)) throw new Error('O jogador da troca tem de ser do teu plantel (e não estar emprestado).');
+    if (p.troca !== null && (n.recusadas ?? []).includes(p.troca)) throw new Error(`O clube já recusou ${this.st.nomes[p.troca]} na troca.`);
     this.verificarFfp(p.valor);
-    const vn = this.w.clubes[n.vendedor].nome;
-    if (this.st.clube[n.jogador] !== n.vendedor) return this.falhar(n, dia, 'O jogador já saiu do clube.');
-    const av = this.avaliarClube(n, p, dia);
+    const vn = this.w.clubes[n.vendedor].nome, st = this.st;
+    if (st.clube[n.jogador] !== n.vendedor) return this.falhar(n, dia, 'O jogador já saiu do clube.');
+    n.recusadas ??= []; n.exige ??= null;
+    // Troca que não interessa ao vendedor: recusada (não conta) e fica na lista dos recusados.
+    const recusaTroca = p.troca !== null && !this.interessaTroca(p.troca, n.vendedor, dia);
+    if (recusaTroca) n.recusadas.push(p.troca!);
+    const pp = recusaTroca ? { ...p, troca: null } : p;
+    const av = this.avaliarClube(n, pp, dia);
     n.ultimaClube = p;
-    if (av.ok) {
+    if (av.ok && !recusaTroca) {
       n.acordo = p.valor;
-      n.historico.push({ dia, texto: `${vn} aceita ${fE(p.valor)}${p.vendaFutura ? ` + ${p.vendaFutura}% de venda futura` : ''}${p.troca !== null ? ` + ${this.st.nomes[p.troca]}` : ''}` });
+      n.historico.push({ dia, texto: `${vn} aceita ${fE(p.valor)}${p.vendaFutura ? ` + ${p.vendaFutura}% de venda futura` : ''}${p.troca !== null ? ` + ${st.nomes[p.troca]}` : ''}` });
       this.paraJogador(n, dia);
-      n.fala = `Acordo com o ${vn} por ${fE(p.valor)}. ${n.fala}`;
+      n.fala = `Acordo com o ${vn} por ${fE(p.valor)}${p.troca !== null ? ` e ${st.nomes[p.troca]}` : ''}. ${n.fala}`;
       return n;
     }
-    const falta = (av.exigido - av.efectivo) / av.exigido;
+    const semTroca = recusaTroca ? `Não nos interessa ${st.nomes[p.troca!]}. ` : '';
+    if (av.ok) {
+      // Só faltava a troca recusada: o dinheiro chega, o vendedor fecha sem o jogador.
+      n.ronda++;
+      n.fala = `${vn}: "${semTroca}Com ${fE(p.valor)} fechamos, sem ele na troca."`;
+      n.historico.push({ dia, texto: `${vn} recusa ${st.nomes[p.troca!]} na troca` });
+      return n;
+    }
+    const falta = Math.max(0, (av.exigido - av.efectivo) / av.exigido);
     n.tensao = Math.min(100, Math.round(n.tensao + NC.tensao_base + falta * NC.tensao_por_falta));
-    if (n.tensao >= 100) { n.fase = 'rompeu'; n.fala = `${vn}: "Não há acordo possível. Terminamos aqui."`; n.historico.push({ dia, texto: `${vn} termina a negociação` }); return n; }
+    if (n.tensao >= 100) { n.fase = 'rompeu'; n.fala = `${vn}: "${semTroca}Não há acordo possível. Terminamos aqui."`; n.historico.push({ dia, texto: `${vn} termina a negociação` }); return n; }
     n.ronda++;
+    const ant = n.pedido;
     n.pedido = Math.max(n.piso, r4((n.pedido + av.efectivo) / 2));
-    n.fala = falta > NC.falta_dura ? `${vn}: "Isso não é sério. Só baixamos para ${fE(n.pedido)}."` : `${vn}: "Estamos perto. Fechamos por ${fE(n.pedido)}."`;
-    n.historico.push({ dia, texto: `${vn} recusa ${fE(p.valor)} e pede ${fE(n.pedido)}` });
+    // Contra-proposta (18/12/2026): na primeira recusa baixa o preço; depois (ou com a troca recusada) pode pedir venda
+    // futura, mais à vista ou um jogador na troca, pelo arquétipo e pelo contexto.
+    const parc = NC.parcelas.find((x) => x.id === p.parcelas) ?? NC.parcelas[0];
+    const ex: ExigeClube = n.exige ?? { vendaFutura: 0, vista: 0, troca: null };
+    const op: Record<'preco' | 'venda_futura' | 'vista' | 'troca', number> = { preco: 0, venda_futura: 0, vista: 0, troca: 0 };
+    let tipo: keyof typeof op = 'preco';
+    let vf = 0, vmin = 0, pedeTroca: number | null = null;
+    const aPrazo = parc.n > 0 && parc.vista < this.vistaMinima(n.vendedor) - 1e-9 && (n.exige?.vista ?? 0) < this.vistaMinima(n.vendedor);
+    if (n.ronda > 2 || recusaTroca || aPrazo) {
+      const W = NC.exige.pesos, A = NC.exige.arquetipo[this.w.economia!.ia?.arquetipo[n.vendedor] ?? ''] ?? {};
+      vf = this.vendaFuturaPedida(n, dia);
+      vmin = this.vistaMinima(n.vendedor);
+      pedeTroca = pp.troca === null ? this.trocaPedida(n, dia) : null;
+      op.preco = W.preco * (A.preco ?? 1);
+      if (vf > Math.max(ex.vendaFutura, p.vendaFutura) && n.ronda > 2) op.venda_futura = W.venda_futura * (A.venda_futura ?? 1);
+      if (parc.n > 0 && parc.vista < vmin - 1e-9 && ex.vista < vmin) op.vista = W.vista * (A.vista ?? 1);
+      if (pedeTroca !== null && pedeTroca !== ex.troca && (n.ronda > 2 || recusaTroca)) op.troca = W.troca * (A.troca ?? 1);
+      if (recusaTroca && op.troca) tipo = 'troca';
+      else {
+        const tot = op.preco + op.venda_futura + op.vista + op.troca;
+        let x = aleatorio(`${this.w.semente}|contra-clube|${n.id}|${n.jogador}|${n.ronda}`) * tot;
+        for (const k of ['preco', 'venda_futura', 'vista', 'troca'] as const) { if (x < op[k]) { tipo = k; break; } x -= op[k]; }
+      }
+    }
+    let fala: string;
+    if (tipo === 'venda_futura') {
+      n.pedido = ant; ex.vendaFutura = vf;
+      fala = `Mantemos ${fE(n.pedido)}, mas queremos ${vf}% de uma venda futura: com isso fechamos por ${fE(r4(n.pedido * (1 - vf * NC.venda_futura_por_ponto) * (1 + parc.extra)))}.`;
+    } else if (tipo === 'vista') {
+      n.pedido = ant; ex.vista = vmin;
+      fala = `A prazo, só com pelo menos ${Math.round(vmin * 100)}% à vista. O preço fica em ${fE(n.pedido)}.`;
+    } else if (tipo === 'troca') {
+      ex.troca = pedeTroca;
+      const v = valorMercado(this.w, pedeTroca!, dia, this.w.economia!.inflacao);
+      const din = Math.max(0, r4(n.pedido * (1 - Math.max(p.vendaFutura, ex.vendaFutura) * NC.venda_futura_por_ponto) * (1 + parc.extra) - NC.troca_valor * v));
+      fala = `${semTroca}Fechamos por ${fE(din)} se ${st.nomes[pedeTroca!]} vier na troca. Ou ${fE(n.pedido)} sem troca.`;
+    } else fala = falta > NC.falta_dura ? `${semTroca}Isso não é sério. Só baixamos para ${fE(n.pedido)}.` : `${semTroca}Estamos perto. Fechamos por ${fE(n.pedido)}.`;
+    if (ex.vendaFutura || ex.vista || ex.troca !== null) n.exige = ex;
+    const faltas = tipo === 'preco' ? av.faltas : [];
+    n.fala = `${vn}: "${fala}${faltas.length ? ` E queremos ${faltas.join(' e ')}.` : ''}"`;
+    n.historico.push({ dia, texto: `${vn} recusa ${fE(p.valor)}${recusaTroca ? ` (e ${st.nomes[p.troca!]} na troca)` : ''}; ${tipo === 'venda_futura' ? `pede ${vf}% de venda futura` : tipo === 'vista' ? `pede ${Math.round(vmin * 100)}% à vista` : tipo === 'troca' ? `pede ${st.nomes[pedeTroca!]} na troca` : `pede ${fE(n.pedido)}`}` });
     return n;
   }
 
@@ -317,6 +458,7 @@ export class MercadoUtilizador {
     if (!(p.salario > 0)) throw new Error('Escreve o salário.');
     const st = this.st, nome = st.nomes[n.jogador];
     const av = this.avaliarJogador(n, p, dia);
+    const anterior = n.ultimaJogador;
     n.ultimaJogador = p;
     if (av.bonusInvalido) { n.fala = `Agente: "Jogos sem sofrer golos é só para guarda-redes e defesas."`; return n; }
     if (av.ok) {
@@ -325,15 +467,70 @@ export class MercadoUtilizador {
       const u = n.ultimaClube;
       return this.registar(n, dia, { parcelas: u?.parcelas ?? 'vista', vendaFutura: u?.vendaFutura ?? 0, troca: u?.troca ?? null, premio: p.premio, agente: p.agente, anos: p.anos, clausula: p.clausula, bonus: p.bonus }, p);
     }
-    n.tensao = Math.min(100, Math.round(n.tensao + NJ.tensao_base + Math.max(0, 1 - av.sc) * NJ.tensao_por_falta));
+    const pe = n.pede!, p0 = n.pede0!, X = NJ.exige;
+    // Proposta parada (igual à anterior, ou quase): o agente mantém a posição e a tensão sobe mais.
+    const parado = !!anterior && p.salario <= anterior.salario + X.parado * pe.salario && p.premio <= anterior.premio && p.agente <= anterior.agente
+      && p.clausula === anterior.clausula && JSON.stringify(p.bonus) === JSON.stringify(anterior.bonus) && p.papel === anterior.papel && p.anos === anterior.anos;
+    n.tensao = Math.min(100, Math.round(n.tensao + NJ.tensao_base + Math.max(0, 1 - av.sc) * NJ.tensao_por_falta + (parado ? X.tensao_parado : 0)));
     if (n.tensao >= 100) { n.fase = 'rompeu_jogador'; n.fala = `Agente: "${nome} não quer vir. Acabaram as conversas."`; n.historico.push({ dia, texto: `${nome} recusa e termina as conversas` }); return n; }
     n.ronda++;
-    const pe = n.pede!, p0 = n.pede0!;
-    pe.salario = Math.max(r3(p0.salario * NJ.minimo_salario), r4(pe.salario * NJ.cede_salario + p.salario * (1 - NJ.cede_salario)));
-    pe.agente = Math.max(r3(p0.agente * NJ.minimo_agente), r4(pe.agente * NJ.cede_agente + p.agente * (1 - NJ.cede_agente)));
-    n.fala = !av.agenteOk ? `Agente: "A minha taxa não desce abaixo de ${fE(pe.agente * NJ.agente_minimo)}."`
-      : `Agente: "Podemos baixar o salário para ${fE(pe.salario)}${NJ.papeis.indexOf(p.papel) > NJ.papeis.indexOf(pe.papel) ? `, mas ele quer ser ${pe.papel.toLowerCase()}` : ''}."`;
-    n.historico.push({ dia, texto: `${nome} recusa; pede agora ${fE(pe.salario)}/ano` });
+    const minSal = r3(p0.salario * NJ.minimo_salario);
+    const ex: ExigeJogador = { ...(pe.exige ?? {}) };
+    // Contra-proposta (18/12/2026): na primeira recusa o agente só ajusta o salário; depois pode pedir outras coisas
+    // (prémio maior, bónus, cláusula) ou manter a posição, pelo perfil do jogador e pelo que a proposta deixa de fora.
+    type Tipo = 'salario' | 'premio' | 'bonus' | 'clausula' | 'manter';
+    let tipo: Tipo = 'salario';
+    const valor = valorMercado(this.w, n.jogador, dia, this.w.economia!.inflacao);
+    const pos = this.posicao(n.jogador);
+    const tipoBonus: Bonus['tipo'] = ['PL', 'ED', 'EE'].includes(pos) ? 'Golos' : pos === 'MO' ? 'Assistências' : ['GR', 'DC'].includes(pos) ? 'Jogos sem sofrer golos' : 'Jogos';
+    const ambicioso = st.oculto(n.jogador, 'amb') >= X.clausula_ambicao && this.w.reputacao[this.clube] < X.clausula_reputacao;
+    const clausulaAlta = p.clausula > NJ.clausula_multiplo * valor;
+    if (!av.agenteOk) tipo = 'salario';
+    else if (parado && n.ronda > 2) tipo = 'manter';
+    else if (n.ronda > 2 && av.faltas.length === 0) {
+      const W = X.pesos;
+      const op: Record<'salario' | 'premio' | 'bonus' | 'clausula', number> = {
+        salario: W.salario,
+        premio: !ex.premio && p.salario < pe.salario ? W.premio : 0,
+        bonus: !ex.bonus && !p.bonus && p.salario < pe.salario ? W.bonus : 0,
+        clausula: !ex.clausula && ((ambicioso && p.clausula === 0) || clausulaAlta) ? W.clausula * (clausulaAlta ? 2 : 1) : 0,
+      };
+      const tot = op.salario + op.premio + op.bonus + op.clausula;
+      let x = aleatorio(`${this.w.semente}|contra-agente|${n.id}|${n.jogador}|${n.ronda}`) * tot;
+      for (const k of ['salario', 'premio', 'bonus', 'clausula'] as const) { if (x < op[k]) { tipo = k; break; } x -= op[k]; }
+    } else if (av.faltas.length) tipo = 'manter';
+    let fala: string;
+    if (tipo === 'premio') {
+      // Aceita o salário proposto (até ao mínimo) se o prémio de assinatura compensar a diferença.
+      const novo = Math.max(minSal, r3(p.salario));
+      ex.premio = r3(pe.premio + X.premio_por_salario * (pe.salario - novo) * p.anos);
+      pe.salario = novo; pe.premio = ex.premio;
+      fala = `Aceitamos ${fE(pe.salario)} por ano se o prémio de assinatura subir para ${fE(ex.premio)}.`;
+    } else if (tipo === 'bonus') {
+      pe.salario = Math.max(minSal, r4(pe.salario - X.bonus_cede * (pe.salario - p.salario)));
+      ex.bonus = { tipo: tipoBonus, valor: r3(Math.max(1000, X.bonus_valor * p0.salario)) };
+      fala = `Baixamos para ${fE(pe.salario)} por ano com um bónus de ${fE(ex.bonus.valor)} por cada ${UNIDADE_BONUS[tipoBonus]}.`;
+    } else if (tipo === 'clausula') {
+      if (clausulaAlta) {
+        ex.clausula = { obrigatoria: false, maximo: r4(NJ.clausula_multiplo * valor) };
+        fala = `Com essa cláusula ele fica preso. Retirem-na ou desçam-na para ${fE(ex.clausula.maximo)}.`;
+      } else {
+        ex.clausula = { obrigatoria: true, maximo: r4(X.clausula_pedida * valor) };
+        fala = `${nome} quer crescer: só assina com uma cláusula de rescisão de no máximo ${fE(ex.clausula.maximo)}.`;
+      }
+      pe.salario = Math.max(minSal, r4(pe.salario * NJ.cede_salario + p.salario * (1 - NJ.cede_salario)));
+      fala += ` O salário fica em ${fE(pe.salario)}.`;
+    } else if (tipo === 'manter') {
+      fala = `Mantemos a nossa posição: ${fE(pe.salario)} por ano${av.faltas.length ? ` e ${av.faltas.join(', ')}` : ''}.`;
+    } else {
+      pe.salario = Math.max(minSal, r4(pe.salario * NJ.cede_salario + p.salario * (1 - NJ.cede_salario)));
+      pe.agente = Math.max(r3(p0.agente * NJ.minimo_agente), r4(pe.agente * NJ.cede_agente + p.agente * (1 - NJ.cede_agente)));
+      fala = !av.agenteOk ? `A minha taxa não desce abaixo de ${fE(pe.agente * NJ.agente_minimo)}.`
+        : `Podemos baixar o salário para ${fE(pe.salario)}${NJ.papeis.indexOf(p.papel) > NJ.papeis.indexOf(pe.papel) ? `, mas ele quer ser ${pe.papel.toLowerCase()}` : ''}.`;
+    }
+    if (ex.premio || ex.bonus || ex.clausula) pe.exige = ex;
+    n.fala = `Agente: "${fala}"`;
+    n.historico.push({ dia, texto: `${nome} recusa; ${tipo === 'premio' ? `pede ${fE(ex.premio!)} de prémio de assinatura` : tipo === 'bonus' ? `pede um bónus por ${UNIDADE_BONUS[tipoBonus]}` : tipo === 'clausula' ? (ex.clausula!.obrigatoria ? 'pede uma cláusula de rescisão' : 'pede que a cláusula desça ou saia') : tipo === 'manter' ? 'mantém a posição' : `pede agora ${fE(pe.salario)}/ano`}` });
     return n;
   }
 
@@ -389,6 +586,11 @@ export class MercadoUtilizador {
     n.negocio = neg.id;
     n.fase = 'registo';
     n.fala = 'Acordo fechado: faltam os exames médicos e o registo.';
+    // A troca entrega-se já no fecho (18/12/2026); volta se o negócio cair nos exames ou no registo.
+    if (termos?.troca != null) {
+      m.entregarTroca(neg);
+      if (neg.util?.trocaEntregue) { n.fala += ` ${st.nomes[termos.troca]} já seguiu para o ${this.w.clubes[n.vendedor].nome}.`; n.historico.push({ dia, texto: `${st.nomes[termos.troca]} segue para o ${this.w.clubes[n.vendedor].nome} na troca` }); }
+    }
     return n;
   }
 

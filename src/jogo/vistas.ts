@@ -27,6 +27,7 @@ import { valorMercado } from '../mercado/valor.ts';
 import { selosJogador, type SelosJogador } from './vistasPremios.ts';
 import { DISPOSICAO_CAMPO } from '../config/interface.ts';
 import { corpoJogador, ESC } from '../academia/academia.ts';
+import { ESCALOES } from '../config/academia.ts';
 
 const DIA_MS = 864e5;
 const anoDe = (dia: number) => new Date(dia * DIA_MS).getUTCFullYear();
@@ -69,6 +70,8 @@ export interface VistaJogador {
   meu: boolean;
   /** Despromoção possível (só no clube do utilizador; 18/12/2026): escalão de destino. */
   despromover?: 'Sub-21' | 'Sub-18';
+  /** Porque não se pode despromover agora (o botão aparece, desactivado, com o motivo). */
+  despromoverMotivo?: string;
   /** Jogador de outro clube: o que o scouting sabe (conhecimento %, OVR em intervalo) e o que se pode fazer. */
   scouting: { conhecimento: number; ovr: [number, number]; scout: string | null; vies: string | null } | null;
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
@@ -189,9 +192,15 @@ export function escalaoDe(w: World, j: number): Escalao {
   return e === ESC.sub21 ? 'sub21' : e === ESC.sub18 ? 'sub18' : 'principal';
 }
 
-function despromoverVista(w: World, j: number, dia: number, meu: boolean): { despromover?: 'Sub-21' | 'Sub-18' } {
-  const d = meu && w.academia ? w.academia.despromocao(j, dia) : null;
-  return d && 'para' in d ? { despromover: d.para === ESC.sub21 ? 'Sub-21' : 'Sub-18' } : {};
+/** Despromoção na ficha: o destino (pela idade e escalão) e, se não for possível agora, o motivo (18/12/2026). */
+function despromoverVista(w: World, j: number, dia: number, meu: boolean): { despromover?: 'Sub-21' | 'Sub-18'; despromoverMotivo?: string } {
+  const a = w.academia, st = w.jogadores!;
+  if (!meu || !a) return {};
+  const d = a.despromocao(j, dia);
+  if ('para' in d) return { despromover: d.para === ESC.sub21 ? 'Sub-21' : 'Sub-18' };
+  const esc = a.escalao[j], idade = st.idade(j, dia);
+  const alvo = esc === ESC.sub21 ? (idade < ESCALOES.sub18.idade[1] + 1 ? 'Sub-18' : null) : esc === ESC.nenhum && idade < ESCALOES.sub21.idade[1] + 1 ? 'Sub-21' : null;
+  return alvo ? { despromover: alvo, despromoverMotivo: d.motivo } : {};
 }
 
 export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: number): VistaJogador {

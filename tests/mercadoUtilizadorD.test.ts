@@ -20,8 +20,8 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     a.avancar(); // Julho: janela aberta
     const w = a.w!, st = w.jogadores!, m = w.mercado!, u = m.util!, c = a.clube;
     const dia = a.sim!.segunda;
-    expect(NEG_CLUBE.venda_futura_opcoes).toEqual([0, 10, 15, 20, 25]);
-    expect(NEG_CLUBE.parcelas.map((x) => x.id)).toEqual(['vista', 'parcelado']);
+    expect(NEG_CLUBE.venda_futura_opcoes).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
+    expect(NEG_CLUBE.parcelas.map((x) => x.id)).toEqual(['vista', 'parcelado', 'metade', 'semestral', 'longo']);
     // O utilizador tem a recompra (barata) de um jogador de outro clube português; um clube inglês faz uma oferta aceite.
     const vend = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!, comp = w.ligaPorId('ENG1').clubes[3];
     const j = m.plantel(vend).filter((x) => !m.podeInscrever(x, c)).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[3];

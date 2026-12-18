@@ -7,13 +7,17 @@ export const NEG_CLUBE = {
   piso: 0.92,
   /** Venda futura: cada ponto percentual oferecido ao vendedor desce o que ele exige x (10% → −4%). */
   venda_futura_por_ponto: 0.004,
-  /** Opções de venda futura numa oferta (%); a soma por jogador nunca passa o limite dos direitos (50%). */
-  venda_futura_opcoes: [0, 10, 15, 20, 25],
-  /** Pagamento (Prompt 6, Bloco D): só dois modos, os mesmos para o utilizador e para a IA. Parcelado: 30% à vista e o
-   *  resto em 3 parcelas anuais (como as grandes transferências reais); o vendedor exige +x por esperar. */
+  /** Opções de venda futura numa oferta (%), de 5 em 5 até 50% (18/12/2026); a soma por jogador nunca passa o limite dos
+   *  direitos (50%). */
+  venda_futura_opcoes: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+  /** Pagamento: à vista ou parcelado; o vendedor exige +x por esperar. Os dois primeiros (à vista e 30% + 3 anuais) são
+   *  os da IA (Prompt 6, Bloco D); os outros (18/12/2026) são só do utilizador: mais à cabeça custa menos extra. */
   parcelas: [
     { id: 'vista', nome: 'À vista', extra: 0, n: 0, dias: 0, vista: 1 },
     { id: 'parcelado', nome: 'Parcelado (30% à vista, 3 parcelas anuais)', extra: 0.05, n: 3, dias: 365, vista: 0.3 },
+    { id: 'metade', nome: 'Parcelado (50% à vista, 2 parcelas anuais)', extra: 0.025, n: 2, dias: 365, vista: 0.5 },
+    { id: 'semestral', nome: 'Parcelado (40% à vista, 4 parcelas semestrais)', extra: 0.03, n: 4, dias: 182, vista: 0.4 },
+    { id: 'longo', nome: 'Parcelado (20% à vista, 4 parcelas anuais)', extra: 0.08, n: 4, dias: 365, vista: 0.2 },
   ],
   /** Jogador do plantel dado em troca: conta x × o valor de mercado. */
   troca_valor: 0.8,
@@ -23,6 +27,29 @@ export const NEG_CLUBE = {
   tensao_por_falta: 120,
   /** Abaixo disto (falta relativa) a resposta é dura ("isso não é sério"). */
   falta_dura: 0.15,
+  /** Contra-propostas do clube (18/12/2026), pelo arquétipo e pelo contexto; deterministas. */
+  exige: {
+    /** Venda futura: o vendedor pede-a quando planearDireitos a pediria a um clube da IA (10–25%); um formador ou
+     *  clube-vendedor com um jovem (≤ idade) de muito potencial sobe-a até ao máximo, x pontos por cada 0,1 de potencial
+     *  (potencial − OVR) / 15. Fica arredondada a 5%. */
+    venda_futura_idade_jovem: 21, venda_futura_formador_por_potencial: 4, venda_futura_maximo: 50,
+    /** Parcela à vista mínima quando o utilizador propõe pagar a prazo: por saúde financeira do vendedor (0 boa … 3
+     *  administração); o magnata impaciente pede +x. */
+    vista_minima: [0.3, 0.4, 0.5, 0.5], vista_magnata: 0.1,
+    /** Troca: o vendedor só quer um jogador que entre nas contas dele — OVR ≥ média dos 18 melhores dele − x, ou jovem
+     *  (≤ idade) com potencial ≥ essa média; e até à idade máxima. */
+    troca_ovr_margem: 2, troca_idade_jovem: 23, troca_idade_maxima: 31,
+    /** Jogador que o vendedor pede na troca (jogador + dinheiro): dos que lhe interessam, valor entre x e y × o pedido (o
+     *  mais próximo de z × o pedido), nunca dos recusados nem do top 3 do utilizador. */
+    troca_pedido_valor: [0.15, 0.7] as [number, number], troca_pedido_alvo: 0.35, troca_protegidos: 3,
+    /** Peso de cada tipo de contra-proposta numa ronda (o sorteio é um hash do negócio e da ronda, sem estado). */
+    pesos: { preco: 1, venda_futura: 0.8, vista: 0.8, troca: 0.9 },
+    /** O arquétipo muda os pesos (multiplica). */
+    arquetipo: {
+      formador: { venda_futura: 2 }, vendedor: { venda_futura: 1.6, troca: 0.6 }, magnata_impaciente: { vista: 2, venda_futura: 0.5 },
+      comprador_estrelas: { troca: 1.6, venda_futura: 0.5 }, analitico: { venda_futura: 1.3 }, tradicional: { preco: 1.3 },
+    } as Record<string, Partial<Record<'preco' | 'venda_futura' | 'vista' | 'troca', number>>>,
+  },
 };
 
 /** Empréstimos pedidos pelo utilizador: o clube dono exige uma parte do salário e, com opção de compra, um valor mínimo. */
@@ -99,6 +126,24 @@ export const NEG_JOGADOR = {
   tensao_inicial: 20, tensao_base: 10, tensao_por_falta: 120,
   /** Depois de uma recusa o agente cede: novo pedido = a × pedido + (1 − a) × proposta (salário) e b para o agente; nunca abaixo de x × o pedido inicial. */
   cede_salario: 0.7, cede_agente: 0.8, minimo_salario: 0.85, minimo_agente: 0.85,
+  /** Contra-propostas do agente (18/12/2026): além do salário, pede outras coisas (ou mantém a posição), pelo perfil do
+   *  jogador e pelo que a proposta deixa de fora; a escolha é um hash do negócio e da ronda (determinista). */
+  exige: {
+    /** Proposta igual à anterior (ou a subir menos de x do salário pedido): o agente mantém a posição e a tensão sobe y. */
+    parado: 0.01, tensao_parado: 8,
+    /** Prémio de assinatura em vez de salário: aceita o salário proposto (nunca abaixo do mínimo) se o prémio subir
+     *  x × (salário que larga × anos). */
+    premio_por_salario: 0.9,
+    /** Bónus por objectivos: aceita baixar o salário x (fracção da diferença) se houver um bónus "por cada" de y × o
+     *  salário pedido (golos para avançados e alas, assistências para médios ofensivos, jogos para os outros). */
+    bonus_cede: 0.6, bonus_valor: 0.012,
+    /** Cláusula de rescisão: um jogador ambicioso (ambição ≥ x) que vem para um clube com reputação abaixo de y quer uma
+     *  cláusula de no máximo z × o valor de mercado; uma cláusula acima do múltiplo aceite (clausula_multiplo) leva a
+     *  pedir que saia ou desça. */
+    clausula_ambicao: 14, clausula_reputacao: 80, clausula_pedida: 3,
+    /** Pesos de cada tipo de contra-proposta (multiplicados pelo que se aplica). */
+    pesos: { salario: 1, premio: 0.8, bonus: 0.6, clausula: 0.7 },
+  },
 };
 
 /** Ofertas recebidas pelos jogadores do utilizador: o comprador espera a resposta até N dias; depois desiste. */
