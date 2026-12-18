@@ -11,7 +11,7 @@ import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
 import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
 import { PAPEIS, POSICOES } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
-import { JOGO_2D, TREINADOR_2D, FILME_2D } from '../config/match2d/fase6.ts';
+import { JOGO_2D, TREINADOR_2D, FILME_2D, TACTICA_JOGO } from '../config/match2d/fase6.ts';
 import { numerosDoClube } from '../players/numeros.ts';
 import { RAPIDO } from '../config/motor.ts';
 import { Rng } from '../core/rng.ts';
@@ -43,6 +43,8 @@ export interface Resumo2D {
   notas?: [[number, number][], [number, number][]];
   lances?: Lance2D[];
   estat?: EstatJogo2D;
+  /** Mudanças tácticas dos treinadores durante o jogo (18/12/2026). */
+  tacticas?: { e: 0 | 1; min: number; de: string; para: string; motivo: string }[];
 }
 
 /** Um lance do jogo para o ecrã: golo (a = assistência), autogolo, cartões, substituição (j entra, a sai), lesão. */
@@ -53,7 +55,9 @@ export interface EstatJogo2D { posse: [number, number]; remates: [number, number
   faltas: [number, number]; amarelos: [number, number]; vermelhos: [number, number]; passes: [number, number]; certos: [number, number]; foras: [number, number] }
 
 /** Configuração completa do jogo do utilizador: os suplentes e o risco de lesão de cada jogador (por 90 minutos). */
-export interface ConfigJogo2D extends Config2D { bancos?: [JogadorBase2D[], JogadorBase2D[]]; pLesao?: Record<string, number> }
+export interface ConfigJogo2D extends Config2D { bancos?: [JogadorBase2D[], JogadorBase2D[]]; pLesao?: Record<string, number>;
+  /** Adaptabilidade (1–20) do treinador de cada equipa, para as mudanças tácticas durante o jogo (18/12/2026). */
+  adaptabilidade?: [number, number] }
 
 /** Filme do jogo para o centro de jogo (enviado aos pedaços enquanto o dia corre). */
 export interface PessoaFilme { id: string; nome: string; numero: number; pos: string }
@@ -145,7 +149,7 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
     for (const b of banco) pLesao[b.id] = probLesaoJogo(w, idx(b.id), lado.clube, dia);
   }
   return {
-    semente, bancos, pLesao,
+    semente, bancos, pLesao, adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
     equipas: [
       { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
       { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
@@ -228,6 +232,8 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
   const lesionados = new Set<string>(), entrou = new Map<string, number>(), saiu = new Map<string, number>();
   const subs: { e: 0 | 1; min: number; sai: string; entra: string; lesao: boolean; lugar: number }[] = [];
   const emCampo = () => s.jogadores.map((j) => j.id);
+  const T = TACTICA_JOGO, mudancas = [0, 0], jogadoresAntes = [11, 11], ja = [new Set<string>(), new Set<string>()];
+  const tacticas: { e: 0 | 1; min: number; de: string; para: string; motivo: string }[] = [];
   const restam = (e: number) => plano[e].length - feitas[e] - pendentes.filter((x) => x.e === e).length > 0 || (feitas[e] + pendentes.filter((x) => x.e === e).length < max && bancos[e].length > pendentes.filter((x) => x.e === e).length);
   const escolher = (e: number, pos: string) => {
     const b = bancos[e];
@@ -274,6 +280,23 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
         const e = j.equipa, troca = minuto < 90 && feitas[e] + pendentes.filter((x) => x.e === e).length < max && bancos[e].length > pendentes.filter((x) => x.e === e).length;
         m.lesao(j.id, !troca);
         if (troca) pendentes.push({ e, sai: j.id, lesao: true });
+      }
+      // Mudanças tácticas (18/12/2026): expulsão, a perder tarde (atacar) ou a ganhar tarde (fechar), pelo perfil do treinador.
+      if (minuto < 90) for (const e of [0, 1] as const) {
+        if (mudancas[e] >= T.max_mudancas) continue;
+        const eq = s.equipas[e], emJogo = s.jogadores.filter((j) => j.equipa === e).length, dif = s.estat.golos[e] - s.estat.golos[1 - e];
+        const estilo = cfg.equipas[e].estilo, ofens = T.estilos_ofensivos.includes(estilo), defens = T.estilos_defensivos.includes(estilo);
+        const p = T.prob_minuto * (cfg.adaptabilidade?.[e] ?? 10) / 20;
+        let nova: string | undefined, motivo = '';
+        if (emJogo < 11 && emJogo < jogadoresAntes[e]) { nova = dif > 0 && minuto >= T.minuto_defender ? T.fechar.defensivo : T.com_dez[eq.formacao]; motivo = 'INFERIORIDADE'; }
+        else if (dif < 0 && minuto >= T.minuto_atacar && rng.chance(p * (ofens ? T.perfil : 1))) { nova = T.atacar[eq.formacao]; motivo = 'ATACAR'; }
+        else if (dif > 0 && dif <= 2 && minuto >= T.minuto_defender && !ja[e].has('FECHAR') && rng.chance(p * (defens ? T.perfil : 1))) { nova = defens ? T.fechar.defensivo : T.fechar.outros; motivo = 'FECHAR'; }
+        jogadoresAntes[e] = emJogo;
+        if (!nova || nova === eq.formacao || ja[e].has(motivo + nova)) continue;
+        const antes = eq.formacao, ids = m.reorganizar(e, nova);
+        mudancas[e]++; ja[e].add(motivo); ja[e].add(motivo + nova);
+        tacticas.push({ e, min: minuto, de: antes, para: nova, motivo });
+        if (emitir) evs.push([s.tick, 'tactica', e, '', motivo, `${nova}|${ids.join(',')}`]);
       }
       // Substituições planeadas: o jogador de campo mais cansado (sem os já pedidos).
       for (const e of [0, 1] as const) {
@@ -339,6 +362,7 @@ export function jogarCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: Cabecal
   }
   r.lances = L;
   r.estat = estatAgora(s.estat);
+  if (tacticas.length) r.tacticas = tacticas;
   return r;
 }
 

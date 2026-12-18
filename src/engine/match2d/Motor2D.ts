@@ -291,6 +291,30 @@ export class Motor2D {
     this.estado.jogadores.filter((j) => j.equipa === e).forEach((j) => { j.chave = f.lugares[j.lugar].chave; if (papeis?.[j.lugar]) j.papel = papeis[j.lugar]; });
     this.papeis[e] = this.papeisDe(e);
   }
+  /** Mudança táctica a meio do jogo (18/12/2026): outra formação, com cada jogador em campo no lugar mais perto do seu
+   *  (de trás para a frente: com 10, fica vazio o lugar mais adiantado). Devolve os ids por lugar ('' = vazio). */
+  reorganizar(e: Equipa, formacao: string): string[] {
+    const eq = this.estado.equipas[e], antes = forma(eq.formacao), f = forma(formacao), app = lugaresApp(formacao);
+    const js = this.estado.jogadores.filter((j) => j.equipa === e);
+    const onde = new Map(js.map((j) => [j, antes.lugares[j.lugar]?.semBola ?? [0.5, 0.5]]));
+    const ordem = f.lugares.map((_, k) => k).sort((a, b) => (f.lugares[a].chave === 'GR' ? -1 : f.lugares[b].chave === 'GR' ? 1 : f.lugares[a].semBola[0] - f.lugares[b].semBola[0]));
+    const livres = new Set(js), ids = new Array<string>(11).fill('');
+    for (const k of ordem) {
+      const alvo = f.lugares[k].semBola, gr = f.lugares[k].chave === 'GR';
+      let melhor: Jogador2D | null = null, d = Infinity;
+      for (const j of livres) {
+        if ((j.pos === 'GR') !== gr) continue;
+        const p = onde.get(j)!, dd = (p[0] - alvo[0]) ** 2 + (p[1] - alvo[1]) ** 2;
+        if (dd < d) { d = dd; melhor = j; }
+      }
+      if (!melhor) continue;
+      livres.delete(melhor);
+      melhor.lugar = k; melhor.chave = f.lugares[k].chave; melhor.papel = app[k].papel; ids[k] = melhor.id;
+    }
+    eq.formacao = formacao;
+    this.papeis[e] = this.papeisDe(e);
+    return ids;
+  }
   mudarEstilo(e: Equipa, estilo: Estilo2D) { const eq = this.estado.equipas[e]; eq.estilo = estilo; aplicarCt(eq); this.actualizarAtributos(e); }
 
   private mudarFase(e: Equipa, f: Fase) {

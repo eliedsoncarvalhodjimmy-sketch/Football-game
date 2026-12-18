@@ -8,6 +8,8 @@ import type { CabecalhoFilme, EventoFilme, PedacoFilme, PessoaFilme, EstatJogo2D
 import type { AudioManager } from '../audio/AudioManager.ts';
 import { AUDIO } from '../config/audio.ts';
 import { CENTRO_JOGO } from '../config/match2d/fase6.ts';
+import { FORMAS_2D } from '../config/match2d/formacoes.ts';
+import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import { escudo } from './icones.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -25,8 +27,9 @@ function textoSobre(cor: string) {
   return l > 0.6 ? '#111' : '#fff';
 }
 
-interface Lance { tick: number; e: 0 | 1; tipo: 'golo' | 'autogolo' | 'amarelo' | 'segundo_amarelo' | 'vermelho' | 'sub' | 'lesao'; j: string; a?: string; penalti?: boolean }
-const ICONE: Record<Lance['tipo'], string> = { golo: '⚽', autogolo: '⚽', amarelo: '🟨', segundo_amarelo: '🟨🟥', vermelho: '🟥', sub: '🔁', lesao: '✚' };
+interface Lance { tick: number; e: 0 | 1; tipo: 'golo' | 'autogolo' | 'amarelo' | 'segundo_amarelo' | 'vermelho' | 'sub' | 'lesao' | 'tactica'; j: string; a?: string; penalti?: boolean; texto?: string }
+const ICONE: Record<Lance['tipo'], string> = { golo: '⚽', autogolo: '⚽', amarelo: '🟨', segundo_amarelo: '🟨🟥', vermelho: '🟥', sub: '🔁', lesao: '✚', tactica: '📋' };
+const MOTIVO: Record<string, string> = { INFERIORIDADE: 'reorganiza-se com menos um', ATACAR: 'arrisca para chegar ao golo', FECHAR: 'fecha-se para segurar o resultado' };
 
 /** Abre o centro de jogo a partir da vista (um jogo já jogado: com o filme, se ainda estiver na sessão; sem ele, o final). */
 export function abrirCentroJogo(v: VistaJogo2D, aoFechar: () => void, audio?: AudioManager): CentroJogo {
@@ -53,7 +56,8 @@ export class CentroJogo {
   private vel: number = CENTRO_JOGO.velocidades[CENTRO_JOGO.velocidade_inicial];
   private pausa = false;
   private saltar = false;
-  private lentos = true;
+  /** Sem o campo animado (18/12/2026) não há lances para ver devagar: o relógio corre sempre ao mesmo ritmo. */
+  private lentos = false;
   /** Segundos de jogo dos lances (remates, penáltis, golos), por ordem, e o primeiro que ainda conta. */
   private lancesS: number[] = [];
   private iLance = 0;
@@ -63,6 +67,8 @@ export class CentroJogo {
   private golos: [number, number] = [0, 0];
   private lances: Lance[] = [];
   private slots: string[][];
+  /** Onze no campo de cada equipa: formação e ids por lugar ('' = vazio). */
+  private campo: { formacao: string; ids: string[] }[];
   private fora = new Set<string>();
   private lesionados = new Set<string>();
   private entrou = new Map<string, number>();
@@ -82,6 +88,7 @@ export class CentroJogo {
     const c0 = info.cores[0][0], c1 = info.cores[1][0] === c0 ? info.cores[1][1] : info.cores[1][0];
     this.cores = [c0, c1];
     this.slots = cab.equipas.map((q) => q.jogadores.map((p) => p.id));
+    this.campo = cab.equipas.map((q) => ({ formacao: q.formacao, ids: q.jogadores.map((p) => p.id) }));
     cab.equipas.forEach((q, e) => { for (const p of [...q.jogadores, ...q.banco]) this.pessoas.set(p.id, { ...p, e: e as 0 | 1 }); });
     const el = (this.el = document.createElement('div'));
     el.className = 'centro-jogo';
@@ -95,12 +102,12 @@ export class CentroJogo {
       </div>
       <div class="cj-ctrl">
         <div class="seg" id="cj-vel" role="group" aria-label="Velocidade">${vels.map((v, k) => `<button data-v="${v}" class="${k === CENTRO_JOGO.velocidade_inicial ? 'on' : ''}">${v}×</button>`).join('')}</div>
-        <button class="btn on" id="cj-lentos" aria-pressed="true" title="Abranda nos remates, penáltis e golos">Lances lentos</button><button class="btn" id="cj-pausa">Pausa</button><button class="btn" id="cj-fim">Saltar para o fim</button>
+        <button class="btn" id="cj-pausa">Pausa</button><button class="btn" id="cj-fim">Saltar para o fim</button>
       </div>
       <div class="cj-relato" id="cj-relato" aria-live="polite"></div>
       <div class="cj-final" id="cj-final" hidden><b></b><button class="btn prim" id="cj-continuar">Continuar</button></div>
       <div class="cj-grelha">
-        <section class="cj-painel cj-campo"><h3>Campo</h3><canvas id="cj-canvas" width="525" height="340" aria-label="Posições dos jogadores"></canvas></section>
+        <section class="cj-painel cj-campo"><h3>Onzes</h3><div id="cj-onzes"></div></section>
         <section class="cj-painel"><h3>Estatísticas</h3><div id="cj-est"></div></section>
         <section class="cj-painel"><h3>Lances</h3><div id="cj-lances" class="cj-lista"></div></section>
         <section class="cj-painel"><h3>${esc(info.nomes[0])} <small>${esc(cab.equipas[0].formacao)}</small></h3><div id="cj-eq0" class="cj-lista"></div></section>
@@ -116,7 +123,6 @@ export class CentroJogo {
     });
     el.querySelector('#cj-pausa')!.addEventListener('click', (ev) => { this.pausa = !this.pausa; (ev.target as HTMLElement).textContent = this.pausa ? 'Continuar' : 'Pausa'; });
     el.querySelector('#cj-fim')!.addEventListener('click', (ev) => { this.saltar = true; (ev.target as HTMLButtonElement).disabled = true; (ev.target as HTMLElement).textContent = 'A saltar…'; });
-    el.querySelector('#cj-lentos')!.addEventListener('click', (ev) => { this.lentos = !this.lentos; const b = ev.target as HTMLElement; b.classList.toggle('on', this.lentos); b.setAttribute('aria-pressed', String(this.lentos)); });
     const fechar = () => this.fechar();
     el.querySelector('#cj-continuar')!.addEventListener('click', fechar);
     el.querySelector('#cj-fechar')!.addEventListener('click', fechar);
@@ -179,6 +185,8 @@ export class CentroJogo {
     if (l.tipo === 'sub') {
       const k = this.slots[l.e].indexOf(l.a!);
       if (k >= 0) this.slots[l.e][k] = l.j;
+      const c = this.campo[l.e].ids.indexOf(l.a!);
+      if (c >= 0) this.campo[l.e].ids[c] = l.j;
       this.entrou.set(l.j, minuto(l.tick)); this.saiu.set(l.a!, minuto(l.tick));
     }
     if (l.tipo === 'vermelho' || l.tipo === 'segundo_amarelo') this.fora.add(l.j);
@@ -209,6 +217,7 @@ export class CentroJogo {
       case 'substituicao': return `Substituição: entra ${a}, sai ${b}`;
       case 'lesao': return `${a} está lesionado`;
       case 'intervalo': return 'Intervalo';
+      case 'tactica': return `${this.info.nomes[x[2]]} passa a ${s.split('|')[0]}: ${MOTIVO[o] ?? 'muda a táctica'}`;
       default: return '';
     }
   }
@@ -230,6 +239,11 @@ export class CentroJogo {
       } else if (t === 'cartao') this.aplicarLance({ tick: tk, e, tipo: s === 'SEGUNDO_AMARELO' ? 'segundo_amarelo' : s === 'VERMELHO' ? 'vermelho' : 'amarelo', j });
       else if (t === 'substituicao') this.aplicarLance({ tick: tk, e, tipo: 'sub', j, a: o });
       else if (t === 'lesao') this.aplicarLance({ tick: tk, e, tipo: 'lesao', j });
+      else if (t === 'tactica') {
+        const [f, ids] = s.split('|');
+        this.campo[e] = { formacao: f, ids: ids.split(',') };
+        this.lances.push({ tick: tk, e, tipo: 'tactica', j: '', texto: `${esc(this.info.siglas[e] || this.info.nomes[e])} passa a ${esc(f)} (${MOTIVO[o] ?? 'muda a táctica'})` });
+      }
       else continue;
       this.sujo = true;
     }
@@ -249,7 +263,6 @@ export class CentroJogo {
     const tick = this.semFilme ? TICKS : Math.round((this.g + 1) * 10);
     if (!this.semFilme) this.avancarEventos(tick);
     const acabou = this.recebeuFim && (this.semFilme || this.g >= maxG);
-    this.desenharCampo();
     this.placar(tick, acabou);
     const min = Math.floor(tick / 600);
     if (this.sujo || min !== this.uMinPainel) { this.uMinPainel = min; this.sujo = false; this.paineis(tick, acabou); }
@@ -300,51 +313,23 @@ export class CentroJogo {
     if (r.textContent !== txt) { r.textContent = txt; r.style.setProperty('--c', this.cores[this.relatoEq]); r.style.setProperty('--t', textoSobre(this.cores[this.relatoEq])); }
   }
 
-  /** Posição de um lugar no fotograma i (null: fora de campo). */
-  private posicao(i: number, k: number): [number, number] | null {
-    for (let p = this.pedacos.length - 1; p >= 0; p--) {
-      const q = this.pedacos[p];
-      if (i < q.desde) continue;
-      const o = (i - q.desde) * 46 + 2 * k;
-      if (o + 1 >= q.pos.length) return null;
-      const x = q.pos[o], y = q.pos[o + 1];
-      return x === FORA ? null : [x / 10, y / 10];
-    }
-    return null;
-  }
-
-  private desenharCampo() {
-    const cv = this.el.querySelector('#cj-canvas') as HTMLCanvasElement;
-    if (this.semFilme) { (cv.closest('section') as HTMLElement).hidden = true; return; }
-    const ctx = cv.getContext('2d');
-    if (!ctx) return;
-    const W = cv.width, H = cv.height, sx = W / 105, sy = H / 68;
-    ctx.fillStyle = '#1f5f35'; ctx.fillRect(0, 0, W, H);
-    for (let k = 0; k < 10; k += 2) { ctx.fillStyle = '#226639'; ctx.fillRect((k * W) / 10, 0, W / 10, H); }
-    ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(2, 2, W - 4, H - 4);
-    ctx.beginPath(); ctx.moveTo(W / 2, 2); ctx.lineTo(W / 2, H - 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(W / 2, H / 2, 9.15 * sx, 0, Math.PI * 2); ctx.stroke();
-    for (const x0 of [0, 105 - 16.5]) ctx.strokeRect(x0 * sx, (34 - 20.15) * sy, 16.5 * sx, 40.3 * sy);
-    for (const x0 of [0, 105 - 5.5]) ctx.strokeRect(x0 * sx, (34 - 9.16) * sy, 5.5 * sx, 18.32 * sy);
-    if (!this.frames) return;
-    const i0 = Math.floor(this.g), i1 = Math.min(this.frames - 1, i0 + 1), f = this.g - i0;
-    const pos = (k: number) => {
-      const a = this.posicao(i0, k), b = this.posicao(i1, k);
-      if (!a) return null;
-      return b ? [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] : a;
+  /** Os dois onzes no campo (18/12/2026, em vez das bolinhas em tempo real): cada um na sua formação, com as
+   *  substituições, os expulsos (saem do campo) e as mudanças tácticas do treinador. */
+  private htmlCampo(): string {
+    const lado = (e: 0 | 1) => {
+      const c = this.campo[e], app = FORMACAO_POR_ID[c.formacao], f = FORMAS_2D[c.formacao] ?? FORMAS_2D['4-4-2'];
+      return c.ids.map((id, k) => {
+        // Lugares da formação da app (os do ecrã da táctica); o 3-4-3 losango só existe no motor 2D.
+        const a = app?.lugares[k], l = f.lugares[k];
+        if (!id || (!a && !l) || this.fora.has(id)) return '';
+        const p = this.pessoas.get(id); if (!p) return '';
+        const [x, y] = a ? [(a.x - 4) / 80, a.y / 100] : [l.semBola[0] / 0.6, l.semBola[1]], left = e === 0 ? 4 + x * 41 : 96 - x * 41, top = 7 + (e === 0 ? y : 1 - y) * 86;
+        const marcas = `${this.lances.some((q) => (q.tipo === 'golo') && q.j === id) ? '⚽' : ''}${this.amarelos.get(id) ? '🟨' : ''}${this.entrou.has(id) ? '<i class="ent">▲</i>' : ''}${this.lesionados.has(id) ? '<i class="les">✚</i>' : ''}`;
+        return `<div class="cj-jc" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%"><span class="cj-cam" style="background:${this.cores[e]};color:${textoSobre(this.cores[e])}">${p.numero}</span><small>${esc(apelido(p.nome))}${marcas ? ` ${marcas}` : ''}</small></div>`;
+      }).join('');
     };
-    ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let k = 0; k < 22; k++) {
-      const p = pos(k); if (!p) continue;
-      const e = k < 11 ? 0 : 1, id = this.slots[e][k % 11], c = this.cores[e];
-      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p[0] * sx, p[1] * sy, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = textoSobre(c); ctx.fillText(String(this.pessoas.get(id)?.numero ?? ''), p[0] * sx, p[1] * sy + 0.5);
-    }
-    const bola = pos(22);
-    if (this.noLance && !this.saltar && !this.pausa) { ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(6, 6, 54, 18); ctx.fillStyle = '#ffd23f'; ctx.fillText('LANCE', 12, 15.5); }
-    if (bola) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bola[0] * sx, bola[1] * sy, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
+    return `<div class="cj-onzes"><div class="cj-relva"><i class="meio"></i><i class="circ"></i><i class="area a0"></i><i class="area a1"></i>${lado(0)}${lado(1)}</div>
+      <div class="cj-forms"><span><i style="background:${this.cores[0]}"></i>${esc(this.info.siglas[0] || this.info.nomes[0])} · ${esc(this.campo[0].formacao)}</span><span>${esc(this.campo[1].formacao)} · ${esc(this.info.siglas[1] || this.info.nomes[1])}<i style="background:${this.cores[1]}"></i></span></div></div>`;
   }
 
   private paineis(tick = 0, acabou = false) {
@@ -363,10 +348,11 @@ export class CentroJogo {
     for (let k = this.estat.length - 1; k >= 0; k--) if (this.estat[k].min <= min) { est = this.estat[k].e; notas = this.estat[k].notas; break; }
     if (acabou && v?.resumo.estat) est = v.resumo.estat;
     if (acabou && v?.resumo.notas) notas = new Map([...v.resumo.notas[0], ...v.resumo.notas[1]].map(([j, n]) => [`j${j}`, n]));
+    q('#cj-onzes').innerHTML = this.htmlCampo();
     q('#cj-est').innerHTML = est ? this.htmlEstat(est) : '<p class="cj-vazio">Sem estatísticas ainda.</p>';
     // Lances (mais recentes primeiro).
     q('#cj-lances').innerHTML = this.lances.length ? [...this.lances].reverse().map((l) => {
-      const txt = l.tipo === 'sub' ? `Entra ${esc(this.nome(l.j))}, sai ${esc(this.nome(l.a))}` : l.tipo === 'lesao' ? `${esc(this.nome(l.j))} lesionado`
+      const txt = l.tipo === 'tactica' ? l.texto ?? '' : l.tipo === 'sub' ? `Entra ${esc(this.nome(l.j))}, sai ${esc(this.nome(l.a))}` : l.tipo === 'lesao' ? `${esc(this.nome(l.j))} lesionado`
         : l.tipo === 'golo' || l.tipo === 'autogolo' ? `<b>Golo</b> ${esc(this.nome(l.j))}${l.tipo === 'autogolo' ? ' (autogolo)' : l.penalti ? ' (penálti)' : ''}${l.a ? ` · assist. ${esc(this.nome(l.a))}` : ''}`
         : `${l.tipo === 'amarelo' ? 'Amarelo' : 'Vermelho'} para ${esc(this.nome(l.j))}`;
       return `<div class="cj-lance"><span class="pt" style="background:${this.cores[l.e]}"></span><span class="min">${minuto(l.tick)}′</span><span aria-hidden="true">${ICONE[l.tipo]}</span><span>${txt}</span></div>`;

@@ -21,7 +21,8 @@ export const JOGO_2D = {
  *  (remates, cabeceamentos, penáltis e golos) abranda para `lances.segundos_por_segundo`, de `antes_s` antes a `depois_s`
  *  depois do lance. As velocidades multiplicam os dois ritmos. */
 export const CENTRO_JOGO = {
-  segundos_por_segundo: 30, velocidades: [1, 2, 4, 8], velocidade_inicial: 0, fps_max: 30,
+  // 18/12/2026: sem o campo animado, o jogo corre mais depressa (90 s a 1×; era 30).
+  segundos_por_segundo: 60, velocidades: [1, 2, 4, 8], velocidade_inicial: 0, fps_max: 30,
   lances: { tipos: ['remate', 'cabeceamento', 'penalti', 'golo'], antes_s: 10, depois_s: 4, segundos_por_segundo: 2.5 },
 };
 
@@ -45,3 +46,17 @@ export const TREINADOR_2D = { lesao_continua_condicao: 0.6 };
 /** Centro de jogo: amostra das posições a cada x ticks (10 = 1 s de jogo) e pedaços enviados à página a cada y minutos. */
 /** Pedaços de 1 minuto (17/12/2026): o ecrã começa e segue sem esperar por blocos grandes. */
 export const FILME_2D = { passo_ticks: 10, pedaco_minutos: 1 };
+
+/** Mudanças tácticas do treinador durante o jogo (18/12/2026). Com um expulso, reage logo (perde um avançado). A perder
+ *  depois de `minuto_atacar`, passa a uma formação mais atacante; a ganhar por 1–2 depois de `minuto_defender`, fecha.
+ *  Probabilidade por minuto = `prob_minuto` × adaptabilidade/20, ×`perfil` quando a mudança combina com o estilo do
+ *  treinador (ofensivo a atacar, defensivo a fechar). No máximo `max_mudancas` por equipa. */
+export const TACTICA_JOGO = {
+  minuto_atacar: 60, minuto_defender: 70, prob_minuto: 0.08, perfil: 1.8, max_mudancas: 2,
+  /** Formações: com 10 (da actual), para atacar (da actual) e para fechar (pelo estilo: defensivo / outros). */
+  com_dez: { '4-3-3': '4-4-2', '4-2-3-1': '4-4-2', '4-1-4-1': '4-4-2', '3-4-3': '3-5-2', '3-4-3L': '3-5-2', '4-4-2L': '4-4-2' } as Record<string, string>,
+  atacar: { '4-1-4-1': '4-3-3', '4-2-3-1': '4-4-2', '4-3-3': '3-4-3', '4-4-2': '3-4-3', '4-4-2L': '4-4-2', '5-4-1': '4-4-2', '5-3-2': '3-5-2', '3-5-2': '3-4-3' } as Record<string, string>,
+  fechar: { defensivo: '5-4-1', outros: '4-1-4-1' },
+  estilos_ofensivos: ['gegenpressen', 'tiki_taka', 'futebol_total', 'pelas_alas', 'jogo_direto'],
+  estilos_defensivos: ['catenaccio', 'bloco_medio_baixo', 'contra_ataque'],
+};

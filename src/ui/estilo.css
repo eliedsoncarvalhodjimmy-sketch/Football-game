@@ -697,7 +697,20 @@ select[multiple] { min-height: 140px; }
 .cj-painel[hidden] { display: none; }
 .cj-painel h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
 .cj-painel h3 small { color: var(--fraco); text-transform: none; letter-spacing: 0; }
-.cj-campo canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+/* Onzes no campo (18/12/2026): as duas equipas na formação, sem animação. */
+.cj-campo { grid-column: 1 / -1; }
+.cj-relva { position: relative; aspect-ratio: 105 / 62; background: repeating-linear-gradient(90deg, #1f5f35 0 10%, #226639 10% 20%); border: 2px solid rgba(255,255,255,.55); border-radius: 8px; overflow: hidden; }
+.cj-relva > i { position: absolute; border: 1.5px solid rgba(255,255,255,.45); pointer-events: none; }
+.cj-relva .meio { left: 50%; top: 0; bottom: 0; border-width: 0 0 0 1.5px; }
+.cj-relva .circ { left: 50%; top: 50%; width: 17%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
+.cj-relva .area { top: 20%; bottom: 20%; width: 15.7%; } .cj-relva .a0 { left: -2px; } .cj-relva .a1 { right: -2px; }
+.cj-jc { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 16%; z-index: 1; }
+.cj-cam { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 11px; border: 1.5px solid rgba(0,0,0,.45); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.cj-jc small { font-size: 10px; line-height: 1.1; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cj-jc .ent { color: #5fe08a; font-style: normal; } .cj-jc .les { color: #ff6b6b; font-style: normal; }
+.cj-forms { display: flex; justify-content: space-between; font-size: 12px; color: var(--suave); margin-top: 6px; }
+.cj-forms i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 6px; vertical-align: -1px; }
+@media (max-width: 640px) { .cj-cam { width: 19px; height: 19px; font-size: 9px; } .cj-jc small { font-size: 8px; } }
 .cj-lista { display: grid; gap: 4px; font-size: 13px; max-height: 340px; overflow: auto; }
 .cj-vazio { color: var(--fraco); margin: 0; font-size: 13px; }
 .cj-lance { display: grid; grid-template-columns: 10px 32px 22px 1fr; gap: 6px; align-items: center; }
@@ -1072,9 +1085,15 @@ body.ed-aberto { overflow: hidden; }
 .menu-num select { flex: 1; min-width: 120px; background: var(--cartao); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 6px; }
 .menu-num .btn { width: auto !important; }
 /* Vendas de camisolas por mês (Finanças, 17/12/2026). */
-.cam-meses { display: flex; gap: 4px; align-items: flex-end; height: 70px; margin: 10px 0; }
-.cam-meses > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-.cam-meses span { width: 100%; background: var(--acento); border-radius: 3px 3px 0 0; min-height: 2px; }
-.cam-meses small { font-size: 10px; color: var(--suave); }
+/* Resumo por cima dos gráficos de Finanças e camisolas (18/12/2026). */
+.sal-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.sal-res > div { background: var(--cartao-2); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sal-res b { font-size: 18px; line-height: 1.1; } .sal-res small { font-size: 11px; }
+.g-val { fill: var(--texto); font-weight: 600; font-size: 10px; }
+.cam-h3 { font-size: 13px; margin: 12px 0 6px; color: var(--suave); font-weight: 600; }
+.cam-top > div { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--linha); font-size: 13px; }
+.cam-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-b { height: 8px; background: var(--linha); border-radius: 4px; overflow: hidden; } .cam-b i { display: block; height: 100%; background: var(--acento); border-radius: 4px; }
+.cam-v { text-align: right; white-space: nowrap; }
 .comp-clube { display: inline-flex; align-items: center; gap: 6px; }
 .comp-clube .escudo { flex: none; }
