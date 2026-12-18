@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { restricoesMercado } from '../club/proibicao.ts';
 import { rostoPackJogador } from './rostosPack.ts';
 import { tectoSalario, fimEmprestimo } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
@@ -60,6 +61,8 @@ export interface VistaMercado {
   eventos: EventoMercado[];
   meus: { id: string; nome: string; pos: string; ovr: number; valor: number; listado: boolean; emprestar: boolean; emprestado: boolean }[];
   ligas: string[];
+  /** Proibição de contratar e restrição do fair play (18/12/2026). */
+  restricoes: string[];
 }
 
 /** Próxima mudança de estado da janela do clube (dias) e o nome da janela. */
@@ -120,7 +123,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   return {
     janela: janela(w, c, dia),
     orcamento: { transferencias: Math.round(e.clubes.orcTransferencias[c]), salarialLivre: Math.round(e.clubes.orcSalarios[c] - e.clubes.folha[c]), caixa: Math.round(e.clubes.caixa[c]) },
-    listados, emprestimos, livres, shortlist, conhecidos, recebidas, feitas, meus, ligas, eventos: u?.eventos(dia) ?? [],
+    listados, emprestimos, livres, shortlist, conhecidos, recebidas, feitas, meus, ligas, eventos: u?.eventos(dia) ?? [], restricoes: restricoesMercado(w, c),
   };
 }
 

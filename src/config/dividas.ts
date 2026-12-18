@@ -28,7 +28,7 @@ export interface DefCredor {
 export const DEF_CREDOR: Record<Credor, DefCredor> = {
   dono: { nome: 'Dono', juro: [0, 0.003], prazo_max: 120, base: 75, dificuldade: 0.8, limiar_contra: 30, resposta: [3, 7], saude: [0, -5, -10], pesa: 'confiança e ambição do dono', falha: 'menos injecções; pode vender o clube' },
   banco: { nome: 'Banco', juro: [0.007, 0.012], prazo_max: 180, base: 73, dificuldade: 1, limiar_contra: 20, resposta: [7, 14], saude: [0, -8, -15], pesa: 'saúde financeira, receitas, garantias e histórico', falha: 'juro de mora; penhora das receitas de TV' },
-  clubes: { nome: 'Clubes e atletas', juro: [0.005, 0.010], prazo_max: 60, base: 62, dificuldade: 1, limiar_contra: 25, resposta: [7, 21], saude: [0, -6, -12], pesa: 'relação, rivalidade e necessidade do credor', falha: 'proibição de inscrever jogadores' },
+  clubes: { nome: 'Clubes e atletas', juro: [0.005, 0.010], prazo_max: 60, base: 62, dificuldade: 1, limiar_contra: 25, resposta: [7, 21], saude: [0, -6, -12], pesa: 'relação, rivalidade e necessidade do credor', falha: 'queixa; com a dívida a clubes e atletas acima de 1,5× a receita, proibição de contratar' },
   laboral: { nome: 'Acordos laborais', juro: [0.004, 0.007], prazo_max: 120, base: 45, dificuldade: 0.6, limiar_contra: 20, resposta: [10, 21], saude: [0, -5, -10], pesa: 'atrasos e moral do plantel', falha: 'greve, rescisões e sanções' },
   fisco: { nome: 'Estado (fisco)', juro: [0.003, 0.006], prazo_max: 240, base: 18, dificuldade: 1, limiar_contra: 60, resposta: [14, 21], saude: [0, -4, -8], pesa: 'cumprimento; quase só em programas especiais', falha: 'penhora e perda de pontos no licenciamento' },
   camara: { nome: 'Câmara municipal', juro: [0.002, 0.005], prazo_max: 180, base: 70, dificuldade: 1, limiar_contra: 25, resposta: [10, 21], saude: [0, -5, -10], pesa: 'eleições e relação com a cidade', falha: 'perda de apoios e do uso do estádio' },
@@ -223,8 +223,6 @@ export const ATRASOS = {
   banco_mora: 0.002,
   banco_penhora_tv: 0.15,
   banco_penhora_meses: 3,
-  /** Clubes e atletas: proibição de inscrever jogadores (dias, renovada todos os meses em atraso). */
-  clubes_proibicao_dias: 31,
   /** Laboral: greve (moral do plantel −x por mês), sanção (multa, fracção do capital em atraso) e, a partir do 3.º mês,
    *  rescisão de um jogador (probabilidade por mês; nunca os 3 melhores). */
   laboral_moral: 2,

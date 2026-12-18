@@ -791,6 +791,7 @@ function ligarConteudo(alvo: HTMLElement) {
     if (await eventoA4(el, alvo)) return;
     if (await eventoReunioes(el, alvo)) return;
     if (d.promover) { ev.stopPropagation(); return promover(d.promover, d.nome ?? '', d.para ?? ''); }
+    if (d.despromover) { ev.stopPropagation(); return despromover(d.despromover, d.nome ?? '', d.para ?? ''); }
     if (d.titular) {
       const [k, id] = d.titular.split(':');
       UI.rascunho!.trocas[Number(k)] = id;
@@ -912,6 +913,11 @@ async function comando(cmd: Comando): Promise<boolean> {
     await gravar(true);
     return true;
   } catch (e) { alert((e as Error).message); return false; }
+}
+
+async function despromover(id: string, nome: string, para: string) {
+  if (!confirm(`Despromover ${nome} para ${para}? A moral do jogador vai cair.`)) return;
+  if (await comando({ tipo: 'despromover', jogador: id })) void carregarVista();
 }
 
 async function promover(id: string, nome: string, para: string) {

@@ -3,6 +3,8 @@
 // → termos pessoais → exames → registo; rivais e leilão; falhas por rival, lesão, orçamento ou falta de tempo.
 // A IA nunca percorre todos os jogadores: usa índices por grupo de posições (ordenados por OVR), listados, livres e
 // contratos a acabar, e escolhe de amostras curtas. (O nevoeiro de informação chega no Bloco B.)
+import { ESC } from '../academia/academia.ts';
+import { proibicaoContratar } from '../club/proibicao.ts';
 import { Rng, hash32 } from '../core/rng.ts';
 import { exJogador } from '../pessoas/carreira.ts';
 import { DEADLINE } from '../config/romano.ts';
@@ -443,6 +445,34 @@ export class Mercado {
     return !!conf && CONFEDERACAO_PAIS[st.paises[st.pais[j]]] !== conf;
   }
 
+  /** Escalão jovem de destino (18/12/2026, regra do utilizador): uma compra (transferência ou cláusula) de um jogador que está
+   *  no Sub-21 ou no Sub-18 de outro clube entra no mesmo escalão do comprador, fora das regras de inscrição da equipa principal.
+   *  0 = entra na equipa principal. */
+  escalaoJovemEntrada(j: number, c: number, tipo?: TipoNegocio | 'livre' | 'pre_contrato'): number {
+    const ac = this.w.academia;
+    if (!ac || (tipo !== 'transferencia' && tipo !== 'clausula') || this.w.jogadores!.clube[j] === c) return 0;
+    const esc = ac.escalao[j];
+    return esc === ESC.sub21 || esc === ESC.sub18 ? esc : 0;
+  }
+
+  /** Regras de entrada de um negócio: vaga no escalão jovem de destino ou, na equipa principal, as regras de inscrição. */
+  inscricaoEntrada(j: number, c: number, tipo: TipoNegocio | undefined, util: boolean): string | null {
+    const esc = this.escalaoJovemEntrada(j, c, tipo);
+    if (esc) return this.w.academia!.vagaEscalao(c, esc);
+    return this.podeInscrever(j, c, util ? undefined : tipo);
+  }
+
+  private inscricaoNegocio(n: Negocio): string | null {
+    return this.inscricaoEntrada(n.jogador, n.comprador, n.tipo, !!n.util);
+  }
+
+  /** Restrição de mercado do fair play (Prompt 20, Bloco 6): só gasta o que vender na janela. Margem que resta; null sem restrição. */
+  margemRestricaoFfp(c: number): number | null {
+    const e = this.w.economia;
+    if (!e || (e.restricaoMercado.get(c) ?? -1) < this.w.epoca) return null;
+    return (this.vendasJanela.get(c) ?? 0) - (this.gastoJanela.get(c) ?? 0);
+  }
+
   /** Pode o clube inscrever o jogador? (tamanho do plantel, mínimo de nacionais, máximo de estrangeiros) */
   /** `tipo`: negócio da IA (a lista cheia só trava livres e empréstimos); sem tipo (utilizador), trava tudo. */
   podeInscrever(j: number, c: number, tipo?: TipoNegocio): string | null {
@@ -501,6 +531,8 @@ export class Mercado {
   abrir(tipo: TipoNegocio, j: number, comprador: number, dia: number, oferta: number, maximo: number, rng: Rng): Negocio | null {
     const st = this.w.jogadores!;
     if (this.negocios.some((n) => n.jogador === j && n.comprador === comprador)) return null;
+    // Proibição de contratar (src/club/proibicao.ts): o clube não abre negócios de entrada.
+    if (proibicaoContratar(this.w.economia, comprador)) return null;
     const vend = tipo === 'livre' ? -1 : st.clube[j];
     // Deadline Day: nos últimos dias da janela a IA entra em pânico e paga mais (oferta e lance máximo).
     if (tipo === 'transferencia' && this.janelaAberta(comprador, dia) && this.fimJanela(comprador, dia) - dia <= DEADLINE.panico_dias) {
@@ -693,7 +725,10 @@ export class Mercado {
         if (n.esperaAte === n.dia && hash32('dd-colapso', w.semente, n.id) / 4294967296 < DEADLINE.colapso) { this.caiuNoFecho(n, n.dia, 'os papéis não chegaram antes do fecho'); return this.falhar(n, 'falta de tempo: os papéis não chegaram antes do fecho'); }
       }
       if (n.vendedor >= 0 && n.tipo !== 'emprestimo' && this.contratos.listado[n.jogador] !== 3 && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} ficaria abaixo do plantel mínimo`);
-      const insc = this.podeInscrever(n.jogador, n.comprador, n.util ? undefined : n.tipo);
+      // Proibição de contratar: só passa a obrigação de compra de um empréstimo (já estava assinada).
+      const pb = n.rondas[0]?.texto.includes('cumpre a obrigação') ? null : proibicaoContratar(e, n.comprador);
+      if (pb) return this.falhar(n, `${w.clubes[n.comprador].nome} está proibido de contratar (${pb.motivo === 'insolvencia' ? 'insolvência' : 'dívida a clubes e atletas'})`);
+      const insc = this.inscricaoNegocio(n);
       if (insc) return this.falhar(n, `não pode inscrever: ${insc}`);
       if (n.tipo !== 'emprestimo' && n.tipo !== 'livre' && e.clubes.caixa[n.comprador] < n.oferta * NEG_CLUBE.parcelas[1].vista) { e.ia.mente.mexerContraparte(n.comprador, CPT.falha); return this.falhar(n, 'o comprador ficou sem orçamento'); }
       this.concluir(n, rng);
@@ -727,12 +762,12 @@ export class Mercado {
     if (this.util && h === this.util.clube) {
       const r = this.util.respostaRecompra(n, rc, n.dia);
       if (r === 'aguarda' && n.dia < (n.recompraAte ?? n.dia)) return;
-      exerce = r === 'exercer';
+      exerce = r === 'exercer' && !proibicaoContratar(e, h);
     } else {
       // Exerce se o jogador cobre uma necessidade do seu plano de plantel (Bloco B).
       const melhora = !!this.planos.cobre(h, j, n.dia);
       const barato = rc.preco < DIREITOS.recompra.abaixo_do_valor * valorMercado(w, j, n.dia, e.inflacao);
-      exerce = melhora && barato && e.clubes.caixa[h] > rc.preco && !this.podeInscrever(j, h) && this.janelaAberta(h, n.dia);
+      exerce = melhora && barato && e.clubes.caixa[h] > rc.preco && !this.podeInscrever(j, h) && this.janelaAberta(h, n.dia) && !proibicaoContratar(e, h);
     }
     this.direitos.recompraDecidida(j, rc, exerce, n.dia);
     if (!exerce) {
@@ -896,11 +931,14 @@ export class Mercado {
         if (b && b.modo === 'Por cada') { if (b.tipo === 'Golos') k.bonusGolo[j] = b.valor; else if (b.tipo === 'Jogos') k.bonusJogo[j] = b.valor; else if (b.tipo === 'Assistências') k.bonusAssist[j] = b.valor; }
       } else this.talvezClausula(j, para, n.dia, rng);
       this.estruturaSalarial(para, j);
+      // Compra a um Sub-21/Sub-18 de outro clube: entra no mesmo escalão do comprador (fora das regras da equipa principal).
+      const escJ = this.escalaoJovemEntrada(j, para, n.tipo);
       if (de >= 0) this.mover(j, de, para, n.dia);
       else { st.clube[j] = para; w.plantel[para].push(j); k.chegada[j] = n.dia; const g = this.livres.get(this.grupo(j))!; const i = g.indexOf(j); if (i >= 0) g.splice(i, 1); }
+      if (escJ && w.academia) { w.plantel[para] = w.plantel[para].filter((x) => x !== j); w.academia.entrarEscalao(j, para, escJ, n.dia); }
       if (de >= 0) this.recalcularFolha(de);
       this.recalcularFolha(para);
-      n.rondas.push({ dia: n.dia, texto: `${st.nomes[j]} assina pelo ${w.clubes[para].nome} até ${data(st.fimContrato[j])}${k.clausula[j] ? ` (cláusula de rescisão de ${M(k.clausula[j])})` : ''}` });
+      n.rondas.push({ dia: n.dia, texto: `${st.nomes[j]} assina pelo ${w.clubes[para].nome}${escJ ? ` (${escJ === ESC.sub21 ? 'Sub-21' : 'Sub-18'})` : ''} até ${data(st.fimContrato[j])}${k.clausula[j] ? ` (cláusula de rescisão de ${M(k.clausula[j])})` : ''}` });
     }
     // Amortização (limite tipo PSR): preço ÷ anos de contrato, por ano; e a falta de caixa do comprador cobre-se já.
     if (n.oferta > 0 && n.tipo !== 'livre' && n.tipo !== 'emprestimo' && n.tipo !== 'pre_contrato') {
@@ -1230,7 +1268,8 @@ export class Mercado {
         const PC = this.poderCompra(c), R = s.receitaPrevista[c];
         let orc = (Math.min(PC.tecto * R, Math.max(s.orcTransferencias[c], PC.janela * (0.5 + amb) * R) + (this.vendasJanela.get(c) ?? 0)) - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[c])] ?? 0) * fPres;
         // Prompt 20, Bloco 6: restrição de mercado do fair play (reincidência grave): só gasta o que vender.
-        if ((e.restricaoMercado.get(c) ?? -1) >= this.w.epoca) orc = Math.min(orc, (this.vendasJanela.get(c) ?? 0) - (this.gastoJanela.get(c) ?? 0));
+        const mffp = this.margemRestricaoFfp(c);
+        if (mffp !== null) orc = Math.min(orc, mffp);
         const g = grupoPos(IDX_POS[n.pos]);
         const E = PLANO_PLANTEL.estrela;
         // Estrela: o orçamento da janela vai até ao tecto (concentra-se num negócio grande). Num só negócio, nenhum clube
@@ -1429,7 +1468,7 @@ export class Mercado {
   private acabarEmprestimo(j: number, c: number, em: Emprestimo, dia: number, limite: number) {
     const w = this.w, st = w.jogadores!, k = this.contratos;
     const rng = Rng.de(w.semente, 'fim-emprestimo', st.ids[j], dia);
-    if (em.opcao > 0 && (em.obrigacao || (st.ovrNat(j) >= 50 && rng.chance(0.4))) && w.economia!.clubes.caixa[c] > em.opcao) {
+    if (em.opcao > 0 && (em.obrigacao || (st.ovrNat(j) >= 50 && rng.chance(0.4) && !proibicaoContratar(w.economia, c))) && w.economia!.clubes.caixa[c] > em.opcao) {
       const n: Negocio = { id: ++this.seq, tipo: 'transferencia', jogador: j, vendedor: em.dono, comprador: c, estado: 'registo', oferta: em.opcao, pedido: em.opcao, maximo: em.opcao, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${w.clubes[c].nome} ${em.obrigacao ? 'cumpre a obrigação' : 'exerce a opção'} de compra (${M(em.opcao)})` }] };
       k.emprestimo.delete(j);
       st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);

@@ -2,6 +2,7 @@
 // como no protótipo aprovado; pedidos de empréstimo; ofertas recebidas à espera de resposta; listagens e shortlist.
 // Tudo determinístico (sem sorteios): as respostas dependem só do estado do mundo e das propostas, por isso os comandos
 // gravados reproduzem as mesmas negociações ao carregar.
+import { proibicaoContratar } from '../club/proibicao.ts';
 import type { Direito } from './direitos.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { fimDeEpoca, fimEmprestimo, tectoSalario } from '../economia/contratos.ts';
@@ -101,6 +102,12 @@ export class MercadoUtilizador {
 
   // ---------------------------------------------------------------- abrir
 
+  /** Restrição de mercado do fair play (também para o utilizador desde 18/12/2026): só gasta o que vender na janela. */
+  verificarFfp(valor: number) {
+    const mg = this.m.margemRestricaoFfp(this.clube);
+    if (mg !== null && valor > mg) throw new Error(`Restrição de mercado do fair play: nesta janela só podes gastar o que venderes (margem ${fE(Math.max(0, mg))}).`);
+  }
+
   abrir(j: number, tipo: TipoNeg, dia: number): NegUtilizador {
     const w = this.w, st = this.st, m = this.m, c = this.clube;
     if (this.activa(j)) throw new Error('Já estás a negociar este jogador.');
@@ -122,8 +129,12 @@ export class MercadoUtilizador {
     if (tipo === 'clausula' && !(m.contratos.clausula[j] > 0)) throw new Error('O jogador não tem cláusula de rescisão.');
     if (tipo === 'emprestimo' && m.contratos.emprestimo.has(j)) throw new Error('O jogador já está emprestado.');
     if (tipo === 'emprestimo' && st.fimContrato[j] < fimDeEpoca(w, c, dia + 60, 1)) throw new Error('O contrato do jogador acaba antes do fim do empréstimo.');
-    const insc = m.podeInscrever(j, c);
+    // Proibição de contratar (insolvência ou dívida a clubes e atletas: src/club/proibicao.ts).
+    const pb = proibicaoContratar(w.economia, c);
+    if (pb) throw new Error(`${pb.texto} Dura ${pb.ate}. Podes vender e emprestar.`);
+    const insc = m.inscricaoEntrada(j, c, tipo, true);
     if (insc) throw new Error(`Não o podes inscrever: ${insc}.`);
+    if (tipo === 'clausula') this.verificarFfp(m.contratos.clausula[j]);
     // Pedir informação sobre o jogador também o dá a conhecer.
     m.scouting.conhecer(c, j, CONHECIMENTO.ganho_proposta, dia);
     const n: NegUtilizador = {
@@ -249,6 +260,7 @@ export class MercadoUtilizador {
     if (!(p.valor >= 0)) throw new Error('Escreve um valor.');
     if (!NC.venda_futura_opcoes.includes(p.vendaFutura)) throw new Error('Percentagem de venda futura inválida.');
     if (p.troca !== null && this.st.clube[p.troca] !== this.clube) throw new Error('O jogador da troca tem de ser do teu plantel.');
+    this.verificarFfp(p.valor);
     const vn = this.w.clubes[n.vendedor].nome;
     if (this.st.clube[n.jogador] !== n.vendedor) return this.falhar(n, dia, 'O jogador já saiu do clube.');
     const av = this.avaliarClube(n, p, dia);

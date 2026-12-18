@@ -64,7 +64,8 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
   const tabs: [UiClube['tab'], string][] = [['geral', 'Visão geral'], ['plantel', 'Plantéis'], ['staff', 'Staff']];
   const cab = `<div class="topo clube-topo"><button class="btn" data-clube-voltar="1">‹ Voltar</button>${escudo(v.cores, 56, ' escudo-ficha')}<div><h1>${esc(v.nome)}${v.meu ? ' <span class="chip bom">o teu clube</span>' : ''}</h1>
       <span class="sub">${v.liga ? `${urlLogoCompeticao(v.liga.id) ? logoCompeticao(v.liga.id, v.liga.nome, 20) : ''} ${esc(v.liga.nome)}${v.liga.pos ? ` · ${v.liga.pos}.º de ${v.liga.equipas}` : ''} · ` : ''}${esc(v.pais)}${v.cidade ? ` · ${esc(v.cidade)}` : ''}</span></div></div>
-    <div class="filtros"><div class="seg" role="group" aria-label="Secções do clube">${tabs.map(([k, t]) => `<button data-tabclube="${k}" class="${k === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+    <div class="filtros"><div class="seg" role="group" aria-label="Secções do clube">${tabs.map(([k, t]) => `<button data-tabclube="${k}" class="${k === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    ${v.restricoes.map((t) => `<div class="rot" style="margin-bottom:8px"><span class="chip mau"><span class="pt"></span>Restrição</span> ${esc(t)}</div>`).join('')}`;
   if (ui.tab === 'plantel') {
     const n = { principal: v.plantel.principal.length, sub21: v.plantel.sub21.length, sub18: v.plantel.sub18.length };
     const esc2: [UiClube['plantel'], string][] = [['principal', `Principal (${n.principal})`], ['sub21', `Sub-21 (${n.sub21})`], ['sub18', `Sub-18 (${n.sub18})`]];

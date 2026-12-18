@@ -1,6 +1,7 @@
 // Ficha de qualquer clube (aberta das Competições) e o calendário do clube do utilizador (botão ao lado da gravação).
 // Só leitura: nada aqui muda o estado do motor. Num clube que não é o do utilizador, os jogadores vêm com o nevoeiro do
 // scouting (OVR e potencial em intervalo), como no Mercado.
+import { restricoesMercado } from '../club/proibicao.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
@@ -37,6 +38,8 @@ export interface VistaClube {
   staff: { cargo: string; nome: string; idade: number; nivel: number }[];
   /** Prompt 16 A: direcção (presidente, director desportivo e histórico). */
   direccao: VistaDireccao;
+  /** Proibição de contratar e restrição do fair play (18/12/2026). */
+  restricoes: string[];
 }
 
 export interface VistaDireccao {
@@ -153,6 +156,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
     },
     staff: (e?.staff.porClube[c] ?? []).map((m) => ({ cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel })),
     direccao: vistaDireccao(w, c),
+    restricoes: restricoesMercado(w, c),
   };
 }
 

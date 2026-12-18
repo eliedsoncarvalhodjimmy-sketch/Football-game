@@ -67,6 +67,8 @@ export interface VistaJogador {
   minutos: number; notaMedia: number | null; lesoesEpoca: number;
   valor: number | null;
   meu: boolean;
+  /** Despromoção possível (só no clube do utilizador; 18/12/2026): escalão de destino. */
+  despromover?: 'Sub-21' | 'Sub-18';
   /** Jogador de outro clube: o que o scouting sabe (conhecimento %, OVR em intervalo) e o que se pode fazer. */
   scouting: { conhecimento: number; ovr: [number, number]; scout: string | null; vies: string | null } | null;
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
@@ -187,6 +189,11 @@ export function escalaoDe(w: World, j: number): Escalao {
   return e === ESC.sub21 ? 'sub21' : e === ESC.sub18 ? 'sub18' : 'principal';
 }
 
+function despromoverVista(w: World, j: number, dia: number, meu: boolean): { despromover?: 'Sub-21' | 'Sub-18' } {
+  const d = meu && w.academia ? w.academia.despromocao(j, dia) : null;
+  return d && 'para' in d ? { despromover: d.para === ESC.sub21 ? 'Sub-21' : 'Sub-18' } : {};
+}
+
 export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: number): VistaJogador {
   const st = w.jogadores!;
   const linha = linhaJogador(w, j, dia, escalaoDe(w, j));
@@ -234,7 +241,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: !fisicoEdicoes(st.ids[j])?.altura && !fisicoEditado.get(st.ids[j])?.altura, posicoes, grupos, papeis, papel, potencial: pot,
     numero: numeroDe(w, j),
     ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null } } : {}),
-    minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
+    minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado, ...despromoverVista(w, j, dia, meu),
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     accoes, ocultos, marcador,
     carreira: carreiraJogador(w, j),

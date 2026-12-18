@@ -2,6 +2,7 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
+import { proibicaoContratar } from '../club/proibicao.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
 import { escalaoEditado, fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { PLANO_PLANTEL } from '../config/negociacao.ts';
@@ -18,7 +19,7 @@ import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import { ATRACTIVIDADE as ATR } from '../config/atractividade.ts';
 import {
   ESCALOES, EXCEDENTE as EX, CORTE_RELATIVO, RELATORIO_INTAKE as RI, PERSONALIDADE, PERSONALIDADE_NEUTRA, INTAKE as I, MINUTOS_JUVENIS as MJ, DESENVOLVIMENTO_JUVENIL as DJ, PROMOCAO as PR,
-  ALICIAMENTO as AL, COMPENSACAO as CO, FORCA_JUVENIL as FJ, TABELA_JOVENS as TJ, daTabela, ESCALA_TABELA_FM,
+  ALICIAMENTO as AL, COMPENSACAO as CO, DESPROMOCAO, FORCA_JUVENIL as FJ, TABELA_JOVENS as TJ, daTabela, ESCALA_TABELA_FM,
   INCLINACAO_TABELA, DESLOCAMENTO_FRACOS, TETO_JUNIOR, CRESCIMENTO_ATE_18, POTENCIAL_DINAMICO as PD, CONTRATO_JUNIOR as CJ,
 } from '../config/academia.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
@@ -462,10 +463,60 @@ export class Academia {
     this.promovidos.push({ dia, clube: c, jogador: j, idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), foraDaCurva, motivo });
   }
 
+  /** Pode descer de escalão (equipa principal → Sub-21, Sub-21 → Sub-18)? Destino ou o motivo por que não pode. */
+  despromocao(j: number, dia: number): { para: number } | { motivo: string } {
+    const w = this.w, st = w.jogadores!, c = st.clube[j];
+    if (c < 0) return { motivo: 'O jogador não tem clube.' };
+    const idade = st.idade(j, dia), esc = this.escalao[j];
+    if (esc === ESC.sub18) return { motivo: 'Já está no Sub-18.' };
+    if (esc === ESC.sub21) {
+      if (idade >= ESCALOES.sub18.idade[1] + 1) return { motivo: `Só desce ao Sub-18 com ${ESCALOES.sub18.idade[1]} anos ou menos.` };
+      return this.vagaEscalao(c, ESC.sub18) ? { motivo: this.vagaEscalao(c, ESC.sub18)! } : { para: ESC.sub18 };
+    }
+    if (esc === ESC.reserva || !w.plantel[c].includes(j)) return { motivo: 'Só se despromovem jogadores da equipa principal ou do Sub-21.' };
+    const em = w.mercado?.contratos.emprestimo.get(j);
+    if (em && em.dono !== c) return { motivo: 'Está emprestado ao clube: não se despromove.' };
+    if (idade >= ESCALOES.sub21.idade[1] + 1) return { motivo: `Só desce ao Sub-21 com ${ESCALOES.sub21.idade[1]} anos ou menos.` };
+    if (w.plantel[c].filter((x) => st.clube[x] === c).length <= DESPROMOCAO.plantel_minimo) return { motivo: `A equipa principal não pode ficar com menos de ${DESPROMOCAO.plantel_minimo} jogadores.` };
+    return this.vagaEscalao(c, ESC.sub21) ? { motivo: this.vagaEscalao(c, ESC.sub21)! } : { para: ESC.sub21 };
+  }
+
+  /** Desce um jogador de escalão (decisão do utilizador; 18/12/2026). A moral cai; o contrato mantém-se. */
+  despromover(j: number, dia: number) {
+    const w = this.w, st = w.jogadores!, c = st.clube[j];
+    const d = this.despromocao(j, dia);
+    if ('motivo' in d) throw new Error(d.motivo);
+    this.garantir();
+    let queda = DESPROMOCAO.moral_sub21;
+    if (d.para === ESC.sub21) {
+      const top = [...w.plantel[c]].filter((x) => st.clube[x] === c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 11);
+      queda = DESPROMOCAO.moral_principal + (top.includes(j) ? DESPROMOCAO.moral_titular : 0);
+      w.plantel[c] = w.plantel[c].filter((x) => x !== j);
+      if (w.mercado?.util) w.mercado.util.paraEmprestar = w.mercado.util.paraEmprestar.filter((x) => x !== j);
+      if (w.balneario?.capitao === j) w.balneario.capitao = -1;
+      w.mercado?.recalcularFolha(c);
+    }
+    this.moverPara(j, d.para, c);
+    st.moral[j] = Math.max(1, st.moral[j] - queda);
+  }
+
   /** Sobe um jogador do Sub-18 ao Sub-21 (decisão do utilizador). */
   subirAoSub21(j: number) {
     if (this.escalao[j] !== ESC.sub18) throw new Error('Não está no Sub-18.');
     this.moverPara(j, ESC.sub21, this.w.jogadores!.clube[j]);
+  }
+
+  /** Vaga no escalão (Sub-21/Sub-18) do clube para uma contratação; null se houver, senão o motivo. */
+  vagaEscalao(c: number, esc: number): string | null {
+    const sub21 = esc === ESC.sub21, n = (sub21 ? this.sub21 : this.sub18)[c]?.length ?? 0, max = sub21 ? ESCALOES.sub21.maximo : ESCALOES.sub18.maximo;
+    return n >= max ? `${sub21 ? 'Sub-21' : 'Sub-18'} cheio (${max}): liberta uma vaga` : null;
+  }
+
+  /** Entra no escalão de um clube vindo de outro (compra a um Sub-21/Sub-18: 18/12/2026). Já saiu do plantel principal. */
+  entrarEscalao(j: number, c: number, esc: number, dia: number) {
+    this.garantir();
+    this.moverPara(j, esc, c);
+    this.entrada[j] = dia;
   }
 
   private moverPara(j: number, esc: number, c: number) {
@@ -803,7 +854,7 @@ export class Academia {
     const sc = m.scouting;
     const rng = Rng.de(w.semente, 'aliciamento', dia);
     for (let c = 0; c < w.clubes.length; c++) {
-      if (w.liga[c] < 0 || e.controlador(c).tipo === 'utilizador' || !rng.chance(AL.prob_clube * (0.5 + this.usoAcademia(c)))) continue;
+      if (w.liga[c] < 0 || e.controlador(c).tipo === 'utilizador' || proibicaoContratar(e, c) || !rng.chance(AL.prob_clube * (0.5 + this.usoAcademia(c)))) continue;
       const L = ovrAlvoClube(w, c);
       let melhor = -1, mv = -Infinity;
       for (const j of sc.conhecidos(c)) {

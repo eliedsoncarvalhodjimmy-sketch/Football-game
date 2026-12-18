@@ -234,3 +234,14 @@ export const LIGAS_JUVENIS = {
   parte_minima: 0.2,
   parte_escala: 0.45,
 };
+
+/** Despromoção (18/12/2026, pedido do utilizador): equipa principal → Sub-21 (até aos 21 anos) e Sub-21 → Sub-18 (até aos 18),
+ *  quando há vaga. A moral cai (mais a quem é titular no onze ideal e na despromoção da equipa principal); o contrato mantém-se. */
+export const DESPROMOCAO = {
+  /** Queda da moral (escala 1–20): da equipa principal ao Sub-21; do Sub-21 ao Sub-18; a mais se estiver entre os 11 melhores do plantel. */
+  moral_principal: 4,
+  moral_sub21: 2,
+  moral_titular: 3,
+  /** A equipa principal não fica abaixo deste número de jogadores. */
+  plantel_minimo: 22,
+};

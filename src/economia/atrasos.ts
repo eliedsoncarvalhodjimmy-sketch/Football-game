@@ -3,6 +3,7 @@
 // A partir do 2.º mês seguido: as consequências do Bloco 1, por credor. Acabam quando a caixa volta a positiva.
 // Lógica pura e determinística (sementes por clube, contrato e dia).
 import { Rng } from '../core/rng.ts';
+import { PROIBICAO_CONTRATAR } from '../config/divida.ts';
 import { ATRASOS as A, DEF_CREDOR, type Credor } from '../config/dividas.ts';
 import { prestacao, amortizarContrato, type ContratoDivida } from './dividas.ts';
 import type { Economia } from './motorEconomico.ts';
@@ -63,8 +64,8 @@ function sancionar(e: Economia, c: number, k: ContratoDivida, n: number, dia: nu
       break;
     }
     case 'clubes':
-      s.proibidoAte[c] = Math.max(s.proibidoAte[c], dia + A.clubes_proibicao_dias);
-      if (primeira) evento(e, c, dia, `${nome}: queixa por falta de pagamento — proibição de inscrever jogadores até regularizar`);
+      // Queixa do credor; a proibição de contratar só vem com a dívida a clubes e atletas acima de 1,5× a receita (src/club/proibicao.ts).
+      if (primeira) evento(e, c, dia, `${nome}: queixa por falta de pagamento — acima de ${String(PROIBICAO_CONTRATAR.divida_clubes_atletas).replace('.', ',')}× a receita em dívida a clubes e atletas, o clube fica proibido de contratar`);
       break;
     case 'laboral': {
       const st = w.jogadores;

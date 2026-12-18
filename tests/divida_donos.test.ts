@@ -1,4 +1,5 @@
 // Prompt 3, Bloco B: dívida, administração, fair play financeiro e donos.
+import { proibicaoContratar } from '../src/club/proibicao.ts';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo, dados } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
@@ -82,7 +83,8 @@ describe('dívida e administração', () => {
     expect(racioDivida(e, c)).toBeGreaterThan(ADMINISTRACAO.divida);
     gerirMes(e, c, dia());
     expect(e.pontosPendentes.get(c)).toBe(ADMINISTRACAO.pontos);
-    expect(s.proibidoAte[c]).toBeGreaterThan(dia());
+    // 18/12/2026: insolvência (administração) proíbe contratar enquanto durar.
+    expect(proibicaoContratar(e, c)?.motivo).toBe('insolvencia');
     expect(s.saude[c]).toBe(3);
     expect(s.divida(c)).toBeLessThan(div0 * (1 - ADMINISTRACAO.perdao) + 1);
     expect(v.plantel[c].filter((j) => st.clube[j] === c).length).toBeGreaterThanOrEqual(CONTRATOS.plantel_minimo);
@@ -92,7 +94,7 @@ describe('dívida e administração', () => {
 });
 
 describe('regime de sanções do utilizador', () => {
-  it('limite de dívida: acima de 1,5× proibição de contratar até voltar a 1×; aviso a partir de 1,2×', async () => {
+  it('limite de dívida: acima de 1,5× multa até voltar a 1× (sem proibição de contratar: só a dívida a clubes e atletas proíbe); aviso a partir de 1,2×', async () => {
     const v = await mundo();
     const e = v.economia!, s = e.clubes;
     const c = v.ligaPorId('FRA1').clubes[6];
@@ -108,20 +110,21 @@ describe('regime de sanções do utilizador', () => {
     s.dividaBanco[c] = banco(1.7);
     gerirMes(e, c, dia() + 30);
     expect(s.banDivida[c]).toBe(1);
-    expect(s.proibidoAte[c]).toBeGreaterThan(dia() + 30);
+    // 18/12/2026 (regra do utilizador): a dívida geral não proíbe contratar; só a insolvência e a dívida a clubes e atletas.
+    expect(proibicaoContratar(e, c)?.motivo === 'insolvencia').toBe(false);
     s.dividaBanco[c] = banco(0.9);
     gerirMes(e, c, dia() + 60);
     expect(s.banDivida[c]).toBe(0);
   }, 60000);
 
-  it('recuperação judicial: −6 pontos, proibição até ao fim da próxima janela, dívida renegociada', async () => {
+  it('recuperação judicial: −6 pontos e dívida renegociada (não é insolvência: não proíbe contratar)', async () => {
     const v = await mundo();
     const e = v.economia!, s = e.clubes;
     const c = v.ligaPorId('ESP2').clubes[2];
     recuperacaoJudicial(e, c, dia());
     expect(e.pontosPendentes.get(c)).toBe(RECUPERACAO.pontos);
-    expect(s.proibidoAte[c]).toBeGreaterThan(dia());
-    expect(s.proibidoAte[c]).toBeLessThan(dia() + 200);
+    expect(s.administracaoAte[c]).toBe(0);
+    expect(proibicaoContratar(e, c)?.motivo === 'insolvencia').toBe(false);
     expect(s.juroBanco[c]).toBeCloseTo(RECUPERACAO.juro);
     expect(s.prazoBanco[c]).toBe(RECUPERACAO.prazo_anos);
   }, 60000);

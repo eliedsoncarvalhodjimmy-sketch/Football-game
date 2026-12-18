@@ -28,7 +28,7 @@ export const DICAS = [
   'Os olheiros de jovens fazem uma missão de cada vez: escolhe bem o país.',
   'O intake chega em Junho: 6 a 12 jovens directamente para o Sub-18.',
   'O conselho de administração avalia-te pelos objectivos da época.',
-  'Um clube com dívida acima de 1,5× a receita fica proibido de contratar.',
+  'Um clube insolvente ou com dívidas a clubes e atletas acima de 1,5× a receita fica proibido de contratar até regularizar.',
   'O Golden Boy é para jogadores até aos 21 anos.',
 ];
 

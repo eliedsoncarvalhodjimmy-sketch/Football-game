@@ -13,7 +13,8 @@ export const DIVIDA = {
   juro_dono: 0.01,
   /** Aviso: dívida a partir de 1,2× a receita. */
   aviso: 1.2,
-  /** Limite de dívida: acima de 1,5× a receita, proibição de contratar até a dívida voltar a 1× + multa anual de 2% da receita. */
+  /** Limite de dívida (total): acima de 1,5× a receita, multa anual de 2% da receita até a dívida voltar a 1× (sem proibição
+   *  de contratar desde 18/12/2026: essa só vem da insolvência ou da dívida a clubes e atletas, PROIBICAO_CONTRATAR). */
   limite_sancao: 1.5,
   saida_proibicao: 1.0,
   multa_limite: 0.02,
@@ -109,3 +110,11 @@ export const DIVIDA_INICIAL = {
 /** Injecção de capital do dono por rácio da massa salarial (Bloco 4): além dos 25 % da receita, o dono pode cobrir a massa
  *  salarial acima de `massa_alvo` × receita (clubes financiados pelo dono, como os do Estado), dentro da capacidade dele. */
 export const INJECCAO_MASSA = { massa_alvo: 0.7 };
+
+/** Proibição de contratar (18/12/2026, regra do utilizador): só com o clube insolvente (em administração) ou com a dívida a
+ *  clubes e atletas (contratos do credor «Clubes e atletas» + parcelas de transferências por pagar) acima de x × a receita.
+ *  Dura enquanto a causa durar: acaba assim que o clube regulariza. Trava compras, empréstimos recebidos, livres e
+ *  transferências de jovens; vender e emprestar continuam. */
+export const PROIBICAO_CONTRATAR = {
+  divida_clubes_atletas: 1.5,
+};

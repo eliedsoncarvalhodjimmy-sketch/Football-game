@@ -1,6 +1,7 @@
 // Dívida, administração, fair play financeiro, donos e venda de clubes (Prompt 3, Bloco B).
 // Funções chamadas pelo motor económico: mensal (financiamento, amortização, insolvência),
 // fecho de época (amortização bancária, sanções, objectivo do dono, venda, eventos raros) e abertura (objectivo, injecção, pontos).
+import { proibicaoContratar } from './proibicao.ts';
 import { Rng } from '../core/rng.ts';
 import { DIVIDA as DV, ADMINISTRACAO as AD, RECUPERACAO as RJ, PONTOS_CAIXA as PC, FAIR_PLAY_AVISO as FPA, INJECCAO_MAXIMA, INJECCAO_MASSA, DIVIDA_INICIAL as DI } from '../config/divida.ts';
 import { liquidar, penalizacaoLiquidacao } from '../economia/liquidacao.ts';
@@ -70,24 +71,6 @@ export function mesesAtraso(e: Economia, c: number): number {
   const s = e.clubes;
   const falta = -s.caixa[c] - s.descoberto(c);
   return falta <= 0 ? 0 : falta / Math.max(1, s.folha[c] / 12);
-}
-
-/** Dia em que fecha a próxima janela de transferências da liga do clube (ou a actual, se estiver aberta). */
-export function fimProximaJanela(e: Economia, c: number, dia: number): number {
-  const l = e.w.liga[c];
-  const janelas = l >= 0 ? e.w.ligas[l].regras.janelas_transferencias : [];
-  if (!janelas?.length) return dia + 120;
-  const ano = new Date(dia * 864e5).getUTCFullYear();
-  let melhor = Infinity;
-  for (const jn of janelas) for (const a of [ano - 1, ano, ano + 1]) {
-    const [m, d] = jn.fecha.split('-').map(Number);
-    const [ma, da] = jn.abre.split('-').map(Number);
-    const abre = Math.floor(Date.UTC(a, ma - 1, da) / 864e5);
-    let fecha = Math.floor(Date.UTC(a, m - 1, d) / 864e5);
-    if (fecha < abre) fecha = Math.floor(Date.UTC(a + 1, m - 1, d) / 864e5);
-    if (fecha > dia && fecha < melhor) melhor = fecha;
-  }
-  return melhor === Infinity ? dia + 120 : melhor;
 }
 
 // ---------------------------------------------------------------- mensal
@@ -170,22 +153,22 @@ export function gerirMes(e: Economia, c: number, dia: number) {
   if (s.administracaoAte[c]) {
     if (r <= AD.regularizado && !s.emFaltaCaixa(c)) {
       s.administracaoAte[c] = 0;
-      s.proibidoAte[c] = dia;
       s.saude[c] = e.calcularSaude(c);
-      evento(e, { dia, clube: c, tipo: 'saida_administracao', texto: 'situação regularizada: sai de administração e acaba a proibição de contratar' });
-    } else s.proibidoAte[c] = Math.max(s.proibidoAte[c], dia + 31);
+      evento(e, { dia, clube: c, tipo: 'saida_administracao', texto: 'situação regularizada: sai de administração' });
+    }
   } else if (r > AD.divida) { entrarAdministracao(e, c, dia); return; }
   // 3. Recuperação judicial (dívida > 2,5×), a pedido do dono.
   else if (r > RJ.divida && (!s.rjUltimo[c] || dia - s.rjUltimo[c] > RJ.intervalo_anos * 365) && e.controlador(c).pedirRecuperacao(w, e, c)) recuperacaoJudicial(e, c, dia);
-  // 4. Limite de dívida (> 1,5×): proibição de contratar até voltar a 1× (a multa é anual, no fecho de época).
+  // 4. Limite de dívida (> 1,5×): multa anual (no fecho de época) até voltar a 1×.
   if (r > DV.limite_sancao && !s.banDivida[c]) {
     s.banDivida[c] = 1;
-    evento(e, { dia, clube: c, tipo: 'limite_divida', texto: `dívida de ${racioDivida(e, c).toFixed(2)}× a receita: proibição de contratar até voltar a ${DV.saida_proibicao}×` });
+    evento(e, { dia, clube: c, tipo: 'limite_divida', texto: `dívida de ${racioDivida(e, c).toFixed(2)}× a receita: multa anual de ${(100 * DV.multa_limite).toFixed(0)}% da receita até voltar a ${DV.saida_proibicao}×` });
   } else if (s.banDivida[c] && r <= DV.saida_proibicao) {
     s.banDivida[c] = 0;
-    evento(e, { dia, clube: c, tipo: 'fim_proibicao', texto: 'dívida de volta a 1× a receita: acaba a proibição de contratar' });
+    evento(e, { dia, clube: c, tipo: 'aviso', texto: 'dívida de volta a 1× a receita: acaba a multa do limite de dívida' });
   }
-  if (s.banDivida[c]) s.proibidoAte[c] = Math.max(s.proibidoAte[c], dia + 31);
+  // Proibição de contratar (insolvência ou dívida a clubes e atletas > 1,5×): notícias de início e de fim.
+  avisarProibicao(e, c, dia);
   // 5. Avisos: dívida ≥ 1,2× (uma vez por subida), caixa negativa, salários em atraso.
   if (r >= DV.aviso && !s.avisoDivida[c]) { s.avisoDivida[c] = 1; evento(e, { dia, clube: c, tipo: 'aviso', texto: `aviso: dívida de ${racioDivida(e, c).toFixed(2)}× a receita` }); }
   else if (r < DV.aviso) s.avisoDivida[c] = 0;
@@ -203,25 +186,32 @@ export function gerirMes(e: Economia, c: number, dia: number) {
   }
 }
 
-/** Recuperação judicial: −6 pontos, proibição de contratar durante a próxima janela, dívida bancária renegociada (juro e prazo). */
+/** Proibição de contratar (src/club/proibicao.ts): regista o início e o fim (a regra aplica-se na hora, no mercado). */
+export function avisarProibicao(e: Economia, c: number, dia: number) {
+  const s = e.clubes, p = proibicaoContratar(e, c);
+  const agora = p ? (p.motivo === 'insolvencia' ? 1 : 2) : 0;
+  if (agora === s.proibicao[c]) return;
+  if (p) evento(e, { dia, clube: c, tipo: 'limite_divida', texto: `${p.texto} Dura ${p.ate}.` });
+  else evento(e, { dia, clube: c, tipo: 'fim_proibicao', texto: 'situação regularizada: acaba a proibição de contratar' });
+  s.proibicao[c] = agora;
+}
+
+/** Recuperação judicial: −6 pontos, dívida bancária renegociada (juro e prazo). Não é insolvência: não proíbe contratar. */
 export function recuperacaoJudicial(e: Economia, c: number, dia: number) {
   const s = e.clubes;
   s.rjUltimo[c] = dia;
   e.penalizar(c, RJ.pontos, 'recuperação judicial', dia);
-  const fim = fimProximaJanela(e, c, dia);
-  s.proibidoAte[c] = Math.max(s.proibidoAte[c], fim);
   e.dividas.reconciliar(s, c, dia);
   e.dividas.impor(s, c, 'banco', RJ.juro / 12, RJ.prazo_anos * 12, dia);
   s.juroBanco[c] = RJ.juro;
   s.prazoBanco[c] = RJ.prazo_anos;
-  evento(e, { dia, clube: c, tipo: 'recuperacao_judicial', texto: `recuperação judicial: −${RJ.pontos} pontos, proibição de contratar até ${new Date(fim * 864e5).toISOString().slice(0, 10)}, dívida renegociada (${100 * RJ.juro}%, ${RJ.prazo_anos} anos)`, valor: s.divida(c) });
+  evento(e, { dia, clube: c, tipo: 'recuperacao_judicial', texto: `recuperação judicial: −${RJ.pontos} pontos, dívida renegociada (${100 * RJ.juro}%, ${RJ.prazo_anos} anos)`, valor: s.divida(c) });
 }
 
 export function entrarAdministracao(e: Economia, c: number, dia: number) {
   const w = e.w, s = e.clubes, st = w.jogadores;
   const receita = Math.max(1, s.receitaPrevista[c]);
   s.administracaoAte[c] = dia;
-  s.proibidoAte[c] = Math.max(s.proibidoAte[c], dia + 31);
   s.saude[c] = 3;
   e.penalizar(c, AD.pontos, 'administração', dia);
   // Venda forçada (até ao mercado do Prompt 4: saída para a lista de livres) dos salários mais altos, sem tocar nos melhores.
@@ -252,8 +242,9 @@ export function entrarAdministracao(e: Economia, c: number, dia: number) {
   s.dividaParcelas[c] *= 1 - AD.perdao;
   s.mover(c, AD.caixa_nova * receita - s.caixa[c], 'ajustes', 'administração: caixa reposta');
   const d = e.donos[c];
-  const texto = `entra em administração: −${AD.pontos} pontos, proibição de contratar até regularizar, ${saidas} jogadores ${w.mercado ? 'postos à venda' : 'saem'}, dívida de ${(antes / 1e6).toFixed(1)} para ${(s.divida(c) / 1e6).toFixed(1).replace('.', ',')} M€`;
+  const texto = `entra em administração: −${AD.pontos} pontos, proibição de contratar até sair da administração, ${saidas} jogadores ${w.mercado ? 'postos à venda' : 'saem'}, dívida de ${(antes / 1e6).toFixed(1)} para ${(s.divida(c) / 1e6).toFixed(1).replace('.', ',')} M€`;
   evento(e, { dia, clube: c, tipo: 'administracao', texto, valor: antes - s.divida(c) });
+  avisarProibicao(e, c, dia);
   // Perda do controlo do clube: novo dono por valor baixo (nos clubes de sócios, uma comissão administrativa até regularizar).
   if (d && d.tipo !== 'adeptos') trocarDono(e, c, dia, 'administração', AD.preco * receita, Rng.de(w.semente, 'administracao', w.clubes[c].id, dia));
   else if (d) evento(e, { dia, clube: c, tipo: 'evento_raro', texto: 'os sócios perdem o controlo: comissão administrativa até regularizar' });
@@ -276,7 +267,7 @@ export function fecharEpocaFinancas(e: Economia, t: Temporada, reg: RegistoEpoca
     // Fair play salarial: a massa acima do balizador da liga (ou perto dele) dá aviso.
     // Prompt 20, Bloco 6: Squad Cost Ratio (salários + amortizações + agentes ÷ receita + lucro de jogadores) ≤ 80%.
     if (b) fairPlayEpoca(e, c, b, dia, t.ano, id);
-    // Limite de dívida: multa anual de 2% da receita enquanto durar a proibição.
+    // Limite de dívida: multa anual de 2% da receita enquanto a dívida não voltar a 1×.
     if (s.banDivida[c]) {
       s.lancar(c, 'multas', DV.multa_limite * receita);
       evento(e, { dia, clube: c, tipo: 'limite_divida', texto: `multa anual do limite de dívida (${(100 * DV.multa_limite).toFixed(0).replace('.', ',')}% da receita)`, valor: DV.multa_limite * receita });

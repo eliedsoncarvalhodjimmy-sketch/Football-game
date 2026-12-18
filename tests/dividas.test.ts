@@ -491,7 +491,6 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     // Mês 1: a caixa (com o descoberto tolerado, DECISIONS 263) chega para laboral e fisco (pagos primeiro); banco, clubes,
     // câmara e dono ficam por pagar → só avisos.
     s.caixa[c] = 2.5 * P - s.descoberto(c);
-    const proibido0 = s.proibidoAte[c];
     e.dividas.pagarMes(s, c);
     expect(k('laboral').porPagar).toBe(false);
     expect(k('fisco').porPagar).toBe(false);
@@ -501,7 +500,6 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     expect(k('laboral').emAtraso).toBe(0);
     expect(ev(d).filter((t) => t.startsWith('Aviso de'))).toHaveLength(4);
     expect(ev(d).some((t) => t.includes('Banco') && t.includes('penhora das receitas de TV'))).toBe(true);
-    expect(s.proibidoAte[c]).toBe(proibido0);
     expect(e.donoRetrai.has(c)).toBe(false);
     // Mês 2: caixa abaixo do descoberto → sanções nos que já tinham aviso; aviso no laboral e no fisco.
     const capBanco = k('banco').capital;
@@ -511,7 +509,8 @@ describe('Bloco 6: IA, consequências dos atrasos e estabilidade', () => {
     atrasosMes(e, c, d + 30);
     expect(k('banco').capital).toBeGreaterThan(aposPagar); // juro de mora
     expect(k('banco').capital).toBeLessThan(capBanco + 1);
-    expect(s.proibidoAte[c]).toBeGreaterThanOrEqual(d + 30 + ATRASOS.clubes_proibicao_dias);
+    // 18/12/2026: a queixa dos clubes não proíbe por si; só a dívida a clubes e atletas acima de 1,5× a receita.
+    expect(ev(d + 30).some((t) => t.startsWith('Clubes e atletas: queixa'))).toBe(true);
     expect(e.donoRetrai.has(c)).toBe(false); // o dono só corta ao 3.º mês
     expect(k('laboral').emAtraso).toBe(1);
     expect(ev(d + 30).some((t) => t.startsWith('Aviso de Acordos laborais'))).toBe(true);

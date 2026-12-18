@@ -87,6 +87,7 @@ export type Comando =
   | { tipo: 'mensagens'; ids: number[]; accao: 'arquivar' | 'desarquivar' | 'eliminar' }
   | { tipo: 'marcador'; marcador: TipoMarcador; jogador: string | null }
   | { tipo: 'promover'; jogador: string }
+  | { tipo: 'despromover'; jogador: string }
   // A3: mercado
   | { tipo: 'negociar'; jogador: string; negocio: TipoNeg }
   | { tipo: 'propostaClube'; id: number; valor: number; vendaFutura: number; parcelas: string; troca: string | null }
@@ -785,6 +786,12 @@ export class Sessao {
         if (e === 'sub21') ac.promover(j, dia, false, 'utilizador');
         else if (e === 'sub18') ac.subirAoSub21(j);
         else throw new Error('Já está na equipa principal.');
+        break;
+      }
+      case 'despromover': {
+        const j = idx(cmd.jogador);
+        if (st.clube[j] !== c) throw new Error('O jogador não é do teu clube.');
+        w.academia!.despromover(j, dia);
         break;
       }
     }
