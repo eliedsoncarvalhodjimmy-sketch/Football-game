@@ -13,7 +13,8 @@ const ids = new Set(ATRIBUTOS.map((a) => a.id as string));
 /** Atributos destacados no HTML da ficha: nome → nível. */
 function destacados(html: string): Map<string, string> {
   const m = new Map<string, string>();
-  for (const x of html.matchAll(/<span class="dest-(chave|imp)" title="[^"]*">([^<]+)<\/span>/g)) m.set(x[2], x[1]);
+  // 18/12/2026: o destaque é uma faixa na linha inteira do atributo (como no FM).
+  for (const x of html.matchAll(/<div class="atr-linha dest-(chave|imp)" title="[^"]*"><span>([^<]+)<\/span>/g)) m.set(x[2], x[1]);
   return m;
 }
 
