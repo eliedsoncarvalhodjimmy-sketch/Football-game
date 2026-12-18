@@ -1357,6 +1357,9 @@ export class Mercado {
     for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && e.controlador(c).tipo !== 'utilizador') emJogo.push(c);
     const cedidos = new Map<number, number>(), recebidos = new Map<number, number>();
     for (const [j, x] of this.contratos.emprestimo) { cedidos.set(x.dono, (cedidos.get(x.dono) ?? 0) + 1); recebidos.set(st.clube[j], (recebidos.get(st.clube[j]) ?? 0) + 1); }
+    // 18/12/2026: os pedidos de empréstimo em curso também contam para o limite de recebidos (antes, vários clubes
+    // ofereciam ao mesmo destino na mesma semana e ele ficava com 7 de uma vez).
+    for (const n of this.negocios) if (n.tipo === 'emprestimo' && n.estado !== 'falhou' && n.estado !== 'concluido') recebidos.set(n.comprador, (recebidos.get(n.comprador) ?? 0) + 1);
     for (const [c, plano] of this.planos.porClube) {
       // Os jovens a emprestar e os excedentes novos (até x anos).
       const lista = [...plano.emprestar, ...plano.excedentes.filter((x) => !x.motivo.startsWith('não encaixa') && st.idade(x.j, segunda) <= P.colocar_idade_excedente).map((x) => x.j)];
@@ -1381,7 +1384,7 @@ export class Mercado {
       if (melhor >= 0) {
         this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
         const ne = this.abrir('emprestimo', j, melhor, segunda + rng.int(0, 4), 0, 0, rng);
-        if (ne) ne.emprestimo = this.termosEmprestimo(j, segunda, rng);
+        if (ne) { ne.emprestimo = this.termosEmprestimo(j, segunda, rng); recebidos.set(melhor, (recebidos.get(melhor) ?? 0) + 1); }
       }
     }
     // Jogadores que o utilizador pôs para empréstimo: um por semana procura destino (o utilizador aceita ou recusa o pedido).
