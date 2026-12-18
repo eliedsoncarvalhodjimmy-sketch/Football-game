@@ -33,6 +33,7 @@ if (existsSync(join(RAIZ_REPO, 'data/fm27/rostos-fm27/indice.json'))) writeFileS
 if (existsSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'))) writeFileSync(join(saida, '_fm27/edicoes.json'), JSON.stringify(JSON.parse(readFileSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'), 'utf8'))));
 // Seleccionadores das selecções (DECISIONS 282; privado): entram no pacote refeito.
 if (existsSync(join(pasta, F.selecoes))) writeFileSync(join(saida, '_fm27/selecoes.json'), JSON.stringify(JSON.parse(ler(F.selecoes))));
+if (existsSync(join(pasta, F.arranque))) writeFileSync(join(saida, '_fm27/arranque.json'), JSON.stringify(JSON.parse(ler(F.arranque))));
 console.log(`Importação FM27 (${Math.round(performance.now() - t0)} ms) → ${F.overlay}/  assinatura ${r.assinatura}`);
 console.log(`  leitura: ${Object.entries(r.leitura).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 console.log(`  clubes reais ${r.clubes.reais}; gerados ${JSON.stringify(r.clubes.gerados)}; sem FM27 ${r.clubes.semFm.length}; FM27 ignorados ${r.clubes.ignoradosFm.length}`);

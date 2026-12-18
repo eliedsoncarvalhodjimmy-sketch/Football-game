@@ -13,6 +13,7 @@ import { CANSACO_INSTRUCOES } from '../config/tacticas.ts';
 import { RAPIDO } from '../config/motor.ts';
 import { ESTATISTICAS_JANELA } from '../config/premios.ts';
 import { passagem } from '../premios/janela.ts';
+import { pesoArranque } from '../engine/arranqueReal.ts';
 import { N_CAT } from '../players/store.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
 import { SIMULACAO_ONZE } from '../config/simulacao.ts';
@@ -40,11 +41,16 @@ export interface Lado {
 }
 
 /** Forma da época de um clube (o "choque de forma" da Fase 1), em fracção da força. */
-export function formaEpoca(w: World, c: number): number {
+export function formaEpoca(w: World, c: number, dia?: number): number {
   const l = w.liga[c];
   const g = l >= 0 ? w.ligas[l].regras.epoca.calendario : 'ago_mai';
   const rng = Rng.de(w.semente, 'formaEpoca', w.clubes[c].id, g, w.epocaPorGrupo[g] ?? w.epoca);
-  return clamp(rng.normal(0, M.forma_epoca.desvio), -M.forma_epoca.limite, M.forma_epoca.limite);
+  const f = clamp(rng.normal(0, M.forma_epoca.desvio), -M.forma_epoca.limite, M.forma_epoca.limite);
+  // Arranque realista da 1.ª época (fm27): o momento do relatório substitui a forma sorteada e desvanece depois.
+  const m = w.arranqueReal?.momento.get(c);
+  if (m === undefined || dia === undefined || g !== 'ago_mai') return f;
+  const k = pesoArranque(w, dia);
+  return m * k + f * (1 - k);
 }
 
 /** Modificadores de uma equipa para um jogo (cada um com limite; total limitado a ±15%). */
@@ -80,7 +86,7 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
   if (pre) p.pretemporada = pre;
   const total = clamp(Object.values(p).reduce((s, x) => s + x, 0), -M.limite_total, M.limite_total);
   // Forma da época (equivalente ao choque de forma da Fase 1): nível do clube na época, fora do tecto dos modificadores de jogo.
-  p.forma_epoca = formaEpoca(w, c);
+  p.forma_epoca = formaEpoca(w, c, dia);
   return { total, parcelas: p };
 }
 
@@ -225,6 +231,12 @@ export function probLesaoJogo(w: World, j: number, clube: number, dia: number): 
 /** Contexto do jogo para a janela dos prémios (Prompt 8): categoria da competição, jogo grande, xG do adversário. */
 export interface CtxJanela { cat: number; grande: boolean; xgContra: number; penaltisDefendidos?: number; repAdv: number }
 
+/** Goleadores do relatório (arranque realista da 1.ª época): peso de marcador maior, a desvanecer como o momento. */
+function marcadorArranque(w: World, j: number, dia: number): number {
+  const k = w.arranqueReal?.marcador.get(j);
+  return k === undefined ? 1 : 1 + (k - 1) * pesoArranque(w, dia);
+}
+
 export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela): ResumoLado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[lado.clube];
@@ -235,7 +247,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   for (const x of parts) {
     const fm = x.minutos / duracao;
     pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + pontuacao(st, x.j, 'finalizacao') / 20));
-    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.4 + st.atr[x.j * N_ATR + IDX.fin] / 20));
+    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.4 + st.atr[x.j * N_ATR + IDX.fin] / 20) * marcadorArranque(w, x.j, dia));
     pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (0.4 + pontuacao(st, x.j, 'criacao') / 20));
     pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));
   }

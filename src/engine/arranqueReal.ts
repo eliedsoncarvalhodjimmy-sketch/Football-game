@@ -1,0 +1,67 @@
+// Arranque realista da 1.ª época (config/arranqueReal.ts). Objecto simples (sem classe) para o estado gravado clonar.
+import { ARRANQUE_REAL as A } from '../config/arranqueReal.ts';
+import { PERFIS } from '../config/treinadores.ts';
+import type { World } from './world.ts';
+
+export interface DadosArranque {
+  data: string;
+  epoca: number;
+  ligas: Record<string, { clube: string; pts: number; j: number }[]>;
+  treinadores: { clube: string; treinador: string; perfil: string; formacao: string }[];
+  marcadores: { nome: string; clube: string; golos: number; j: number }[];
+  /** Escrito pela calibração: momento por clube e multiplicador por goleador ("nome|clube"). */
+  calibracao?: { clubes: Record<string, number>; marcadores: Record<string, number> };
+}
+
+export interface ArranqueReal {
+  epoca: number;
+  diaRef: number;
+  diaFim: number;
+  /** Momento por índice de clube (só os listados). */
+  momento: Map<number, number>;
+  /** Multiplicador do peso de marcador por índice de jogador. */
+  marcador: Map<number, number>;
+}
+
+const dia = (s: string) => Math.round(new Date(`${s}T00:00:00Z`).getTime() / 86400000);
+export const normNome = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** Liga os nomes do ficheiro aos clubes, treinadores e jogadores do mundo; ajusta o estilo e o esquema dos treinadores listados. */
+export function iniciarArranqueReal(w: World, d: DadosArranque): ArranqueReal {
+  const porNome = new Map<string, number>();
+  w.clubes.forEach((c, i) => { if (w.liga[i] >= 0) porNome.set(normNome(c.nome), i); });
+  const momento = new Map<number, number>(), marcador = new Map<number, number>();
+  const cal = d.calibracao;
+  for (const linhas of Object.values(d.ligas)) for (const l of linhas) {
+    const c = porNome.get(normNome(l.clube));
+    if (c !== undefined) momento.set(c, Math.max(-A.limite, Math.min(A.limite, cal?.clubes[l.clube] ?? 0)));
+  }
+  for (const t of d.treinadores) {
+    const c = porNome.get(normNome(t.clube));
+    const tr = c !== undefined ? w.motor?.treinadores[c] : undefined;
+    const p = PERFIS.find((x) => x.id === t.perfil);
+    if (!tr || !p || !normNome(tr.nome).includes(normNome(t.treinador))) continue;
+    tr.perfil = p.id;
+    tr.formacoes = [t.formacao, ...p.formacoes.filter((f) => f !== t.formacao)];
+    tr.instrucoes = { ...p.instrucoes };
+    tr.papeis = { ...p.papeis };
+  }
+  const st = w.jogadores;
+  if (st) for (const m of d.marcadores) {
+    const c = porNome.get(normNome(m.clube));
+    if (c === undefined) continue;
+    const alvo = normNome(m.nome);
+    const j = w.plantel[c].find((x) => normNome(st.nomes[x]).split(/[\s-]+/).includes(alvo) || normNome(st.nomes[x]) === alvo);
+    if (j === undefined) continue;
+    const k = cal?.marcadores[`${m.nome}|${m.clube}`] ?? 1 + A.marcador_por_golo_jogo * (m.golos / m.j);
+    marcador.set(j, Math.max(A.marcador_min, Math.min(A.marcador_max, k)));
+  }
+  return { epoca: d.epoca, diaRef: dia(d.data || A.data_reserva), diaFim: dia(A.fim), momento, marcador };
+}
+
+/** Peso do arranque real num dia (1 até à data do relatório, 0 depois do fim; 0 fora da 1.ª época). */
+export function pesoArranque(w: World, dia: number): number {
+  const a = w.arranqueReal;
+  if (!a || (w.epocaPorGrupo.ago_mai ?? w.epoca) !== a.epoca) return 0;
+  return dia <= a.diaRef ? 1 : Math.max(0, 1 - (dia - a.diaRef) / (a.diaFim - a.diaRef));
+}

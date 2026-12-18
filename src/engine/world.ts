@@ -30,6 +30,7 @@ import { gerarTreinadores, aplicarTreinadoresCsv } from '../coaches/gerador.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
+import { iniciarArranqueReal, type ArranqueReal } from './arranqueReal.ts';
 import { definirFotosEditadas, quarentenaFotos } from '../players/fotosEditadas.ts';
 import { definirSelecoesFm27 } from '../players/selecoesNacionais.ts';
 import { coresComEscudo } from '../data/escudos.ts';
@@ -132,6 +133,8 @@ export class World {
   assinaturaFm27 = '';
   /** Importação do FM27 (plantéis reais, academia, contratos); null nos mundos gerados. */
   fm27: EstadoFm27 | null = null;
+  /** Arranque realista da 1.ª época (só fm27 com arranque.json; src/engine/arranqueReal.ts). */
+  arranqueReal: ArranqueReal | null = null;
   private porId = new Map<string, number>();
 
   constructor(semente: number, epoca: number, continental: Continental | null) {
@@ -255,6 +258,8 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   baseSupertacasInicial(w);
   if (op.jogadores !== false) gerarJogadoresMundo(w, d, op.afinar !== false);
   if (op.jogadores !== false && d.fm27) quarentenaFotos((id) => w.jogadores?.idx(id) !== undefined);
+  // Arranque realista da 1.ª época (relatório do utilizador; privado, só no fm27).
+  if (op.jogadores !== false && d.fm27?.arranque) w.arranqueReal = iniciarArranqueReal(w, d.fm27.arranque);
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);
   if (op.jogadores !== false) w.selecoes = new MundoSelecoes(w, diaInicioMundo());
   w.janelaPremios = new JanelaPremios(w);

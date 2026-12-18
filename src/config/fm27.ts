@@ -55,6 +55,8 @@ export const FICHEIROS_FM27 = {
   livres: 'livres_fm27.json',
   /** Seleccionadores das selecções nacionais (lista do utilizador ligada ao save); privado, opcional (DECISIONS 282). */
   selecoes: 'selecoes_fm27.json',
+  /** Arranque realista da 1.ª época (relatório do utilizador com tabelas, esquemas e goleadores); privado, opcional. */
+  arranque: 'arranque_real.json',
   /** Pacotes gerados pelo importador (sobrepõem-se a packs/ no modo fm27). Fora do repositório. */
   overlay: 'packs-fm27',
   /** Pasta (dentro do overlay) com a assinatura dos ficheiros e os donos externos. */

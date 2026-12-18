@@ -1,5 +1,6 @@
 // Carregamento dos pacotes através de uma DataSource.
 import type { IndiceRostosFm27 } from '../players/rostosFm27.ts';
+import type { DadosArranque } from '../engine/arranqueReal.ts';
 import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
 import type { DataSource } from './DataSource.ts';
 import type { Clube, Manifest, Pacote, RegrasLiga, RegrasTaca, Origem } from './types.ts';
@@ -49,7 +50,7 @@ export interface Dados {
   /** Contagens de registos por pacote e origem, para o validate-pack. */
   contagens: Record<string, Record<string, Record<Origem | 'sem_origem', number>>>;
   /** Importação do FM27 (Prompt 13): assinatura dos ficheiros e clubes donos fora do mundo (empréstimos). */
-  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null; rostos?: IndiceRostosFm27 | null } | null;
+  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null; rostos?: IndiceRostosFm27 | null; arranque?: DadosArranque | null } | null;
 }
 
 const ORIGENS: Origem[] = ['real', 'gerado', 'teste', 'manual'];
@@ -115,7 +116,9 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
       } catch (e) { erros.push(`${id}/selecoes.json ou livres.json: ${(e as Error).message}`); }
       // Caras fotográficas do pack FM27 (uso pessoal; src/players/rostosFm27.ts).
       const rosTxt = await ds.lerTexto(id, 'rostos.json');
-      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes, rostos: rosTxt ? json<IndiceRostosFm27>(rosTxt, `${id}/rostos.json`, erros) : null };
+      // Arranque realista da 1.ª época (relatório do utilizador; privado).
+      const arrTxt = await ds.lerTexto(id, 'arranque.json');
+      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes, rostos: rosTxt ? json<IndiceRostosFm27>(rosTxt, `${id}/rostos.json`, erros) : null, arranque: arrTxt ? json<DadosArranque>(arrTxt, `${id}/arranque.json`, erros) : null };
       continue;
     }
     if (id.startsWith('_')) continue;
