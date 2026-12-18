@@ -267,6 +267,8 @@ td.r, th.r { text-align: right; }
 .in-barra { width: min(420px, 80vw); height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
 .in-barra i { display: block; height: 100%; width: 0; background: #fff; transition: width .5s ease; }
 .in-dica { max-width: 460px; font-size: 13px; color: #b9bcc2; }
+.in-credito { position: absolute; right: 16px; bottom: 12px; z-index: 1; font-size: 12px; color: #c9ccd2; letter-spacing: .04em; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+@media (max-width: 600px) { .in-credito { right: 0; left: 0; text-align: center; bottom: 10px; } .in-baixo { bottom: calc(6vh + 18px); } }
 .in-saltar { font-size: 11px; color: #8d9198; letter-spacing: .08em; text-transform: uppercase; }
 @keyframes in-zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #intro img { animation: none; } .in-barra i { transition: none; } }
@@ -1001,8 +1003,14 @@ body.ed-aberto { overflow: hidden; }
 .ed-quar { display: flex; flex-wrap: wrap; gap: 4px; max-height: 160px; overflow: auto; }
 
 /* Destaque dos atributos do papel na ficha (como no FM): verde = chave, azul = importante. */
-.atrib .dest-chave, .rot .dest-chave { color: #57c26a; font-weight: 700; }
-.atrib .dest-imp, .rot .dest-imp { color: #4aa3f0; font-weight: 600; }
+.atrib.linhas { display: block; }
+.atr-linha { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 1px 6px; margin: 0 -6px 2px; border-radius: 4px; border-left: 3px solid transparent; }
+.atr-linha.dest-chave { background: rgba(32, 160, 140, .30); border-left-color: #2fb9a3; font-weight: 600; }
+.atr-linha.dest-imp { background: rgba(52, 110, 230, .28); border-left-color: #4a86f0; }
+.leg-dest { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; }
+.leg-dest i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+.leg-dest i.dest-chave { background: rgba(32, 160, 140, .55); border-left: 3px solid #2fb9a3; }
+.leg-dest i.dest-imp { background: rgba(52, 110, 230, .5); border-left: 3px solid #4a86f0; }
 .papeis .papel.clic { cursor: pointer; border-radius: 6px; }
 .papeis .papel.on { outline: 2px solid #57c26a; outline-offset: 2px; }
 .btn.mini { padding: 2px 8px; font-size: 12px; }

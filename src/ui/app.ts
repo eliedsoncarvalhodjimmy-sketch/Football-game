@@ -10,7 +10,7 @@ import { pedir, ouvirFilme, type Progresso } from './motor.ts';
 import { contas, entrar, lerPerfil, gravarPerfil, type PerfilJogo } from './contas.ts';
 import { guardar, listar, apagar, ranhuraLivre, type Gravacao } from '../storage/saves.ts';
 import { PERFIS_DONO, IDADE_MINIMA_PERFIL, FOTO_PERFIL } from '../config/perfis.ts';
-import { INTERFACE, DICAS, VERSAO_MOTOR } from '../config/interface.ts';
+import { INTERFACE, DICAS, VERSAO_MOTOR, CREDITO } from '../config/interface.ts';
 import { svg, escudo } from './icones.ts';
 import { iniciarLogos, ligarFalhasLogos, urlLogoClube } from './logos.ts';
 import { abrirCentroJogo, CentroJogo } from './centroJogo.ts';
@@ -105,7 +105,7 @@ function carregamento(): { progresso: Progresso; fechar: () => void } {
   const el = document.createElement('div');
   el.id = 'intro'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'A carregar o FutCEO');
   el.innerHTML = `<img src="./img/intro.jpg" alt=""><div class="in-topo"><div class="in-logo">FutCEO</div><div class="in-sub">Gestão de futebol</div></div>
-    <div class="in-baixo"><div class="in-etapa">A iniciar…</div><div class="in-barra"><i></i></div><div class="in-dica">${DICAS[Math.floor(Math.random() * DICAS.length)]}</div><div class="in-saltar" hidden>Toca para continuar</div></div>`;
+    <div class="in-baixo"><div class="in-etapa">A iniciar…</div><div class="in-barra"><i></i></div><div class="in-dica">${DICAS[Math.floor(Math.random() * DICAS.length)]}</div><div class="in-saltar" hidden>Toca para continuar</div></div><div class="in-credito">${esc(CREDITO)}</div>`;
   document.body.appendChild(el);
   let pronto = false;
   const fechar = () => { el.classList.add('fora'); setTimeout(() => el.remove(), 500); };

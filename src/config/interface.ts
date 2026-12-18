@@ -44,3 +44,6 @@ export const DISPOSICAO_CAMPO: Record<string, [string, number, number][]> = {
   '5-3-2': [['PL', 33, 12], ['PL', 67, 12], ['MC', 28, 40], ['MDC', 50, 48], ['MC', 72, 40], ['ALE', 8, 62], ['DC', 27, 77], ['DC', 50, 80], ['DC', 73, 77], ['ALD', 92, 62], ['GR', 50, 92]],
   '5-4-1': [['PL', 50, 12], ['EE', 13, 36], ['MC', 37, 44], ['MC', 63, 44], ['ED', 87, 36], ['ALE', 8, 62], ['DC', 27, 77], ['DC', 50, 80], ['DC', 73, 77], ['ALD', 92, 62], ['GR', 50, 92]],
 };
+
+/** Crédito no ecrã de carregamento (pedido do utilizador, 18/12/2026). */
+export const CREDITO = 'Desenvolvido por Eliedson de Carvalho';
