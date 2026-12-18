@@ -78,24 +78,39 @@ function cascata(rec: number, despesas: { nome: string; valor: number }[]): stri
   return `<div class="cascata">${lin.map((l) => `<div class="cs-l ${l.tipo === 'l' || l.tipo === 'p' ? 'cs-fim' : ''}"><span class="cs-n">${esc(l.nome)}</span><div class="cs-t"><i style="left:${x(l.de)};width:calc(${x(l.ate)} - ${x(l.de)});background:${corT[l.tipo]}"></i>${lo < 0 ? `<b style="left:${x(0)}"></b>` : ''}</div><span class="num cs-v">${l.tipo === 'd' ? '−' : l.tipo === 'p' ? '−' : ''}${fM(l.ate - l.de)}</span></div>`).join('')}</div>`;
 }
 
-/** Linha do saldo projectado (12 meses), com a base a tracejado quando há cenários. */
-function linhaSaldo(caixa: number, pts: number[], base: number[] | null): string {
-  const W = 640, H = 220, b = 26, todos = [caixa, ...pts, ...(base ?? [])];
-  const lo = Math.min(0, ...todos), hi = Math.max(1, ...todos);
-  const x = (i: number) => 64 + (i * (W - 76)) / 12, y = (v: number) => 10 + ((H - b - 10) * (hi - v)) / (hi - lo || 1);
-  const caminho = (vs: number[]) => [caixa, ...vs].map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const eixo = [hi, (hi + lo) / 2, lo].map((v) => `<text x="60" y="${y(v) + 4}" text-anchor="end" class="g-eixo">${fM(v)}</text><line x1="64" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="g-linha"/>`).join('');
-  const zero = lo < 0 ? `<line x1="64" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="g-zero"/>` : '';
-  const meses = pts.map((_, i) => (i % 2 === 1 ? `<text x="${x(i + 1)}" y="${H - 6}" text-anchor="middle" class="g-eixo">+${i + 1}m</text>` : '')).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="Saldo de caixa projectado a 12 meses">${eixo}${zero}
-    ${base ? `<path d="${caminho(base)}" fill="none" stroke="var(--fraco)" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
-    <path d="${caminho(pts)}" fill="none" stroke="var(--info)" stroke-width="2.5"/>
-    ${pts.map((v, i) => `<circle cx="${x(i + 1)}" cy="${y(v)}" r="3" fill="${v < 0 ? 'var(--mau)' : 'var(--info)'}"><title>+${i + 1} meses: ${fM(v)}</title></circle>`).join('')}${meses}</svg>
-    <div class="g-leg"><span><i style="background:var(--info)"></i>Saldo com os cenários</span>${base ? '<span><i style="background:var(--fraco)"></i>Sem cenários</span>' : ''}</div>`;
+const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+/** Valores "redondos" para o eixo (4–5 marcas). */
+function marcas(lo: number, hi: number): number[] {
+  const bruto = (hi - lo) / 4 || 1, p10 = 10 ** Math.floor(Math.log10(bruto)), passo = [1, 2, 2.5, 5, 10].map((k) => k * p10).find((k) => k >= bruto)!;
+  const out: number[] = [];
+  for (let v = Math.floor(lo / passo) * passo; v <= hi + passo * 0.001; v += passo) out.push(v);
+  return out;
 }
 
-// ---------------------------------------------------------------- separadores
-
+/** Saldo de caixa projectado (18/12/2026, refeito): área por baixo da linha (verde acima de zero, vermelha abaixo),
+ *  meses com nome, eixo com valores redondos, mínimo assinalado e resumo por cima. Desenhado estreito para ler no telemóvel. */
+function linhaSaldo(caixa: number, pts: number[], base: number[] | null, mes0: number): string {
+  const W = 360, H = 200, e = 50, d = 10, t = 14, b = 24, todos = [caixa, ...pts, ...(base ?? [])];
+  const m = marcas(Math.min(0, ...todos), Math.max(1, ...todos)), lo = m[0], hi = m[m.length - 1];
+  const x = (i: number) => e + (i * (W - e - d)) / 12, y = (v: number) => t + ((H - t - b) * (hi - v)) / (hi - lo || 1);
+  const serie = [caixa, ...pts], y0 = y(Math.max(lo, Math.min(hi, 0)));
+  const linha = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const area = `${linha(serie)} L${x(12).toFixed(1)},${y0.toFixed(1)} L${x(0).toFixed(1)},${y0.toFixed(1)} Z`;
+  const eixo = m.map((v) => `<line x1="${e}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'g-zero' : 'g-linha'}"/><text x="${e - 5}" y="${y(v) + 4}" text-anchor="end" class="g-eixo">${v === 0 ? '0' : Math.abs(v) >= 1e6 ? `${(v / 1e6).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} M€` : `${Math.round(v / 1e3)} mil €`}</text>`).join('');
+  const meses = serie.map((_, i) => (i % 2 === 0 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="g-eixo">${i === 0 ? 'hoje' : MES3[(mes0 + i) % 12]}</text>` : '')).join('');
+  const iMin = pts.reduce((a, v, i) => (v < pts[a] ? i : a), 0), vMin = pts[iMin];
+  const fim = pts[pts.length - 1], dif = fim - caixa;
+  const resumo = `<div class="sal-res"><div><span class="rot">Hoje</span><b class="num">${fM(caixa)}</b></div>
+    <div><span class="rot">Ponto mais baixo</span><b class="num" style="color:${vMin < 0 ? 'var(--mau)' : 'inherit'}">${fM(vMin)}</b><small class="muted">${MES3[(mes0 + iMin + 1) % 12]}</small></div>
+    <div><span class="rot">Daqui a 12 meses</span><b class="num" style="color:${fim < 0 ? 'var(--mau)' : 'inherit'}">${fM(fim)}</b><small style="color:${dif >= 0 ? 'var(--bom)' : 'var(--mau)'}">${dif >= 0 ? '▲' : '▼'} ${fM(Math.abs(dif))}</small></div></div>`;
+  return `${resumo}<svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="Saldo de caixa projectado a 12 meses">
+    <defs><clipPath id="sal-cima"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath><clipPath id="sal-baixo"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath></defs>${eixo}
+    <path d="${area}" fill="var(--bom)" opacity=".16" clip-path="url(#sal-cima)"/><path d="${area}" fill="var(--mau)" opacity=".2" clip-path="url(#sal-baixo)"/>
+    ${base ? `<path d="${linha([caixa, ...base])}" fill="none" stroke="var(--suave)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+    <path d="${linha(serie)}" fill="none" stroke="var(--info)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${serie.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === 0 || i === iMin + 1 || i === 12 ? 4 : 2.5}" fill="${v < 0 ? 'var(--mau)' : 'var(--info)'}" stroke="var(--cartao)" stroke-width="1"><title>${i === 0 ? 'Hoje' : MES3[(mes0 + i) % 12]}: ${fM(v)}</title></circle>`).join('')}${meses}</svg>
+    <div class="g-leg"><span><i style="background:var(--info)"></i>${base ? 'Saldo com os cenários' : 'Saldo previsto'}</span>${base ? '<span><i style="background:var(--suave)"></i>Sem cenários</span>' : ''}<span><i style="background:var(--mau);opacity:.5"></i>Abaixo de zero</span></div>`;
+}
 function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null): string {
   const g = p.geral, d = p.direccao, a = v.adeptos;
   const pb = Math.round((a.precoFactor - 1) * 100);
@@ -142,21 +157,32 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
     </div>`;
 }
 
-/** Vendas de camisolas da época (17/12/2026). */
+/** Vendas de camisolas da época (17/12/2026; gráfico refeito a 18/12/2026): os 12 meses da época (Jul–Jun) com o valor
+ *  em cada barra, os meses por vir a tracejado, e o top 5 em barras horizontais com a quota de cada um. */
 function htmlCamisolas(v: VistaFinancas): string {
   const k = v.camisolas;
   if (!k) return '';
-  const n = (x: number) => x.toLocaleString('pt-PT'), max = Math.max(1, ...k.meses.map((m) => m.unidades));
+  const n = (x: number) => x.toLocaleString('pt-PT'), curto = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1).replace('.', ',')} M` : x >= 1e4 ? `${Math.round(x / 1e3)} mil` : x >= 1e3 ? `${(x / 1e3).toFixed(1).replace('.', ',')} mil` : n(x));
+  const ordem = ['jul', 'ago', 'set', 'out', 'nov', 'dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun'];
+  const porMes = new Map(k.meses.map((m) => [m.mes.toLowerCase().slice(0, 3), m]));
+  const ultimo = Math.max(-1, ...ordem.map((m, i) => (porMes.has(m) ? i : -1)));
+  const max = Math.max(1, ...k.meses.map((m) => m.unidades));
+  const W = 360, H = 170, t = 18, b = 22, lw = (W - 8) / 12;
+  const barras = ordem.map((m, i) => {
+    const r = porMes.get(m), cx = 4 + i * lw + lw / 2, h = r ? Math.max(2, ((H - t - b) * r.unidades) / max) : 0;
+    const corpo = r ? `<rect x="${cx - lw * 0.36}" y="${H - b - h}" width="${lw * 0.72}" height="${h}" rx="3" fill="var(--acento)"><title>${m}: ${n(r.unidades)} camisolas · ${fM(r.faturacao)}</title></rect>${r.unidades ? `<text x="${cx}" y="${H - b - h - 4}" text-anchor="middle" class="g-eixo g-val">${curto(r.unidades)}</text>` : ''}`
+      : i > ultimo ? `<rect x="${cx - lw * 0.36}" y="${H - b - 14}" width="${lw * 0.72}" height="14" rx="3" fill="none" stroke="var(--linha)" stroke-dasharray="3 3"/>` : '';
+    return `${corpo}<text x="${cx}" y="${H - 6}" text-anchor="middle" class="g-eixo">${m}</text>`;
+  }).join('');
+  const totTop = Math.max(1, k.unidades);
   return `<section class="c s12"><h2>Camisolas</h2>
-    <div class="linha-kv"><span class="muted">Vendidas na época</span><b>${n(k.unidades)}</b></div>
-    <div class="linha-kv"><span class="muted">Preço de venda</span><span>${k.preco} €</span></div>
-    <div class="linha-kv"><span class="muted">Facturação</span><span>${fM(k.faturacao)}</span></div>
-    <div class="linha-kv"><span class="muted">Receita do clube (royalties)</span><span>${fM(k.receita)}</span></div>
-    <div class="linha-kv"><span class="muted">Sem nome (só o emblema)</span><span>${n(k.semNome)}</span></div>
-    <div class="linha-kv"><span class="muted">Ano normal, pela massa de adeptos</span><span>${n(k.mediaAno)}</span></div>
-    <div class="cam-meses">${k.meses.map((m) => `<div title="${n(m.unidades)} camisolas"><span style="height:${Math.round((m.unidades / max) * 100)}%"></span><small>${m.mes}</small></div>`).join('')}</div>
-    <div class="tab-rolar"><table><thead><tr><th>#</th><th>Jogador</th><th class="r">Camisolas</th><th class="r">Facturação</th></tr></thead><tbody>
-    ${k.top.map((t, i) => `<tr class="clic" data-jogador="${t.id}"><td>${i + 1}</td><td><b>${esc(t.nome)}</b></td><td class="r">${n(t.unidades)}</td><td class="r">${fM(t.faturacao)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    <div class="sal-res"><div><span class="rot">Vendidas na época</span><b class="num">${n(k.unidades)}</b><small class="muted">ano normal: ${n(k.mediaAno)}</small></div>
+      <div><span class="rot">Facturação</span><b class="num">${fM(k.faturacao)}</b><small class="muted">a ${k.preco} € cada</small></div>
+      <div><span class="rot">Receita do clube</span><b class="num" style="color:var(--bom)">${fM(k.receita)}</b><small class="muted">royalties</small></div></div>
+    <svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="Camisolas vendidas por mês"><line x1="4" x2="${W - 4}" y1="${H - b}" y2="${H - b}" class="g-base"/>${barras}</svg>
+    <h3 class="cam-h3">Mais vendidas</h3>
+    <div class="cam-top">${k.top.map((x, i) => `<div class="clic" data-jogador="${x.id}"><span class="cam-n"><b>${i + 1}.</b> ${esc(x.nome)}</span><span class="cam-b"><i style="width:${Math.max(2, Math.round((100 * x.unidades) / Math.max(1, k.top[0].unidades)))}%"></i></span><span class="num cam-v">${curto(x.unidades)} <small class="muted">${Math.round((100 * x.unidades) / totTop)}%</small></span></div>`).join('')}
+      <div><span class="cam-n muted">Sem nome (só o emblema)</span><span class="cam-b"><i style="width:${Math.max(2, Math.round((100 * k.semNome) / Math.max(1, k.top[0]?.unidades ?? 1, k.semNome)))}%;background:var(--fraco)"></i></span><span class="num cam-v">${curto(k.semNome)} <small class="muted">${Math.round((100 * k.semNome) / totTop)}%</small></span></div></div></section>`;
 }
 
 function receitasDespesas(p: VistaFinancasP12): string {
@@ -219,7 +245,7 @@ function projeccoes(p: VistaFinancasP12, cen: number): string {
   const nomes = ['Vender o jogador mais valioso', 'Subir os bilhetes 10%', 'Falhar a Europa', 'Renegociar como o director aconselha'];
   return `<div class="filtros cenarios" role="group" aria-label="Cenários">${nomes.map((n, i) => `<button class="chip-cen ${cen & (1 << i) ? 'on' : ''}" data-fin-cen="${1 << i}" aria-pressed="${!!(cen & (1 << i))}">${n}</button>`).join('')}</div>
     <div class="grelha">
-      <section class="c s12"><h2>Saldo de caixa — próximos 12 meses</h2>${linhaSaldo(p.geral.caixa, pr.meses.map((m) => m.saldo), base ? base.meses.map((m) => m.saldo) : null)}
+      <section class="c s12"><h2>Saldo de caixa — próximos 12 meses</h2>${linhaSaldo(p.geral.caixa, pr.meses.map((m) => m.saldo), base ? base.meses.map((m) => m.saldo) : null, p.mesHoje)}
         ${pr.notas.length ? `<ul class="notas">${pr.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<div class="rot">Sem cenários: receitas e despesas correntes, prestações dos contratos tal como estão.</div>'}</section>
       <section class="c s7"><h2>Mês a mês</h2><div class="tab-wrap"><table><thead><tr><th>Mês</th><th class="r so-l">Receitas</th><th class="r so-l">Despesas</th><th class="r">Prestações</th><th class="r">Saldo</th></tr></thead><tbody>
         ${pr.meses.map((m) => `<tr><td>+${m.mes}</td><td class="r so-l">${fM(m.receita)}</td><td class="r so-l">${fM(m.despesa)}</td><td class="r">${fM(m.prestacoes)}</td><td class="r"><b style="color:${m.saldo < 0 ? 'var(--mau)' : 'inherit'}">${fM(m.saldo)}</b></td></tr>`).join('')}</tbody></table></div></section>

@@ -43,6 +43,8 @@ export interface VistaFinancasP12 {
   livro: { dia: string; mes: string; cat: string; nome: string; valor: number; texto: string; receita: boolean }[];
   /** Projecções por combinação de cenários (chave: bits vender|bilhetes|semEuropa|renegociar). */
   projeccoes: Record<string, Projeccao>;
+  /** Mês de hoje (0 = Janeiro), para dar nome aos meses da projecção. */
+  mesHoje: number;
   dividas: {
     porCredor: { credor: Credor; nome: string; valor: number }[];
     contratos: ContratoUi[];
@@ -137,6 +139,7 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   const wc = e.carteira && e.carteira.clube === c ? e.carteira : null;
   const d = e.donos[c];
   return {
+    mesHoje: new Date(dia * 864e5).getUTCMonth(),
     geral: {
       caixa: Math.round(s.caixa[c]), divida: Math.round(s.divida(c)), resultado: receitaEpoca - despesaEpoca, receitaEpoca, despesaEpoca, folego: folego === null ? null : Math.round(folego * 10) / 10, saldo90: Math.round(saldo90), alertas,
       director: dirM ? { nome: dirM.nome, nivel: dirM.nivel, modo, recomendacao: conselho.resumo, reputacao: Math.round(g.reputacaoDirector.get(dirM.id) ?? 50), confianca: Math.round(g.confiancaDirector.get(c) ?? 50) } : null,
