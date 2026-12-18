@@ -25,6 +25,7 @@ import { rotuloEpoca } from '../historico/historico.ts';
 import { ControladorUtilizador } from '../club/controladorUtilizador.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
+import { vistaRankings, type AmbitoRanking, type PeriodoRanking } from './vistaRankings.ts';
 import { VERSAO_MOTOR } from '../config/interface.ts';
 import { prepararEstado, restaurarClasses, impressao, type EstadoGravado } from './instantaneo.ts';
 import { lerEstado, chaveEstado } from '../storage/estadoGravado.ts';
@@ -163,7 +164,7 @@ export interface Carreira {
 /** `dia`: dias da semana já simulados quando o comando foi dado (simulação dia a dia); sem ele, 0 (antes da semana). */
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
-  | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string } | { ecra: 'escritorio' } | { ecra: 'jogo' }
+  | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
   | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
@@ -834,7 +835,12 @@ export class Sessao {
     if (p.ecra === 'editorEntidades') return { ecra: 'editorEntidades', dados: listaEntidades(w, p.alvo, p.filtros, this.registo?.edicoes?.[p.alvo]) };
     if (p.ecra === 'editorEntidade') return { ecra: 'editorEntidade', dados: fichaEntidade(w, p.alvo, p.id, dia, this.registo?.edicoes?.[p.alvo]?.[p.id]) };
     if (p.ecra === 'editorJogador') return { ecra: 'editorJogador', dados: vistaEditorJogador(w, p.id, dia, this.registo?.edicoes ?? null, p.previa ?? null, this.clube >= 0) };
-    if (p.ecra === 'competicoes') return { ecra: 'competicoes', dados: vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp) };
+    if (p.ecra === 'competicoes') {
+      const d = vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp);
+      // Rankings da carreira (18/12/2026): só quando o separador está aberto (percorre os jogadores todos).
+      if (p.rank) d.rankings = vistaRankings(w, this.clube, d.sel, p.rank.ambito, p.rank.periodo);
+      return { ecra: 'competicoes', dados: d };
+    }
     if (p.ecra === 'jogo') return { ecra: 'jogo', dados: this.vistaJogo2D() };
     if (p.ecra === 'escritorio') return { ecra: 'escritorio', dados: vistaEscritorio(w, this.clube, dia, this.registo?.perfil.nome ?? '', this.carreira, this.sim!.historico) };
     if (p.ecra === 'mercado') return { ecra: 'mercado', dados: vistaMercado(w, this.clube, dia) };

@@ -184,7 +184,19 @@ export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
       <div class="linha-kv"><span class="muted">Escalão</span><span>${{ principal: 'Equipa principal', sub21: 'Sub-21', sub18: 'Sub-18' }[p.escalao]}</span></div>
       <div class="linha-kv"><span class="muted">Melhor papel</span><span>${esc(p.papel)}</span></div>
       <div class="rot" style="margin-top:8px">${v.meu ? 'Para renovar: «Propor renovação», no topo da ficha.' : sc ? `Informação do scouting${sc.scout ? ` (${esc(sc.scout)})` : ''}: os intervalos estreitam com as observações.` : ''}</div></section>
+    ${htmlCarreira(v.carreira)}
   </div>`;
+}
+
+/** Carreira na ficha (18/12/2026): épocas, totais pelo clube e a linha da selecção. */
+function htmlCarreira(c: VistaJogador['carreira']): string {
+  const est = (x: boolean) => (x ? ' <span class="muted" title="Inclui um número inicial estimado pela idade, posição e nível: os dados não trazem a carreira anterior">(estimado)</span>' : '');
+  const linhas = c.epocas.map((e) => `<tr${e.actual ? ' class="meu"' : ''}><td>${e.epoca}${e.actual ? ' <span class="muted">em curso</span>' : ''}</td><td>${esc(e.clube)}</td><td class="r">${e.jogos}</td><td class="r">${e.golos}</td><td class="r">${e.assist}</td><td class="r">${e.selJogos || '—'}</td><td class="r">${e.selJogos ? e.selGolos : '—'}</td></tr>`).join('');
+  return `<section class="c s6"><h2>Carreira</h2>
+    <div class="linha-kv"><span class="muted">Clubes</span><span><b>${c.total.jogos}</b> jogos, <b>${c.total.golos}</b> golos, ${c.total.assist} assistências${est(c.total.estimado)}</span></div>
+    <div class="linha-kv"><span class="muted">Selecção${c.selecao.pais ? ` (${esc(c.selecao.pais)})` : ''}</span><span><b>${c.selecao.jogos}</b> jogos, <b>${c.selecao.golos}</b> golos${est(c.selecao.estimado)}</span></div>
+    ${linhas ? `<div class="tab-wrap" style="margin-top:8px"><table><thead><tr><th>Época</th><th>Clube</th><th class="r">J</th><th class="r">G</th><th class="r">A</th><th class="r" title="Jogos pela selecção A">Sel. J</th><th class="r" title="Golos pela selecção A">Sel. G</th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<div class="rot" style="margin-top:8px">Ainda sem jogos oficiais desde o início do jogo.</div>'}
+    <div class="rot" style="margin-top:6px">Jogos oficiais: liga, taças, supertaças e provas europeias; selecção A: qualificações, fases finais, Liga das Nações e amigáveis (só quem entra em campo). Sem autogolos nem penáltis de desempate.</div></section>`;
 }
 
 // ---------------------------------------------------------------- Táctica

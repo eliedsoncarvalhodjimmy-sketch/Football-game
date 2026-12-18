@@ -3,6 +3,7 @@
 // transferências, negócios em curso (rumores, marcados como tal), lesões, eventos dos clubes e da direcção.
 // Não inventa factos. O tom sobre o clube do utilizador depende da forma, da posição e do objectivo (Prompt 5, secção 3).
 // Corre uma vez por semana, só com clube do utilizador; o custo é proporcional aos jogos da semana.
+import { MARCOS_CARREIRA } from '../config/carreira.ts';
 import { IMPRENSA_FEED as K, POSICAO_OBJECTIVO } from '../config/imprensaFeed.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { saoRivais } from '../match/rapido.ts';
@@ -106,6 +107,8 @@ export class Imprensa {
   /** Fim da semana: relatório, notícias, destaques da liga do utilizador e rumores. */
   semana(segunda: number, jogados: JogoR[], temporadas: Iterable<Temporada>) {
     const w = this.w, c = w.motor?.clubeUtilizador ?? -1, st = w.jogadores;
+    // Marcos da carreira (18/12/2026): tiram-se todas as semanas (os que não interessam perdem-se).
+    const marcos = w.carreiras?.marcos.splice(0) ?? [];
     if (c < 0 || !st) return;
     const L = this.ligaDe(c, temporadas);
     if (!L) return;
@@ -188,6 +191,17 @@ export class Imprensa {
       this.rumores.add(n.id);
       const meu = st.clube[n.jogador] === c;
       this.add(dia, 'rumor', { cat: 'rumor', titulo: meu ? 'Rumor: interesse num jogador teu' : 'Rumor', texto: f('rumor', { para: w.clubes[n.comprador].nome, nome: st.nomes[n.jogador], de: n.vendedor >= 0 ? w.clubes[n.vendedor].nome : '' }), ligacao: { ecra: 'jogador', id: st.ids[n.jogador] } });
+    }
+    // Marcos redondos e recordes: jogadores do meu clube e da minha liga e recordes de qualquer selecção (no máximo 3).
+    const prio = { recorde_selecao: 0, internacionalizacoes: 1, golos_selecao: 2, golos_carreira: 3 };
+    const sel = marcos.filter((m) => m.tipo === 'recorde_selecao' || clubes.has(st.clube[m.j])).sort((a, b) => prio[a.tipo] - prio[b.tipo] || b.n - a.n || a.j - b.j).slice(0, MARCOS_CARREIRA.por_semana);
+    for (const m of sel) {
+      const nome = st.nomes[m.j], cl = st.clube[m.j] >= 0 ? w.clubes[st.clube[m.j]].nome : '', pais = st.paises[st.pais[m.j]];
+      const t = m.tipo === 'recorde_selecao' ? { titulo: 'Recorde', texto: `${nome} é o melhor marcador de sempre da selecção (${m.eq ?? pais}): ${m.n} golos.` }
+        : m.tipo === 'internacionalizacoes' ? { titulo: 'Marco', texto: `${nome}${cl ? ` (${cl})` : ''} chega aos ${m.n} jogos pela selecção (${pais}).` }
+        : m.tipo === 'golos_selecao' ? { titulo: 'Marco', texto: `${nome} marca o ${m.n}.º golo pela selecção (${pais}).` }
+        : { titulo: 'Marco', texto: `${nome}${cl ? ` (${cl})` : ''} marca o ${m.n}.º golo da carreira.` };
+      this.add(m.dia, 'noticia', { cat: 'recorde', ...t, ligacao: { ecra: 'jogador', id: st.ids[m.j] } });
     }
     if (this.itens.length > K.guardar_itens) this.itens.splice(0, this.itens.length - K.guardar_itens);
   }

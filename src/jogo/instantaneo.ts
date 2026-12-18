@@ -57,6 +57,7 @@ import { Notas2D } from '../match/notas2d.ts';
 import { CacheRatings } from '../match/ratings.ts';
 import { HistoricoMundo } from '../historico/historico.ts';
 import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
+import { CarreiraEpocas } from '../players/carreira.ts';
 
 /** Classes que podem estar no estado (nome estável, mesmo com o código minificado). */
 const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
@@ -64,7 +65,7 @@ const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
   Nxgn, Scouting, Conselhos, MissoesJovens, Romano, Imprensa, TreinoPosicao, PlayerStore, ControladorUtilizador, IAClubes,
   ControladorIA, ClubStore, MenteClubes, Direccao, Atractividade, MercadoUtilizador, Contratos, Direitos, Mercado, PlanosPlantel,
   MinutosJogadores, LigasJuvenis, Academia, PreTemporada, Gabinete, Balneario, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
-  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes,
+  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas,
 };
 const NOME = new Map<object, string>(Object.entries(CLASSES).map(([n, c]) => [c.prototype as object, n]));
 const BASE = new Set<object | null>([Object.prototype, Array.prototype, Map.prototype, Set.prototype, Date.prototype, RegExp.prototype, null]);

@@ -266,6 +266,8 @@ export interface VistaCompeticoes {
   /** Fase de liga das europeias: lugares directos aos oitavos e do play-off (para a legenda). */
   faseLiga: { directos: [number, number]; playoff: [number, number] } | null;
   premios: { id: string; nome: string; lista: { ano: number; jogador: string; clube: string; nota: string; fonte: string; cores: [string, string] | null }[] }[];
+  /** Rankings da carreira (separador Rankings). */
+  rankings?: import('./vistaRankings.ts').VistaRankings;
 }
 
 export interface EliminatoriaV {

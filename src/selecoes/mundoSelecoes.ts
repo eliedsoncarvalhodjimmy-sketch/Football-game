@@ -2,6 +2,7 @@
 // (Liga das Nações, qualificações, Europeu, Copa América, CAN, Taça Asiática, Gold Cup, Mundial), jogos simulados
 // (Poisson pela força do onze e do seleccionador), estatísticas dos jogadores e seleccionadores vivos.
 // Puro e determinístico (sementes próprias): não gasta números aleatórios de outros módulos.
+import { fecharJogoSelecao } from '../players/carreira.ts';
 import { Rng } from '../core/rng.ts';
 import { baseDias } from '../engine/calendar/datas.ts';
 import { rondasBerger } from '../engine/competitions/roundRobin.ts';
@@ -28,6 +29,8 @@ export interface JogoSel {
   /** Vencedor nos penáltis (eliminatória empatada no fim). */
   pen?: string;
   golos?: GoloSel[];
+  /** Fechado na carreira dos jogadores (contado uma vez). */
+  fechado?: 1;
 }
 export interface GrupoSel { nome: string; equipas: string[]; jogos: JogoSel[] }
 export interface LinhaTabelaSel { eq: string; j: number; v: number; e: number; d: number; gm: number; gs: number; pts: number }
@@ -84,9 +87,8 @@ export class MundoSelecoes {
   noticias: NoticiaSel[] = [];
   /** Seleccionadores contratados por clubes da IA, por época (ano do prémio). */
   saidasIA = new Map<number, number>();
-  /** Estatísticas pela selecção por ano dos prémios (janela 1/8 a 28/7) e totais da carreira (golos). */
+  /** Estatísticas pela selecção por ano dos prémios (janela 1/8 a 28/7); os totais da carreira estão no PlayerStore. */
   estat = new Map<number, Map<number, EstatSel>>();
-  golosCarreira = new Map<number, number>();
   private preparadas = new Set<number>();
   private porDia = new Map<number, JogoSel[]>();
   /** Tarefas por dia (dados, não funções: o estado gravado de 18/12/2026 não guarda funções). */
@@ -456,6 +458,7 @@ export class MundoSelecoes {
       }
     }
     g.golos = [];
+    const fecho: { eq: string; jogaram: number[]; golos: Map<number, number> }[] = [];
     const anoP = this.anoPremio(g.dia);
     let est = this.estat.get(anoP);
     if (!est) this.estat.set(anoP, (est = new Map()));
@@ -497,10 +500,12 @@ export class MundoSelecoes {
         e.jogos++; e.min += min.get(j)!; e.golos += gl.get(j) ?? 0; e.assist += as.get(j) ?? 0; e.notas += nota;
         est.set(j, e);
         c.jogosJog.set(j, (c.jogosJog.get(j) ?? 0) + 1);
-        if (gl.has(j)) { c.marcadores.set(j, (c.marcadores.get(j) ?? 0) + gl.get(j)!); this.golosCarreira.set(j, (this.golosCarreira.get(j) ?? 0) + gl.get(j)!); }
-        st.internacionalizacoes[j] = Math.min(65535, st.internacionalizacoes[j] + 1);
+        if (gl.has(j)) c.marcadores.set(j, (c.marcadores.get(j) ?? 0) + gl.get(j)!);
       }
+      fecho.push({ eq, jogaram: jog, golos: gl });
     }
+    // Carreira (18/12/2026): internacionalizações e golos pela selecção, uma vez por jogo.
+    fecharJogoSelecao(this.w, g, g.dia, fecho);
     // Avaliação do seleccionador: pontos acima ou abaixo do esperado (só provas oficiais).
     if (!amig) for (const [eq, la, lb, gm, gs] of [[g.casa, lc, lf, g.gc, g.gf], [g.fora, lf, lc, g.gf, g.gc]] as [string, number, number, number, number][]) {
       const a = this.aval.get(eq) ?? { pts: 0, jogos: 0, extra: 0 };

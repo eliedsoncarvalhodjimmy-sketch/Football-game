@@ -129,12 +129,14 @@ export function htmlInfra(v: VistaInfra) {
 // ---------------------------------------------------------------- Competições
 
 export interface UiComp { comp: string; tab: string; premio: string; pesq: string; aberto: boolean;
+  /** Rankings da carreira (18/12/2026): âmbito e período. */
+  rank?: 'liga' | 'pais' | 'mundo'; periodo?: 'carreira' | 'epoca';
   /** Fase escolhida nas continentais ('' = fase de liga ou a primeira). */
   fase?: string }
 const ZONA_TL: Record<string, string> = { oitavos: 'ucl', po_ko: 'playoff', ucl: 'ucl', uel: 'uel', uecl: 'uecl', cont: 'ucl', sobe: 'ucl', po_sobe: 'uel', po_desce: 'playoff', desce: 'desc' };
 
 export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
-  const tabs = ['Classificação', 'Calendário', 'Estatísticas', 'Histórico de campeões', 'Prémios'];
+  const tabs = ['Classificação', 'Calendário', 'Estatísticas', 'Rankings', 'Histórico de campeões', 'Prémios'];
   const nomeSel = v.comps.find((x) => x.id === v.sel)?.nome ?? v.sel;
   const cab = `<div class="topo"><h1>Competições</h1><span class="sub">${urlLogoCompeticao(v.sel) ? `${logoCompeticao(v.sel, nomeSel, 40)} ` : ''}${esc(nomeSel)}</span></div>
     <div class="filtros">${htmlSeletorComp(v, ui)}
@@ -144,6 +146,7 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
     const t = (l: VistaCompeticoes['marcadores'], k: 'g' | 'a', tit: string) => `<section class="c s6"><h2>${tit}</h2><div class="tab-wrap"><table><thead><tr><th class="r">#</th><th>Jogador</th><th>Clube</th><th>Pos.</th><th class="r">J</th><th class="r">${k === 'g' ? 'Golos' : 'Assist.'}</th><th class="r">${k === 'g' ? 'Assist.' : 'Golos'}</th></tr></thead><tbody>${l.map((x, i) => `<tr class="${x.meu ? 'meu' : ''}"><td class="r">${i + 1}</td><td><b>${esc(x.nome)}</b></td><td><span style="display:inline-flex;align-items:center;gap:6px">${escudo(x.cores, 18)}${esc(x.clube)}</span></td><td>${x.pos}</td><td class="r">${x.j}</td><td class="r"><b class="num" style="font-size:18px">${x[k]}</b></td><td class="r">${k === 'g' ? x.a : x.g}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ainda sem dados.</td></tr>'}</tbody></table></div></section>`;
     return cab + (v.tabela && !v.faseLiga ? `<div class="grelha">${t(v.marcadores, 'g', 'Melhores marcadores')}${t(v.assistentes, 'a', 'Melhores assistentes')}</div><div class="rot" style="margin-top:6px">Golos e assistências em todas as competições da época, dos jogadores dos clubes desta liga.</div>` : '<section class="c"><div class="rot">Estatísticas por liga: escolhe uma liga.</div></section>');
   }
+  if (ui.tab === 'Rankings') return cab + htmlRankings(v, ui);
   if (ui.tab === 'Histórico de campeões') {
     const ehLiga = v.historico.some((l) => l.terceiro || l.marcador);
     return cab + `<div class="grelha"><section class="c s7"><h2>Campeões${v.inicio ? ` · desde ${v.inicio}` : ''}<span class="acao" style="color:var(--suave)">${v.historico.length} épocas</span></h2><div class="tab-wrap" style="max-height:560px;overflow-y:auto"><table><thead><tr><th>Época</th><th>Campeão</th><th>Vice</th>${ehLiga ? '<th class="so-l">3.º</th><th class="so-l">Melhor marcador</th>' : '<th>Final</th>'}</tr></thead><tbody>${v.historico.map((l) => `<tr class="${l.fonte === 'jogo' ? 'meu' : ''}"><td>${esc(l.epoca)}${l.fonte === 'jogo' ? ' <span class="chip info">jogo</span>' : ''}</td><td><span class="comp-clube">${l.coresCampeao ? escudo(l.coresCampeao, 20) : ''}<b>${esc(l.campeao || '—')}</b></span></td><td class="muted"><span class="comp-clube">${l.coresVice ? escudo(l.coresVice, 18) : ''}${esc(l.vice)}</span></td>${ehLiga ? `<td class="muted so-l">${esc(l.terceiro)}</td><td class="so-l">${esc(l.marcador)}</td>` : `<td>${esc(l.final)}</td>`}</tr>`).join('') || '<tr><td colspan="5" class="muted">Sem histórico: começa com o jogo.</td></tr>'}</tbody></table></div></section>
@@ -198,4 +201,15 @@ export function htmlEscritorio(v: VistaEscritorio) {
     <section class="c s12"><h2>Renovações de contrato<span class="rot" style="margin-left:10px;text-transform:none;letter-spacing:0;font-weight:400">Os contratos que acabam e não renovas saem a custo zero no fim da época.</span></h2>
       <div class="tab-wrap"><table><thead><tr><th>Jogador</th><th>Pos.</th><th class="r">Idade</th><th class="r">OVR</th><th class="r">Salário</th><th class="r">Fim</th><th class="r">Pede (estimado)</th><th class="r">Valor</th><th class="r"></th></tr></thead><tbody>${v.renovacoes.map((x) => `<tr class="clic" data-jogador="${x.id}"><td><b>${esc(x.nome)}</b>${x.descontente ? ' <span class="chip mau">descontente</span>' : ''}</td><td>${x.pos}</td><td class="r">${x.idade}</td><td class="r"><span class="ovr ${x.ovr >= 75 ? 'qa' : x.ovr >= 68 ? 'qb' : x.ovr >= 60 ? 'qc' : 'qd'}">${x.ovr}</span></td><td class="r">${fM(x.salario)}/ano</td><td class="r">${x.fim}</td><td class="r">${fM(x.pedido)}/ano</td><td class="r">${fM(x.valor)}</td><td class="r">${x.negociacao !== null ? `<button class="btn" data-neg-abrir="${x.negociacao}">Ver negociação</button>` : `<button class="btn prim" data-negociar="${x.id}:renovacao">Renovar</button>`}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Nenhum contrato a acabar nos próximos 2 anos.</td></tr>'}</tbody></table></div></section>
   </div>`;
+}
+
+/** Rankings da carreira (18/12/2026): marcadores de sempre, internacionalizações e marcadores pelas selecções. */
+function htmlRankings(v: VistaCompeticoes, ui: UiComp): string {
+  const r = v.rankings;
+  if (!r) return '<section class="c"><div class="rot">A carregar…</div></section>';
+  const per = ui.periodo ?? 'carreira';
+  const seg = (k: string, opcoes: [string, string][], actual: string) => `<div class="seg" role="group">${opcoes.map(([id, t]) => `<button data-${k}="${id}" class="${id === actual ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
+  const filtros = `<div class="filtros">${seg('rank-amb', [['liga', r.liga || 'Liga'], ['pais', r.pais ? `Jogadores de ${r.pais}` : 'País'], ['mundo', 'Mundo']], r.ambito)}${seg('rank-per', [['carreira', 'Carreira'], ['epoca', 'Esta época']], per)}</div>`;
+  const tab = (t: NonNullable<VistaCompeticoes['rankings']>['tabelas'][number]) => `<section class="c s4"><h2>${esc(t.titulo)}</h2><div class="tab-wrap"><table><thead><tr><th class="r">#</th><th>Jogador</th><th>Clube</th><th class="r">${t.id === 'internacionalizacoes' ? 'Jogos' : 'Golos'}</th></tr></thead><tbody>${t.linhas.map((x, i) => `<tr class="clic ${x.meu ? 'meu' : ''}" data-jogador="${x.id}"><td class="r">${i + 1}</td><td><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${esc(x.pais)}</span></td><td><span style="display:inline-flex;align-items:center;gap:6px">${x.cores ? escudo(x.cores, 18) : ''}${esc(x.clube)}</span></td><td class="r"><b class="num">${x.v}</b>${x.estimado ? ' <span class="muted" title="Número inicial estimado (os dados não o trazem)">est.</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ainda sem dados.</td></tr>'}</tbody></table></div></section>`;
+  return `${filtros}<div class="grelha">${r.tabelas.map(tab).join('')}</div><div class="rot" style="margin-top:6px">Jogos oficiais (liga, taças, supertaças, provas europeias) e da selecção A (qualificações, fases finais, Liga das Nações, amigáveis). «est.»: o total inclui um número inicial estimado pela idade, posição e nível — os dados não trazem a carreira anterior.</div>`;
 }

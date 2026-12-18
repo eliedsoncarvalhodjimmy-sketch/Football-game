@@ -79,6 +79,10 @@ export interface VistaJogador {
   ocultos: { nome: string; v: number; int?: [number, number] }[] | null;
   /** Bolas paradas que o utilizador lhe entregou (penáltis, livres, cantos, lançamentos). */
   marcador: string[];
+  /** Carreira (18/12/2026): épocas (a corrente primeiro), totais pelo clube e pela selecção A; «estimado» = o número
+   *  inicial não vem dos dados. */
+  carreira: { epocas: { epoca: string; clube: string; jogos: number; golos: number; assist: number; selJogos: number; selGolos: number; actual: boolean }[];
+    total: { jogos: number; golos: number; assist: number; estimado: boolean }; selecao: { pais: string; jogos: number; golos: number; estimado: boolean } };
   /** Treino de mudança de posição (15/12/2026), só para os jogadores do utilizador. */
   treinoPos?: { emCurso: { para: string; nome: string; semanas: number; faltam: number; progresso: number } | null;
     opcoes: { pos: string; nome: string; semanas: number; ovrAntes: number; ovrAgora: number; ovrDepois: number; sobem: string[]; descem: string[] }[] } | null;
@@ -233,6 +237,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado,
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     accoes, ocultos, marcador,
+    carreira: carreiraJogador(w, j),
     treinoPos: meu && w.treinoPosicao ? (() => {
       const tp = w.treinoPosicao!, t = tp.treinos.get(j);
       return {
@@ -240,6 +245,20 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
         opcoes: t ? [] : POSICOES.map((_p, k) => k).filter((k) => tp.impedimento(j, k) === null).map((k) => ({ pos: POSICOES[k], nome: NOME_POSICAO[POSICOES[k]], ...previsaoTreino(tp, j, k, dia) })),
       };
     })() : null,
+  };
+}
+
+const epocaTxt = (a: number) => `${a}/${String((a + 1) % 100).padStart(2, '0')}`;
+/** Carreira na ficha: a época corrente (contadores da época) e as fechadas (registo por época). */
+function carreiraJogador(w: World, j: number): VistaJogador['carreira'] {
+  const st = w.jogadores!, nomeC = (c: number) => (c >= 0 ? w.clubes[c]?.nome ?? '—' : '—');
+  const epocas: VistaJogador['carreira']['epocas'] = [];
+  if (st.eJogos[j] || st.eSelJogos[j]) epocas.push({ epoca: epocaTxt(w.epoca), clube: nomeC(st.clube[j]), jogos: st.eJogos[j], golos: st.eGolos[j], assist: st.eAssist[j], selJogos: st.eSelJogos[j], selGolos: st.eSelGolos[j], actual: true });
+  for (const e of w.carreiras?.epocas(j) ?? []) epocas.push({ epoca: epocaTxt(e.epoca), clube: nomeC(e.clube), jogos: e.jogos, golos: e.golos, assist: e.assist, selJogos: e.selJogos, selGolos: e.selGolos, actual: false });
+  return {
+    epocas,
+    total: { jogos: st.cJogos[j], golos: st.cGolos[j], assist: st.cAssist[j], estimado: (st.carEstimada[j] & 1) === 1 },
+    selecao: { pais: st.paises[st.pais[j]], jogos: st.internacionalizacoes[j], golos: st.selGolos[j], estimado: st.internacionalizacoes[j] > 0 && (st.intEstimada[j] === 1 || (st.carEstimada[j] & 2) === 2) },
   };
 }
 

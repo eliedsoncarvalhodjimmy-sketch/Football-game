@@ -24,6 +24,8 @@ export interface JogoR extends Jogo {
   diaAbs?: number;
   /** Marcadores e expulsos de cada lado [casa, fora] (modo com jogadores; para a imprensa, Prompt 16). */
   ev?: { m: [number[], number[]]; v: [number[], number[]] };
+  /** Fechado na carreira dos jogadores (contado uma vez; src/players/carreira.ts). */
+  fechado?: 1;
 }
 
 export interface Competicao {

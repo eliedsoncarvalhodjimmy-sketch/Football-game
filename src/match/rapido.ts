@@ -191,6 +191,8 @@ export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia:
 }
 
 export interface ResumoLado {
+  /** Quem entrou em campo (titulares e suplentes usados). */
+  participantes?: number[];
   golos: number;
   remates: number;
   marcadores: number[];
@@ -227,7 +229,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   const st = w.jogadores!;
   const t = w.motor!.treinadores[lado.clube];
   const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng);
-  const r: ResumoLado = { golos, remates: 0, marcadores: [], assistencias: [], amarelos: [], vermelhos: [], lesoes: [] };
+  const r: ResumoLado = { participantes: parts.map((x) => x.j), golos, remates: 0, marcadores: [], assistencias: [], amarelos: [], vermelhos: [], lesoes: [] };
   // Pesos de cada participante, calculados uma vez por jogo.
   const pRemate = new Map<number, number>(), pGolo = new Map<number, number>(), pAssist = new Map<number, number>(), pCartao = new Map<number, number>();
   for (const x of parts) {

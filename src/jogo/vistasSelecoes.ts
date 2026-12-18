@@ -6,7 +6,7 @@ import { CONVOCATORIA } from '../config/selecoesNacionais.ts';
 import { CONFEDERACAO } from '../config/competicoesSelecoes.ts';
 import type { JogoSel, CompSel } from '../selecoes/mundoSelecoes.ts';
 
-export interface LinhaConvocado { id: string; fm_uid: number | null; nome: string; pos: string; idade: number; ovr: number; clube: string; meu: boolean; internacionalizacoes: number; golos: number }
+export interface LinhaConvocado { id: string; fm_uid: number | null; nome: string; pos: string; idade: number; ovr: number; clube: string; meu: boolean; internacionalizacoes: number; golos: number; /** Totais com um número inicial estimado (18/12/2026). */ estimado: boolean }
 export interface JogoSelVista { dia: number; data: string; comp: string; fase: string; casa: string; fora: string; casaNome: string; foraNome: string; res: string | null; pen: string | null }
 /** Seleccionador vivo (mundo das selecções). */
 export interface SeleccionadorVista { id: string; nome: string; idade: number; reputacao: number; fim: number; origem: string; indice: number }
@@ -43,7 +43,7 @@ export function vistaSelecoes(w: World, dia: number, c = -1, compId?: string): V
   const selecoes = construirSelecoes(w, dia).map((s) => {
     const js = ms ? (cv?.porSelecao.get(s.codigo) ?? ms.convocados.get(s.codigo) ?? []) : s.convocados.map((x) => x.j);
     const convocados = js.filter((j) => j < st.n).map((j) => ({ id: st.ids[j], fm_uid: /^fm\d+$/.test(st.ids[j]) ? Number(st.ids[j].slice(2)) : null, nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j),
-      clube: st.clube[j] >= 0 ? w.clubes[st.clube[j]].nome : 'Livre', meu: c >= 0 && st.clube[j] === c, internacionalizacoes: st.internacionalizacoes[j], golos: ms?.golosCarreira.get(j) ?? 0 }));
+      clube: st.clube[j] >= 0 ? w.clubes[st.clube[j]].nome : 'Livre', meu: c >= 0 && st.clube[j] === c, internacionalizacoes: st.internacionalizacoes[j], golos: st.selGolos[j], estimado: st.intEstimada[j] === 1 || (st.carEstimada[j] & 2) === 2 }));
     const onze = convocados.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 11);
     const t = ms?.treinadores.get(s.codigo);
     const jogos = (porEq.get(s.codigo) ?? []).sort((a, b) => a.dia - b.dia);

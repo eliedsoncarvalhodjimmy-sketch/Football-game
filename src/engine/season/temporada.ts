@@ -1,5 +1,6 @@
 // Uma época do mundo inteiro, semana a semana. Todas as ligas usam o mesmo
 // modo de simulação; os jogos são independentes da ordem (RNG por jogo).
+import { fecharJogoClube } from '../../players/carreira.ts';
 import { ehProvaEuropeia, plantelEuropeu } from '../../regras/listaEuropeia.ts';
 import { plantelLiga } from '../../regras/listaLiga.ts';
 import { ajustarDescanso } from '../calendar/descanso.ts';
@@ -319,6 +320,8 @@ export class Temporada {
       entradas: d2.entradas?.[k], lesoes: d2.lesoes?.[k], notas: d2.notas?.[k] } : undefined;
     const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC);
     const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF);
+    // Carreira (18/12/2026): o fecho do jogo, uma vez por jogo.
+    fecharJogoClube(w, j, dia, [{ participantes: rc.participantes ?? [], marcadores: rc.marcadores, assistencias: rc.assistencias }, { participantes: rf.participantes ?? [], marcadores: rf.marcadores, assistencias: rf.assistencias }]);
     j.ev = { m: [rc.marcadores, rf.marcadores], v: [rc.vermelhos, rf.vermelhos] };
     j.est = { xg: [Math.round(xgTot[0] * 100) / 100, Math.round(xgTot[1] * 100) / 100], remates: [rc.remates, rf.remates] };
     if (d2) j.detalhado = true;

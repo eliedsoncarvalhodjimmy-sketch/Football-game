@@ -6,6 +6,7 @@ import { Prestigio } from '../premios/prestigio.ts';
 import { Nxgn } from '../scouting/nxgn.ts';
 import { Imprensa } from '../imprensa/imprensa.ts';
 import { Romano } from '../imprensa/romano.ts';
+import { iniciarCarreira } from '../players/carreira.ts';
 import { iniciarInternacionalizacoes } from '../players/selecoes.ts';
 import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import type { Dados, Continental } from '../data/load.ts';
@@ -120,6 +121,8 @@ export class World {
   treinoPosicao: import('../players/treinoPosicao.ts').TreinoPosicao | null = null;
   /** Mundo das selecções (15/12/2026): janelas FIFA, competições internacionais e seleccionadores. */
   selecoes: import('../selecoes/mundoSelecoes.ts').MundoSelecoes | null = null;
+  /** Carreira dos jogadores por época (18/12/2026). */
+  carreiras: import('../players/carreira.ts').CarreiraEpocas | null = null;
   /** Gabinete do presidente: mensagens do treinador e do chefe de recrutamento (só leitura do mundo). */
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
   /** Balneário do clube do utilizador (18/12/2026): queixas, capitão, folga e bónus. */
@@ -280,6 +283,8 @@ export function gerarJogadoresMundo(w: World, d: Dados, afinar = true) {
   for (let c = 0; c < w.clubes.length; c++) registarReferencia(w, st, c);
   // Jogos pela selecção (Prompt 6B): os que não vieram dos ficheiros estimam-se (e ficam assinalados).
   iniciarInternacionalizacoes(w, dia);
+  // Carreira (18/12/2026): jogos e golos pelo clube e golos pela selecção, estimados (os ficheiros não os trazem).
+  iniciarCarreira(w, dia);
 }
 
 /** Economia (Prompt 3): estádios e rivalidades editáveis (estadios.csv, rivalidades.csv) e finanças iniciais (financas.csv). */

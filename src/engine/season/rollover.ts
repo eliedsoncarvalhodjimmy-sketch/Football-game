@@ -241,6 +241,8 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
     // (Os prémios individuais calculam-se a 29 de Julho com a janela de avaliação, no simulador: Prompt 8.)
     // Potencial dinâmico (Bloco C), com os minutos da época que acaba.
     w.academia?.ajustarPotenciais([...t.ligas.values()].flatMap((c) => c.clubes), dia);
+    // Carreira (18/12/2026): a linha da época de cada jogador (clube e selecção), antes de as estatísticas se zerarem.
+    w.carreiras?.fecharEpoca(st, ep, new Set([...t.ligas.values()].flatMap((c) => c.clubes.flatMap((x) => w.plantel[x] ?? []))), grupo === 'ago_mai');
     for (const [id, c] of t.ligas) {
       const js = c.clubes.flatMap((x) => w.plantel[x] ?? []);
       reg.jogadores[id] = js.filter((j) => st.eJogos[j] > 0).sort((a, b) => st.eGolos[b] - st.eGolos[a] || st.eAssist[b] - st.eAssist[a]).slice(0, 10)
