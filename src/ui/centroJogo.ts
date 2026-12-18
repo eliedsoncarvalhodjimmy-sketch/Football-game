@@ -256,6 +256,13 @@ export class CentroJogo {
     this.ultQuadro = tm;
     const dt = this.ult ? Math.min(0.25, (tm - this.ult) / 1000) : 0; this.ult = tm;
     const maxG = Math.max(0, this.frames - 1);
+    // «Saltar para o fim» (18/12/2026): não mostra lance a lance enquanto o resto do filme chega; espera pelo fim e salta.
+    if (this.saltar && !this.semFilme && !this.recebeuFim) {
+      const r = this.el.querySelector('#cj-relato') as HTMLElement;
+      if (r.textContent !== 'A saltar para o fim…') r.textContent = 'A saltar para o fim…';
+      requestAnimationFrame((t) => this.ciclo(t));
+      return;
+    }
     if (!this.semFilme) {
       if (this.saltar) this.g = maxG;
       else if (!this.pausa) { this.noLance = this.emLance(); this.g = Math.min(maxG, this.g + dt * (this.noLance ? CENTRO_JOGO.lances.segundos_por_segundo : CENTRO_JOGO.segundos_por_segundo) * this.vel); }
