@@ -13,11 +13,12 @@ function carregarManifesto(baseUrl: string): Promise<Record<string, string>> {
 
 /** Os escudos reais do clube de casa e do adversário (por id), já carregados; `baseUrl` é o prefixo do sítio
  *  (ex.: `import.meta.env.BASE_URL`). */
-export async function carregarEscudosReais(casaId: string, foraId: string, baseUrl = ''): Promise<EscudosCena> {
-  const manifesto = await carregarManifesto(baseUrl);
+export async function carregarEscudosReais(casaId: string, foraId: string, baseUrl = '', logos: [string | null, string | null] = [null, null]): Promise<EscudosCena> {
+  // Logos reais (18/12/2026): os da pasta logos/ (os mesmos do resto do jogo) ganham ao manifesto antigo.
+  const manifesto = logos[0] && logos[1] ? {} as Record<string, string> : await carregarManifesto(baseUrl);
   const ficheiroCasa = manifesto[casaId], ficheiroFora = manifesto[foraId];
-  const urlCasa = ficheiroCasa ? `${baseUrl}escudos/${ficheiroCasa}` : null;
-  const urlFora = ficheiroFora ? `${baseUrl}escudos/${ficheiroFora}` : null;
+  const urlCasa = logos[0] ?? (ficheiroCasa ? `${baseUrl}escudos/${ficheiroCasa}` : null);
+  const urlFora = logos[1] ?? (ficheiroFora ? `${baseUrl}escudos/${ficheiroFora}` : null);
   const urls = [urlCasa, urlFora].filter((u): u is string => u !== null);
   if (!urls.length) return { casa: null, fora: null };
   const carregadas = await carregarImagens(urls);
@@ -26,8 +27,8 @@ export async function carregarEscudosReais(casaId: string, foraId: string, baseU
 
 /** Liberta os escudos reais destes dois clubes (Bloco 6: "libertar tudo no fim"). O manifesto já está em cache
  *  (resolvido durante `carregarEscudosReais`), por isso não volta a pedir a rede. */
-export async function libertarEscudosReais(casaId: string, foraId: string, baseUrl = '') {
+export async function libertarEscudosReais(casaId: string, foraId: string, baseUrl = '', logos: [string | null, string | null] = [null, null]) {
   const manifesto = await carregarManifesto(baseUrl);
   const urls = [manifesto[casaId], manifesto[foraId]].filter((f): f is string => !!f).map((f) => `${baseUrl}escudos/${f}`);
-  libertarImagens(urls);
+  libertarImagens([...urls, ...logos.filter((u): u is string => !!u)]);
 }

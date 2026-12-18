@@ -10,7 +10,7 @@ import { guardar, listar, apagar, ranhuraLivre, type Gravacao } from '../storage
 import { PERFIS_DONO, IDADE_MINIMA_PERFIL, FOTO_PERFIL } from '../config/perfis.ts';
 import { INTERFACE, DICAS, VERSAO_MOTOR } from '../config/interface.ts';
 import { svg, escudo } from './icones.ts';
-import { iniciarLogos, ligarFalhasLogos } from './logos.ts';
+import { iniciarLogos, ligarFalhasLogos, urlLogoClube } from './logos.ts';
 import { abrirCentroJogo, CentroJogo } from './centroJogo.ts';
 import type { PedacoFilme } from '../match/jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
@@ -403,14 +403,15 @@ function barraTopo(r: Resumo) {
 /** Prompt 11, Bloco 5/6: abre a cutscene europeia (imagens e escudo real carregados só agora, "na véspera do dia
  *  europeu", nunca antes); `aoFechar` corre sempre, ao fim da cutscene ou ao saltar — e liberta logo as imagens
  *  (Bloco 6: "libertar tudo no fim"). Nunca bloqueia o dia: qualquer erro (imagens, rede) salta logo para `aoFechar`. */
-async function abrirCutsceneEuropeia(dados: DadosCutscene, escudoCasaId: string, escudoForaId: string, aoFechar: () => void) {
+async function abrirCutsceneEuropeia(dados: DadosCutscene, escudoCasaId: string, escudoForaId: string, aoFechar: () => void, cores?: unknown[]) {
   const base = import.meta.env.BASE_URL;
+  const logos = [0, 1].map((i) => urlLogoClube((cores?.[i] as { logo?: string } | undefined)?.logo)) as [string | null, string | null];
   const libertar = () => {
     libertarImagensCompeticao(dados.competicao, base);
-    void libertarEscudosReais(escudoCasaId, escudoForaId, base);
+    void libertarEscudosReais(escudoCasaId, escudoForaId, base, logos);
     audio.libertarBuffers([AUDIO.cutscenes[dados.competicao]]); // Prompt 10, Bloco 5: liberta o buffer decodificado
   };
-  const escudosP = carregarEscudosReais(escudoCasaId, escudoForaId, base);
+  const escudosP = carregarEscudosReais(escudoCasaId, escudoForaId, base, logos);
   // Prompt 11B: a Champions abre com o vídeo (som do próprio vídeo); sem vídeo ou com erro, a animada com
   // `cut_champions.mp3` fica de reserva; sem nada (ou qualquer erro), o dia segue. A Liga Europa não muda.
   const video: PassoCutscene = async (fim) => abrirCutsceneVideo({ dados, escudos: await escudosP, url: urlVideoChampions(base), audio }, fim);
@@ -447,8 +448,8 @@ async function depoisDoDia(r: Resumo): Promise<boolean> {
   jogoVisto = j2d.chave;
   calAberto?.fechar();
   const abrirEcraDoJogo = () => { abrirCentroJogo(dados, () => ecraJogo(), audio); };
-  if (dados.dadosCutscene && devoAbrirCutscene(j2d.cutscene, dados.dadosCutscene, lerFrequenciaCutscene())) {
-    await abrirCutsceneEuropeia(dados.dadosCutscene, dados.escudoCasaId, dados.escudoForaId, abrirEcraDoJogo);
+  if (dados.dadosCutscene && j2d.chave !== cenaVista && devoAbrirCutscene(j2d.cutscene, dados.dadosCutscene, lerFrequenciaCutscene())) {
+    await abrirCutsceneEuropeia(dados.dadosCutscene, dados.escudoCasaId, dados.escudoForaId, abrirEcraDoJogo, dados.cores);
   } else {
     abrirEcraDoJogo();
   }
@@ -472,11 +473,13 @@ ouvirFilme((parte) => {
     if (fim) centro.terminar(fim);
   };
   calAberto?.fechar();
-  if (parte.info.dadosCutscene && devoAbrirCutscene(parte.cutscene, parte.info.dadosCutscene, lerFrequenciaCutscene())) void abrirCutsceneEuropeia(parte.info.dadosCutscene, parte.info.escudoCasaId, parte.info.escudoForaId, abrir);
+  if (parte.info.dadosCutscene && parte.chave !== cenaVista && devoAbrirCutscene(parte.cutscene, parte.info.dadosCutscene, lerFrequenciaCutscene())) void abrirCutsceneEuropeia(parte.info.dadosCutscene, parte.info.escudoCasaId, parte.info.escudoForaId, abrir, parte.info.cores);
   else abrir();
 });
 let filmeAberto: { chave: string; receber(p: PedacoFilme): void } | null = null;
 let proxVisto = -1;
+/** Chave do jogo europeu cuja cutscene já passou ao chegar ao dia (não repete ao jogar). */
+let cenaVista = '';
 
 // ---------------------------------------------------------------- simulação dia a dia (calendário)
 
@@ -574,7 +577,16 @@ async function simularDias(ate = Infinity) {
     for (;;) {
       const r0 = E.resumo!;
       if (SIM.parar || r0.dia >= SIM.ate) break;
-      if (r0.jogoHoje && SIM.autorizado !== r0.dia) { SIM.jogo = r0.jogoHoje; break; }
+      if (r0.jogoHoje && SIM.autorizado !== r0.dia) {
+        SIM.jogo = r0.jogoHoje;
+        // Dia de jogo europeu (18/12/2026): a cutscene abre logo ao chegar ao dia, antes de "Jogar" (e não repete ao jogar).
+        const cena = r0.jogoHoje.cena;
+        if (cena && cena.chave !== cenaVista && devoAbrirCutscene(cena.cutscene, cena.info.dadosCutscene, lerFrequenciaCutscene())) {
+          cenaVista = cena.chave;
+          await new Promise<void>((ok) => void abrirCutsceneEuropeia(cena.info.dadosCutscene!, cena.info.escudoCasaId, cena.info.escudoForaId, ok, cena.info.cores));
+        }
+        break;
+      }
       const r = await pedir<'dia'>({ tipo: 'avancarDia' });
       E.resumo = r.resumo; E.registo = r.registo;
       actualizarBadgeNotif(r.resumo.notificacoes);

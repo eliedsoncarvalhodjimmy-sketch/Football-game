@@ -240,7 +240,7 @@ export interface Resumo {
   destaques: { jogos: Destaque[]; golos: Destaque[]; assist: Destaque[] };
   /** Simulação dia a dia: dias já simulados desta semana e o jogo do utilizador marcado para hoje (pede autorização). */
   diaSemana: number;
-  jogoHoje: JogoResumo | null;
+  jogoHoje: (JogoResumo & { cena?: { chave: string; info: InfoJogo2D; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } } }) | null;
   tarefas: { tipo: 'contrato' | 'lesao' | 'treinador' | 'sugestao' | 'pretemporada' | 'gabinete'; texto: string; detalhe: string; jogador?: string }[];
   ultimos: JogoResumo[];
   semanas: number;
@@ -954,12 +954,17 @@ export class Sessao {
   }
 
   /** Jogo do utilizador marcado para hoje e ainda por jogar (a simulação dia a dia pede autorização antes). */
-  jogoHoje(): JogoResumo | null {
+  jogoHoje(): Resumo['jogoHoje'] {
     const t = this.temporada(), c = this.clube;
     if (!t || !this.sim) return null;
     this.sim.prepararSemana();
     const d = this.sim.diaSemana;
-    for (const j of t.pendentes) if (!j.r && (j.casa === c || j.fora === c) && Math.min(6, Math.max(0, j.dia)) === d) return this.jogoResumo(t, j);
+    for (const j of t.pendentes) if (!j.r && (j.casa === c || j.fora === c) && Math.min(6, Math.max(0, j.dia)) === d) {
+      // Cutscene europeia (18/12/2026): os dados vão já no dia do jogo, para abrir ao chegar ao dia e não só ao jogar.
+      const chave = `${t.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}`, cutscene = this.infoCutscene(chave);
+      const info = cutscene ? this.infoJogo2D(chave, j.casa, j.fora, this.hoje) : null;
+      return { ...this.jogoResumo(t, j), ...(cutscene && info?.dadosCutscene ? { cena: { chave, info, cutscene } } : {}) };
+    }
     return null;
   }
 
