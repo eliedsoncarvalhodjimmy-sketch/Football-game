@@ -20,6 +20,9 @@ describe.skipIf(!(temImportacaoFm27() && DATA_SOURCE === 'fm27'))('OVR da Liga A
     const melhor = (x: { t11: number }[]) => Math.max(...x.map((v) => v.t11));
     expect(melhor(afr)).toBeLessThanOrEqual(melhor(jpn) + 4);
     expect(Math.max(...afr.map((v) => v.max))).toBeLessThanOrEqual(78);
+    // 18/12/2026 (o utilizador: «continuam altíssimos»): o melhor onze africano fica abaixo do da J1 League e ninguém passa de 72.
+    expect(melhor(afr)).toBeLessThanOrEqual(melhor(jpn));
+    expect(Math.max(...afr.map((v) => v.max))).toBeLessThanOrEqual(72);
     // Continua a haver uma elite: os melhores africanos acima da mediana da liga.
     const t = afr.map((v) => v.t11).sort((a, b) => a - b);
     expect(melhor(afr)).toBeGreaterThan(t[Math.floor(t.length / 2)] + 8);

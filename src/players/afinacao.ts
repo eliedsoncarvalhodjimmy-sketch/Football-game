@@ -36,14 +36,18 @@ export function forcaOnze(w: World, c: number, t: Treinador, dia: number): numbe
 
 export function afinarPlantel(w: World, c: number, t: Treinador, dia: number, rng: Rng): number {
   const st = w.jogadores!;
-  const alvo = forcaAlvo(w, c);
   const gerados = w.plantel[c].filter((j) => st.origem[j] === 0);
   if (!gerados.length) return 0;
+  // Ligas comprimidas (18/12/2026): o alvo é o OVR médio dos 11 melhores, independente do treinador.
+  const l = w.liga[c];
+  const porOvr = l >= 0 && w.fonte === 'fm27' && !!G.ajuste_liga[w.ligas[l].regras.id];
+  const alvo = porOvr ? ovrAlvoClube(w, c) : forcaAlvo(w, c);
+  const medir = porOvr ? () => { const o = w.plantel[c].map((j) => st.ovrNat(j)).sort((a, b) => b - a).slice(0, 11); return o.reduce((s, x) => s + x, 0) / Math.max(1, o.length); } : () => forcaOnze(w, c, t, dia);
   let dif = 0;
   for (let it = 0; it < A.iteracoes; it++) {
-    dif = alvo - forcaOnze(w, c, t, dia);
-    if (Math.abs(dif) <= A.tolerancia) break;
-    const passo = Math.max(-A.passo_maximo, Math.min(A.passo_maximo, dif / A.forca_por_ponto));
+    dif = alvo - medir();
+    if (Math.abs(dif) <= (porOvr ? A.tolerancia_ovr : A.tolerancia)) break;
+    const passo = Math.max(-A.passo_maximo, Math.min(A.passo_maximo, dif / (porOvr ? A.ovr_por_ponto : A.forca_por_ponto)));
     const base = Math.trunc(passo), frac = Math.abs(passo - base), sinal = Math.sign(passo);
     for (const j of gerados) {
       // Atributos de guarda-redes só se mexem nos guarda-redes (nos de campo ficam baixos, como gerados).
