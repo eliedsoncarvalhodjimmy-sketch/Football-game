@@ -42,6 +42,7 @@ import { LigasJuvenis } from '../academia/ligasJuvenis.ts';
 import { Academia } from '../academia/academia.ts';
 import { PreTemporada } from '../gabinete/pretemporada.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
+import { Balneario } from '../balneario/balneario.ts';
 import { GeradorNomes } from '../gen/nomes.ts';
 import { StaffMundo } from '../staff/staff.ts';
 import { MercadoTreinadores } from '../coaches/mercado.ts';
@@ -62,7 +63,7 @@ const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
   World, Simulador, Temporada, CompLiga, MataMata, Taca, Supertaca, FaseLigaUEFA, GruposEliminatorias, Tabela, Rng, Prestigio, JanelaPremios,
   Nxgn, Scouting, Conselhos, MissoesJovens, Romano, Imprensa, TreinoPosicao, PlayerStore, ControladorUtilizador, IAClubes,
   ControladorIA, ClubStore, MenteClubes, Direccao, Atractividade, MercadoUtilizador, Contratos, Direitos, Mercado, PlanosPlantel,
-  MinutosJogadores, LigasJuvenis, Academia, PreTemporada, Gabinete, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
+  MinutosJogadores, LigasJuvenis, Academia, PreTemporada, Gabinete, Balneario, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
   GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes,
 };
 const NOME = new Map<object, string>(Object.entries(CLASSES).map(([n, c]) => [c.prototype as object, n]));

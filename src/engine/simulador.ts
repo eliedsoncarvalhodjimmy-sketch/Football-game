@@ -101,6 +101,8 @@ export class Simulador {
     if (d < 6) this.w.mercado?.dia(this.segunda, this.segunda + d);
     // Gabinete (16/12/2026): análises, reuniões, alertas e antevisões no próprio dia.
     this.w.gabinete?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
+    // Balneário (18/12/2026): queixas, folga, bónus do capitão e prazos dos pedidos.
+    this.w.balneario?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));

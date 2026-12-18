@@ -7,6 +7,7 @@
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze, condicaoActual } from '../match/onze.ts';
+import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
@@ -15,12 +16,15 @@ import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
 import { CAMISOLAS } from '../config/camisolas.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas';
+export type TipoMensagem = 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
 export interface Mensagem {
   id: number;
   dia: number;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador';
   tipo: TipoMensagem;
+  /** Balneário (18/12/2026): pedido a que a mensagem responde e o jogador que fala (capitão ou queixoso). */
+  pedido?: number;
+  quem?: number;
   titulo: string;
   linhas: string[];
   /** Jogadores citados (índice), com o texto e o grupo (posição pedida, tipo de alerta). */
@@ -123,9 +127,10 @@ export class Gabinete {
   /** Mensagem de outro módulo (a pré-temporada). */
   publicar(m: Omit<Mensagem, 'id'>) { this.pôr(m); }
 
-  private pôr(m: Omit<Mensagem, 'id'>) {
+  pôr(m: Omit<Mensagem, 'id'>): number {
     this.mensagens.push({ ...m, id: ++this.seq });
     if (this.mensagens.length > G.maximo_mensagens) this.mensagens.splice(0, this.mensagens.length - G.maximo_mensagens);
+    return this.seq;
   }
 
   /** Ao começar a carreira: antevisão do 1.º jogo da semana (se houver) e estado da janela. */
@@ -155,7 +160,7 @@ export class Gabinete {
   }
 
   /** Próximo jogo oficial do clube a partir do dia `d` (esta semana ou a seguinte). */
-  private proximoJogo(d: number, t: Temporada | undefined): { j: JogoR; dia: number } | null {
+  proximoJogo(d: number, t: Temporada | undefined): { j: JogoR; dia: number } | null {
     if (!t) return null;
     const s0 = Math.floor((d - t.base) / 7);
     let melhor: { j: JogoR; dia: number } | null = null;
@@ -178,7 +183,7 @@ export class Gabinete {
     const tr = w.motor!.treinadores[c];
     const adv = j.casa === c ? j.fora : j.casa;
     const pl = plantelUtil(w, c);
-    const e = escolherOnze(st, pl, tr, dia, Rng.de(w.semente, 'antevisao', w.clubes[c].id, dia));
+    const e = escolherOnze(st, pl, tr, dia, Rng.de(w.semente, 'antevisao', w.clubes[c].id, dia), undefined, undefined, orientacaoOnze(w, c, dia));
     const onze = e.onze.jogadores;
     const nosso = mediaOnze(w, c), deles = mediaOnze(w, adv);
     const dif = nosso - deles;

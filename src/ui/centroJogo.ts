@@ -322,8 +322,15 @@ export class CentroJogo {
 
   /** Os dois onzes no campo (18/12/2026, como pediu o utilizador: campo vertical, casa em baixo e visitante em cima; cada
    *  jogador com o rosto, o número, o nome e a nota ao vivo), com substituições, expulsos (saem) e mudanças tácticas. */
+  /** Quem leva a braçadeira (18/12/2026): o primeiro da ordem do clube que está em campo (substituído ou expulso passa ao seguinte). */
+  private capitao(e: 0 | 1): string | null {
+    const em = new Set(this.campo[e].ids);
+    return this.info.capitaes?.[e].find((id) => em.has(id) && !this.fora.has(id)) ?? null;
+  }
+
   private htmlCampo(notas?: Map<string, number>): string {
     const lado = (e: 0 | 1) => {
+      const cap = this.capitao(e);
       const c = this.campo[e], app = FORMACAO_POR_ID[c.formacao], f = FORMAS_2D[c.formacao] ?? FORMAS_2D['4-4-2'];
       return c.ids.map((id, k) => {
         // Lugares da formação da app (os do ecrã da táctica); o 3-4-3 losango só existe no motor 2D.
@@ -340,7 +347,7 @@ export class CentroJogo {
         const rosto = this.info.rostos?.[id];
         const cara = rosto ? `<span class="cj-rosto">${rosto}</span>` : `<span class="cj-cam" style="background:${this.cores[e]};color:${textoSobre(this.cores[e])}">${p.numero}</span>`;
         return `<div class="cj-jc" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%">
-          <div class="cj-av">${cara}<b class="cj-nt ${n === undefined ? '' : n >= 7.5 ? 'alta' : n < 6 ? 'baixa' : ''}">${n !== undefined ? n.toFixed(1).replace('.0', '') : '–'}</b><b class="cj-nr" style="background:${this.cores[e]};color:${textoSobre(this.cores[e])}">${p.numero}</b>${marcas ? `<span class="cj-mk">${marcas}</span>` : ''}</div>
+          <div class="cj-av">${cara}<b class="cj-nt ${n === undefined ? '' : n >= 7.5 ? 'alta' : n < 6 ? 'baixa' : ''}">${n !== undefined ? n.toFixed(1).replace('.0', '') : '–'}</b><b class="cj-nr" style="background:${this.cores[e]};color:${textoSobre(this.cores[e])}">${p.numero}</b>${marcas ? `<span class="cj-mk">${marcas}</span>` : ''}${id === cap ? '<b class="cj-cap" title="Capitão">C</b>' : ''}</div>
           <small>${esc(apelido(p.nome))}</small></div>`;
       }).join('');
     };
@@ -376,13 +383,14 @@ export class CentroJogo {
     }).join('') : '<p class="cj-vazio">Ainda sem lances.</p>';
     // Equipas com as notas.
     for (const e of [0, 1] as const) {
+      const cap = this.capitao(e);
       const ids = [...this.cab.equipas[e].jogadores.map((p) => p.id), ...[...this.entrou.keys()].filter((id) => this.pessoas.get(id)?.e === e)];
       q(`#cj-eq${e}`).innerHTML = ids.map((id) => {
         const p = this.pessoas.get(id)!, n = notas?.get(id);
         const golos = this.lances.filter((l) => l.tipo === 'golo' && l.j === id).length, assist = this.lances.filter((l) => l.tipo === 'golo' && l.a === id).length;
         const marcas = `${'⚽'.repeat(golos)}${assist ? `<small>A${assist > 1 ? assist : ''}</small>` : ''}${this.amarelos.get(id) ? '🟨' : ''}${this.fora.has(id) ? '🟥' : ''}${this.lesionados.has(id) ? '<span class="les">✚</span>' : ''}${this.saiu.has(id) ? `<span class="sai">▼${this.saiu.get(id)}′</span>` : ''}${this.entrou.has(id) ? `<span class="entra">▲${this.entrou.get(id)}′</span>` : ''}`;
         const cls = n === undefined ? '' : n >= 7.5 ? 'alta' : n < 6 ? 'baixa' : '';
-        return `<div class="cj-jog${this.saiu.has(id) || this.fora.has(id) ? ' saiu' : ''}"><span class="num">${p.numero}</span><span class="pos">${esc(p.pos)}</span><span class="nm">${esc(apelido(p.nome))}</span><span class="mk">${marcas}</span><span class="nota ${cls}">${n !== undefined ? n.toFixed(1) : '–'}</span></div>`;
+        return `<div class="cj-jog${this.saiu.has(id) || this.fora.has(id) ? ' saiu' : ''}"><span class="num">${p.numero}</span><span class="pos">${esc(p.pos)}</span><span class="nm">${esc(apelido(p.nome))}${id === cap ? ' <b class="cj-cap in" title="Capitão">C</b>' : ''}</span><span class="mk">${marcas}</span><span class="nota ${cls}">${n !== undefined ? n.toFixed(1) : '–'}</span></div>`;
       }).join('');
     }
     // Banco: quem ainda pode entrar e as substituições feitas.

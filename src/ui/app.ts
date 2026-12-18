@@ -1,6 +1,7 @@
 import { iniciarPacoteImagens } from './pacoteImagens.ts';
 declare const __FUTCEO_VERSAO__: string;
 import type { EscolhaTreino } from '../config/condicao.ts';
+import type { TipoOrientacao } from '../balneario/orientacoes.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
 import type { TipoMarcador } from '../config/accoes.ts';
 // App (Prompt 5, Bloco A1): carregamento → entrada (contas predispostas) → carreiras gravadas → perfil → foto → clube → jogo.
@@ -26,7 +27,7 @@ import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.t
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
 import { htmlMembroStaff, htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
-import { htmlReunioes, eventoReunioes, mudancaReunioes, SELECTOR_REU, ligarReunioes, uiReunioesInicial, type UiReunioes } from './ecraReunioes.ts';
+import { htmlReunioes, eventoReunioes, mudancaReunioes, entradaReunioes, SELECTOR_REU, ligarReunioes, uiReunioesInicial, type UiReunioes } from './ecraReunioes.ts';
 import { motionNegociacao, htmlDefinicoesMotion, ligarDefinicoesMotion } from './motion/index.ts';
 import { htmlClube, abrirCalendario, type UiClube, type CalendarioAberto } from './ecraClube.ts';
 import { AudioManager } from '../audio/AudioManager.ts';
@@ -813,6 +814,14 @@ function ligarConteudo(alvo: HTMLElement) {
     if (d.filtro) { UI.plantel.filtro = d.filtro; return void carregarVista(); }
     const v = UI.vista?.ecra === 'tactica' ? UI.vista.dados : null;
     // 18/12/2026: intensidade do treino (aplica-se logo; não é uma sugestão ao treinador).
+    // 18/12/2026: orientações ao treinador.
+    if (v && (d.oriAdd || d.oriTirar)) {
+      const tipo = (d.oriAdd ?? d.oriTirar) as TipoOrientacao, activa = !!d.oriAdd;
+      const jogSel = (document.getElementById('ori-jog') as HTMLSelectElement | null)?.value, formSel = (document.getElementById('ori-form') as HTMLSelectElement | null)?.value;
+      const jogador = tipo !== 'jogador' ? undefined : activa ? jogSel : d.oriJ || undefined;
+      void comando({ tipo: 'orientar', orientacao: tipo, activa, ...(jogador ? { jogador } : {}), ...(tipo === 'formacao' && activa ? { formacao: formSel } : {}) }).then((ok) => { if (ok) void carregarVista(); });
+      return;
+    }
     if (v && d.treino) { void comando({ tipo: 'intensidadeTreino', escolha: d.treino as EscolhaTreino }).then((ok) => { if (ok) void carregarVista(); }); return; }
     const r = UI.rascunho;
     if (!v || !r) return;
@@ -838,6 +847,11 @@ function ligarConteudo(alvo: HTMLElement) {
   });
   alvo.addEventListener('change', (ev) => {
     const t = ev.target as HTMLElement;
+    // 18/12/2026: capitão escolhido no Plantel (vazio = o treinador escolhe).
+    if (t instanceof HTMLSelectElement && t.dataset.capitao) {
+      void comando({ tipo: 'capitao', jogador: t.value || null }).then((ok) => { if (ok) void carregarVista(); });
+      return;
+    }
     // Prompt 13: marcador de bolas paradas escolhido na Táctica (vazio = o treinador escolhe).
     if (t instanceof HTMLSelectElement && t.dataset.marcador) {
       void comando({ tipo: 'marcador', marcador: t.dataset.marcador as TipoMarcador, jogador: t.value || null }).then((ok) => { if (ok) void carregarVista(); });
@@ -860,7 +874,7 @@ function ligarConteudo(alvo: HTMLElement) {
       if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
       return;
     }
-    if (entradaA4(t, alvo) || entradaA3(t, alvo)) return;
+    if (entradaReunioes(t) || entradaA4(t, alvo) || entradaA3(t, alvo)) return;
     if (t.id !== 'f-pesq') return;
     UI.plantel.pesquisa = t.value;
     if (UI.vista?.ecra === 'plantel') {

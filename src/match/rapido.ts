@@ -17,6 +17,7 @@ import { N_CAT } from '../players/store.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
 import { SIMULACAO_ONZE } from '../config/simulacao.ts';
 import { escolherOnze, condicaoActual, type EscolhaOnze } from './onze.ts';
+import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import { pontuacao, type RatingsEquipa } from './ratings.ts';
 import { valorAccao } from './accoes.ts';
 import { factorFaltas, factorRiscoLesao, factorDuracaoLesao, factorCansaco, factorLideranca, factorImportante, factorAdaptabilidade, desvioConsistencia } from './efeitos.ts';
@@ -86,8 +87,10 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
 export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c], usarSugestao = true): Lado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[c];
-  const sug = usarSugestao && c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng) : null;
-  const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache);
+  // Orientações do presidente aceites pelo treinador (18/12/2026; só no clube do utilizador).
+  const orient = c === w.motor!.clubeUtilizador ? orientacaoOnze(w, c, dia) : undefined;
+  const sug = usarSugestao && c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng, orient) : null;
+  const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache, orient);
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia);
   const corr = w.motor!.correcao[c] ?? 0;

@@ -1,19 +1,20 @@
 // Ecrã "Reuniões" (14/12/2026): a reunião de pré-temporada com o treinador (e o chefe de recrutamento) e as mensagens
 // do gabinete (antevisões, análises, pedidos, alvos, jovens, alertas).
 import type { Comando, Vista } from '../jogo/sessao.ts';
-import type { VistaReunioes, PessoaVista, MensagemVista, VistaPretemporada } from '../jogo/vistaGabinete.ts';
+import type { VistaReunioes, PessoaVista, MensagemVista, VistaPretemporada, PedidoVista } from '../jogo/vistaGabinete.ts';
 import { PRETEMPORADA as P } from '../config/pretemporada.ts';
 import { esc, fE } from './ecras.ts';
+import { satisfacaoBonus, BONUS } from '../config/balneario.ts';
 
 type LocalA = 'casa' | 'fora' | 'neutro';
 interface LinhaRasc { adversario: string; nome: string; dia: number; local: LocalA; razao: string }
-export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: 'todas' | 'treinador' | 'recrutamento' | 'arquivadas' }
+export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: 'todas' | 'treinador' | 'recrutamento' | 'balneario' | 'arquivadas' }
 export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', filtro: 'todas' });
 
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -75,8 +76,50 @@ function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
     ${rel}</section>`;
 }
 
+const RESPOSTA: Record<string, string> = { prometer: 'Prometeste mais minutos', paciencia: 'Pediste paciência', ignorar: 'Ignorado', aceitar: 'Aceite', recusar: 'Recusado', conceder: 'Folga dada', propor: 'Bónus proposto' };
+
+/** Barra de satisfação do capitão (0–100). */
+const barra = (s: number) => `<div class="ped-barra" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s}" aria-label="Satisfação do capitão"><i style="width:${s}%;background:${s >= BONUS.aceita ? 'var(--bom, #2e9d5b)' : s >= 40 ? 'var(--aviso, #d99a1e)' : 'var(--mau, #c8453a)'}"></i><span>${s}%</span></div>`;
+
+function htmlPedido(p: PedidoVista): string {
+  if (p.estado !== 'aberto') {
+    const b = p.bonus && p.resposta === 'propor' ? p.bonus : null;
+    return `<div class="reu-accoes"><span class="chip ${p.resposta === 'ignorar' || p.resposta === 'recusar' ? 'mau' : 'bom'}"><span class="pt"></span>${RESPOSTA[p.resposta ?? ''] ?? ''}${p.estado === 'expirado' ? ' (sem resposta a tempo)' : ''}</span>
+      ${b ? `<span class="rot">${fE(b.x ?? 0)} por titular · ${fE(b.y ?? 0)} por reserva · ${(b.satisfacao ?? 0) >= BONUS.aceita ? 'o capitão aceitou' : 'o capitão achou pouco'}</span>${barra(b.satisfacao ?? 0)}` : ''}</div>`;
+  }
+  if (p.bonus) {
+    const b = p.bonus, s = satisfacaoBonus(b.ex, b.ey, b.ex, b.ey);
+    return `<div class="ped-bonus" data-ped="${p.id}" data-ex="${b.ex}" data-ey="${b.ey}" data-max="${b.maximo}" data-res="${b.reservas}">
+      <label>Por titular (€)<input type="number" min="0" step="100" data-ped-x="${p.id}" value="${b.ex}"></label>
+      <label>Por reserva (€)<input type="number" min="0" step="100" data-ped-y="${p.id}" value="${b.ey}"></label>
+      <div class="rot">Satisfação do capitão</div>${barra(s)}
+      <div class="rot" data-ped-total="${p.id}">${totalBonus(b.ex, b.ey, b.reservas, b.maximo)}</div>
+      <div class="reu-accoes"><button class="btn prim" data-ped-bonus="${p.id}">Propor bónus</button><button class="btn" data-ped-resp="${p.id}:recusar">Recusar</button><span class="rot">Responde até ${p.prazo}.</span></div></div>`;
+  }
+  return `<div class="reu-accoes">${p.opcoes.map((o, i) => `<button class="btn ${i === 0 ? 'prim' : ''}" data-ped-resp="${p.id}:${o.id}">${esc(o.rotulo)}</button>`).join('')}<span class="rot">Responde até ${p.prazo}; sem resposta conta como ignorado.</span></div>`;
+}
+
+const totalBonus = (x: number, y: number, res: number, max: number) => {
+  const t = 11 * x + res * y;
+  return `Custo máximo se ganharmos: <b class="${t > max ? 'mau-t' : ''}">${fE(t)}</b> (11 titulares + ${res} reservas) · o clube pode gastar até ${fE(max)}`;
+};
+
+/** Barra e custo ao vivo enquanto o presidente escreve os valores do bónus. */
+export function entradaReunioes(t: HTMLInputElement): boolean {
+  if (t.dataset.pedX === undefined && t.dataset.pedY === undefined) return false;
+  const box = t.closest<HTMLElement>('.ped-bonus');
+  if (!box) return true;
+  const x = Number(box.querySelector<HTMLInputElement>('[data-ped-x]')!.value) || 0, y = Number(box.querySelector<HTMLInputElement>('[data-ped-y]')!.value) || 0;
+  const d = box.dataset, s = satisfacaoBonus(x, y, Number(d.ex), Number(d.ey));
+  const b = box.querySelector<HTMLElement>('.ped-barra');
+  if (b) b.outerHTML = barra(s);
+  const tot = box.querySelector<HTMLElement>('[data-ped-total]');
+  if (tot) tot.innerHTML = totalBonus(x, y, Number(d.res), Number(d.max));
+  return true;
+}
+
 function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
-  const quem = m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : m.autor === 'comercial' ? v.comercial : null;
+  const quem = m.autor === 'jogador' ? m.quem : m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : m.autor === 'comercial' ? v.comercial : null;
   const cab = m.autor === 'reuniao' ? `<div class="reu-duo">${av(v.treinador, 34)}${av(v.recrutamento, 34)}</div>` : av(quem, 38);
   const grupos = [...new Set(m.jogadores.map((x) => x.grupo))];
   const jog = grupos.map((g) => `${g ? `<div class="rot" style="margin-top:8px"><b>${esc(g)}</b></div>` : ''}${m.jogadores.filter((x) => x.grupo === g).map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos${x.estimado !== null ? ` · ${x.rotulo} ${x.estimado}` : ''}</span><div class="rot">${esc(x.texto)}</div></span></div>`).join('')}`).join('');
@@ -86,8 +129,9 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'camisolas' ? `<div class="reu-accoes"><button class="btn prim" data-ir="financas">Ver as vendas em Finanças</button></div>`
     : m.tipo === 'emprestados' ? `<div class="reu-accoes"><button class="btn prim" data-ir="emprestados">Ver os emprestados no Plantel</button></div>` : '';
   const arr = `<span class="reu-arr"><button class="btn mini" data-reu-arq="${m.id}" title="${m.arquivada ? 'Desarquivar' : 'Arquivar'}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}" title="Eliminar" aria-label="Eliminar">✕</button></span>`;
-  return `<article class="reu-msg ${m.nova ? 'nova' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b><div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div>${arr}</div>
-    ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${jog}${acc}${sel}</article>`;
+  const nomeQuem = m.quem ? `<div class="rot clic" data-jogador="${m.quem.id}">${esc(m.quem.nome)}${m.quem.capitao ? ' <span class="cap-c" title="Capitão">C</span>' : ''}</div>` : '';
+  return `<article class="reu-msg ${m.nova ? 'nova' : ''} ${m.pedido?.estado === 'aberto' ? 'pendente' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b>${nomeQuem}<div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div>${arr}</div>
+    ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${jog}${acc}${sel}${m.pedido ? htmlPedido(m.pedido) : ''}</article>`;
 }
 
 export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
@@ -96,7 +140,7 @@ export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
   const f = (k: UiReunioes['filtro'], t: string) => `<button class="btn ${ui.filtro === k ? 'prim' : ''}" data-reu-filtro="${k}">${t}</button>`;
   return `<div class="topo"><h1>Reuniões</h1><span class="sub">Treinador e recrutamento</span></div>
   <div class="grelha">${htmlPre(v.pre, ui)}
-    <section class="c s12"><h2>Gabinete</h2><div class="reu-accoes">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}${f('arquivadas', `Arquivadas${nArq ? ` (${nArq})` : ''}`)}
+    <section class="c s12"><h2>Gabinete</h2><div class="reu-accoes">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}${f('balneario', `Balneário${v.mensagens.some((m) => m.pedido?.estado === 'aberto') ? ' •' : ''}`)}${f('arquivadas', `Arquivadas${nArq ? ` (${nArq})` : ''}`)}
       ${ms.length ? (ui.filtro === 'arquivadas' ? '<button class="btn" data-reu-del-todas="1">Eliminar todas as arquivadas</button>' : '<button class="btn" data-reu-arq-todas="1">Arquivar estas</button>') : ''}</div>
     ${ms.length ? ms.map((m) => htmlMensagem(m, v)).join('') : `<div class="rot">${ui.filtro === 'arquivadas' ? 'Sem mensagens arquivadas.' : 'Sem mensagens por ler: chegam com os jogos, no início de cada mês e quando abre a janela. As antigas (mais de 3 semanas) passam para Arquivadas.'}</div>`}</section>
   </div>`;
@@ -105,7 +149,9 @@ export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
 /** Mensagens do filtro: as arquivadas só no separador próprio (à mão ou com mais de 3 semanas). */
 function visiveis(v: VistaReunioes, ui: UiReunioes): MensagemVista[] {
   if (ui.filtro === 'arquivadas') return v.mensagens.filter((m) => m.arquivada);
-  return v.mensagens.filter((m) => !m.arquivada && (ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto' && m.autor !== 'comercial')));
+  // Pedidos do balneário por responder nunca vão para o arquivo automático.
+  if (ui.filtro === 'balneario') return v.mensagens.filter((m) => m.tipo === 'balneario' && (!m.arquivada || m.pedido?.estado === 'aberto'));
+  return v.mensagens.filter((m) => (!m.arquivada || m.pedido?.estado === 'aberto') && (ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto' && m.autor !== 'comercial')));
 }
 
 const reu = () => (X.UI.vista?.ecra === 'reunioes' ? X.UI.vista.dados : null);
@@ -114,6 +160,18 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
   const d = el.dataset, U = X.UI.reunioes, v = reu();
   if (d.reuFiltro) { U.filtro = d.reuFiltro as UiReunioes['filtro']; X.desenharVista(alvo); return true; }
   if (d.reuAlterar) { X.irTactica(); return true; }
+  // 18/12/2026: respostas aos pedidos do balneário.
+  if (d.pedResp) {
+    const [id, accao] = d.pedResp.split(':');
+    if (await X.comando({ tipo: 'responderPedido', pedido: Number(id), accao })) void X.carregarVista();
+    return true;
+  }
+  if (d.pedBonus) {
+    const box = el.closest<HTMLElement>('.ped-bonus');
+    const x = Number(box?.querySelector<HTMLInputElement>('[data-ped-x]')?.value) || 0, y = Number(box?.querySelector<HTMLInputElement>('[data-ped-y]')?.value) || 0;
+    if (await X.comando({ tipo: 'responderPedido', pedido: Number(d.pedBonus), accao: 'propor', x, y })) void X.carregarVista();
+    return true;
+  }
   if (d.reuArq || d.reuDel || d.reuArqTodas || d.reuDelTodas) {
     if (!v) return true;
     const m = v.mensagens.find((x) => String(x.id) === (d.reuArq ?? d.reuDel));

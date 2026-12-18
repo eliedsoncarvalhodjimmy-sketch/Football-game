@@ -66,7 +66,7 @@ function melhorPapelGR(st: PlayerStore, j: number): number {
 }
 
 /** Preenche um plano com os melhores jogadores disponíveis (escolha gulosa por lugar). */
-export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array, limiar?: number): { jogadores: number[]; valor: number } {
+export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array, limiar?: number, pesos?: Float32Array): { jogadores: number[]; valor: number } {
   const n = candidatos.length;
   const usados = new Uint8Array(n);
   const jogadores: number[] = new Array(11);
@@ -76,7 +76,7 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
   const naturais = new Int32Array(12);
   for (let k = 0; k < n; k++) {
     const c = condicoes ? condicoes[k] : condicaoActual(st, candidatos[k], dia);
-    rot[k] = factorRotacao(c, limiar);
+    rot[k] = factorRotacao(c, limiar) * (pesos ? pesos[k] : 1);
     naturais[st.posNat[candidatos[k]]]++;
   }
   // Ordem: guarda-redes, depois os lugares com menos candidatos naturais.
@@ -134,15 +134,24 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
   return { jogadores, valor };
 }
 
-export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, dia: number, rng: Rng, forcar?: Plano, cache?: CacheRatings): EscolhaOnze {
+/** Orientações do presidente aceites pelo treinador (18/12/2026; só no clube do utilizador): peso de cada jogador na
+ *  escolha e esquema táctico (sempre, ou em parte: entra nas opções com um bónus ao valor do plano). */
+export interface OrientacaoOnze { peso?: (j: number) => number; formacao?: string; bonusFormacao?: number }
+
+export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, dia: number, rng: Rng, forcar?: Plano, cache?: CacheRatings, orient?: OrientacaoOnze): EscolhaOnze {
   let cand = plantel.filter((j) => st.clube[j] >= 0 && disponivel(st, j, dia));
   if (cand.length < 11) cand = plantel.filter((j) => st.clube[j] >= 0); // emergência: joga quem houver
+  const fo = orient?.formacao && FORMACAO_POR_ID[orient.formacao] ? orient.formacao : undefined;
+  const planoOrient = fo ? planoDe(fo, fo === t.formacoes[0] ? t.papeis : {}) : undefined;
+  if (!forcar && planoOrient && !orient!.bonusFormacao) forcar = planoOrient;
   const planos = forcar ? [forcar] : planosDoTreinador(t);
+  if (!forcar && planoOrient && !planos.some((p) => p.formacao.id === fo)) planos.push(planoOrient);
   const condicoes = Float32Array.from(cand, (j) => condicaoActual(st, j, dia));
   const limiar = limiarRotacao(t);
+  const pesos = orient?.peso ? Float32Array.from(cand, (j) => orient.peso!(j)) : undefined;
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
   const avaliar = (p0: Plano, jogadores?: number[]) => {
-    const js = jogadores ?? preencher(st, cand, p0, dia, condicoes, limiar).jogadores;
+    const js = jogadores ?? preencher(st, cand, p0, dia, condicoes, limiar, pesos).jogadores;
     // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
     const s = p0.formacao.lugares.findIndex((l) => l.pos === 'GR'), rg = s >= 0 ? melhorPapelGR(st, js[s]) : -1;
     const p = rg < 0 || rg === p0.papeis[s] ? p0 : { ...p0, papeis: p0.papeis.map((x, i) => (i === s ? rg : x)) };
@@ -151,6 +160,8 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
     return { p, jogadores: js, valor: r.forcaAtaque + r.forcaDefesa };
   };
   const avaliados = planos.map((p) => avaliar(p));
+  // Esquema orientado aceite em parte: o treinador considera-o com um bónus.
+  if (!forcar && fo && orient?.bonusFormacao) for (const a of avaliados) if (a.p.formacao.id === fo) a.valor *= 1 + orient.bonusFormacao;
   // Variante do plano preferido com os papéis ajustados aos jogadores escolhidos (ex.: finalizador em vez de falso 9).
   if (!forcar) {
     const pref0 = avaliados[0];

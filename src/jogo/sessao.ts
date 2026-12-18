@@ -70,8 +70,10 @@ import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
 import { PreTemporada, type PedidoAmigavel } from '../gabinete/pretemporada.ts';
 import { TreinoPosicao } from '../players/treinoPosicao.ts';
 import { ESCOLHAS_TREINO, type EscolhaTreino } from '../config/condicao.ts';
+import { orientar, type TipoOrientacao } from '../balneario/orientacoes.ts';
 import { promover as promoverStaff } from '../staff/promocao.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
+import { Balneario, bracadeira } from '../balneario/balneario.ts';
 import { vistaReunioes, type VistaReunioes } from './vistaGabinete.ts';
 
 export type Etapa = 'dados' | 'mundo' | 'motor' | 'reconstrucao' | 'pronto';
@@ -114,6 +116,11 @@ export type Comando =
   | { tipo: 'promoverStaff'; membro: string; para: 'principal' | 'assistente'; motivo?: 'mutuo_acordo' | 'resultados' }
   // 15/12: treino para mudar de posição (`posicao` null = cancelar).
   | { tipo: 'treinoPosicao'; jogador: string; posicao: string | null }
+  // 18/12/2026: balneário — resposta a um pedido (bónus: x por titular, y por reserva) e capitão (null = o treinador escolhe).
+  | { tipo: 'responderPedido'; pedido: number; accao: string; x?: number; y?: number }
+  | { tipo: 'capitao'; jogador: string | null }
+  // 18/12/2026: orientações ao treinador (activa false = retirar).
+  | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string }
   // 18/12/2026: intensidade do treino do clube ('auto' = o treinador decide).
   | { tipo: 'intensidadeTreino'; escolha: EscolhaTreino }
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
@@ -273,6 +280,8 @@ export interface InfoJogo2D {
   lotacao: number; jogoImportante: boolean;
   /** Rostos (SVG) dos jogadores dos dois plantéis, por id do filme ("j123"), para o campo do centro de jogo (18/12/2026). */
   rostos?: Record<string, string>;
+  /** 18/12/2026: ordem da braçadeira de cada equipa (ids `j<índice>`; o 1.º em campo é o capitão). */
+  capitaes?: [string[], string[]];
 }
 
 /** Filme do jogo aos pedaços (centro de jogo, 17/12/2026): o worker manda-os enquanto o dia corre. */
@@ -375,7 +384,8 @@ export class Sessao {
     if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
     if (w.jogadores) w.treinoPosicao = new TreinoPosicao(w, c);
     if (w.motor && w.jogadores) { w.pretemporada = new PreTemporada(w, c); w.pretemporada.preparar(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai'));
-      w.gabinete = new Gabinete(w, c); w.gabinete.inicio(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai')); }
+      w.gabinete = new Gabinete(w, c); w.gabinete.inicio(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai'));
+      w.balneario = new Balneario(w, c); }
     this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
     this.ligarJogo2d();
     // Simulação dia a dia: a semana arranca já (dias dos jogos decididos), antes de qualquer comando do utilizador.
@@ -637,6 +647,17 @@ export class Sessao {
       case 'promoverStaff':
         promoverStaff(w, c, cmd.membro, cmd.para, cmd.motivo ?? 'mutuo_acordo', this.hoje);
         break;
+      case 'responderPedido': {
+        if (!w.balneario) throw new Error('Sem balneário.');
+        w.balneario.responder(cmd.pedido, cmd.accao, dia, cmd.x, cmd.y);
+        break;
+      }
+      case 'capitao': {
+        if (!w.balneario) throw new Error('Sem balneário.');
+        w.balneario.mudarCapitao(cmd.jogador === null ? null : idx(cmd.jogador), dia);
+        break;
+      }
+      case 'orientar': orientar(w, c, dia, cmd.orientacao, cmd.activa, cmd.jogador ? idx(cmd.jogador) : undefined, cmd.formacao); break;
       case 'intensidadeTreino': {
         const k = ESCOLHAS_TREINO.indexOf(cmd.escolha);
         if (k < 0) throw new Error('Intensidade de treino desconhecida.');
@@ -1173,7 +1194,7 @@ export class Sessao {
     for (const t of this.sim?.temporadas.values() ?? []) { const c = t.comps.find((x) => x.id === p?.comp); if (c) { competicao = c.nome; break; } }
     return {
       chave, nomes: [w.clubes[casa].nome, w.clubes[fora].nome], siglas: [w.clubes[casa].nome_curto, w.clubes[fora].nome_curto], cores: [cor(casa), cor(fora)], data: dataPt(dia), competicao,
-      dadosCutscene, escudoCasaId: w.clubes[casa].id, escudoForaId: w.clubes[fora].id, rostos: this.rostosJogo(casa, fora, dia),
+      dadosCutscene, escudoCasaId: w.clubes[casa].id, escudoForaId: w.clubes[fora].id, rostos: this.rostosJogo(casa, fora, dia), capitaes: [bracadeira(w, casa, dia).slice(0, 8).map((j) => `j${j}`), bracadeira(w, fora, dia).slice(0, 8).map((j) => `j${j}`)],
       lotacao, jogoImportante: idComp !== null,
     };
   }

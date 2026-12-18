@@ -18,6 +18,7 @@ import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
 import { ESTADO } from '../config/estado.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze, condicaoActual, disponivel, limiarRotacao } from '../match/onze.ts';
+import { orientacaoOnze, type TipoOrientacao } from '../balneario/orientacoes.ts';
 import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, type EscolhaTreino, type IntensidadeTreino } from '../config/condicao.ts';
 import { adequacaoEstilo, estiloDe } from '../match/estilos.ts';
 import type { Lado } from '../match/rapido.ts';
@@ -45,7 +46,9 @@ export interface LinhaJogador {
 /** Emprestado a outro clube (17/12/2026): o que fez desde que saiu (jogos, minutos, golos, assistências, lesões, OVR). */
 export interface LinhaEmprestado { id: string; nome: string; pos: Posicao; idade: number; pais: string; rosto: string; clube: string; cores: [string, string]; ate: string;
   jogos: number; minutos: number; golos: number; assist: number; lesoes: number; lesaoDias: number; ovr: number; ovr0: number; salarioPago: number; clausula: string }
-export interface VistaPlantel { clube: string; cores: [string, string]; principal: LinhaJogador[]; sub21: LinhaJogador[]; sub18: LinhaJogador[]; maxSub: number; emprestados: LinhaEmprestado[] }
+export interface VistaPlantel { clube: string; cores: [string, string]; principal: LinhaJogador[]; sub21: LinhaJogador[]; sub18: LinhaJogador[]; maxSub: number; emprestados: LinhaEmprestado[];
+  /** 18/12/2026: capitão (id; escolhido pelo presidente ou pelo treinador) e satisfação dele com o presidente; pedidos por responder. */
+  capitao: { id: string; nome: string; escolhido: boolean; satisfacao: number; pendentes: number } | null }
 
 export interface VistaJogador {
   linha: LinhaJogador;
@@ -104,12 +107,14 @@ export interface VistaTactica {
   sugestaoPendente: { formacao?: string; instrucoes?: Partial<Instrucoes>; onze?: number[] } | null;
   ultimaDecisao: { decisao: string; pedidas: number; aplicadas: number } | null;
   formacoes: string[];
-  plantel: { j: number; nome: string; pos: Posicao; ovr: number; disponivel: boolean }[];
+  plantel: { j: number; id: string; nome: string; pos: Posicao; ovr: number; disponivel: boolean }[];
   /** Formação preferida do treinador (o que ele joga sem sugestões). */
   formacaoTreinador: string;
   instrucoesTreinador: Instrucoes;
   /** Prompt 13: marcadores de bolas paradas — o fixado pelo utilizador (ou null) e o que o treinador escolhe no onze previsto. */
   bolasParadas: { tipo: TipoMarcador; nome: string; fixo: string | null; treinador: string; opcoes: { id: string; nome: string; v: number }[] }[];
+  /** 18/12/2026: orientações dadas ao treinador actual e a decisão dele (as recusadas também, para se ver). */
+  orientacoes: { tipo: TipoOrientacao; texto: string; decisao: 'aceita' | 'parcial' | 'ignora'; jogador?: string; formacao?: string; data: string }[];
   /** 18/12/2026: intensidade do treino (escolha e a efectiva da semana), recuperação do clube e quem a decide. */
   treino: { escolha: EscolhaTreino; efectiva: string; opcoes: { id: EscolhaTreino; nome: string; texto: string }[]; recuperacao: number; desenvolvimento: number; lesoes: number;
     fisioterapeuta: { nome: string; fisioterapia: number } | null; preparador: { nome: string; condicao: number } | null; condicaoMedia: number; cansados: number };
@@ -168,7 +173,9 @@ export function vistaPlantel(w: World, c: number, dia: number): VistaPlantel {
       jogos: x.jogos, minutos: x.minutos, golos: x.golos, assist: x.assist, lesoes: x.lesoes, lesaoDias: x.lesaoDias, ovr: x.ovr, ovr0: x.ovr0,
       salarioPago: Math.round(x.salarioReceptor * 100), clausula: x.opcao ? `${x.obrigacao ? 'obrigação' : 'opção'} ${Math.round(x.opcao / 1e5) / 10} M€` : '—' };
   });
-  return { clube: w.clubes[c].nome, cores: w.clubes[c].cores, principal, sub21: jov(ac?.sub21[c], 'sub21'), sub18: jov(ac?.sub18[c], 'sub18'), maxSub: 30, emprestados };
+  const b = w.balneario && w.balneario.c === c ? w.balneario : null, cap = b ? b.capitaoActual(dia) : -1;
+  const capitao = b && cap >= 0 ? { id: st.ids[cap], nome: st.nomes[cap], escolhido: b.capitao >= 0 && st.clube[b.capitao] === c, satisfacao: Math.round(b.satisfacao), pendentes: b.pedidos.filter((p) => p.estado === 'aberto').length } : null;
+  return { clube: w.clubes[c].nome, cores: w.clubes[c].cores, principal, sub21: jov(ac?.sub21[c], 'sub21'), sub18: jov(ac?.sub18[c], 'sub18'), maxSub: 30, emprestados, capitao };
 }
 
 export function escalaoDe(w: World, j: number): Escalao {
@@ -265,7 +272,7 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
   // Onze previsto: o do treinador (semente própria: não mexe no estado do mundo).
   const fv = formacaoVer ?? sug?.formacao;
   const forcar = fv && FORMACAO_POR_ID[fv] ? { formacao: FORMACAO_POR_ID[fv], papeis: FORMACAO_POR_ID[fv].lugares.map((l) => IDX_PAPEL[l.papel]) } : undefined;
-  const esc = escolherOnze(st, plantel, t, dia, Rng.de(w.semente, 'previsao', dia), forcar);
+  const esc = escolherOnze(st, plantel, t, dia, Rng.de(w.semente, 'previsao', dia), forcar, undefined, orientacaoOnze(w, c, dia));
   const o = esc.onze;
   const lado = { escolha: esc } as unknown as Lado;
   // Caixas por lugar: titular + até 2 alternativas da mesma posição (os do banco primeiro, depois o resto).
@@ -321,9 +328,12 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
     sugestaoPendente: sug ? { ...sug } : null,
     ultimaDecisao: m.ultimaDecisao ? { decisao: m.ultimaDecisao.decisao, pedidas: m.ultimaDecisao.pedidas, aplicadas: m.ultimaDecisao.aplicadas } : null,
     treino: vistaTreino(w, c, dia, plantel),
+    orientacoes: m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'),
+      ...(x.j !== undefined ? { jogador: st.ids[x.j] } : {}), ...(x.formacao ? { formacao: x.formacao } : {}),
+      texto: x.tipo === 'jogador' ? `Utilizar mais ${st.nomes[x.j!]}` : x.tipo === 'jovens' ? 'Apostar mais nos jovens' : x.tipo === 'academia' ? 'Apostar nos jovens da academia' : `Jogar em ${x.formacao}` })),
     formacaoTreinador: t.formacoes[0], instrucoesTreinador: { ...t.instrucoes, passe: t.instrucoes.passe ?? 0 },
     formacoes: Object.keys(FORMACAO_POR_ID).filter((f) => f !== '4-3-3F9'),
-    plantel: plantel.map((j) => ({ j, nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), disponivel: disponivel(st, j, dia) })).sort((a, b) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr),
+    plantel: plantel.map((j) => ({ j, id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), disponivel: disponivel(st, j, dia) })).sort((a, b) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr),
     bolasParadas: (Object.keys(MARCADORES) as TipoMarcador[]).map((tipo) => {
       const a = MARCADORES[tipo], fx = m.clubeUtilizador === c ? m.marcadores[tipo] : undefined;
       const opcoes = plantel.filter((j) => st.posNat[j] !== 0).map((j) => ({ id: st.ids[j], nome: st.nomes[j], v: Math.round(valorAccao(st, j, a) * 10) / 10 })).sort((x, y) => y.v - x.v);

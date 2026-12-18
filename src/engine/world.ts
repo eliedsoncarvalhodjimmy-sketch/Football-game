@@ -122,6 +122,8 @@ export class World {
   selecoes: import('../selecoes/mundoSelecoes.ts').MundoSelecoes | null = null;
   /** Gabinete do presidente: mensagens do treinador e do chefe de recrutamento (só leitura do mundo). */
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
+  /** Balneário do clube do utilizador (18/12/2026): queixas, capitão, folga e bónus. */
+  balneario: import('../balneario/balneario.ts').Balneario | null = null;
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
   fonte: 'gerado' | 'fm27' = DATA_SOURCE;
   assinaturaFm27 = '';

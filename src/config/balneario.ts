@@ -1,0 +1,115 @@
+// Balneário do clube do utilizador (18/12/2026): orientações ao treinador, queixas por falta de minutos, capitão
+// (folga e bónus) e os conflitos que tudo isto pode gerar.
+
+/** Orientações do presidente ao treinador (ficam activas até serem retiradas). O treinador aceita, aceita em parte ou
+ *  recusa (como nas sugestões: capital, autoridade, conflito); o peso multiplica o valor do jogador na escolha do onze. */
+export const ORIENTACOES = {
+  /** "Utilizar mais" um jogador (até `max_jogadores`): peso aceite / em parte. */
+  jogador: { aceita: 1.12, parcial: 1.06, max_jogadores: 3 },
+  /** Apostar nos jovens (até `idade` anos). */
+  jovens: { aceita: 1.06, parcial: 1.03, idade: 21 },
+  /** Apostar nos jovens da academia (formados no clube, até `idade` anos). */
+  academia: { aceita: 1.09, parcial: 1.045, idade: 23 },
+  /** Esquema táctico: aceite, joga sempre nele; em parte, entra nas opções do treinador com este bónus ao valor do plano. */
+  formacao: { parcial_bonus: 0.03 },
+  /** Alterações equivalentes (para as probabilidades e o custo): formação 2, as outras 1. */
+  peso: { jogador: 1, jovens: 1, academia: 1, formacao: 2 } as Record<string, number>,
+};
+
+/** Queixas por falta de utilização (mensais, no fecho do mês, só no clube do utilizador). */
+export const QUEIXAS = {
+  /** Descontentamento mínimo para se queixar ao presidente; acima de `venda` pede para ser vendido. */
+  minimo: 30,
+  venda: 60,
+  /** Pede empréstimo em vez de venda: até esta idade, ou estatuto "promessa". */
+  emprestimo_idade: 23,
+  /** No máximo N queixas por mês; o mesmo jogador só volta a queixar-se depois de N dias. */
+  por_mes: 2,
+  intervalo_dias: 75,
+  /** Sem resposta em N dias conta como ignorada. */
+  prazo_dias: 14,
+  /** Efeitos das respostas: descontentamento (±) e moral (±). */
+  efeitos: {
+    prometer: { desc: -15, moral: 1 },
+    paciencia: { desc: -5, moral: -1 },
+    ignorar: { desc: 10, moral: -2 },
+    aceitar_saida: { desc: -20, moral: 2 },
+    recusar_saida: { desc: 15, moral: -3 },
+  },
+  /** Promessa de minutos: verifica-se ao fim de N meses; falhada, desce a moral e sobe o descontentamento. */
+  promessa_meses: 2,
+  promessa_falhada: { desc: 20, moral: -3 },
+  /** Recusas e ignoradas mexem na satisfação do capitão quando o jogador é titular ou influente (liderança ≥ x). */
+  capitao_recusa: -4,
+  lideranca_influente: 14,
+};
+
+/** Capitão: escolha automática (pontuação) e satisfação com o presidente (0–100). */
+export const CAPITAO = {
+  /** Pontuação: liderança × 3 + anos no clube × 2 + idade (até 32) × 0,5 + OVR × 0,3. */
+  pontos: { lideranca: 3, anos_clube: 2, idade: 0.5, idade_max: 32, ovr: 0.3 },
+  satisfacao_inicial: 60,
+  /** Trocar o capitão: o antigo perde moral e a satisfação do novo começa aqui. */
+  troca_moral: -3,
+  /** Por semana, a satisfação regressa à inicial esta fracção. */
+  regresso_semana: 0.05,
+  /** Abaixo disto o capitão leva o descontentamento ao balneário: moral −1 do plantel (uma vez por mês). */
+  crise: 25,
+};
+
+/** Folga do plantel: pedida pelo capitão ou dada pelo treinador. */
+export const FOLGA = {
+  /** Efeito: condição + (até 100) e moral + com esta probabilidade. */
+  condicao: 10,
+  moral_prob: 0.5,
+  /** O capitão pede com a condição média dos 16 mais usados abaixo de `cansado`, sem jogo nos próximos `sem_jogo_dias`
+   *  e sem folga há `intervalo_dias`; também depois de `vitorias` vitórias seguidas. */
+  cansado: 82,
+  sem_jogo_dias: 2,
+  intervalo_dias: 35,
+  vitorias: 4,
+  /** O treinador dá ele próprio com a condição abaixo disto (sem pedido do capitão), com as mesmas regras. */
+  treinador: 76,
+  /** Respostas: satisfação do capitão e moral do plantel. Um treinador disciplinador (disciplina ≥ x) não gosta da
+   *  folga dada por cima dele: conflito +. */
+  conceder: { satisfacao: 6 },
+  recusar: { satisfacao: -8, moral: -1 },
+  disciplina_conflito: 15,
+  conflito: 2,
+  prazo_dias: 2,
+};
+
+/** Bónus por jogo importante, pedido pelo capitão 2–3 dias antes. */
+export const BONUS = {
+  /** Importância: dérbi (rivalidade ≥ x), competição europeia, eliminatória (fora da liga), final, jogo de topo da liga
+   *  (os dois nos primeiros `topo`) ou contra um adversário muito mais forte (≥ `forte` pontos). Pede com ≥ `minimo`. */
+  rivalidade: 1,
+  topo: 4,
+  forte: 5,
+  minimo: 2,
+  intervalo_dias: 10,
+  /** Expectativa por titular: salário semanal médio dos 16 mais bem pagos × `por_importancia[pontos]`; reservas × `reservas`. */
+  por_importancia: { 2: 0.3, 3: 0.5, 4: 0.8 } as Record<number, number>,
+  reservas: 0.4,
+  /** Máximo que o clube pode oferecer (total para 25 jogadores): fracção da caixa positiva (mínimo `minimo_total`). */
+  caixa: 0.04,
+  minimo_total: 20_000,
+  /** Satisfação (0–100) = 100 × min(1, (0,75 × x/ex + 0,25 × y/ey) ÷ `cheio`), cada razão até 1,5. Aceita com ≥ `aceita`. */
+  peso_titulares: 0.75,
+  cheio: 1.2,
+  aceita: 70,
+  /** Efeitos: moral do plantel (aceite; +1 a mais com satisfação ≥ `entusiasmo`), satisfação do capitão. */
+  moral_aceite: 1,
+  entusiasmo: 90,
+  satisfacao_aceite: 5,
+  /** Abaixo de `aceita`, ou recusado: moral − e satisfação −(aceita − s) ÷ 5; recusado/ignorado: −10. */
+  moral_recusa: -1,
+  satisfacao_recusa: -10,
+};
+
+/** Satisfação do capitão com uma proposta de bónus (puro; a UI usa-o para a barra). */
+export function satisfacaoBonus(x: number, y: number, ex: number, ey: number): number {
+  const r = (a: number, b: number) => Math.min(1.5, b > 0 ? Math.max(0, a) / b : 1.5);
+  const s = BONUS.peso_titulares * r(x, ex) + (1 - BONUS.peso_titulares) * r(y, ey);
+  return Math.round(100 * Math.min(1, s / BONUS.cheio));
+}

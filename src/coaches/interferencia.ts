@@ -8,7 +8,7 @@ import type { Rng } from '../core/rng.ts';
 import type { Treinador } from './store.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { CacheRatings } from '../match/ratings.ts';
-import { escolherOnze, planoDe, preencher, type EscolhaOnze } from '../match/onze.ts';
+import { escolherOnze, planoDe, preencher, type EscolhaOnze, type OrientacaoOnze } from '../match/onze.ts';
 
 export interface RelacaoTreinador {
   /** Capital do utilizador junto do treinador (0–100). */
@@ -86,8 +86,8 @@ export function probabilidades(t: Treinador, r: RelacaoTreinador, n: number) {
  * O treinador decide sobre a sugestão e devolve o onze com que a equipa joga.
  * `r` é actualizada (capital, autoridade, conflito, sugestões recentes).
  */
-export function sugerir(st: PlayerStore, plantel: number[], t: Treinador, r: RelacaoTreinador, sug: Sugestao, dia: number, rng: Rng, cache?: CacheRatings): ResultadoSugestao {
-  const dele = escolherOnze(st, plantel, t, dia, rng, undefined, cache);
+export function sugerir(st: PlayerStore, plantel: number[], t: Treinador, r: RelacaoTreinador, sug: Sugestao, dia: number, rng: Rng, cache?: CacheRatings, orient?: OrientacaoOnze): ResultadoSugestao {
+  const dele = escolherOnze(st, plantel, t, dia, rng, undefined, cache, orient);
   const alts = alteracoes(sug, dele);
   const pedidas = alts.reduce((s, a) => s + peso(a), 0);
   const p = probabilidades(t, r, pedidas);
@@ -130,6 +130,19 @@ function aplicarAlteracoes(st: PlayerStore, plantel: number[], t: Treinador, del
     plano, mudou: dele.mudou, ajuste: dele.ajuste,
     banco: plantel.filter((j) => !usados.has(j) && st.clube[j] >= 0).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 9),
   };
+}
+
+/** Orientação do presidente (18/12/2026): o treinador aceita, aceita em parte ou recusa, com as probabilidades e os
+ *  custos de uma sugestão de `n` alterações (sem as contar como sugestão recente para o próximo jogo). */
+export function decidirOrientacao(t: Treinador, r: RelacaoTreinador, n: number, rng: Rng): Decisao {
+  const p = probabilidades(t, r, n);
+  const u = rng.next();
+  const decisao: Decisao = u < p.aceita ? 'aceita' : u < p.aceita + p.parcial ? 'parcial' : 'ignora';
+  r.capital = clamp(r.capital - I.custo_capital * n * (decisao === 'aceita' ? 1 : decisao === 'parcial' ? I.custo_parcial : I.custo_ignora));
+  if (decisao !== 'ignora') r.autoridade = clamp(r.autoridade - I.custo_autoridade * n * (decisao === 'aceita' ? 1 : 0.5));
+  r.conflito = clamp(r.conflito + I.conflito[decisao] * n * (r.recentes >= I.limiar_abuso ? 2 : 1) * (1.5 - t.atributos.gestao / 20));
+  r.recentes += 0.5;
+  return decisao;
 }
 
 /** Recuperação semanal da relação. */

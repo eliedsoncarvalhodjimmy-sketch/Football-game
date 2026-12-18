@@ -6,6 +6,8 @@ import { PRETEMPORADA } from '../config/pretemporada.ts';
 import { rotuloEpoca } from '../historico/historico.ts';
 import { fotoPessoa, fotoPorNome } from '../players/fotosEditadas.ts';
 import { rostoPessoa } from './vistasA4.ts';
+import { linhaJogador } from './vistas.ts';
+import { OPCOES, type TipoPedido, type EstadoPedido } from '../balneario/balneario.ts';
 import type { Avaliacao, LocalAmigavel } from '../gabinete/pretemporada.ts';
 import { falaRecrutamentoPretemporada } from '../gabinete/recrutamento.ts';
 
@@ -86,12 +88,22 @@ export function vistaPretemporada(w: World, c: number, dia: number): VistaPretem
 
 export interface MensagemVista {
   id: number; data: string; nova: boolean; arquivada: boolean;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador';
   tipo: string; titulo: string; linhas: string[];
+  /** Balneário (18/12/2026): o jogador que fala (capitão ou queixoso) e o pedido com as opções de resposta. */
+  quem: (PessoaVista & { id: string; capitao: boolean }) | null;
+  pedido: PedidoVista | null;
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
   onze: { id: string; nome: string; pos: string }[] | null;
   formacao: string | null;
 }
+export interface PedidoVista {
+  id: number; tipo: TipoPedido; estado: EstadoPedido; resposta: string | null; prazo: string;
+  opcoes: { id: string; rotulo: string }[];
+  /** Bónus: expectativas por titular e reserva, máximo total, nº de reservas e a proposta feita (com a satisfação). */
+  bonus: { ex: number; ey: number; maximo: number; reservas: number; jogo: string; x: number | null; y: number | null; satisfacao: number | null } | null;
+}
+
 export interface VistaReunioes {
   pre: VistaPretemporada;
   treinador: PessoaVista | null;
@@ -108,6 +120,7 @@ export interface VistaReunioes {
 export function vistaReunioes(w: World, c: number, dia: number, lido: number): VistaReunioes {
   const st = w.jogadores!;
   const g = w.gabinete;
+  const cap = w.balneario?.capitaoActual(dia) ?? -1;
   const msgs = [...(g?.mensagens ?? [])].reverse().map((m): MensagemVista => {
     const lug = m.formacao ? FORMACAO_POR_ID[m.formacao]?.lugares : undefined;
     return {
@@ -116,6 +129,13 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number): V
         ovr: st.clube[x.j] === c ? st.ovrNat(x.j) : null, estimado: x.estimado ?? null, rotulo: x.rotulo ?? 'nível est.', texto: x.texto, grupo: x.grupo ?? '' })),
       onze: m.onze ? m.onze.map((j, i) => ({ id: st.ids[j], nome: st.nomes[j], pos: lug?.[i]?.pos ?? POSICOES[st.posNat[j]] })) : null,
       formacao: m.formacao ?? null,
+      quem: m.quem !== undefined && st.clube[m.quem] >= 0 ? { id: st.ids[m.quem], nome: st.nomes[m.quem], cargo: `${POSICOES[st.posNat[m.quem]]}${cap === m.quem ? ' · Capitão' : ''}`, rosto: linhaJogador(w, m.quem, dia).rosto, capitao: cap === m.quem } : null,
+      pedido: (() => {
+        const p = m.pedido !== undefined ? w.balneario?.pedidos.find((x) => x.id === m.pedido) : undefined;
+        if (!p) return null;
+        return { id: p.id, tipo: p.tipo, estado: p.estado, resposta: p.resposta ?? null, prazo: dataCurta(p.prazo), opcoes: OPCOES[p.tipo],
+          bonus: p.tipo === 'bonus' ? { ex: p.ex!, ey: p.ey!, maximo: p.maximo!, reservas: p.reservas!, jogo: p.jogo!.nome, x: p.x ?? null, y: p.y ?? null, satisfacao: p.satisfacao ?? null } : null };
+      })(),
     };
   });
   const pre = vistaPretemporada(w, c, dia);
