@@ -115,7 +115,9 @@ describe('direitos futuros (Prompt 6, Bloco A)', () => {
     for (const { preco, exerce } of casos) {
       // Um clube pequeno com a recompra de um jogador forte (melhora-lhe o plantel) de um clube grande.
       const titular = clube('ENG1', exerce ? 19 : 18), vend = clube('ENG1', exerce ? 2 : 3), comp = clube('ESP1', 1);
-      const j = [...m.plantel(vend)].filter((x) => !m.podeInscrever(x, titular)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a))[0];
+      const cands = [...m.plantel(vend)].filter((x) => !m.podeInscrever(x, titular)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
+      // Quem exerce precisa de um jogador que lhe cubra uma necessidade do plano do plantel (Bloco B).
+      const j = (exerce ? cands.find((x) => (m as unknown as { planos: { cobre(c: number, j: number, d: number): unknown } }).planos.cobre(titular, x, dia)) : undefined) ?? cands[0];
       w.economia!.clubes.caixa[titular] = Math.max(w.economia!.clubes.caixa[titular], 1e9);
       const d = m.direitos.criar(j, 'recompra', titular, preco, dia, preco, 2)!;
       expect(d.tipo).toBe('recompra');

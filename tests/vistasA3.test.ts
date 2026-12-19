@@ -32,7 +32,10 @@ describe('vistas da A3', () => {
     if (vj2.ecra !== 'jogador') throw new Error();
     expect(vj2.dados.scouting!.conhecimento).toBeGreaterThanOrEqual(k0);
     // Negociação aberta: vista própria.
-    a.comando({ tipo: 'negociar', jogador: outro.id, negocio: 'transferencia' });
+    // Um conhecido cujo clube aceita negociar (19/12/2026: o clube pode recusar vender se o jogador não quiser vir).
+    const mm = a.w!.mercado!, uc = mm.util!.clube, hoje = mm.hoje, stj = a.w!.jogadores!;
+    const alvo = vm.dados.conhecidos.find((k) => { const j = stj.ids.indexOf(k.id); const it = mm.interesseJogador(j, uc, hoje, 'transferencia'); return !mm.recusaVenda(it, j, uc, hoje); }) ?? outro;
+    a.comando({ tipo: 'negociar', jogador: alvo.id, negocio: 'transferencia' });
     const id = a.w!.mercado!.util!.negs[0].id;
     const vn = a.vista({ ecra: 'negociacao', id });
     if (vn.ecra !== 'negociacao') throw new Error();
