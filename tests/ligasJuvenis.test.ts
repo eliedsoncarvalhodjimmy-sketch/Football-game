@@ -69,7 +69,9 @@ describe('uma época de ligas juvenis', () => {
     for (let k = 0; k < 5; k++) sim.simularSemana();
     const liga = L.ligas.find((x) => x.pais === 'ESP' && x.esc === 'sub21')!;
     for (const c of liga.clubes.slice(0, 6)) {
-      const golos = L.estatisticas(c, 'sub21').reduce((a, x) => a + x.golos, 0);
+      // 19/12/2026: os promovidos à equipa A (continuam no clube) contam; os que saíram do clube levam os seus golos.
+      const promovidos = w.plantel[c].filter((j) => !w.academia!.sub18[c].includes(j)).reduce((a, j) => a + L.golos[j], 0);
+      const golos = L.estatisticas(c, 'sub21').reduce((a, x) => a + x.golos, 0) + promovidos;
       // Jogadores que saíram do escalão entretanto levam os seus golos: no máximo igual.
       expect(golos).toBeLessThanOrEqual(liga.tabela.get(c)!.gm);
       expect(golos).toBeGreaterThanOrEqual(liga.tabela.get(c)!.gm - 3);
