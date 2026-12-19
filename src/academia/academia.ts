@@ -521,12 +521,10 @@ export class Academia {
   /** Sobe um jogador do Sub-18 ao Sub-21 (decisão do utilizador). */
   subirAoSub21(j: number) {
     if (this.escalao[j] !== ESC.sub18) throw new Error('Não está no Sub-18.');
-    const m = this.minimoEscalao(this.w.jogadores!.clube[j], ESC.sub18);
-    if (m) throw new Error(m);
     this.moverPara(j, ESC.sub21, this.w.jogadores!.clube[j]);
   }
 
-  /** Mínimo de jogadores no Sub-21/Sub-18 (19/12/2026: 18 em cada plantel) para o utilizador tirar um de lá. */
+  /** Mínimo de jogadores no Sub-21/Sub-18 (19/12/2026: 18 em cada plantel) para o utilizador despromover um de lá (as promoções não são travadas). */
   minimoEscalao(c: number, esc: number): string | null {
     const n = (esc === ESC.sub21 ? this.sub21 : this.sub18)[c]?.length ?? 0;
     return n <= DESPROMOCAO.plantel_minimo ? `O ${esc === ESC.sub21 ? 'Sub-21' : 'Sub-18'} não pode ficar com menos de ${DESPROMOCAO.plantel_minimo} jogadores.` : null;

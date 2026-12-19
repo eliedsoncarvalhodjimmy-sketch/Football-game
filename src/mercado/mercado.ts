@@ -1508,7 +1508,7 @@ export class Mercado {
       k.emprestimo.delete(j);
       this.mover(j, c, em.dono, dia);
       // Volta ao clube dono; se o contrato também acabou, fica livre.
-      if (st.fimContrato[j] <= limite && k.preContrato[j] < 0) { w.plantel[em.dono] = w.plantel[em.dono].filter((x) => x !== j); this.tornarLivre(j, dia); }
+      if (st.fimContrato[j] > 0 && st.fimContrato[j] <= limite) this.expirar(j, em.dono, dia);
       this.recalcularFolha(em.dono);
     }
   }
@@ -1535,6 +1535,9 @@ export class Mercado {
     if (!em || c < 0) throw new Error('O jogador não está emprestado.');
     k.emprestimo.delete(j);
     this.mover(j, c, em.dono, dia);
+    // Contrato a acabar (janela do fim de contratos): fica livre em vez de voltar sem contrato.
+    const f = this.w.jogadores!.fimContrato[j];
+    if (f > 0 && f <= dia + 45) this.expirar(j, em.dono, dia);
     this.recalcularFolha(c); this.recalcularFolha(em.dono);
   }
 
@@ -1543,7 +1546,22 @@ export class Mercado {
     const w = this.w;
     for (const [j, em] of [...this.contratos.emprestimo]) {
       const c = w.jogadores!.clube[j];
-      if (em.ate <= segunda && c >= 0 && emprestimoAMeio(w, c, em.ate)) this.acabarEmprestimo(j, c, em, segunda, segunda);
+      // Com a janela do fim de contratos (+45 dias): quem volta depois do fecho de época do dono com o contrato a acabar fica livre.
+      if (em.ate <= segunda && c >= 0 && emprestimoAMeio(w, c, em.ate)) this.acabarEmprestimo(j, c, em, segunda, segunda + 45);
+    }
+  }
+
+  /** Contrato que acaba: segue para o clube do pré-contrato ou fica livre. */
+  private expirar(j: number, c: number, dia: number) {
+    const w = this.w, st = w.jogadores!, k = this.contratos, pre = k.preContrato[j];
+    w.plantel[c] = w.plantel[c].filter((x) => x !== j);
+    if (pre >= 0 && pre !== c) {
+      const n: Negocio = { id: ++this.seq, tipo: 'livre', jogador: j, vendedor: -1, comprador: pre, estado: 'registo', oferta: 0, pedido: 0, maximo: 0, salario: k.salarioPreContrato.get(j) ?? st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${st.nomes[j]} chega ao ${w.clubes[pre].nome} com o pré-contrato` }] };
+      st.clube[j] = -3;
+      this.concluir(n, Rng.de(w.semente, 'pre', st.ids[j]));
+    } else {
+      this.tornarLivre(j, dia);
+      this.estat.expirados++;
     }
   }
 
@@ -1563,17 +1581,7 @@ export class Mercado {
         if (em) em.base = [0, 0, 0, 0, 0];
         // Sem contrato ainda (gerados que entram do exterior, juniores promovidos): a economia dá-lhes o primeiro contrato.
         if (st.fimContrato[j] > limite || st.fimContrato[j] === 0) continue;
-        const pre = k.preContrato[j];
-        if (pre >= 0 && pre !== c) {
-          const n: Negocio = { id: ++this.seq, tipo: 'livre', jogador: j, vendedor: -1, comprador: pre, estado: 'registo', oferta: 0, pedido: 0, maximo: 0, salario: k.salarioPreContrato.get(j) ?? st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${st.nomes[j]} chega ao ${w.clubes[pre].nome} com o pré-contrato` }] };
-          w.plantel[c] = w.plantel[c].filter((x) => x !== j);
-          st.clube[j] = -3;
-          this.concluir(n, Rng.de(w.semente, 'pre', st.ids[j]));
-        } else {
-          w.plantel[c] = w.plantel[c].filter((x) => x !== j);
-          this.tornarLivre(j, dia);
-          this.estat.expirados++;
-        }
+        this.expirar(j, c, dia);
       }
       // As cláusulas descem com o tempo.
       for (const j of this.plantel(c)) if (k.clausula[j] > 0) k.clausula[j] = Math.max(valorMercado(w, j, dia, w.economia!.inflacao) * 1.2, k.clausula[j] * (1 - CL.desce_por_ano));
