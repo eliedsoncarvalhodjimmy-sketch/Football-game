@@ -12,7 +12,7 @@ export interface LeituraEdicoes {
   /** Campos ignorados e outras notas (não impedem). */
   avisos: string[];
   /** Entradas lidas por tipo. */
-  contagem: { jogador: number; treinador: number; staff: number; clube: number };
+  contagem: { jogador: number; treinador: number; staff: number; clube: number; pais: number };
 }
 
 const CAMPOS_JOGADOR = new Set(['nome', 'nacionalidade', 'nascimento', 'altura_cm', 'peso_kg', 'pe_esquerdo', 'pe_direito', 'atr', 'ocu', 'potencial', 'posicao', 'fam', 'foto', '_semente']);
@@ -61,7 +61,7 @@ function lerPlano(alvo: string, id: string, e: unknown, erros: string[], avisos:
 /** Lê e valida um ficheiro de edições. Com erros no ficheiro todo (JSON, tipo, versão), a camada vem vazia. */
 export function lerFicheiroEdicoes(texto: string): LeituraEdicoes {
   const erros: string[] = [], avisos: string[] = [];
-  const contagem = { jogador: 0, treinador: 0, staff: 0, clube: 0 };
+  const contagem = { jogador: 0, treinador: 0, staff: 0, clube: 0, pais: 0 };
   const camada = camadaVazia();
   let d: unknown;
   try { d = JSON.parse(texto.replace(/^﻿/, '')); } catch { return { camada, formato: 'app', erros: ['O ficheiro não é JSON válido.'], avisos, contagem }; }
@@ -82,7 +82,7 @@ export function lerFicheiroEdicoes(texto: string): LeituraEdicoes {
     return { camada, formato: 'artefacto', erros, avisos, contagem };
   }
   for (const [id, e] of Object.entries(obj(d.jogador) ? d.jogador : {})) { const x = lerJogador(id, e, erros, avisos); if (x) { camada.jogador[id] = x; contagem.jogador++; } }
-  for (const alvo of ['treinador', 'staff', 'clube'] as const) {
+  for (const alvo of ['treinador', 'staff', 'clube', 'pais'] as const) {
     const m = d[alvo];
     for (const [id, e] of Object.entries(obj(m) ? m : {})) { const x = lerPlano(alvo, id, e, erros, avisos, false); if (x) { (camada[alvo] ??= {})[id] = x; contagem[alvo]++; } }
   }

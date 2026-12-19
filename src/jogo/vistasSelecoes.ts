@@ -26,7 +26,11 @@ export interface VistaSelecoes {
   comps: { id: string; nome: string; estado: CompVista['estado'] }[];
   comp: CompVista | null;
   noticias: { data: string; texto: string }[];
+  /** Prompt 24: Mundo > Classes juvenis (por país) e os jovens que o nosso clube abordou e escolheram outro clube. */
+  classes: ClassePaisVista[];
+  perdidos: { ano: number; lista: { id: string; nome: string; pais: string; percebido: number; clube: string }[] } | null;
 }
+export interface ClassePaisVista { pais: string; nome: string; conf: string; ano: number; n: number; media: number; rotulo: string; semInfo: boolean; top: { id: string; nome: string; pa: [number, number]; clube: string }[] }
 
 const data = (d: number) => new Date(d * 864e5).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -75,5 +79,18 @@ export function vistaSelecoes(w: World, dia: number, c = -1, compId?: string): V
     convocatoria: cv ? `${cv.nome} (${data(cv.dia)})` : 'Convocatória provável (ainda sem janela FIFA)',
     comps: oficiais.map((x) => ({ id: x.id, nome: x.nome, estado: estado(x) })), comp,
     noticias: (ms?.noticias ?? []).slice(-15).reverse().map((n) => ({ data: data(n.dia), texto: n.texto })),
+    ...classesJuvenis(w, dia, c),
+  };
+}
+
+/** Prompt 24 §5: classes juvenis de cada país (último ano), com o top 5 pelo nosso scouting ("sem informação" fora da cobertura). */
+function classesJuvenis(w: World, dia: number, c: number): Pick<VistaSelecoes, 'classes' | 'perdidos'> {
+  const juv = w.academia?.juventude, st = w.jogadores!;
+  if (!juv) return { classes: [], perdidos: null };
+  const classes = juv.painel(c, dia).map((x) => ({ ...x, top: x.top.map((t) => ({ id: st.ids[t.jogador], nome: t.nome, pa: t.pa, clube: t.clube })) }));
+  const p = c >= 0 ? juv.perdidos.get(c) : undefined;
+  return {
+    classes,
+    perdidos: p ? { ano: p.ano, lista: p.lista.filter((x) => x.jogador < st.n).sort((a, b) => b.percebido - a.percebido).map((x) => ({ id: st.ids[x.jogador], nome: st.nomes[x.jogador], pais: juv.tabela().get(x.pais)?.nome ?? x.pais, percebido: x.percebido, clube: w.clubes[x.escolheu]?.nome ?? '?' })) } : null,
   };
 }

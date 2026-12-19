@@ -58,6 +58,8 @@ export interface VistaJogador {
   /** Número da camisola (17/12/2026) e, no clube do utilizador, quem tem cada número e o número que pede. */
   numero: number;
   numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null };
+  /** Prompt 24: formação, elegibilidade (selecções), passaportes, quem o captou e as alternativas (se estivemos na corrida). */
+  formacao24?: { formacao: string; elegibilidade: string | null; passaportes: string[]; captadoPor: string | null; alternativas: string[] } | null;
   clube: string; cores: [string, string]; pais: string; altura: number; peso: number; pe: string;
   /** Pés 1–20 (Prompt 13) e marca de que a altura é gerada (não vem dos dados). */
   peEsq: number; peDir: number; alturaGerada: boolean;
@@ -157,7 +159,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
     fimContrato: st.fimContrato[j] > 0 ? anoDe(st.fimContrato[j]) : null, salario: st.salario[j],
     estado: les ? 'lesionado' : susp ? 'suspenso' : 'apto',
     estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${st.indisponivelAte[j] - dia} dias`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',
-    rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: pais, idade, posicao: pos, clubeId: c >= 0 ? w.clubes[c].id : '' },
+    rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: ac?.juventude.paisRosto(j) ?? pais, idade, posicao: pos, clubeId: c >= 0 ? w.clubes[c].id : '' },
       { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }),
     escalao,
     ...(escalao !== 'principal' && ac ? { potencial: potencialEstimado(st, j), conselho: TEXTO_CONSELHO[ac.conselho(j, dia)] ?? '', evolucao: st.ovrNat(j) - (ac.ovrInicio[j] || st.ovrNat(j)) } : {}),
@@ -256,6 +258,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
     altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: !fisicoEdicoes(st.ids[j])?.altura && !fisicoEditado.get(st.ids[j])?.altura, posicoes, grupos, papeis, papel, potencial: pot,
     numero: numeroDe(w, j),
+    formacao24: w.academia?.juventude.ficha(j, dia) ?? null,
     ...(() => {
       const em = m?.contratos.emprestimo.get(j), d = em ? w.clubes[em.dono] : undefined;
       return em && d ? { emprestimo: { dono: d.nome, coresDono: d.cores, ate: new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }), clausula: em.opcao > 0 ? `${em.obrigacao ? 'obrigação' : 'opção'} de compra por ${Math.round(em.opcao / 1e5) / 10} M€` : null } } : {};

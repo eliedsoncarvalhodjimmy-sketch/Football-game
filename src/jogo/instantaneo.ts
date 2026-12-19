@@ -59,6 +59,7 @@ import { HistoricoMundo } from '../historico/historico.ts';
 import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import { CarreiraEpocas } from '../players/carreira.ts';
 import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
+import { Juventude } from '../academia/juventude.ts';
 
 /** Classes que podem estar no estado (nome estável, mesmo com o código minificado). */
 const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
@@ -66,7 +67,7 @@ const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
   Nxgn, Scouting, Conselhos, MissoesJovens, Romano, Imprensa, TreinoPosicao, PlayerStore, ControladorUtilizador, IAClubes,
   ControladorIA, ClubStore, MenteClubes, Direccao, Atractividade, MercadoUtilizador, Contratos, Direitos, Mercado, PlanosPlantel,
   MinutosJogadores, PlanosRecrutamento, LigasJuvenis, Academia, PreTemporada, Gabinete, Balneario, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
-  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas,
+  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas, Juventude,
 };
 const NOME = new Map<object, string>(Object.entries(CLASSES).map(([n, c]) => [c.prototype as object, n]));
 const BASE = new Set<object | null>([Object.prototype, Array.prototype, Map.prototype, Set.prototype, Date.prototype, RegExp.prototype, null]);
@@ -201,6 +202,9 @@ export function completarObjecto(o: Record<string, unknown>, modelo: Map<string,
   return null;
 }
 
+/** Campos novos (objectos de classes) que a sessão cria ao abrir um estado antigo, em vez de refazer a carreira. */
+const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']) };
+
 /** Devolve as classes a um estado clonado (sem as funções: o dono religa-as). Com `modelos` (estado de outra
  *  compilação), completa os campos novos; se algum não se puder completar, lança erro (refaz-se a carreira). */
 export function restaurarClasses(e: EstadoGravado, modelos?: Modelos | null) {
@@ -211,7 +215,7 @@ export function restaurarClasses(e: EstadoGravado, modelos?: Modelos | null) {
     Object.setPrototypeOf(e.classes[i], c.prototype);
   });
   if (modelos) e.nomes.forEach((n, i) => {
-    const falta = completarObjecto(e.classes[i] as Record<string, unknown>, modelos.get(n), n);
+    const falta = completarObjecto(e.classes[i] as Record<string, unknown>, modelos.get(n), n, MIGRADOS_NA_SESSAO[n]);
     if (falta) throw new Error(`campo novo sem valor por omissão: ${falta}`);
   });
   // Competições: as funções dos play-offs, das fases finais e das taças.

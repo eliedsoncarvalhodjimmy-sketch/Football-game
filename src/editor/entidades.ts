@@ -219,8 +219,57 @@ export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana)
   };
 }
 
+/** Prompt 24 §2: juventude por país — cultura, qualidade juvenil, coorte e os pesos da diáspora (destino = este país).
+ *  Repor: escrever o valor do ficheiro (mostrado no rótulo) apaga a edição. */
+const MAX_DIASPORA_EDITOR = 10;
+export function fichaPais(w: World, id: string, _dia: number, ed?: EdicaoPlana): FichaEntidade {
+  const juv = w.academia?.juventude;
+  const p = juv?.tabela().get(id), b = juv?.tabelaBase().get(id);
+  if (!juv || !p || !b) throw new Error(`País desconhecido: ${id}.`);
+  const dia = [...(juv.diaspora().get(id) ?? new Map<string, number>())].sort((x, y) => y[1] - x[1]).slice(0, MAX_DIASPORA_EDITOR);
+  const db = juv.diasporaBase().get(id);
+  const campos: CampoFicha[] = [
+    { k: 'cultura', rot: `Cultura de futebol (1–10; ficheiro ${b.cultura})`, tipo: 'num', valor: p.cultura, min: 1, max: 10 },
+    { k: 'qualidade', rot: `Qualidade juvenil (0–100; ficheiro ${b.qualidade})`, tipo: 'num', valor: p.qualidade, min: 0, max: 100 },
+    { k: 'coorte', rot: `Coorte anual de rapazes de 16 anos (ficheiro ${b.coorte.toLocaleString('pt-PT')})`, tipo: 'num', valor: p.coorte, min: 0, max: 20_000_000 },
+  ];
+  const diasp: CampoFicha[] = dia.map(([o, v]) => ({ k: `diaspora:${o}`, rot: `${juv.tabela().get(o)?.nome ?? o} (0–100; ficheiro ${db?.get(o) ?? 0})`, tipo: 'num' as const, valor: v, min: 0, max: 100 }));
+  const ult = juv.historico.get(id)?.at(-1);
+  return {
+    alvo: 'pais', id, titulo: p.nome, subtitulo: `País · ${p.conf}${p.gerado ? ' · linha gerada (não está no índice)' : ''}`, real: false, fonte: w.fonte,
+    foto: null, fotoRot: '',
+    seccoes: [
+      { titulo: 'Juventude', nota: 'Bolsa de futebolistas de 16 anos = coorte × 0,08% × cultura². Para repor, escreve o valor do ficheiro.', campos: marcar(campos, ed, undefined, false) },
+      { titulo: 'Diáspora (origens dos jovens formados aqui)', nota: 'Pesos relativos das origens (as 10 maiores). Para repor, escreve o valor do ficheiro.', campos: marcar(diasp, ed, undefined, false) },
+    ],
+    leitura: [['Bolsa de 16 anos', p.bolsa.toLocaleString('pt-PT')], ['Confiança dos índices', p.confianca], ...(ult ? [['Última classe', `${ult.ano}: ${ult.n} jovens, PA médio ${Math.round(ult.media)} (${ult.rotulo})`] as [string, string]] : [])],
+  };
+}
+
+export function aplicarPais(w: World, id: string, e: EdicaoPlana) {
+  const juv = w.academia?.juventude, b = juv?.tabelaBase().get(id);
+  if (!juv || !b) throw new Error(`País desconhecido: ${id}.`);
+  const db = juv.diasporaBase().get(id), acoes: (() => void)[] = [];
+  for (const [ch, v] of Object.entries(e.campos)) {
+    if (ch === 'cultura' || ch === 'qualidade' || ch === 'coorte') {
+      const [a, z] = ch === 'cultura' ? [1, 10] : ch === 'qualidade' ? [0, 100] : [0, 20_000_000];
+      const n = num(v, ch, a, z), igual = n === b[ch];
+      acoes.push(() => {
+        const actual = { ...juv.edicoesPais.get(id) };
+        if (igual) delete actual[ch]; else actual[ch] = n;
+        juv.editarPais(id, null);
+        if (Object.keys(actual).length) juv.editarPais(id, actual);
+      });
+    } else if (ch.startsWith('diaspora:')) {
+      const o = ch.slice(9), n = num(v, `Diáspora ${o}`, 0, 100);
+      acoes.push(() => juv.editarDiaspora(id, o, n === (db?.get(o) ?? 0) ? null : n));
+    } else desconhecido(ch);
+  }
+  for (const f of acoes) f();
+}
+
 export function fichaEntidade(w: World, alvo: AlvoEntidade, id: string, dia: number, ed?: EdicaoPlana): FichaEntidade {
-  return alvo === 'treinador' ? fichaTreinador(w, id, dia, ed) : alvo === 'staff' ? fichaStaff(w, id, dia, ed) : fichaClube(w, id, dia, ed);
+  return alvo === 'treinador' ? fichaTreinador(w, id, dia, ed) : alvo === 'staff' ? fichaStaff(w, id, dia, ed) : alvo === 'pais' ? fichaPais(w, id, dia, ed) : fichaClube(w, id, dia, ed);
 }
 
 // ------------------------------------------------------------------------------------------------ aplicar
@@ -402,18 +451,19 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
 export function aplicarEntidade(w: World, alvo: AlvoEntidade, id: string, e: EdicaoPlana, dia: number) {
   if (alvo === 'treinador') aplicarTreinador(w, id, e, dia);
   else if (alvo === 'staff') aplicarStaff(w, id, e, dia);
+  else if (alvo === 'pais') aplicarPais(w, id, e);
   else aplicarClube(w, id, e, dia);
 }
 
 /** Existe no mundo e, se for uma pessoa gerada, é a mesma pessoa (mesma semente). */
 export function existeEntidade(w: World, alvo: AlvoEntidade, id: string, e: EdicaoPlana): boolean {
   if (e._semente !== undefined && e._semente !== w.semente) return false;
-  return alvo === 'treinador' ? !!acharTreinador(w, id) : alvo === 'staff' ? !!acharStaff(w, id) : acharClube(w, id) >= 0;
+  return alvo === 'treinador' ? !!acharTreinador(w, id) : alvo === 'staff' ? !!acharStaff(w, id) : alvo === 'pais' ? !!w.academia?.juventude.tabela().has(id) : acharClube(w, id) >= 0;
 }
 
 /** Pessoa gerada pelo motor (a edição antes da carreira guarda a semente). Clubes: os ids vêm dos pacotes (estáveis). */
 export function entidadeGerada(w: World, alvo: AlvoEntidade, id: string): boolean {
-  if (alvo === 'clube') return false;
+  if (alvo === 'clube' || alvo === 'pais') return false;
   const o = alvo === 'treinador' ? acharTreinador(w, id) : acharStaff(w, id);
   return !!o && !pessoaReal(o);
 }
@@ -454,6 +504,8 @@ export function listaEntidades(w: World, alvo: AlvoEntidade, f: FiltrosEntidade,
       const pais = m.pais ?? (m.clube >= 0 ? w.clubes[m.clube].pais : '');
       if (passa(m.nome, m.clube, pais, m.idade)) linha('staff', m.id, m.nome, NOME_CARGO[m.cargo], m.idade, m.nivel, m.clube, pais);
     }
+  } else if (alvo === 'pais') {
+    for (const p of w.academia?.juventude.tabela().values() ?? []) if (passa(p.nome, -1, p.codigo, null)) linha('pais', p.codigo, p.nome, p.conf, null, Math.round(p.qualidade), -1, p.codigo);
   } else {
     w.clubes.forEach((k, c) => { if (w.liga[c] >= 0 && passa(k.nome, c, k.pais, null)) linha('clube', k.id, k.nome, w.ligas[w.liga[c]].regras.nome, null, Math.round(w.reputacao[c]), c, k.pais); });
   }

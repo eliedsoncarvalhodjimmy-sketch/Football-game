@@ -937,7 +937,7 @@ function ligarConteudo(alvo: HTMLElement) {
       return void carregarVista();
     }
     if (d.selecoesComp || d.selecoesAba) {
-      if (d.selecoesAba) UI.selecoes.aba = d.selecoesAba as 'selecoes' | 'competicoes';
+      if (d.selecoesAba) UI.selecoes.aba = d.selecoesAba as 'selecoes' | 'competicoes' | 'classes';
       if (d.selecoesComp) UI.selecoes.comp = d.selecoesComp;
       return void carregarVista();
     }

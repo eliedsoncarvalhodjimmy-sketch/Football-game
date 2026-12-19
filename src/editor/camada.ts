@@ -30,7 +30,7 @@ export interface EdicaoJogador {
 
 /** Treinador, staff e clube (Paragem 2): campos planos (chave → valor); ver src/editor/entidades.ts. */
 export interface EdicaoPlana { campos: Record<string, string | number>; foto?: string; _semente?: number }
-export type AlvoEntidade = 'treinador' | 'staff' | 'clube';
+export type AlvoEntidade = 'treinador' | 'staff' | 'clube' | 'pais';
 
 export interface CamadaEdicoes {
   versao: 1;
@@ -41,6 +41,8 @@ export interface CamadaEdicoes {
   treinador?: Record<string, EdicaoPlana>;
   staff?: Record<string, EdicaoPlana>;
   clube?: Record<string, EdicaoPlana>;
+  /** Prompt 24: juventude por país (cultura, qualidade juvenil, coorte, pesos da diáspora), pelo código do país. */
+  pais?: Record<string, EdicaoPlana>;
   /** Registo de alterações feitas antes da carreira (Paragem 3; src/editor/historico.ts). */
   registo?: import('./historico.ts').Alteracao[];
 }
@@ -48,7 +50,7 @@ export interface CamadaEdicoes {
 export const camadaVazia = (): CamadaEdicoes => ({ versao: 1, tipo: 'futceo_edicoes_app', jogador: {} });
 /** A camada tem alguma edição? */
 export const camadaComEdicoes = (c: CamadaEdicoes | null | undefined): boolean =>
-  !!c && [c.jogador, c.treinador, c.staff, c.clube].some((m) => m && Object.keys(m).length > 0);
+  !!c && [c.jogador, c.treinador, c.staff, c.clube, c.pais].some((m) => m && Object.keys(m).length > 0);
 
 /** Junta uma edição plana (treinador, staff ou clube) à camada. Devolve uma camada nova. */
 export function fundirPlano(c: CamadaEdicoes, alvo: AlvoEntidade, id: string, e: EdicaoPlana): CamadaEdicoes {

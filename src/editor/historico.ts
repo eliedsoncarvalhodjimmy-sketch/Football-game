@@ -217,7 +217,7 @@ export function camadaActual(w: World, dia: number, r: { edicoes?: CamadaEdicoes
   for (const fonte of [r?.edicoes, r?.quarentenaEdicoes]) {
     if (!fonte) continue;
     for (const [id, e] of Object.entries(fonte.jogador ?? {})) if (!c.jogador[id] && (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente))) c = fundirJogador(c, id, e);
-    for (const alvo of ['treinador', 'staff', 'clube'] as const) for (const [id, e] of Object.entries(fonte[alvo] ?? {})) if (!c[alvo]?.[id] && !existeEntidade(w, alvo, id, e)) c = fundirPlano(c, alvo, id, e);
+    for (const alvo of ['treinador', 'staff', 'clube', 'pais'] as const) for (const [id, e] of Object.entries(fonte[alvo] ?? {})) if (!c[alvo]?.[id] && !existeEntidade(w, alvo, id, e)) c = fundirPlano(c, alvo, id, e);
   }
   const reg = [...(r?.edicoes?.registo ?? []), ...(r?.alteracoes ?? [])];
   if (reg.length) c.registo = reg.slice(-EDITOR.registoMaximo);

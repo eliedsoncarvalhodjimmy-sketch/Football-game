@@ -30,7 +30,7 @@ export interface ContextoEditor {
   entidade?: { alvo: AlvoEntidade; id: string };
 }
 type TipoEditor = 'jogador' | AlvoEntidade;
-const NOME_TIPO: Record<TipoEditor, [string, string]> = { jogador: ['Jogador', 'jogadores'], treinador: ['Treinador', 'treinadores'], staff: ['Staff', 'membros do staff'], clube: ['Clube', 'clubes'] };
+const NOME_TIPO: Record<TipoEditor, [string, string]> = { jogador: ['Jogador', 'jogadores'], treinador: ['Treinador', 'treinadores'], staff: ['Staff', 'membros do staff'], clube: ['Clube', 'clubes'], pais: ['País (juventude)', 'países'] };
 
 const NOME_GRUPO: Record<string, string> = { tecnico: 'Técnicos', bolas_paradas: 'Bolas paradas', mental: 'Mentais', fisico: 'Físicos', guarda_redes: 'Guarda-redes' };
 const fE = (v: number) => `€${Math.round(v).toLocaleString('pt-PT')}`;
@@ -141,8 +141,9 @@ export async function abrirEditor(ctx: ContextoEditor) {
   async function listaEnt(alvo: AlvoEntidade) {
     const v = (await vista<'editorEntidades'>({ ecra: 'editorEntidades', alvo, filtros: { q: filtros.q, pais: filtros.pais, liga: filtros.liga, clube: filtros.clube, idadeMin: filtros.idadeMin, idadeMax: filtros.idadeMax, pagina: filtros.pagina } })).dados as ListaEntidades;
     const num = (n: number | undefined) => (n === undefined ? '' : String(n));
-    const nivel = alvo === 'treinador' ? 'Reputação' : alvo === 'staff' ? 'Nível' : 'Reputação';
-    const sub = alvo === 'treinador' ? 'Estilo' : alvo === 'staff' ? 'Função' : 'Liga';
+    const semPessoa = alvo === 'clube' || alvo === 'pais';
+    const nivel = alvo === 'treinador' ? 'Reputação' : alvo === 'staff' ? 'Nível' : alvo === 'pais' ? 'Qualidade juvenil' : 'Reputação';
+    const sub = alvo === 'treinador' ? 'Estilo' : alvo === 'staff' ? 'Função' : alvo === 'pais' ? 'Confederação' : 'Liga';
     fundo.innerHTML = `<div class="ed-topo"><h2>Editor de base de dados</h2>${ctx.carreira ? '<span class="chip aviso">Em carreira: save editado</span>' : '<span class="chip">Antes da carreira</span>'}
       <span style="flex:1"></span><button class="btn" id="ed-senha">Mudar palavra-passe</button><button class="btn" id="ed-fechar">Fechar</button></div>${ferramentas()}
       <div class="ed-filtros">
@@ -150,12 +151,12 @@ export async function abrirEditor(ctx: ContextoEditor) {
         ${selTipo()}
         <select id="f-pais" aria-label="País"><option value="">País</option>${v.paises.map((p) => `<option ${p === filtros.pais ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
         <select id="f-liga" aria-label="Liga"><option value="">Liga</option>${v.ligas.map((l) => `<option value="${esc(l.id)}" ${l.id === filtros.liga ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>
-        ${alvo === 'clube' ? '' : `<input id="f-clube" type="search" placeholder="Clube…" value="${esc(filtros.clube ?? '')}" aria-label="Clube">
+        ${semPessoa ? '' : `<input id="f-clube" type="search" placeholder="Clube…" value="${esc(filtros.clube ?? '')}" aria-label="Clube">
         <input id="f-imin" type="number" min="14" max="90" placeholder="Idade ≥" value="${num(filtros.idadeMin)}" aria-label="Idade mínima"><input id="f-imax" type="number" min="14" max="90" placeholder="Idade ≤" value="${num(filtros.idadeMax)}" aria-label="Idade máxima">`}
       </div>
       <div class="ed-conta">${v.total.toLocaleString('pt-PT')} ${NOME_TIPO[alvo][1]} · página ${v.pagina + 1} de ${v.paginas}</div>
-      <div class="ed-tabela"><table><thead><tr><th>${NOME_TIPO[alvo][0]}</th><th>${sub}</th>${alvo === 'clube' ? '' : '<th class="r">Idade</th>'}<th class="r">${nivel}</th>${alvo === 'clube' ? '' : '<th>Clube</th>'}<th>País</th><th></th></tr></thead><tbody>
-      ${v.linhas.map((l) => `<tr class="clic" data-edita="${esc(l.id)}"><td><b>${esc(l.nome)}</b>${l.editado ? ' <span class="chip aviso">editado</span>' : ''}${l.foto ? ` <span class="chip">${alvo === 'clube' ? 'escudo' : 'foto'}</span>` : ''}</td><td>${esc(l.sub)}</td>${alvo === 'clube' ? '' : `<td class="r">${l.idade ?? '—'}</td>`}<td class="r">${l.nivel}</td>${alvo === 'clube' ? '' : `<td>${esc(l.clube)}</td>`}<td>${esc(l.pais)}</td><td class="r"><button class="btn" data-edita="${esc(l.id)}">Editar</button></td></tr>`).join('') || `<tr><td colspan="7" class="muted">Nenhum resultado com estes filtros.</td></tr>`}
+      <div class="ed-tabela"><table><thead><tr><th>${NOME_TIPO[alvo][0]}</th><th>${sub}</th>${semPessoa ? '' : '<th class="r">Idade</th>'}<th class="r">${nivel}</th>${semPessoa ? '' : '<th>Clube</th>'}<th>País</th><th></th></tr></thead><tbody>
+      ${v.linhas.map((l) => `<tr class="clic" data-edita="${esc(l.id)}"><td><b>${esc(l.nome)}</b>${l.editado ? ' <span class="chip aviso">editado</span>' : ''}${l.foto ? ` <span class="chip">${semPessoa ? 'escudo' : 'foto'}</span>` : ''}</td><td>${esc(l.sub)}</td>${semPessoa ? '' : `<td class="r">${l.idade ?? '—'}</td>`}<td class="r">${l.nivel}</td>${semPessoa ? '' : `<td>${esc(l.clube)}</td>`}<td>${esc(l.pais)}</td><td class="r"><button class="btn" data-edita="${esc(l.id)}">Editar</button></td></tr>`).join('') || `<tr><td colspan="7" class="muted">Nenhum resultado com estes filtros.</td></tr>`}
       </tbody></table></div>
       <div class="ed-nav"><button class="btn" id="ed-ant" ${v.pagina === 0 ? 'disabled' : ''}>‹ Anterior</button><button class="btn" id="ed-seg" ${v.pagina >= v.paginas - 1 ? 'disabled' : ''}>Seguinte ›</button></div>`;
     fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
@@ -204,9 +205,9 @@ export async function abrirEditor(ctx: ContextoEditor) {
       <div class="ed-ficha">
         <div class="ed-form">
           <section class="ed-sec ed-orig" id="ed-orig" hidden></section>
-          <section class="ed-sec"><h3>${esc(v.fotoRot)}</h3><div class="ed-foto"><div class="ed-fotoprev" id="ed-fp">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : `<span class="rot">sem ${alvo === 'clube' ? 'escudo carregado' : 'foto'}</span>`}</div>
+          ${alvo === 'pais' ? '' : `<section class="ed-sec"><h3>${esc(v.fotoRot)}</h3><div class="ed-foto"><div class="ed-fotoprev" id="ed-fp">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : `<span class="rot">sem ${alvo === 'clube' ? 'escudo carregado' : 'foto'}</span>`}</div>
             ${alvo === 'clube' ? '<div><div class="rot">Escudo genérico (cores)</div><div id="ed-escudo"></div></div>' : ''}
-            <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar ${alvo === 'clube' ? 'escudo' : 'foto'}<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-tirafoto">Remover</button>` : '<span class="rot">As imagens só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos e escudos genéricos.</span>'}</div></div></section>
+            <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar ${alvo === 'clube' ? 'escudo' : 'foto'}<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-tirafoto">Remover</button>` : '<span class="rot">As imagens só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos e escudos genéricos.</span>'}</div></div></section>`}
           ${v.seccoes.map((sec) => `<section class="ed-sec"><h3>${esc(sec.titulo)}</h3>${sec.nota ? `<div class="rot" style="margin-bottom:8px">${esc(sec.nota)}</div>` : ''}<div class="ed-grelha">${sec.campos.map((c) => `<label class="ed-c"><span>${rot(c)}</span>${input(c)}</label>`).join('')}</div></section>`).join('')}
         </div>
         <aside class="ed-res"><h4>Só leitura</h4>${v.leitura.map(([k, x]) => `<div class="ed-lin">${esc(k)} <b>${esc(x)}</b></div>`).join('')}${v.real ? '' : ''}</aside>
@@ -360,7 +361,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
     fundo.querySelector('#ed-eco')!.addEventListener('click', () => tabelasEco('receitas_reais'));
     fundo.querySelector('#ed-exporta')!.addEventListener('click', async () => {
       const c = (await vista<'editorExportar'>({ ecra: 'editorExportar' })).dados as CamadaEdicoes;
-      const n = Object.keys(c.jogador).length + (['treinador', 'staff', 'clube'] as const).reduce((t, a) => t + Object.keys(c[a] ?? {}).length, 0);
+      const n = Object.keys(c.jogador).length + (['treinador', 'staff', 'clube', 'pais'] as const).reduce((t, a) => t + Object.keys(c[a] ?? {}).length, 0);
       if (!n && !c.registo?.length) { alert('Não há edições para exportar.'); return; }
       const url = URL.createObjectURL(new Blob([exportarCamada(c)], { type: 'application/json' }));
       const a = document.createElement('a');
@@ -373,10 +374,10 @@ export async function abrirEditor(ctx: ContextoEditor) {
       (e.target as HTMLInputElement).value = '';
       if (!f) return;
       const l = lerFicheiroEdicoes(await f.text());
-      const n = l.contagem.jogador + l.contagem.treinador + l.contagem.staff + l.contagem.clube;
+      const n = l.contagem.jogador + l.contagem.treinador + l.contagem.staff + l.contagem.clube + l.contagem.pais;
       const lista = (t: string, xs: string[]) => (xs.length ? `\n\n${t} (${xs.length}):\n${xs.slice(0, 12).join('\n')}${xs.length > 12 ? `\n… e mais ${xs.length - 12}` : ''}` : '');
       if (!n) { alert(`Nada para importar.${lista('Erros', l.erros)}${lista('Avisos', l.avisos)}`); return; }
-      const resumo = `Ficheiro ${l.formato === 'artefacto' ? 'do Editor (artefacto)' : 'da app'}: ${l.contagem.jogador} jogadores, ${l.contagem.treinador} treinadores, ${l.contagem.staff} staff, ${l.contagem.clube} clubes.${lista('Erros (estas entradas não entram)', l.erros)}${lista('Avisos', l.avisos)}\n\nAs edições importadas ganham às actuais nos mesmos campos. Ids que não existam ficam em quarentena. Importar?`;
+      const resumo = `Ficheiro ${l.formato === 'artefacto' ? 'do Editor (artefacto)' : 'da app'}: ${l.contagem.jogador} jogadores, ${l.contagem.treinador} treinadores, ${l.contagem.staff} staff, ${l.contagem.clube} clubes, ${l.contagem.pais} países.${lista('Erros (estas entradas não entram)', l.erros)}${lista('Avisos', l.avisos)}\n\nAs edições importadas ganham às actuais nos mesmos campos. Ids que não existam ficam em quarentena. Importar?`;
       if (!confirm(resumo)) return;
       if (ctx.carreira && !confirm('Importar em carreira marca este save como editado (sem conquistas nem Hall da Fama). Continuar?')) return;
       if (!(await ctx.comandar({ tipo: 'importarEdicoes', camada: l.camada }))) return;

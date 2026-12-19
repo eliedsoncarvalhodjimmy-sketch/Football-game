@@ -4,6 +4,7 @@
 import { maxOlheiros, tectoOlheiro, G as G23, N23 } from '../economia/infra23.ts';
 import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcamentoProjecto, iniciarProjecto, fecharSectores, reconciliar23 } from '../economia/infra23Motor.ts';
 import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
+import { Juventude } from '../academia/juventude.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
 import { entidadeGerada, existeEntidade, fichaEntidade, listaEntidades, type AlvoEntidade, type CamposPlanos, type FichaEntidade, type FiltrosEntidade } from '../editor/entidades.ts';
@@ -514,7 +515,7 @@ export class Sessao {
       } else {
         // Importação: as entradas aceites e as que ficaram em quarentena entram na camada (as com erros não).
         for (const [id, e] of Object.entries(this.importadas.jogador)) base = fundirJogador(base, id, e);
-        for (const alvo of ['treinador', 'staff', 'clube'] as const) for (const [id, e] of Object.entries(this.importadas[alvo] ?? {})) base = fundirPlano(base, alvo, id, e);
+        for (const alvo of ['treinador', 'staff', 'clube', 'pais'] as const) for (const [id, e] of Object.entries(this.importadas[alvo] ?? {})) base = fundirPlano(base, alvo, id, e);
         this.foraDaCamada = [...new Set([...this.foraDaCamada, ...this.relatorio!.quarentena])];
       }
       base = { ...base, registo: juntarRegisto(base.registo, linhas) };
@@ -951,7 +952,7 @@ export class Sessao {
     }
     if (p.ecra === 'editorRegisto') {
       const reg = [...(this.registo?.edicoes?.registo ?? []), ...(this.registo?.alteracoes ?? [])];
-      const q = Object.keys(this.registo?.quarentenaEdicoes?.jogador ?? {}).concat(...(['treinador', 'staff', 'clube'] as const).map((a) => Object.keys(this.registo?.quarentenaEdicoes?.[a] ?? {}).map((id) => `${a}:${id}`)));
+      const q = Object.keys(this.registo?.quarentenaEdicoes?.jogador ?? {}).concat(...(['treinador', 'staff', 'clube', 'pais'] as const).map((a) => Object.keys(this.registo?.quarentenaEdicoes?.[a] ?? {}).map((id) => `${a}:${id}`)));
       return { ecra: 'editorRegisto', dados: { total: reg.length, linhas: pesquisarRegisto(reg, p.q ?? '', EDITOR.registoLinhas), quarentena: [...new Set([...this.foraDaCamada, ...q])], emCarreira: this.clube >= 0, edicoes: originais.size } };
     }
     if (p.ecra === 'editorOriginais') {
@@ -1110,6 +1111,10 @@ export class Sessao {
     religarModulos(w, this.dados!);
     // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.
     if (w.economia) reconciliar23(w.economia);
+    // Prompt 24: gravações antigas não têm as classes juvenis; os jogadores existentes ficam com os defaults (formação =
+    // nacionalidade, PA equivalente ao potencial) — nada se apaga.
+    if (w.academia && !w.academia.juventude) w.academia.juventude = new Juventude(w, w.academia);
+    w.academia?.juventude.garantir();
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();

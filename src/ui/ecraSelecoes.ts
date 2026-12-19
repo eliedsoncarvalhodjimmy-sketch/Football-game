@@ -4,7 +4,7 @@ import type { VistaSelecoes, JogoSelVista, CompVista } from '../jogo/vistasSelec
 import { esc } from './ecras.ts';
 import { svg } from './icones.ts';
 
-export interface UiSelecoes { sel: string; livres: boolean; aba?: 'selecoes' | 'competicoes'; comp?: string }
+export interface UiSelecoes { sel: string; livres: boolean; aba?: 'selecoes' | 'competicoes' | 'classes'; comp?: string }
 
 const corOvr = (o: number) => (o >= 75 ? 'qa' : o >= 68 ? 'qb' : o >= 60 ? 'qc' : 'qd');
 const n = (x: number | null) => (x === null ? '<span class="muted">a confirmar</span>' : String(x));
@@ -25,11 +25,26 @@ function htmlComp(v: VistaSelecoes, c: CompVista | null): string {
   ${c.ultimos.length ? `<section class="c"><h2>Últimos resultados</h2>${c.ultimos.map((j) => jogo(j, false)).join('')}</section>` : ''}`;
 }
 
+const ROTULO: Record<string, string> = { ouro: '<span class="chip bom">geração de ouro</span>', boa: '<span class="chip info">boa geração</span>', fraca: '<span class="chip aviso">geração fraca</span>', normal: '' };
+
+/** Mundo > Classes juvenis (Prompt 24 §5). */
+function htmlClasses(v: VistaSelecoes): string {
+  const perd = v.perdidos?.lista.length
+    ? `<section class="c"><h2>Jovens que não conseguimos captar <span class="muted">(intake de ${v.perdidos.ano})</span></h2><div class="rot">Abordámo-los, mas escolheram outro clube.</div>
+      <div class="tab-wrap"><table><thead><tr><th>Jogador</th><th>País</th><th class="r">PA visto</th><th>Escolheu</th></tr></thead><tbody>${v.perdidos.lista.map((x) => `<tr class="clic" data-jogador="${x.id}"><td><b>${esc(x.nome)}</b></td><td>${esc(x.pais)}</td><td class="r">${x.percebido}</td><td>${esc(x.clube)}</td></tr>`).join('')}</tbody></table></div></section>`
+    : '';
+  if (!v.classes.length) return `${perd}<section class="c"><div class="rot">Ainda não há classes: o primeiro intake mundial é em Junho.</div></section>`;
+  const linhas = v.classes.map((c) => `<tr><td><b>${esc(c.nome)}</b> <span class="muted">${esc(c.conf)}</span></td><td class="r">${c.ano}</td><td class="r">${c.n}</td><td class="r">${c.media}</td><td>${ROTULO[c.rotulo] ?? ''}</td><td>${c.semInfo ? '<span class="muted">sem informação</span>' : c.top.map((t) => `<span class="clic" data-jogador="${t.id}">${esc(t.nome)}</span> <span class="muted">${t.pa[0]}–${t.pa[1]} · ${esc(t.clube)}</span>`).join('<br>') || '<span class="muted">—</span>'}</td></tr>`).join('');
+  return `${perd}<section class="c"><h2>Mundo · Classes juvenis</h2><div class="rot">Classe anual de 15–16 anos de cada país: tamanho, PA médio do modelo e geração. O top 5 é o que os nossos olheiros vêem (intervalo de PA); fora da cobertura, sem informação.</div>
+    <div class="tab-wrap"><table><thead><tr><th>País</th><th class="r">Ano</th><th class="r">Tamanho</th><th class="r">PA médio</th><th>Geração</th><th>Top 5 (scouting)</th></tr></thead><tbody>${linhas}</tbody></table></div></section>`;
+}
+
 export function htmlSelecoes(v: VistaSelecoes, ui: UiSelecoes): string {
   const aba = ui.aba ?? 'selecoes';
-  const abas = `<div class="reu-accoes"><button class="btn ${aba === 'selecoes' ? 'prim' : ''}" data-selecoes-aba="selecoes">Selecções e convocatórias</button><button class="btn ${aba === 'competicoes' ? 'prim' : ''}" data-selecoes-aba="competicoes">Competições internacionais</button></div>`;
+  const abas = `<div class="reu-accoes"><button class="btn ${aba === 'selecoes' ? 'prim' : ''}" data-selecoes-aba="selecoes">Selecções e convocatórias</button><button class="btn ${aba === 'competicoes' ? 'prim' : ''}" data-selecoes-aba="competicoes">Competições internacionais</button><button class="btn ${aba === 'classes' ? 'prim' : ''}" data-selecoes-aba="classes">Classes juvenis</button></div>`;
   const topo = `<div class="topo"><h1>${svg('globo')} Selecções</h1><span class="sub">${esc(v.convocatoria)}</span></div>${abas}`;
   if (aba === 'competicoes') return topo + htmlComp(v, v.comp);
+  if (aba === 'classes') return topo + htmlClasses(v);
   const s = v.selecoes.find((x) => x.codigo === ui.sel) ?? v.selecoes.find((x) => x.convocados.some((c) => c.meu)) ?? v.selecoes[0];
   const meus = (x: VistaSelecoes['selecoes'][number]) => x.convocados.filter((c) => c.meu).length;
   const botao = (x: VistaSelecoes['selecoes'][number]) => `<button class="btn mini ${x.codigo === s.codigo ? 'on' : ''}" data-selecao="${x.codigo}" title="${esc(x.nome)}">${esc(x.nome)}${meus(x) ? ` <span class="chip info" title="Jogadores do teu clube">${meus(x)}</span>` : ''}${x.seleccionador || x.treinador ? '' : ' <span class="chip aviso">vaga</span>'}</button>`;
