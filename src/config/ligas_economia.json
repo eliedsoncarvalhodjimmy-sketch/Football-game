@@ -28,7 +28,28 @@
     }
    ],
    "confianca": "C",
-   "fonte": "estimativa: €0,6 M por clube"
+   "fonte": "estimativa: €0,6 M por clube",
+   "economia_v22": {
+    "pais_macro": "AFR",
+    "ocupacao_media_alvo": 0.35,
+    "publico_medio_alvo": 6000,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.05,
+    "preco_camisola_lista_eur": 35,
+    "unidades_topo": 80000,
+    "unidades_meio": 12000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "ARG1": {
    "ano": 2026,
@@ -57,7 +78,28 @@
     }
    ],
    "confianca": "C",
-   "fonte": "TNT/ESPN até 2030/31"
+   "fonte": "TNT/ESPN até 2030/31",
+   "economia_v22": {
+    "pais_macro": "ARG",
+    "ocupacao_media_alvo": 0.55,
+    "publico_medio_alvo": 20000,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.4,
+    "preco_camisola_lista_eur": 80,
+    "unidades_topo": 250000,
+    "unidades_meio": 45000,
+    "unidades_cauda": 12000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "AUT1": {
    "ano": 2026,
@@ -90,7 +132,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "Sky ≈ €40 M/ano"
+   "fonte": "Sky ≈ €40 M/ano",
+   "economia_v22": {
+    "pais_macro": "AUT",
+    "ocupacao_media_alvo": 0.55,
+    "publico_medio_alvo": 9500,
+    "elasticidade_preco": 0.4,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 85,
+    "unidades_topo": 40000,
+    "unidades_meio": 10000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "BEL1": {
    "ano": 2026,
@@ -115,7 +178,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "DAZN €84,2 M 2025–30"
+   "fonte": "DAZN €84,2 M 2025–30",
+   "economia_v22": {
+    "pais_macro": "BEL",
+    "ocupacao_media_alvo": 0.65,
+    "publico_medio_alvo": 11000,
+    "elasticidade_preco": 0.4,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 85,
+    "unidades_topo": 70000,
+    "unidades_meio": 22000,
+    "unidades_cauda": 7000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "BEL2": {
    "ano": 2026,
@@ -138,7 +222,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "≈ €1 M por clube"
+   "fonte": "≈ €1 M por clube",
+   "economia_v22": {
+    "pais_macro": "BEL",
+    "ocupacao_media_alvo": 0.49,
+    "publico_medio_alvo": 3300,
+    "elasticidade_preco": 0.4,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 55,
+    "unidades_topo": 6000,
+    "unidades_meio": 2500.0,
+    "unidades_cauda": 1000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "BRA1": {
    "ano": 2026,
@@ -212,7 +317,28 @@
     "tipo": "nenhum"
    },
    "confianca": "A",
-   "fonte": "Libra €174,6 M + LFU €269,8 M (2025–29)"
+   "fonte": "Libra €174,6 M + LFU €269,8 M (2025–29)",
+   "economia_v22": {
+    "pais_macro": "BRA",
+    "ocupacao_media_alvo": 0.6,
+    "publico_medio_alvo": 25531,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.25,
+    "preco_camisola_lista_eur": 74.5,
+    "unidades_topo": 400000,
+    "unidades_meio": 90000,
+    "unidades_cauda": 25000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "BRA2": {
    "ano": 2026,
@@ -230,7 +356,28 @@
     "outros": 210000
    },
    "confianca": "A",
-   "fonte": "Série B 2026: 20 × €2,37 M"
+   "fonte": "Série B 2026: 20 × €2,37 M",
+   "economia_v22": {
+    "pais_macro": "BRA",
+    "ocupacao_media_alvo": 0.46,
+    "publico_medio_alvo": 7659,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.25,
+    "preco_camisola_lista_eur": 55,
+    "unidades_topo": 60000,
+    "unidades_meio": 20000,
+    "unidades_cauda": 7000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "COL1": {
    "ano": 2026,
@@ -259,7 +406,28 @@
     }
    ],
    "confianca": "A/B",
-   "fonte": "Win Sports"
+   "fonte": "Win Sports",
+   "economia_v22": {
+    "pais_macro": "COL",
+    "ocupacao_media_alvo": 0.4,
+    "publico_medio_alvo": 8000,
+    "elasticidade_preco": 0.6,
+    "frac_socios": 0.12,
+    "preco_camisola_lista_eur": 60,
+    "unidades_topo": 60000,
+    "unidades_meio": 15000,
+    "unidades_cauda": 5000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "CRO1": {
    "ano": 2026,
@@ -284,7 +452,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "HT + SuperSport 2026/27–30/31"
+   "fonte": "HT + SuperSport 2026/27–30/31",
+   "economia_v22": {
+    "pais_macro": "CRO",
+    "ocupacao_media_alvo": 0.4,
+    "publico_medio_alvo": 4000,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 60,
+    "unidades_topo": 40000,
+    "unidades_meio": 8000,
+    "unidades_cauda": 3000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "CZE1": {
    "ano": 2026,
@@ -313,7 +502,28 @@
     }
    ],
    "confianca": "A/B",
-   "fonte": "75% de €17,4 M"
+   "fonte": "75% de €17,4 M",
+   "economia_v22": {
+    "pais_macro": "CZE",
+    "ocupacao_media_alvo": 0.45,
+    "publico_medio_alvo": 6000,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 55,
+    "unidades_topo": 60000,
+    "unidades_meio": 10000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "DEN1": {
    "ano": 2026,
@@ -342,7 +552,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "Viaplay até 2029/30"
+   "fonte": "Viaplay até 2029/30",
+   "economia_v22": {
+    "pais_macro": "DEN",
+    "ocupacao_media_alvo": 0.65,
+    "publico_medio_alvo": 11000,
+    "elasticidade_preco": 0.4,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 80,
+    "unidades_topo": 60000,
+    "unidades_meio": 15000,
+    "unidades_cauda": 5000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "ECU1": {
    "ano": 2026,
@@ -371,7 +602,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "LigaPro: 82% de €17,7 M"
+   "fonte": "LigaPro: 82% de €17,7 M",
+   "economia_v22": {
+    "pais_macro": "ECU",
+    "ocupacao_media_alvo": 0.4,
+    "publico_medio_alvo": 5500,
+    "elasticidade_preco": 0.6,
+    "frac_socios": 0.12,
+    "preco_camisola_lista_eur": 50,
+    "unidades_topo": 40000,
+    "unidades_meio": 8000,
+    "unidades_cauda": 3000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "ENG1": {
    "ano": 2026,
@@ -412,7 +664,28 @@
     "pago_em": "4_trimestres"
    },
    "confianca": "A",
-   "fonte": "Premier League, pagamentos centrais 2024/25"
+   "fonte": "Premier League, pagamentos centrais 2024/25",
+   "economia_v22": {
+    "pais_macro": "GBR",
+    "ocupacao_media_alvo": 0.971,
+    "publico_medio_alvo": 41636,
+    "elasticidade_preco": 0.25,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 90,
+    "unidades_topo": 300000,
+    "unidades_meio": 90000,
+    "unidades_cauda": 30000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.0,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.5
+    },
+    "confianca": "A"
+   }
   },
   "ENG2": {
    "ano": 2026,
@@ -442,7 +715,28 @@
     ]
    },
    "confianca": "A",
-   "fonte": "EFL: centrais + solidariedade da PL ≈ €12,8 M por clube"
+   "fonte": "EFL: centrais + solidariedade da PL ≈ €12,8 M por clube",
+   "economia_v22": {
+    "pais_macro": "GBR",
+    "ocupacao_media_alvo": 0.683,
+    "publico_medio_alvo": 12491,
+    "elasticidade_preco": 0.25,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 70,
+    "unidades_topo": 120000,
+    "unidades_meio": 35000,
+    "unidades_cauda": 12000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "ENG3": {
    "ano": 2026,
@@ -471,7 +765,28 @@
     ]
    },
    "confianca": "A",
-   "fonte": "EFL League One ≈ €2,5 M por clube"
+   "fonte": "EFL League One ≈ €2,5 M por clube",
+   "economia_v22": {
+    "pais_macro": "GBR",
+    "ocupacao_media_alvo": 0.51,
+    "publico_medio_alvo": 3747,
+    "elasticidade_preco": 0.25,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 55,
+    "unidades_topo": 40000,
+    "unidades_meio": 12000,
+    "unidades_cauda": 5000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "ENG4": {
    "ano": 2026,
@@ -494,7 +809,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "League Two ≈ €1,3 M por clube"
+   "fonte": "League Two ≈ €1,3 M por clube",
+   "economia_v22": {
+    "pais_macro": "GBR",
+    "ocupacao_media_alvo": 0.406,
+    "publico_medio_alvo": 1124,
+    "elasticidade_preco": 0.25,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 50,
+    "unidades_topo": 15000,
+    "unidades_meio": 5000,
+    "unidades_cauda": 2000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "ESP1": {
    "ano": 2026,
@@ -531,7 +867,28 @@
     "pago_em": "4_trimestres"
    },
    "confianca": "A",
-   "fonte": "LaLiga 2024/25: €1 432 M para 42 clubes, menos ≈ €200 M da Segunda"
+   "fonte": "LaLiga 2024/25: €1 432 M para 42 clubes, menos ≈ €200 M da Segunda",
+   "economia_v22": {
+    "pais_macro": "ESP",
+    "ocupacao_media_alvo": 0.814,
+    "publico_medio_alvo": 30952,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.18,
+    "preco_camisola_lista_eur": 88,
+    "unidades_topo": 280000,
+    "unidades_meio": 70000,
+    "unidades_cauda": 18000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "A"
+   }
   },
   "ESP2": {
    "ano": 2026,
@@ -550,7 +907,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "Segunda División ≈ €200 M, 70% iguais"
+   "fonte": "Segunda División ≈ €200 M, 70% iguais",
+   "economia_v22": {
+    "pais_macro": "ESP",
+    "ocupacao_media_alvo": 0.588,
+    "publico_medio_alvo": 9286,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.18,
+    "preco_camisola_lista_eur": 65,
+    "unidades_topo": 60000,
+    "unidades_meio": 18000,
+    "unidades_cauda": 6000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "EUR1": {
    "ano": 2026,
@@ -579,7 +957,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "mediana por clube das ligas pequenas × 20"
+   "fonte": "mediana por clube das ligas pequenas × 20",
+   "economia_v22": {
+    "pais_macro": "EUR",
+    "ocupacao_media_alvo": 0.45,
+    "publico_medio_alvo": 8000,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.05,
+    "preco_camisola_lista_eur": 60,
+    "unidades_topo": 60000,
+    "unidades_meio": 12000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "FRA1": {
    "ano": 2026,
@@ -615,7 +1014,28 @@
     "segundo": 0.5
    },
    "confianca": "B",
-   "fonte": "DAZN €400 M + beIN €100 M"
+   "fonte": "DAZN €400 M + beIN €100 M",
+   "economia_v22": {
+    "pais_macro": "FRA",
+    "ocupacao_media_alvo": 0.839,
+    "publico_medio_alvo": 27396,
+    "elasticidade_preco": 0.5,
+    "frac_socios": 0.06,
+    "preco_camisola_lista_eur": 96,
+    "unidades_topo": 160000,
+    "unidades_meio": 40000,
+    "unidades_cauda": 10000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "A"
+   }
   },
   "FRA2": {
    "ano": 2026,
@@ -638,7 +1058,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "Ligue 2 ≈ €40 M"
+   "fonte": "Ligue 2 ≈ €40 M",
+   "economia_v22": {
+    "pais_macro": "FRA",
+    "ocupacao_media_alvo": 0.603,
+    "publico_medio_alvo": 8219,
+    "elasticidade_preco": 0.5,
+    "frac_socios": 0.06,
+    "preco_camisola_lista_eur": 65,
+    "unidades_topo": 30000,
+    "unidades_meio": 10000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "FRA3": {
    "ano": 2026,
@@ -661,7 +1102,28 @@
     }
    ],
    "confianca": "C",
-   "fonte": "valor do pacote"
+   "fonte": "valor do pacote",
+   "economia_v22": {
+    "pais_macro": "FRA",
+    "ocupacao_media_alvo": 0.462,
+    "publico_medio_alvo": 2466,
+    "elasticidade_preco": 0.5,
+    "frac_socios": 0.06,
+    "preco_camisola_lista_eur": 50,
+    "unidades_topo": 9000,
+    "unidades_meio": 3500.0,
+    "unidades_cauda": 1500.0,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "GER1": {
    "ano": 2026,
@@ -698,6 +1160,27 @@
    "paraquedas": {
     "tipo": "nenhum",
     "nota": "sem fundo próprio: efeito implícito do pilar histórico na 2.ª Bundesliga"
+   },
+   "economia_v22": {
+    "pais_macro": "GER",
+    "ocupacao_media_alvo": 0.965,
+    "publico_medio_alvo": 42308,
+    "elasticidade_preco": 0.3,
+    "frac_socios": 0.3,
+    "preco_camisola_lista_eur": 95,
+    "unidades_topo": 200000,
+    "unidades_meio": 55000,
+    "unidades_cauda": 15000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "A"
    }
   },
   "GER2": {
@@ -725,7 +1208,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "DFL: 20% para a 2.ª Bundesliga"
+   "fonte": "DFL: 20% para a 2.ª Bundesliga",
+   "economia_v22": {
+    "pais_macro": "GER",
+    "ocupacao_media_alvo": 0.679,
+    "publico_medio_alvo": 12692,
+    "elasticidade_preco": 0.3,
+    "frac_socios": 0.3,
+    "preco_camisola_lista_eur": 75,
+    "unidades_topo": 55000,
+    "unidades_meio": 18000,
+    "unidades_cauda": 6000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "GER3": {
    "ano": 2026,
@@ -748,7 +1252,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "3.ª Liga ≈ €1,3 M por clube"
+   "fonte": "3.ª Liga ≈ €1,3 M por clube",
+   "economia_v22": {
+    "pais_macro": "GER",
+    "ocupacao_media_alvo": 0.507,
+    "publico_medio_alvo": 3808,
+    "elasticidade_preco": 0.3,
+    "frac_socios": 0.3,
+    "preco_camisola_lista_eur": 60,
+    "unidades_topo": 15000,
+    "unidades_meio": 6000,
+    "unidades_cauda": 2500.0,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "GRE1": {
    "ano": 2026,
@@ -781,6 +1306,27 @@
    "centralizacao": {
     "ano_centralizacao": 2026,
     "modo": "centralizado"
+   },
+   "economia_v22": {
+    "pais_macro": "GRE",
+    "ocupacao_media_alvo": 0.45,
+    "publico_medio_alvo": 8500,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 80,
+    "unidades_topo": 90000,
+    "unidades_meio": 18000,
+    "unidades_cauda": 6000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
    }
   },
   "ITA1": {
@@ -824,7 +1370,28 @@
     "pote_eur": 60000000
    },
    "confianca": "A",
-   "fonte": "Lega Serie A 2024/25 (Lei Melandri/Lotti)"
+   "fonte": "Lega Serie A 2024/25 (Lei Melandri/Lotti)",
+   "economia_v22": {
+    "pais_macro": "ITA",
+    "ocupacao_media_alvo": 0.807,
+    "publico_medio_alvo": 29892,
+    "elasticidade_preco": 0.5,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 88,
+    "unidades_topo": 230000,
+    "unidades_meio": 60000,
+    "unidades_cauda": 15000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "A"
+   }
   },
   "ITA2": {
    "ano": 2026,
@@ -847,7 +1414,28 @@
     }
    ],
    "confianca": "C",
-   "fonte": "valor do pacote (sem fonte no Prompt 20)"
+   "fonte": "valor do pacote (sem fonte no Prompt 20)",
+   "economia_v22": {
+    "pais_macro": "ITA",
+    "ocupacao_media_alvo": 0.584,
+    "publico_medio_alvo": 8968,
+    "elasticidade_preco": 0.5,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 65,
+    "unidades_topo": 40000,
+    "unidades_meio": 12000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "JPN1": {
    "ano": 2026,
@@ -885,7 +1473,28 @@
     "nota": "abolido em 2024"
    },
    "confianca": "A",
-   "fonte": "DAZN: J1 igual €1,63 M + potes de adeptos e reforço"
+   "fonte": "DAZN: J1 igual €1,63 M + potes de adeptos e reforço",
+   "economia_v22": {
+    "pais_macro": "JPN",
+    "ocupacao_media_alvo": 0.8,
+    "publico_medio_alvo": 21246,
+    "elasticidade_preco": 0.35,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 59,
+    "unidades_topo": 90000,
+    "unidades_meio": 25000,
+    "unidades_cauda": 8000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "A"
+   }
   },
   "JPN2": {
    "ano": 2026,
@@ -899,7 +1508,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "J2 €0,62 M por clube"
+   "fonte": "J2 €0,62 M por clube",
+   "economia_v22": {
+    "pais_macro": "JPN",
+    "ocupacao_media_alvo": 0.58,
+    "publico_medio_alvo": 6374,
+    "elasticidade_preco": 0.35,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 45,
+    "unidades_topo": 8000,
+    "unidades_meio": 4000,
+    "unidades_cauda": 2000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "KOR1": {
    "ano": 2026,
@@ -929,7 +1559,28 @@
     }
    ],
    "confianca": "C",
-   "fonte": "TV 2022 + subsídios municipais"
+   "fonte": "TV 2022 + subsídios municipais",
+   "economia_v22": {
+    "pais_macro": "KOR",
+    "ocupacao_media_alvo": 0.45,
+    "publico_medio_alvo": 11073,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.08,
+    "preco_camisola_lista_eur": 68,
+    "unidades_topo": 40000,
+    "unidades_meio": 12000,
+    "unidades_cauda": 5000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "KSA1": {
    "ano": 2026,
@@ -963,7 +1614,28 @@
     "nota": "perde o apoio do Ministério (€11,1 M → €1,4 M)"
    },
    "confianca": "A",
-   "fonte": "Thmanyah €91,3 M/ano + Ministério €11,1 M por clube"
+   "fonte": "Thmanyah €91,3 M/ano + Ministério €11,1 M por clube",
+   "economia_v22": {
+    "pais_macro": "KSA",
+    "ocupacao_media_alvo": 0.34,
+    "publico_medio_alvo": 7900,
+    "elasticidade_preco": 0.6,
+    "frac_socios": 0.03,
+    "preco_camisola_lista_eur": 75,
+    "unidades_topo": 150000,
+    "unidades_meio": 25000,
+    "unidades_cauda": 6000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "A"
+   }
   },
   "KSA2": {
    "ano": 2026,
@@ -978,7 +1650,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "apoio do Ministério na 1.ª divisão"
+   "fonte": "apoio do Ministério na 1.ª divisão",
+   "economia_v22": {
+    "pais_macro": "KSA",
+    "ocupacao_media_alvo": 0.304,
+    "publico_medio_alvo": 2370,
+    "elasticidade_preco": 0.6,
+    "frac_socios": 0.03,
+    "preco_camisola_lista_eur": 45,
+    "unidades_topo": 5000,
+    "unidades_meio": 2000,
+    "unidades_cauda": 800.0,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "MEX1": {
    "ano": 2026,
@@ -1011,6 +1704,27 @@
    "centralizacao": {
     "ano_centralizacao": 2026,
     "modo": "centralizado"
+   },
+   "economia_v22": {
+    "pais_macro": "MEX",
+    "ocupacao_media_alvo": 0.6,
+    "publico_medio_alvo": 21800,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.05,
+    "preco_camisola_lista_eur": 69,
+    "unidades_topo": 500000,
+    "unidades_meio": 70000,
+    "unidades_cauda": 15000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
    }
   },
   "NED1": {
@@ -1042,7 +1756,28 @@
     ]
    },
    "confianca": "A",
-   "fonte": "Eredivisie 2026/27 (95% ranking de 10 anos)"
+   "fonte": "Eredivisie 2026/27 (95% ranking de 10 anos)",
+   "economia_v22": {
+    "pais_macro": "NED",
+    "ocupacao_media_alvo": 0.95,
+    "publico_medio_alvo": 19600,
+    "elasticidade_preco": 0.3,
+    "frac_socios": 0.2,
+    "preco_camisola_lista_eur": 90,
+    "unidades_topo": 200000,
+    "unidades_meio": 35000,
+    "unidades_cauda": 10000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "A"
+   }
   },
   "NED2": {
    "ano": 2026,
@@ -1065,7 +1800,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "15% da parte da Eredivisie (solidariedade)"
+   "fonte": "15% da parte da Eredivisie (solidariedade)",
+   "economia_v22": {
+    "pais_macro": "NED",
+    "ocupacao_media_alvo": 0.67,
+    "publico_medio_alvo": 5880,
+    "elasticidade_preco": 0.3,
+    "frac_socios": 0.2,
+    "preco_camisola_lista_eur": 60,
+    "unidades_topo": 10000,
+    "unidades_meio": 4000,
+    "unidades_cauda": 2000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "NOR1": {
    "ano": 2026,
@@ -1094,7 +1850,28 @@
     }
    ],
    "confianca": "A/B",
-   "fonte": "TV ≈ €34,2 M/ano"
+   "fonte": "TV ≈ €34,2 M/ano",
+   "economia_v22": {
+    "pais_macro": "NOR",
+    "ocupacao_media_alvo": 0.55,
+    "publico_medio_alvo": 8000,
+    "elasticidade_preco": 0.4,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 85,
+    "unidades_topo": 40000,
+    "unidades_meio": 12000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "POL1": {
    "ano": 2026,
@@ -1132,6 +1909,27 @@
    "paraquedas": {
     "tipo": "pct_pote",
     "pct": 0.01
+   },
+   "economia_v22": {
+    "pais_macro": "POL",
+    "ocupacao_media_alvo": 0.5,
+    "publico_medio_alvo": 8000,
+    "elasticidade_preco": 0.55,
+    "frac_socios": 0.1,
+    "preco_camisola_lista_eur": 55,
+    "unidades_topo": 50000,
+    "unidades_meio": 10000,
+    "unidades_cauda": 4000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
    }
   },
   "POR1": {
@@ -1169,7 +1967,28 @@
     "nota": "após a centralização o apoio é a quota da II Liga"
    },
    "confianca": "B",
-   "fonte": "Liga Portugal: estimativa €225 M/época, 90% I Liga"
+   "fonte": "Liga Portugal: estimativa €225 M/época, 90% I Liga",
+   "economia_v22": {
+    "pais_macro": "POR",
+    "ocupacao_media_alvo": 0.6,
+    "publico_medio_alvo": 13450,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.35,
+    "preco_camisola_lista_eur": 80,
+    "unidades_topo": 200000,
+    "unidades_meio": 25000,
+    "unidades_cauda": 7000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "POR2": {
    "ano": 2026,
@@ -1192,7 +2011,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "10% do pote centralizado"
+   "fonte": "10% do pote centralizado",
+   "economia_v22": {
+    "pais_macro": "POR",
+    "ocupacao_media_alvo": 0.46,
+    "publico_medio_alvo": 4035,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.35,
+    "preco_camisola_lista_eur": 55,
+    "unidades_topo": 8000,
+    "unidades_meio": 3000,
+    "unidades_cauda": 1000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "SCO1": {
    "ano": 2026,
@@ -1222,7 +2062,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "SPFL 2025/26: 80% de €57 M para a Premiership"
+   "fonte": "SPFL 2025/26: 80% de €57 M para a Premiership",
+   "economia_v22": {
+    "pais_macro": "GBR",
+    "ocupacao_media_alvo": 0.75,
+    "publico_medio_alvo": 17903,
+    "elasticidade_preco": 0.35,
+    "frac_socios": 0.22,
+    "preco_camisola_lista_eur": 88,
+    "unidades_topo": 40000,
+    "unidades_meio": 12000,
+    "unidades_cauda": 5000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "SCO2": {
    "ano": 2026,
@@ -1245,7 +2106,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "≈ €0,5 M por clube"
+   "fonte": "≈ €0,5 M por clube",
+   "economia_v22": {
+    "pais_macro": "GBR",
+    "ocupacao_media_alvo": 0.55,
+    "publico_medio_alvo": 5371,
+    "elasticidade_preco": 0.35,
+    "frac_socios": 0.22,
+    "preco_camisola_lista_eur": 55,
+    "unidades_topo": 8000,
+    "unidades_meio": 3000,
+    "unidades_cauda": 1500.0,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "SUI1": {
    "ano": 2026,
@@ -1274,7 +2156,28 @@
     }
    ],
    "confianca": "A/B",
-   "fonte": "SFL: 80% de €27,2 M"
+   "fonte": "SFL: 80% de €27,2 M",
+   "economia_v22": {
+    "pais_macro": "SUI",
+    "ocupacao_media_alvo": 0.7,
+    "publico_medio_alvo": 14000,
+    "elasticidade_preco": 0.4,
+    "frac_socios": 0.15,
+    "preco_camisola_lista_eur": 95,
+    "unidades_topo": 25000,
+    "unidades_meio": 8000,
+    "unidades_cauda": 3000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "TUR1": {
    "ano": 2026,
@@ -1304,7 +2207,28 @@
     }
    ],
    "confianca": "A",
-   "fonte": "TFF 2026/27; beIN 2027/28–2031/32"
+   "fonte": "TFF 2026/27; beIN 2027/28–2031/32",
+   "economia_v22": {
+    "pais_macro": "TUR",
+    "ocupacao_media_alvo": 0.55,
+    "publico_medio_alvo": 14500,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.12,
+    "preco_camisola_lista_eur": 75,
+    "unidades_topo": 350000,
+    "unidades_meio": 40000,
+    "unidades_cauda": 10000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "TUR2": {
    "ano": 2026,
@@ -1327,7 +2251,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "≈ €1 M por clube"
+   "fonte": "≈ €1 M por clube",
+   "economia_v22": {
+    "pais_macro": "TUR",
+    "ocupacao_media_alvo": 0.43,
+    "publico_medio_alvo": 4350,
+    "elasticidade_preco": 0.45,
+    "frac_socios": 0.12,
+    "preco_camisola_lista_eur": 45,
+    "unidades_topo": 12000,
+    "unidades_meio": 5000,
+    "unidades_cauda": 2000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   },
   "UAE1": {
    "ano": 2026,
@@ -1356,7 +2301,28 @@
     }
    ],
    "confianca": "B",
-   "fonte": "ADM+DMI, 60% para os clubes"
+   "fonte": "ADM+DMI, 60% para os clubes",
+   "economia_v22": {
+    "pais_macro": "UAE",
+    "ocupacao_media_alvo": 0.25,
+    "publico_medio_alvo": 4500,
+    "elasticidade_preco": 0.65,
+    "frac_socios": 0.02,
+    "preco_camisola_lista_eur": 60,
+    "unidades_topo": 30000,
+    "unidades_meio": 8000,
+    "unidades_cauda": 3000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "URU1": {
    "ano": 2026,
@@ -1385,7 +2351,28 @@
     }
    ],
    "confianca": "A/B",
-   "fonte": "AUF 2026–29, ~70% para a 1.ª"
+   "fonte": "AUF 2026–29, ~70% para a 1.ª",
+   "economia_v22": {
+    "pais_macro": "URU",
+    "ocupacao_media_alvo": 0.35,
+    "publico_medio_alvo": 5000,
+    "elasticidade_preco": 0.6,
+    "frac_socios": 0.12,
+    "preco_camisola_lista_eur": 65,
+    "unidades_topo": 70000,
+    "unidades_meio": 10000,
+    "unidades_cauda": 3000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "C"
+   }
   },
   "USA1": {
    "ano": 2026,
@@ -1405,7 +2392,688 @@
     }
    ],
    "confianca": "A/B",
-   "fonte": "Apple TV ≥ €221 M/ano (partilha igual)"
+   "fonte": "Apple TV ≥ €221 M/ano (partilha igual)",
+   "economia_v22": {
+    "pais_macro": "USA",
+    "ocupacao_media_alvo": 0.75,
+    "publico_medio_alvo": 21988,
+    "elasticidade_preco": 0.35,
+    "frac_socios": 0.12,
+    "preco_camisola_lista_eur": 90,
+    "unidades_topo": 150000,
+    "unidades_meio": 55000,
+    "unidades_cauda": 22000,
+    "royalty_pct": 0.1,
+    "peso_sector": {
+     "apostas": 0.15,
+     "cripto": 0.05,
+     "bancos": 0.2,
+     "aviacao": 0.15,
+     "energia": 0.1,
+     "outros": 0.35
+    },
+    "confianca": "B"
+   }
   }
- }
+ },
+ "macro_v22": {
+  "_nota": "Prompt 22, Bloco 2: FMI WEO (datamapper, 2026-12). PIB per capita em € (USD→EUR 0,885); crescimento real 2026 e médio 2027–30 (%); inflação local e efectiva em € (2026 / 2027 / 2028–30, %). Moedas fracas: efectiva = 6% + 10% do excedente, tecto 9% [B]. EUR e AFR: valores por omissão das ligas mistas [C].",
+  "GBR": {
+   "pib_pc_eur": 54081,
+   "cresc_real_2026": 1.3,
+   "cresc_real_27_30": 1.4,
+   "infl_local": [
+    3.3,
+    2.8,
+    2.0
+   ],
+   "infl_efetiva": [
+    3.3,
+    2.8,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "ESP": {
+   "pib_pc_eur": 36954,
+   "cresc_real_2026": 2.5,
+   "cresc_real_27_30": 1.9,
+   "infl_local": [
+    3.7,
+    2.7,
+    2.2
+   ],
+   "infl_efetiva": [
+    3.7,
+    2.7,
+    2.2
+   ],
+   "confianca": "A"
+  },
+  "GER": {
+   "pib_pc_eur": 58144,
+   "cresc_real_2026": 1.3,
+   "cresc_real_27_30": 1.0,
+   "infl_local": [
+    2.7,
+    3.1,
+    2.1
+   ],
+   "infl_efetiva": [
+    2.7,
+    3.1,
+    2.1
+   ],
+   "confianca": "A"
+  },
+  "ITA": {
+   "pib_pc_eur": 40609,
+   "cresc_real_2026": 0.8,
+   "cresc_real_27_30": 0.7,
+   "infl_local": [
+    3.3,
+    2.8,
+    2.1
+   ],
+   "infl_efetiva": [
+    3.3,
+    2.8,
+    2.1
+   ],
+   "confianca": "A"
+  },
+  "FRA": {
+   "pib_pc_eur": 45531,
+   "cresc_real_2026": 0.4,
+   "cresc_real_27_30": 0.9,
+   "infl_local": [
+    2.4,
+    2.2,
+    1.9
+   ],
+   "infl_efetiva": [
+    2.4,
+    2.2,
+    1.9
+   ],
+   "confianca": "A"
+  },
+  "POR": {
+   "pib_pc_eur": 30811,
+   "cresc_real_2026": 2.1,
+   "cresc_real_27_30": 1.8,
+   "infl_local": [
+    3.2,
+    3.0,
+    2.0
+   ],
+   "infl_efetiva": [
+    3.2,
+    3.0,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "NED": {
+   "pib_pc_eur": 69503,
+   "cresc_real_2026": 1.5,
+   "cresc_real_27_30": 1.3,
+   "infl_local": [
+    2.9,
+    2.8,
+    2.2
+   ],
+   "infl_efetiva": [
+    2.9,
+    2.8,
+    2.2
+   ],
+   "confianca": "A"
+  },
+  "BEL": {
+   "pib_pc_eur": 57325,
+   "cresc_real_2026": 0.7,
+   "cresc_real_27_30": 1.1,
+   "infl_local": [
+    3.8,
+    2.9,
+    2.0
+   ],
+   "infl_efetiva": [
+    3.8,
+    2.9,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "TUR": {
+   "pib_pc_eur": 18655,
+   "cresc_real_2026": 2.7,
+   "cresc_real_27_30": 3.7,
+   "infl_local": [
+    31.2,
+    26.5,
+    17.6
+   ],
+   "infl_efetiva": [
+    8.5,
+    8.1,
+    7.2
+   ],
+   "confianca": "B"
+  },
+  "SUI": {
+   "pib_pc_eur": 110163,
+   "cresc_real_2026": 1.9,
+   "cresc_real_27_30": 1.6,
+   "infl_local": [
+    0.7,
+    0.8,
+    0.7
+   ],
+   "infl_efetiva": [
+    0.7,
+    0.8,
+    0.7
+   ],
+   "confianca": "A"
+  },
+  "AUT": {
+   "pib_pc_eur": 59313,
+   "cresc_real_2026": 0.6,
+   "cresc_real_27_30": 0.9,
+   "infl_local": [
+    3.1,
+    3.3,
+    2.1
+   ],
+   "infl_efetiva": [
+    3.1,
+    3.3,
+    2.1
+   ],
+   "confianca": "A"
+  },
+  "DEN": {
+   "pib_pc_eur": 73202,
+   "cresc_real_2026": 3.7,
+   "cresc_real_27_30": 2.1,
+   "infl_local": [
+    1.8,
+    2.5,
+    2.0
+   ],
+   "infl_efetiva": [
+    1.8,
+    2.5,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "NOR": {
+   "pib_pc_eur": 101941,
+   "cresc_real_2026": 1.5,
+   "cresc_real_27_30": 1.2,
+   "infl_local": [
+    3.2,
+    2.8,
+    2.1
+   ],
+   "infl_efetiva": [
+    3.2,
+    2.8,
+    2.1
+   ],
+   "confianca": "A"
+  },
+  "SWE": {
+   "pib_pc_eur": 61281,
+   "cresc_real_2026": 2.5,
+   "cresc_real_27_30": 2.1,
+   "infl_local": [
+    1.1,
+    1.9,
+    2.2
+   ],
+   "infl_efetiva": [
+    1.1,
+    1.9,
+    2.2
+   ],
+   "confianca": "A"
+  },
+  "GRE": {
+   "pib_pc_eur": 26031,
+   "cresc_real_2026": 1.8,
+   "cresc_real_27_30": 1.7,
+   "infl_local": [
+    4.2,
+    3.6,
+    2.1
+   ],
+   "infl_efetiva": [
+    4.2,
+    3.6,
+    2.1
+   ],
+   "confianca": "A"
+  },
+  "CZE": {
+   "pib_pc_eur": 35058,
+   "cresc_real_2026": 1.8,
+   "cresc_real_27_30": 2.0,
+   "infl_local": [
+    2.1,
+    2.8,
+    2.2
+   ],
+   "infl_efetiva": [
+    2.1,
+    2.8,
+    2.2
+   ],
+   "confianca": "A"
+  },
+  "CRO": {
+   "pib_pc_eur": 26426,
+   "cresc_real_2026": 2.2,
+   "cresc_real_27_30": 2.3,
+   "infl_local": [
+    4.5,
+    3.3,
+    2.7
+   ],
+   "infl_efetiva": [
+    4.5,
+    3.3,
+    2.7
+   ],
+   "confianca": "A"
+  },
+  "POL": {
+   "pib_pc_eur": 27600,
+   "cresc_real_2026": 3.4,
+   "cresc_real_27_30": 2.7,
+   "infl_local": [
+    3.2,
+    2.8,
+    3.0
+   ],
+   "infl_efetiva": [
+    3.2,
+    2.8,
+    3.0
+   ],
+   "confianca": "A"
+  },
+  "HUN": {
+   "pib_pc_eur": 24677,
+   "cresc_real_2026": 1.9,
+   "cresc_real_27_30": 2.3,
+   "infl_local": [
+    1.9,
+    2.8,
+    3.0
+   ],
+   "infl_efetiva": [
+    1.9,
+    2.8,
+    3.0
+   ],
+   "confianca": "A"
+  },
+  "UKR": {
+   "pib_pc_eur": 6261,
+   "cresc_real_2026": 1.0,
+   "cresc_real_27_30": 3.3,
+   "infl_local": [
+    8.9,
+    8.7,
+    5.7
+   ],
+   "infl_efetiva": [
+    6.3,
+    6.3,
+    5.7
+   ],
+   "confianca": "B"
+  },
+  "CYP": {
+   "pib_pc_eur": 39362,
+   "cresc_real_2026": 2.9,
+   "cresc_real_27_30": 3.0,
+   "infl_local": [
+    3.7,
+    1.9,
+    2.0
+   ],
+   "infl_efetiva": [
+    3.7,
+    1.9,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "ISR": {
+   "pib_pc_eur": 64110,
+   "cresc_real_2026": 4.5,
+   "cresc_real_27_30": 3.9,
+   "infl_local": [
+    1.8,
+    2.0,
+    2.0
+   ],
+   "infl_efetiva": [
+    1.8,
+    2.0,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "ROU": {
+   "pib_pc_eur": 21896,
+   "cresc_real_2026": -0.5,
+   "cresc_real_27_30": 2.0,
+   "infl_local": [
+    8.2,
+    4.1,
+    3.3
+   ],
+   "infl_efetiva": [
+    6.2,
+    4.1,
+    3.3
+   ],
+   "confianca": "B"
+  },
+  "AZE": {
+   "pib_pc_eur": 7520,
+   "cresc_real_2026": 1.7,
+   "cresc_real_27_30": 2.3,
+   "infl_local": [
+    5.8,
+    5.6,
+    4.3
+   ],
+   "infl_efetiva": [
+    5.8,
+    5.6,
+    4.3
+   ],
+   "confianca": "A"
+  },
+  "BRA": {
+   "pib_pc_eur": 10971,
+   "cresc_real_2026": 2.2,
+   "cresc_real_27_30": 2.3,
+   "infl_local": [
+    4.4,
+    4.1,
+    3.0
+   ],
+   "infl_efetiva": [
+    4.4,
+    4.1,
+    3.0
+   ],
+   "confianca": "A"
+  },
+  "ARG": {
+   "pib_pc_eur": 14179,
+   "cresc_real_2026": 2.1,
+   "cresc_real_27_30": 3.4,
+   "infl_local": [
+    32.5,
+    21.2,
+    10.6
+   ],
+   "infl_efetiva": [
+    8.7,
+    7.5,
+    6.5
+   ],
+   "confianca": "B"
+  },
+  "COL": {
+   "pib_pc_eur": 9493,
+   "cresc_real_2026": 2.2,
+   "cresc_real_27_30": 2.5,
+   "infl_local": [
+    6.0,
+    5.7,
+    3.4
+   ],
+   "infl_efetiva": [
+    6.0,
+    5.7,
+    3.4
+   ],
+   "confianca": "A"
+  },
+  "URU": {
+   "pib_pc_eur": 24195,
+   "cresc_real_2026": 1.3,
+   "cresc_real_27_30": 2.1,
+   "infl_local": [
+    4.0,
+    4.5,
+    4.5
+   ],
+   "infl_efetiva": [
+    4.0,
+    4.5,
+    4.5
+   ],
+   "confianca": "A"
+  },
+  "ECU": {
+   "pib_pc_eur": 6704,
+   "cresc_real_2026": 2.7,
+   "cresc_real_27_30": 2.7,
+   "infl_local": [
+    2.0,
+    2.1,
+    1.5
+   ],
+   "infl_efetiva": [
+    2.0,
+    2.1,
+    1.5
+   ],
+   "confianca": "A"
+  },
+  "KSA": {
+   "pib_pc_eur": 32371,
+   "cresc_real_2026": -3.3,
+   "cresc_real_27_30": 3.3,
+   "infl_local": [
+    1.9,
+    2.2,
+    2.0
+   ],
+   "infl_efetiva": [
+    1.9,
+    2.2,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "UAE": {
+   "pib_pc_eur": 50541,
+   "cresc_real_2026": -3.9,
+   "cresc_real_27_30": 4.1,
+   "infl_local": [
+    4.5,
+    2.5,
+    2.0
+   ],
+   "infl_efetiva": [
+    4.5,
+    2.5,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "JPN": {
+   "pib_pc_eur": 31329,
+   "cresc_real_2026": 0.7,
+   "cresc_real_27_30": 0.6,
+   "infl_local": [
+    2.0,
+    2.6,
+    2.0
+   ],
+   "infl_efetiva": [
+    2.0,
+    2.6,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "KOR": {
+   "pib_pc_eur": 38508,
+   "cresc_real_2026": 3.3,
+   "cresc_real_27_30": 2.5,
+   "infl_local": [
+    2.7,
+    2.3,
+    2.0
+   ],
+   "infl_efetiva": [
+    2.7,
+    2.3,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "USA": {
+   "pib_pc_eur": 84263,
+   "cresc_real_2026": 2.3,
+   "cresc_real_27_30": 2.1,
+   "infl_local": [
+    3.6,
+    2.8,
+    2.0
+   ],
+   "infl_efetiva": [
+    3.6,
+    2.8,
+    2.0
+   ],
+   "confianca": "A"
+  },
+  "MEX": {
+   "pib_pc_eur": 14329,
+   "cresc_real_2026": 1.5,
+   "cresc_real_27_30": 1.9,
+   "infl_local": [
+    3.8,
+    3.6,
+    3.0
+   ],
+   "infl_efetiva": [
+    3.8,
+    3.6,
+    3.0
+   ],
+   "confianca": "A"
+  },
+  "EGY": {
+   "pib_pc_eur": 3561,
+   "cresc_real_2026": 5.1,
+   "cresc_real_27_30": 5.0,
+   "infl_local": [
+    13.3,
+    14.8,
+    7.1
+   ],
+   "infl_efetiva": [
+    6.7,
+    6.9,
+    6.1
+   ],
+   "confianca": "B"
+  },
+  "MAR": {
+   "pib_pc_eur": 4550,
+   "cresc_real_2026": 4.5,
+   "cresc_real_27_30": 4.3,
+   "infl_local": [
+    0.9,
+    1.4,
+    1.9
+   ],
+   "infl_efetiva": [
+    0.9,
+    1.4,
+    1.9
+   ],
+   "confianca": "A"
+  },
+  "RSA": {
+   "pib_pc_eur": 6778,
+   "cresc_real_2026": 1.0,
+   "cresc_real_27_30": 1.5,
+   "infl_local": [
+    4.4,
+    3.9,
+    3.1
+   ],
+   "infl_efetiva": [
+    4.4,
+    3.9,
+    3.1
+   ],
+   "confianca": "A"
+  },
+  "NGA": {
+   "pib_pc_eur": 1411,
+   "cresc_real_2026": 4.2,
+   "cresc_real_27_30": 4.2,
+   "infl_local": [
+    15.6,
+    14.7,
+    11.8
+   ],
+   "infl_efetiva": [
+    7.0,
+    6.9,
+    6.6
+   ],
+   "confianca": "B"
+  },
+  "EUR": {
+   "pib_pc_eur": 30000,
+   "cresc_real_2026": 2.0,
+   "cresc_real_27_30": 2.2,
+   "infl_local": [
+    3.5,
+    3.0,
+    2.5
+   ],
+   "infl_efetiva": [
+    3.5,
+    3.0,
+    2.5
+   ],
+   "confianca": "C"
+  },
+  "AFR": {
+   "pib_pc_eur": 4000,
+   "cresc_real_2026": 4.0,
+   "cresc_real_27_30": 4.0,
+   "infl_local": [
+    6.0,
+    6.0,
+    5.0
+   ],
+   "infl_efetiva": [
+    5.5,
+    5.5,
+    5.0
+   ],
+   "confianca": "C"
+  }
+ },
+ "_nota_v22": "Prompt 22: economia_v22 por liga (ocupação/público alvo, elasticidade do preço, fracção de sócios, camisolas: preço de lista e unidades topo/meio/cauda, royalty, peso dos sectores de patrocínio) e macro_v22 por país. 2.ªs divisões: público 30% da 1.ª, ocupação 0,6×1.ª + 10 pp [B]."
 }

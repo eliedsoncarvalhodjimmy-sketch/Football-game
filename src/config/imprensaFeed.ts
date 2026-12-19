@@ -17,6 +17,8 @@ export const IMPRENSA_FEED = {
   crises_max: 2,
   /** Prompt 18: decisões fora do habitual (desvios) por relatório semanal. */
   desvios_max: 2,
+  /** Prompt 22: notícias de adeptos e comercial por semana (clubes da liga). */
+  economia22_max: 2,
   /** Luta pelo título: diferença máxima de pontos entre 1.º e 2.º para ser notícia. */
   titulo_diferenca: 3,
   /** Rumores por semana (negócios em curso) e itens guardados no feed. */

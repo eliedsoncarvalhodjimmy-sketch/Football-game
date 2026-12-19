@@ -1,4 +1,5 @@
 // Ficha de um clube (Prompt 3): identidade, adeptos, finanças, orçamentos, infraestruturas e últimas épocas.
+import { F, N_F } from '../economia/adeptos22.ts';
 import { adeptosActivos } from '../economia/adeptos.ts';
 import type { World } from '../engine/world.ts';
 import { Rng } from '../core/rng.ts';
@@ -42,7 +43,9 @@ export function fichaClube(w: World, c: number): string[] {
 }
 
 /** Linhas para financas.csv de um pacote (valores actuais, editáveis à mão). */
-export const CABECALHO_FINANCAS = ['clube', 'nome', 'caixa', 'divida_banco', 'divida_dono', 'adeptos', 'fidelidade', 'capacidade', 'patrocinio', ...TIPOS_INFRA.map((t) => `infra_${t}`), 'origem'];
+export const CABECALHO_FINANCAS = ['clube', 'nome', 'caixa', 'divida_banco', 'divida_dono', 'adeptos', 'fidelidade', 'capacidade', 'patrocinio', ...TIPOS_INFRA.map((t) => `infra_${t}`), 'origem',
+  // Prompt 22 (editáveis; vazio = calculado pelo jogo).
+  'fas_nucleo', 'fas_casuais', 'fas_globais', 'socios', 'lugares_anuais', 'fila_espera', 'camisolas_ano', 'patrocinio_fim', 'contrato_secundarios', 'contrato_secundarios_fim', 'contrato_equipamento', 'contrato_equipamento_fim', 'contrato_outros'];
 
 export function linhasFinancas(w: World, pacote: string): string[][] {
   const s = w.economia!.clubes;
@@ -50,7 +53,8 @@ export function linhasFinancas(w: World, pacote: string): string[][] {
   if (!p) return [];
   const out: string[][] = [];
   for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
-    out.push([w.clubes[c].id, w.clubes[c].nome, String(Math.round(s.caixa[c])), String(Math.round(s.dividaBanco[c])), String(Math.round(s.dividaDono[c])), String(Math.round(s.adeptos[c])), String(s.fidelidade[c]), String(s.capacidade[c]), String(Math.round(s.patrocinio[c])), ...TIPOS_INFRA.map((_, k) => String(s.infra[c * N_INFRA + k])), s.origem[c]]);
+    out.push([w.clubes[c].id, w.clubes[c].nome, String(Math.round(s.caixa[c])), String(Math.round(s.dividaBanco[c])), String(Math.round(s.dividaDono[c])), String(Math.round(s.adeptos[c])), String(s.fidelidade[c]), String(s.capacidade[c]), String(Math.round(s.patrocinio[c])), ...TIPOS_INFRA.map((_, k) => String(s.infra[c * N_INFRA + k])), s.origem[c],
+      ...[F.N, F.C, F.G, F.SOC, F.LA, F.FILA, F.UNID0, F.PRINC_FIM, F.SEC, F.SEC_FIM, F.KIT, F.KIT_FIM, F.OUTROS].map((k) => String(Math.round(s.p22[c * N_F + k])))]);
   }
   return out;
 }

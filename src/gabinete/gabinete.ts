@@ -15,6 +15,7 @@ import type { JogoR } from '../engine/competitions/base.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
 import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
 import { CAMISOLAS } from '../config/camisolas.ts';
+import { F, N_F } from '../economia/adeptos22.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { JUNIORES as JN } from '../config/academia.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -196,7 +197,7 @@ export class Gabinete {
     const estrela = topMes.find(([j]) => chegada && dia - chegada[j] <= 70 && chegada[j] <= dia);
     const mes = MESES[m.mes];
     const linhas = [
-      `Presidente, em ${mes} vendemos ${n(m.unidades)} camisolas a ${preco} € (${M(m.faturacao)} de facturação; ${M(m.receita)} para o clube, ${Math.round(CAMISOLAS.margem_clube * 100)}% em royalties).`,
+      `Presidente, em ${mes} vendemos ${n(m.unidades)} camisolas a ${preco} € (${M(m.faturacao)} de facturação; ${M(m.receita)} para o clube, royalty de ${Math.round(this.w.economia!.clubes.p22[this.c * N_F + F.ROY] * 100)}% sobre o retalho licenciado).`,
       `${m.unidades >= media * 1.1 ? 'Acima' : m.unidades <= media * 0.9 ? 'Abaixo' : 'Em linha com'} o normal para o mês (${n(media)} por mês em média, pela nossa massa de adeptos). ${contexto}`.trim(),
       `Na época: ${n(uEp)} camisolas, ${M(fEp)} de facturação, ${M(rEp)} de receita para o clube.`,
     ];

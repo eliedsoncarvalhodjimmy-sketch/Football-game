@@ -114,6 +114,7 @@ export function barrasFluxo(caixa: number, pts: number[], base: number[] | null,
   return `${resumo}<svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="Fluxo de caixa mensal projectado a 12 meses">${eixo}${fantasma}${barras}<line x1="${e}" x2="${W - d}" y1="${y0}" y2="${y0}" class="g-base"/>${meses}</svg>
     <div class="g-leg"><span><i style="background:var(--info)"></i>Mês positivo</span><span><i style="background:var(--mau)"></i>Mês negativo</span>${base ? '<span><i style="background:none;border:1px dashed var(--suave)"></i>Sem cenários</span>' : ''}</div>`;
 }
+const n0 = (x: number) => x.toLocaleString('pt-PT');
 function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null): string {
   const g = p.geral, d = p.direccao, a = v.adeptos;
   const pb = Math.round((a.precoFactor - 1) * 100);
@@ -149,13 +150,20 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
       <section class="c s6"><h2>Conselho e accionistas</h2>${v.dono ? `<div class="linha-kv"><span class="muted">Accionista de referência</span><span>${esc(v.dono.nome)} (${esc(v.dono.tipo)})</span></div>${v.dono.atributos.map(([k, x]) => `<div class="linha-kv"><span class="muted">${esc(k)}</span><span>${x}/20</span></div>`).join('')}` : '<div class="rot">Sem dados do conselho.</div>'}
         <div class="linha-kv"><span class="muted">Épocas seguidas a falhar o objectivo</span><span>${v.objectivoFalhado}</span></div>
         <div class="linha-kv"><span class="muted">Capital injectado nesta época</span><span>${fM(v.injeccoes)}</span></div></section>
-      <section class="c s6"><h2>Adeptos</h2>
-        <div class="linha-kv"><span class="muted">Base de adeptos</span><span>${a.base.toLocaleString('pt-PT')}</span></div>
-        <div class="linha-kv"><span class="muted">Adeptos activos (receitas e assistência)</span><span>${a.activos.toLocaleString('pt-PT')}</span></div>
-        <div class="linha-kv"><span class="muted">Fidelidade</span><span>${a.fidelidade}/20</span></div>
-        <div class="linha-kv"><span class="muted">Lugares no estádio</span><span>${a.capacidade.toLocaleString('pt-PT')}</span></div>
-        <div class="linha-kv"><span class="muted">Patrocínio principal</span><span>${fM(a.patrocinio)}/ano</span></div>${a.comercialAdeptos ? `
-        <div class="linha-kv"><span class="muted">Comercial dos adeptos</span><span>${fM(a.comercialAdeptos)}/ano</span></div>` : ''}</section>
+      <section class="c s6"><h2>Adeptos e sócios</h2>
+        <div class="linha-kv"><span class="muted">Núcleo fiel</span><span>${n0(a.nucleo)}</span></div>
+        <div class="linha-kv"><span class="muted">Casuais (região)</span><span>${n0(a.casuais)}</span></div>
+        <div class="linha-kv"><span class="muted">Globais</span><span>${n0(a.globais)}</span></div>
+        <div class="linha-kv"><span class="muted">Satisfação dos adeptos</span><span style="color:${a.satisfacao < 30 ? 'var(--mau)' : a.satisfacao < 45 ? 'var(--aviso)' : 'inherit'}">${a.satisfacao}/100</span></div>
+        <div class="linha-kv"><span class="muted">Sócios</span><span>${n0(a.socios)} · quota ${a.quota} €/ano</span></div>
+        <div class="linha-kv"><span class="muted">Lugares anuais / estádio</span><span>${n0(a.lugaresAnuais)} / ${n0(a.capacidade)}</span></div>
+        ${a.filaEspera ? `<div class="linha-kv"><span class="muted">Lista de espera</span><span>${n0(a.filaEspera)}</span></div>` : ''}
+        <div class="linha-kv"><span class="muted">Ocupação ${a.ocupacaoEpoca === null ? 'prevista' : 'da época'}</span><span>${a.ocupacaoEpoca ?? a.ocupacao}%</span></div>
+        <div class="linha-kv"><span class="muted">Camisolas por ano</span><span>${n0(a.camisolasAno)}</span></div></section>
+      <section class="c s6"><h2>Receita comercial</h2>
+        ${a.contratos.map((k) => `<div class="linha-kv"><span class="muted">${esc(k.tipo)}${k.fim !== null ? ` · até ${k.fim}/${String(k.fim + 1).slice(2)}` : ''}${k.aviso ? ' <span class="chip aviso">expira</span>' : ''}<br><small>${esc(k.clausulas.join(' · '))}</small></span><span>${fM(k.valor)}/ano</span></div>`).join('')}
+        <div class="linha-kv"><span class="muted"><b>Total</b></span><span><b>${fM(a.comercialAno)}/ano</b></span></div>
+        <div class="rot" style="margin-top:8px">Previsão: ${a.previsao.map((p) => `${p.epoca}/${String(p.epoca + 1).slice(2)} ${fM(p.valor)}`).join(' · ')}</div></section>
       ${htmlCamisolas(v)}
     </div>`;
 }
@@ -213,7 +221,7 @@ function receitaAncora(p: VistaFinancasP12, ver: boolean): string {
       <div class="linha-kv"><span class="muted">Clube</span><span>${esc(a.nome)}</span></div>
       <div class="linha-kv"><span class="muted">Ligação</span><span>${a.metodo === 'nome' ? 'pelo nome' : 'pela reputação'}${a.aConfirmar ? ' (a confirmar)' : ''}</span></div>
       <div class="linha-kv"><span class="muted">Época fiscal</span><span>${esc(a.ano)}</span></div>
-      <div class="linha-kv"><span class="muted">Receita recorrente</span><span>${fM(a.total)} (${Math.round(a.original / 1e6).toLocaleString('pt-PT')} M ${esc(a.moeda)})</span></div>
+      <div class="linha-kv"><span class="muted">Receita recorrente</span><span>${fM(a.total)}</span></div>
       <div class="linha-kv"><span class="muted">Fonte</span><span>${esc(a.fonte)} · confiança ${esc(a.confianca)}</span></div></section>` : '';
   return `<div class="grelha">
     <section class="c s4"><h2>Receita recorrente</h2>

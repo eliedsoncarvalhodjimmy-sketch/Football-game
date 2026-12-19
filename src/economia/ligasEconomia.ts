@@ -16,9 +16,21 @@ export interface LigaEconomia {
   pote_tv_eur: number; receita_media_eur: number; contrato?: Contrato; contrato_de?: string; componentes: Componente[]; blocos?: Bloco[];
   paraquedas?: Paraquedas; bonus_subida_eur?: { campeao: number; outros: number }; tecto_razao?: number; apoio_por_clube_eur?: number;
   centralizacao?: { ano_centralizacao: number; modo: string }; confianca: string; fonte: string; ano: number;
+  /** Prompt 22: adeptos, ocupação, sócios e camisolas da liga. */
+  economia_v22?: Economia22Liga;
 }
 
+/** Prompt 22, Blocos 5, 6 e 9: parâmetros da liga (o país macro dá o PIB, o crescimento e a inflação). */
+export interface Economia22Liga {
+  pais_macro: string; ocupacao_media_alvo: number; publico_medio_alvo: number; elasticidade_preco: number; frac_socios: number;
+  preco_camisola_lista_eur: number; unidades_topo: number; unidades_meio: number; unidades_cauda: number; royalty_pct: number;
+  peso_sector: Record<string, number>; confianca: string;
+}
+/** Prompt 22, Bloco 2: economia de cada país (FMI). Percentagens. */
+export interface Macro22 { pib_pc_eur: number; cresc_real_2026: number; cresc_real_27_30: number; infl_local: number[]; infl_efetiva: number[]; confianca: string }
+
 export const LIGAS_ECONOMIA = (LIGAS_JSON as unknown as { ligas: Record<string, LigaEconomia> }).ligas;
+export const MACRO_22 = Object.fromEntries(Object.entries((LIGAS_JSON as unknown as { macro_v22: Record<string, Macro22 | string> }).macro_v22).filter(([k]) => !k.startsWith('_'))) as Record<string, Macro22>;
 export const AJUSTE_SALARIAL = AJUSTE_JSON as { factores: Record<string, { desce: number; sobe: number }>; arredondar_eur: number; moral: { descida_colectiva: number; descida_vontade_sair_top: number; top_n: number; subida_colectiva: number } };
 
 /** Componentes pagos ao longo da época (não dependem da classificação da época); os restantes pagam-se no fim. */

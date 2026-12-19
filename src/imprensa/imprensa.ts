@@ -161,6 +161,9 @@ export class Imprensa {
     // Prompt 18: decisões fora do habitual (desvios ao arquétipo) dos clubes da liga, com o motivo.
     for (const r of (w.economia?.ia.mente.registos ?? []).filter((x) => x.dia >= segunda && x.dia <= dia && clubes.has(x.clube) && x.clube !== c).slice(-K.desvios_max))
       itens.push({ cat: 'presidente', titulo: 'Decisão inesperada', texto: `${w.clubes[r.clube].nome}: ${r.texto.replace(/^[^:]+: /, '')}.`, ligacao: clubeL(r.clube) });
+    // Prompt 22: adeptos e comercial (recorde de sócios, camisolas esgotadas, boicote, renovação de patrocínios) na liga.
+    for (const e of (w.economia?.eventos ?? []).filter((x) => (x.tipo === 'adeptos' || x.tipo === 'comercial') && x.dia >= segunda && x.dia <= dia && clubes.has(x.clube)).slice(-K.economia22_max))
+      itens.push({ cat: 'presidente', titulo: e.tipo === 'adeptos' ? 'Adeptos' : 'Comercial', texto: e.texto.endsWith('.') ? e.texto : `${e.texto}.`, ligacao: clubeL(e.clube) });
     // Mercado: transferências da semana na liga, ou grandes no mundo.
     const regs = (w.mercado?.registo ?? []).filter((r) => r.dia >= segunda && r.dia <= dia && (clubes.has(r.para) || clubes.has(r.de) || r.fee >= K.transferencia_minima)).sort((a, b) => b.fee - a.fee).slice(0, 3);
     const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1).replace('.', ',')} M€` : x > 0 ? `${Math.round(x / 1e3)} mil €` : 'a custo zero');

@@ -1,15 +1,6 @@
-// Vendas de camisolas do clube do utilizador (17/12/2026). Calibração (por ano, sem efeitos de época):
-// Manchester United ≈ 2 M, Real Madrid ≈ 1,7 M, Flamengo ≈ 0,6 M, Benfica ≈ 0,26 M, Al Ahly ≈ 0,25 M, Celtic ≈ 0,14 M,
-// Arouca ≈ 600 unidades. Unidades/ano = por_adepto_activo × adeptos activos × (índice de riqueza / 100) ^ expoente_riqueza.
+// Detalhe semanal das vendas de camisolas do clube do utilizador (17/12/2026). As unidades por ano, o preço e os royalties
+// são do Prompt 22 (src/config/economia22.ts e economia_v22 em ligas_economia.json).
 export const CAMISOLAS = {
-  por_adepto_activo: 0.16,
-  expoente_riqueza: 0.6,
-  /** Preço de venda ao público (€): minimo + amplitude × (índice de riqueza / 100) ^ expoente (≈ 95 € na Premier, ≈ 48 € em África). */
-  preco: { minimo: 20, amplitude: 75, expoente: 0.3 },
-  /** Fracção do preço que fica no clube (royalties da marca técnica). */
-  margem_clube: 0.15,
-  /** Peso de cada mês (jan…dez; média 1): lançamento do equipamento em julho/agosto, Natal em dezembro, defeso em junho. */
-  sazonalidade: [0.75, 0.65, 0.7, 0.7, 0.8, 0.45, 1.35, 1.6, 1.05, 0.9, 1.0, 2.05],
   /** Forma da equipa (forma média do onze ÷ referência): 1 + por_ponto × (forma − referência), limitado. */
   forma: { referencia: 6.6, por_ponto: 0.12, minimo: 0.85, maximo: 1.15 },
   /** Fracção vendida sem nome (só o emblema). */

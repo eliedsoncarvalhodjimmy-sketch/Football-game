@@ -6,7 +6,8 @@ import { rostoPackPessoa } from './rostosPack.ts';
 import { SELECCIONADORES } from '../config/competicoesSelecoes.ts';
 import { fotoPorNome, fotoPessoa, chaveNome } from '../players/fotosEditadas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
-import { adeptosActivos } from '../economia/adeptos.ts';
+import { F, N_F, royaltiesAno, comercialAno } from '../economia/adeptos22.ts';
+import { E22 } from '../config/economia22.ts';
 import { vistaDireccao, type VistaDireccao } from './vistasClube.ts';
 import { ATRIBUTOS_DD, NOME_ATR_DD, DD_ACEITA } from '../config/direccao.ts';
 import { nivelDD } from '../direccao/direccao.ts';
@@ -160,7 +161,11 @@ export interface VistaFinancas {
   orcTransferencias: number; orcSalarios: number;
   objectivo: string; objectivoFalhado: number;
   dono: { nome: string; tipo: string; atributos: [string, number][] } | null;
-  adeptos: { base: number; activos: number; comercialAdeptos: number; fidelidade: number; capacidade: number; precoFactor: number; receitaJogo: number; receitaBase: number; ocupacao: number; ocupacaoBase: number; patrocinio: number; patrocinioFim: number };
+  adeptos: { base: number; fidelidade: number; capacidade: number; precoFactor: number; receitaJogo: number; receitaBase: number; ocupacao: number; ocupacaoBase: number; patrocinio: number; patrocinioFim: number;
+    /** Prompt 22: camadas (pessoas), satisfação, sócios, lugares anuais, lista de espera, ocupação da época, camisolas/ano, contratos e previsão. */
+    nucleo: number; casuais: number; globais: number; satisfacao: number; socios: number; quota: number; lugaresAnuais: number; filaEspera: number;
+    ocupacaoEpoca: number | null; camisolasAno: number; comercialAno: number;
+    contratos: { tipo: string; valor: number; fim: number | null; clausulas: string[]; aviso: boolean }[]; previsao: { epoca: number; valor: number }[] };
   bilhete: { minimo: number; maximo: number; passo: number };
   /** Vendas de camisolas da época (17/12/2026; só o clube do utilizador). */
   camisolas: { preco: number; unidades: number; semNome: number; faturacao: number; receita: number; mediaAno: number;
@@ -205,11 +210,32 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
     orcTransferencias: Math.round(s.orcTransferencias[c]), orcSalarios: Math.round(s.orcSalarios[c]),
     objectivo: textoObjectivo(e.objectivos[c]) ?? '', objectivoFalhado: s.objectivoFalhado[c],
     dono: d ? { nome: d.nome, tipo: NOME_DONO[d.tipo] ?? d.tipo, atributos: Object.entries(d.atributos).map(([k, v]) => [({ ambicao: 'Ambição', paciencia: 'Paciência', risco: 'Risco', gasto: 'Disposição para gastar', lealdade: 'Lealdade' } as Record<string, string>)[k] ?? k, v as number]) } : null,
-    camisolas, adeptos: { base: Math.round(s.adeptos[c] * 1000), activos: Math.round(adeptosActivos(s.adeptos[c]) * 1000), comercialAdeptos: Math.round(e.comercialAdeptos(c)), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
-      ocupacao: Math.min(100, ocup(actual, f)), ocupacaoBase: Math.min(100, ocup(base, 1)), patrocinio: Math.round(s.patrocinio[c]), patrocinioFim: s.patrocinioFim[c] },
+    camisolas, adeptos: { base: Math.round(s.adeptos[c] * 1000), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
+      ocupacao: Math.round(100 * e.ocupacaoJogo(c, -1, 'liga')), ocupacaoBase: Math.min(100, ocup(base, 1)), patrocinio: Math.round(s.patrocinio[c]), patrocinioFim: s.patrocinioFim[c], ...adeptos22(w, c) },
     bilhete: { minimo: BILHETE_UTILIZADOR.minimo, maximo: BILHETE_UTILIZADOR.maximo, passo: BILHETE_UTILIZADOR.passo },
     injeccoes: Math.round(s.injeccoes[c]), epoca,
     p12: vistaFinancasP12(w, c, dia, ano, textoObjectivo(e.objectivos[c]) ?? ''),
+  };
+}
+
+/** Prompt 22: adeptos, sócios, ocupação, camisolas e contratos comerciais do clube (ecrã de Finanças). */
+function adeptos22(w: World, c: number) {
+  const e = w.economia!, x = e.clubes.p22, o = c * N_F, ano = w.epocaPorGrupo?.ago_mai ?? w.epoca;
+  const ate = (fim: number) => fim <= ano + Math.ceil(E22.comercial.aviso_meses / 12) - 1;
+  const cl = (k: string[]) => k.filter(Boolean);
+  const contratos = [
+    { tipo: 'Patrocínio principal', valor: Math.round(x[o + F.PRINC]), fim: x[o + F.PRINC_FIM], clausulas: cl([`descida −${Math.round(100 * E22.comercial.descida[0])} a −${Math.round(100 * E22.comercial.descida[1])}%`, `sem Europa −${Math.round(100 * E22.comercial.sem_europa)}%`, `Champions +${Math.round(100 * E22.comercial.champions[0])} a +${Math.round(100 * E22.comercial.champions[1])}%`, `título +${Math.round(100 * E22.comercial.titulo[0])} a +${Math.round(100 * E22.comercial.titulo[1])}%`, x[o + F.CLAUS_DESC] ? 'cláusula de descida activa' : '', x[o + F.CLAUS_EUR] ? 'cláusula sem Europa activa' : '']) },
+    { tipo: 'Patrocínios secundários e manga', valor: Math.round(x[o + F.SEC]), fim: x[o + F.SEC_FIM], clausulas: cl([`descida −${Math.round(100 * E22.comercial.descida_secundarios)}%`]) },
+    { tipo: 'Equipamento', valor: Math.round(x[o + F.KIT]), fim: x[o + F.KIT_FIM], clausulas: cl([`descida −${Math.round(100 * E22.comercial.descida[0])} a −${Math.round(100 * E22.comercial.descida[1])}%`, `êxito +${Math.round(100 * E22.comercial.kit_exito[0])} a +${Math.round(100 * E22.comercial.kit_exito[1])}%`]) },
+    { tipo: 'Royalties das camisolas', valor: Math.round(royaltiesAno(x, o)), fim: null, clausulas: [`${Math.round(100 * x[o + F.ROY])}% do retalho licenciado`] },
+    { tipo: 'Outros (museu, visitas, digital)', valor: Math.round(x[o + F.OUTROS]), fim: null, clausulas: ['indexado à inflação'] },
+  ].map((k) => ({ ...k, fim: k.fim === null ? null : Math.round(k.fim), aviso: k.fim !== null && ate(k.fim) }));
+  const jogos = x[o + F.JOGOS];
+  return {
+    nucleo: Math.round(x[o + F.N] * 1000), casuais: Math.round(x[o + F.C] * 1000), globais: Math.round(x[o + F.G] * 1000), satisfacao: Math.round(x[o + F.SAT]),
+    socios: Math.round(x[o + F.SOC]), quota: Math.round(x[o + F.QUOTA]), lugaresAnuais: Math.round(x[o + F.LA]), filaEspera: Math.round(x[o + F.FILA]),
+    ocupacaoEpoca: jogos ? Math.round((100 * x[o + F.OCUP_SOMA]) / jogos) : null, camisolasAno: Math.round(x[o + F.CAM]), comercialAno: Math.round(comercialAno(x, o)),
+    contratos, previsao: e.previsaoComercial22(c),
   };
 }
 

@@ -4,26 +4,35 @@
 // Nos clubes com as finanças das folhas (origem 'real'), a receita comercial dos adeptos já inclui a média das camisolas:
 // o motor troca essa média pela venda real da semana (a economia fica igual em média). Nos clubes gerados é só informação.
 import { CAMISOLAS as K } from '../config/camisolas.ts';
-import { adeptosActivos } from './adeptos.ts';
-import { indiceRiqueza } from './contratos.ts';
+import { F, N_F, precoRealCamisola } from './adeptos22.ts';
+import { E22 } from '../config/economia22.ts';
 import type { World } from '../engine/world.ts';
+
+/** Peso de cada mês (média 1): a sazonalidade do Prompt 22 (lançamento em julho, pré-época e Natal ≈ 55%). */
+const SAZ12 = (() => { const z = E22.camisolas.sazonalidade, t = z.reduce((a, b) => a + b, 0); return z.map((v) => (12 * v) / t); })();
 
 export interface MesCamisolas { ano: number; mes: number; unidades: number; faturacao: number; receita: number; porJogador: Map<number, number> }
 
-/** Unidades por ano de um clube (sem efeitos de época, forma ou contratações). */
+/** Unidades por ano de um clube (Prompt 22, Bloco 6: estados de adeptos, estrela, equipamento e forma). */
 export function unidadesAno(w: World, c: number): number {
-  const s = w.economia!.clubes;
-  return K.por_adepto_activo * adeptosActivos(s.adeptos[c]) * 1000 * Math.pow(Math.max(1, indiceRiqueza(w, c)) / 100, K.expoente_riqueza);
+  return w.economia!.clubes.p22[c * N_F + F.CAM];
 }
 
-/** Preço de venda ao público (€). */
+/** Preço de lista da camisola principal (€, com a inflação do país). */
 export function precoCamisola(w: World, c: number): number {
-  return Math.round(K.preco.minimo + K.preco.amplitude * Math.pow(Math.max(1, indiceRiqueza(w, c)) / 100, K.preco.expoente));
+  const x = w.economia!.clubes.p22, o = c * N_F;
+  return Math.round(x[o + F.PRECO_CAM] * (x[o + F.INFL] || 1));
 }
 
-/** Receita média do clube por ano com as camisolas (o que já está na receita comercial dos adeptos). */
+/** Receita do clube por camisola vendida (royalty sobre o retalho licenciado: camisolas = 35% do retalho). */
+export function receitaPorUnidade(w: World, c: number): number {
+  const x = w.economia!.clubes.p22, o = c * N_F;
+  return (precoRealCamisola(x, o) * x[o + F.ROY]) / E22.camisolas.quota_retalho;
+}
+
+/** Receita média do clube por ano com as camisolas (os royalties, pagos por mês no comercial). */
 export function receitaMediaAno(w: World, c: number): number {
-  return unidadesAno(w, c) * precoCamisola(w, c) * K.margem_clube;
+  return unidadesAno(w, c) * receitaPorUnidade(w, c);
 }
 
 export class VendasCamisolas {
@@ -62,7 +71,7 @@ export class VendasCamisolas {
       const b = Math.min(K.estrela.maximo, K.estrela.impacto * Math.max(0, ovr(j) - mediaOnze) / 5) * nv;
       if (b > 0) { extra.set(j, b); boost += b; }
     }
-    const base = (unidadesAno(w, c) / 52) * K.sazonalidade[mes] * forma;
+    const base = (unidadesAno(w, c) / 52) * SAZ12[mes] * forma;
     const total = Math.round(base * (1 + boost));
     // Popularidade.
     const P = K.popularidade, melhor = ovr(onze[0]);
@@ -78,7 +87,7 @@ export class VendasCamisolas {
     const vendidas = us.reduce((s, u) => s + u, 0);
     const semNome = Math.max(0, total - vendidas);
     const unidades = vendidas + semNome;
-    const preco = precoCamisola(w, c), fat = unidades * preco, rec = fat * K.margem_clube;
+    const preco = precoCamisola(w, c), fat = unidades * preco, rec = unidades * receitaPorUnidade(w, c);
     this.semNome += semNome; this.unidades += unidades; this.faturacao += fat; this.receita += rec;
     let m = this.meses.at(-1);
     if (!m || m.mes !== mes || m.ano !== ano) { m = { ano, mes, unidades: 0, faturacao: 0, receita: 0, porJogador: new Map() }; this.meses.push(m); }

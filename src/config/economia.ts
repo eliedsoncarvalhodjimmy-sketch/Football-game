@@ -82,12 +82,7 @@ export const COMERCIAL = {
   adeptos_referencia: 2000,
   /** Mínimo (€/ano) por clube profissional. */
   minimo: 150_000,
-  /** Contratos de vários anos; na renovação o valor é recalculado com a reputação actual e ruído. */
-  anos: [3, 5] as [number, number],
-  ruido_renovacao: 0.12,
-  /** Bónus/malus de resultados por época (fracção do contrato): título, subida, descida. */
-  bonus_titulo: 0.1,
-  malus_descida: 0.15,
+  /** Contratos, renovações, cláusulas e bónus: Prompt 22 (`E22.comercial` em economia22.ts). */
 };
 
 export const ADEPTOS = {

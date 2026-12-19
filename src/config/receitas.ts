@@ -14,8 +14,6 @@ export const RECEITAS_CLUBE = {
   gigante_absoluto: 92,
   /** Piso de receita por divisão (fracção da receita média da liga). */
   piso_fraccao_media: 0.35,
-  /** Crescimento do comercial (por ano; a TV das ligas não tem inflação anual: só as renegociações). */
-  g_comercial: 0.04,
   /** Calibração: tolerância e iterações. */
   tolerancia: 0.1,
   iteracoes: 8,

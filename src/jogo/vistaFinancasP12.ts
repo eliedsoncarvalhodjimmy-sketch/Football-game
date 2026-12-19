@@ -62,7 +62,7 @@ export interface VistaFinancasP12 {
   receita: {
     classe: string; alvo: number; prevista: number;
     partes: { cat: string; nome: string; epoca: number; anterior: number | null }[];
-    ancora: { nome: string; metodo: string; aConfirmar: boolean; total: number; comercial: number | null; matchday: number | null; tv: number | null; ano: string; fonte: string; confianca: string; moeda: string; original: number } | null;
+    ancora: { nome: string; metodo: string; aConfirmar: boolean; total: number; comercial: number | null; matchday: number | null; tv: number | null; ano: string; fonte: string; confianca: string } | null;
   };
   direccao: { meta: string; directiva: { nivel: string; valor: number; texto: string }; capacidade: number; verbaPedida: boolean; verbaTexto: string; accionista: string | null };
 }
@@ -186,7 +186,6 @@ function receitaClube(w: World, c: number): VistaFinancasP12['receita'] {
     ancora: a ? {
       nome: a.nomes[0] ?? a.clube_id, metodo: lg?.metodo ?? 'nome', aConfirmar: !!lg?.aConfirmar, total: a.receita_recorrente_eur,
       comercial: a.comercial_eur ?? null, matchday: a.matchday_eur ?? null, tv: a.tv_eur ?? null, ano: a.ano_fiscal, fonte: a.fonte, confianca: a.confianca,
-      moeda: a.moeda_original, original: a.receita_recorrente_original,
     } : null,
   };
 }
