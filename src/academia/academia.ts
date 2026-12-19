@@ -487,6 +487,8 @@ export class Academia {
     if (esc === ESC.sub18) return { motivo: 'Já está no Sub-18.' };
     if (esc === ESC.sub21) {
       if (idade >= ESCALOES.sub18.idade[1] + 1) return { motivo: `Só desce ao Sub-18 com ${ESCALOES.sub18.idade[1]} anos ou menos.` };
+      const m = this.minimoEscalao(c, ESC.sub21);
+      if (m) return { motivo: m };
       return this.vagaEscalao(c, ESC.sub18) ? { motivo: this.vagaEscalao(c, ESC.sub18)! } : { para: ESC.sub18 };
     }
     if (esc === ESC.reserva || !w.plantel[c].includes(j)) return { motivo: 'Só se despromovem jogadores da equipa principal ou do Sub-21.' };
@@ -519,7 +521,15 @@ export class Academia {
   /** Sobe um jogador do Sub-18 ao Sub-21 (decisão do utilizador). */
   subirAoSub21(j: number) {
     if (this.escalao[j] !== ESC.sub18) throw new Error('Não está no Sub-18.');
+    const m = this.minimoEscalao(this.w.jogadores!.clube[j], ESC.sub18);
+    if (m) throw new Error(m);
     this.moverPara(j, ESC.sub21, this.w.jogadores!.clube[j]);
+  }
+
+  /** Mínimo de jogadores no Sub-21/Sub-18 (19/12/2026: 18 em cada plantel) para o utilizador tirar um de lá. */
+  minimoEscalao(c: number, esc: number): string | null {
+    const n = (esc === ESC.sub21 ? this.sub21 : this.sub18)[c]?.length ?? 0;
+    return n <= DESPROMOCAO.plantel_minimo ? `O ${esc === ESC.sub21 ? 'Sub-21' : 'Sub-18'} não pode ficar com menos de ${DESPROMOCAO.plantel_minimo} jogadores.` : null;
   }
 
   /** Vaga no escalão (Sub-21/Sub-18) do clube para uma contratação; null se houver, senão o motivo. */

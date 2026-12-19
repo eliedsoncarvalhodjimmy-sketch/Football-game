@@ -861,7 +861,7 @@ export class Sessao {
       }
       case 'promover': {
         const j = idx(cmd.jogador), ac = w.academia!, e = escalaoDe(w, j);
-        if (e === 'sub21') ac.promover(j, dia, false, 'utilizador');
+        if (e === 'sub21') { const m = ac.minimoEscalao(st.clube[j], 1); if (m) throw new Error(m); ac.promover(j, dia, false, 'utilizador'); }
         else if (e === 'sub18') ac.subirAoSub21(j);
         else throw new Error('Já está na equipa principal.');
         break;

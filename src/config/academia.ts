@@ -242,8 +242,8 @@ export const DESPROMOCAO = {
   moral_principal: 4,
   moral_sub21: 2,
   moral_titular: 3,
-  /** A equipa principal não fica abaixo deste número de jogadores (18/12/2026: os 25 do utilizador são o máximo da
-   *  inscrição, não um mínimo; o mínimo é uma ficha de jogo: 11 + 7 suplentes). */
+  /** Nenhum plantel (principal, Sub-21, Sub-18) fica abaixo deste número por decisão do utilizador (despromover ou
+   *  promover; 19/12/2026, confirmado pelo utilizador). Os 25 são o máximo da inscrição, não um mínimo. */
   plantel_minimo: 18,
 };
 
