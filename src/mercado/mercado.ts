@@ -31,7 +31,7 @@ import { PROMOCAO, JUNIORES } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
-import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal } from './valor.ts';
+import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal, tectoCaroJogador } from './valor.ts';
 import { saoRivais } from '../match/rapido.ts';
 import { aceita, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
 import { salarioMercado, indiceRiqueza, fimDeEpoca, fimEmprestimo, emprestimoAMeio, tectoSalario } from '../economia/contratos.ts';
@@ -642,6 +642,7 @@ export class Mercado {
       }
       // Pressão do jogador que quer sair: o vendedor (IA) baixa o pedido.
       if (n.pressao && !vendeUtil) { n.pedido = Math.round((n.pedido * (1 - IV.desconto_pressao)) / 10000) * 10000; n.idolo = false; }
+      if (n.tipo === 'transferencia' && !vendeUtil) n.pedido = tectoCaroJogador(w, n.jogador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao), n.pedido);
       // Contra-proposta do vendedor igualada: aceita.
       let resp: 'aceitar' | 'recusar' | { contra: number };
       if (n.contra && n.oferta >= n.contra) resp = 'aceitar';
@@ -879,6 +880,7 @@ export class Mercado {
       if (r < 0) x.rival = -r / 100;
       if (mt.decidir(c, 'vender', dia, x, ['titulo', 'euforia', 'rival'], chave, `recusa vender ${st.nomes[j]} ao ${w.clubes[n.comprador].nome} por ${M(n.oferta)}`).desvia) {
         n.pedido = Math.min(PRECO.preco_maximo, Math.max(n.pedido, Math.round(n.oferta * 1.25 / 10000) * 10000));
+        if (n.tipo === 'transferencia') n.pedido = Math.max(Math.min(n.pedido, tectoCaroJogador(w, j, dia, valorMercado(w, j, dia, w.economia!.inflacao), n.pedido)), Math.min(n.oferta, n.pedido));
         return 'recusar';
       }
       return base;

@@ -84,6 +84,9 @@ export const PRECO = {
   premios: { peso: 0.5, maximo: 1.3 },
   /** Excepção (decisão do utilizador): jovem (≤ idade) de potencial absurdo (≥ pot) num clube de menor expressão
    *  (reputação ≥ diferença abaixo do comprador) pode sair por mais de 5× o valor: factor 1 + x × (potencial − base), razão até ao máximo. */
+  /** 17/12/2026 (utilizador: «negócios de 180M ou mais, mas raros e por jogadores que realmente os justifiquem»): 150 M€
+   *  ou mais só por um jogador de valor ≥ 100 M€, pela cláusula ou pelo jovem de talento absurdo; os outros param abaixo. */
+  caro: { limiar: 150_000_000, valor_min: 100_000_000 },
   talento: { idade: 20, potencial: 88, diferenca_reputacao: 15, por_ponto: 0.25, base: 85, factor_maximo: 3, razao_maxima: 6 },
 };
 

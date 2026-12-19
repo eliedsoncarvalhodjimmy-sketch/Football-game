@@ -137,6 +137,7 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   for (const [k, x] of Object.entries(f)) { if (k === 'talento') continue; if (x < 1 || k === 'director_desportivo') preco *= x; else premio *= x; }
   preco *= (absurdo ? premio : Math.min(P.premios.maximo, 1 + (premio - 1) * P.premios.peso)) * (f.talento ?? 1);
   preco = Math.min(P.preco_maximo, clamp(preco, P.razao[0] * valor, (absurdo ? T.razao_maxima : P.razao[1]) * valor));
+  if (!absurdo) preco = tectoCaro(valor, preco);
   return { valor, preco: Math.round(preco / 10000) * 10000, factores: f };
 }
 
@@ -233,4 +234,16 @@ export function calcularValores(w: World, dia: number, opc: OpcoesValor = {}, ou
   const fc = factoresClube(w, opc);
   for (let j = 0; j < st.n; j++) r[j] = st.clube[j] === -2 ? 0 : calcValor(w, j, dia, opc, fc);
   return r;
+}
+
+/** Negócios ≥ 150 M€ só por quem os justifica (valor ≥ 100 M€); os outros ficam abaixo do limiar (PRECO.caro). */
+export function tectoCaro(valor: number, preco: number): number {
+  const K = P.caro;
+  return valor >= K.valor_min || preco < K.limiar ? preco : K.limiar - 10000;
+}
+
+/** O mesmo para um pedido de transferência (o jovem de talento absurdo fica de fora). */
+export function tectoCaroJogador(w: World, j: number, dia: number, valor: number, preco: number): number {
+  const st = w.jogadores!, T = P.talento;
+  return st.idade(j, dia) <= T.idade + 1 && st.pot[j] >= T.potencial ? preco : tectoCaro(valor, preco);
 }
