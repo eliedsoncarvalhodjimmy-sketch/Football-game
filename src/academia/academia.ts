@@ -2,6 +2,7 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
+import { nivelBloco23, fraccaoVizinhos } from '../economia/infra23Motor.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
 import { escalaoEditado, fisicoEdicoes } from '../players/fotosEditadas.ts';
@@ -161,6 +162,8 @@ export class Academia {
   // ---------------------------------------------------------------- leitura
 
   nivelAcademia(c: number): number { return this.w.economia?.nivel(c, 'academia') ?? 5; }
+  /** Prompt 23: nível efectivo dos campos juvenis (Qualidade × Condição) — evolução dos jovens. */
+  nivelCamposJuvenis(c: number): number { return this.w.economia && c >= 0 && c < this.w.economia.clubes.n ? nivelBloco23(this.w.economia, c, 4) : 5; }
   coordenador(c: number): number { return this.w.economia?.staff.coordenacaoAcademia(c) ?? 10; }
   usoAcademia(c: number): number { const a = this.w.economia?.ia?.arquetipo[c]; return a ? PARAMETROS[a].academia : 0.5; }
 
@@ -181,7 +184,7 @@ export class Academia {
     const base = this.ligas.parteMinutos(j);
     const l = c >= 0 ? this.w.liga[c] : -1;
     const fd = l >= 0 ? this.w.ligas[l].regras.forca_desportiva : 30;
-    return clamp(base + MJ.por_nivel_academia * (this.nivelAcademia(c) - 5) + (MJ.por_campeonato * fd) / 100, 0, 1);
+    return clamp(base + MJ.por_nivel_academia * (this.nivelCamposJuvenis(c) - 5) + (MJ.por_campeonato * fd) / 100, 0, 1);
   }
 
   /** Crescimento dos juniores por escalão (18/12/2026): os mais novos no Sub-21 crescem mais do que no Sub-18. */
@@ -193,7 +196,7 @@ export class Academia {
   parteRitmo(j: number): number { return JN.ritmo.peso * Math.min(1, (this.ligas.minRitmo[j] ?? 0) / EVOLUCAO.minutos_mes_referencia); }
 
   /** "Desenvolvimento" (1–20) dos juniores: coordenador da academia e nível da academia. */
-  desenvolvimento(c: number): number { return clamp(this.coordenador(c) + DJ.por_nivel_academia * (this.nivelAcademia(c) - 5), 1, 20); }
+  desenvolvimento(c: number): number { return clamp(this.coordenador(c) + DJ.por_nivel_academia * (this.nivelCamposJuvenis(c) - 5), 1, 20); }
 
   private ovrLiga(l: number): number {
     const w = this.w, st = w.jogadores!;
@@ -215,7 +218,9 @@ export class Academia {
 
   private paisIntake(c: number, rng: Rng): string {
     const pais = this.w.clubes[c].pais;
-    if (!rng.chance(I.vizinhos)) return pais;
+    // Prompt 23: a residência define o raio de recrutamento (0–20% de vizinhos; 10% num clube típico).
+    const e = this.w.economia;
+    if (!rng.chance(e && c < e.clubes.n ? fraccaoVizinhos(e, c) : I.vizinhos)) return pais;
     const conf = CONFEDERACAO_PAIS[pais];
     const viz = Object.keys(G.paises_estrangeiros).filter((p) => p !== pais && CONFEDERACAO_PAIS[p] === conf);
     return viz.length ? viz[rng.int(0, viz.length - 1)] : pais;

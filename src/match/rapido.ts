@@ -2,6 +2,7 @@
 // detalhado → golos esperados (fórmula da Fase 1) → Poisson com Dixon-Coles. Depois distribui
 // marcadores, assistências, remates, cartões, lesões, notas e minutos, e actualiza o estado
 // dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
+import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { aplicarEstilos, estiloDe } from './estilos.ts';
 import { Rng } from '../core/rng.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
@@ -123,6 +124,8 @@ export function saoRivais(w: World, a: number, b: number): boolean {
 export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng): [number, number] {
   let [l, m] = golosEsperados(casa.forcaAtaque, casa.forcaDefesa, fora.forcaAtaque, fora.forcaDefesa, neutro, SIMULACAO_ONZE);
   if (!neutro) l *= 1 + M.casa.estadio_cheio * Math.min(1, w.clubes[casa.clube].capacidade / 40000);
+  // Prompt 23: relvado, estado do estádio e pista (pequeno).
+  if (!neutro && w.economia && casa.clube < w.economia.clubes.n) l *= modificadorCasa(w.economia.clubes.p23, casa.clube * N23);
   if (saoRivais(w, casa.clube, fora.clube)) {
     // Jogos importantes (Prompt 13): nos derbies, quem cresce nos grandes jogos ataca melhor (±5%).
     const imp = (l: Lado) => factorImportante(l.escolha.onze.jogadores.reduce((x, j) => x + w.jogadores!.oculto(j, 'jim'), 0) / l.escolha.onze.jogadores.length);

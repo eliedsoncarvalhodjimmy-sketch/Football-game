@@ -126,14 +126,22 @@ export function unidadesEstado(x: Float64Array, o: number, rep: number): number 
 
 /** Ocupação de um jogo (0–1). f = factores do jogo (forma, adversário, dia, importância) sobre a procura avulsa;
  *  precoRel = preço relativo ao de referência (utilizador × índice real); os lugares anuais são o chão. */
-export function ocupacao22(x: Float64Array, o: number, capacidade: number, f: number, precoRel: number, elasticidade: number, obra: boolean): number {
+export function ocupacao22(x: Float64Array, o: number, capacidade: number, f: number, precoRel: number, elasticidade: number, obra: boolean | number): number {
   const K = E22.ocupacao;
-  const cap = Math.max(1, capacidade * (obra ? K.obra_capacidade : 1));
+  // Prompt 23: a obra passa a ser a fracção de lugares disponíveis (sectores fechados, estádio alugado); `true` = o antigo.
+  const fc = typeof obra === 'number' ? obra : obra ? K.obra_capacidade : 1;
+  const cap = Math.max(1, capacidade * fc);
+  return clamp(procura22(x, o, { f, preco: precoRel, el: elasticidade }) / cap, K.minimo, 1);
+}
+
+/** Procura de um jogo (pessoas) antes do limite da lotação: lugares anuais + avulsa (Prompt 23: pressão de lotação). */
+export function procura22(x: Float64Array, o: number, j: { f: number; preco: number; el: number }): number {
+  const K = E22.ocupacao;
   const boic = x[o + F.BOICOTE] > 0 ? E22.satisfacao.boicote_assistencia : 1;
   const novo = 1 + (K.novo_estadio * x[o + F.NOVO_EST]) / K.novo_estadio_anos;
   const cRef = Math.max(1e-6, x[o + F.C_REF]);
-  const avulsa = x[o + F.AVULSA0] * (x[o + F.C] / cRef) * x[o + F.FDIV] * novo * f * Math.pow(Math.max(0.05, precoRel), -elasticidade);
-  return clamp(((x[o + F.LA] + avulsa) * boic) / cap, K.minimo, 1);
+  const avulsa = x[o + F.AVULSA0] * (x[o + F.C] / cRef) * x[o + F.FDIV] * novo * j.f * Math.pow(Math.max(0.05, j.preco), -j.el);
+  return (x[o + F.LA] + avulsa) * boic;
 }
 
 /** Bisecção do parâmetro de procura de uma liga (ano 0): `media(a)` devolve a ocupação média com procura e^(a+b·z). */

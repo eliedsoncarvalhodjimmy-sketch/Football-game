@@ -3,6 +3,7 @@
 // que só tem de implementar esta interface (ex.: devolvendo as escolhas feitas no ecrã).
 import { DESVIOS } from '../config/desvios.ts';
 import { FINANCAS_INICIAIS as F, CONTRATOS as K } from '../config/economia.ts';
+import { decidirObraIA, type ObraIA } from '../economia/infra23Motor.ts';
 import { CORTES_CRISE } from '../config/divida.ts';
 import { INFRA, OBRAS_IA, TIPOS_INFRA, CUSTO_INFRA_RIQUEZA, type TipoInfra } from '../config/infraestruturas.ts';
 import { indiceRiqueza } from '../economia/contratos.ts';
@@ -35,7 +36,7 @@ export interface ClubController {
   /** Fim de contrato: renova ao salário de mercado (true) ou deixa sair (false). */
   renovar(w: World, e: Economia, c: number, p: PedidoRenovacao, folhaActual: number): boolean;
   /** Mensal: obra a lançar (tipo) ou null. */
-  obra(w: World, e: Economia, c: number, dia: number): TipoInfra | null;
+  obra(w: World, e: Economia, c: number, dia: number): ObraIA | null;
   /** Falta de caixa: por que ordem pedir dinheiro (o dono e o banco decidem se dão). */
   financiamento(w: World, e: Economia, c: number, defice: number): Financiamento[];
   /** Dívida acima de 2,5× a receita: o dono pede recuperação judicial? */
@@ -120,27 +121,10 @@ export class ControladorIA implements ClubController {
     return capacidadeAnual(d) < 0.5 * e.clubes.divida(c) || d.atributos.lealdade < 12;
   }
 
-  obra(w: World, e: Economia, c: number, dia: number): TipoInfra | null {
-    const s = e.clubes;
-    if (s.administracaoAte[c]) return null;
-    let emCurso = 0;
-    for (let k = 0; k < N_INFRA; k++) if (s.obraFim[c * N_INFRA + k] > dia) emCurso++;
-    if (emCurso >= OBRAS_IA.simultaneas) return null;
-    const receita = Math.max(1, s.receitaPrevista[c]);
-    const reserva = (F.reserva_meses / 12) * receita;
-    const tecto = Math.min(10, Math.floor(OBRAS_IA.folga_reputacao + (9 * w.reputacao[c]) / 100));
-    let melhor: TipoInfra | null = null, mv = 0;
-    TIPOS_INFRA.forEach((tipo, k) => {
-      const nivel = s.infra[c * N_INFRA + k];
-      if (nivel >= tecto || s.obraFim[c * N_INFRA + k] > dia) return;
-      const { custo } = custoObra(tipo, nivel, indiceRiqueza(w, c));
-      // Só com folga: caixa depois da obra acima da reserva, e custo dentro de 1,5 orçamentos anuais de infra.
-      if (s.caixa[c] - custo < reserva || custo > 1.5 * Math.max(s.orcInfra[c], 1)) return;
-      // Pontuação = ganho esperado × ambição / custo; a ambição (dono) entra no Bloco B (por agora a reputação).
-      const v = (OBRAS_IA.ganho[tipo] * (0.5 + w.reputacao[c] / 100) * (tecto - nivel)) / custo;
-      if (v > mv) { mv = v; melhor = tipo; }
-    });
-    return melhor;
+  /** Prompt 23: obras das instalações por blocos (renovar a condição baixa primeiro; melhorar o melhor ganho por euro) e do
+   *  Departamento de Scouting. Os projectos do estádio decidem-se no fecho da época (infra23Motor). */
+  obra(w: World, e: Economia, c: number, dia: number): ObraIA | null {
+    return decidirObraIA(e, c, dia);
   }
 }
 

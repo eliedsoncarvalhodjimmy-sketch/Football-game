@@ -6,6 +6,7 @@
 //     estatísticas da época (registarLado) usa em vez do sorteio do modo rápido.
 // Os modificadores do modo rápido (moral, forma, treinador, forma da época, correcção da deriva) e a vantagem de jogar
 // em casa entram como um factor sobre os atributos: a força relativa das equipas é a mesma nos dois modos.
+import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { ctTreinador } from '../coaches/ct.ts';
 import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
 import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
@@ -143,7 +144,9 @@ function marcadores2D(w: World, c: number) {
 /** Configuração do jogo 2D (determinística: a mesma configuração dá sempre o mesmo jogo). */
 export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, dia: number, semente: string): ConfigJogo2D {
   const nome = (c: number) => w.clubes[c].nome;
-  const fc = factorForca(casa, fora, true, neutro), ff = factorForca(fora, casa, false, neutro);
+  const e23 = w.economia, mc = !neutro && e23 && casa.clube < e23.clubes.n ? modificadorCasa(e23.clubes.p23, casa.clube * N23) : 1;
+  // Prompt 23: relvado, estado do estádio e pista mexem pouco na vantagem de casa (metade do efeito no modo rápido).
+  const fc = factorForca(casa, fora, true, neutro) * (1 + (mc - 1) / 2), ff = factorForca(fora, casa, false, neutro);
   const bancos: [JogadorBase2D[], JogadorBase2D[]] = [banco2D(w, casa, fc, dia), banco2D(w, fora, ff, dia)];
   const pLesao: Record<string, number> = {};
   for (const [lado, banco] of [[casa, bancos[0]], [fora, bancos[1]]] as const) {

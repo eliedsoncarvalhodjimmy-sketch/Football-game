@@ -4,6 +4,7 @@ import { TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { HISTORICO_CLUBE } from '../config/economia.ts';
 import { DESCOBERTO } from '../config/divida.ts';
 import { N_F as N_P22 } from '../economia/adeptos22.ts';
+import { N23 } from '../economia/infra23.ts';
 
 export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras'] as const;
 export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes'] as const;
@@ -116,6 +117,8 @@ export class ClubStore {
   forma = new Float32Array(0);
   /** Prompt 22: estados lentos e contratos comerciais de cada clube (N_P22 números por clube; ver src/economia/adeptos22.ts). */
   p22 = new Float64Array(0);
+  /** Prompt 23: ficha do estádio, pressão de lotação, projecto, licenciamento e blocos Q/C (N23 números por clube; ver src/economia/infra23.ts). */
+  p23 = new Float64Array(0);
   /** Origem dos valores iniciais por clube ("gerado" ou "manual" se vier de financas.csv). */
   origem: string[] = [];
   /** Últimas 10 épocas fechadas de cada clube. */
@@ -126,7 +129,7 @@ export class ClubStore {
     for (const [k, v] of Object.entries(this)) {
       if (!ArrayBuffer.isView(v)) continue;
       const a = v as Float64Array;
-      const por = this.n ? a.length / this.n : k === 'infra' || k === 'obraFim' || k === 'obraSemanal' ? N_INFRA : k === 'contas' ? N_RUB : k === 'repHist' ? N_HIST : k === 'p22' ? N_P22 : 1;
+      const por = this.n ? a.length / this.n : k === 'infra' || k === 'obraFim' || k === 'obraSemanal' ? N_INFRA : k === 'contas' ? N_RUB : k === 'repHist' ? N_HIST : k === 'p22' ? N_P22 : k === 'p23' ? N23 : 1;
       const C = a.constructor as new (n: number) => Float64Array;
       const b = new C(novo * por);
       b.set(a);

@@ -2,6 +2,8 @@
 // Cada clube só conhece os jogadores que os seus scouts viram, os que jogaram contra si e os que lhe foram propostos.
 // O conhecimento (0–100) decai com o tempo; cada atributo aparece como intervalo que estreita com as observações; os
 // ocultos aparecem tarde e o potencial é o último e o mais impreciso. O motor continua a usar os valores reais.
+import { precisaoScout } from '../economia/infra23.ts';
+import { coberturaScouting } from '../economia/infra23Motor.ts';
 import { Rng, hash32 } from '../core/rng.ts';
 import { CONHECIMENTO as K, SCOUTS as S } from '../config/scouting.ts';
 import { ATRIBUTOS, OCULTOS, N_ATR } from '../config/atributos.ts';
@@ -266,17 +268,21 @@ export class Scouting {
         this.fam[c * this.nLigas + li] = Math.min(1, this.fam[c * this.nLigas + li] + S.familiaridade_sobe * (0.7 + (0.6 * adapt) / 20));
         const fam = this.fam[c * this.nLigas + li];
         const obs = Math.round(S.observacoes * (1 + recrut / 10) * (0.7 + (0.6 * quant) / 20));
+        // Prompt 23: precisão pelo Departamento de Scouting — jovens 25% nível / 75% cobertura×familiaridade, seniores 70/30;
+        // relativa à de um departamento típico (o ganho de sempre num clube médio).
+        const cob = coberturaScouting(e, c), cob5 = coberturaScouting(e, -1);
+        const pJ = (0.5 + precisaoScout(qual, cob, fam, true)) / (0.5 + precisaoScout(qual, cob5, fam, true)), pS = (0.5 + precisaoScout(qual, cob, fam, false)) / (0.5 + precisaoScout(qual, cob5, fam, false));
         for (let o = 0; o < obs; o++) {
           const alvo = L.clubes[rng.int(0, L.clubes.length - 1)];
-          if (jovens) { if (w.academia) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe), segunda); } continue; }
+          if (jovens) { if (w.academia) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pJ, segunda); } continue; }
           // Metade das observações nos titulares prováveis, metade no plantel inteiro (jovens incluídos).
           // Uma parte das observações vai aos juniores (sub-21, sub-18, academia).
-          if (w.academia && rng.chance(S.juniores)) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe), segunda); continue; }
+          if (w.academia && rng.chance(S.juniores)) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pJ, segunda); continue; }
           const t = rng.chance(0.5) ? this.topo[alvo] ?? [] : (w.plantel[alvo] ?? []);
           if (!t.length) continue;
           const j = t[rng.int(0, t.length - 1)];
           if (st.clube[j] !== alvo) continue;
-          this.conhecer(c, j, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe), segunda);
+          this.conhecer(c, j, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pS, segunda);
         }
       });
     }
