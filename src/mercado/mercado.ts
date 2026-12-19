@@ -1234,17 +1234,22 @@ export class Mercado {
       if (!doUtilizador) for (const x of plano.excedentes) if (!this.contratos.listado[x.j]) this.contratos.listado[x.j] = 1;
       if (!doUtilizador) for (const j of e.controlador(c).listarParaVenda?.(w, e, c) ?? []) if (st.clube[j] === c && !this.contratos.listado[j]) this.contratos.listado[j] = 1;
       // Clube-vendedor (Prompt 18, Bloco 3): antes da janela de Verão põe à venda o jovem de potencial mais valioso fora dos
-      // melhores do plantel (faz montra e vende). Só o plantel do próprio clube, uma vez por ano.
-      const VJ = PRECO.vendedor_montra;
-      if (!doUtilizador && mes === VJ.mes && e.ia?.arquetipo[c] === 'vendedor') {
-        let melhor = -1, mv = 0;
-        for (let i = VJ.fora_top; i < pl.length; i++) {
-          const j = pl[i];
-          if (st.idade(j, dia) > VJ.idade || st.pot[j] < st.ovrNat(j) + VJ.margem || this.contratos.listado[j] || this.contratos.emprestimo.has(j)) continue;
-          const v = valorMercado(w, j, dia, e.inflacao);
-          if (v > mv) { mv = v; melhor = j; }
+      // melhores do plantel (faz montra e vende). Só o plantel do próprio clube, uma vez por ano. O formador faz o mesmo com
+      // o jovem que não cabe no onze.
+      const arqM = e.ia?.arquetipo[c];
+      const VJ = arqM === 'formador' ? PRECO.formador_montra : PRECO.vendedor_montra;
+      if (!doUtilizador && mes === VJ.mes && (arqM === 'vendedor' || arqM === 'formador')) {
+        for (let q = 0; q < VJ.quantos; q++) {
+          let melhor = -1, mv = 0;
+          for (let i = VJ.fora_top; i < pl.length; i++) {
+            const j = pl[i];
+            if (st.idade(j, dia) > VJ.idade || st.pot[j] < st.ovrNat(j) + VJ.margem || this.contratos.listado[j] || this.contratos.emprestimo.has(j)) continue;
+            const v = valorMercado(w, j, dia, e.inflacao);
+            if (v > mv) { mv = v; melhor = j; }
+          }
+          if (melhor < 0) break;
+          this.contratos.listado[melhor] = 1;
         }
-        if (melhor >= 0) this.contratos.listado[melhor] = 1;
       }
       // Renovações (último ano de contrato): os melhores e os jovens de potencial.
       for (const [i, j] of pl.entries()) {
@@ -1491,7 +1496,10 @@ export class Mercado {
 
   /** Termos de um empréstimo: fracção do salário paga por quem recebe, opção e obrigação de compra (sorteadas). */
   private termosEmprestimo(j: number, dia: number, rng: Rng) {
-    return { salario: EMPRESTIMOS.salario_receptor[0] + rng.next() * (EMPRESTIMOS.salario_receptor[1] - EMPRESTIMOS.salario_receptor[0]), opcao: rng.chance(EMPRESTIMOS.prob_opcao) ? Math.round(valorMercado(this.w, j, dia, this.w.economia!.inflacao) * EMPRESTIMOS.opcao_multiplo) : 0, obrigacao: rng.chance(EMPRESTIMOS.prob_obrigacao) };
+    const t = { salario: EMPRESTIMOS.salario_receptor[0] + rng.next() * (EMPRESTIMOS.salario_receptor[1] - EMPRESTIMOS.salario_receptor[0]), opcao: rng.chance(EMPRESTIMOS.prob_opcao) ? Math.round(valorMercado(this.w, j, dia, this.w.economia!.inflacao) * EMPRESTIMOS.opcao_multiplo) : 0, obrigacao: rng.chance(EMPRESTIMOS.prob_obrigacao) };
+    const st = this.w.jogadores!, dono = st.clube[j];
+    if (dono >= 0 && EMPRESTIMOS.sem_opcao_jovens.includes(this.w.economia?.ia?.arquetipo[dono] ?? '') && st.idade(j, dia) <= EMPRESTIMOS.idade_maxima) { t.opcao = 0; t.obrigacao = false; }
+    return t;
   }
 
   /** Quem tem jovens sem lugar no plano (a emprestar) procura-lhes destino: um por semana, na janela, oferecido a alguns

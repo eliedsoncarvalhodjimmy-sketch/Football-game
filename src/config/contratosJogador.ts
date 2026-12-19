@@ -87,6 +87,8 @@ export const EMPRESTIMOS = {
   prob_opcao: 0.3,
   prob_obrigacao: 0.1,
   opcao_multiplo: 1.1,
+  /** 19/12/2026: os arquétipos de rendimento guardam os seus jovens (≤ idade_maxima) como moeda: emprestam-nos sem opção nem obrigação de compra. */
+  sem_opcao_jovens: ['comprador_estrelas', 'magnata_impaciente'] as string[],
   /** Clubes grandes (reputação ≥ x) emprestam jovens (≤ 21) que não jogam. */
   emprestador_reputacao: 70,
   idade_maxima: 21,

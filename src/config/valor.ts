@@ -69,7 +69,9 @@ export const PRECO = {
   vendedor_jovem_idade: 21,
   /** Clube-vendedor: no mês x (0 = Janeiro) põe à venda o jovem (≤ idade, potencial ≥ OVR + margem) de mais valor fora dos
    *  `fora_top` melhores do plantel. */
-  vendedor_montra: { mes: 5, idade: 21, margem: 5, fora_top: 3 },
+  vendedor_montra: { mes: 5, idade: 21, margem: 5, fora_top: 3, quantos: 2 },
+  /** 19/12/2026: o clube-vendedor põe à venda os 2 jovens mais valiosos (antes 1). Formador: forma e vende; na mesma altura põe à venda o jovem mais valioso que não cabe no onze. */
+  formador_montra: { mes: 5, idade: 21, margem: 5, fora_top: 11, quantos: 1 },
   /** Ídolo: há 5+ anos no clube e OVR entre os 5 melhores. */
   idolo_anos: 5,
   /** Faixa realista da razão preço/valor (os extremos ficam raros): o preço final é limitado a isto. */
