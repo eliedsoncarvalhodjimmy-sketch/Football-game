@@ -98,7 +98,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
     let ecraClube = false, ecraAgente = false;
     let fechouComExigencias = false;
     for (const o of outros) {
-      const alvo = m.plantel(o).sort((x, y) => st.ovrNat(y) - st.ovrNat(x)).slice(8).find((x) => m.interesseJogador(x, a.clube, a.hoje, 'transferencia').total >= DECISAO.limiar)!;
+      const alvo = m.plantel(o).sort((x, y) => st.ovrNat(y) - st.ovrNat(x)).slice(8).find((x) => m.vendivelEm(x) <= a.hoje && m.interesseJogador(x, a.clube, a.hoje, 'transferencia').total >= DECISAO.limiar)!;
       a.comando({ tipo: 'negociar', jogador: st.ids[alvo], negocio: 'transferencia' });
       const n = u.negs.at(-1)!;
       for (let k = 0; k < 6 && n.fase === 'clube'; k++) {
@@ -115,7 +115,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
       // Agente: depois de concordar com o clube, propostas relutantes (salário a 80%, e depois parado).
       const b = await sessao();
       const w2 = b.w!, st2 = w2.jogadores!, u2 = w2.mercado!.util!;
-      const alvo2 = w2.mercado!.plantel(o).sort((x, y) => st2.ovrNat(y) - st2.ovrNat(x)).slice(8).find((x) => w2.mercado!.interesseJogador(x, b.clube, b.hoje, 'transferencia').total >= DECISAO.limiar)!;
+      const alvo2 = w2.mercado!.plantel(o).sort((x, y) => st2.ovrNat(y) - st2.ovrNat(x)).slice(8).find((x) => w2.mercado!.vendivelEm(x) <= b.hoje && w2.mercado!.interesseJogador(x, b.clube, b.hoje, 'transferencia').total >= DECISAO.limiar)!;
       b.comando({ tipo: 'negociar', jogador: st2.ids[alvo2], negocio: 'transferencia' });
       const n2 = u2.negs.at(-1)!;
       b.comando({ tipo: 'propostaClube', id: n2.id, valor: Math.ceil(n2.pedido * 1.05), vendaFutura: 0, parcelas: 'vista', troca: null });
