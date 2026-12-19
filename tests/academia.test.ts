@@ -4,7 +4,8 @@ import { mundo, COM_FM27 } from './helpers.ts';
 import { DATA_SOURCE } from '../src/config/fm27.ts';
 import { diaInicioMundo, type World } from '../src/engine/world.ts';
 import { ESC } from '../src/academia/academia.ts';
-import { ESCALOES, COMPENSACAO, INTAKE } from '../src/config/academia.ts';
+import { ESCALOES, COMPENSACAO } from '../src/config/academia.ts';
+import JUV from '../src/config/juventude/juventude.json';
 import { ControladorIA } from '../src/club/controlador.ts';
 import { ovrAlvoClube } from '../src/players/gerador.ts';
 import { N_ATR } from '../src/config/atributos.ts';
@@ -32,7 +33,7 @@ describe('estrutura', () => {
     }
   });
 
-  it('qualidade do intake: reputação, academia, coordenador, recrutamento e país pesam; volume pela dimensão do país', () => {
+  it('qualidade do intake: reputação, academia, coordenador, recrutamento e país pesam; vagas do Prompt 24 em 3–16', () => {
     const ac = w.academia!, e = w.economia!;
     const c = w.ligaPorId('POR1').clubes[0];
     const base = ac.potencialMedio(c);
@@ -44,12 +45,11 @@ describe('estrutura', () => {
     e.clubes.infra[k] = 10;
     expect(ac.potencialMedio(c)).toBeGreaterThan(baixo);
     void base;
-    expect(ac.volumeIntake(c)).toBeGreaterThanOrEqual(INTAKE.minimo);
-    expect(ac.volumeIntake(c)).toBeLessThanOrEqual(INTAKE.maximo);
+    // Prompt 24: as vagas do intake (3–16) vêm dos campos juvenis, da residência e do escalão do clube.
+    expect(ac.volumeIntake(c)).toBeGreaterThanOrEqual(JUV.vagas.min);
+    expect(ac.volumeIntake(c)).toBeLessThanOrEqual(JUV.vagas.max);
     e.clubes.infra[k] = n0;
     expect(ac.potencialMedio(c, 'BRA')).toBeGreaterThan(ac.potencialMedio(c, 'KSA'));
-    const bra = w.ligaPorId('BRA1').clubes[0], sco = w.ligaPorId('SCO1').clubes[0];
-    expect(ac.volumeIntake(bra) + 2).toBeGreaterThan(ac.volumeIntake(sco));
   });
 
   it('juniores evoluem pelos minutos reais nas ligas juvenis e pelo coordenador (não pelo treinador principal)', () => {
@@ -86,11 +86,11 @@ describe('passagem de época', () => {
     expect(w.plantel[c].filter((x) => st.clube[x] === c).length).toBeGreaterThanOrEqual(22);
   });
 
-  it('intake de Junho: 6–12 jovens de 15–16 anos entram directamente no Sub-18; relatório simples', () => {
+  it('intake de Junho: as vagas do clube (3–16) com jovens de 15–16 anos entram directamente no Sub-18; relatório simples', () => {
     const ac = w.academia!, st = w.jogadores!;
     const c = w.ligaPorId('POR1').clubes[1];
     const d = Math.floor(Date.UTC(2027, 5, 1) / 864e5);
-    const n0 = ac.sub18[c].length, vol = ac.volumeIntake(c);
+    const n0 = ac.sub18[c].length, vol = ac.volumeIntake(c, d);
     ac.intake(c, d);
     expect(ac.sub18[c].length).toBe(n0 + vol);
     expect(ac.ultimoIntake[c].jogadores.length).toBe(vol);
