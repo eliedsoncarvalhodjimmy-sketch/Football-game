@@ -65,6 +65,8 @@ const alturaAgora = (j: Jogador2D, tick: number) => {
 };
 /** Dentro da própria grande área (absoluto)? */
 const naPropriaArea = (j: Jogador2D, p = j.p) => { const q = paraEquipa(j.equipa, p); return q.x < 16.5 && Math.abs(q.y - C.largura / 2) < 20.15; };
+/** Faltas longe da baliza (o atacante antes de x do seu referencial) escalam por CARTOES.escala_faltas; perto dela não (bolas paradas). */
+const escalaFalta = (c: Jogador2D) => (paraEquipa(c.equipa, c.p).x < CARTOES.zona_perigo_x ? CARTOES.escala_faltas : 1);
 const naAreaAdversaria = (j: Jogador2D, p = j.p) => { const q = paraEquipa(j.equipa, p); return q.x > C.comprimento - 16.5 && Math.abs(q.y - C.largura / 2) < 20.15; };
 /** Tempo (s de jogo) até recomeçar cada bola parada: os tempos reais (a bola está fora de jogo ~35 dos 95 minutos);
  *  no ecrã passam em avanço rápido (modelo FM). */
@@ -678,7 +680,7 @@ export class Motor2D {
         s.estat.dribles[c.equipa]++;
         this.ev('drible', c.equipa, c, d, undefined, cd.finta ? `${cd.finta}${comprou ? ':COMPROU' : ''}` : undefined);
         // Batido pela finta, o defensor pode derrubá-lo (falta táctica ou por trás).
-        if (f && this.r(`faltafinta|${d.id}`) < FINTA.falta_batido * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
+        if (f && this.r(`faltafinta|${d.id}`) < FINTA.falta_batido * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
       }
     }
     // Desarmes: quem está a menos de 1,5 m e pode (uma tentativa a cada 0,5 s, conforme a Agressividade).
@@ -710,17 +712,17 @@ export class Motor2D {
       const ganhou = this.r(`desarme|${d.id}`) < pDef;
       if (d4) this.registarGesto('D4', c, !ganhou, d);
       // Protecção perdida: muitas vezes é falta (o defensor entra por trás).
-      if (d4 && ganhou && this.r(`d4falta|${d.id}`) < RECEPCAO_GESTO.d4_falta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
+      if (d4 && ganhou && this.r(`d4falta|${d.id}`) < RECEPCAO_GESTO.d4_falta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
       if (ganhou) {
         // Mesmo um desarme certo pode ser falta (sobretudo de trás ou de lado, e com Agressividade alta).
-        if (this.r(`faltaok|${d.id}`) < DUELO.falta_desarme_certo * (deCostas ? 2 : 1) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
+        if (this.r(`faltaok|${d.id}`) < DUELO.falta_desarme_certo * (deCostas ? 2 : 1) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
         this.desarmeCerto(d, c); return;
       }
       // Falhou: fica ultrapassado; pode ter feito falta.
       const [u0, u1] = DUELO.ultrapassado_s;
       d.ultrapassadoAte = s.tick + Math.round((u0 + (u1 - u0) * this.r(`ultra|${d.id}`)) / TICK_S);
       const pFalta = (DUELO.falta_base + DUELO.falta_falhou) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des'));
-      if (this.r(`falta|${d.id}`) < pFalta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1)) { this.falta(d, c); return; }
+      if (this.r(`falta|${d.id}`) < pFalta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
       return;
     }
   }

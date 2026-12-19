@@ -164,5 +164,5 @@ export function cartao(s: Estado2D, d: Jogador2D, c: Jogador2D, chave: string, p
   // Por trás: o defensor chega do lado da baliza do atacante (atrás dele).
   const porTras = paraEquipa(c.equipa, d.p).x < q.x - 0.5;
   const p = CARTOES.amarelo_base + (promissor ? CARTOES.amarelo_tactica : 0) + CARTOES.amarelo_agr * (factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) - 1) / 0.03 + (porTras ? CARTOES.amarelo_por_tras : 0);
-  return aleatorio(chave + '|amarelo') < p * (d.amarelos ? CARTOES.com_amarelo : 1) ? 'AMARELO' : null;
+  return aleatorio(chave + '|amarelo') < p * (d.amarelos ? CARTOES.amarelo_com_amarelo : 1) ? 'AMARELO' : null;
 }

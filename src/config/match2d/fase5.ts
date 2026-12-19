@@ -54,7 +54,11 @@ export const PENALTI = { base: 0.76, ponto_marcador: 0.012, ponto_gr: 0.012, min
  *  a falta tira uma ocasião clara de golo (último homem, central, perto da área) ou, raro, por violência. */
 export const CARTOES = {
   // 18/12/2026: −20% nos amarelos (4,5 → ~3,6 por jogo) e metade nos vermelhos (0,39 → ~0,2), pedido do utilizador.
-  amarelo_base: 0.024, amarelo_tactica: 0.145, amarelo_agr: 0.0065, amarelo_por_tras: 0.065,
+  // 19/12/2026 (dados reais, 120 jogos): 44 faltas, 5,1 amarelos e 0,38 vermelhos (0,32 por 2.º amarelo) por jogo → 29,5 / 4,1 / 0,20. As faltas
+  // longe da baliza (antes de zona_perigo_x) passam a ×escala_faltas (as de perto ficam: dão os livres e penáltis dos golos),
+  // o amarelo por falta ×1,35 e o árbitro é mais brando com quem já tem amarelo (amarelo_com_amarelo).
+  escala_faltas: 0.3, zona_perigo_x: 70, amarelo_com_amarelo: 0.3,
+  amarelo_base: 0.0325, amarelo_tactica: 0.195, amarelo_agr: 0.0087, amarelo_por_tras: 0.087,
   /** Ocasião clara: o atacante (referencial dele) com x acima disto, |y − 34| abaixo e nenhum outro defensor mais perto da baliza. */
   ocasiao_x: 80, ocasiao_largura: 12, vermelho_ocasiao: 0.025, vermelho_violento: 0.002,
   /** Ataque prometedor (para o amarelo táctico): atacante de frente com x acima disto ou equipa em transição. */
