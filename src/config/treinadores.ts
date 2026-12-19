@@ -54,6 +54,9 @@ export const TREINADORES = {
   rotacao: { limiar: 88, por_ponto: 0.012, maximo: 0.4, por_gestao: 0.5 },
   /** Na escolha do onze, um jogador numa posição desconfortável (familiaridade < 10) vale só esta fracção: último recurso. */
   aversao_desconfortavel: 0.5,
+  /** Preferência pela posição natural (19/12/2026, pedido do utilizador): fora dela, um jogador competente vale esta fracção
+   *  na escolha (além da penalização de rendimento); quase natural (familiaridade ≥ quase, ex.: MO a MC) quase não perde. */
+  posicao: { quase: 15, f_quase: 0.97, f_competente: 0.88 },
 };
 
 /** Efeitos dos atributos do treinador fora dos ratings (os de táctica, motivação e adequação estão em MODIFICADORES.treinador). */

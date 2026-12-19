@@ -156,6 +156,7 @@ export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
         <div class="hj-avatar">${rosto(p.rosto, 220)}</div>
         <div class="hj-lado">
           <div class="hj-cartao">${escudo(v.cores, 34)}<b>${esc(v.clube)}</b>
+            ${v.emprestimo ? `<div class="hj-emprestado">${escudo(v.emprestimo.coresDono, 18)} Emprestado pelo <b>${esc(v.emprestimo.dono)}</b> até ${v.emprestimo.ate}${v.emprestimo.clausula ? ` · ${esc(v.emprestimo.clausula)}` : ''}</div>` : ''}
             <div class="hj-l"><span>Salário</span><b>${salTxt(p.salario)}</b></div><div class="hj-l"><span>Valor de mercado</span><b>${v.valor !== null ? fE(v.valor) : '—'}</b></div>
             <div class="hj-contrato">${p.fimContrato ? `Com contrato · até 30/06/${p.fimContrato}` : p.escalao !== 'principal' ? 'Jogador da formação' : 'Sem contrato'}</div></div>
           <div class="hj-cartao hj-cam">${campo}<div class="legenda" style="justify-content:center"><span><i class="pt-cor" style="background:#57c26a"></i>Natural</span><span><i class="pt-cor" style="background:#f2c230"></i>Competente</span><span><i class="pt-cor" style="background:#f08a3c"></i>A aprender</span></div></div>
@@ -214,6 +215,21 @@ const NOME_INSTR: Record<keyof Instrucoes, string> = { mentalidade: 'Mentalidade
 const LINHA_POS: Record<string, string> = { GR: 'gr', DC: 'def', DD: 'def', DE: 'def', ALD: 'med', ALE: 'med', MDC: 'med', MC: 'med', MO: 'med', ED: 'ata', EE: 'ata', PL: 'ata' };
 const DECISAO: Record<string, string> = { aceita: 'aceitou', parcial: 'aceitou em parte', ignora: 'ignorou' };
 
+type JogCaixa = VistaTactica['caixas'][number]['jogadores'][number];
+/** Onze do rascunho (19/12/2026): as trocas do utilizador (tocar num suplente ou arrastar um jogador para outra posição) e,
+ *  nas outras caixas, o primeiro jogador que não esteja já noutra. Quem foi para outra caixa sai da sua. */
+export function caixasRascunho(caixas: VistaTactica['caixas'], trocas: Record<number, string>): { titular: JogCaixa | undefined; resto: JogCaixa[]; trocado: boolean }[] {
+  const porId = new Map(caixas.flatMap((cx) => cx.jogadores.map((p) => [p.id, p] as [string, JogCaixa])));
+  const usados = new Set(Object.values(trocas));
+  const tit: (string | null)[] = caixas.map((_, k) => (trocas[k] && porId.has(trocas[k]) ? trocas[k] : null));
+  caixas.forEach((cx, k) => { if (tit[k]) return; const p = cx.jogadores.find((x) => !usados.has(x.id)); if (p) { tit[k] = p.id; usados.add(p.id); } });
+  const titulares = new Set(tit.filter((x): x is string => !!x));
+  return caixas.map((cx, k) => {
+    const t = tit[k] ? porId.get(tit[k]!) : undefined;
+    return { titular: t, resto: cx.jogadores.filter((p) => !titulares.has(p.id) && !usados.has(p.id)), trocado: !!t && t.id !== cx.jogadores[0]?.id };
+  });
+}
+
 export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number; sub21: number; sub18: number }) {
   const t = v.treinador;
   const est = v.estilos.find((e) => e.id === r.estilo) ?? v.estilos.find((e) => e.id === t.estilo) ?? null;
@@ -228,12 +244,12 @@ export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number
   <div class="grelha">
     <section class="c s8">
       <div class="notas-eq">${([['Plantel', v.notas.plantel], ['Onze', v.notas.onze], ['Profundidade', v.notas.profundidade]] as [string, number][]).map(([x, val]) => `<div class="nota-eq ${corOvr(val)}"><b class="num">${val}</b><span>${x}</span></div>`).join('')}<div class="dinamica"><span class="rot">Dinâmica do grupo</span><b class="${v.dinamica === 'Positiva' ? 'pos' : v.dinamica === 'Negativa' ? 'neg' : ''}">${v.dinamica}</b></div></div>
-      <div class="dep">${v.caixas.map((cx, k) => {
-        const troca = r.trocas[k];
-        const js = troca ? [...cx.jogadores].sort((a, b) => (b.id === troca ? 1 : 0) - (a.id === troca ? 1 : 0)) : cx.jogadores;
-        return `<div class="dcx ${LINHA_POS[cx.pos]} ${cx.x < 12 || cx.x > 88 ? 'lado' : ''}" style="left:${cx.x}%;top:${cx.y}%"><div class="dcx-cab">${cx.pos}</div>${js.map((p, i) => `<div class="dl ${i === 0 ? 'tit' : ''} ${p.lesionado ? 'les' : ''} ${troca && i === 0 ? 'sug' : ''}" ${i > 0 ? `data-titular="${k}:${p.id}" title="Sugerir ${esc(p.nome)} como titular"` : `data-jogador="${p.id}"`}><span class="dn">${esc(nomeCurto(p.nome))} <span class="di">(${p.idade})</span>${p.pos !== cx.pos ? `<span class="dp">${p.pos}</span>` : ''}</span><span class="dv ${corOvr(p.ovr)}">${p.ovr}</span></div>`).join('') || '<div class="dl"><span class="dn muted">— vazio —</span></div>'}</div>`;
+      <div class="dep">${caixasRascunho(v.caixas, r.trocas).map((x, k) => {
+        const cx = v.caixas[k];
+        const js = x.titular ? [x.titular, ...x.resto] : x.resto;
+        return `<div class="dcx ${LINHA_POS[cx.pos]} ${cx.x < 12 || cx.x > 88 ? 'lado' : ''}" data-caixa="${k}" style="left:${cx.x}%;top:${cx.y}%"><div class="dcx-cab">${cx.pos}</div>${js.map((p, i) => { const tit = i === 0 && !!x.titular, ovr = p.ovrs?.[cx.pos] ?? p.ovr; return `<div class="dl ${tit ? 'tit' : ''} ${p.lesionado ? 'les' : ''} ${tit && x.trocado ? 'sug' : ''}" data-arrastar="${p.id}" ${tit ? `data-jogador="${p.id}"` : `data-titular="${k}:${p.id}" title="Sugerir ${esc(p.nome)} como titular"`}><span class="dn">${esc(nomeCurto(p.nome))} <span class="di">(${p.idade})</span>${p.pos !== cx.pos ? `<span class="dp">${p.pos}</span>` : ''}</span><span class="dv ${corOvr(ovr)}">${ovr}</span></div>`; }).join('') || '<div class="dl"><span class="dn muted">— vazio —</span></div>'}</div>`;
       }).join('')}<span class="dep-form">${v.formacao}</span></div>
-      <div class="rot" style="margin-top:10px">Toca num suplente para o sugerires como titular. ${v.fora.length ? `Fora das escolhas: ${esc(v.fora.join(', '))}` : ''}</div></section>
+      <div class="rot" style="margin-top:10px">Toca num suplente para o sugerires como titular, ou arrasta um jogador para outra posição. ${v.fora.length ? `Fora das escolhas: ${esc(v.fora.join(', '))}` : ''}</div></section>
     <section class="c s4"><h2>Instruções de equipa</h2>
       <div class="instr">${(Object.keys(ESCALA) as (keyof Instrucoes)[]).map((k) => `<label>${NOME_INSTR[k]}<div class="seg seg-peq" role="group" aria-label="${NOME_INSTR[k]}">${ESCALA[k].map(([val, txt]) => `<button data-instr="${k}:${val}" class="${(r.instrucoes[k] ?? 0) === val ? 'on' : ''}">${txt}</button>`).join('')}</div></label>`).join('')}</div>
       <div class="rot" style="margin:16px 0 10px">Como Presidente não escolhes o onze: o treinador decide. Podes sugerir; ele aceita, aceita em parte ou ignora, conforme a autoridade dele e a vossa relação. Cada sugestão gasta capital junto dele.</div>

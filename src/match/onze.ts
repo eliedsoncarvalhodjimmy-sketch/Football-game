@@ -65,6 +65,14 @@ function melhorPapelGR(st: PlayerStore, j: number): number {
   return PAPEIS_GR.reduce((m, r) => (st.adequacao(j, r) > st.adequacao(j, m) ? r : m), PAPEIS_GR[0]);
 }
 
+/** Preferência do treinador pela posição natural (19/12/2026): 1 na natural; quase natural e competente valem um pouco
+ *  menos; desconfortável é último recurso. */
+export function preferenciaPosicao(st: PlayerStore, j: number, pos: number): number {
+  if (st.posNat[j] === pos) return 1;
+  const f = st.fam[j * N_POS + pos], P = T.posicao;
+  return f >= P.quase ? P.f_quase : f >= FAMILIARIDADE.competente ? P.f_competente : T.aversao_desconfortavel;
+}
+
 /** Preenche um plano com os melhores jogadores disponíveis (escolha gulosa por lugar). */
 export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array, limiar?: number, pesos?: Float32Array): { jogadores: number[]; valor: number } {
   const n = candidatos.length;
@@ -94,7 +102,7 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
       if (querGR !== (st.posNat[j] === GR)) return -1;
       // Na baliza o treinador escolhe o melhor guarda-redes, não o mais talhado para o papel; o papel adapta-se depois.
       const pp = querGR ? melhorPapelGR(st, j) : papel;
-      return st.adequacao(j, pp) * factorLugar(st, j, pos, pp) * (querGR ? 1 : rot[k]) * (st.fam[j * N_POS + pos] < FAMILIARIDADE.competente ? T.aversao_desconfortavel : 1);
+      return st.adequacao(j, pp) * factorLugar(st, j, pos, pp) * (querGR ? 1 : rot[k]) * preferenciaPosicao(st, j, pos);
     });
   });
   const em = new Int32Array(11).fill(-1), fixo = new Uint8Array(11);

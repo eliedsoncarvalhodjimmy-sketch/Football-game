@@ -18,3 +18,21 @@ export const DECISAO = {
   pede_saida: 70,
   moral_por_descontentamento: 0.05,
 };
+
+/** Interesse do jogador numa venda (19/12/2026, pedido do utilizador): o clube vendedor recusa quando o jogador não quer ir
+ *  (destino que não o atrai, sem espaço no plantel principal ou contratado para o Sub-21/Sub-18); quem quer sair pressiona. */
+export const INTERESSE_VENDA = {
+  /** O vendedor recusa se o que o comprador desperta (soma das `parcelas_clube` da decisão do jogador) + ruído < −margem.
+   *  O salário e a ligação ao clube actual ficam de fora: decidem-se nos termos pessoais, como antes. */
+  margem_recusa: 1.0,
+  parcelas_clube: ['prestigio', 'projecto', 'europa', 'regiao', 'minutos', 'descida'] as readonly string[],
+  /** Penalização do interesse quando entra num escalão jovem do comprador (Sub-21/Sub-18): sem lugar na equipa principal. */
+  escalao_jovem: 0.35,
+  /** Quer sair: descontentamento ≥ DECISAO.pede_saida, pedido de saída, ou interesse ≥ limiar + margem (mudança de sonho). */
+  margem_quer_ir: 1.0,
+  /** Pressão sobre o vendedor (IA): o pedido desce esta fracção e o clube não trava a venda por contexto (título, euforia, rival). */
+  desconto_pressao: 0.15,
+  /** O utilizador recusa a venda de quem quer sair: o descontentamento sobe e a moral desce. */
+  descontentamento_recusa: 20,
+  moral_recusa: 2,
+};

@@ -17,6 +17,8 @@ import { planearDireitos } from './direitos.ts';
 import { DIREITOS } from '../config/contratosJogador.ts';
 import { aleatorio } from '../engine/decision/rng.ts';
 import { salarioPedido } from './decisaoJogador.ts';
+import { Rng } from '../core/rng.ts';
+import { DECISAO, INTERESSE_VENDA as IV } from '../config/decisaoJogador.ts';
 import type { Mercado, Negocio } from './mercado.ts';
 import type { World } from '../engine/world.ts';
 
@@ -158,6 +160,8 @@ export class MercadoUtilizador {
       return n;
     }
     if (vend === c) throw new Error('O jogador já é do teu clube.');
+    { const em = m.contratos.emprestimo.get(j); if (em) throw new Error(`O jogador está emprestado (pelo ${w.clubes[em.dono]?.nome ?? '—'} ao ${vend >= 0 ? w.clubes[vend].nome : '—'}, até ${new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}).`); }
+    if ((tipo === 'transferencia' || tipo === 'clausula') && m.vendivelEm(j) > dia) throw new Error(`O jogador foi contratado há menos de 6 meses: só pode ser vendido a partir de ${new Date(m.vendivelEm(j) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}.`);
     if (tipo === 'livre' && vend !== -3) throw new Error('O jogador não está livre.');
     if (tipo !== 'livre' && vend < 0) throw new Error('O jogador não tem clube.');
     if (tipo !== 'livre' && !m.janelaAberta(c, dia)) throw new Error('A janela de transferências está fechada.');
@@ -185,10 +189,19 @@ export class MercadoUtilizador {
       this.negs.push(n);
       return n;
     }
+    // Interesse do jogador (19/12/2026): se não quer vir, o clube nem negocia; se quer sair, pressiona e o preço desce.
+    const it = tipo === 'transferencia' && m.contratos.listado[j] !== 3 ? m.interesseJogador(j, c, dia, tipo) : null;
+    if (it && m.recusaVenda(it, j, c, dia)) {
+      const porque = it.semEspaco ? `${st.nomes[j]} não vê espaço no teu plantel` : `${st.nomes[j]} não quer ir para o ${w.clubes[c].nome}`;
+      n.fase = 'rompeu'; n.fala = `${vn}: "Não vendemos: ${porque}."`;
+      n.historico.push({ dia, texto: `Proposta de compra ao ${vn}` }, { dia, texto: `${vn} recusa vender: ${porque}` });
+      this.negs.push(n);
+      return n;
+    }
     if (tipo === 'transferencia') {
       const pp = precoPedido(w, m, j, c, dia, m.interessados(j).length + 1);
-      n.pedido = pp.preco; n.piso = r4(pp.preco * NC.piso);
-      n.fala = `${vn}: "Pedimos ${fE(n.pedido)} à vista."`;
+      n.pedido = it?.quer ? r4(pp.preco * (1 - IV.desconto_pressao)) : pp.preco; n.piso = r4(n.pedido * NC.piso);
+      n.fala = `${vn}: "${it?.quer ? `${st.nomes[j]} quer sair e pressiona-nos. ` : ''}Pedimos ${fE(n.pedido)} à vista."`;
     } else if (tipo === 'emprestimo') {
       n.fala = `${vn}: "Emprestamos se pagarem pelo menos ${Math.round(this.salarioExigido(j) * 100)}% do salário."`;
     } else {
@@ -351,6 +364,7 @@ export class MercadoUtilizador {
     this.verificarFfp(p.valor);
     const vn = this.w.clubes[n.vendedor].nome, st = this.st;
     if (st.clube[n.jogador] !== n.vendedor) return this.falhar(n, dia, 'O jogador já saiu do clube.');
+    if (this.m.contratos.emprestimo.has(n.jogador)) return this.falhar(n, dia, 'O jogador está emprestado.');
     n.recusadas ??= []; n.exige ??= null;
     // Troca que não interessa ao vendedor: recusada (não conta) e fica na lista dos recusados.
     const recusaTroca = p.troca !== null && !this.interessaTroca(p.troca, n.vendedor, dia);
@@ -426,6 +440,7 @@ export class MercadoUtilizador {
   propostaEmprestimo(id: number, p: PropostaEmprestimo, dia: number) {
     const n = this.neg(id, 'clube');
     if (n.tipo !== 'emprestimo') throw new Error('Não é um pedido de empréstimo.');
+    if (this.m.contratos.emprestimo.has(n.jogador)) return this.falhar(n, dia, 'O jogador está emprestado.');
     const vn = this.w.clubes[n.vendedor].nome;
     const exig = this.salarioExigido(n.jogador, p.meses);
     const valor = valorMercado(this.w, n.jogador, dia, this.w.economia!.inflacao);
@@ -693,6 +708,8 @@ export class MercadoUtilizador {
 
   listar(j: number, listado: boolean) {
     if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
+    const ate = this.m.vendivelEm(j);
+    if (listado && ate > this.m.hoje) throw new Error(`Contratado há menos de 6 meses: só pode ser vendido a partir de ${new Date(ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}.`);
     this.m.contratos.listado[j] = listado ? 1 : 0;
   }
 

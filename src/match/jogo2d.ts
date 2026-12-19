@@ -20,7 +20,7 @@ import { Motor2D, type Config2D } from '../engine/match2d/Motor2D.ts';
 import { condicaoActual } from './onze.ts';
 import type { JogadorBase2D, Evento2D } from '../engine/match2d/tipos.ts';
 import type { World } from '../engine/world.ts';
-import { probLesaoJogo, type Lado } from './rapido.ts';
+import { probLesaoJogo, xgJogo, type Lado } from './rapido.ts';
 
 const TICKS_90 = 54000;
 
@@ -57,7 +57,9 @@ export interface EstatJogo2D { posse: [number, number]; remates: [number, number
 /** Configuração completa do jogo do utilizador: os suplentes e o risco de lesão de cada jogador (por 90 minutos). */
 export interface ConfigJogo2D extends Config2D { bancos?: [JogadorBase2D[], JogadorBase2D[]]; pLesao?: Record<string, number>;
   /** Adaptabilidade (1–20) do treinador de cada equipa, para as mudanças tácticas durante o jogo (18/12/2026). */
-  adaptabilidade?: [number, number] }
+  adaptabilidade?: [number, number];
+  /** Golos esperados do jogo inteiro pelo modelo rápido calibrado (19/12/2026): base do «Saltar para o fim». */
+  xgEsperado?: [number, number] }
 
 /** Filme do jogo para o centro de jogo (enviado aos pedaços enquanto o dia corre). */
 export interface PessoaFilme { id: string; nome: string; numero: number; pos: string }
@@ -149,7 +151,7 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
     for (const b of banco) pLesao[b.id] = probLesaoJogo(w, idx(b.id), lado.clube, dia);
   }
   return {
-    semente, bancos, pLesao, adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
+    semente, bancos, pLesao, xgEsperado: xgJogo(w, casa, fora, neutro, Rng.de(0, 'xg2d', semente)).map((x) => Math.round(x * 1000) / 1000) as [number, number], adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
     equipas: [
       { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
       { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
@@ -344,13 +346,12 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
     if (t >= TICKS_90) return;
     const R = SALTAR_2D, rr = Rng.de(0, 'saltar2d', cfg.semente ?? '', t);
     const resto = (TICKS_90 - t) / TICKS_90, jogado = Math.max(R.minimo_jogado, t / TICKS_90);
-    const forca = (e: number) => { const js = s.jogadores.filter((j) => j.equipa === e); return js.reduce((x, j) => x + R.atributos.reduce((y, k) => y + ((j.attrs as Record<string, number | undefined>)[k] ?? 10), 0) / R.atributos.length, 0) * Math.sqrt(js.length / 11); };
-    const F = [forca(0), forca(1)];
+    // Base (19/12/2026): os golos esperados do modelo rápido calibrado (o dos outros jogos), com um tecto; com menos de
+    // onze em campo, proporcional aos que restam. O ritmo do próprio jogo pesa mais quanto mais se jogou.
+    const emCampoE = (e: number) => s.jogadores.filter((j) => j.equipa === e).length;
+    const esperado = (e: number) => Math.min(R.xg_max, cfg.xgEsperado?.[e] ?? R.golos_base) * Math.pow(emCampoE(e) / Math.max(1, emCampoE(1 - e)), R.expoente_inferioridade);
     const peso = Math.min(R.peso_jogo_max, t / TICKS_90);
-    const lam = [0, 1].map((e) => {
-      const prior = R.golos_base * Math.pow(F[e] / Math.max(1, F[1 - e]), R.expoente);
-      return resto * ((1 - peso) * prior + peso * (s.estat.xg[e] / jogado));
-    });
+    const lam = [0, 1].map((e) => resto * ((1 - peso) * esperado(e) + peso * Math.min(R.xg_max, s.estat.xg[e] / jogado)));
     // Acontecimentos que faltam, por minuto: substituições planeadas e golos.
     const evts: { tick: number; e: 0 | 1; golo: boolean }[] = [];
     for (const e of [0, 1] as const) {
@@ -368,13 +369,14 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
         if (!restam(x.e)) continue;
         const c = js.filter((j) => j.pos !== 'GR' && !entrou.has(j.id)).sort((a, b) => a.condicao - b.condicao)[0];
         if (!c) continue;
-        const k = slots[x.e].indexOf(c.id), b = k >= 0 ? escolher(x.e, posSlot[x.e][k]) : null;
-        if (!b || !m.substituir(c.id, b)) continue;
+        // O motor reaproveita o objecto de quem sai para quem entra: guardar o id antes de substituir.
+        const sai = c.id, k = slots[x.e].indexOf(sai), b = k >= 0 ? escolher(x.e, posSlot[x.e][k]) : null;
+        if (!b || !m.substituir(sai, b)) continue;
         const min = Math.min(90, Math.floor(x.tick / 600) + 1);
         slots[x.e][k] = b.id; feitas[x.e]++;
-        notas.entrar(b.id, posSlot[x.e][k], x.e); entrou.set(b.id, min); saiu.set(c.id, min);
-        subs.push({ e: x.e, min, sai: c.id, entra: b.id, lesao: false, lugar: k });
-        if (emitir) evs.push([x.tick, 'substituicao', x.e, b.id, c.id, '']);
+        notas.entrar(b.id, posSlot[x.e][k], x.e); entrou.set(b.id, min); saiu.set(sai, min);
+        subs.push({ e: x.e, min, sai, entra: b.id, lesao: false, lugar: k });
+        if (emitir) evs.push([x.tick, 'substituicao', x.e, b.id, sai, '']);
         continue;
       }
       let tot = 0; for (const j of js) tot += pesoPos(j.pos);
@@ -391,7 +393,39 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
       if (emitir) evs.push([x.tick, 'golo', x.e, marc.id, ass?.id ?? '', '']);
     }
     // Restantes remates e xG esperados (sem golo), para as estatísticas finais não ficarem paradas.
-    for (const e of [0, 1] as const) { s.estat.remates[e] += Math.round(lam[e] / R.xg_por_remate); s.estat.xg[e] += lam[e] * R.xg_sem_golo; }
+    for (const e of [0, 1] as const) { s.estat.remates[e] += Math.round(lam[e] / R.xg_por_remate); s.estat.aBaliza[e] += Math.round(R.a_baliza * lam[e] / R.xg_por_remate); s.estat.xg[e] += lam[e] * R.xg_sem_golo; }
+    // O resto das estatísticas (19/12/2026): o ritmo do jogo até aqui misturado com o de um jogo típico do motor, pelo
+    // tempo que falta. A posse segue a do jogo (ou a força relativa, se mal começou).
+    const E = s.estat as unknown as Record<string, [number, number]>;
+    const xgT = (cfg.xgEsperado?.[0] ?? 1) + (cfg.xgEsperado?.[1] ?? 1);
+    for (const e of [0, 1] as const) {
+      const domina = Math.max(R.posse_limites[0], Math.min(R.posse_limites[1], 0.5 + R.posse_por_xg * ((cfg.xgEsperado?.[e] ?? 1) / Math.max(0.1, xgT) - 0.5)));
+      for (const [k, tipico] of Object.entries(R.tipico)) {
+        if (!E[k]) continue;
+        const ritmo = (1 - peso) * tipico * (k === 'passes' || k === 'certos' ? 2 * domina : 1) + peso * (E[k][e] / jogado);
+        E[k][e] += Math.round(resto * ritmo);
+      }
+    }
+    E.certos[0] = Math.min(E.certos[0], E.passes[0]); E.certos[1] = Math.min(E.certos[1], E.passes[1]);
+    { const p = E.posse[0] + E.posse[1], f0 = p > 0 && peso > 0 ? E.posse[0] / p : 0.5, d0 = 0.5 + R.posse_por_xg * ((cfg.xgEsperado?.[0] ?? 1) / Math.max(0.1, xgT) - 0.5);
+      const alvo = (1 - peso) * Math.max(R.posse_limites[0], Math.min(R.posse_limites[1], d0)) + peso * f0, add = (TICKS_90 - t);
+      E.posse[0] += Math.round(add * alvo); E.posse[1] += Math.round(add * (1 - alvo)); }
+    // Amarelos que faltam: pelo ritmo típico, a jogadores em campo pesados pela posição (nunca um segundo amarelo aqui).
+    for (const e of [0, 1] as const) {
+      const n = rr.poisson(resto * R.amarelos_90);
+      for (let k = 0; k < n; k++) {
+        const js = s.jogadores.filter((j) => j.equipa === e && !j.amarelos);
+        if (!js.length) break;
+        let tot = 0; for (const j of js) tot += R.peso_cartao[j.pos] ?? 1;
+        let r = rr.next() * tot, alvo = js[js.length - 1];
+        for (const j of js) { r -= R.peso_cartao[j.pos] ?? 1; if (r <= 0) { alvo = j; break; } }
+        const tk = rr.int(t + 1, TICKS_90 - 1);
+        alvo.amarelos = (alvo.amarelos ?? 0) + 1; E.amarelos[e]++; E.faltas[e]++;
+        m.registo.push({ tick: tk, tipo: 'cartao', equipa: e, jogador: alvo.id, x: alvo.p.x, y: alvo.p.y, subtipo: 'AMARELO' });
+        if (emitir) evs.push([tk, 'cartao', e, alvo.id, '', 'AMARELO']);
+      }
+    }
+    if (emitir) evs.sort((a, b) => a[0] - b[0]);
     s.tick = TICKS_90;
     notas.ler(m.registo, emCampo);
     t = TICKS_90;

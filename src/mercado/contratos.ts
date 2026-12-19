@@ -27,6 +27,9 @@ export class Contratos {
   clausulaDesde = new Int32Array(0);
   /** Dia em que chegou ao clube actual; clube onde se formou (−1 = desconhecido). */
   chegada = new Int32Array(0);
+  /** Dia em que assinou o contrato actual por transferência, cláusula ou livre (0 = desconhecido; não conta o regresso de
+   *  um empréstimo nem as renovações). Só se vende depois de CONTRATO.venda_minima_dias. */
+  assinou = new Int32Array(0);
   formadoClube = new Int32Array(0);
   /** Primeiro contrato de jovem: aumento após N jogos na equipa principal (0 = sem cláusula). */
   aumentoJogos = new Uint16Array(0);

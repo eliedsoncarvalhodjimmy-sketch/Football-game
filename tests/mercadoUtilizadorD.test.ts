@@ -4,6 +4,7 @@ import { fontePacotes } from '../src/data/fonteNode.ts';
 // acontece sem decisão (venda futura recebida, recompra exercida) aparece como aviso.
 import { describe, expect, it } from 'vitest';
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
+import { DECISAO } from '../src/config/decisaoJogador.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { Rng } from '../src/core/rng.ts';
 import { NEG_CLUBE } from '../src/config/negociacaoUtilizador.ts';
@@ -62,7 +63,8 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     const w = a.w!, st = w.jogadores!, m = w.mercado!, c = a.clube;
     w.economia!.clubes.caixa[c] = Math.max(w.economia!.clubes.caixa[c], 5e8);
     const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!;
-    const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[6];
+    // O 7.º melhor ou o seguinte que aceite mudar (19/12/2026: o clube recusa se o jogador não quiser vir).
+    const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x)).slice(6).find((x) => m.interesseJogador(x, c, a.hoje, 'transferencia').total >= DECISAO.limiar)!;
     a.comando({ tipo: 'negociar', jogador: st.ids[alvo], negocio: 'transferencia' });
     const n = m.util!.negs[0];
     a.comando({ tipo: 'propostaClube', id: n.id, valor: Math.ceil(n.pedido * 1.1), vendaFutura: 25, parcelas: 'parcelado', troca: null });

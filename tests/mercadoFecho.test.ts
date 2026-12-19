@@ -38,7 +38,7 @@ describe('mercado, fecho do Prompt 6', () => {
     expect(w.reputacao[c] - w.reputacao[pequeno]).toBeGreaterThanOrEqual(GIGANTES.descida.diferenca);
     // (a) Preço: oferta igual ao valor, o vendedor pede ≥ multiplo × o valor.
     const valor = valorMercado(w, j, dia, w.economia!.inflacao);
-    const n: Negocio = { id: 7e6, tipo: 'transferencia', jogador: j, vendedor: c, comprador: pequeno, estado: 'oferta', oferta: valor, pedido: 0, maximo: valor, salario: 0, estatuto: 'rotacao', dia, inicio: dia, rondas: [] };
+    const n: Negocio = { id: 7e6, tipo: 'transferencia', jogador: j, vendedor: c, comprador: pequeno, estado: 'oferta', oferta: valor, pedido: 0, maximo: valor, salario: 0, estatuto: 'rotacao', dia, inicio: dia, rondas: [], interesseVisto: true }; // só o preço (o interesse do jogador: interesseVenda.test)
     m.negocios.push(n);
     m.ronda(n, Rng.de(1, 'gigante', n.id));
     const mult = 1 + (GIGANTES.multiplo_max - 1) * Math.min(1, (w.reputacao[c] - GIGANTES.reputacao_min) / (GIGANTES.reputacao_max - GIGANTES.reputacao_min));

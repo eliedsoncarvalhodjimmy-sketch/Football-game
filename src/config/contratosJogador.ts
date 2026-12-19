@@ -3,6 +3,9 @@ export const ESTATUTOS = ['titular', 'rotacao', 'promessa', 'suplente'] as const
 export type Estatuto = (typeof ESTATUTOS)[number];
 
 export const CONTRATO = {
+  /** Um jogador contratado (transferência, cláusula ou livre) só pode ser vendido depois de cumprir estes dias do contrato
+   *  (6 meses). Empréstimos e pré-contratos não contam. */
+  venda_minima_dias: 182,
   /** Duração (anos) por idade: até 23 → 3–5; 24–29 → 2–5; 30–32 → 1–3; 33+ → 1–2. */
   anos: (idade: number): [number, number] => (idade <= 23 ? [3, 5] : idade <= 29 ? [2, 5] : idade <= 32 ? [1, 3] : [1, 2]),
   /** Minutos prometidos por estatuto (fracção dos jogos). */

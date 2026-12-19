@@ -21,7 +21,7 @@ import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, Jog
 import type { VistaCalendario } from '../jogo/vistasClube.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
-import { htmlInicio, htmlPlantel, htmlJogador, htmlTactica, tabelaLiga, type UiPlantel, type Rascunho } from './ecras.ts';
+import { htmlInicio, htmlPlantel, htmlJogador, htmlTactica, tabelaLiga, caixasRascunho, type UiPlantel, type Rascunho } from './ecras.ts';
 import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicial, type UiMercado, type UiAcademia, type RascNeg } from './ecrasA3.ts';
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
 import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.ts';
@@ -70,6 +70,12 @@ ligarFalhasLogos();
 /** Em qual contexto de música estamos (para não recomeçar a mesma faixa/playlist sem necessidade a cada ecrã). */
 let contextoMusica: 'menu' | 'gestao' | null = null;
 /** Contexto "menu" (antes de entrar numa carreira): música do menu, sem playlist de gestão a tocar. */
+/** Crédito do ecrã de carregamento (19/12/2026): centrado por baixo de «Gestão de futebol», em itálico serifado. */
+function creditoHtml(): string {
+  const m = /^(Desenvolvido por)\s+(.+)$/.exec(CREDITO);
+  return `<div class="in-credito"><span class="in-cred-fio"></span><span class="in-cred-por">${esc(m ? m[1] : '')}</span><span class="in-cred-nome">${esc(m ? m[2] : CREDITO)}</span></div>`;
+}
+
 function entrarMenu() { if (contextoMusica === 'menu') return; contextoMusica = 'menu'; playlistGestao.parar(); audio.definirMusica('menu', 'mus_menu'); }
 /** Contexto "gestão" (dentro de uma carreira): a playlist decide a faixa (Bloco 4), não uma música fixa. */
 function entrarGestao() { if (contextoMusica === 'gestao') return; contextoMusica = 'gestao'; audio.definirMusica('menu', null); playlistGestao.iniciar(); }
@@ -105,8 +111,8 @@ let jogoVisto = '';
 function carregamento(): { progresso: Progresso; fechar: () => void } {
   const el = document.createElement('div');
   el.id = 'intro'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'A carregar o FutCEO');
-  el.innerHTML = `<img src="./img/intro.jpg" alt=""><div class="in-topo"><div class="in-logo">FutCEO</div><div class="in-sub">Gestão de futebol</div></div>
-    <div class="in-baixo"><div class="in-etapa">A iniciar…</div><div class="in-barra"><i></i></div><div class="in-dica">${DICAS[Math.floor(Math.random() * DICAS.length)]}</div><div class="in-saltar" hidden>Toca para continuar</div></div><div class="in-credito">${esc(CREDITO)}</div>`;
+  el.innerHTML = `<img src="./img/intro.jpg" alt=""><div class="in-topo"><div class="in-logo">FutCEO</div><div class="in-sub">Gestão de futebol</div>${creditoHtml()}</div>
+    <div class="in-baixo"><div class="in-etapa">A iniciar…</div><div class="in-barra"><i></i></div><div class="in-dica">${DICAS[Math.floor(Math.random() * DICAS.length)]}</div><div class="in-saltar" hidden>Toca para continuar</div></div>`;
   document.body.appendChild(el);
   let pronto = false;
   const fechar = () => { el.classList.add('fora'); setTimeout(() => el.remove(), 500); };
@@ -841,9 +847,80 @@ function actualizarBadgeImprensa(n: number) {
   document.querySelector('#b-imp .badge')?.remove();
 }
 
+/** Põe um jogador como titular numa caixa da táctica (sai de outra caixa onde estivesse sugerido). */
+function trocarNaCaixa(k: number, id: string) {
+  const r = UI.rascunho!;
+  for (const x of Object.keys(r.trocas)) if (r.trocas[Number(x)] === id) delete r.trocas[Number(x)];
+  r.trocas[k] = id;
+}
+
+/** Arrastar um jogador para outra posição na táctica (19/12/2026): com o rato basta arrastar; no ecrã táctil mantém-se o
+ *  dedo ~0,3 s no jogador (assim deslizar a página continua a funcionar). Pointer events: o drag & drop do HTML não
+ *  funciona no ecrã táctil. Um toque sem arrastar continua a ser um toque. */
+let arrastou = false, travarToque = false;
+function ligarArrastar(alvo: HTMLElement) {
+  let ini: { id: string; x: number; y: number; el: HTMLElement; pid: number; pronto: boolean; t: number } | null = null, fantasma: HTMLElement | null = null;
+  const fim = () => { if (ini) clearTimeout(ini.t); fantasma?.remove(); fantasma = null; ini = null; document.querySelectorAll('.dcx.alvo, .dl.pega').forEach((e) => e.classList.remove('alvo', 'pega')); };
+  const caixaEm = (x: number, y: number) => {
+    if (fantasma) fantasma.style.display = 'none';
+    const c = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-caixa]') ?? null;
+    if (fantasma) fantasma.style.display = '';
+    return c;
+  };
+  const comecar = (x: number, y: number) => {
+    if (!ini) return;
+    fantasma = ini.el.cloneNode(true) as HTMLElement;
+    fantasma.className += ' dl-fantasma';
+    fantasma.style.width = `${ini.el.getBoundingClientRect().width}px`;
+    fantasma.style.left = `${x}px`; fantasma.style.top = `${y}px`;
+    document.body.appendChild(fantasma);
+    ini.el.classList.add('pega');
+    try { ini.el.setPointerCapture(ini.pid); } catch { /* sem captura */ }
+    navigator.vibrate?.(15);
+  };
+  // Enquanto arrasta, o dedo não desliza a página (um só ouvinte no documento, seja qual for o ecrã).
+  if (!travarToque) { travarToque = true; document.addEventListener('touchmove', (ev) => { if (document.querySelector('.dl-fantasma')) ev.preventDefault(); }, { passive: false }); }
+  alvo.addEventListener('pointerdown', (ev) => {
+    const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-arrastar]');
+    if (!el || !UI.rascunho || ev.button > 0) return;
+    fim();
+    const toque = ev.pointerType !== 'mouse';
+    ini = { id: el.dataset.arrastar!, x: ev.clientX, y: ev.clientY, el, pid: ev.pointerId, pronto: !toque, t: 0 };
+    if (toque) { const x = ev.clientX, y = ev.clientY; ini.t = window.setTimeout(() => { if (ini) { ini.pronto = true; comecar(x, y); } }, 300); }
+  });
+  alvo.addEventListener('pointermove', (ev) => {
+    if (!ini || ev.pointerId !== ini.pid) return;
+    const longe = Math.hypot(ev.clientX - ini.x, ev.clientY - ini.y) >= 8;
+    if (!fantasma) {
+      if (!longe) return;
+      if (!ini.pronto) return fim(); // mexeu o dedo antes de segurar: é deslizar a página
+      comecar(ev.clientX, ev.clientY);
+    }
+    ev.preventDefault();
+    fantasma!.style.left = `${ev.clientX}px`; fantasma!.style.top = `${ev.clientY}px`;
+    const sob = caixaEm(ev.clientX, ev.clientY);
+    document.querySelectorAll('.dcx.alvo').forEach((e) => { if (e !== sob) e.classList.remove('alvo'); });
+    sob?.classList.add('alvo');
+  });
+  alvo.addEventListener('pointerup', (ev) => {
+    if (!ini || ev.pointerId !== ini.pid) return;
+    if (fantasma) {
+      arrastou = true;
+      const k = caixaEm(ev.clientX, ev.clientY)?.dataset.caixa, id = ini.id;
+      fim();
+      if (k !== undefined && UI.rascunho) { trocarNaCaixa(Number(k), id); void carregarVista(); }
+      return;
+    }
+    fim();
+  });
+  alvo.addEventListener('pointercancel', fim);
+}
+
 /** Eventos do conteúdo (delegação): navegação, filtros do plantel, promoções e a táctica. */
 function ligarConteudo(alvo: HTMLElement) {
+  ligarArrastar(alvo);
   alvo.addEventListener('click', async (ev) => {
+    if (arrastou) { arrastou = false; ev.stopPropagation(); return; }
     const el = (ev.target as HTMLElement).closest<HTMLElement>(`${SELECTOR},${SELECTOR_A4},${SELECTOR_CLUBE},${SELECTOR_IMP},${SELECTOR_REU}`);
     if (!el) return;
     const d = el.dataset;
@@ -856,7 +933,7 @@ function ligarConteudo(alvo: HTMLElement) {
     if (d.despromover) { ev.stopPropagation(); return despromover(d.despromover, d.nome ?? '', d.para ?? ''); }
     if (d.titular) {
       const [k, id] = d.titular.split(':');
-      UI.rascunho!.trocas[Number(k)] = id;
+      trocarNaCaixa(Number(k), id);
       return void carregarVista();
     }
     if (d.selecoesComp || d.selecoesAba) {
@@ -902,7 +979,7 @@ function ligarConteudo(alvo: HTMLElement) {
       const instr: Partial<Instrucoes> = {};
       for (const k of Object.keys(r.instrucoes) as (keyof Instrucoes)[]) if ((r.instrucoes[k] ?? 0) !== (v.instrucoesTreinador[k] ?? 0)) instr[k] = r.instrucoes[k];
       const trocou = Object.keys(r.trocas).length > 0;
-      const onze = trocou ? v.caixas.map((cx, k) => r.trocas[k] ?? cx.jogadores[0]?.id).filter((x): x is string => !!x) : undefined;
+      const onze = trocou ? caixasRascunho(v.caixas, r.trocas).map((x) => x.titular?.id).filter((x): x is string => !!x) : undefined;
       const cmd: Comando = { tipo: 'sugerir', ...(r.formacao !== v.formacaoTreinador ? { formacao: r.formacao } : {}), ...(Object.keys(instr).length ? { instrucoes: instr } : {}), ...(onze && onze.length === 11 ? { onze } : {}) };
       if (!cmd.formacao && !cmd.instrucoes && !cmd.onze) { alert('A sugestão é igual ao plano do treinador.'); return; }
       if (await comando(cmd)) { UI.rascunho = null; UI.formacaoVer = null; void carregarVista(); }

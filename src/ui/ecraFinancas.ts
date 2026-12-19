@@ -87,29 +87,32 @@ function marcas(lo: number, hi: number): number[] {
   return out;
 }
 
-/** Saldo de caixa projectado (18/12/2026, refeito): área por baixo da linha (verde acima de zero, vermelha abaixo),
- *  meses com nome, eixo com valores redondos, mínimo assinalado e resumo por cima. Desenhado estreito para ler no telemóvel. */
-function linhaSaldo(caixa: number, pts: number[], base: number[] | null, mes0: number): string {
-  const W = 360, H = 200, e = 50, d = 10, t = 14, b = 24, todos = [caixa, ...pts, ...(base ?? [])];
-  const m = marcas(Math.min(0, ...todos), Math.max(1, ...todos)), lo = m[0], hi = m[m.length - 1];
-  const x = (i: number) => e + (i * (W - e - d)) / 12, y = (v: number) => t + ((H - t - b) * (hi - v)) / (hi - lo || 1);
-  const serie = [caixa, ...pts], y0 = y(Math.max(lo, Math.min(hi, 0)));
-  const linha = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const area = `${linha(serie)} L${x(12).toFixed(1)},${y0.toFixed(1)} L${x(0).toFixed(1)},${y0.toFixed(1)} Z`;
-  const eixo = m.map((v) => `<line x1="${e}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'g-zero' : 'g-linha'}"/><text x="${e - 5}" y="${y(v) + 4}" text-anchor="end" class="g-eixo">${v === 0 ? '0' : Math.abs(v) >= 1e6 ? `${(v / 1e6).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} M€` : `${Math.round(v / 1e3)} mil €`}</text>`).join('');
-  const meses = serie.map((_, i) => (i % 2 === 0 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="g-eixo">${i === 0 ? 'hoje' : MES3[(mes0 + i) % 12]}</text>` : '')).join('');
+/** Fluxo de caixa projectado (19/12/2026, a pedido do utilizador: barras como num fluxo mensal, sem linha): uma barra por
+ *  mês com a variação do saldo — azul quando o mês fecha positivo, vermelha quando fecha negativo —, eixo com valores
+ *  redondos e o zero marcado. Com cenários, o contorno tracejado mostra o mês sem eles. Resumo do saldo por cima. */
+export function barrasFluxo(caixa: number, pts: number[], base: number[] | null, mes0: number): string {
+  const fluxo = (vs: number[]) => vs.map((v, i) => v - (i ? vs[i - 1] : caixa));
+  const f = fluxo(pts), fb = base ? fluxo(base) : null;
+  const W = 360, H = 210, e = 50, d = 8, t = 12, b = 26, todos = [...f, ...(fb ?? [])];
+  const vmax = Math.max(0, ...todos, 1), m = marcas(Math.min(0, ...todos), vmax);
+  while (m[m.length - 1] < vmax) m.push(m[m.length - 1] + (m[1] - m[0])); // a barra mais alta cabe sempre
+  const lo = m[0], hi = m[m.length - 1];
+  const y = (v: number) => t + ((H - t - b) * (hi - v)) / (hi - lo || 1), y0 = y(0);
+  const passo = (W - e - d) / f.length, lb = Math.max(6, passo * 0.62);
+  const cx = (i: number) => e + passo * (i + 0.5);
+  const eur = (v: number) => (v === 0 ? '0' : Math.abs(v) >= 1e6 ? `${(v / 1e6).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} M€` : `${Math.round(v / 1e3)} mil €`);
+  const eixo = m.map((v) => `<line x1="${e}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'g-base' : 'g-linha'}"/><text x="${e - 5}" y="${y(v) + 4}" text-anchor="end" class="g-eixo">${eur(v)}</text>`).join('');
+  const rect = (i: number, v: number) => { const y1 = Math.min(y(v), y0), h = Math.max(1, Math.abs(y(v) - y0)); return { x: cx(i) - lb / 2, y: y1, h }; };
+  const fantasma = fb ? fb.map((v, i) => { if (Math.abs(v - f[i]) < 0.02 * Math.max(1, Math.abs(f[i]))) return ''; const r = rect(i, v); return `<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${lb.toFixed(1)}" height="${r.h.toFixed(1)}" fill="none" stroke="var(--suave)" stroke-dasharray="3 3"/>`; }).join('') : '';
+  const barras = f.map((v, i) => { const r = rect(i, v); return `<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${lb.toFixed(1)}" height="${r.h.toFixed(1)}" rx="2" fill="${v < 0 ? 'var(--mau)' : 'var(--info)'}"><title>${MES3[(mes0 + i + 1) % 12]}: ${v < 0 ? '−' : '+'}${fM(Math.abs(v))} · saldo ${fM(pts[i])}</title></rect>`; }).join('');
+  const meses = f.map((_, i) => `<text x="${cx(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="g-eixo g-mes">${MES3[(mes0 + i + 1) % 12]}</text>`).join('');
   const iMin = pts.reduce((a, v, i) => (v < pts[a] ? i : a), 0), vMin = pts[iMin];
   const fim = pts[pts.length - 1], dif = fim - caixa;
-  const resumo = `<div class="sal-res"><div><span class="rot">Hoje</span><b class="num">${fM(caixa)}</b></div>
+  const resumo = `<div class="sal-res"><div><span class="rot">Saldo hoje</span><b class="num">${fM(caixa)}</b></div>
     <div><span class="rot">Ponto mais baixo</span><b class="num" style="color:${vMin < 0 ? 'var(--mau)' : 'inherit'}">${fM(vMin)}</b><small class="muted">${MES3[(mes0 + iMin + 1) % 12]}</small></div>
     <div><span class="rot">Daqui a 12 meses</span><b class="num" style="color:${fim < 0 ? 'var(--mau)' : 'inherit'}">${fM(fim)}</b><small style="color:${dif >= 0 ? 'var(--bom)' : 'var(--mau)'}">${dif >= 0 ? '▲' : '▼'} ${fM(Math.abs(dif))}</small></div></div>`;
-  return `${resumo}<svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="Saldo de caixa projectado a 12 meses">
-    <defs><clipPath id="sal-cima"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath><clipPath id="sal-baixo"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath></defs>${eixo}
-    <path d="${area}" fill="var(--bom)" opacity=".16" clip-path="url(#sal-cima)"/><path d="${area}" fill="var(--mau)" opacity=".2" clip-path="url(#sal-baixo)"/>
-    ${base ? `<path d="${linha([caixa, ...base])}" fill="none" stroke="var(--suave)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
-    <path d="${linha(serie)}" fill="none" stroke="var(--info)" stroke-width="2.5" stroke-linejoin="round"/>
-    ${serie.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === 0 || i === iMin + 1 || i === 12 ? 4 : 2.5}" fill="${v < 0 ? 'var(--mau)' : 'var(--info)'}" stroke="var(--cartao)" stroke-width="1"><title>${i === 0 ? 'Hoje' : MES3[(mes0 + i) % 12]}: ${fM(v)}</title></circle>`).join('')}${meses}</svg>
-    <div class="g-leg"><span><i style="background:var(--info)"></i>${base ? 'Saldo com os cenários' : 'Saldo previsto'}</span>${base ? '<span><i style="background:var(--suave)"></i>Sem cenários</span>' : ''}<span><i style="background:var(--mau);opacity:.5"></i>Abaixo de zero</span></div>`;
+  return `${resumo}<svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="Fluxo de caixa mensal projectado a 12 meses">${eixo}${fantasma}${barras}<line x1="${e}" x2="${W - d}" y1="${y0}" y2="${y0}" class="g-base"/>${meses}</svg>
+    <div class="g-leg"><span><i style="background:var(--info)"></i>Mês positivo</span><span><i style="background:var(--mau)"></i>Mês negativo</span>${base ? '<span><i style="background:none;border:1px dashed var(--suave)"></i>Sem cenários</span>' : ''}</div>`;
 }
 function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null): string {
   const g = p.geral, d = p.direccao, a = v.adeptos;
@@ -245,7 +248,7 @@ function projeccoes(p: VistaFinancasP12, cen: number): string {
   const nomes = ['Vender o jogador mais valioso', 'Subir os bilhetes 10%', 'Falhar a Europa', 'Renegociar como o director aconselha'];
   return `<div class="filtros cenarios" role="group" aria-label="Cenários">${nomes.map((n, i) => `<button class="chip-cen ${cen & (1 << i) ? 'on' : ''}" data-fin-cen="${1 << i}" aria-pressed="${!!(cen & (1 << i))}">${n}</button>`).join('')}</div>
     <div class="grelha">
-      <section class="c s12"><h2>Saldo de caixa — próximos 12 meses</h2>${linhaSaldo(p.geral.caixa, pr.meses.map((m) => m.saldo), base ? base.meses.map((m) => m.saldo) : null, p.mesHoje)}
+      <section class="c s12"><h2>Fluxo de caixa — próximos 12 meses</h2>${barrasFluxo(p.geral.caixa, pr.meses.map((m) => m.saldo), base ? base.meses.map((m) => m.saldo) : null, p.mesHoje)}
         ${pr.notas.length ? `<ul class="notas">${pr.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<div class="rot">Sem cenários: receitas e despesas correntes, prestações dos contratos tal como estão.</div>'}</section>
       <section class="c s7"><h2>Mês a mês</h2><div class="tab-wrap"><table><thead><tr><th>Mês</th><th class="r so-l">Receitas</th><th class="r so-l">Despesas</th><th class="r">Prestações</th><th class="r">Saldo</th></tr></thead><tbody>
         ${pr.meses.map((m) => `<tr><td>+${m.mes}</td><td class="r so-l">${fM(m.receita)}</td><td class="r so-l">${fM(m.despesa)}</td><td class="r">${fM(m.prestacoes)}</td><td class="r"><b style="color:${m.saldo < 0 ? 'var(--mau)' : 'inherit'}">${fM(m.saldo)}</b></td></tr>`).join('')}</tbody></table></div></section>

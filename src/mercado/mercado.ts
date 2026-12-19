@@ -49,7 +49,7 @@ import { MinutosJogadores } from './minutos.ts';
 import { MINUTOS as MIN } from '../config/minutos.ts';
 import { Atractividade, europeia } from './atractividade.ts';
 import { ATRACTIVIDADE as ATR } from '../config/atractividade.ts';
-import { DECISAO } from '../config/decisaoJogador.ts';
+import { DECISAO, INTERESSE_VENDA as IV } from '../config/decisaoJogador.ts';
 
 export type TipoNegocio = 'transferencia' | 'livre' | 'emprestimo' | 'clausula' | 'pre_contrato' | 'formacao';
 export type EstadoNegocio = 'oferta' | 'recompra' | 'termos' | 'exames' | 'registo' | 'concluido' | 'falhou';
@@ -86,6 +86,9 @@ export interface Negocio {
   util?: TermosUtilizador;
   /** Oferta por um jogador do utilizador à espera da resposta dele. */
   aguardaUtilizador?: boolean;
+  /** Interesse do jogador já avaliado (19/12/2026); `pressao`: o jogador quer sair e pressiona o vendedor. */
+  interesseVisto?: boolean;
+  pressao?: boolean;
   /** Direitos que o vendedor (IA) pede nesta venda (Prompt 6): % de venda futura e múltiplo de recompra (0 = nenhum). */
   direitosPlano?: { vendaFutura: number; recompra: number; anosRecompra: number };
   /** O vendedor aceitou, mas um clube tem a recompra: espera a decisão dele até este dia. */
@@ -154,7 +157,7 @@ export class Mercado {
   private listados = new Map<string, number[]>();
   private emprestaveis = new Map<string, number[]>();
   private ordem = new Map<number, number>();
-  private hoje = 0;
+  hoje = 0;
   /** Mercado do clube do utilizador (Prompt 5): negociações, ofertas recebidas, shortlist. */
   util: MercadoUtilizador | null = null;
   /** Prompt 18, Bloco 2: necessidade, expectativa e défice de minutos (mensal). */
@@ -535,6 +538,10 @@ export class Mercado {
   abrir(tipo: TipoNegocio, j: number, comprador: number, dia: number, oferta: number, maximo: number, rng: Rng): Negocio | null {
     const st = this.w.jogadores!;
     if (this.negocios.some((n) => n.jogador === j && n.comprador === comprador)) return null;
+    // Emprestado (19/12/2026): ninguém o contrata nem o pede emprestado até voltar ao dono (o pré-contrato é com o jogador).
+    if (tipo !== 'pre_contrato' && tipo !== 'livre' && this.contratos.emprestimo.has(j)) return null;
+    // Recém-contratado (19/12/2026): só se vende depois de 6 meses de contrato.
+    if ((tipo === 'transferencia' || tipo === 'clausula') && this.vendivelEm(j) > dia) return null;
     // Proibição de contratar (src/club/proibicao.ts): o clube não abre negócios de entrada.
     if (proibicaoContratar(this.w.economia, comprador)) return null;
     const vend = tipo === 'livre' ? -1 : st.clube[j];
@@ -565,6 +572,7 @@ export class Mercado {
     const w = this.w, st = w.jogadores!, e = w.economia!;
     const cn = w.clubes[n.comprador].nome;
     const rival = this.interessados(n.jogador);
+    if (n.tipo !== 'pre_contrato' && n.tipo !== 'livre' && (n.estado === 'oferta' || n.estado === 'termos' || n.estado === 'exames') && this.contratos.emprestimo.has(n.jogador)) return this.falhar(n, `${st.nomes[n.jogador]} está emprestado`);
     if (n.estado === 'oferta') {
       if (n.tipo === 'emprestimo' && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} não empresta: plantel no mínimo`);
       // DECISIONS 265: o empréstimo acaba no fim da época do clube que recebe; não pode ir além do contrato com o dono
@@ -585,6 +593,14 @@ export class Mercado {
       }
       if (n.tipo === 'emprestimo') { n.estado = 'termos'; n.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} aceita emprestar` }); return; }
       if (st.clube[n.jogador] !== n.vendedor) return this.falhar(n, 'o jogador já saiu do clube');
+      // Interesse do jogador (19/12/2026): sem interesse no destino, o vendedor recusa logo; quem quer sair pressiona.
+      if (n.tipo === 'transferencia' && !n.interesseVisto && this.contratos.listado[n.jogador] !== 3) {
+        n.interesseVisto = true;
+        const it = this.interesseJogador(n.jogador, n.comprador, n.dia, n.tipo), nome = st.nomes[n.jogador], vn = w.clubes[n.vendedor].nome;
+        if (it.quer) { n.pressao = true; n.rondas.push({ dia: n.dia, texto: `${nome} quer sair e pressiona o ${vn} para ser vendido` }); }
+        else if (!(this.util && n.vendedor === this.util.clube) && this.recusaVenda(it, n.jogador, n.comprador, n.dia))
+          return this.falhar(n, `${vn} recusa vender: ${it.semEspaco ? `${nome} não vê espaço no plantel do ${cn}` : `${nome} não quer ir para o ${cn}`}`);
+      }
       // O vendedor não fica abaixo do plantel mínimo (excepto na venda forçada).
       if (this.contratos.listado[n.jogador] !== 3 && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} não vende: plantel no mínimo`);
       // Nem abaixo do mínimo absoluto do grupo de posições (Bloco C).
@@ -624,6 +640,8 @@ export class Mercado {
         if (w.liga[n.vendedor] === w.liga[n.comprador] && w.reputacao[n.comprador] >= w.reputacao[n.vendedor] - RIVAL_DIRECTO.margem_reputacao)
           n.pedido = Math.min(PRECO.preco_maximo, Math.max(n.pedido, Math.round(valorMercado(w, n.jogador, n.dia, e.inflacao) * RIVAL_DIRECTO.multiplo / 10000) * 10000));
       }
+      // Pressão do jogador que quer sair: o vendedor (IA) baixa o pedido.
+      if (n.pressao && !vendeUtil) { n.pedido = Math.round((n.pedido * (1 - IV.desconto_pressao)) / 10000) * 10000; n.idolo = false; }
       // Contra-proposta do vendedor igualada: aceita.
       let resp: 'aceitar' | 'recusar' | { contra: number };
       if (n.contra && n.oferta >= n.contra) resp = 'aceitar';
@@ -633,7 +651,7 @@ export class Mercado {
         if (r === 'aguarda') { n.aguardaUtilizador = true; return; }
         n.aguardaUtilizador = false;
         if (r === 'expirou') return this.falhar(n, `${w.clubes[n.vendedor].nome} não respondeu à oferta`);
-        if (r === 'recusar' || (typeof r === 'object' && 'emprestimo' in r)) return this.falhar(n, `${w.clubes[n.vendedor].nome} recusa vender`);
+        if (r === 'recusar' || (typeof r === 'object' && 'emprestimo' in r)) { if (n.pressao) this.pressaoRecusada(n); return this.falhar(n, `${w.clubes[n.vendedor].nome} recusa vender`); }
         resp = r;
       } else resp = e.controlador(n.vendedor).responderOferta?.(w, e, n.vendedor, { jogador: n.jogador, comprador: n.comprador, oferta: n.oferta, pedido: n.pedido }) ?? this.respostaIA(n);
       if (resp === 'aceitar') {
@@ -681,13 +699,7 @@ export class Mercado {
       // Termos pessoais: o jogador decide (salário pedido no clube comprador, minutos pelo estatuto previsto).
       const ordem = this.plantel(n.comprador).filter((x) => st.ovrNat(x) > st.ovrNat(n.jogador)).length;
       n.estatuto = ordem < 11 ? 'titular' : ordem < 18 ? 'rotacao' : st.idade(n.jogador, n.dia) <= 21 ? 'promessa' : 'suplente';
-      let sal = salarioPedido(w, n.jogador, this.salarioMercado(n.jogador, n.comprador, n.dia), n.dia);
-      if (n.tipo === 'livre') sal *= Math.max(CONTRATO.livre_minimo, 1 - CONTRATO.livre_desconto_mes * ((n.dia - this.contratos.livreDesde[n.jogador]) / 30));
-      if (n.tipo === 'emprestimo') sal = st.salario[n.jogador];
-      // Donos ricos e ambiciosos pagam acima do mercado para atrair reforços (pago com as injecções).
-      const dn = e.donos[n.comprador];
-      if (n.tipo !== 'emprestimo' && dn && PREMIO_SALARIAL_DONO[dn.tipo]) sal *= 1 + PREMIO_SALARIAL_DONO[dn.tipo] * Math.max(0, dn.atributos.ambicao - 10) / 10;
-      n.salario = Math.round(Math.min(tectoSalario(w, n.comprador), sal) / 1000) * 1000;
+      n.salario = this.salarioTermos(n.jogador, n.comprador, n.tipo, n.dia);
       // Prompt 18, Bloco 2: o jovem avalia os minutos que teria no destino; o empréstimo também precisa do sim do jogador.
       const jovemMin = this.minutos.necessidade(n.jogador, n.dia) >= MIN.condicao_necessidade;
       const minDest = jovemMin ? this.minutos.expectativaDestino(n.jogador, n.comprador, n.dia) : CONTRATO.minutos_prometidos[n.estatuto];
@@ -796,6 +808,53 @@ export class Mercado {
     n.rondas.push({ dia: n.dia, texto: `${this.w.clubes[n.comprador].nome} sobe a oferta para ${M(n.oferta)}` });
   }
 
+  /** Interesse do jogador na mudança para `comprador` (19/12/2026): a pontuação da decisão do jogador com o salário que
+   *  pediria (pelo menos o actual) e os minutos que espera lá (sem lugar na equipa principal se entrar no Sub-21/Sub-18). `quer`: quer sair. */
+  interesseJogador(j: number, comprador: number, dia: number, tipo: TipoNegocio): { total: number; clube: number; semEspaco: boolean; quer: boolean } {
+    const w = this.w, st = w.jogadores!;
+    const esc = this.escalaoJovemEntrada(j, comprador, tipo);
+    const ordem = this.plantel(comprador).filter((x) => x !== j && st.ovrNat(x) > st.ovrNat(j)).length;
+    const estatuto = ordem < 11 ? 'titular' : ordem < 18 ? 'rotacao' : st.idade(j, dia) <= 21 ? 'promessa' : 'suplente';
+    const jovemMin = this.minutos.necessidade(j, dia) >= MIN.condicao_necessidade;
+    const minutos = esc ? CONTRATO.minutos_prometidos.promessa : jovemMin ? this.minutos.expectativaDestino(j, comprador, dia) : CONTRATO.minutos_prometidos[estatuto];
+    // O salário negoceia-se: conta o melhor que os termos oferecem (com a segunda tentativa, +15%) e pelo menos o actual.
+    const salario = Math.max(st.salario[j], this.salarioTermos(j, comprador, tipo, dia) * 1.15);
+    const pp = pontuarProposta(w, this, j, { clube: comprador, salario, minutos, emprestimo: tipo === 'emprestimo' }, dia);
+    // Ir para os Sub-21/Sub-18 pesa contra, excepto num clube mais prestigiado do que o actual (os juniores de um grande atraem).
+    const actual = st.clube[j], penJovem = esc && !(actual >= 0 && w.reputacao[comprador] > w.reputacao[actual]) ? IV.escalao_jovem : 0;
+    const total = pp.total - penJovem;
+    // O que o clube comprador desperta (sem o salário e a ligação ao clube actual, que se tratam nos termos pessoais).
+    const clube = IV.parcelas_clube.reduce((a, k) => a + (pp.parcelas[k] ?? 0), 0) - penJovem;
+    const quer = this.contratos.descontentamento[j] >= DECISAO.pede_saida || this.contratos.listado[j] === 2 || total >= DECISAO.limiar + IV.margem_quer_ir;
+    return { total, clube, semEspaco: esc > 0 || estatuto === 'suplente', quer };
+  }
+
+  /** O clube vendedor recusa: o jogador não quer sair e o comprador não lhe desperta interesse (ou não tem lugar para ele). */
+  recusaVenda(it: { clube: number; quer: boolean }, j: number, comprador: number, dia: number): boolean {
+    return !it.quer && it.clube + Rng.de(this.w.semente, 'recusa-venda', this.w.jogadores!.ids[j], comprador, dia).normal(0, DECISAO.ruido) < -IV.margem_recusa;
+  }
+
+  /** Salário que o comprador oferece nos termos pessoais (o pedido no mercado do comprador; prémio dos donos ricos). */
+  private salarioTermos(j: number, comprador: number, tipo: TipoNegocio, dia: number): number {
+    const w = this.w, st = w.jogadores!;
+    let sal = salarioPedido(w, j, this.salarioMercado(j, comprador, dia), dia);
+    if (tipo === 'livre') sal *= Math.max(CONTRATO.livre_minimo, 1 - CONTRATO.livre_desconto_mes * ((dia - this.contratos.livreDesde[j]) / 30));
+    if (tipo === 'emprestimo') sal = st.salario[j];
+    // Donos ricos e ambiciosos pagam acima do mercado para atrair reforços (pago com as injecções).
+    const dn = w.economia!.donos[comprador];
+    if (tipo !== 'emprestimo' && dn && PREMIO_SALARIAL_DONO[dn.tipo]) sal *= 1 + PREMIO_SALARIAL_DONO[dn.tipo] * Math.max(0, dn.atributos.ambicao - 10) / 10;
+    return Math.round(Math.min(tectoSalario(w, comprador), sal) / 1000) * 1000;
+  }
+
+  /** O utilizador recusou vender quem quer sair: o descontentamento sobe e a moral desce (e pode pedir para sair). */
+  private pressaoRecusada(n: Negocio) {
+    const st = this.w.jogadores!, k = this.contratos, j = n.jogador;
+    k.descontentamento[j] = Math.min(100, k.descontentamento[j] + IV.descontentamento_recusa);
+    st.moral[j] = Math.max(1, st.moral[j] - IV.moral_recusa);
+    if (k.descontentamento[j] >= DECISAO.pede_saida && k.listado[j] === 0) k.listado[j] = 2;
+    this.util?.avisar(n.dia, `${st.nomes[j]} queria ir para o ${this.w.clubes[n.comprador].nome} e não gostou da recusa: a moral desce.`);
+  }
+
   /** Resposta da IA do vendedor: aceita a partir do pedido; contra-proposta perto dele; recusa longe. */
   respostaIA(n: Negocio): 'aceitar' | 'recusar' | { contra: number } {
     const w = this.w, st = w.jogadores!, e = w.economia!, mt = e.ia.mente, E = DESVIOS.efeito;
@@ -806,6 +865,8 @@ export class Mercado {
     const contra = () => ({ contra: Math.round((n.oferta + N.contra * (n.pedido - n.oferta)) / 10000) * 10000 });
     const base: 'aceitar' | 'recusar' | { contra: number } = n.idolo ? 'recusar' : n.oferta >= n.pedido ? 'aceitar' : n.oferta >= limiar * n.pedido ? contra() : 'recusar';
     if (c < 0 || n.tipo !== 'transferencia') return base;
+    // O jogador quer sair: o vendedor não trava a venda pelo contexto.
+    if (base === 'aceitar' && n.pressao) return base;
     // Prompt 18: desvios por contexto.
     const ctx = mt.contextos(c, dia), chave = n.id * 16 + (n.respostas ?? 0);
     const titular = !!this.planos.porClube.get(c)?.lugar.get(j)?.titular;
@@ -875,7 +936,12 @@ export class Mercado {
     if (n.tipo === 'emprestimo') {
       // Empréstimo com minutos mínimos (Prompt 18): prometidos quando o destino espera pô-lo a jogar.
       const expD = this.minutos.expectativaDestino(j, para, n.dia);
-      k.emprestimo.set(j, { base: baseEmprestimo(w, j), ovr0: st.ovrNat(j), dono: de, ate: fimEmprestimo(w, para, n.dia, n.emprestimo?.meses), salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
+      // O fim conta-se do dia em que o empréstimo se conclui (19/12/2026): um acordo antigo que só fecha quando a janela
+      // abre não pode ficar com um fim já passado (o jogador nunca voltaria ao dono).
+      const dc = Math.max(n.dia, this.hoje);
+      let ate = fimEmprestimo(w, para, dc, n.emprestimo?.meses);
+      if (ate <= dc) ate = fimEmprestimo(w, para, dc);
+      k.emprestimo.set(j, { base: baseEmprestimo(w, j), ovr0: st.ovrNat(j), dono: de, ate, salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, minutos: expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
       this.mover(j, de, para, n.dia);
       this.recalcularFolha(de); this.recalcularFolha(para);
       this.estat.emprestimos++;
@@ -957,6 +1023,7 @@ export class Mercado {
       this.estruturaSalarial(para, j);
       // Compra a um Sub-21/Sub-18 de outro clube: entra no mesmo escalão do comprador (fora das regras da equipa principal).
       const escJ = this.escalaoJovemEntrada(j, para, n.tipo);
+      k.assinou[j] = n.dia;
       if (de >= 0) this.mover(j, de, para, n.dia);
       else { st.clube[j] = para; w.plantel[para].push(j); k.chegada[j] = n.dia; const g = this.livres.get(this.grupo(j))!; const i = g.indexOf(j); if (i >= 0) g.splice(i, 1); }
       if (escJ && w.academia) { w.plantel[para] = w.plantel[para].filter((x) => x !== j); w.academia.entrarEscalao(j, para, escJ, n.dia); }
@@ -994,6 +1061,12 @@ export class Mercado {
     }
     if (this.registo.length > 60000) this.registo = this.registo.slice(-30000);
     for (const x of this.interessados(j)) if (x !== n) this.falhar(x, `${st.nomes[j]} assinou por outro clube`);
+  }
+
+  /** Dia a partir do qual o jogador pode ser vendido (0 = já pode): CONTRATO.venda_minima_dias depois de assinar. */
+  vendivelEm(j: number): number {
+    const a = this.contratos.assinou[j] ?? 0;
+    return a > 0 ? a + CONTRATO.venda_minima_dias : 0;
   }
 
   private mover(j: number, de: number, para: number, dia: number) {
@@ -1598,6 +1671,9 @@ export class Mercado {
       // Com a janela do fim de contratos (+45 dias): quem volta depois do fecho de época do dono com o contrato a acabar fica livre.
       if (em.aguardaObrigacao) continue;
       if (em.ate <= segunda && c >= 0 && emprestimoAMeio(w, c, em.ate)) this.acabarEmprestimo(j, c, em, segunda, segunda + 45);
+      // Rede de segurança (19/12/2026): um empréstimo que já acabou há mais de uma semana e que a passagem de época não
+      // fechou (outro calendário, acordo concluído tarde) acaba agora: o jogador volta ao dono.
+      else if (em.ate < segunda - 7 && c >= 0) this.acabarEmprestimo(j, c, em, segunda, segunda + 45);
     }
   }
 

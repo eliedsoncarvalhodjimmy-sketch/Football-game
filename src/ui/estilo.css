@@ -267,8 +267,10 @@ td.r, th.r { text-align: right; }
 .in-barra { width: min(420px, 80vw); height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
 .in-barra i { display: block; height: 100%; width: 0; background: #fff; transition: width .5s ease; }
 .in-dica { max-width: 460px; font-size: 13px; color: #b9bcc2; }
-.in-credito { position: absolute; right: 16px; bottom: 12px; z-index: 1; font-size: 12px; color: #c9ccd2; letter-spacing: .04em; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
-@media (max-width: 600px) { .in-credito { right: 0; left: 0; text-align: center; bottom: 10px; } .in-baixo { bottom: calc(6vh + 18px); } }
+.in-credito { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 18px; text-shadow: 0 1px 8px rgba(0,0,0,.85); }
+.in-cred-fio { width: 38px; height: 1px; background: linear-gradient(90deg, transparent, rgba(232,234,238,.7), transparent); margin-bottom: 6px; }
+.in-cred-por { font-family: var(--f-texto); font-size: 9.5px; letter-spacing: .32em; text-transform: uppercase; color: #a9adb5; }
+.in-cred-nome { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 500; font-size: 21px; letter-spacing: .02em; color: #eef0f3; }
 .in-saltar { font-size: 11px; color: #8d9198; letter-spacing: .08em; text-transform: uppercase; }
 @keyframes in-zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #intro img { animation: none; } .in-barra i { transition: none; } }
@@ -424,6 +426,7 @@ td.r, th.r { text-align: right; }
 .hj-ag { display: flex; align-items: center; gap: 8px; } .hj-ag span:last-child { display: grid; text-align: left; } .hj-ag small { color: #b9bcc2; } .hj-agav .avatar-svg { border-radius: 50%; background: #3a4458; }
 .hj-l { display: flex; justify-content: space-between; width: 100%; font-size: 13px; } .hj-l span { color: #b9bcc2; }
 .hj-contrato { width: 100%; background: #2f9a4a; color: #fff; font-weight: 700; border-radius: 6px; padding: 6px; font-size: 13px; text-transform: uppercase; }
+.hj-emprestado { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; background: #f2c23022; border: 1px solid #f2c230; color: var(--texto, inherit); border-radius: 6px; padding: 5px 6px; font-size: 13px; margin: 4px 0; }
 .hj-cam { grid-template-columns: 1fr; }
 .hj-epoca { margin: 10px; background: rgba(15,22,34,.85); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
 .hj-tit { font-family: var(--f-num); font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #cfd3da; }
@@ -657,6 +660,10 @@ body { margin: 0; }
 .rosto svg { width: 100%; height: 100%; display: block; }
 .hj-avatar .rosto { border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .dl.sug { box-shadow: inset 3px 0 0 var(--c-uel); }
+.dl[data-arrastar] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.dl.pega { opacity: .35; }
+.dl-fantasma { position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -60%) scale(1.06); background: rgba(12,16,20,.95); border: 1px solid var(--c-uel); border-radius: 6px; box-shadow: 0 8px 22px rgba(0,0,0,.55); opacity: .95; }
+.dcx.alvo { outline: 2px solid var(--c-uel); outline-offset: 2px; }
 .dl:not(.tit):hover { background: rgba(255,255,255,.06); }
 .seg-peq { display: flex; width: 100%; } .seg-peq button { flex: 1; padding: 6px 4px; font-size: 12px; min-height: 30px; }
 .instr { display: grid; gap: 10px; } .instr label { display: grid; gap: 4px; font-size: 13px; color: var(--suave); }

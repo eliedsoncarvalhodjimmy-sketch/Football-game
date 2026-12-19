@@ -3,6 +3,7 @@ import { fontePacotes } from '../src/data/fonteNode.ts';
 // trocas que não lhe interessam e pode pedir um jogador, venda futura ou mais à vista; o agente, depois do primeiro
 // ajuste de salário, pede outras coisas (prémio, bónus, cláusula) ou mantém a posição; despromover com 25 no plantel.
 import { describe, expect, it } from 'vitest';
+import { DECISAO } from '../src/config/decisaoJogador.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { NEG_CLUBE, NEG_JOGADOR } from '../src/config/negociacaoUtilizador.ts';
 import { avaliarClube, avaliarJogador, faltasJogador } from '../src/mercado/mercadoUtilizador.ts';
@@ -46,7 +47,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
     const a = await sessao();
     const w = a.w!, st = w.jogadores!, m = w.mercado!, c = a.clube, u = m.util!;
     const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!;
-    const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[6];
+    const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x)).slice(6).find((x) => m.interesseJogador(x, a.clube, a.hoje, 'transferencia').total >= DECISAO.limiar)!;
     // Um jogador que interessa (perto da média do vendedor) e um que não (o mais fraco do plantel).
     const meus = u.trocaveis().sort((x, y) => st.ovrNat(y) - st.ovrNat(x));
     const bom = meus.slice(3).find((x) => u.interessaTroca(x, outro, a.sim!.segunda))!;
@@ -75,7 +76,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
     const b = await sessao();
     const w2 = b.w!, st2 = w2.jogadores!, m2 = w2.mercado!, u2 = m2.util!;
     const outro2 = w2.ligas[w2.liga[b.clube]].clubes.find((x) => x !== b.clube)!;
-    const alvo2 = m2.plantel(outro2).sort((x, y) => st2.ovrNat(y) - st2.ovrNat(x))[6];
+    const alvo2 = m2.plantel(outro2).sort((x, y) => st2.ovrNat(y) - st2.ovrNat(x)).slice(6).find((x) => m2.interesseJogador(x, b.clube, b.hoje, 'transferencia').total >= DECISAO.limiar)!;
     const bom2 = u2.trocaveis().sort((x, y) => st2.ovrNat(y) - st2.ovrNat(x)).slice(3).find((x) => u2.interessaTroca(x, outro2, b.sim!.segunda))!;
     b.comando({ tipo: 'negociar', jogador: st2.ids[alvo2], negocio: 'transferencia' });
     const n2 = u2.negs.at(-1)!;
@@ -97,7 +98,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
     let ecraClube = false, ecraAgente = false;
     let fechouComExigencias = false;
     for (const o of outros) {
-      const alvo = m.plantel(o).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[8];
+      const alvo = m.plantel(o).sort((x, y) => st.ovrNat(y) - st.ovrNat(x)).slice(8).find((x) => m.interesseJogador(x, a.clube, a.hoje, 'transferencia').total >= DECISAO.limiar)!;
       a.comando({ tipo: 'negociar', jogador: st.ids[alvo], negocio: 'transferencia' });
       const n = u.negs.at(-1)!;
       for (let k = 0; k < 6 && n.fase === 'clube'; k++) {
@@ -114,7 +115,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
       // Agente: depois de concordar com o clube, propostas relutantes (salário a 80%, e depois parado).
       const b = await sessao();
       const w2 = b.w!, st2 = w2.jogadores!, u2 = w2.mercado!.util!;
-      const alvo2 = w2.mercado!.plantel(o).sort((x, y) => st2.ovrNat(y) - st2.ovrNat(x))[8];
+      const alvo2 = w2.mercado!.plantel(o).sort((x, y) => st2.ovrNat(y) - st2.ovrNat(x)).slice(8).find((x) => w2.mercado!.interesseJogador(x, b.clube, b.hoje, 'transferencia').total >= DECISAO.limiar)!;
       b.comando({ tipo: 'negociar', jogador: st2.ids[alvo2], negocio: 'transferencia' });
       const n2 = u2.negs.at(-1)!;
       b.comando({ tipo: 'propostaClube', id: n2.id, valor: Math.ceil(n2.pedido * 1.05), vendaFutura: 0, parcelas: 'vista', troca: null });

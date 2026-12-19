@@ -97,7 +97,8 @@ export function pontuacaoBolasParadas(st: PlayerStore, j: number): number {
 }
 
 /** Factor de um jogador num lugar: familiaridade com a posição × adequação ao papel (face ao seu melhor papel na posição). */
-const TAB_FAM = Float32Array.from({ length: 21 }, (_, f) => factorFamiliaridade(Math.max(1, f)));
+/** Factor de rendimento por familiaridade (1–20). */
+export const TAB_FAM = Float32Array.from({ length: 21 }, (_, f) => factorFamiliaridade(Math.max(1, f)));
 
 export function factorLugar(st: PlayerStore, j: number, pos: number, papel: number): number {
   // Versatilidade (Prompt 13): a penalização por jogar fora da posição encolhe ou cresce.

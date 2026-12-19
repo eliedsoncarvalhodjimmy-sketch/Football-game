@@ -18,6 +18,8 @@ import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
 import { ESTADO } from '../config/estado.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze, condicaoActual, disponivel, limiarRotacao } from '../match/onze.ts';
+import { TAB_FAM } from '../match/ratings.ts';
+import { FAMILIARIDADE } from '../config/papeis.ts';
 import { orientacaoOnze, type TipoOrientacao } from '../balneario/orientacoes.ts';
 import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, type EscolhaTreino, type IntensidadeTreino } from '../config/condicao.ts';
 import { adequacaoEstilo, estiloDe } from '../match/estilos.ts';
@@ -75,7 +77,9 @@ export interface VistaJogador {
   /** Jogador de outro clube: o que o scouting sabe (conhecimento %, OVR em intervalo) e o que se pode fazer. */
   scouting: { conhecimento: number; ovr: [number, number]; scout: string | null; vies: string | null } | null;
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
-  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean } | null;
+  /** Emprestado (19/12/2026): o clube dono, até quando e a cláusula de compra. */
+  emprestimo?: { dono: string; coresDono: [string, string]; ate: string; clausula: string | null };
+  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
   /** Prompt 13: valor das acções (1–20) que os motores usam; null num jogador de outro clube (só há intervalos). */
@@ -106,7 +110,8 @@ const ACCOES_FICHA_GR: [string, IdAccao, 'at' | 'def'][] = [
 ];
 export const NOME_MARCADOR: Record<TipoMarcador, string> = { penaltis: 'Penáltis', livres: 'Livres directos', cantos: 'Cantos', lancamentos: 'Lançamentos longos' };
 
-export interface CaixaTactica { pos: Posicao; x: number; y: number; jogadores: { j: number; id: string; nome: string; idade: number; ovr: number; pos: Posicao; lesionado: boolean }[] }
+/** `ovr`: rendimento na posição da caixa (com a familiaridade); `ovrs`: o mesmo em cada posição (para arrastar). */
+export interface CaixaTactica { pos: Posicao; x: number; y: number; jogadores: { j: number; id: string; nome: string; idade: number; ovr: number; ovrs: Partial<Record<Posicao, number>>; pos: Posicao; lesionado: boolean }[] }
 export interface VistaTactica {
   treinador: { nome: string; idade: number | null; estilo: IdEstilo | null; estiloNome: string; formacoes: string[]; adaptabilidade: number; gestao: number };
   relacao: { capital: number; autoridade: number; conflito: number; nivel: string } | null;
@@ -241,6 +246,8 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const pot: [number, number] = scouting && m ? (() => { const p = m.scouting.estimarPotencial(clubeUtilizador, j, dia); return [p.min, p.max] as [number, number]; })() : potencialEstimado(st, j);
   const mercado: VistaJogador['mercado'] = m ? { listado: m.contratos.listado[j] > 0, shortlist: !!m.util?.shortlist.includes(j), negociacao: m.util?.activa(j)?.id ?? null, clausula: m.contratos.clausula[j] || 0, livre: c === -3,
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j),
+    ...(m.contratos.emprestimo.has(j) ? { emprestado: true } : {}),
+    ...(m.vendivelEm(j) > dia ? { vendivelEm: new Date(m.vendivelEm(j) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }) } : {}),
     ...(meu && !m.contratos.emprestimo.has(j) ? { paraEmprestar: !!m.util?.paraEmprestar.includes(j) } : {}),
     ...(meu && m.util ? { rescisao: { custo: m.util.custoRescisao(j, dia), impedimento: m.util.impedimentoRescisao(j) } } : {}),
     ...(meu && m.util && m.contratos.emprestimo.has(j) ? { devolver: m.util.impedimentoDevolver(j, dia) === null } : {}),
@@ -249,6 +256,10 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
     altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: !fisicoEdicoes(st.ids[j])?.altura && !fisicoEditado.get(st.ids[j])?.altura, posicoes, grupos, papeis, papel, potencial: pot,
     numero: numeroDe(w, j),
+    ...(() => {
+      const em = m?.contratos.emprestimo.get(j), d = em ? w.clubes[em.dono] : undefined;
+      return em && d ? { emprestimo: { dono: d.nome, coresDono: d.cores, ate: new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }), clausula: em.opcao > 0 ? `${em.obrigacao ? 'obrigação' : 'opção'} de compra por ${Math.round(em.opcao / 1e5) / 10} M€` : null } } : {};
+    })(),
     ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null } } : {}),
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado, ...despromoverVista(w, j, dia, meu),
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
@@ -313,10 +324,14 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
   // Caixas por lugar: titular + até 2 alternativas da mesma posição (os do banco primeiro, depois o resto).
   const usados = new Set(o.jogadores);
   const restantes = plantel.filter((j) => !usados.has(j)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
+  // Rendimento na posição (19/12/2026): o OVR da posição com a penalização da familiaridade (o MO a DD já não mostra 71).
+  const ovrEf = (j: number, p: Posicao) => { const k = POSICOES.indexOf(p); return Math.round(st.ovrPos(j, k) * (st.posNat[j] === k ? 1 : TAB_FAM[st.fam[j * N_POS + k]])); };
+  const posFormacao = [...new Set(o.formacao.lugares.map((l) => l.pos))];
+  const item = (j: number, p: Posicao) => ({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: ovrEf(j, p), ovrs: Object.fromEntries(posFormacao.map((q) => [q, ovrEf(j, q)])) as Partial<Record<Posicao, number>>, pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia) });
   const caixas: CaixaTactica[] = o.formacao.lugares.map((l, k) => {
     const tit = o.jogadores[k];
     // Campo vertical (baliza própria em baixo); a largura é afastada do centro para as caixas não se sobreporem.
-    return { pos: l.pos, x: Math.round(Math.max(12, Math.min(88, 50 + (l.y - 50) * 1.4))), y: Math.round(92 - ((l.x - 4) / 80) * 82), jogadores: tit === undefined ? [] : [tit].map((j) => ({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrPos(j, l.pos), pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia) })) };
+    return { pos: l.pos, x: Math.round(Math.max(12, Math.min(88, 50 + (l.y - 50) * 1.4))), y: Math.round(92 - ((l.x - 4) / 80) * 82), jogadores: tit === undefined ? [] : [item(tit, l.pos)] };
   });
   // Posições no campo: as do protótipo (afinadas à mão) quando a formação as tem; a cada lugar a mais próxima da mesma posição.
   const disp = DISPOSICAO_CAMPO[o.formacao.id === '4-3-3F9' ? '4-3-3' : o.formacao.id];
@@ -333,19 +348,25 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
       const k = restantes.findIndex((j) => POSICOES[st.posNat[j]] === cx.pos);
       if (k < 0) return;
       const j = restantes.splice(k, 1)[0];
-      cx.jogadores.push({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrPos(j, cx.pos), pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia) });
+      cx.jogadores.push(item(j, cx.pos));
     });
   }
-  // Todos nas escolhas (18/12/2026): quem sobra vai para o lugar onde rende mais, mesmo fora da posição (GR só na baliza).
+  // Todos nas escolhas (18/12/2026; 19/12/2026: sem pôr um médio a defesa-direito): quem sobra vai para a caixa da posição
+  // natural; se o esquema não a tem, para onde é competente e rende mais; só sem nenhuma, para onde rende mais (GR só na baliza).
   for (const j of restantes.splice(0)) {
     const gr = POSICOES[st.posNat[j]] === 'GR';
-    let melhor: CaixaTactica | null = null, val = -Infinity;
-    for (const cx of caixas) {
-      if ((cx.pos === 'GR') !== gr) continue;
-      const v = st.ovrPos(j, cx.pos) - cx.jogadores.length * 0.5;
-      if (v > val) { val = v; melhor = cx; }
+    const nat = caixas.filter((cx) => POSICOES.indexOf(cx.pos) === st.posNat[j]).sort((a, b) => a.jogadores.length - b.jogadores.length)[0];
+    let melhor: CaixaTactica | null = nat ?? null, val = -Infinity;
+    if (!melhor) for (const comp of [true, false]) {
+      for (const cx of caixas) {
+        if ((cx.pos === 'GR') !== gr) continue;
+        if (comp && st.fam[j * N_POS + POSICOES.indexOf(cx.pos)] < FAMILIARIDADE.competente) continue;
+        const v = ovrEf(j, cx.pos) - cx.jogadores.length * 0.5;
+        if (v > val) { val = v; melhor = cx; }
+      }
+      if (melhor) break;
     }
-    melhor?.jogadores.push({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrPos(j, melhor.pos), pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia) });
+    melhor?.jogadores.push(item(j, melhor.pos));
   }
   const media = (js: number[]) => Math.round(js.reduce((s, j) => s + st.ovrNat(j), 0) / Math.max(1, js.length));
   const segundos = caixas.map((cx) => cx.jogadores[1]?.j).filter((j): j is number => j !== undefined);
