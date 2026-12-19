@@ -1044,6 +1044,8 @@ export class Mercado {
 
   /** Sorte de cada negócio na semana (a mesma sequência que quando a semana corria de uma vez). */
   private rngSemana = new Map<number, Rng>();
+  /** Dias da semana em que já se viram as obrigações de compra pendentes. */
+  private obrigacoesVistas = new Set<number>();
   /** Negócios adiados para o fecho da janela: já não correm mais nesta semana. */
   private adiadosSemana = new Set<number>();
 
@@ -1051,6 +1053,7 @@ export class Mercado {
   dia(segunda: number, d: number) {
     const w = this.w;
     const ate = Math.min(d, segunda + 6);
+    for (let x = segunda; x <= ate; x++) if (!this.obrigacoesVistas.has(x)) { this.obrigacoesVistas.add(x); this.obrigacoesPendentes(x); }
     for (const n of [...this.negocios]) {
       const activo = (x: Negocio) => x.estado !== 'concluido' && x.estado !== 'falhou';
       if (!activo(n) || n.dia > ate || this.adiadosSemana.has(n.id)) continue;
@@ -1074,7 +1077,7 @@ export class Mercado {
   semana(segunda: number, jogos: JogoR[] = []) {
     const w = this.w;
     this.dia(segunda, segunda + 6);
-    this.rngSemana.clear(); this.adiadosSemana.clear();
+    this.rngSemana.clear(); this.adiadosSemana.clear(); this.obrigacoesVistas.clear();
     this.scouting.semana(segunda, jogos);
     this.conselhos.semana(segunda);
     const planosNovos = this.recrutamento.semana(segunda + 7);
@@ -1494,16 +1497,25 @@ export class Mercado {
 
   // ---------------------------------------------------------------- fim de época (chamado na passagem, antes da reposição de jovens)
 
-  /** Fim de um empréstimo: opção/obrigação de compra ou regresso ao dono (se o contrato também acabou, fica livre). */
+  /** Fim de um empréstimo: opção/obrigação de compra ou regresso ao dono (se o contrato também acabou, fica livre).
+   *  Obrigação de compra (19/12/2026): o valor foi fixado na negociação; a compra faz-se quando abre a janela seguinte ao
+   *  fim do empréstimo (já, se estiver aberta). Até lá o jogador fica no clube que o recebeu, nas mesmas condições. */
   private acabarEmprestimo(j: number, c: number, em: Emprestimo, dia: number, limite: number) {
     const w = this.w, st = w.jogadores!, k = this.contratos;
+    if (em.opcao > 0 && em.obrigacao) {
+      if (this.janelaAberta(c, dia)) { this.cumprirObrigacao(j, c, em, dia); return; }
+      if (!em.aguardaObrigacao) {
+        em.aguardaObrigacao = true;
+        // O contrato com o dono não acaba antes de a compra se fazer.
+        const abre = this.proximaAbertura(c, dia);
+        if (st.fimContrato[j] < abre) st.fimContrato[j] = abre;
+        if (this.util && (c === this.util.clube || em.dono === this.util.clube)) this.util.avisar(dia, `Acabou o empréstimo de ${st.nomes[j]} ao ${w.clubes[c].nome}: a obrigação de compra (${M(em.opcao)}) cumpre-se quando abrir a janela de transferências (${data(abre)}).`);
+      }
+      return;
+    }
     const rng = Rng.de(w.semente, 'fim-emprestimo', st.ids[j], dia);
-    if (em.opcao > 0 && (em.obrigacao || (st.ovrNat(j) >= 50 && rng.chance(0.4) && !proibicaoContratar(w.economia, c))) && w.economia!.clubes.caixa[c] > em.opcao) {
-      const n: Negocio = { id: ++this.seq, tipo: 'transferencia', jogador: j, vendedor: em.dono, comprador: c, estado: 'registo', oferta: em.opcao, pedido: em.opcao, maximo: em.opcao, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${w.clubes[c].nome} ${em.obrigacao ? 'cumpre a obrigação' : 'exerce a opção'} de compra (${M(em.opcao)})` }] };
-      k.emprestimo.delete(j);
-      st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);
-      // Com recompra de outro clube, o titular é notificado (o negócio espera na fila); senão conclui já.
-      if (this.notificarRecompra(n, 'concluir')) this.negocios.push(n); else this.concluir(n, rng);
+    if (em.opcao > 0 && st.ovrNat(j) >= 50 && rng.chance(0.4) && !proibicaoContratar(w.economia, c) && w.economia!.clubes.caixa[c] > em.opcao) {
+      this.comprarEmprestado(j, c, em, dia, 'exerce a opção', rng);
     } else {
       k.emprestimo.delete(j);
       this.mover(j, c, em.dono, dia);
@@ -1513,13 +1525,49 @@ export class Mercado {
     }
   }
 
+  /** Compra do emprestado pelo valor acordado no empréstimo. */
+  private comprarEmprestado(j: number, c: number, em: Emprestimo, dia: number, accao: string, rng: Rng) {
+    const w = this.w, st = w.jogadores!;
+    const n: Negocio = { id: ++this.seq, tipo: 'transferencia', jogador: j, vendedor: em.dono, comprador: c, estado: 'registo', oferta: em.opcao, pedido: em.opcao, maximo: em.opcao, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${w.clubes[c].nome} ${accao} de compra (${M(em.opcao)})` }] };
+    this.contratos.emprestimo.delete(j);
+    st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);
+    // Com recompra de outro clube, o titular é notificado (o negócio espera na fila); senão conclui já.
+    if (this.notificarRecompra(n, 'concluir')) this.negocios.push(n); else this.concluir(n, rng);
+  }
+
+  /** A obrigação de compra cumpre-se sempre (é contratual): sem olhar ao caixa nem à proibição de contratar. */
+  private cumprirObrigacao(j: number, c: number, em: Emprestimo, dia: number) {
+    const w = this.w, st = w.jogadores!;
+    const avisa = this.util && (c === this.util.clube || em.dono === this.util.clube);
+    this.comprarEmprestado(j, c, em, dia, 'cumpre a obrigação', Rng.de(w.semente, 'obrigacao', st.ids[j], dia));
+    if (avisa) this.util!.avisar(dia, `Abriu a janela: o ${w.clubes[c].nome} cumpriu a obrigação de compra de ${st.nomes[j]} (${M(em.opcao)}).`);
+  }
+
+  /** Obrigações de compra à espera da janela (corre todos os dias): cumprem-se no dia em que a janela do comprador abre. */
+  private obrigacoesPendentes(dia: number) {
+    const st = this.w.jogadores!;
+    for (const [j, em] of [...this.contratos.emprestimo]) {
+      if (!em.aguardaObrigacao) continue;
+      const c = st.clube[j];
+      if (c < 0) { this.contratos.emprestimo.delete(j); continue; }
+      if (this.janelaAberta(c, dia)) this.cumprirObrigacao(j, c, em, dia);
+    }
+  }
+
+  /** Primeiro dia (a partir de `dia`) com a janela do clube aberta. */
+  proximaAbertura(c: number, dia: number): number {
+    let d = dia;
+    while (!this.janelaAberta(c, d) && d - dia < 400) d++;
+    return d;
+  }
+
   /** Lesão grave de um emprestado (17/12/2026): a IA que o recebeu pode devolvê-lo ao dono; com o utilizador, fica o aviso
    *  e o botão «Devolver» (comando devolverEmprestado). Avalia-se uma vez por lesão. */
   private devolucoesPorLesao(segunda: number) {
     const w = this.w, st = w.jogadores!;
     for (const [j, em] of [...this.contratos.emprestimo]) {
       const c = st.clube[j];
-      if (c < 0 || em.lesaoVista === st.indisponivelAte[j] || !lesaoGrave(w, j, segunda)) continue;
+      if (c < 0 || em.aguardaObrigacao || em.lesaoVista === st.indisponivelAte[j] || !lesaoGrave(w, j, segunda)) continue;
       em.lesaoVista = st.indisponivelAte[j];
       const dias = st.indisponivelAte[j] - segunda;
       if (this.util && c === this.util.clube) { this.util.avisar(segunda, `${st.nomes[j]} (emprestado pelo ${w.clubes[em.dono].nome}) vai parar ${dias} dias: podes devolvê-lo ao clube dono.`); continue; }
@@ -1533,6 +1581,7 @@ export class Mercado {
   devolverEmprestado(j: number, dia: number) {
     const k = this.contratos, em = k.emprestimo.get(j), c = this.w.jogadores!.clube[j];
     if (!em || c < 0) throw new Error('O jogador não está emprestado.');
+    if (em.aguardaObrigacao) throw new Error('O empréstimo já acabou: a obrigação de compra cumpre-se quando abrir a janela.');
     k.emprestimo.delete(j);
     this.mover(j, c, em.dono, dia);
     // Contrato a acabar (janela do fim de contratos): fica livre em vez de voltar sem contrato.
@@ -1547,6 +1596,7 @@ export class Mercado {
     for (const [j, em] of [...this.contratos.emprestimo]) {
       const c = w.jogadores!.clube[j];
       // Com a janela do fim de contratos (+45 dias): quem volta depois do fecho de época do dono com o contrato a acabar fica livre.
+      if (em.aguardaObrigacao) continue;
       if (em.ate <= segunda && c >= 0 && emprestimoAMeio(w, c, em.ate)) this.acabarEmprestimo(j, c, em, segunda, segunda + 45);
     }
   }

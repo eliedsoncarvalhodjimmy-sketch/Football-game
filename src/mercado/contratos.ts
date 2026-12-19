@@ -10,6 +10,8 @@ export interface Emprestimo {
   base?: number[]; ovr0?: number;
   /** Lesão grave já avaliada para devolução (o dia em que volta a estar disponível). */
   lesaoVista?: number;
+  /** 19/12/2026: o empréstimo acabou e a obrigação de compra espera pela abertura da janela seguinte. */
+  aguardaObrigacao?: boolean;
 }
 
 export class Contratos {
