@@ -8,6 +8,7 @@ import { Economia, limiteFairPlayLiga } from '../src/economia/motorEconomico.ts'
 import { LIGAS_ECONOMIA } from '../src/economia/ligasEconomia.ts';
 import { salarioMercado } from '../src/economia/contratos.ts';
 import { N_INFRA } from '../src/club/store.ts';
+import { G, N23 } from '../src/economia/infra23.ts';
 import { ControladorIA, custoObra } from '../src/club/controlador.ts';
 import { CONTRATOS } from '../src/config/economia.ts';
 import { PROMOCAO } from '../src/config/academia.ts';
@@ -169,6 +170,11 @@ describe('uma época com a economia ligada', () => {
     const s = w.economia!.clubes;
     let emCurso = 0;
     for (let i = 0; i < s.obraSemanal.length; i++) if (s.obraSemanal[i] > 0) emCurso++;
+    // Prompt 23: as obras das instalações vivem nos blocos (p23) e as do estádio nos projectos.
+    for (let c = 0; c < s.n; c++) {
+      for (let i = 0; i < 3; i++) if (s.p23[c * N23 + G.BP_FIM + i] > 0) emCurso++;
+      if (s.p23[c * N23 + G.PJ_TIPO] > 0) emCurso++;
+    }
     expect(emCurso).toBeGreaterThan(10);
     expect(custoObra('treino', 6).custo).toBeGreaterThan(custoObra('treino', 3).custo);
     expect(custoObra('treino', 5, 2).custo).toBeLessThan(custoObra('treino', 5, 100).custo);

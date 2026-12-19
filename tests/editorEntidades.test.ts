@@ -1,6 +1,7 @@
 // Prompt 17, Paragem 2 (DECISIONS 277): treinador, staff e clube (infraestruturas, finanças, direcção). As edições ficam na
 // camada antes da carreira e no registo em carreira; sobrevivem a gravar e carregar; mudar a infraestrutura não cobra obra;
 // a dívida segue os contratos do Prompt 12; a pessoa gerada editada noutra semente fica em quarentena; imagens só no fm27.
+import { G as G23, N23 } from '../src/economia/infra23.ts';
 import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
@@ -33,7 +34,7 @@ describe('editor de base de dados: treinador, staff e clube', () => {
 
     // Validação: inválido não muda nada.
     expect(() => a.comando({ tipo: 'editarEntidade', alvo: 'treinador', id: t.id, campos: { 'atr:tactica': 25 } })).toThrow(/fora/);
-    expect(() => a.comando({ tipo: 'editarEntidade', alvo: 'clube', id: clube.id, campos: { 'infra:estadio': 11, nome: 'X' } })).toThrow(/fora/);
+    expect(() => a.comando({ tipo: 'editarEntidade', alvo: 'clube', id: clube.id, campos: { 'q:campos_treino': 11, nome: 'X' } })).toThrow(/fora/);
     expect(w.clubes[c].nome).toBe(clube.nome);
 
     // Treinador: nome, estilo (traz as formações), atributo, idade pela data de nascimento.
@@ -50,11 +51,12 @@ describe('editor de base de dados: treinador, staff e clube', () => {
     expect(m.atributos[a0 as keyof typeof m.atributos]).toBe(20);
     // Clube: infra sem obra (a caixa não muda), cores, orçamento, dívida pelos contratos.
     const s = e.clubes, caixa0 = s.caixa[c], obra0 = s.obraFim[c * N_INFRA];
-    a.comando({ tipo: 'editarEntidade', alvo: 'clube', id: clube.id, campos: { nome: 'Clube Editado', cor1: '#123456', 'infra:estadio': 9, 'infra:academia': 2, orcTransferencias: 12_345_000, 'divida:banco': 50_000_000 } });
+    a.comando({ tipo: 'editarEntidade', alvo: 'clube', id: clube.id, campos: { nome: 'Clube Editado', cor1: '#123456', 'est:estado': 90, 'q:campos_juvenis': 2, orcTransferencias: 12_345_000, 'divida:banco': 50_000_000 } });
     expect(w.clubes[c].nome).toBe('Clube Editado');
     expect(w.clubes[c].cores[0]).toBe('#123456');
-    expect(s.infra[c * N_INFRA]).toBe(9);
-    expect(s.infra[c * N_INFRA + 2]).toBe(2);
+    // Prompt 23: a ficha do estádio e a Qualidade dos blocos editam-se; os níveis 1–10 são derivados.
+    expect(s.p23[c * N23 + G23.ESTADO]).toBe(90);
+    expect(s.p23[c * N23 + G23.Q + 4]).toBe(2);
     expect(s.caixa[c]).toBe(caixa0);
     expect(s.obraFim[c * N_INFRA]).toBe(obra0);
     expect(s.orcTransferencias[c]).toBe(12_345_000);
@@ -69,11 +71,11 @@ describe('editor de base de dados: treinador, staff e clube', () => {
     const wb = b.w!, tb = wb.motor!.treinadores[c];
     expect(tb.nome).toBe('Mister Editado');
     expect(wb.clubes[c].nome).toBe('Clube Editado');
-    expect(wb.economia!.clubes.infra[c * N_INFRA]).toBe(9);
+    expect(wb.economia!.clubes.p23[c * N23 + G23.ESTADO]).toBe(90);
     expect(b.foraDaCamada).toEqual([]);
     b.comecar(clube.id, { nome: 'T', perfilDono: 'dono-banca' });
     // Em carreira: comando no registo, save editado; replay igual.
-    b.comando({ tipo: 'editarEntidade', alvo: 'clube', id: clube.id, campos: { 'infra:treino': 8, reputacao: 77 } });
+    b.comando({ tipo: 'editarEntidade', alvo: 'clube', id: clube.id, campos: { 'q:campos_treino': 8, reputacao: 77 } });
     b.avancar();
     b.comando({ tipo: 'editarEntidade', alvo: 'treinador', id: tb.id, campos: { 'atr:motivacao': 18 } });
     for (let k = 0; k < 2; k++) b.avancar();

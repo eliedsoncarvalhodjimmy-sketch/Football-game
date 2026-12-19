@@ -1,3 +1,4 @@
+import { obraEmCurso } from '../src/economia/infra23Motor.ts';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 5, A4: decisões do utilizador fora do mercado (renovação, staff, treinador, obra, orçamentos, bilhetes), vistas e
 // a reconstrução da gravação com esses comandos.
@@ -42,7 +43,8 @@ describe('A4: decisões do Presidente', () => {
     const vi = a.vista({ ecra: 'infra' });
     if (vi.ecra !== 'infra') throw new Error();
     const ok = vi.dados.infra.find((x) => !x.pode);
-    if (ok) { a.comando({ tipo: 'obra', infra: ok.tipo as 'treino' }); expect(e.clubes.obraFim[c * N_INFRA + ['estadio', 'treino', 'academia', 'medico', 'recrutamento'].indexOf(ok.tipo)]).toBeGreaterThan(a.sim!.segunda); }
+    // Prompt 23: a obra é o projecto do estádio, a obra do bloco mais fraco ou a do Departamento de Scouting.
+    if (ok) { a.comando({ tipo: 'obra', infra: ok.tipo as 'treino' }); expect(obraEmCurso(e, c, ok.tipo as 'treino', a.sim!.segunda)).toBe(true); }
     const vf = a.vista({ ecra: 'financas' });
     if (vf.ecra !== 'financas') throw new Error();
     a.comando({ tipo: 'orcamentos', transferencias: vf.dados.orcTransferencias + 100000 });
