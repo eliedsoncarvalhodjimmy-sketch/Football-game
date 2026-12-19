@@ -17,12 +17,12 @@ export const EXCEDENTE = { prazo_utilizador_mes: 8 };
 /** Saem (contrato aos 18, passagem ao sub-21) os que têm potencial abaixo de (potencial médio do intake do clube + x). */
 export const CORTE_RELATIVO = -11;
 
-/** Intake anual (15 e 16 anos), em Junho, directamente no Sub-18. Substitui a reposição gerada do Prompt 2. */
+/** Intake anual (15 e 16 anos), em Junho, directamente no Sub-18. Substitui a reposição gerada do Prompt 2. Desde o Prompt 24
+ *  o volume e o potencial dos jovens novos vêm de src/config/juventude/ (classes nacionais e captação); daqui ficam o mês,
+ *  as idades, a âncora da liga e o potencial médio (arranque do mundo, cortes de qualidade e completar juniores do fm27). */
 export const INTAKE = {
   /** Mês do intake (0 = Janeiro). */
   mes: 5,
-  minimo: 6,
-  maximo: 12,
   idade: [15, 16] as [number, number],
   /** Fracção vinda de países próximos (mesma confederação). */
   vizinhos: 0.1,
@@ -37,8 +37,6 @@ export const INTAKE = {
   /** uso: o uso da academia do arquétipo (formador 0,9 … comprador de estrelas 0,2): os formadores investem na prospecção de jovens. */
   pesos: { reputacao: 3, academia: 3, coordenador: 2, recrutamento: 1, pais: 3, uso: 7 },
   desvio: 7,
-  /** Volume: mínimo + (máximo − mínimo) × (dimensão do país × a + academia/10 × b + reputação/100 × c). */
-  volume: { dimensao: 0.4, academia: 0.3, reputacao: 0.3 },
 };
 
 /** Minutos dos juniores na fórmula de evolução: os minutos reais vêm das ligas juvenis (LIGAS_JUVENIS); somam-se estes termos. */
@@ -130,7 +128,6 @@ export const FORCA_JUVENIL = {
   exportadores: ['BRA', 'ARG', 'FRA', 'POR', 'NED', 'BEL', 'CRO', 'URU', 'SEN', 'NGA', 'CIV', 'SRB', 'COL'],
   bonus_exportador: 0.15,
   sem_liga: 0.5,
-  dimensao_sem_liga: 0.4,
 };
 
 /** Jovens gerados por ano no mundo (resposta do utilizador à Paragem C), na escala dele: probabilidade, OVR aos 17–18 e potencial.

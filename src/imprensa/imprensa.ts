@@ -104,6 +104,9 @@ export class Imprensa {
     this.itens.push({ id: ++this.seq, dia, tipo, ...x });
   }
 
+  /** Notícia de outro módulo (Prompt 24: gerações de ouro, escolhas de clube e de selecção dos maiores talentos). */
+  noticiaExterna(dia: number, cat: CatItem, titulo: string, texto: string, ligacao: Ligacao | null) { this.add(dia, 'noticia', { cat, titulo, texto, ligacao }); }
+
   /** Fim da semana: relatório, notícias, destaques da liga do utilizador e rumores. */
   semana(segunda: number, jogados: JogoR[], temporadas: Iterable<Temporada>) {
     const w = this.w, c = w.motor?.clubeUtilizador ?? -1, st = w.jogadores;

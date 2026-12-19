@@ -1,6 +1,7 @@
 // Nomes fictícios de pessoas (jogadores e treinadores) por nacionalidade.
 // Nome próprio comum do país + apelido inventado por sílabas (os apelidos não
 // vêm de listas reais). Ficam todos marcados "gerado".
+import DADOS_JUV from '../config/juventude/dados.json';
 import type { Rng } from '../core/rng.ts';
 
 interface PerfilPessoa {
@@ -82,6 +83,33 @@ const LINGUA_POR_PAIS: Record<string, string> = {
 
 export function linguaDoPais(pais: string): string {
   return LINGUA_POR_PAIS[pais] ?? 'en';
+}
+
+/** Língua dos nomes para um país sem lista própria (Prompt 24: nomes da origem dos jovens da diáspora), pela língua
+ *  principal e pela confederação do ficheiro de países (src/config/juventude/). */
+let LINGUA_JUV: Map<string, string> | null = null;
+export function linguaOrigem(pais: string): string {
+  if (LINGUA_POR_PAIS[pais]) return LINGUA_POR_PAIS[pais];
+  if (!LINGUA_JUV) {
+    LINGUA_JUV = new Map();
+    const conf = new Map(DADOS_JUV.indice.map((r) => [r.pais, r.confederacao]));
+    for (const p of DADOS_JUV.paises) {
+      const l = p.idiomas.split('|')[0], c = conf.get(p.pais) ?? '', af = c === 'CAF';
+      const v = l === 'pt' ? (af ? 'pt' : 'br') : l === 'es' ? (c === 'UEFA' ? 'es' : 'es_am') : l === 'fr' ? (af || c === 'CONCACAF' ? 'af_fr' : 'fr') : l === 'en' ? (af ? 'af_en' : 'en')
+        : l === 'ar' ? 'ar' : l === 'de' ? 'de' : l === 'it' ? 'it' : l === 'nl' ? 'nl' : l === 'tr' ? 'tr' : l === 'ru' || l === 'uk' || l === 'be' ? 'uk' : l === 'zh' ? 'zh'
+        : l === 'ja' ? 'ja' : l === 'ko' ? 'ko' : l === 'hi' || l === 'bn' || l === 'ur' ? 'hi' : l === 'sr' || l === 'hr' || l === 'bs' || l === 'sl' || l === 'mk' || l === 'sq' ? 'hr'
+        : l === 'pl' ? 'pl' : l === 'ro' ? 'ro' : l === 'hu' ? 'hu' : l === 'el' ? 'el' : l === 'cs' || l === 'sk' ? 'cs' : ['sv', 'no', 'da', 'fi', 'is'].includes(l) ? 'nordico' : af ? 'af_en' : 'en';
+      LINGUA_JUV.set(p.codigo, v);
+    }
+  }
+  return LINGUA_JUV.get(pais) ?? 'en';
+}
+
+/** Nome de um jovem com origem noutro país (diáspora): a língua da origem, mesmo sem lista própria. */
+export function nomeOrigem(pais: string, rng: Rng): string {
+  const p = P[linguaOrigem(pais)];
+  const ap = rng.pick(p.ap_ini) + rng.pick(p.ap_fim);
+  return (p.formato ?? '{N} {A}').replace('{N}', rng.pick(p.nomes)).replace('{A}', ap);
 }
 
 /** Nome completo fictício para um país. */

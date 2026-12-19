@@ -1,0 +1,9 @@
+{
+  "_nota": "Prompt 24 §4.2 (simplificação da regra FIFA 2020/21; confiança B).",
+  "vias": ["nascimento", "pai", "avo", "residencia5"],
+  "residencia_anos": 5,
+  "residencia_desde_idade": 18,
+  "prende": { "oficial_a": true, "amigaveis": false, "jovens": false },
+  "troca_unica": { "max_jogos_oficiais": 3, "sem_fase_final": true, "anos_desde_ultimo": 3, "prob_ano": 0.15 },
+  "decisao": { "idade": [17, 23], "prob_por_ano": [0.15, 0.6], "bonus_nivel": 1.2, "pa_alto": 85, "pa_baixo": 65, "peso_minutos_baixo": 0.8, "peso_nivel_alto": 0.85 }
+}

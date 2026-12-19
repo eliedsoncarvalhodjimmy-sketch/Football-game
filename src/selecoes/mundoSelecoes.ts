@@ -201,7 +201,8 @@ export class MundoSelecoes {
     const st = this.w.jogadores!, porPais = new Map<string, number[]>();
     for (let j = 0; j < st.n; j++) {
       if (st.clube[j] < 0 || st.idade(j, d) < CV.idade_minima || st.indisponivelAte[j] > d + 10) continue;
-      const p = st.paises[st.pais[j]];
+      // Prompt 24: a selecção escolhida (diáspora); pendente → a do país de formação (a nacionalidade).
+      const p = this.w.academia?.juventude.selecaoDe(j) ?? st.paises[st.pais[j]];
       if (!this.nomes.has(p)) continue;
       let a = porPais.get(p);
       if (!a) porPais.set(p, (a = []));
@@ -506,6 +507,9 @@ export class MundoSelecoes {
     }
     // Carreira (18/12/2026): internacionalizações e golos pela selecção, uma vez por jogo.
     fecharJogoSelecao(this.w, g, g.dia, fecho);
+    // Prompt 24 §4: o primeiro jogo oficial A prende o jogador à selecção (amigáveis não).
+    const juv = this.w.academia?.juventude;
+    if (juv) for (const f of fecho) juv.jogoSelecao(f.eq, f.jogaram, c.id, c.tipo, g.dia);
     // Avaliação do seleccionador: pontos acima ou abaixo do esperado (só provas oficiais).
     if (!amig) for (const [eq, la, lb, gm, gs] of [[g.casa, lc, lf, g.gc, g.gf], [g.fora, lf, lc, g.gf, g.gc]] as [string, number, number, number, number][]) {
       const a = this.aval.get(eq) ?? { pts: 0, jogos: 0, extra: 0 };

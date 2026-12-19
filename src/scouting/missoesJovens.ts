@@ -124,6 +124,8 @@ export class MissoesJovens {
       if (c === m.clube || w.liga[c] < 0 || w.clubes[c].pais !== m.pais) continue;
       for (const j of this.ac.jovens(c)) { const a = st.idade(j, dia); if (a >= M.idade[0] && a < M.idade[1] + 1 && okPos(j)) cand.push(j); }
     }
+    // Prompt 24 §3: o pool exterior do país (jovens da classe que nenhum clube do jogo captou) entra na procura.
+    for (const j of this.ac.juventude.exteriorDe(m.pais, dia)) { const a = st.idade(j, dia); if (a >= M.idade[0] && a < M.idade[1] + 1 && okPos(j)) cand.push(j); }
     const escolhidos: number[] = [];
     const nAcad = cand.length ? Math.round(n * M.fraccao_academias) : 0;
     // O olheiro procura talento: o melhor (potencial) de n sorteios.
@@ -142,15 +144,11 @@ export class MissoesJovens {
     m.estado = 'concluida';
   }
 
-  /** Jovem de um clube local fora do jogo: gerado pela tabela de talento (país e clube que procura), fora do mundo. */
+  /** Jovem de um clube local fora do jogo: gerado pela classe do país (Prompt 24, preguiçosa), fora do mundo. */
   private gerarExterno(m: Missao, dia: number, rng: Rng): number {
-    const st = this.w.jogadores!;
-    const best = [0, 1].map(() => this.ac.sortearJovem(m.clube, rng, m.pais, dia)).sort((a, b) => b.pot - a.pot)[0];
     const idade = M.idade[0] + rng.next() * (M.idade[1] - M.idade[0] + 0.9);
-    const pot = best.pot, ovr = clamp(pot - (pot - best.ovr18) * Math.exp(0.2 * (18 - idade)), 8, Math.min(pot, this.ac.teto));
     const pos = rng.pick(POS_GERAR[m.posicao]) as (typeof POSICOES)[number];
-    const j = gerarJogador(st, rng, { id: `m${m.clube}_${m.id}_${++this.seq}`, pais: m.pais, pos, idade, dia, ovr, potencial: clamp(pot, ovr, 99), clube: -2, perfilPais: true });
-    this.ac.garantir();
+    const j = this.ac.juventude.jovemDoPais(m.pais, dia, rng, idade, pos, `m${m.clube}_${m.id}_${++this.seq}`);
     this.externos.set(j, { clubeLocal: localClube(m.pais, j), ate: dia + M.validade_dias });
     return j;
   }
@@ -199,7 +197,7 @@ export class MissoesJovens {
 }
 
 /** Nome de um clube local (fora do jogo) para os jogadores gerados pelas missões. */
-function localClube(pais: string, j: number): string {
+export function localClube(pais: string, j: number): string {
   const r = Rng.de(0, 'clube-local', pais, j);
   const a = ['Academia', 'Escola de Futebol', 'Clube Desportivo', 'Juventude', 'Estrela', 'União'];
   const b = ['Central', 'do Norte', 'do Sul', 'da Cidade', 'Nova Geração', 'Atlético'];

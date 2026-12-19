@@ -1,0 +1,217 @@
+pais,codigo,nome_pt,subregiao,idiomas
+Brazil,BRA,Brasil,cone_sul,pt
+France,FRA,França,europa_ocidental,fr
+Argentina,ARG,Argentina,cone_sul,es
+England,ENG,Inglaterra,ilhas_britanicas,en
+Spain,ESP,Espanha,iberia,es
+Germany,GER,Alemanha,europa_central,de
+Portugal,POR,Portugal,iberia,pt
+Nigeria,NGA,Nigéria,africa_ocidental,en
+Colombia,COL,Colômbia,andes,es
+Morocco,MAR,Marrocos,magrebe,ar|fr
+Netherlands,NED,Países Baixos,europa_ocidental,nl
+Uruguay,URU,Uruguai,cone_sul,es
+Italy,ITA,Itália,italia,it
+Japan,JPN,Japão,asia_leste,ja
+Senegal,SEN,Senegal,africa_ocidental,fr
+Ivory Coast,CIV,Costa do Marfim,africa_ocidental,fr
+Belgium,BEL,Bélgica,europa_ocidental,fr|nl
+Mexico,MEX,México,america_norte,es
+Ecuador,ECU,Equador,andes,es
+Ghana,GHA,Gana,africa_ocidental,en
+DR Congo,COD,RD Congo,africa_central,fr
+Mali,MLI,Mali,africa_ocidental,fr
+Egypt,EGY,Egipto,magrebe,ar
+Türkiye,TUR,Turquia,anatolia,tr
+Cameroon,CMR,Camarões,africa_central,fr|en
+Algeria,ALG,Argélia,magrebe,ar|fr
+South Korea,KOR,Coreia do Sul,asia_leste,ko
+USA,USA,Estados Unidos,america_norte,en
+Croatia,CRO,Croácia,balcas,hr
+Serbia,SRB,Sérvia,balcas,sr
+Paraguay,PAR,Paraguai,cone_sul,es
+Iran,IRN,Irão,medio_oriente,fa
+Switzerland,SUI,Suíça,europa_central,de|fr|it
+Russia,RUS,Rússia,europa_leste,ru
+Poland,POL,Polónia,europa_central,pl
+Ukraine,UKR,Ucrânia,europa_leste,uk|ru
+Denmark,DEN,Dinamarca,escandinavia,da
+South Africa,RSA,África do Sul,africa_austral,en
+Chile,CHI,Chile,cone_sul,es
+Sweden,SWE,Suécia,escandinavia,sv
+Austria,AUT,Áustria,europa_central,de
+Peru,PER,Peru,andes,es
+Australia,AUS,Austrália,oceania,en
+Norway,NOR,Noruega,escandinavia,no
+Tunisia,TUN,Tunísia,magrebe,ar|fr
+Czechia,CZE,Chéquia,europa_central,cs
+Guinea,GUI,Guiné,africa_ocidental,fr
+Burkina Faso,BFA,Burkina Faso,africa_ocidental,fr
+Romania,ROU,Roménia,balcas,ro
+Scotland,SCO,Escócia,ilhas_britanicas,en
+Iraq,IRQ,Iraque,medio_oriente,ar
+Uzbekistan,UZB,Usbequistão,asia_central,ru
+Greece,GRE,Grécia,balcas,el
+Indonesia,IDN,Indonésia,sudeste_asiatico,id
+Saudi Arabia,KSA,Arábia Saudita,medio_oriente,ar
+Venezuela,VEN,Venezuela,andes,es
+Canada,CAN,Canadá,america_norte,en|fr
+Angola,ANG,Angola,africa_austral,pt
+Hungary,HUN,Hungria,europa_central,hu
+Vietnam,VIE,Vietname,sudeste_asiatico,vi
+Zambia,ZAM,Zâmbia,africa_austral,en
+Ireland,IRL,Irlanda,ilhas_britanicas,en
+Haiti,HAI,Haiti,caraibas,fr
+Costa Rica,CRC,Costa Rica,america_central,es
+Panama,PAN,Panamá,america_central,es
+Wales,WAL,País de Gales,ilhas_britanicas,en
+Bosnia and Herzegovina,BIH,Bósnia e Herzegovina,balcas,sr
+Slovakia,SVK,Eslováquia,europa_central,cs
+Benin,BEN,Benim,africa_ocidental,fr
+Honduras,HON,Honduras,america_central,es
+Congo,CGO,Congo,africa_central,fr
+Togo,TOG,Togo,africa_ocidental,fr
+Slovenia,SVN,Eslovénia,balcas,hr
+Bolivia,BOL,Bolívia,andes,es
+Thailand,THA,Tailândia,sudeste_asiatico,th
+China,CHN,China,asia_leste,zh
+Zimbabwe,ZIM,Zimbabué,africa_austral,en
+Cape Verde,CPV,Cabo Verde,africa_ocidental,pt
+Bulgaria,BUL,Bulgária,balcas,bg
+Gabon,GAB,Gabão,africa_central,fr
+Albania,ALB,Albânia,balcas,sq
+Israel,ISR,Israel,medio_oriente,he
+Jordan,JOR,Jordânia,medio_oriente,ar
+Kosovo,KOS,Kosovo,balcas,sq
+North Korea,PRK,Coreia do Norte,asia_leste,ko
+Tanzania,TAN,Tanzânia,africa_oriental,en
+Northern Ireland,NIR,Irlanda do Norte,ilhas_britanicas,en
+Syria,SYR,Síria,medio_oriente,ar
+Uganda,UGA,Uganda,africa_oriental,en
+Mozambique,MOZ,Moçambique,africa_austral,pt
+Kenya,KEN,Quénia,africa_oriental,en
+Jamaica,JAM,Jamaica,caraibas,en
+India,IND,Índia,asia_sul,en
+Georgia,GEO,Geórgia,caucaso,ka
+Sudan,SUD,Sudão,africa_oriental,ar
+Finland,FIN,Finlândia,escandinavia,fi
+Belarus,BLR,Bielorrússia,europa_leste,ru
+Curacao,CUW,Curaçau,caraibas,nl
+Guatemala,GUA,Guatemala,america_central,es
+Oman,OMA,Omã,medio_oriente,ar
+Suriname,SUR,Suriname,guianas,nl
+Sierra Leone,SLE,Serra Leoa,africa_ocidental,en
+Iceland,ISL,Islândia,escandinavia,is
+North Macedonia,MKD,Macedónia do Norte,balcas,mk
+El Salvador,SLV,El Salvador,america_central,es
+Qatar,QAT,Catar,medio_oriente,ar
+Liberia,LBR,Libéria,africa_ocidental,en
+Mauritania,MTN,Mauritânia,magrebe,ar|fr
+Malaysia,MAS,Malásia,sudeste_asiatico,ms
+Gambia,GAM,Gâmbia,africa_ocidental,en
+United Arab Emirates,UAE,Emirados Árabes Unidos,medio_oriente,ar
+Kuwait,KUW,Kuwait,medio_oriente,ar
+Guinea-Bissau,GNB,Guiné-Bissau,africa_ocidental,pt
+New Zealand,NZL,Nova Zelândia,oceania,en
+Guadeloupe,GLP,Guadalupe,caraibas,fr
+Montenegro,MNE,Montenegro,balcas,sr
+Kazakhstan,KAZ,Cazaquistão,asia_central,ru
+Ethiopia,ETH,Etiópia,africa_oriental,am
+Martinique,MTQ,Martinica,caraibas,fr
+Equatorial Guinea,EQG,Guiné Equatorial,africa_central,es
+Philippines,PHI,Filipinas,sudeste_asiatico,en
+Bangladesh,BAN,Bangladesh,asia_sul,bn
+Azerbaijan,AZE,Azerbaijão,caucaso,az
+Madagascar,MAD,Madagáscar,africa_austral,fr
+Tajikistan,TJK,Tajiquistão,asia_central,ru
+Malawi,MWI,Maláui,africa_austral,en
+Myanmar,MYA,Myanmar,sudeste_asiatico,my
+Kyrgyzstan,KGZ,Quirguistão,asia_central,ru
+Niger,NIG,Níger,africa_ocidental,fr
+Rwanda,RWA,Ruanda,africa_oriental,fr|en
+Libya,LBY,Líbia,magrebe,ar
+Lebanon,LBN,Líbano,medio_oriente,ar|fr
+Palestine,PLE,Palestina,medio_oriente,ar
+French Guiana,GUF,Guiana Francesa,guianas,fr
+Burundi,BDI,Burundi,africa_oriental,fr
+Cuba,CUB,Cuba,caraibas,es
+Trinidad and Tobago,TRI,Trindade e Tobago,caraibas,en
+Armenia,ARM,Arménia,caucaso,hy
+Bahrain,BHR,Barém,medio_oriente,ar
+Namibia,NAM,Namíbia,africa_austral,en
+Moldova,MDA,Moldávia,europa_leste,ro
+Lithuania,LTU,Lituânia,baltico,lt
+Cyprus,CYP,Chipre,balcas,el
+Botswana,BOT,Botsuana,africa_austral,en
+Dominican Republic,DOM,República Dominicana,caraibas,es
+Estonia,EST,Estónia,baltico,et
+Afghanistan,AFG,Afeganistão,asia_central,fa
+Latvia,LVA,Letónia,baltico,lv
+Comoros,COM,Comores,africa_austral,fr|ar
+Yemen,YEM,Iémen,medio_oriente,ar
+Turkmenistan,TKM,Turquemenistão,asia_central,ru
+Nepal,NEP,Nepal,asia_sul,ne
+Chad,CHA,Chade,africa_central,fr|ar
+Cambodia,CAM,Camboja,sudeste_asiatico,km
+Pakistan,PAK,Paquistão,asia_sul,ur
+Central African Republic,CTA,República Centro-Africana,africa_central,fr
+Luxembourg,LUX,Luxemburgo,europa_ocidental,fr|de
+Nicaragua,NCA,Nicarágua,america_central,es
+Singapore,SGP,Singapura,sudeste_asiatico,en
+South Sudan,SSD,Sudão do Sul,africa_oriental,en
+Hong Kong,HKG,Hong Kong,asia_leste,zh
+Eritrea,ERI,Eritreia,africa_oriental,ti
+Puerto Rico,PUR,Porto Rico,caraibas,es
+New Caledonia,NCL,Nova Caledónia,oceania,fr
+Lesotho,LES,Lesoto,africa_austral,en
+Guyana,GUY,Guiana,guianas,en
+Taiwan,TPE,Taiwan,asia_leste,zh
+Fiji,FIJ,Fiji,oceania,en
+Malta,MLT,Malta,italia,mt
+Eswatini,SWZ,Essuatíni,africa_austral,en
+Solomon Islands,SOL,Ilhas Salomão,oceania,en
+Somalia,SOM,Somália,africa_oriental,so
+Sri Lanka,SRI,Sri Lanka,asia_sul,si
+Tahiti,TAH,Taiti,oceania,fr
+Papua New Guinea,PNG,Papua-Nova Guiné,oceania,en
+Laos,LAO,Laos,sudeste_asiatico,lo
+Timor-Leste,TLS,Timor-Leste,sudeste_asiatico,pt
+Sao Tome and Principe,STP,São Tomé e Príncipe,africa_central,pt
+Mongolia,MNG,Mongólia,asia_leste,mn
+Maldives,MDV,Maldivas,asia_sul,dv
+Faroe Islands,FRO,Ilhas Faroé,escandinavia,da
+Mauritius,MRI,Maurícia,africa_austral,en|fr
+Djibouti,DJI,Djibuti,africa_oriental,fr|ar
+Belize,BLZ,Belize,america_central,en
+Vanuatu,VAN,Vanuatu,oceania,en|fr
+Barbados,BRB,Barbados,caraibas,en
+Bhutan,BHU,Butão,asia_sul,dz
+Brunei,BRU,Brunei,sudeste_asiatico,ms
+Bermuda,BER,Bermudas,caraibas,en
+Grenada,GRN,Granada,caraibas,en
+Saint Lucia,LCA,Santa Lúcia,caraibas,en
+Antigua and Barbuda,ATG,Antígua e Barbuda,caraibas,en
+Seychelles,SEY,Seicheles,africa_austral,en|fr
+Aruba,ARU,Aruba,caraibas,nl
+Saint Vincent and the Grenadines,VIN,São Vicente e Granadinas,caraibas,en
+Saint Kitts and Nevis,SKN,São Cristóvão e Neves,caraibas,en
+Andorra,AND,Andorra,iberia,ca|es
+Macao,MAC,Macau,asia_leste,zh|pt
+Liechtenstein,LIE,Liechtenstein,europa_central,de
+Gibraltar,GIB,Gibraltar,iberia,en
+Bahamas,BAH,Baamas,caraibas,en
+Samoa,SAM,Samoa,oceania,en
+Tonga,TGA,Tonga,oceania,en
+Guam,GUM,Guam,oceania,en
+Cayman Islands,CAY,Ilhas Caimão,caraibas,en
+Dominica,DMA,Domínica,caraibas,en
+US Virgin Islands,VIR,Ilhas Virgens Americanas,caraibas,en
+Turks and Caicos Islands,TCA,Turcas e Caicos,caraibas,en
+Sint Maarten,SXM,São Martinho,caraibas,nl
+San Marino,SMR,São Marinho,italia,it
+Montserrat,MSR,Monserrate,caraibas,en
+British Virgin Islands,VGB,Ilhas Virgens Britânicas,caraibas,en
+Anguilla,AIA,Anguila,caraibas,en
+Bonaire,BOE,Bonaire,caraibas,nl
+Cook Islands,COK,Ilhas Cook,oceania,en
+American Samoa,ASA,Samoa Americana,oceania,en

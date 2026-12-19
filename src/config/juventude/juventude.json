@@ -1,0 +1,254 @@
+{
+  "_nota": "Prompt 24: classe nacional anual + captação pelos clubes. Todos os números editáveis; os valores do utilizador (editor) têm prioridade.",
+  "classe": {
+    "fraccao_bolsa": 0.01,
+    "k_calibracao": 0.8,
+    "media_minima": 0.6,
+    "geracao": {
+      "persistencia": 0.15,
+      "sigma": 0.12,
+      "ouro_z": 1.7,
+      "boa_z": 0.8,
+      "fraca_z": -1.7
+    },
+    "pa": {
+      "media_base": 36,
+      "media_por_qualidade": 0.22,
+      "sd_base": 7,
+      "sd_por_qualidade": 0.05,
+      "graus_liberdade": 5,
+      "truncar": [
+        -2,
+        2.85
+      ],
+      "min": 30,
+      "max": 99,
+      "nota": "cauda: t de Student com 5 graus de liberdade truncada a [−2; 2,85] (o prompt sugere 4 e [−2; 4,2]; com esses valores a cauda dava ~60 jovens ≥90 por ano, fora das bandas de raridade). k = 0,8 dá ~2900–3000 jovens de PA ≥55 a entrar nos clubes do jogo por época (antes: 3006)."
+    },
+    "historico_anos": 12,
+    "histograma": {
+      "inicio": 30,
+      "largura": 5,
+      "caixas": 14
+    },
+    "defaults_gerado": {
+      "UEFA": [
+        6,
+        55
+      ],
+      "CONMEBOL": [
+        7,
+        60
+      ],
+      "CAF": [
+        5,
+        45
+      ],
+      "AFC": [
+        4,
+        35
+      ],
+      "CONCACAF": [
+        4,
+        35
+      ],
+      "OFC": [
+        3,
+        25
+      ],
+      "outros": [
+        3,
+        30
+      ]
+    },
+    "defaults_gerado_nota": "[cultura 1–10, qualidade 0–100] para países do jogo que não estão no índice; bolsa = 0,8% da coorte; coorte = 1% de 0,6 milhões"
+  },
+  "captacao": {
+    "limiar_candidato": 55,
+    "proximidade": {
+      "pais": 1.0,
+      "vizinho": 0.35,
+      "confederacao": 0.15,
+      "resto": 0.05
+    },
+    "residencia_por_nivel": 0.03,
+    "cobertura_mult": [
+      0.6,
+      1.2
+    ],
+    "linguas_transcontinentais": [
+      "pt",
+      "es",
+      "fr"
+    ],
+    "pesos": {
+      "reputacao": 1.0,
+      "liga": 0.5,
+      "campos": 0.2,
+      "oportunidade": 0.3,
+      "dinheiro": 0.25,
+      "proximidade": 0.15
+    },
+    "temperatura": 0.08,
+    "ruido_pa": {
+      "precisao_baixa": 12,
+      "precisao_alta": 3
+    },
+    "abordagem": {
+      "base": 28,
+      "por_reputacao": 0.55,
+      "prob_reparar": 0.9,
+      "nota": "o clube aborda se o PA percebido ≥ base + por_reputacao × reputação; repara no jovem com prob_reparar × proximidade × multiplicador de cobertura"
+    },
+    "joia_local": [
+      0.03,
+      0.06
+    ],
+    "estrangeiro_taxa_min_reputacao": 40,
+    "alternativas_max": 4,
+    "cobertura_fora_confederacao": 0.6,
+    "menores_estrangeiro": {
+      "uefa": 0.35,
+      "outros": 0.08,
+      "elite_pa": [
+        70,
+        85
+      ],
+      "elite_max": 0.95,
+      "nota": "FIFA art. 19: aos 15–16 a transferência internacional de menores é a excepção (a família muda-se; dentro da UE/EEE, 16–18). Probabilidade de o jovem poder sair do país; os de elite (PA 72→88) sobem linearmente até elite_max."
+    },
+    "cobertura_minima_info": 0.45,
+    "joia_local_nota": "o clube da terra é um clube do país com vagas, sorteado com peso (100 − reputação)²: a terra de um jovem é mais vezes a de um clube pequeno"
+  },
+  "vagas": {
+    "base": 3,
+    "campos": 0.8,
+    "residencia": 0.5,
+    "escalao": 0.15,
+    "desvio": 1.0,
+    "min": 3,
+    "max": 16,
+    "nota": "escalão do clube = reputação/10 (0–10)"
+  },
+  "massa": {
+    "limiar": 55,
+    "tentativas": 40,
+    "melhor_de_por_reputacao": 25,
+    "nota": "a massa de um clube é o melhor de 1 + reputação/25 sorteios abaixo do limiar (os clubes maiores ficam com o melhor do resto)"
+  },
+  "realizacao": {
+    "base": 0.82,
+    "por_formacao": 0.18,
+    "pesos": {
+      "campos_juvenis": 0.7,
+      "treinadores": 0.2,
+      "tempo_de_jogo": 0.1
+    }
+  },
+  "escala": {
+    "nota": "PA do modelo × realização → potencial na escala do jogo (modo gerado; o fm27 aplica ainda ESCALA_TABELA_FM). Nós por emparelhamento de quantis (p0,1…p99,9) com o intake do jogo antes do Prompt 24 (3 intakes, semente 2026): a distribuição do potencial dos jovens que entram no jogo mantém-se; a raridade lê-se no PA do modelo.",
+    "nos": [
+      [
+        24,
+        8
+      ],
+      [
+        29.4,
+        15
+      ],
+      [
+        33.3,
+        21
+      ],
+      [
+        37.8,
+        27
+      ],
+      [
+        40,
+        31
+      ],
+      [
+        42.6,
+        36
+      ],
+      [
+        44.4,
+        40
+      ],
+      [
+        45.6,
+        44
+      ],
+      [
+        46.8,
+        49
+      ],
+      [
+        48.1,
+        54
+      ],
+      [
+        50.5,
+        59
+      ],
+      [
+        55.2,
+        66
+      ],
+      [
+        61.4,
+        73
+      ],
+      [
+        66.6,
+        79
+      ],
+      [
+        71.8,
+        85
+      ],
+      [
+        74.7,
+        90
+      ],
+      [
+        77.4,
+        94
+      ],
+      [
+        81.9,
+        98
+      ],
+      [
+        90,
+        99
+      ]
+    ]
+  },
+  "exterior": {
+    "limiar_pa": 55,
+    "precisao_mundo": 0.5,
+    "maximo_ano": 500,
+    "idade_saida": 20,
+    "tardia": {
+      "prob": 0.05,
+      "pa_min": 70
+    },
+    "realizacao_sem_academia": 0.3
+  },
+  "noticias": {
+    "pa_minimo": 80,
+    "max_ano": 6,
+    "ouro_qualidade_min": 45,
+    "selecao_pa_min": 80,
+    "selecao_max_ano": 4
+  },
+  "ovr18": {
+    "distancia_tabela": [
+      11,
+      22
+    ],
+    "nota": "OVR aos 18 = potencial − distância (escala da tabela, ×2 no mundo gerado), como a tabela do Prompt 4"
+  }
+}

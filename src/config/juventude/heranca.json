@@ -1,0 +1,20 @@
+{
+  "_nota": "Prompt 24 §4.1: quota de jovens com herança estrangeira por país de formação (códigos FIFA). Editável.",
+  "quotas": { "FRA": 0.30, "SUI": 0.35, "BEL": 0.30, "NED": 0.28, "SWE": 0.25, "GER": 0.22, "AUT": 0.22, "CAN": 0.20, "USA": 0.18, "ENG": 0.15, "DEN": 0.15, "POR": 0.12, "ESP": 0.08, "ITA": 0.08 },
+  "ligas_europeias": 0.045,
+  "resto_mundo": 0.02,
+  "dupla_heranca": 0.12,
+  "nome_origem": 0.7,
+  "via": { "pai": 0.65, "avo": 0.35 },
+  "forca": { "nascimento": 1.0, "pai": 0.8, "avo": 0.45, "residencia5": 0.3 },
+  "especiais": {
+    "_nota": "Territórios com pool formado sobretudo noutros países: fracção dos jovens da classe que são formados no país indicado (e elegíveis para o território com peso alto).",
+    "CUW": { "formados_em": "NED", "fraccao": 0.6 },
+    "SUR": { "formados_em": "NED", "fraccao": 0.6 },
+    "ARU": { "formados_em": "NED", "fraccao": 0.4 },
+    "GLP": { "formados_em": "FRA", "fraccao": 0.5 },
+    "MTQ": { "formados_em": "FRA", "fraccao": 0.5 },
+    "GUF": { "formados_em": "FRA", "fraccao": 0.5 }
+  },
+  "lusofonia": { "paises": ["POR", "BRA", "ANG", "CPV", "GNB", "MOZ", "STP", "TLS"], "peso": 40 }
+}

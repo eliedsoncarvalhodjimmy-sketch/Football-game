@@ -29,6 +29,8 @@ import { valorBruto } from '../mercado/valor.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import { LigasJuvenis } from './ligasJuvenis.ts';
 import { MissoesJovens } from '../scouting/missoesJovens.ts';
+import { Juventude } from './juventude.ts';
+import { paParaPotencial, CFG as CFG24 } from './classeNacional.ts';
 
 const GRUPO: Record<string, string> = { GR: 'GR', DC: 'DEF', DD: 'DEF', DE: 'DEF', ALD: 'DEF', ALE: 'DEF', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'AVA', EE: 'AVA', PL: 'AVA' };
 import { gerarJogador, ovrAlvoClube } from '../players/gerador.ts';
@@ -109,6 +111,8 @@ export class Academia {
   ligas: LigasJuvenis;
   /** Missões do olheiro de jovens. */
   missoes: MissoesJovens;
+  /** Prompt 24: classes nacionais, captação, diáspora e elegibilidade. */
+  juventude: Juventude;
   /** Registo: promoções à equipa principal (para a comparação formador × comprador) e aliciamentos. */
   promovidos: { dia: number; clube: number; jogador: number; idade: number; ovr: number; foraDaCurva: boolean; motivo: string }[] = [];
   aliciados: { dia: number; de: number; para: number; jogador: number; compensacao: number }[] = [];
@@ -125,7 +129,6 @@ export class Academia {
   private diaLiga = -1;
   /** Força juvenil e dimensão por país (derivadas das ligas do mundo). */
   private forcaPais = new Map<string, number>();
-  private dimPais = new Map<string, number>();
   /** Calibração dos escalões da tabela (para a distribuição do mundo bater com ela) e a qualidade média/desvio dos clubes. */
   private calTabela: number[] = TJ.map(() => 1);
   private qMedia = 0;
@@ -138,6 +141,7 @@ export class Academia {
     const dia = diaInicioMundo();
     this.ligas = new LigasJuvenis(w, this);
     this.missoes = new MissoesJovens(w, this);
+    this.juventude = new Juventude(w, this);
     this.garantir();
     for (let l = 0; l < w.ligas.length; l++) { const v = this.ovrLiga(l); if (v > 0) this.refLiga.set(l, v); }
     this.paises();
@@ -155,6 +159,7 @@ export class Academia {
     }
     this.w.mercado?.contratos.garantir(cap);
     this.ligas?.garantir();
+    this.juventude?.garantir();
     const n = this.w.clubes.length;
     while (this.sub18.length < n) { this.sub18.push([]); this.sub21.push([]); this.reserva.push([]); this.ultimoIntake.push({ dia: -1, jogadores: [] }); }
   }
@@ -216,6 +221,9 @@ export class Academia {
 
   // ---------------------------------------------------------------- geração
 
+  /** País de um jovem da zona do clube (massa do intake; Prompt 23: a residência define o raio). */
+  paisZona(c: number, rng: Rng): string { return this.paisIntake(c, rng); }
+
   private paisIntake(c: number, rng: Rng): string {
     const pais = this.w.clubes[c].pais;
     // Prompt 23: a residência define o raio de recrutamento (0–20% de vizinhos; 10% num clube típico).
@@ -232,7 +240,6 @@ export class Academia {
     const n = new Map<string, number>();
     for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) n.set(w.clubes[c].pais, (n.get(w.clubes[c].pais) ?? 0) + 1);
     const max = Math.max(1, ...n.values());
-    for (const [p, k] of n) this.dimPais.set(p, k / max);
     for (const L of w.ligas) {
       if (L.regras.nivel !== 1 || !L.clubes.length) continue;
       const p = w.clubes[L.clubes[0]].pais;
@@ -240,7 +247,6 @@ export class Academia {
     }
   }
   forcaJuvenil(p: string): number { return this.forcaPais.get(p) ?? (FJ.exportadores.includes(p) ? FJ.sem_liga + FJ.bonus_exportador : FJ.sem_liga); }
-  dimensao(p: string): number { return this.dimPais.get(p) ?? FJ.dimensao_sem_liga; }
 
   /** Qualidade do clube para o intake (z): o potencial médio (nível + factores + âncora), normalizado no mundo. */
   private qualidade(c: number, pais?: string, dia?: number): number {
@@ -300,6 +306,17 @@ export class Academia {
     return this.w.fm27 ? ESCALA_TABELA_FM.a + ESCALA_TABELA_FM.b * v : v;
   }
 
+  /** Prompt 24: PA do modelo (já com a realização) → potencial e OVR aos 18 na escala do mundo (nós da escala; âncora da
+   *  liga; no fm27, a escala dos juniores reais). c < 0: jovem fora do mundo (sem âncora). */
+  jovemDoModelo(c: number, pa: number, rng: Rng, dia?: number): { pot: number; ovr18: number } {
+    const fm = (v: number) => (this.w.fm27 ? ESCALA_TABELA_FM.a + ESCALA_TABELA_FM.b * v : v);
+    const v = paParaPotencial(pa), [d0, d1] = CFG24.ovr18.distancia_tabela as [number, number];
+    const sh = c >= 0 && dia !== undefined ? I.ancora.ganho * this.derivaLiga(c, dia) : 0;
+    const pot = Math.round(fm(v) - sh);
+    const ovr18 = Math.min(pot - 1, Math.round(fm(v - 2 * (d0 + rng.next() * (d1 - d0))) - sh));
+    return { pot: clamp(pot, 1, 99), ovr18: clamp(ovr18, 1, this.teto) };
+  }
+
   /** Potencial médio do intake do clube (nível do clube + factores). */
   potencialMedio(c: number, pais = this.w.clubes[c].pais): number {
     const w = this.w;
@@ -324,13 +341,16 @@ export class Academia {
   }
 
   /** Cria um júnior individual: OVR pela idade a partir do OVR aos 18 (a distância ao potencial encolhe ~e^−k por ano). */
-  private gerarJovem(c: number, idade: number, jv: { pot: number; ovr18: number }, dia: number, rng: Rng, esc: number, pais = this.paisIntake(c, rng)): number {
+  criarJovem(c: number, idade: number, jv: { pot: number; ovr18: number }, dia: number, rng: Rng, esc: number, pais: string, paisNome?: string): number {
+    return this.gerarJovem(c, idade, jv, dia, rng, esc, pais, paisNome);
+  }
+  private gerarJovem(c: number, idade: number, jv: { pot: number; ovr18: number }, dia: number, rng: Rng, esc: number, pais = this.paisIntake(c, rng), paisNome?: string): number {
     const st = this.w.jogadores!;
     const pot = jv.pot;
     let ovr = pot - (pot - jv.ovr18) * Math.exp(CRESCIMENTO_ATE_18.k * (18 - idade));
     if (idade < TETO_JUNIOR.idade) ovr = Math.min(ovr, this.teto);
     ovr = clamp(ovr, 8, 95);
-    const j = gerarJogador(st, rng, { id: `${this.w.clubes[c].id}_a${++this.seq}`, pais, pos: this.posicaoAleatoria(rng), idade, dia, ovr, potencial: clamp(pot, ovr, 99), clube: c, perfilPais: true });
+    const j = gerarJogador(st, rng, { id: `${this.w.clubes[c].id}_a${++this.seq}`, pais, pos: this.posicaoAleatoria(rng), idade, dia, ovr, potencial: clamp(pot, ovr, 99), clube: c, perfilPais: true, paisNome });
     this.garantir();
     this.escalao[j] = esc;
     this.ovrInicio[j] = st.ovrNat(j);
@@ -428,12 +448,8 @@ export class Academia {
     st.pot[j] = Math.max(st.pot[j], st.ovrNat(j));
   }
 
-  volumeIntake(c: number): number {
-    const V = I.volume;
-    const dim = this.dimensao(this.w.clubes[c].pais);
-    const x = V.dimensao * dim + (V.academia * this.nivelAcademia(c)) / 10 + (V.reputacao * this.w.reputacao[c]) / 100;
-    return Math.round(I.minimo + (I.maximo - I.minimo) * clamp(x, 0, 1));
-  }
+  /** Vagas do intake (Prompt 24 §1.2; com o dia, a variação do ano). */
+  volumeIntake(c: number, dia?: number): number { return this.juventude.vagas(c, dia); }
 
   // ---------------------------------------------------------------- saídas e movimentos
 
@@ -707,21 +723,18 @@ export class Academia {
     for (const j of libertar ?? p?.jogadores ?? []) if (this.w.jogadores!.clube[j] === c && (this.escalao[j] === ESC.sub18 || this.escalao[j] === ESC.reserva)) this.libertar(j, dia);
   }
 
-  /** Intake de Junho: 6–12 jovens de 15–16 anos entram directamente no Sub-18. */
+  /** Intake de um clube isolado (Prompt 24: candidatos do país pelas regras da captação e a massa). No jogo, o intake de
+   *  Junho é mundial (Juventude.anual). */
   intake(c: number, dia: number) {
-    const w = this.w;
-    if (w.liga[c] < 0) return;
+    if (this.w.liga[c] < 0) return;
+    this.registarIntake(c, dia, this.juventude.intakeClube(c, dia));
+  }
+
+  /** Regista os jovens de um intake no Sub-18 do clube (e no relatório). */
+  registarIntake(c: number, dia: number, js: number[]) {
     this.garantir();
-    const rng = Rng.de(w.semente, 'intake', w.clubes[c].id, dia);
-    const novos: number[] = [];
-    for (let k = 0, vol = this.volumeIntake(c); k < vol; k++) {
-      const pais = this.paisIntake(c, rng);
-      const jv = this.sortearJovem(c, rng, pais, dia);
-      const j = this.gerarJovem(c, I.idade[0] + rng.next() * (I.idade[1] - I.idade[0] + 0.9), jv, dia, rng, ESC.sub18, pais);
-      this.sub18[c].push(j);
-      novos.push(j);
-    }
-    this.ultimoIntake[c] = { dia, jogadores: novos };
+    for (const j of js) this.sub18[c].push(j);
+    this.ultimoIntake[c] = { dia, jogadores: js };
   }
 
   /** Relatório do intake (posição, idade, altura, peso, OVR e PT em intervalo, personalidade numa palavra). */
@@ -971,7 +984,7 @@ export class Academia {
   mes(dia: number) {
     const w = this.w, e = w.economia;
     const mes = new Date(dia * 864e5).getUTCMonth();
-    if (mes === I.mes) for (let c = 0; c < w.clubes.length; c++) this.intake(c, dia);
+    if (mes === I.mes) this.juventude.anual(dia);
     if (mes === 6) this.aliciar(dia);
     else if (mes === JN.destaques.mes_aliciar_inverno) this.aliciar(dia, true);
     this.decisoesIA(dia);
