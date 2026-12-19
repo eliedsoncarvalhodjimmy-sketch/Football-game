@@ -1079,7 +1079,7 @@ export class Mercado {
     this.conselhos.semana(segunda);
     const planosNovos = this.recrutamento.semana(segunda + 7);
     const cu = w.motor?.clubeUtilizador ?? -1;
-    if (cu >= 0 && planosNovos.includes(cu)) w.gabinete?.planoRecrutamento(segunda + 7);
+    if (cu >= 0 && planosNovos.includes(cu) && !w.gabinete?.objectivosPendentes(segunda + 7)) w.gabinete?.planoRecrutamento(segunda + 7);
     this.direitos.caducar(segunda);
     // Prompt 16, Bloco D: o jornalista de mercado lê os estados reais da semana (antes de se apagarem os que caíram).
     w.romano?.semana(segunda);

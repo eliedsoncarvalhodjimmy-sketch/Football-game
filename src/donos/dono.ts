@@ -81,6 +81,8 @@ export function objectivo(w: World, c: number, d: Dono, ajuste = 0): string {
 
 /** Cumpriu o objectivo? (posição final na liga) */
 export function cumpriu(obj: string, pos: number, n: number, nivel: number, subiu: boolean): boolean {
+  // Reunião de objectivos (19/12/2026): o presidente pode fixar «top N» (top 3, vagas continentais).
+  if (obj.startsWith('top ')) return pos <= Number(obj.slice(4));
   switch (obj) {
     case 'título': return pos === 1;
     case 'competições europeias': return pos <= Math.max(4, Math.round(n / 4));

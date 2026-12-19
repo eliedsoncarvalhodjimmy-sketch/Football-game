@@ -59,12 +59,13 @@ export class PlanosRecrutamento {
     return idade > PR.idade_onze_renovar ? 'jovem' : 'rendimento';
   }
 
-  definir(c: number, dia: number, revisao = false) {
+  /** `forcar` (19/12/2026): o perfil e o horizonte que saem da reunião de objectivos (ambição acima ou abaixo do esperado). */
+  definir(c: number, dia: number, revisao = false, forcar?: { perfil: PerfilRecrutamento; horizonte: Horizonte }) {
     const w = this.w, e = w.economia!;
     const plano = this.m.planos.obter(c, dia);
-    const perfil = this.perfilClube(c, dia);
+    const perfil = forcar?.perfil ?? this.perfilClube(c, dia);
     const arq = e.ia?.arquetipo[c] ?? '';
-    const horizonte: Horizonte = perfil === 'jovem' ? 'longo' : arq === 'magnata_impaciente' ? 'curto' : 'medio';
+    const horizonte: Horizonte = forcar?.horizonte ?? (perfil === 'jovem' ? 'longo' : arq === 'magnata_impaciente' ? 'curto' : 'medio');
     const prioridades: PrioridadeRecrutamento[] = plano.necessidades.slice(0, PR.maximo).map((n) => {
       const pf: PerfilRecrutamento = n.motivo === 'sucessao' ? 'jovem' : n.motivo === 'profundidade' ? 'rendimento' : perfil;
       const hz: Horizonte = n.motivo === 'sucessao' ? 'longo' : n.motivo === 'profundidade' ? 'curto' : horizonte;

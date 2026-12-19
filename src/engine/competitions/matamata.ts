@@ -140,6 +140,9 @@ export class MataMata implements Competicao {
     return [...this.emProva];
   }
 
+  /** Nº de rondas (0 antes do sorteio). */
+  get nRondas(): number { return this.rondas.length; }
+
   terminada(): boolean {
     return this.vencedorFinal !== null || (this.participantes !== null && this.participantes.length === 0);
   }

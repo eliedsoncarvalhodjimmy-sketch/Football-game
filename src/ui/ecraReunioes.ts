@@ -1,20 +1,21 @@
 // Ecrã "Reuniões" (14/12/2026): a reunião de pré-temporada com o treinador (e o chefe de recrutamento) e as mensagens
 // do gabinete (antevisões, análises, pedidos, alvos, jovens, alertas).
 import type { Comando, Vista } from '../jogo/sessao.ts';
-import type { VistaReunioes, PessoaVista, MensagemVista, VistaPretemporada, PedidoVista } from '../jogo/vistaGabinete.ts';
+import type { VistaReunioes, PessoaVista, MensagemVista, VistaPretemporada, PedidoVista, VistaObjectivos } from '../jogo/vistaGabinete.ts';
+import { pareceres, recomendar, type EscolhaObjectivos, type Realismo } from '../gabinete/objectivosCalc.ts';
 import { PRETEMPORADA as P } from '../config/pretemporada.ts';
 import { esc, fE } from './ecras.ts';
 import { satisfacaoBonus, BONUS } from '../config/balneario.ts';
 
 type LocalA = 'casa' | 'fora' | 'neutro';
 interface LinhaRasc { adversario: string; nome: string; dia: number; local: LocalA; razao: string }
-export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: 'todas' | 'treinador' | 'recrutamento' | 'balneario' | 'arquivadas' }
-export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', filtro: 'todas' });
+export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: 'todas' | 'treinador' | 'recrutamento' | 'balneario' | 'arquivadas'; obj: EscolhaObjectivos | null; objChave: string }
+export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', filtro: 'todas', obj: null, objChave: '' });
 
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -76,6 +77,65 @@ function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
     ${rel}</section>`;
 }
 
+// ---------------------------------------------------------------- reunião de objectivos (19/12/2026)
+
+const REAL: Record<Realismo, string> = { conservador: 'conservador', realista: 'realista', ambicioso: 'ambicioso', irrealista: 'irrealista' };
+const CHIP_REAL: Record<Realismo, string> = { conservador: 'info', realista: 'bom', ambicioso: 'aviso', irrealista: 'mau' };
+const NUMS: { k: 'faturacao' | 'salarios' | 'transferencias' | 'camisolas' | 'socios'; rot: string; un: 'M' | 'u' | '%' }[] = [
+  { k: 'faturacao', rot: 'Facturação da época', un: 'M' }, { k: 'salarios', rot: 'Orçamento salarial', un: 'M' }, { k: 'transferencias', rot: 'Orçamento de transferências', un: 'M' },
+  { k: 'camisolas', rot: 'Camisolas vendidas', un: 'u' }, { k: 'socios', rot: 'Crescimento de sócios', un: '%' }];
+const fMi = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
+
+function realDe(a: NonNullable<VistaObjectivos['aberta']>, e: EscolhaObjectivos) {
+  return { liga: a.liga.find((o) => o.id === e.liga)?.realismo ?? 'realista', taca: a.taca?.opcoes.find((o) => o.id === e.taca)?.realismo ?? null, cont: a.cont?.opcoes.find((o) => o.id === e.continental)?.realismo ?? null };
+}
+
+function htmlPareceres(v: VistaObjectivos, e: EscolhaObjectivos): string {
+  const a = v.aberta!, ps = pareceres(a.base, e, realDe(a, e));
+  const quem = { treinador: v.pessoas.treinador, recrutamento: v.pessoas.recrutamento, financeiro: v.pessoas.financeiro, comercial: v.pessoas.comercial };
+  const rot = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', financeiro: 'Director financeiro', comercial: 'Director comercial' };
+  return ps.map((p) => `<div class="reu-fala">${pessoa(quem[p.quem] ?? { nome: rot[p.quem], cargo: rot[p.quem] })}<p><span class="chip ${p.aprova ? 'bom' : 'aviso'}"><span class="pt"></span>${p.aprova ? 'Aprova' : 'Com reservas'}</span> ${esc(p.texto)}</p></div>`).join('');
+}
+
+function htmlRecs(v: VistaObjectivos, e: EscolhaObjectivos): string {
+  const a = v.aberta!, r = recomendar(a.base, e.liga, e.taca, e.continental);
+  const t: Record<string, string> = { faturacao: `recomendado ${fMi(r.faturacao)}`, salarios: `recomendado ${fMi(r.salarios)} · máximo ${fMi(r.salariosMax)} (fair play)`,
+    transferencias: `o chefe pede ${fMi(r.transferenciasChefe)} · máximo ${fMi(r.transferenciasMax)} (caixa)`, camisolas: `recomendado ${r.camisolas.toLocaleString('pt-PT')}`, socios: `recomendado +${String(r.socios).replace('.', ',')}%` };
+  return NUMS.map((n) => `<div class="rot" data-obj-rec="${n.k}">${t[n.k]}</div>`).join('');
+}
+
+function htmlObjectivos(v: VistaObjectivos | null, ui: UiReunioes): string {
+  if (!v) return '';
+  if (v.decididos) {
+    const d = v.decididos, grupos = [...new Set(d.linhas.map((l) => l.grupo))];
+    const chip = (e: string) => `<span class="chip ${e === 'cumprido' ? 'bom' : e === 'falhado' ? 'mau' : 'info'}"><span class="pt"></span>${e}</span>`;
+    return `<section class="c s12"><h2>Objectivos da época ${esc(v.epoca)}</h2>
+      <div class="rot">${d.modo === 'automatico' ? 'Ficaram as recomendações da equipa' : 'Fixados pelo presidente'} a ${d.data}.</div>
+      ${grupos.map((g) => `<h3 style="margin-top:10px">${esc(g)}</h3><div class="tab-rolar"><table class="reu-tab"><tbody>${d.linhas.filter((l) => l.grupo === g).map((l) => `<tr><td>${esc(l.objectivo)}</td><td class="num">${esc(l.actual)}</td><td>${chip(l.estado)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</section>`;
+  }
+  const a = v.aberta!;
+  if (ui.objChave !== v.epoca || !ui.obj) { ui.obj = { ...a.proposta }; ui.objChave = v.epoca; }
+  const e = ui.obj;
+  const sel = (k: string, ops: { id: string; nome: string; realismo?: Realismo }[], valor: string | null, rec: string | null) => `<select data-obj-sel="${k}" aria-label="${k}">${ops.map((o) => `<option value="${o.id}" ${o.id === valor ? 'selected' : ''}>${esc(o.nome)}${o.realismo ? ` — ${REAL[o.realismo]}` : ''}${o.id === rec ? ' (recomendado)' : ''}</option>`).join('')}</select>`;
+  const real = realDe(a, e);
+  const linhaSel = (rot: string, html: string, r: Realismo | null) => `<div class="linha-kv"><span class="muted">${rot}</span><span>${html} ${r ? `<span class="chip ${CHIP_REAL[r]}"><span class="pt"></span>${REAL[r]}</span>` : ''}</span></div>`;
+  const val = (n: (typeof NUMS)[number]) => n.un === 'M' ? (e[n.k] / 1e6).toFixed(1) : String(e[n.k]);
+  return `<section class="c s12 obj-reuniao"><h2>Reunião de objectivos ${esc(v.epoca)} <span class="chip aviso"><span class="pt"></span>À espera da tua decisão</span></h2>
+    <div class="rot">Lugar esperado na liga: ${a.esperada}.º de ${a.n}. Sem decisão até ${a.prazo}, ficam as recomendações da equipa. Os orçamentos e o plano de recrutamento saem daqui.</div>
+    <h3 style="margin-top:10px">Desportivos</h3>
+    ${linhaSel('Liga', sel('liga', a.liga, e.liga, a.recLiga), real.liga)}
+    ${a.taca ? linhaSel(esc(a.taca.nome), sel('taca', a.taca.opcoes, e.taca, a.taca.rec), real.taca) : ''}
+    ${a.cont ? linhaSel(`${esc(a.cont.nome)}${a.cont.preEliminatoria ? ' (pré-eliminatória)' : ''}`, sel('cont', a.cont.opcoes, e.continental, a.cont.rec), real.cont) : ''}
+    <h3 style="margin-top:10px">Financeiros e comerciais</h3>
+    <div class="obj-nums">${NUMS.map((n) => `<label>${n.rot} (${n.un === 'M' ? 'M€' : n.un === 'u' ? 'unidades' : '%'})<input type="number" min="0" ${n.un === 'M' ? 'step="0.1"' : n.un === '%' ? `step="0.5" max="${a.socioMax}"` : 'step="1000"'} data-obj-num="${n.k}" value="${val(n)}"></label>`).join('')}</div>
+    <div data-obj-recs>${htmlRecs(v, e)}</div>
+    <h3 style="margin-top:10px">Infraestruturas</h3>
+    ${linhaSel('Obra da época', sel('infra', a.infra.map((x) => ({ id: x.id, nome: x.id === 'nenhuma' ? x.nome : `${x.nome} (nível ${x.nivel} → ${x.nivel + 1}, ${fMi(x.custo)})` })), e.infra, a.recInfra), null)}
+    <h3 style="margin-top:10px">Pareceres</h3>
+    <div class="reu-mesa" data-obj-pareceres>${htmlPareceres(v, e)}</div>
+    <div class="reu-accoes"><button class="btn" data-obj-repor="1">Valores recomendados para estes objectivos</button><button class="btn prim" data-obj-aprovar="1">Aprovar objectivos</button></div></section>`;
+}
+
 const RESPOSTA: Record<string, string> = { prometer: 'Prometeste mais minutos', paciencia: 'Pediste paciência', ignorar: 'Ignorado', aceitar: 'Aceite', recusar: 'Recusado', conceder: 'Folga dada', propor: 'Bónus proposto' };
 
 /** Barra de satisfação do capitão (0–100). */
@@ -106,6 +166,16 @@ const totalBonus = (x: number, y: number, res: number, max: number) => {
 
 /** Barra e custo ao vivo enquanto o presidente escreve os valores do bónus. */
 export function entradaReunioes(t: HTMLInputElement): boolean {
+  const k = t.dataset.objNum as keyof EscolhaObjectivos | undefined;
+  if (k) {
+    const U = X.UI.reunioes, v = reu()?.objectivos;
+    if (!U.obj || !v?.aberta) return true;
+    const n = Number(t.value) || 0;
+    (U.obj as unknown as Record<string, number>)[k] = k === 'faturacao' || k === 'salarios' || k === 'transferencias' ? Math.round(n * 1e6) : n;
+    const box = t.closest('section')?.querySelector<HTMLElement>('[data-obj-pareceres]');
+    if (box) box.innerHTML = htmlPareceres(v, U.obj);
+    return true;
+  }
   if (t.dataset.pedX === undefined && t.dataset.pedY === undefined) return false;
   const box = t.closest<HTMLElement>('.ped-bonus');
   if (!box) return true;
@@ -139,7 +209,7 @@ export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
   const nArq = v.mensagens.filter((m) => m.arquivada).length;
   const f = (k: UiReunioes['filtro'], t: string) => `<button class="btn ${ui.filtro === k ? 'prim' : ''}" data-reu-filtro="${k}">${t}</button>`;
   return `<div class="topo"><h1>Reuniões</h1><span class="sub">Treinador e recrutamento</span></div>
-  <div class="grelha">${htmlPre(v.pre, ui)}
+  <div class="grelha">${htmlObjectivos(v.objectivos, ui)}${htmlPre(v.pre, ui)}
     <section class="c s12"><h2>Gabinete</h2><div class="reu-accoes">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}${f('balneario', `Balneário${v.mensagens.some((m) => m.pedido?.estado === 'aberto') ? ' •' : ''}`)}${f('arquivadas', `Arquivadas${nArq ? ` (${nArq})` : ''}`)}
       ${ms.length ? (ui.filtro === 'arquivadas' ? '<button class="btn" data-reu-del-todas="1">Eliminar todas as arquivadas</button>' : '<button class="btn" data-reu-arq-todas="1">Arquivar estas</button>') : ''}</div>
     ${ms.length ? ms.map((m) => htmlMensagem(m, v)).join('') : `<div class="rot">${ui.filtro === 'arquivadas' ? 'Sem mensagens arquivadas. São eliminadas sozinhas 45 dias depois do arquivamento.' : 'Sem mensagens por ler: chegam com os jogos, no início de cada mês e quando abre a janela. As antigas (mais de 3 semanas) passam para Arquivadas, as da pré-temporada a 1 de Agosto; as arquivadas são eliminadas 45 dias depois.'}</div>`}</section>
@@ -181,6 +251,17 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
     if (ids.length && await X.comando({ tipo: 'mensagens', ids, accao })) void X.carregarVista();
     return true;
   }
+  if (d.objRepor || d.objAprovar) {
+    const a = v?.objectivos?.aberta;
+    if (!a || !U.obj) return true;
+    if (d.objRepor) {
+      const r = recomendar(a.base, U.obj.liga, U.obj.taca, U.obj.continental);
+      Object.assign(U.obj, { faturacao: r.faturacao, salarios: r.salarios, transferencias: r.transferencias, camisolas: r.camisolas, socios: r.socios });
+      X.desenharVista(alvo); return true;
+    }
+    if (await X.comando({ tipo: 'objectivos', escolha: { ...U.obj } })) { U.obj = null; U.objChave = ''; void X.carregarVista(); }
+    return true;
+  }
   if (d.reuAceitar) {
     if (v?.sugestaoPendente) { if (await X.comando({ tipo: 'cancelarSugestao' })) void X.carregarVista(); }
     else alert('O treinador segue o plano dele no próximo jogo.');
@@ -210,6 +291,13 @@ export function mudancaReunioes(t: HTMLElement, alvo: HTMLElement): boolean {
   if (!(t instanceof HTMLSelectElement)) return false;
   const U = X.UI.reunioes, v = reu();
   const d = t.dataset;
+  if (d.objSel) {
+    if (!U.obj) return true;
+    const campo = d.objSel === 'cont' ? 'continental' : d.objSel;
+    (U.obj as unknown as Record<string, string>)[campo] = t.value;
+    X.desenharVista(alvo);
+    return true;
+  }
   if (!U.rasc || !v || (d.preDia === undefined && d.preAdv === undefined && d.preLocal === undefined)) return false;
   const i = Number(d.preDia ?? d.preAdv ?? d.preLocal), r = U.rasc[i];
   if (!r) return true;

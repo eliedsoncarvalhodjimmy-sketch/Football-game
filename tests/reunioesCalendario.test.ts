@@ -28,7 +28,8 @@ describe('calendário e reuniões', () => {
     const recentes = a.w!.gabinete!.mensagens.filter((m) => hoje - m.dia <= GABINETE.arquivar_apos_dias);
     // As antigas passam sozinhas para Arquivadas.
     expect(v.mensagens.filter((m) => !m.arquivada).length).toBe(recentes.length);
-    const [m1, m2] = v.mensagens;
+    // Pedidos do balneário em aberto nunca vão para o arquivo: escolhe outras.
+    const [m1, m2] = v.mensagens.filter((m) => m.pedido?.estado !== "aberto");
     await a.comando({ tipo: 'mensagens', ids: [m1.id], accao: 'arquivar' });
     await a.comando({ tipo: 'mensagens', ids: [m2.id], accao: 'eliminar' });
     v = reu();

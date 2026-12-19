@@ -11,6 +11,10 @@ import { OPCOES, type TipoPedido, type EstadoPedido } from '../balneario/balnear
 import type { Avaliacao, LocalAmigavel } from '../gabinete/pretemporada.ts';
 import { arquivoPretemporada } from '../gabinete/gabinete.ts';
 import { falaRecrutamentoPretemporada } from '../gabinete/recrutamento.ts';
+import { avaliarObjectivos, anoEpoca, NOME_INFRA, type Reuniao, type LinhaAvaliacao } from '../gabinete/objectivos.ts';
+import { NOME_CONT, NOME_TACA, type EscolhaObjectivos } from '../gabinete/objectivosCalc.ts';
+import { OBJECTIVOS_EPOCA } from '../config/objectivos.ts';
+import type { Temporada } from '../engine/season/temporada.ts';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -108,7 +112,41 @@ export interface PedidoVista {
   bonus: { ex: number; ey: number; maximo: number; reservas: number; jogo: string; x: number | null; y: number | null; satisfacao: number | null } | null;
 }
 
+/** Reunião de objectivos (19/12/2026): aberta (com as opções e as contas) ou decidida (com o andamento). */
+export interface VistaObjectivos {
+  epoca: string;
+  pessoas: { treinador: PessoaVista | null; recrutamento: PessoaVista | null; financeiro: PessoaVista | null; comercial: PessoaVista | null };
+  aberta: (Omit<Reuniao, 'ano'> & { prazo: string; socioMax: number }) | null;
+  decididos: { modo: 'presidente' | 'automatico' | null; data: string; escolha: EscolhaObjectivos; resumo: string[]; linhas: LinhaAvaliacao[] } | null;
+}
+
+export function vistaObjectivos(w: World, c: number, dia: number, t: Temporada | undefined): VistaObjectivos | null {
+  const g = w.gabinete;
+  if (!g) return null;
+  const pessoas = { treinador: pessoaTreinador(w, c), recrutamento: pessoaStaff(w, c, 'chefe_recrutamento', 'Chefe de recrutamento'),
+    financeiro: pessoaStaff(w, c, 'diretor_financeiro', 'Director financeiro'), comercial: pessoaStaff(w, c, 'diretor_comercial', 'Director comercial') };
+  const r = g.reuniaoObj;
+  if (r && !g.objectivos.has(r.ano)) {
+    const { ano, dia: d0, ...resto } = r;
+    return { epoca: rotuloEpoca({ grupo: 'ago_mai', epoca: ano }), pessoas, aberta: { ...resto, dia: d0, prazo: dataCurta(d0 + OBJECTIVOS_EPOCA.prazo_dias), socioMax: OBJECTIVOS_EPOCA.socios.maximo } as VistaObjectivos['aberta'], decididos: null };
+  }
+  // A época em curso (ou a anterior, se a desta ainda não foi fixada).
+  const o = g.objectivos.get(anoEpoca(dia)) ?? g.objectivos.get(anoEpoca(dia) - 1);
+  if (!o) return null;
+  const M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
+  const resumo = [
+    `Liga: ${o.liga === 'titulo' ? 'ser campeão' : `acabar até ao ${o.alvoLiga}.º`} (lugar esperado: ${o.esperada}.º)`,
+    ...(o.taca ? [`Taça: ${NOME_TACA[o.taca].toLowerCase()}`] : []),
+    ...(o.continental ? [`Prova continental: ${NOME_CONT[o.continental].toLowerCase()}`] : []),
+    `Orçamentos: salários ${M(o.salarios)} · transferências ${M(o.transferencias)}`,
+    `Comercial: ${Math.round(o.camisolas).toLocaleString('pt-PT')} camisolas · +${String(o.socios).replace('.', ',')}% de sócios · facturação ${M(o.faturacao)}`,
+    `Infraestruturas: ${NOME_INFRA[o.infra as keyof typeof NOME_INFRA] ?? o.infra}`,
+  ];
+  return { epoca: rotuloEpoca({ grupo: 'ago_mai', epoca: o.ano }), pessoas, aberta: null, decididos: { modo: o.modo, data: dataCurta(o.decidido), escolha: o, resumo, linhas: avaliarObjectivos(w, c, o, t, dia) } };
+}
+
 export interface VistaReunioes {
+  objectivos: VistaObjectivos | null;
   pre: VistaPretemporada;
   treinador: PessoaVista | null;
   recrutamento: PessoaVista | null;
@@ -123,7 +161,7 @@ export interface VistaReunioes {
   sugestaoPendente: boolean;
 }
 
-export function vistaReunioes(w: World, c: number, dia: number, lido: number): VistaReunioes {
+export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?: Temporada): VistaReunioes {
   const st = w.jogadores!;
   const g = w.gabinete;
   const cap = w.balneario?.capitaoActual(dia) ?? -1;
@@ -145,7 +183,7 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number): V
     };
   });
   const pre = vistaPretemporada(w, c, dia);
-  return { pre, treinador: pre.treinador, recrutamento: pre.recrutamento, adjunto: pessoaStaff(w, c, 'treinador_assistente', 'Treinador adjunto'),
+  return { objectivos: vistaObjectivos(w, c, dia, t), pre, treinador: pre.treinador, recrutamento: pre.recrutamento, adjunto: pessoaStaff(w, c, 'treinador_assistente', 'Treinador adjunto'),
     comercial: pessoaStaff(w, c, 'diretor_comercial', 'Director comercial') ?? pessoaStaff(w, c, 'diretor_financeiro', 'Director financeiro'),
     juvenil: pessoaStaff(w, c, 'chefe_juvenil', 'Chefe de desenvolvimento juvenil') ?? pessoaStaff(w, c, 'treinador_sub21', 'Treinador do Sub-21'), mensagens: msgs, sugestaoPendente: !!w.motor?.sugestao };
 }

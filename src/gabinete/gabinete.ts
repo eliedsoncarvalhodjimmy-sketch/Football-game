@@ -3,7 +3,8 @@
 //   reunião mensal com pedidos e queixas (reforços, plantel curto, descontentes, vendas).
 //   Recrutamento: alvos por posição na abertura de cada janela (reunião conjunta com o treinador), relatório de jovens
 //   (dia 15) e alertas de mercado (dia 8).
-// Só lê o mundo (sementes próprias, sem cache partilhada): o resultado da simulação é o mesmo com ou sem gabinete.
+// Só lê o mundo (sementes próprias, sem cache partilhada), excepto a reunião de objectivos (19/12/2026), que fixa os
+// orçamentos e o objectivo do dono do clube do utilizador (a decisão é dele; sem decisão, ficam as recomendações).
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze, condicaoActual } from '../match/onze.ts';
@@ -17,9 +18,12 @@ import { CAMISOLAS } from '../config/camisolas.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { JUNIORES as JN } from '../config/academia.ts';
 import { POSICOES } from '../config/papeis.ts';
+import { OBJECTIVOS_EPOCA as OBJ } from '../config/objectivos.ts';
+import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_INFRA, type Reuniao, type ObjectivosEpoca } from './objectivos.ts';
+import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
+export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -59,9 +63,57 @@ export class Gabinete {
   private ovrJovens = new Map<number, number>();
   private ultimoPedido = new Map<string, number>();
 
+  /** Reunião de objectivos (19/12/2026): a aberta (com o dia) e os objectivos decididos por época. */
+  reuniaoObj: (Reuniao & { dia: number }) | null = null;
+  objectivos = new Map<number, ObjectivosEpoca>();
+
   constructor(public w: World, public c: number) {}
 
   ultimoId(): number { return this.seq; }
+
+  /** Objectivos da época ainda por fixar (o plano de recrutamento espera pela reunião). */
+  objectivosPendentes(dia: number): boolean { return (naJanela(dia) || naJanela(dia + 14)) && !this.objectivos.has(anoEpoca(dia + 14)); }
+
+  /** 1 de Julho: abre a reunião; sem decisão no prazo, ficam as recomendações da equipa. */
+  private objectivosDia(d: number, t: Temporada | undefined) {
+    const ano = anoEpoca(d);
+    if (!this.objectivos.has(ano) && this.reuniaoObj?.ano !== ano && naJanela(d)) {
+      const r = prepararReuniao(this.w, this.c, d, t);
+      if (!r) return;
+      this.reuniaoObj = { ...r, dia: d };
+      const p = r.proposta, rec = r.rec, M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
+      const liga = r.liga.find((o) => o.id === p.liga)!;
+      this.pôr({ dia: d, autor: 'reuniao', tipo: 'objectivos', titulo: 'Reunião de objectivos da época', linhas: [
+        `Presidente, reunimo-nos para fixar os objectivos da época. Pela força do plantel, o treinador conta acabar por volta do ${r.esperada}.º lugar.`,
+        `Treinador: na liga proponho «${liga.nome}»${r.taca ? `; na ${r.taca.nome}, «${NOME_TACA[r.taca.rec].toLowerCase()}»` : ''}${r.cont ? `; na ${r.cont.nome}, «${NOME_CONT[r.cont.rec].toLowerCase()}»` : ''}.`,
+        `Chefe de recrutamento: para estes objectivos peço ${M(rec.transferenciasChefe)} em transferências (${r.base.necessidades} ${r.base.necessidades === 1 ? 'posição a reforçar' : 'posições a reforçar'}).`,
+        `Director financeiro: conto facturar ${M(rec.faturacao)}; salários até ${M(rec.salarios)} e transferências até ${M(rec.transferenciasMax)} sem tocar na reserva de ${M(rec.reserva)}.${p.infra !== 'nenhuma' ? ` Há caixa para a obra: ${NOME_INFRA[p.infra as keyof typeof NOME_INFRA].toLowerCase()}.` : ''}`,
+        `Director comercial: ${rec.camisolas.toLocaleString('pt-PT')} camisolas e +${String(rec.socios).replace('.', ',')}% de sócios.`,
+        `Os objectivos decide o presidente, em Reuniões. Sem decisão em ${OBJ.prazo_dias} dias, ficam estas recomendações.`,
+      ] });
+    }
+    const r = this.reuniaoObj;
+    if (r && !this.objectivos.has(r.ano) && d >= r.dia + OBJ.prazo_dias) this.decidirObjectivos(r.proposta, d, 'automatico');
+  }
+
+  /** Decisão dos objectivos (presidente ou automática): aplica e passa à reunião de contratações. */
+  decidirObjectivos(x: EscolhaObjectivos, dia: number, modo: 'presidente' | 'automatico') {
+    const r = this.reuniaoObj;
+    if (!r || this.objectivos.has(r.ano)) throw new Error('Não há reunião de objectivos aberta.');
+    validar(r, x);
+    const real = { liga: r.liga.find((o) => o.id === x.liga)!.realismo, taca: r.taca?.opcoes.find((o) => o.id === x.taca)?.realismo ?? null, cont: r.cont?.opcoes.find((o) => o.id === x.continental)?.realismo ?? null };
+    const ps = pareceres(r.base, x, real);
+    this.objectivos.set(r.ano, aplicarObjectivos(this.w, this.c, dia, r, x, modo));
+    const nome = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', financeiro: 'Director financeiro', comercial: 'Director comercial' };
+    this.pôr({ dia, autor: 'reuniao', tipo: 'objectivos', titulo: modo === 'presidente' ? 'Objectivos da época fixados' : 'Objectivos da época: ficam as recomendações', linhas: [
+      modo === 'presidente' ? 'O presidente fixou os objectivos da época. Os orçamentos ficam já em vigor.' : 'Sem decisão do presidente no prazo, ficam os objectivos que a equipa recomendou. Os orçamentos ficam já em vigor.',
+      ...ps.map((p) => `${nome[p.quem]} (${p.aprova ? 'aprova' : 'com reservas'}): ${p.texto}`),
+      'Pode acompanhar os objectivos em Reuniões.',
+    ] });
+    const liga = r.liga.find((o) => o.id === x.liga)!;
+    this.planoRecrutamento(dia, `Na reunião de contratações, a partir dos objectivos (${liga.nome.toLowerCase()})`);
+  }
+
 
   /** Reuniões (16/12/2026): o presidente arquiva, desarquiva ou elimina mensagens. Não mexe na simulação. */
   arrumar(ids: number[], accao: 'arquivar' | 'desarquivar' | 'eliminar', dia: number) {
@@ -155,18 +207,18 @@ export class Gabinete {
 
   /** Reunião de início de época (18/12/2026): o plano de recrutamento que o treinador e o chefe de recrutamento fixaram
    *  (prioridades, perfil, horizonte, orçamento e ligas); em Janeiro, a revisão. */
-  planoRecrutamento(dia: number) {
+  planoRecrutamento(dia: number, objectivos?: string) {
     const w = this.w, p = w.mercado?.recrutamento.porClube.get(this.c);
     if (!p) return;
-    const rev = p.revisto !== p.dia;
+    const rev = p.revisto !== p.dia && !objectivos;
     const ligas = p.ligas.map((l) => w.ligas[l]?.regras.nome).filter(Boolean);
     const linhas = [
-      `${rev ? 'Revimos o plano a meio da época' : 'Na reunião de início de época, o treinador e eu fixámos o plano de recrutamento'}: perfil ${NOME_PERFIL[p.perfil]}, ${NOME_HORIZONTE[p.horizonte]}.`,
+      `${rev ? 'Revimos o plano a meio da época' : objectivos ? `${objectivos}, o treinador e eu fixámos o plano de recrutamento` : 'Na reunião de início de época, o treinador e eu fixámos o plano de recrutamento'}: perfil ${NOME_PERFIL[p.perfil]}, ${NOME_HORIZONTE[p.horizonte]}.`,
       p.prioridades.length ? `Prioridades: ${p.prioridades.map((x, i) => `${i + 1}) ${x.texto}`).join('; ')}.` : 'O plantel não tem posições prioritárias: ficamos atentos a oportunidades.',
       p.orcamento > 0 ? `Orçamento de transferências: ${M(p.orcamento)}.` : 'Orçamento de transferências: ainda sem verba; procuramos livres, empréstimos e negócios que se paguem com vendas até o presidente o definir.',
       ligas.length ? `Os olheiros vão observar: ${ligas.join(', ')}. Vou mudando as ligas ao longo do ano${w.mercado!.scouting.fixas.has(this.c) ? ' (agora seguem as que o presidente escolheu)' : ''}.` : 'Não temos olheiros para enviar a outras ligas.',
     ];
-    this.pôr({ dia, autor: 'reuniao', tipo: 'plano', titulo: rev ? 'Revisão do plano de recrutamento' : 'Início de época: plano de recrutamento', linhas });
+    this.pôr({ dia, autor: 'reuniao', tipo: 'plano', titulo: rev ? 'Revisão do plano de recrutamento' : objectivos ? 'Reunião de contratações: plano de recrutamento' : 'Início de época: plano de recrutamento', linhas });
   }
 
   /** Resumo semanal dos conselhos dos olheiros pelo chefe de recrutamento (18/12/2026), à segunda-feira. */
@@ -211,6 +263,7 @@ export class Gabinete {
     const velhas = new Set<number>();
     for (const m of this.mensagens) { const a = this.arquivadaEm(m); if (a !== null && d - a >= G.eliminar_arquivadas_dias) velhas.add(m.id); }
     if (velhas.size) this.eliminar(velhas);
+    this.objectivosDia(d, t);
     for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, d);
     const dd = new Date(d * 864e5).getUTCDate();
     if (new Date(d * 864e5).getUTCDay() === 1) this.resumoConselhos(d);

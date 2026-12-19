@@ -148,6 +148,8 @@ const NOME_RUBRICA: Record<string, string> = {
   salarios: 'Salários dos jogadores', staff: 'Treinador e staff', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Impostos', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
 };
 const OBJECTIVO: Record<string, string> = { título: 'Ser campeão', 'competições europeias': 'Apurar para as competições europeias', 'metade de cima': 'Acabar na metade de cima da tabela', manutenção: 'Garantir a manutenção', subida: 'Subir de divisão' };
+/** «top N» (reunião de objectivos, 19/12/2026). */
+const textoObjectivo = (o: string | undefined) => (o?.startsWith('top ') ? `Acabar nos ${o.slice(4)} primeiros` : (o && OBJECTIVO[o]) ?? o);
 const NOME_DONO: Record<string, string> = { socios: 'Sócios', familia: 'Família', empresario: 'Empresário', bilionario: 'Bilionário', estado: 'Fundo estatal', multiclube: 'Grupo multiclube', fundo: 'Fundo de investimento' };
 
 export interface VistaFinancas {
@@ -201,13 +203,13 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
       { nome: 'Staff', usado: Math.round(custoStaff), total: Math.round(s.orcStaff[c]) },
     ],
     orcTransferencias: Math.round(s.orcTransferencias[c]), orcSalarios: Math.round(s.orcSalarios[c]),
-    objectivo: OBJECTIVO[e.objectivos[c]] ?? e.objectivos[c] ?? '', objectivoFalhado: s.objectivoFalhado[c],
+    objectivo: textoObjectivo(e.objectivos[c]) ?? '', objectivoFalhado: s.objectivoFalhado[c],
     dono: d ? { nome: d.nome, tipo: NOME_DONO[d.tipo] ?? d.tipo, atributos: Object.entries(d.atributos).map(([k, v]) => [({ ambicao: 'Ambição', paciencia: 'Paciência', risco: 'Risco', gasto: 'Disposição para gastar', lealdade: 'Lealdade' } as Record<string, string>)[k] ?? k, v as number]) } : null,
     camisolas, adeptos: { base: Math.round(s.adeptos[c] * 1000), activos: Math.round(adeptosActivos(s.adeptos[c]) * 1000), comercialAdeptos: Math.round(e.comercialAdeptos(c)), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
       ocupacao: Math.min(100, ocup(actual, f)), ocupacaoBase: Math.min(100, ocup(base, 1)), patrocinio: Math.round(s.patrocinio[c]), patrocinioFim: s.patrocinioFim[c] },
     bilhete: { minimo: BILHETE_UTILIZADOR.minimo, maximo: BILHETE_UTILIZADOR.maximo, passo: BILHETE_UTILIZADOR.passo },
     injeccoes: Math.round(s.injeccoes[c]), epoca,
-    p12: vistaFinancasP12(w, c, dia, ano, OBJECTIVO[e.objectivos[c]] ?? e.objectivos[c] ?? ''),
+    p12: vistaFinancasP12(w, c, dia, ano, textoObjectivo(e.objectivos[c]) ?? ''),
   };
 }
 

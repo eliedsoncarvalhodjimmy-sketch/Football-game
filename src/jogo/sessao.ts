@@ -15,6 +15,7 @@ import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } fr
 import { DD_ACEITA } from '../config/direccao.ts';
 import { configJogo2D, jogarCompleto, iniciarJogoCompleto, type Resumo2D, type CabecalhoFilme, type PedacoFilme, type PessoaFilme, type ConfigJogo2D } from '../match/jogo2d.ts';
 import { JOGO_2D, SALTAR_2D } from '../config/match2d/fase6.ts';
+import type { EscolhaObjectivos } from '../gabinete/objectivosCalc.ts';
 import { MOTOR } from '../config/motor.ts';
 import type { Config2D } from '../engine/match2d/Motor2D.ts';
 import { carregarDados, type Dados } from '../data/load.ts';
@@ -135,6 +136,8 @@ export type Comando =
   | { tipo: 'liquidar'; pedido: PedidoLiquidacao }
   | { tipo: 'carteira'; accao: 'emprestar' | 'doar'; valor: number; juro?: number; meses?: number; prestacao?: number; orcamento?: boolean }
   | { tipo: 'prazoPresidente'; contrato: string; meses?: number; prestacao?: number }
+  /** Reunião de objectivos (19/12/2026): o presidente fixa os objectivos da época. */
+  | { tipo: 'objectivos'; escolha: EscolhaObjectivos }
   | { tipo: 'salarioPresidente'; anual: number }
   // Prompt 16 A: director desportivo do clube do utilizador
   | { tipo: 'contratarDD'; dd: string }
@@ -801,6 +804,11 @@ export class Sessao {
         if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
+      case 'objectivos': {
+        if (!w.gabinete) throw new Error('Sem gabinete.');
+        w.gabinete.decidirObjectivos(cmd.escolha, dia, 'presidente');
+        break;
+      }
       case 'prazoPresidente': {
         const e = w.economia!, k = e.dividas.de(c).find((x) => x.id === cmd.contrato);
         let meses = cmd.meses ?? 0;
@@ -881,7 +889,7 @@ export class Sessao {
     if (p.ecra === 'notificacoes') return { ecra: 'notificacoes', dados: this.notificacoes(p.ler) };
     if (p.ecra === 'membroStaff') return { ecra: 'membroStaff', dados: vistaMembroStaff(w, this.clube, p.id, dia) };
     if (p.ecra === 'reunioes') {
-      const dados = vistaReunioes(w, this.clube, dia, this.gabineteLido);
+      const dados = vistaReunioes(w, this.clube, dia, this.gabineteLido, this.sim?.temporadas.get('ago_mai'));
       this.gabineteLido = w.gabinete?.ultimoId() ?? 0;
       if (this.registo) this.registo.gabineteLido = this.gabineteLido;
       return { ecra: 'reunioes', dados };

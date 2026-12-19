@@ -48,6 +48,8 @@ export function tabelaLiga(r: Resumo, completa: boolean) {
 
 const forma = (f: string[]) => `<span class="forma">${f.length ? f.map((x) => `<i class="${x}">${x}</i>`).join('') : '<span class="muted" style="font-size:12px">sem jogos</span>'}</span>`;
 const OBJECTIVO: Record<string, string> = { título: 'Ser campeão', 'competições europeias': 'Apurar para as competições europeias', 'metade de cima': 'Acabar na metade de cima da tabela', manutenção: 'Garantir a manutenção', subida: 'Subir de divisão' };
+/** «top N» (reunião de objectivos, 19/12/2026). */
+const textoObjectivo = (o: string | undefined) => (o?.startsWith('top ') ? `Acabar nos ${o.slice(4)} primeiros` : (o && OBJECTIVO[o]) ?? o);
 
 export function htmlInicio(r: Resumo) {
   const p = r.proximo, f = r.financas;
@@ -63,7 +65,7 @@ export function htmlInicio(r: Resumo) {
         <div class="equipa">${escudo(r.clube.cores, 52)}<b>${esc(r.clube.nome)}</b>${forma(p.formaMeu)}</div>
         <div class="vs"><div class="rot">${esc(p.comp)}</div><div class="num grande">${p.emCasa ? 'Casa' : 'Fora'}</div><div class="rot">${p.data}</div><div class="chip aviso" style="margin-top:8px">${p.dias <= 0 ? 'esta semana' : `${p.dias} dia${p.dias === 1 ? '' : 's'}`}</div></div>
         <div class="equipa">${escudo(p.coresAdv, 52)}<b>${esc(p.adversario)}</b>${forma(p.formaAdv)}</div></div>` : '<div class="rot">Sem jogos marcados nas próximas semanas (pré-época).</div>'}</section>
-    <section class="c s4"><h2>Objectivo da época</h2><div class="num" style="font-size:26px;line-height:1.1">${esc(OBJECTIVO[r.objectivo] ?? r.objectivo ?? '—')}</div><div class="rot" style="margin-top:6px">Definido pelo dono do clube.</div>
+    <section class="c s4"><h2>Objectivo da época</h2><div class="num" style="font-size:26px;line-height:1.1">${esc(textoObjectivo(r.objectivo) ?? '—')}</div><div class="rot" style="margin-top:6px">Fixado na reunião de objectivos (1 de Julho); sem ela, pelo dono do clube.</div>
       <div class="linha-kv" style="margin-top:10px"><span class="muted">Posição actual</span><b>${r.posicao ?? '–'}.º</b></div><div class="linha-kv"><span class="muted">Reputação</span><b>${r.clube.reputacao}</b></div></section>
     <section class="c s7"><h2>${urlLogoCompeticao(r.clube.liga) ? `${logoCompeticao(r.clube.liga, r.clube.ligaNome)} ` : ''}${esc(r.clube.ligaNome)}<span class="acao" data-ir="classificacao">Ver tabela completa</span></h2>${tabelaLiga(r, false)}</section>
     <section class="c s5"><h2>Estado financeiro</h2>${f ? `
