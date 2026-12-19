@@ -6,11 +6,12 @@ import { DATA_SOURCE } from '../config/fm27.ts';
 import type { TipoMarcador } from '../config/accoes.ts';
 // App (Prompt 5, Bloco A1): carregamento → entrada (contas predispostas) → carreiras gravadas → perfil → foto → clube → jogo.
 // A interface só lê vistas do worker e envia comandos; nunca mexe no motor directamente.
-import { pedir, ouvirFilme, type Progresso } from './motor.ts';
+import { pedir, ouvirFilme, aoMotorParar, MotorParou, type Progresso } from './motor.ts';
+import { registarErro, ouvirErrosGlobais, definirDataJogo, htmlRegistoErros, ligarRegistoErros } from './registoErros.ts';
 import { contas, entrar, lerPerfil, gravarPerfil, type PerfilJogo } from './contas.ts';
 import { guardar, listar, apagar, ranhuraLivre, type Gravacao } from '../storage/saves.ts';
 import { PERFIS_DONO, IDADE_MINIMA_PERFIL, FOTO_PERFIL } from '../config/perfis.ts';
-import { INTERFACE, DICAS, VERSAO_MOTOR, CREDITO } from '../config/interface.ts';
+import { INTERFACE, DICAS, VERSAO_MOTOR, CREDITO, VIGIA_MOTOR } from '../config/interface.ts';
 import { svg, escudo } from './icones.ts';
 import { iniciarLogos, ligarFalhasLogos, urlLogoClube } from './logos.ts';
 import { abrirCentroJogo, CentroJogo } from './centroJogo.ts';
@@ -291,6 +292,7 @@ async function comecarCarreira() {
   E.ranhura = await ranhuraLivre(E.conta!, INTERFACE.ranhuras);
   if (E.ranhura === null) { alert('Não há ranhuras livres: apaga uma carreira.'); await ecraCarreiras(); return; }
   E.resumo = r.resumo; E.registo = r.registo; E.ecra = 'inicio';
+  motorVazio = false;
   await gravar(false);
   entrarGestao();
   ecraJogo();
@@ -304,12 +306,16 @@ async function continuar(g: Gravacao) {
   try {
     const r = await pedir<'estado'>({ tipo: 'carregar', registo: g.registo }, c.progresso);
     E.resumo = r.resumo; E.registo = r.registo; E.ranhura = g.ranhura; E.ecra = 'inicio';
+    motorVazio = false;
     entrarGestao();
     ecraJogo();
     // A app foi fechada a meio de uma simulação: continua de onde ficou (a última gravação é do último dia simulado).
     const pend = simPendente();
-    if (pend !== null) setTimeout(() => void simularDias(pend), 300);
-  } catch (e) { alert(`Não foi possível carregar: ${(e as Error).message}`); }
+    if (pend !== null) {
+      registarErro('app', 'a app fechou a meio de uma simulação; continua do último dia gravado');
+      setTimeout(() => void simularDias(pend), 300);
+    }
+  } catch (e) { registarErro('carregar', (e as Error).message); alert(`Não foi possível carregar: ${(e as Error).message}`); }
   c.fechar();
 }
 
@@ -380,7 +386,7 @@ function ecraJogo() {
   el.querySelector('#b-continuar')!.addEventListener('click', () => void simularDias());
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
   ligarConteudo(el.querySelector('#conteudo')!);
-  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesMotion(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); }
+  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesMotion(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); ligarRegistoErros(el.querySelector('#conteudo')!, ecraJogo); }
   if (conteudoSincrono(r) === null) void carregarVista();
 }
 
@@ -515,6 +521,18 @@ function servicoSim(ligar: boolean) {
   if (ligar) chamar('iniciar');
   else pararServico = setTimeout(() => { pararServico = null; chamar('parar'); }, 15000);
 }
+/** Na APK (19/12/2026): o Android fechou a página ou a app da última vez? (o lado nativo guarda o motivo). Fica no
+ *  registo de erros e o utilizador é avisado uma vez. */
+async function relatarFechoAnterior() {
+  try {
+    const p = (window as unknown as { Capacitor?: { Plugins?: Record<string, Record<string, (() => Promise<{ texto?: string }>) | undefined>> } }).Capacitor?.Plugins?.Simulacao;
+    const r = await p?.ultimoFecho?.();
+    if (!r?.texto) return;
+    registarErro('android', r.texto);
+    setTimeout(() => alert(`A app foi fechada da última vez: ${r.texto}\nA carreira continua do último dia gravado. O pormenor fica em Definições › Registo de erros.`), 1500);
+  } catch { /* fora da APK ou versão nativa antiga: nada */ }
+}
+
 /** Marca de "simulação em curso" (por carreira): fica se a app for fechada a meio e retoma ao abrir a carreira. */
 const chaveSim = () => `futceo-sim-${E.conta ?? ''}-${E.ranhura ?? ''}`;
 function marcarSim(ate: number | null) {
@@ -566,17 +584,42 @@ async function abrirCal(): Promise<CalendarioAberto | null> {
 
 /** Continuar: abre o calendário e simula dia a dia até alguma coisa pedir atenção (um aviso, um dia de jogo à espera de
  *  autorização, o jogo do utilizador acabado), até ao dia `ate` ou até o utilizador parar. */
+/** Recuperações automáticas seguidas na simulação em curso (o motor parou e a carreira voltou a abrir-se). */
+let recuperacoesSim = 0;
+/** O motor recomeçou vazio e a carreira ainda não voltou a abrir-se nele. */
+let motorVazio = false;
+
+/** O motor recomeçou vazio (morreu ou ficou preso): volta a abrir a carreira do último dia gravado (19/12/2026). */
+async function reabrirCarreira(): Promise<boolean> {
+  if (!E.registo) return false;
+  const c = carregamento();
+  c.progresso('reconstrucao', 0, 'O motor recomeçou: a reabrir a carreira');
+  try {
+    const r = await pedir<'estado'>({ tipo: 'carregar', registo: E.registo }, c.progresso);
+    E.resumo = r.resumo; E.registo = r.registo;
+    motorVazio = false;
+    return true;
+  } catch (e) {
+    registarErro('reabrir a carreira', (e as Error).message);
+    alert(`O motor parou e não foi possível reabrir a carreira: ${(e as Error).message}\nVolta ao menu e abre-a outra vez.`);
+    return false;
+  } finally { c.fechar(); }
+}
+
 async function simularDias(ate = Infinity) {
   if (SIM.aCorrer || E.aAvancar) return;
+  if (motorVazio && !(await reabrirCarreira())) return;
   const cal = await abrirCal();
   if (!cal) return;
   Object.assign(SIM, { aCorrer: true, parar: false, ate, jogo: null, avisos: [], parou: false });
   cal.simulando = true; E.aAvancar = true;
   marcarSim(ate); void manterEcra(true); servicoSim(true);
   painelSim();
-  let jogoAberto = false;
+  let jogoAberto = false, recuperar = false;
   try {
     for (;;) {
+      // O motor recomeçou entre dois dias (sem pedido pendente): a carreira tem de voltar a abrir-se primeiro.
+      if (motorVazio) throw new MotorParou('O motor recomeçou.');
       const r0 = E.resumo!;
       if (SIM.parar || r0.dia >= SIM.ate) break;
       if (r0.jogoHoje && SIM.autorizado !== r0.dia) {
@@ -606,11 +649,30 @@ async function simularDias(ate = Infinity) {
       const fimPausa = Date.now() + (document.hidden ? INTERFACE.simulacao_dia_ms_escondida : INTERFACE.simulacao_dia_ms);
       while (Date.now() < fimPausa && !SIM.parar && calAberto) await new Promise((ok) => setTimeout(ok, Math.min(100, fimPausa - Date.now())));
     }
-  } catch (e) { alert(`Erro na simulação${typeof __FUTCEO_VERSAO__ === 'string' && __FUTCEO_VERSAO__ ? ` (versão ${__FUTCEO_VERSAO__})` : ''}: ${(e as Error).message}`); }
+    recuperacoesSim = 0;
+  } catch (e) {
+    if (e instanceof MotorParou && recuperacoesSim < VIGIA_MOTOR.recuperacoes_max) recuperar = true;
+    else {
+      registarErro('simulação', (e as Error).message);
+      alert(`Erro na simulação${typeof __FUTCEO_VERSAO__ === 'string' && __FUTCEO_VERSAO__ ? ` (versão ${__FUTCEO_VERSAO__})` : ''}: ${(e as Error).message}`);
+    }
+  }
   SIM.aCorrer = false; E.aAvancar = false;
   SIM.parou = !SIM.jogo && !SIM.avisos.length;
   marcarSim(null); void manterEcra(false); servicoSim(false);
-  if (calAberto) { calAberto.simulando = false; calAberto.actualizar((await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } })).vista.dados as VistaCalendario); painelSim(); }
+  if (calAberto && !recuperar) {
+    calAberto.simulando = false;
+    try { calAberto.actualizar((await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } })).vista.dados as VistaCalendario); } catch (e) { registarErro('calendário', (e as Error).message); }
+    painelSim();
+  }
+  if (recuperar) {
+    // O motor parou a meio: a carreira reabre-se do último dia gravado e a simulação continua (19/12/2026).
+    recuperacoesSim++;
+    calAberto?.fechar();
+    if (await reabrirCarreira()) { ecraJogo(); setTimeout(() => void simularDias(SIM.ate), 300); }
+    else { recuperacoesSim = 0; ecraJogo(); }
+    return;
+  }
   if (!jogoAberto) ecraJogo();
 }
 
@@ -677,7 +739,7 @@ async function abrirNotificacoes() {
 /** Ecrãs que só precisam do resumo (os outros pedem uma vista ao worker). */
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
-  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlCreditosAudio()}`;
+  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlRegistoErros()}${htmlCreditosAudio()}`;
   if (['reunioes', 'plantel', 'jogador', 'membroStaff', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
@@ -928,6 +990,16 @@ async function promover(id: string, nome: string, para: string) {
 // ---------------------------------------------------------------- arranque
 
 export async function arrancar() {
+  ouvirErrosGlobais();
+  definirDataJogo(() => E.resumo?.data);
+  // O motor parou fora da simulação (num ecrã): a carreira aberta volta a abrir-se (a simulação trata do seu caso).
+  aoMotorParar(() => {
+    if (!E.registo || E.ranhura === null || !E.resumo) return;
+    motorVazio = true;
+    if (SIM.aCorrer) return; // a simulação trata disso no próximo passo
+    void (async () => { if (await reabrirCarreira()) ecraJogo(); })();
+  });
+  void relatarFechoAnterior();
   const c = carregamento();
   try { await pedir<'ok'>({ tipo: 'preparar' }, c.progresso); } catch { /* o erro volta a aparecer ao gerar o mundo */ }
   c.fechar();

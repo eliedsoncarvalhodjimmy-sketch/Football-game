@@ -22,6 +22,21 @@ export const INTERFACE = {
   estado_cada_semanas: 1,
 };
 
+/** Registo de erros (19/12/2026): quantos ficam no aparelho e o tamanho máximo de cada mensagem. */
+export const REGISTO_ERROS = { maximo: 60, tamanho_mensagem: 600 };
+
+/** Vigia do motor (19/12/2026): um pedido sem resposta nem progresso durante este tempo (s) conta como motor preso;
+ *  o motor recomeça e a carreira volta a abrir-se do último dia gravado. Os dias mais lentos levam ~20 s num telemóvel. */
+export const VIGIA_MOTOR = {
+  limite_s: { avancarDia: 300, avancar: 900, carregar: 1200, novoMundo: 900, preparar: 600, comando: 300, vista: 180, resumo: 120, comecar: 300, saltarJogo: 60 } as Record<string, number>,
+  /** Intervalo da verificação (s); se a própria verificação atrasar mais do que `suspensa_s`, a página esteve suspensa
+   *  (ecrã desligado) e as contagens recomeçam (não é o motor que está preso). */
+  intervalo_s: 10,
+  suspensa_s: 30,
+  /** Recuperações automáticas seguidas na mesma simulação antes de parar e avisar. */
+  recuperacoes_max: 2,
+};
+
 /** Dicas do ecrã de carregamento (uma ao acaso). */
 export const DICAS = [
   'O treinador escolhe o onze; tu escolhes o treinador.',

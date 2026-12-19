@@ -24,4 +24,6 @@ export type Resposta =
   | { id: number; tipo: 'vista'; vista: Vista }
   | { id: number; tipo: 'ok' }
   | { id: number; tipo: 'edicoes'; edicoes: CamadaEdicoes | null }
-  | { id: number; tipo: 'erro'; msg: string };
+  | { id: number; tipo: 'erro'; msg: string }
+  /** 19/12/2026: o motor não consegue continuar (o worker é recriado do lado da interface). */
+  | { id: number; tipo: 'fatal'; msg: string };

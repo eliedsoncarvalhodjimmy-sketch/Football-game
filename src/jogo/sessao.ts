@@ -37,7 +37,7 @@ declare const __FUTCEO_BUILD__: string;
 /** Compilação (o estado gravado só serve na mesma). */
 const BUILD = `${VERSAO_MOTOR}|${typeof __FUTCEO_BUILD__ === 'string' ? __FUTCEO_BUILD__ : ''}`;
 /** Campos da sessão que não entram no estado gravado (dados estáticos, filme e quem o recebe, ganchos, registo). */
-const FORA_DO_ESTADO = new Set(['dados', 'fonte', 'aoFilme', 'filme', 'pre2d', 'saltarJogo', 'registo', 'aoFimSemana', 'reconstruindoAte', 'comandosSaltados', 'semanasRestauradas']);
+const FORA_DO_ESTADO = new Set(['dados', 'fonte', 'aoFilme', 'filme', 'pre2d', 'saltarJogo', 'registo', 'aoFimSemana', 'reconstruindoAte', 'comandosSaltados', 'semanasRestauradas', 'dadosLeves', 'estadoOutraCompilacao']);
 export { avisoVersao } from './versao.ts';
 import { PERFIS_DONO } from '../config/perfis.ts';
 import { CARTEIRA } from '../config/dividas.ts';
@@ -1062,7 +1062,7 @@ export class Sessao {
   /** Abre um estado gravado: classes, campos da sessão, estado dos módulos e as funções religadas. */
   private restaurar(e: EstadoGravado, r: RegistoJogo, modelos: Modelos | null = null) {
     restaurarClasses(e, modelos);
-    const { __runtime: rt, ...campos } = e.raiz as Record<string, unknown> & { __runtime: { fisico: [string, never][]; fotos: [string, string][]; originais: [string, Record<string, string | number>][] } };
+    const { __runtime: rt, dadosLeves: _l, estadoOutraCompilacao: _o, ...campos } = e.raiz as Record<string, unknown> & { __runtime: { fisico: [string, never][]; fotos: [string, string][]; originais: [string, Record<string, string | number>][] } };
     if (modelos) {
       // Campos novos da sessão: o valor de uma carreira acabada de começar (ou refaz-se, se não for um valor simples).
       const falta = completarObjecto(campos, modelos.get(MODELO_RAIZ), 'Sessao');

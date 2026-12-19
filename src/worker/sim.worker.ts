@@ -33,9 +33,13 @@ function comLocal(e: Error): Error {
 }
 const responder = (r: Resposta) => (self as unknown as Worker).postMessage(r);
 
+// 19/12/2026: erros fora de um pedido (arranque, tarefas em fundo) não podem deixar a interface à espera para sempre.
+self.addEventListener('unhandledrejection', (ev) => { responder({ id: -1, tipo: 'fatal', msg: String((ev as PromiseRejectionEvent).reason?.message ?? (ev as PromiseRejectionEvent).reason) }); });
+
 self.onmessage = async (ev: MessageEvent<Pedido>) => {
   const p = ev.data;
-  const sessao = await pronta;
+  let sessao: TSessao;
+  try { sessao = await pronta; } catch (e) { responder({ id: p.id, tipo: 'erro', msg: `O motor não arrancou: ${(e as Error).message}` }); return; }
   const prog = (etapa: Etapa, fraccao: number, texto: string) => responder({ id: p.id, tipo: 'progresso', etapa, fraccao, texto });
   const estado = () => responder({ id: p.id, tipo: 'estado', resumo: sessao.resumo(), registo: sessao.registo! });
   try {

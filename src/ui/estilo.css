@@ -1138,3 +1138,9 @@ body.ed-aberto { overflow: hidden; }
 .obj-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 6px 0; }
 .obj-nums label { display: grid; gap: 4px; font-size: 12px; color: var(--suave); }
 .obj-reuniao select { max-width: 100%; }
+
+/* Registo de erros nas Definições (19/12/2026). */
+.erros-lista { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; }
+.erros-lista li { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; border-left: 3px solid var(--mau, #c0392b); padding-left: 8px; }
+.erros-lista li small { display: block; opacity: .7; }
+.erros-lista li b { margin-right: 4px; }
