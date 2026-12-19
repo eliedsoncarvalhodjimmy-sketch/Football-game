@@ -251,7 +251,8 @@ export class LigasJuvenis {
     [...sai].forEach((_, i) => minutos.set(suplentes[i], 90 - LJ.minuto_substituicao));
     const marcadores = new Map<number, number>(), assistentes = new Map<number, number>();
     if (!amigavel) {
-      const peso = (j: number, t: Record<string, number>) => (t[POSICOES[st.posNat[j]]] ?? 0.1) * Math.max(0.2, 1 + (st.ovrNat(j) - med) / 15) * (minutos.get(j)! / 90);
+      // Quem vem da equipa principal só ganhar ritmo (19/12/2026) não entra nos golos nem nas estatísticas do escalão.
+      const peso = (j: number, t: Record<string, number>) => (this.ac.escalao[j] ? 1 : 0) * (t[POSICOES[st.posNat[j]]] ?? 0.1) * Math.max(0.2, 1 + (st.ovrNat(j) - med) / 15) * (minutos.get(j)! / 90);
       const js = [...minutos.keys()];
       const pick = (t: Record<string, number>, excl = -1) => { let tot = 0; for (const j of js) if (j !== excl) tot += peso(j, t); let r = rng.next() * tot; for (const j of js) { if (j === excl) continue; r -= peso(j, t); if (r <= 0) return j; } return js[js.length - 1]; };
       for (let g = 0; g < marcados; g++) {
@@ -263,7 +264,7 @@ export class LigasJuvenis {
     const res = marcados > sofridos ? LJ.nota_vitoria : marcados < sofridos ? -LJ.nota_vitoria : 0;
     for (const [j, mins] of minutos) {
       if (this.ac.escalao[j]) this.minMes[j] = Math.min(65535, this.minMes[j] + mins);
-      else this.minRitmo[j] = Math.min(65535, this.minRitmo[j] + mins);
+      else { this.minRitmo[j] = Math.min(65535, this.minRitmo[j] + mins); continue; }
       if (amigavel) continue;
       const g = marcadores.get(j) ?? 0, a = assistentes.get(j) ?? 0;
       const gr = st.posNat[j] === 0 ? -LJ.nota_sofrido * Math.max(0, sofridos - 1) + (sofridos === 0 ? LJ.nota_vitoria : 0) : 0;
