@@ -66,7 +66,7 @@ export class IAClubes {
   }
 
   /** Filosofia de jogo de cada clube: no início, o estilo do treinador principal (ou o perfil preferido do arquétipo); o staff
-   *  técnico gerado fica, na maioria, com esse estilo. Também migra gravações antigas (sem estes campos). */
+   *  técnico gerado fica, na maioria, com esse estilo (`alinharStaff`). Também migra gravações antigas (sem estes campos). */
   garantirEstilos() {
     const w = this.w, n = w.clubes.length;
     if (!this.estilo) this.estilo = [];
@@ -78,13 +78,17 @@ export class IAClubes {
       const arq = this.arquetipo[c] ? PARAMETROS[this.arquetipo[c]] : undefined;
       this.estilo[c] = tr?.perfil ?? (arq ? Object.entries(arq.perfis).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : undefined) ?? PERFIS[0].id;
       this.estiloDesde[c] = dia0 - Rng.de(w.semente, 'estilo-desde', w.clubes[c].id).int(0, 3) * 365;
-      const ms = this.e.staff?.porClube[c] ?? [];
-      const rng = Rng.de(w.semente, 'estilo-staff', w.clubes[c].id);
-      for (const m of ms) if (CARGOS_COM_ESTILO.includes(m.cargo) && m.estilo && m.origem !== 'manual' && rng.chance(FJ.staff_mesmo_estilo)) {
-        const e = this.estilo[c] as IdEstilo;
-        const antigo = m.estilo;
-        if (ESTILO_POR_ID[e]) m.estilo = { estilo: e, esquema: antigo.estilo === e ? antigo.esquema : ESTILO_POR_ID[e].esquemas[0] };
-      }
+    }
+  }
+
+  /** Staff técnico acabado de gerar: na maioria (staff_mesmo_estilo) fica com a filosofia do clube. */
+  alinharStaff(c: number) {
+    const w = this.w, e = this.estilo?.[c] as IdEstilo | undefined;
+    if (!e || !ESTILO_POR_ID[e]) return;
+    const rng = Rng.de(w.semente, 'estilo-staff', w.clubes[c].id);
+    for (const m of this.e.staff?.porClube[c] ?? []) if (CARGOS_COM_ESTILO.includes(m.cargo) && m.estilo && m.origem !== 'manual' && rng.chance(FJ.staff_mesmo_estilo)) {
+      const antigo = m.estilo;
+      m.estilo = { estilo: e, esquema: antigo.estilo === e ? antigo.esquema : ESTILO_POR_ID[e].esquemas[0] };
     }
   }
 
