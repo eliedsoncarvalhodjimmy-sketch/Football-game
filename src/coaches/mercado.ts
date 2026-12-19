@@ -1,7 +1,7 @@
 // Mercado de treinadores (Prompt 3, Bloco C): contratos, reserva de livres, contratação, despedimentos, reforma.
+import { aplicarEstiloReal } from '../engine/arranqueReal.ts';
 import { Rng } from '../core/rng.ts';
 import { MERCADO_TREINADORES as MT, DESPEDIMENTO as DP } from '../config/mercadoTreinadores.ts';
-import { PARAMETROS } from '../config/arquetipos.ts';
 import { gerarTreinador } from './gerador.ts';
 import { reformaSe, idadeLimite } from '../pessoas/carreira.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
@@ -41,7 +41,7 @@ export class MercadoTreinadores {
   }
 
   /** Treinadores livres acrescentados nas edições (16/12/2026; uso pessoal, só no modo fm27). Atributos na escala do FM,
-   *  convertidos como os do staff real (STAFF_FM.treinador); o perfil táctico é gerado. Reputação pelo CA. */
+   *  convertidos como os do staff real (STAFF_FM.treinador); o perfil táctico é gerado (ou o da lista de estilos reais). Reputação pelo CA. */
   livresDasEdicoes(dia: number) {
     const w = this.w;
     if (w.fonte !== 'fm27') return;
@@ -63,6 +63,7 @@ export class MercadoTreinadores {
       t.reputacao = clamp(Math.round((x.ca ?? 100) * MT.reputacao_por_ca), 1, 100);
       t.moral = 70;
       t.carreira = [];
+      aplicarEstiloReal(t);
       t.confirmados = ['nome', 'pais', ...(Number.isFinite(nasc) ? ['nascimento'] : []), ...ATRIBUTOS_TREINADOR.filter((a) => Object.entries(STAFF_FM.treinador).some(([k, cols]) => k === a && cols.some((c) => x.atributos[c] > 0))).map((a) => `atr:${a}`)];
       this.livres.push(t);
     }
@@ -120,8 +121,7 @@ export class MercadoTreinadores {
 
   /** Pontuação de um candidato para o clube: compatibilidade com a filosofia, qualidade e reputação (face à do clube). */
   pontuar(t: Treinador, c: number): number {
-    const arq = PARAMETROS[this.e.ia.arquetipo[c]];
-    const compat = arq.perfis[t.perfil] ?? 1;
+    const compat = this.e.ia.compat(c, t.perfil);
     const rep = t.reputacao ?? 50;
     const d = this.e.donos[c];
     // Dono paciente valoriza formadores e gestores; impaciente valoriza reputação.

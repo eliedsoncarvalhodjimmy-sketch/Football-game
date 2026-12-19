@@ -2,6 +2,7 @@
 import { ARRANQUE_REAL as A } from '../config/arranqueReal.ts';
 import { PERFIS } from '../config/treinadores.ts';
 import type { World } from './world.ts';
+import type { Treinador } from '../coaches/store.ts';
 
 export interface DadosArranque {
   data: string;
@@ -9,6 +10,8 @@ export interface DadosArranque {
   ligas: Record<string, { clube: string; pts: number; j: number }[]>;
   treinadores: { clube: string; treinador: string; perfil: string; formacao: string }[];
   marcadores: { nome: string; clube: string; golos: number; j: number }[];
+  /** Estilo e esquema por treinador real (pelo nome completo): clubes, livres e seleccionadores (19/12/2026). */
+  estilos?: { treinador: string; perfil: string; formacao: string }[];
   /** Escrito pela calibração: momento por clube e multiplicador por goleador ("nome|clube"). */
   calibracao?: { clubes: Record<string, number>; marcadores: Record<string, number> };
 }
@@ -36,15 +39,12 @@ export function iniciarArranqueReal(w: World, d: DadosArranque): ArranqueReal {
     const c = porNome.get(normNome(l.clube));
     if (c !== undefined) momento.set(c, Math.max(-A.limite, Math.min(A.limite, cal?.clubes[l.clube] ?? 0)));
   }
+  for (const tr of w.motor?.treinadores ?? []) if (tr) aplicarEstiloReal(tr);
   for (const t of d.treinadores) {
     const c = porNome.get(normNome(t.clube));
     const tr = c !== undefined ? w.motor?.treinadores[c] : undefined;
-    const p = PERFIS.find((x) => x.id === t.perfil);
-    if (!tr || !p || !normNome(tr.nome).includes(normNome(t.treinador))) continue;
-    tr.perfil = p.id;
-    tr.formacoes = [t.formacao, ...p.formacoes.filter((f) => f !== t.formacao)];
-    tr.instrucoes = { ...p.instrucoes };
-    tr.papeis = { ...p.papeis };
+    if (!tr || !normNome(tr.nome).includes(normNome(t.treinador))) continue;
+    darEstilo(tr, t.perfil, t.formacao);
   }
   const st = w.jogadores;
   if (st) for (const m of d.marcadores) {
@@ -57,6 +57,28 @@ export function iniciarArranqueReal(w: World, d: DadosArranque): ArranqueReal {
     marcador.set(j, Math.max(A.marcador_min, Math.min(A.marcador_max, k)));
   }
   return { epoca: d.epoca, diaRef: dia(d.data || A.data_reserva), diaFim: dia(A.fim), momento, marcador };
+}
+
+type ComEstilo = Pick<Treinador, 'perfil' | 'formacoes' | 'instrucoes' | 'papeis'>;
+function darEstilo(tr: ComEstilo, perfil: string, formacao: string): boolean {
+  const p = PERFIS.find((x) => x.id === perfil);
+  if (!p) return false;
+  tr.perfil = p.id;
+  tr.formacoes = [formacao, ...p.formacoes.filter((f) => f !== formacao)];
+  tr.instrucoes = { ...p.instrucoes };
+  tr.papeis = { ...p.papeis };
+  return true;
+}
+
+/** Estilos dos treinadores reais (ficheiro privado do arranque, só no fm27); vazio no modo gerado. */
+let estilosReais = new Map<string, { perfil: string; formacao: string }>();
+export function definirEstilosReais(l: DadosArranque['estilos'] | null | undefined) {
+  estilosReais = new Map((l ?? []).map((x) => [normNome(x.treinador), { perfil: x.perfil, formacao: x.formacao }]));
+}
+/** Dá a um treinador real o estilo da lista (pelo nome completo). Devolve se mudou. */
+export function aplicarEstiloReal(tr: ComEstilo & { nome: string }): boolean {
+  const e = estilosReais.get(normNome(tr.nome));
+  return e ? darEstilo(tr, e.perfil, e.formacao) : false;
 }
 
 /** Peso do arranque real num dia (1 até à data do relatório, 0 depois do fim; 0 fora da 1.ª época). */

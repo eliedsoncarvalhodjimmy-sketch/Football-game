@@ -153,6 +153,7 @@ export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana)
     { k: 'cor1', rot: 'Cor principal', tipo: 'cor', valor: k.cores[0] },
     { k: 'cor2', rot: 'Cor secundária', tipo: 'cor', valor: k.cores[1] },
     { k: 'reputacao', rot: 'Reputação (1–100)', tipo: 'num', valor: pct(w.reputacao[c]), min: 1, max: 100 },
+    ...(w.economia?.ia?.estilo?.[c] ? [{ k: 'filosofia', rot: 'Filosofia de jogo', tipo: 'sel', valor: w.economia.ia.estilo[c], opcoes: opcoesEstilos() } as CampoFicha] : []),
   ];
   const estadio: CampoFicha[] = [
     { k: 'estadio', rot: 'Nome do estádio', tipo: 'texto', valor: k.estadio },
@@ -364,6 +365,7 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
     else if (ch === 'nome_curto') { const t = txt(v, 'Nome curto').slice(0, 12); acoes.push(() => { k.nome_curto = t; }); }
     else if (ch === 'cor1' || ch === 'cor2') { const t = cor(v, ch === 'cor1' ? 'Cor principal' : 'Cor secundária'); cores ??= [k.cores[0], k.cores[1]]; cores[ch === 'cor1' ? 0 : 1] = t; }
     else if (ch === 'reputacao') { const n = num(v, 'Reputação', 1, 100); acoes.push(() => { w.reputacao[c] = n; k.reputacao = n; }); }
+    else if (ch === 'filosofia') { if (!(ESTILOS_IDS as readonly string[]).includes(String(v)) || !eco?.ia) throw new Error('Estilo desconhecido.'); acoes.push(() => { eco!.ia.mudarEstilo(c, String(v), dia, 'editor'); }); }
     else if (ch === 'estadio') { const t = txt(v, 'Estádio'); acoes.push(() => { k.estadio = t; }); }
     else if (ch === 'capacidade') { const n = Math.round(num(v, 'Capacidade', 0, L.capacidade)); acoes.push(() => { k.capacidade = n; if (s) s.capacidade[c] = n; }); }
     else if (!s || !eco) desconhecido(ch);

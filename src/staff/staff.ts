@@ -5,6 +5,7 @@ import { RECUPERACAO_CLUBE as RC } from '../config/condicao.ts';
 import { CARGOS, STAFF as S, EFEITOS_STAFF as EF, type Cargo } from '../config/staff.ts';
 import { CARGO_POR_ID, AREAS_COACH, type AtributoStaff } from '../config/cargos.ts';
 import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
+import { FILOSOFIA_JOGO as FJ, CARGOS_COM_ESTILO } from '../config/filosofiaJogo.ts';
 import { nomePessoa } from '../players/nomesPessoas.ts';
 import { reformaSe } from '../pessoas/carreira.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
@@ -69,9 +70,21 @@ export class StaffMundo {
     const m: MembroStaff = { id: `st${++this.seq}`, nome: nomePessoa(pais, rng), cargo, nivel, atributos, salario: c >= 0 ? this.salario(c, cargo, nivel, receita) : 0,
       contratoFim: dia + rng.int(S.anos[0], S.anos[1]) * 365, clube: c, idade: rng.int(28, 64), origem: 'gerado' };
     if (cargo === 'diretor_financeiro') m.contactosTipo = (['banca', 'estado', 'laboral', 'futebol'] as const)[extra.int(0, 3)];
-    if (CARGO_POR_ID[cargo].atributos.includes('estilo')) { const e = ESTILOS_IDS[rng.int(0, ESTILOS_IDS.length - 1)]; m.estilo = { estilo: e, esquema: ESTILO_POR_ID[e].esquemas[rng.int(0, 2)] }; }
+    if (CARGO_POR_ID[cargo].atributos.includes('estilo')) {
+      let e = ESTILOS_IDS[rng.int(0, ESTILOS_IDS.length - 1)];
+      const ex = rng.int(0, 2);
+      // Filosofia de jogo (19/12/2026): quem o clube contrata para o staff técnico tem, na maioria, o estilo do clube.
+      const doClube = c >= 0 ? this.w.economia?.ia?.estilo?.[c] as IdEstilo | undefined : undefined;
+      if (doClube && ESTILO_POR_ID[doClube] && Rng.de(this.seq, 'estilo-clube', c).chance(FJ.staff_mesmo_estilo)) e = doClube;
+      m.estilo = { estilo: e, esquema: ESTILO_POR_ID[e].esquemas[ex] };
+    }
     if (cargo === 'coach') m.area = AREAS_COACH[rng.int(0, AREAS_COACH.length - 1)];
     return m;
+  }
+
+  /** Filosofia de jogo: bónus (em níveis) de um treinador do staff com o estilo do clube. */
+  bonusEstilo(c: number, m: MembroStaff): number {
+    return m.estilo && CARGOS_COM_ESTILO.includes(m.cargo) && m.estilo.estilo === this.w.economia?.ia?.estilo?.[c] ? FJ.staff_bonus_niveis : 0;
   }
 
   /** Quantos membros de um cargo: olheiros pelo nível do Recrutamento (1 por cada 2 níveis, máx. 5); olheiros de jovens pela reputação; o resto 1. */
@@ -191,14 +204,15 @@ export class StaffMundo {
     if (!fraco) return null;
     const rep = this.w.reputacao[c];
     let melhor: { m: MembroStaff; origem: number } | null = null;
-    for (const m of this.livres) if (m.cargo === fraco.cargo && m.nivel >= fraco.nivel + S.melhoria_minima && (!melhor || m.nivel > melhor.m.nivel)) melhor = { m, origem: -1 };
+    const val = (m: MembroStaff) => m.nivel + this.bonusEstilo(c, m);
+    for (const m of this.livres) if (m.cargo === fraco.cargo && m.nivel >= fraco.nivel + S.melhoria_minima && (!melhor || val(m) > val(melhor.m))) melhor = { m, origem: -1 };
     if (!melhor && rng.chance(0.3)) {
       // Staff de um clube mais pequeno (amostra).
       for (let k = 0; k < 40; k++) {
         const o = rng.int(0, this.porClube.length - 1);
         if (o === c || this.w.reputacao[o] > rep - 5) continue;
         const m = (this.porClube[o] ?? []).find((x) => x.cargo === fraco.cargo && x.nivel >= fraco.nivel + S.melhoria_minima);
-        if (m && (!melhor || m.nivel > melhor.m.nivel)) melhor = { m, origem: o };
+        if (m && (!melhor || val(m) > val(melhor.m))) melhor = { m, origem: o };
       }
     }
     if (!melhor) return null;
@@ -229,7 +243,8 @@ export class StaffMundo {
     for (const m of sai) {
       m.clube = -1; m.salario = 0;
       if (!repor) continue;
-      const i = this.livres.reduce((b, x, k) => (x.cargo === m.cargo && x.idade < 68 && (b < 0 || x.nivel > this.livres[b].nivel) ? k : b), -1);
+      const v = (x: MembroStaff) => x.nivel + this.bonusEstilo(c, x);
+      const i = this.livres.reduce((b, x, k) => (x.cargo === m.cargo && x.idade < 68 && (b < 0 || v(x) > v(this.livres[b])) ? k : b), -1);
       const receita = this.w.economia?.clubes.receitaPrevista[c] ?? 0;
       const novo = i >= 0 ? this.livres.splice(i, 1)[0] : this.gerarMembro(m.cargo, this.w.reputacao[c] - 5, this.w.clubes[c].pais, rng, dia, c, receita);
       novo.clube = c; novo.salario = this.salario(c, novo.cargo, novo.nivel, receita); novo.contratoFim = dia + rng.int(S.anos[0], S.anos[1]) * 365;

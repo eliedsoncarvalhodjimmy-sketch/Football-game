@@ -128,6 +128,8 @@ export type Comando =
   // 18/12/2026: balneário — resposta a um pedido (bónus: x por titular, y por reserva) e capitão (null = o treinador escolhe).
   | { tipo: 'responderPedido'; pedido: number; accao: string; x?: number; y?: number }
   | { tipo: 'capitao'; jogador: string | null }
+  // 19/12/2026: filosofia de jogo do clube do utilizador (um dos estilos).
+  | { tipo: 'filosofiaJogo'; estilo: string }
   // 18/12/2026: orientações ao treinador (activa false = retirar).
   | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string }
   // 18/12/2026: intensidade do treino do clube ('auto' = o treinador decide).
@@ -730,6 +732,11 @@ export class Sessao {
         w.balneario.responder(cmd.pedido, cmd.accao, dia, cmd.x, cmd.y);
         break;
       }
+      case 'filosofiaJogo': {
+        if (!w.economia?.ia) throw new Error('Sem economia.');
+        if (!w.economia.ia.mudarEstilo(c, cmd.estilo, dia, 'decisão do presidente')) throw new Error('Estilo desconhecido ou já é a filosofia do clube.');
+        break;
+      }
       case 'capitao': {
         if (!w.balneario) throw new Error('Sem balneário.');
         w.balneario.mudarCapitao(cmd.jogador === null ? null : idx(cmd.jogador), dia);
@@ -1115,6 +1122,8 @@ export class Sessao {
     // nacionalidade, PA equivalente ao potencial) — nada se apaga.
     if (w.academia && !w.academia.juventude) w.academia.juventude = new Juventude(w, w.academia);
     w.academia?.juventude.garantir();
+    // 19/12/2026: filosofia de jogo dos clubes (gravações antigas: o estilo do treinador principal actual).
+    w.economia?.ia?.garantirEstilos();
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();

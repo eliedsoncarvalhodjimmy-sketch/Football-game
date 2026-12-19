@@ -15,6 +15,10 @@ import type { Economia } from '../economia/motorEconomico.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
 import { MenteClubes } from './desvios.ts';
+import { FILOSOFIA_JOGO as FJ, afinidadeEstilo, CARGOS_COM_ESTILO } from '../config/filosofiaJogo.ts';
+import { PERFIS } from '../config/treinadores.ts';
+import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
+import type { Treinador } from '../coaches/store.ts';
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
@@ -34,6 +38,9 @@ export class IAClubes {
   /** Intenções de venda registadas para o Prompt 4 (clube-vendedor, analítico). */
   intencoes: { dia: number; clube: number; jogador: number; motivo: string }[] = [];
   private posEsperada = new Map<number, number>();
+  /** Filosofia de jogo (19/12/2026): o estilo táctico do clube (id de PERFIS) e desde quando. */
+  estilo: string[] = [];
+  estiloDesde = new Int32Array(0);
   /** Prompt 18, Bloco 1: estado do momento, desvios ao arquétipo, tácticas e memória entre clubes. */
   mente: MenteClubes;
 
@@ -54,6 +61,71 @@ export class IAClubes {
       const manual = csv.get(this.w.clubes[c].id) as Arquetipo | undefined;
       if (manual && ARQUETIPOS.includes(manual)) { this.arquetipo[c] = manual; this.arqOrigem[c] = 'manual'; }
       else { this.arquetipo[c] = this.melhorArquetipo(c, Rng.de(this.w.semente, 'arquetipo', this.w.clubes[c].id)); this.arqOrigem[c] = 'gerado'; }
+    }
+    this.garantirEstilos();
+  }
+
+  /** Filosofia de jogo de cada clube: no início, o estilo do treinador principal (ou o perfil preferido do arquétipo); o staff
+   *  técnico gerado fica, na maioria, com esse estilo. Também migra gravações antigas (sem estes campos). */
+  garantirEstilos() {
+    const w = this.w, n = w.clubes.length;
+    if (!this.estilo) this.estilo = [];
+    if (!this.estiloDesde || this.estiloDesde.length < n) { const b = new Int32Array(n); if (this.estiloDesde) b.set(this.estiloDesde); this.estiloDesde = b; }
+    const dia0 = Math.floor(Date.UTC(w.epoca, 6, 1) / 864e5);
+    for (let c = 0; c < n; c++) {
+      if (this.estilo[c]) continue;
+      const tr = w.motor?.treinadores[c];
+      const arq = this.arquetipo[c] ? PARAMETROS[this.arquetipo[c]] : undefined;
+      this.estilo[c] = tr?.perfil ?? (arq ? Object.entries(arq.perfis).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] : undefined) ?? PERFIS[0].id;
+      this.estiloDesde[c] = dia0 - Rng.de(w.semente, 'estilo-desde', w.clubes[c].id).int(0, 3) * 365;
+      const ms = this.e.staff?.porClube[c] ?? [];
+      const rng = Rng.de(w.semente, 'estilo-staff', w.clubes[c].id);
+      for (const m of ms) if (CARGOS_COM_ESTILO.includes(m.cargo) && m.estilo && m.origem !== 'manual' && rng.chance(FJ.staff_mesmo_estilo)) {
+        const e = this.estilo[c] as IdEstilo;
+        const antigo = m.estilo;
+        if (ESTILO_POR_ID[e]) m.estilo = { estilo: e, esquema: antigo.estilo === e ? antigo.esquema : ESTILO_POR_ID[e].esquemas[0] };
+      }
+    }
+  }
+
+  /** Compatibilidade de um estilo de treinador com o clube: afinidade com a filosofia de jogo × arquétipo (atenuado). */
+  compat(c: number, perfil: string): number {
+    const a = this.arquetipo[c] ? PARAMETROS[this.arquetipo[c]].perfis[perfil] ?? 1 : 1;
+    return afinidadeEstilo(this.estilo?.[c], perfil) * Math.pow(a, FJ.peso_arquetipo);
+  }
+
+  /** Muda a filosofia de jogo do clube (IA, utilizador ou editor). */
+  mudarEstilo(c: number, estilo: string, dia: number, porque: string) {
+    if (!PERFIS.some((p) => p.id === estilo) || this.estilo[c] === estilo) return false;
+    const antes = this.estilo[c];
+    this.estilo[c] = estilo; this.estiloDesde[c] = dia;
+    this.e.registar(dia, c, 'arquetipo', `muda de filosofia de jogo: ${PERFIS.find((p) => p.id === antes)?.nome ?? antes} → ${PERFIS.find((p) => p.id === estilo)!.nome} (${porque})`);
+    return true;
+  }
+
+  /** O treinador passa a jogar noutro estilo (formações, instruções e papéis desse estilo). */
+  static mudarEstiloTreinador(tr: Treinador, estilo: string) {
+    const p = PERFIS.find((x) => x.id === estilo);
+    if (!p) return;
+    tr.perfil = p.id; tr.formacoes = [...p.formacoes]; tr.instrucoes = { ...p.instrucoes }; tr.papeis = { ...p.papeis };
+  }
+
+  /** Pré-época: o clube da IA adopta o estilo de um treinador com sucesso, ou o treinador adapta-se à filosofia do clube. */
+  private evoluirEstilo(c: number, base: number, rng: Rng, doUtilizador: boolean) {
+    const tr = this.w.motor?.treinadores[c];
+    if (!tr || !this.estilo[c] || tr.perfil === this.estilo[c]) return;
+    const desde = tr.carreira?.filter((x) => x.clube === c && x.ate === undefined).at(-1)?.desde ?? base;
+    const anos = (base - desde) / 365;
+    const A = FJ.clube_adopta;
+    if (!doUtilizador && ((anos >= A.anos && this.confianca[c] >= A.confianca && rng.chance(A.prob)) || (this.evento[c] && rng.chance(A.prob_dono_novo)))) {
+      this.mudarEstilo(c, tr.perfil, base, `adopta o estilo de ${tr.nome}`);
+      return;
+    }
+    const T = FJ.treinador_adapta;
+    if (anos >= 1 && rng.chance(Math.min(T.maximo, (tr.atributos.adaptabilidade ?? 10) * T.por_adaptabilidade))) {
+      const antes = tr.perfil;
+      IAClubes.mudarEstiloTreinador(tr, this.estilo[c]);
+      this.e.registar(base, c, 'arquetipo', `${tr.nome} adapta-se à filosofia do clube: ${PERFIS.find((p) => p.id === antes)?.nome ?? antes} → ${PERFIS.find((p) => p.id === tr.perfil)!.nome}`);
     }
   }
 
@@ -110,6 +182,7 @@ export class IAClubes {
             this.arqDesde[c] = t.base;
           }
         }
+        this.evoluirEstilo(c, t.base, Rng.de(w.semente, 'estilo-ano', w.clubes[c].id, t.ano), e.controlador(c).tipo === 'utilizador');
         const d = e.donos[c];
         this.ambicao[c] = clamp((d ? d.atributos.ambicao / 20 : 0.5) * (this.arquetipo[c] === 'comprador_estrelas' || this.arquetipo[c] === 'magnata_impaciente' ? 1.2 : 1), 0, 1);
         this.pressao[c] = clamp(0.3 + 0.5 * this.ambicao[c] + 0.3 * w.reputacao[c] / 100 + e.direccao.efeito(c).pressao, 0, 1);
@@ -243,7 +316,7 @@ export class IAClubes {
         continue;
       }
       // 4. Choque de filosofia: o treinador cumpre em parte e a moral desce; pede para sair ou entra em conflito público.
-      const compat = arq.perfis[tr.perfil] ?? 1;
+      const compat = this.compat(c, tr.perfil);
       if (compat < FL.choque_abaixo) {
         tr.moral = clamp((tr.moral ?? 70) - FL.moral_por_mes * (1.5 - tr.atributos.adaptabilidade / 20), 0, 100);
         if ((tr.moral ?? 70) < FL.moral_saida) {

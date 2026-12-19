@@ -988,6 +988,11 @@ function ligarConteudo(alvo: HTMLElement) {
   alvo.addEventListener('change', (ev) => {
     const t = ev.target as HTMLElement;
     // 18/12/2026: capitão escolhido no Plantel (vazio = o treinador escolhe).
+    // 19/12/2026: filosofia de jogo do clube (ficha do clube).
+    if (t instanceof HTMLSelectElement && t.dataset.filosofia) {
+      void comando({ tipo: 'filosofiaJogo', estilo: t.value }).then((ok) => { if (ok) void carregarVista(); });
+      return;
+    }
     if (t instanceof HTMLSelectElement && t.dataset.capitao) {
       void comando({ tipo: 'capitao', jogador: t.value || null }).then((ok) => { if (ok) void carregarVista(); });
       return;

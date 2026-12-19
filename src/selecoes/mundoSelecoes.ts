@@ -2,6 +2,7 @@
 // (Liga das Nações, qualificações, Europeu, Copa América, CAN, Taça Asiática, Gold Cup, Mundial), jogos simulados
 // (Poisson pela força do onze e do seleccionador), estatísticas dos jogadores e seleccionadores vivos.
 // Puro e determinístico (sementes próprias): não gasta números aleatórios de outros módulos.
+import { aplicarEstiloReal } from '../engine/arranqueReal.ts';
 import { fecharJogoSelecao } from '../players/carreira.ts';
 import { Rng } from '../core/rng.ts';
 import { baseDias } from '../engine/calendar/datas.ts';
@@ -567,7 +568,7 @@ export class MundoSelecoes {
     t.pais = c; t.nome = nomePessoa(c, rng); t.clube = -1; t.estado = 'empregado'; t.selecao = c;
     t.idade = rng.int(45, 66); t.reputacao = clamp(rep + Math.round(rng.normal(0, 5)), 1, 100); t.moral = 70; t.carreira = [];
     const real = inicial ? seleccionadoresFm27().find((s) => s.nacao === this.nomes.get(c)) : undefined;
-    if (real?.nome) { t.nome = real.nome; if (real.idade) t.idade = real.idade; t.origem = 'real'; }
+    if (real?.nome) { t.nome = real.nome; if (real.idade) t.idade = real.idade; t.origem = 'real'; aplicarEstiloReal(t); }
     this.contrato(t, dia, rng);
     return t;
   }

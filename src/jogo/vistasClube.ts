@@ -31,6 +31,8 @@ export interface VistaClube {
   reputacao: number; meu: boolean;
   liga: { id: string; nome: string; pos: number | null; equipas: number } | null;
   treinador: { nome: string; idade: number; estilo: string; formacao: string } | null;
+  /** Filosofia de jogo do clube (19/12/2026): estilo actual (id e nome) e as opções. */
+  filosofia: { id: string; nome: string; opcoes: { id: string; nome: string }[] } | null;
   saude: string; valorPlantel: number; idadeMedia: number;
   forma: ('V' | 'E' | 'D')[];
   ultimos: JogoClube[]; proximos: JogoClube[];
@@ -144,6 +146,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
     id: k.id, nome: k.nome, cores: k.cores, pais: pacote?.manifest.nome ?? k.pais, cidade: k.cidade, estadio: k.estadio, capacidade: k.capacidade,
     reputacao: Math.round(w.reputacao[c]), meu, liga,
     treinador: tr ? { nome: tr.nome, idade: tr.idade ?? 50, estilo: ESTILO_POR_ID[tr.perfil as IdEstilo]?.nome ?? tr.perfil, formacao: tr.formacoes[0] ?? '' } : null,
+    filosofia: e?.ia?.estilo?.[c] ? { id: e.ia.estilo[c], nome: ESTILO_POR_ID[e.ia.estilo[c] as IdEstilo]?.nome ?? e.ia.estilo[c], opcoes: Object.values(ESTILO_POR_ID).map((x) => ({ id: x.id, nome: x.nome })) } : null,
     saude: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável',
     valorPlantel: principal.reduce((s, j) => s + valorMercado(w, j, dia, e?.inflacao ?? 1), 0),
     idadeMedia: principal.length ? Math.round((principal.reduce((s, j) => s + st.idade(j, dia), 0) / principal.length) * 10) / 10 : 0,
