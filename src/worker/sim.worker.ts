@@ -50,7 +50,16 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
         // Centro de jogo: o filme do jogo do utilizador sai aos pedaços enquanto o dia corre.
         sessao.aoFilme = (parte) => (self as unknown as Worker).postMessage({ id: p.id, tipo: 'filme', parte } satisfies Resposta);
         // «Saltar para o fim» (19/12/2026): o jogo do utilizador joga-se primeiro por blocos (cedendo a vez para ouvir o pedido).
-        try { await sessao.prepararJogo2D(() => new Promise((r) => setTimeout(r, 0))); sessao.avancarDia(); } catch (e) { throw comLocal(e as Error); } finally { sessao.aoFilme = null; }
+        const ceder = () => new Promise<void>((r) => setTimeout(r, 0));
+        const registoAntes = sessao.estadoOutraCompilacao && sessao.registo ? structuredClone(sessao.registo) : null;
+        try { await sessao.prepararJogo2D(ceder); sessao.avancarDia(); }
+        catch (e) {
+          // 19/12/2026: estado aberto de outra compilação e o dia deu erro: refaz-se a carreira com o motor actual e repete-se o dia.
+          if (!registoAntes) throw comLocal(e as Error);
+          console.warn('Estado de outra compilação deu erro; a refazer a carreira:', (e as Error).message);
+          try { await sessao.carregar(registoAntes, prog, { semEstado: true }); await sessao.prepararJogo2D(ceder); sessao.avancarDia(); }
+          catch (e2) { throw comLocal(e2 as Error); }
+        } finally { sessao.aoFilme = null; }
         const avisos = [...sessao.marcasAtencao()].filter(([k]) => !antes.has(k)).map(([, v]) => v);
         responder({ id: p.id, tipo: 'dia', resumo: sessao.resumo(), registo: sessao.registo!, avisos });
         break;

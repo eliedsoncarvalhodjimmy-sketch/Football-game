@@ -29,8 +29,8 @@ import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { vistaRankings, type AmbitoRanking, type PeriodoRanking } from './vistaRankings.ts';
 import { VERSAO_MOTOR } from '../config/interface.ts';
-import { prepararEstado, restaurarClasses, impressao, type EstadoGravado } from './instantaneo.ts';
-import { lerEstado, chaveEstado } from '../storage/estadoGravado.ts';
+import { prepararEstado, restaurarClasses, impressao, recolherModelos, completarObjecto, MODELO_RAIZ, type EstadoGravado, type MetaEstado, type Modelos } from './instantaneo.ts';
+import { lerEstado, lerMetaEstado, chaveEstado } from '../storage/estadoGravado.ts';
 import { fisicoEditado, fotosGaleria } from '../editor/runtime.ts';
 
 declare const __FUTCEO_BUILD__: string;
@@ -325,6 +325,8 @@ export class Sessao {
   romanoLido = 0;
   registo: RegistoJogo | null = null;
   private dados: Dados | null = null;
+  /** Os pacotes em bruto já foram largados (19/12/2026: metade da memória do motor; voltam a ler-se se forem precisos). */
+  private dadosLeves = false;
   /** Ids da camada de edições que já não existem no mundo (quarentena; ficam na camada, não se perdem). */
   foraDaCamada: string[] = [];
 
@@ -340,9 +342,11 @@ export class Sessao {
   /** Gera o mundo de uma semente (sem clube escolhido ainda). */
   async novoMundo(semente: number, prog: Progresso = () => {}, edicoes?: CamadaEdicoes | null): Promise<PaisEscolha[]> {
     prog('dados', 0.05, 'A ler os pacotes de dados');
-    this.dados ??= await carregarDados(this.fonte);
+    if (!this.dados || this.dadosLeves) { this.dados = await carregarDados(this.fonte); this.dadosLeves = false; }
     prog('mundo', 0.25, 'A gerar o mundo, os plantéis e a economia');
+    this.w = null; this.sim = null; // o mundo anterior sai da memória antes de se gerar o novo
     this.w = construirMundo(this.dados, { semente, modo: 'teste' });
+    this.aliviarDados();
     // Editor (Prompt 17): a camada de edições aplica-se logo à hidratação do registo, antes de qualquer simulação.
     limparRuntime();
     const camada = camadaComEdicoes(edicoes) ? edicoes! : null;
@@ -354,6 +358,14 @@ export class Sessao {
     this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [], ...(camada ? { edicoes: camada, editado: true } : {}) };
     prog('pronto', 1, 'Mundo pronto');
     return this.paises();
+  }
+
+  /** Larga os pacotes em bruto depois de o mundo estar feito (o mundo guarda o que precisa deles). Fica a origem
+   *  (fm27, histórico, competições continentais) para as verificações das gravações e para religar os módulos. */
+  private aliviarDados() {
+    if (!this.dados || this.dadosLeves) return;
+    this.dados = { ...this.dados, pacotes: [] };
+    this.dadosLeves = true;
   }
 
   /** Países, ligas e clubes para o ecrã de escolha do clube. */
@@ -998,29 +1010,64 @@ export class Sessao {
   estadoGravado(): { estado: EstadoGravado; repor: () => void } | null {
     const sim = this.sim, r = this.registo;
     if (!this.w || !sim || !r || this.clube < 0 || sim.diaSemana !== 0 || sim.semanaPronta) return null;
-    const raiz: Record<string, unknown> = {};
-    for (const k of Object.keys(this)) if (!FORA_DO_ESTADO.has(k)) raiz[k] = (this as unknown as Record<string, unknown>)[k];
+    const raiz = this.raizEstado();
     raiz.__runtime = { fisico: [...fisicoEditado], fotos: [...fotosGaleria], originais: [...originais] };
     return prepararEstado({ build: BUILD, semente: r.semente, clube: r.clube, fonte: r.fonte ?? 'gerado', assinaturaFm27: r.assinaturaFm27 ?? '',
       semanas: r.semanas, nComandos: r.comandos.length, impressao: impressao(JSON.stringify([r.edicoes ?? null, r.comandos])) }, raiz);
   }
 
-  /** Estado gravado que serve para reconstruir `r` (mesma compilação e carreira; os mesmos comandos até lá). */
-  private async estadoPara(r: RegistoJogo): Promise<EstadoGravado | null> {
-    if (r.versaoMotor !== VERSAO_MOTOR) return null;
-    const e = await lerEstado(chaveEstado(r.semente, r.clube));
-    const m = e?.meta;
-    if (!e || !m || m.build !== BUILD || m.semente !== r.semente || m.clube !== r.clube || m.fonte !== (r.fonte ?? 'gerado')
+  /** A meta do estado serve para reconstruir `r`? (mesma carreira, os mesmos comandos até lá). 'mesma' = mesma
+   *  compilação; 'outra' = outra compilação do mesmo motor (19/12/2026: abre-se completando os campos novos). */
+  private metaServe(m: MetaEstado | null | undefined, r: RegistoJogo): 'mesma' | 'outra' | null {
+    if (!m || r.versaoMotor !== VERSAO_MOTOR || m.semente !== r.semente || m.clube !== r.clube || m.fonte !== (r.fonte ?? 'gerado')
       || m.assinaturaFm27 !== (r.assinaturaFm27 ?? '') || m.semanas > r.semanas) return null;
+    if (m.build !== BUILD && m.build.split('|')[0] !== VERSAO_MOTOR) return null;
     const antes = (r.comandos ?? []).filter((c) => c.semana < m.semanas);
     if (antes.length !== m.nComandos || impressao(JSON.stringify([r.edicoes ?? null, antes])) !== m.impressao) return null;
-    return e;
+    return m.build === BUILD ? 'mesma' : 'outra';
   }
 
+  /** Estado gravado que serve para reconstruir `r`; de outra compilação, com os modelos dos campos (de um mundo novo,
+   *  criado e largado ANTES de abrir o estado, para não ter os dois na memória). */
+  private async estadoPara(r: RegistoJogo, prog: Progresso): Promise<{ e: EstadoGravado; modelos: Modelos | null } | null> {
+    const chave = chaveEstado(r.semente, r.clube);
+    let e: EstadoGravado | null = null;
+    let meta = await lerMetaEstado(chave);
+    if (!meta) { e = await lerEstado(chave); meta = e?.meta ?? null; }
+    const serve = this.metaServe(meta, r);
+    if (!serve) return null;
+    let modelos: Modelos | null = null;
+    if (serve === 'outra') {
+      prog('reconstrucao', 0.1, 'Versão nova: a adaptar o estado gravado');
+      await this.novoMundo(r.semente, (x, f, t) => prog(x, 0.1 * f, t), r.edicoes);
+      this.comecar(r.clube, r.perfil);
+      modelos = recolherModelos(this.raizEstado());
+      this.w = null; this.sim = null;
+    }
+    e ??= await lerEstado(chave);
+    if (!e || this.metaServe(e.meta, r) !== serve) return null;
+    return { e, modelos };
+  }
+
+  /** Campos da sessão que entram no estado gravado. */
+  private raizEstado(): Record<string, unknown> {
+    const raiz: Record<string, unknown> = {};
+    for (const k of Object.keys(this)) if (!FORA_DO_ESTADO.has(k)) raiz[k] = (this as unknown as Record<string, unknown>)[k];
+    return raiz;
+  }
+
+  /** O estado aberto é de outra compilação (se a simulação der erro, refaz-se a carreira com o motor actual). */
+  estadoOutraCompilacao = false;
+
   /** Abre um estado gravado: classes, campos da sessão, estado dos módulos e as funções religadas. */
-  private restaurar(e: EstadoGravado, r: RegistoJogo) {
-    restaurarClasses(e);
+  private restaurar(e: EstadoGravado, r: RegistoJogo, modelos: Modelos | null = null) {
+    restaurarClasses(e, modelos);
     const { __runtime: rt, ...campos } = e.raiz as Record<string, unknown> & { __runtime: { fisico: [string, never][]; fotos: [string, string][]; originais: [string, Record<string, string | number>][] } };
+    if (modelos) {
+      // Campos novos da sessão: o valor de uma carreira acabada de começar (ou refaz-se, se não for um valor simples).
+      const falta = completarObjecto(campos, modelos.get(MODELO_RAIZ), 'Sessao');
+      if (falta) throw new Error(`campo novo sem valor por omissão: ${falta}`);
+    }
     Object.assign(this, campos);
     limparRuntime();
     for (const [k, v] of rt.fisico) fisicoEditado.set(k, v);
@@ -1108,16 +1155,22 @@ export class Sessao {
   /** Comandos saltados na última reconstrução de uma gravação de outra versão do motor. */
   comandosSaltados = 0;
 
-  async carregar(r: RegistoJogo, prog: Progresso = () => {}) {
+  /** `semEstado`: refaz a carreira desde o início (sem o estado gravado). */
+  async carregar(r: RegistoJogo, prog: Progresso = () => {}, op: { semEstado?: boolean } = {}) {
     this.dados ??= await carregarDados(this.fonte);
     const aviso = avisoOrigem(r, this.dados);
     if (aviso) throw new Error(aviso);
     // Estado gravado (18/12/2026): abre-se o da última semana e só se refazem os dias seguintes.
     let k0 = 0, est: EstadoGravado | null = null;
-    try { est = await this.estadoPara(r); } catch { est = null; }
-    if (est) {
-      prog('reconstrucao', 0.2, 'A abrir o estado gravado');
-      try { this.restaurar(est, r); k0 = est.meta.semanas; } catch { est = null; }
+    this.estadoOutraCompilacao = false;
+    if (!op.semEstado) {
+      let x: { e: EstadoGravado; modelos: Modelos | null } | null = null;
+      try { x = await this.estadoPara(r, prog); } catch { x = null; }
+      if (x) {
+        prog('reconstrucao', 0.2, 'A abrir o estado gravado');
+        try { this.restaurar(x.e, r, x.modelos); est = x.e; k0 = est.meta.semanas; this.estadoOutraCompilacao = !!x.modelos; this.aliviarDados(); }
+        catch (e) { console.warn('Estado gravado não abriu:', (e as Error).message); est = null; }
+      }
     }
     if (!est) {
       await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes);

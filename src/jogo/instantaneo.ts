@@ -127,13 +127,92 @@ export function prepararEstado(meta: MetaEstado, raiz: Record<string, unknown>):
   return { estado: { meta, raiz, classes, nomes }, repor };
 }
 
-/** Devolve as classes a um estado clonado (sem as funções: o dono religa-as). */
-export function restaurarClasses(e: EstadoGravado) {
+/** Valores por omissão dos campos de cada classe, tirados de um mundo acabado de criar (para abrir um estado gravado
+ *  por outra compilação, 19/12/2026): um valor simples ou uma cópia de dados simples; uma tabela tipada com o tamanho
+ *  de outra tabela irmã; 'x' quando o valor tem objectos de classes ou funções (aí não se completa: refaz-se a carreira). */
+export type ModeloCampo = { k: 'v'; v: unknown } | { k: 'ta'; v: ArrayBufferView; irmao: string | null } | { k: 'x' };
+export type Modelos = Map<string, Map<string, ModeloCampo>>;
+/** Nome do modelo dos campos da própria sessão (a raiz do estado). */
+export const MODELO_RAIZ = '__raiz';
+
+/** Dados simples (sem classes nem funções), até um limite de nós. */
+function dadosSimples(v: unknown, limite = { n: 200000 }): boolean {
+  if (v === null || typeof v !== 'object') return typeof v !== 'function' && typeof v !== 'symbol';
+  if (--limite.n < 0) return false;
+  if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) return true;
+  const p = Object.getPrototypeOf(v);
+  if (v instanceof Map) { for (const [k, x] of v) if (!dadosSimples(k, limite) || !dadosSimples(x, limite)) return false; return p === Map.prototype; }
+  if (v instanceof Set) { for (const x of v) if (!dadosSimples(x, limite)) return false; return p === Set.prototype; }
+  if (Array.isArray(v)) { for (const x of v) if (!dadosSimples(x, limite)) return false; return p === Array.prototype; }
+  if (p !== Object.prototype && p !== null) return false;
+  for (const x of Object.values(v as Record<string, unknown>)) if (!dadosSimples(x, limite)) return false;
+  return true;
+}
+
+function modeloCampos(o: Record<string, unknown>): Map<string, ModeloCampo> {
+  const m = new Map<string, ModeloCampo>();
+  const tipadas = Object.keys(o).filter((k) => ArrayBuffer.isView(o[k]) && !(o[k] instanceof DataView));
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    if (ArrayBuffer.isView(v) && !(v instanceof DataView)) {
+      const len = (v as unknown as { length: number }).length;
+      const irmao = tipadas.find((x) => x !== k && (o[x] as unknown as { length: number }).length === len) ?? null;
+      m.set(k, { k: 'ta', v, irmao }); // referência (sem cópia): o resto do mundo novo sai da memória
+    } else if (dadosSimples(v)) m.set(k, { k: 'v', v: v !== null && typeof v === 'object' ? structuredClone(v) : v });
+    else m.set(k, { k: 'x' });
+  }
+  return m;
+}
+
+/** Modelos dos campos (uma instância de cada classe) a partir da raiz de um mundo acabado de criar. */
+export function recolherModelos(raiz: Record<string, unknown>): Modelos {
+  const out: Modelos = new Map([[MODELO_RAIZ, modeloCampos(raiz)]]);
+  const vistos = new Set<object>(), pilha: unknown[] = Object.values(raiz);
+  while (pilha.length) {
+    const o = pilha.pop();
+    if (o === null || typeof o !== 'object' || vistos.has(o)) continue;
+    vistos.add(o);
+    if (ArrayBuffer.isView(o) || o instanceof ArrayBuffer) continue;
+    const p = Object.getPrototypeOf(o);
+    if (!BASE.has(p)) { const n = NOME.get(p); if (n && !out.has(n)) out.set(n, modeloCampos(o as Record<string, unknown>)); }
+    if (o instanceof Map) { for (const [k, v] of o) pilha.push(k, v); continue; }
+    if (o instanceof Set) { for (const v of o) pilha.push(v); continue; }
+    if (Array.isArray(o)) { for (const v of o) pilha.push(v); continue; }
+    for (const v of Object.values(o as Record<string, unknown>)) if (typeof v !== 'function') pilha.push(v);
+  }
+  return out;
+}
+
+/** Completa os campos que faltam num objecto (campos novos de outra compilação). Devolve o campo que não se pode
+ *  completar, ou null. */
+export function completarObjecto(o: Record<string, unknown>, modelo: Map<string, ModeloCampo> | undefined, nome: string, ignorar?: Set<string>): string | null {
+  if (!modelo) return null;
+  for (const [k, d] of modelo) {
+    if (k in o || ignorar?.has(k)) continue;
+    if (d.k === 'x') return `${nome}.${k}`;
+    if (d.k === 'v') { o[k] = d.v !== null && typeof d.v === 'object' ? structuredClone(d.v) : d.v; continue; }
+    const irmao = d.irmao ? o[d.irmao] : undefined;
+    const len = irmao && ArrayBuffer.isView(irmao) ? (irmao as unknown as { length: number }).length : (d.v as unknown as { length: number }).length;
+    const C = (d.v as unknown as { constructor: new (n: number) => { set(a: ArrayLike<number>): void; length: number } }).constructor;
+    const t = new C(len), base = d.v as unknown as ArrayLike<number>;
+    t.set(base.length > len ? Array.prototype.slice.call(base, 0, len) as number[] : base);
+    o[k] = t;
+  }
+  return null;
+}
+
+/** Devolve as classes a um estado clonado (sem as funções: o dono religa-as). Com `modelos` (estado de outra
+ *  compilação), completa os campos novos; se algum não se puder completar, lança erro (refaz-se a carreira). */
+export function restaurarClasses(e: EstadoGravado, modelos?: Modelos | null) {
   if (e.classes.length !== e.nomes.length) throw new Error('estado gravado incompleto');
   e.nomes.forEach((n, i) => {
     const c = CLASSES[n];
     if (!c) throw new Error(`classe desconhecida no estado gravado: ${n}`);
     Object.setPrototypeOf(e.classes[i], c.prototype);
+  });
+  if (modelos) e.nomes.forEach((n, i) => {
+    const falta = completarObjecto(e.classes[i] as Record<string, unknown>, modelos.get(n), n);
+    if (falta) throw new Error(`campo novo sem valor por omissão: ${falta}`);
   });
   // Competições: as funções dos play-offs, das fases finais e das taças.
   for (const o of e.classes) if (o instanceof Temporada || o instanceof FaseLigaUEFA || o instanceof GruposEliminatorias) o.religar();
