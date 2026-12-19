@@ -3,6 +3,7 @@
 // dão parecer. Tudo ligado: a ambição na liga, na taça e na prova continental mexe na facturação prevista, nos
 // orçamentos, nas camisolas e nos sócios; a decisão fixa os orçamentos e o objectivo que o dono avalia, e o plano de
 // recrutamento (reunião de contratações) sai daqui. Sem decisão em `prazo_dias`, ficam as recomendações. Determinístico.
+import { proximaObra, obraEmCurso } from '../economia/infra23Motor.ts';
 import { OBJECTIVOS_EPOCA as K } from '../config/objectivos.ts';
 import { TIPOS_INFRA, type TipoInfra } from '../config/infraestruturas.ts';
 import { N_INFRA } from '../club/store.ts';
@@ -118,10 +119,11 @@ export function prepararReuniao(w: World, c: number, dia: number, t: Temporada |
   const rec = recomendar(base, recLiga, taca?.rec ?? null, cont?.rec ?? null);
   // Infraestruturas: a mais fraca que caiba na caixa livre.
   const infra: Reuniao['infra'] = [{ id: 'nenhuma', nome: NOME_INFRA.nenhuma, nivel: 0, custo: 0 }];
+  // Prompt 23: estádio → renovação; treino/médico/academia → melhorar o bloco mais fraco; recrutamento → scouting.
   TIPOS_INFRA.forEach((tipo, k) => {
-    const nivel = s.infra[c * N_INFRA + k];
-    if (nivel >= 10 || s.obraFim[c * N_INFRA + k] > dia) return;
-    infra.push({ id: tipo, nome: NOME_INFRA[tipo], nivel, custo: Math.round(custoObra(tipo, nivel, indiceRiqueza(w, c)).custo) });
+    const nivel = s.infra[c * N_INFRA + k], p = proximaObra(e, c, tipo);
+    if (!p || obraEmCurso(e, c, tipo, dia)) return;
+    infra.push({ id: tipo, nome: NOME_INFRA[tipo], nivel, custo: Math.round(p.custo) });
   });
   // Obra: paga pelo orçamento de infraestruturas e por parte da caixa livre depois das transferências.
   const livre = s.orcInfra[c] + Math.max(0, s.caixa[c] - rec.reserva - rec.transferencias) * K.infra_fraccao_caixa;
@@ -225,7 +227,7 @@ export function avaliarObjectivos(w: World, c: number, o: ObjectivosEpoca, t: Te
   out.push({ grupo: 'Financeiros e comerciais', objectivo: `Crescer ${String(o.socios).replace('.', ',')}% nos sócios`, actual: `${cresc >= 0 ? '+' : ''}${cresc.toFixed(1).replace('.', ',')}%`, estado: est(cresc >= o.socios, fimEpoca) });
   // Infraestruturas.
   if (o.infra !== 'nenhuma') {
-    const k = TIPOS_INFRA.indexOf(o.infra as TipoInfra), nivel = s.infra[c * N_INFRA + k], obra = s.obraFim[c * N_INFRA + k] > o.dia;
+    const k = TIPOS_INFRA.indexOf(o.infra as TipoInfra), nivel = s.infra[c * N_INFRA + k], obra = obraEmCurso(w.economia!, c, o.infra as TipoInfra, o.dia);
     out.push({ grupo: 'Infraestruturas', objectivo: `${NOME_INFRA[o.infra as TipoInfra]}: arrancar a obra para o nível ${o.infraNivel0 + 1}`, actual: nivel > o.infraNivel0 ? `nível ${nivel}` : obra ? 'obra em curso' : `nível ${nivel}, sem obra`, estado: est(nivel > o.infraNivel0 || obra, fimEpoca) });
   }
   void dia;

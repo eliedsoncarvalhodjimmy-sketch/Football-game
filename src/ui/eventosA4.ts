@@ -20,7 +20,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'tabc', 'rank-amb', 'rank-per', 'fasec', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'fasec', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -88,6 +88,23 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   }
   if (d.orcAplicar && U.orcRasc !== null) {
     if (await X.comando({ tipo: 'orcamentos', transferencias: U.orcRasc })) { U.orcRasc = null; void X.carregarVista(); }
+    return true;
+  }
+  // Prompt 23: obras dos blocos, projectos do estádio e fecho de sectores.
+  if (d.obraBloco) {
+    const modo = Number(d.modo) as 1 | 2;
+    if (confirm(`${modo === 1 ? 'Melhorar' : 'Renovar'} ${d.nome}: ${fE(Number(d.custo))} pagos ao longo de ${d.semanas} semanas?`) && (await X.comando({ tipo: 'obraBloco', bloco: Number(d.obraBloco), modo }))) void X.carregarVista();
+    return true;
+  }
+  if (d.projEst) {
+    const t = Number(d.projEst) as 1 | 2 | 3;
+    let lug = Number(d.lugares);
+    if (t !== 3) { const r = prompt(`${d.nome}: capacidade final (lugares)?`, String(lug)); if (!r) return true; lug = Math.round(Number(r.replace(/\D/g, ''))); }
+    if (confirm(`${d.nome}${t !== 3 ? ` para ${lug.toLocaleString('pt-PT')} lugares` : ''}? Orçamento indicativo ${fE(Number(d.custo))} (o custo final pode derrapar e a obra atrasar).`) && (await X.comando({ tipo: 'projectoEstadio', projecto: t, lugares: lug }))) void X.carregarVista();
+    return true;
+  }
+  if (d.fecharSect) {
+    if (confirm('Fechar sectores do estádio (−15% de lugares, menos manutenção)?') && (await X.comando({ tipo: 'fecharSectores' }))) void X.carregarVista();
     return true;
   }
   if (d.obra) {

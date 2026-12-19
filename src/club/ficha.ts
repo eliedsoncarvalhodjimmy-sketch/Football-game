@@ -1,4 +1,5 @@
 // Ficha de um clube (Prompt 3): identidade, adeptos, finanças, orçamentos, infraestruturas e últimas épocas.
+import { fichaEstadio, obraEmCurso } from '../economia/infra23Motor.ts';
 import { F, N_F } from '../economia/adeptos22.ts';
 import { adeptosActivos } from '../economia/adeptos.ts';
 import type { World } from '../engine/world.ts';
@@ -29,7 +30,8 @@ export function fichaClube(w: World, c: number): string[] {
   L.push(`Finanças: caixa ${M(s.caixa[c])}, dívida ${M(s.divida(c))} (banco ${M(s.dividaBanco[c])}), saúde **${SAUDES[s.saude[c]]}** · valores iniciais: ${s.origem[c]}`);
   L.push(`Orçamentos: salários ${M(s.orcSalarios[c])} (massa actual ${M(s.folha[c])}, limite do fair play ${Math.round(e.limiteFairPlay(c) * 100)}% da receita${e.orcSalariosFolha.has(c) ? `; orçamento das folhas ${M(e.orcSalariosFolha.get(c)!)}, só referência` : ''}), transferências ${M(s.orcTransferencias[c])}, infraestruturas ${M(s.orcInfra[c])}, staff ${M(s.orcStaff[c])} · receita prevista ${M(s.receitaPrevista[c])}`);
   L.push(`Patrocínio: ${M(s.patrocinio[c])}/ano até ${s.patrocinioFim[c]}${s.paraquedasAnos[c] ? ` · pára-quedas ${M(s.paraquedas[c])}/ano` : ''}`);
-  L.push(`Infraestruturas: ${TIPOS_INFRA.map((t, k) => `${INFRA[t].nome} ${s.infra[c * N_INFRA + k]}${s.obraSemanal[c * N_INFRA + k] ? ' (em obra)' : ''}`).join(', ')}`);
+  L.push(`Infraestruturas (níveis derivados): ${TIPOS_INFRA.map((t, k) => `${t === 'recrutamento' ? 'Departamento de Scouting' : INFRA[t].nome} ${s.infra[c * N_INFRA + k]}${obraEmCurso(e, c, t, e.diaActual) ? ' (em obra)' : ''}`).join(', ')}`);
+  { const f = fichaEstadio(e, c); L.push(`Estádio: ${f.nome}, ${f.capacidade.toLocaleString('pt-PT')} lugares, construído em ${f.anoConstrucao}${f.anoReforma ? ` (reforma ${f.anoReforma})` : ''}, estado ${Math.round(f.estado)}/100, ${f.propriedade}, categoria UEFA ${f.uefa}, relvado ${f.relvado}${f.projecto ? ` · ${f.projecto.tipo} em curso` : ''} · licença: ${f.licenca.estado.toLowerCase()}`); }
   const bs = s.balancos[c];
   if (bs.length) {
     // (despesa 'impostos' = impostos e outros custos operacionais)

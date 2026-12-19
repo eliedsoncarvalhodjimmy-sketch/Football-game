@@ -1,6 +1,8 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { maxOlheiros, tectoOlheiro, G as G23, N23 } from '../economia/infra23.ts';
+import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcamentoProjecto, iniciarProjecto, fecharSectores, reconciliar23 } from '../economia/infra23Motor.ts';
 import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
@@ -131,6 +133,10 @@ export type Comando =
   | { tipo: 'intensidadeTreino'; escolha: EscolhaTreino }
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
   | { tipo: 'obra'; infra: (typeof TIPOS_INFRA)[number] }
+  // Prompt 23: obras dos blocos (1 melhorar, 2 renovar), projectos do estádio (1 novo, 2 ampliação, 3 renovação) e fecho de sectores.
+  | { tipo: 'obraBloco'; bloco: number; modo: 1 | 2 }
+  | { tipo: 'projectoEstadio'; projecto: 1 | 2 | 3; lugares: number }
+  | { tipo: 'fecharSectores' }
   | { tipo: 'orcamentos'; transferencias: number }
   | { tipo: 'precoBilhete'; factor: number }
   | { tipo: 'liquidar'; pedido: PedidoLiquidacao }
@@ -672,7 +678,10 @@ export class Sessao {
         const mb = sm.livres.find((x) => x.id === cmd.membro);
         if (!mb) throw new Error('Esse membro já não está livre.');
         const ocupados = (sm.porClube[c] ?? []).filter((x) => x.cargo === mb.cargo).length;
-        const max = sm.quantos(mb.cargo, w.reputacao[c], e.nivel(c, 'recrutamento'));
+        // Prompt 23: olheiros — máximo e tecto de nível pelo Departamento de Scouting.
+        const qd = e.nivel(c, 'recrutamento');
+        const max = mb.cargo === 'olheiro' ? maxOlheiros(qd) : sm.quantos(mb.cargo, w.reputacao[c], qd);
+        if (mb.cargo === 'olheiro' && mb.nivel > tectoOlheiro(qd, w.reputacao[c])) throw new Error(`O Departamento de Scouting (qualidade ${qd}) não atrai olheiros deste nível (máx. ${tectoOlheiro(qd, w.reputacao[c])}).`);
         if (ocupados >= max) throw new Error(`Já tens ${max} no cargo: despede primeiro.`);
         sm.livres = sm.livres.filter((x) => x !== mb);
         const sal = sm.salario(c, mb.cargo, mb.nivel, e.clubes.receitaPrevista[c]);
@@ -775,12 +784,36 @@ export class Sessao {
       case 'obra': {
         const e = w.economia!, s = e.clubes, k = TIPOS_INFRA.indexOf(cmd.infra);
         if (k < 0) throw new Error('Infraestrutura desconhecida.');
-        const nivel = s.infra[c * N_INFRA + k];
-        if (nivel >= 10) throw new Error('Já está no nível máximo.');
-        if (s.obraFim[c * N_INFRA + k] > dia) throw new Error('Já há uma obra em curso nesta infraestrutura.');
-        const { custo } = custoObra(cmd.infra, nivel, indiceRiqueza(w, c));
-        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * custo) throw new Error('Não há caixa para arrancar esta obra.');
-        e.iniciarObra(c, cmd.infra, dia);
+        if (obraEmCurso(e, c, cmd.infra, dia)) throw new Error('Já há uma obra em curso nesta infraestrutura.');
+        const p = proximaObra(e, c, cmd.infra);
+        if (!p) throw new Error('Já está no nível máximo.');
+        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * p.custo) throw new Error('Não há caixa para arrancar esta obra.');
+        lancarObra(e, c, cmd.infra, dia, 1);
+        break;
+      }
+      case 'obraBloco': {
+        const e = w.economia!, s = e.clubes;
+        if (!(cmd.bloco >= 0 && cmd.bloco < 6) || (cmd.modo !== 1 && cmd.modo !== 2)) throw new Error('Obra inválida.');
+        const orc = orcamentoBloco(e, c, cmd.bloco, cmd.modo);
+        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * orc.custo) throw new Error('Não há caixa para arrancar esta obra.');
+        if (!obraBloco(e, c, cmd.bloco, cmd.modo, dia)) throw new Error(cmd.modo === 1 ? 'Já há obra nesta instalação ou a qualidade está no máximo.' : 'Já há obra nesta instalação.');
+        break;
+      }
+      case 'projectoEstadio': {
+        const e = w.economia!, s = e.clubes;
+        if (s.p23[c * N23 + G23.PJ_TIPO]) throw new Error('Já há um projecto do estádio em curso.');
+        if (![1, 2, 3].includes(cmd.projecto)) throw new Error('Projecto inválido.');
+        const cap = s.capacidade[c];
+        if (cmd.projecto !== 3 && !(cmd.lugares > cap && cmd.lugares <= 120000)) throw new Error('Capacidade inválida para o projecto.');
+        const orc = orcamentoProjecto(e, c, cmd.projecto, cmd.projecto === 3 ? cap : Math.round(cmd.lugares));
+        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * orc.custo * 0.2) throw new Error('Não há caixa para arrancar este projecto (são precisos 20% do orçamento × a margem de segurança).');
+        iniciarProjecto(e, c, cmd.projecto, cmd.projecto === 3 ? cap : Math.round(cmd.lugares), dia, 1);
+        break;
+      }
+      case 'fecharSectores': {
+        const e = w.economia!;
+        if (e.clubes.p23[c * N23 + G23.PJ_TIPO]) throw new Error('Há um projecto do estádio em curso.');
+        fecharSectores(e, c, dia);
         break;
       }
       case 'orcamentos': {
@@ -1075,6 +1108,8 @@ export class Sessao {
     for (const [k, v] of rt.originais) originais.set(k, v);
     const w = this.w!;
     religarModulos(w, this.dados!);
+    // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.
+    if (w.economia) reconciliar23(w.economia);
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();

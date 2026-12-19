@@ -1,5 +1,7 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { fichaEstadio, blocosClube, recomendacoes, orcamentoProjecto, orcamentoBloco, proximaObra, obraEmCurso, coberturaScouting } from '../economia/infra23Motor.ts';
+import { maxOlheiros, tectoOlheiro } from '../economia/infra23.ts';
 import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 import { rostoPackPessoa } from './rostosPack.ts';
@@ -111,9 +113,11 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
   const membros = sm.porClube[c] ?? [];
   const deps = (Object.keys(NOME_DEPARTAMENTO) as Departamento[]).map((d) => ({ nome: NOME_DEPARTAMENTO[d], sub: SUB_DEP[d], membros: membros.filter((m) => CARGO_POR_ID[m.cargo]?.departamento === d).map((m) => vista(m)) }));
   const vagas: VistaStaff['vagas'] = {};
-  for (const cg of CARGOS) vagas[cg] = { tem: membros.filter((m) => m.cargo === cg).length, max: sm.quantos(cg as Cargo, w.reputacao[c], e.nivel(c, 'recrutamento')) };
+  for (const cg of CARGOS) vagas[cg] = { tem: membros.filter((m) => m.cargo === cg).length, max: cg === 'olheiro' ? maxOlheiros(e.nivel(c, 'recrutamento')) : sm.quantos(cg as Cargo, w.reputacao[c], e.nivel(c, 'recrutamento')) };
   const receita = e.clubes.receitaPrevista[c];
-  const livres = CARGOS.flatMap((cg) => sm.livres.filter((m) => m.cargo === cg).sort((a, b) => b.nivel - a.nivel).slice(0, 8).map((m) => ({ ...vista(m, -1), salarioPedido: Math.round(sm.salario(c, m.cargo, m.nivel, receita)) })));
+  // Prompt 23: o Departamento de Scouting limita o nível dos olheiros que o clube atrai (filtro do mercado de staff).
+  const tectoOl = tectoOlheiro(e.nivel(c, 'recrutamento'), w.reputacao[c]);
+  const livres = CARGOS.flatMap((cg) => sm.livres.filter((m) => m.cargo === cg && (cg !== 'olheiro' || m.nivel <= tectoOl)).sort((a, b) => b.nivel - a.nivel).slice(0, 8).map((m) => ({ ...vista(m, -1), salarioPedido: Math.round(sm.salario(c, m.cargo, m.nivel, receita)) })));
   const estiloT = (p: string) => ESTILO_POR_ID[p as IdEstilo]?.nome ?? p;
   const atrT = (x: typeof t) => ATRIBUTOS_TREINADOR.map((a) => [NOME_ATRIBUTO_TREINADOR[a].split(' e ')[0], x.atributos[a]] as [string, number]);
   const sels = w.selecoes ? w.selecoes.candidatosClube(w.reputacao[c] + 15).slice(0, 10) : [];
@@ -243,32 +247,47 @@ function adeptos22(w: World, c: number) {
 
 export interface VistaInfra {
   tamanho: 1 | 2 | 3; caixa: number; orcamento: number;
+  /** Por infraestrutura (tipo antigo): nível derivado, próxima obra (estádio → renovação; instalações → bloco mais fraco). */
   infra: { tipo: string; nome: string; nivel: number; efeito: string; custo: number; semanas: number; manutencao: number; obra: { fim: string; semanas: number } | null; pode: string | null }[];
+  /** Prompt 23: ficha do estádio, blocos Q/C, Departamento de Scouting e recomendações. */
+  estadio: ReturnType<typeof fichaEstadio> & { fimTxt: string; prazoTxt: string; ampliar: { lugares: number; custo: number }; novo: { lugares: number; custo: number }; renovar: { custo: number } };
+  blocos: (ReturnType<typeof blocosClube>[number] & { fimTxt: string })[];
+  scouting: { q: number; maxOlheiros: number; tecto: number; cobertura: number; custo: number; obra: string | null };
+  recomendacoes: string[];
 }
 
 export function vistaInfra(w: World, c: number, dia: number): VistaInfra {
   const e = w.economia!, s = e.clubes, ind = indiceRiqueza(w, c), fc = factorCustoInfra(ind);
   const cap = s.capacidade[c];
   const efeito: Record<string, (v: number) => string> = {
-    estadio: () => `${cap.toLocaleString('pt-PT')} lugares · cada obra +${Math.round(5)}% de lugares e mais receita por bilhete`,
-    treino: (v) => `${(v - 5 >= 0 ? '+' : '')}${String(r1((v - 5) * 0.4)).replace('.', ',')} no desenvolvimento dos jogadores`,
-    academia: (v) => `Qualidade do intake e evolução dos juniores (nível ${v})`,
-    medico: (v) => `${v >= 5 ? '−' : '+'}${String(Math.abs(r1((v - 5) * 1.5))).replace('.', ',')}% de dias de lesão`,
-    recrutamento: (v) => `+${v * 10}% observações · até ${Math.min(5, Math.ceil(v / 2))} olheiros`,
+    estadio: () => `${cap.toLocaleString('pt-PT')} lugares · nível derivado da capacidade, estado, idade, hospitalidade e categoria UEFA`,
+    treino: (v) => `Campos de treino (evolução) e ginásio (recuperação) · nível ${v}`,
+    academia: (v) => `Campos juvenis (evolução dos jovens) e residência (raio de recrutamento) · nível ${v}`,
+    medico: (v) => `Clínica (dias de lesão) e reabilitação (recaídas) · nível ${v}`,
+    recrutamento: (v) => `Departamento de Scouting: até ${maxOlheiros(v)} olheiros de nível ≤ ${tectoOlheiro(v, w.reputacao[c])}`,
   };
+  const est = fichaEstadio(e, c);
+  const orc = (t: number, l: number) => orcamentoProjecto(e, c, t, l);
+  const lugAmp = Math.round((cap * 1.2) / 100) * 100, lugNovo = Math.round((cap * 1.4) / 500) * 500;
+  const kr = c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento'), qr = s.infra[kr];
   return {
     tamanho: cap < 15000 ? 1 : cap < 35000 ? 2 : 3, caixa: Math.round(s.caixa[c]), orcamento: Math.round(s.orcInfra[c]),
     infra: TIPOS_INFRA.map((tipo, k) => {
       const nivel = s.infra[c * N_INFRA + k];
-      const { custo, semanas } = custoObra(tipo, nivel, ind);
-      const em = s.obraFim[c * N_INFRA + k] > dia;
+      const p = proximaObra(e, c, tipo), em = obraEmCurso(e, c, tipo, dia);
+      const custo = p?.custo ?? 0, semanas = tipo === 'recrutamento' ? custoObra(tipo, nivel, ind).semanas : p?.bloco !== undefined ? orcamentoBloco(e, c, p.bloco, 1).semanas : 0;
       const t = INFRA[tipo];
       return {
-        tipo, nome: t.nome, nivel, efeito: efeito[tipo](nivel), custo: Math.round(custo), semanas, manutencao: Math.round(fc * t.manutencao * t.base * Math.pow(t.crescimento, nivel)),
-        obra: em ? { fim: dataPt(s.obraFim[c * N_INFRA + k]), semanas: Math.ceil((s.obraFim[c * N_INFRA + k] - dia) / 7) } : null,
-        pode: nivel >= 10 ? 'Nível máximo' : em ? 'Obra em curso' : s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * custo ? 'Sem caixa para arrancar' : null,
+        tipo, nome: tipo === 'recrutamento' ? 'Departamento de Scouting' : t.nome, nivel, efeito: efeito[tipo](nivel), custo: Math.round(custo), semanas, manutencao: Math.round(fc * t.manutencao * t.base * Math.pow(t.crescimento, nivel)),
+        obra: em && tipo === 'recrutamento' ? { fim: dataPt(s.obraFim[kr]), semanas: Math.ceil((s.obraFim[kr] - dia) / 7) } : em ? { fim: '', semanas: 0 } : null,
+        pode: !p ? 'Nível máximo' : em ? 'Obra em curso' : s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * custo ? 'Sem caixa para arrancar' : null,
       };
     }),
+    estadio: { ...est, fimTxt: est.projecto ? dataPt(est.projecto.fim) : '', prazoTxt: est.licenca.prazo ? dataPt(est.licenca.prazo) : '',
+      ampliar: { lugares: lugAmp, custo: Math.round(orc(2, lugAmp).custo) }, novo: { lugares: lugNovo, custo: Math.round(orc(1, lugNovo).custo) }, renovar: { custo: Math.round(orc(3, cap).custo) } },
+    blocos: blocosClube(e, c).map((b) => ({ ...b, fimTxt: b.obra ? dataPt(b.obra.fim) : '' })),
+    scouting: { q: qr, maxOlheiros: maxOlheiros(qr), tecto: tectoOlheiro(qr, w.reputacao[c]), cobertura: coberturaScouting(e, c), custo: Math.round(proximaObra(e, c, 'recrutamento')?.custo ?? 0), obra: s.obraFim[kr] > dia ? dataPt(s.obraFim[kr]) : null },
+    recomendacoes: recomendacoes(e, c),
   };
 }
 

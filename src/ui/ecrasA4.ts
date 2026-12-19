@@ -115,15 +115,54 @@ export function htmlStaff(v: VistaStaff, ui: UiStaff) {
 
 export function htmlInfra(v: VistaInfra) {
   const img = (k: string, n: number) => `<img class="infra-3d" src="./img/infra/${k === 'estadio' ? `estadio-${Math.max(1, n)}-${v.tamanho}` : `${k}-${Math.max(1, n)}`}.webp" alt="${esc(k)} nível ${n}" loading="lazy" decoding="async">`;
-  return `<div class="topo"><h1>Infraestrutura</h1><span class="sub">Caixa ${fM(v.caixa)} · orçamento de infraestruturas ${fM(v.orcamento)}/época</span></div>
-  <div class="grelha">${v.infra.map((x) => `<section class="c ${x.tipo === 'estadio' ? 's8' : 's4'}"><h2>${esc(x.nome)}${x.obra ? `<span class="chip info" style="margin-left:auto">obra em curso · ${x.obra.semanas} semanas</span>` : ''}</h2>
-    ${img(x.tipo, x.nivel)}
-    <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="num grande">${x.nivel}</span><span class="muted">/ 10</span></div>
-    <div class="rot" style="margin-top:6px">${esc(x.efeito)}</div>
-    ${x.nivel < 10 ? `<div class="linha-kv" style="margin-top:10px"><span class="muted">Subir para ${x.nivel + 1}</span><span>${fM(x.custo)} · ${x.semanas} semanas</span></div>` : ''}
-    <div class="linha-kv"><span class="muted">Manutenção anual</span><span>${fM(x.manutencao)}</span></div>
-    ${x.obra ? `<div class="linha-kv"><span class="muted">Fica pronta</span><span>${x.obra.fim}</span></div>` : ''}
-    <button class="btn ${x.pode ? '' : 'prim'}" style="margin-top:10px;width:100%" data-obra="${x.tipo}" data-nome="${esc(x.nome)}" data-custo="${x.custo}" data-semanas="${x.semanas}" ${x.pode ? 'disabled' : ''}>${x.pode ? esc(x.pode) : `Melhorar para nível ${x.nivel + 1}`}</button></section>`).join('')}</div>`;
+  const e = v.estadio, pct = (x: number) => `${Math.round(100 * x)}%`, n2 = (x: number) => x.toFixed(2).replace('.', ',');
+  const barra = (x: number) => `<div style="height:8px;border-radius:4px;background:var(--linha,#ddd);overflow:hidden;margin-top:4px"><div style="height:100%;width:${Math.round(Math.max(0, Math.min(100, x)))}%;background:${x < 40 ? 'var(--mau,#c0392b)' : x < 60 ? 'var(--aviso,#e1a100)' : 'var(--bom,#2e8b57)'}"></div></div>`;
+  const kv = (a: string, b: string) => `<div class="linha-kv"><span class="muted">${esc(a)}</span><span>${b}</span></div>`;
+  const nomeProp: Record<string, string> = { proprio: 'Próprio', municipal: 'Municipal (renda)', partilhado: 'Partilhado', terceiros: 'De terceiros (renda)' };
+  const pj = e.projecto;
+  const estadio = `<section class="c s8"><h2>Estádio — ${esc(e.nome)}${pj ? `<span class="chip info" style="margin-left:auto">${esc(pj.tipo)} · ${esc(pj.fase)}</span>` : ''}</h2>
+    ${img('estadio', e.nivel)}
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="num grande">${e.capacidade.toLocaleString('pt-PT')}</span><span class="muted">lugares · nível ${e.nivel}/10 (derivado)</span></div>
+    ${kv('Estado', `${Math.round(e.estado)}/100`)}${barra(e.estado)}
+    ${kv('Construído / última reforma', `${e.anoConstrucao}${e.anoReforma ? ` / ${e.anoReforma}` : ''}`)}
+    ${kv('Propriedade', esc(nomeProp[e.propriedade] ?? e.propriedade) + (e.partilha ? ` · partilha com ${esc(e.partilha)}` : ''))}
+    ${kv('Naming', e.naming > 0 ? `${esc(e.namingNome || 'contrato')} · ${fM(e.naming)}/ano até ${e.namingFim}` : '—')}
+    ${kv('Categoria UEFA · relvado · pista', `${e.uefa} · ${esc(e.relvado)} · ${e.pista ? 'com pista' : 'sem pista'}`)}
+    ${kv('Hospitalidade', pct(e.hospitalidade) + ' dos lugares')}
+    ${kv(e.renda > 0 ? 'Renda anual' : 'Manutenção necessária/ano', fM(e.renda > 0 ? e.renda : e.manutencaoAno))}
+    ${kv('Pressão de lotação (procura/lugares)', `${n2(e.pressaoActual)} esta época${e.pressao.length ? ` · últimas: ${e.pressao.map(n2).join(' / ')}` : ''}`)}
+    ${kv('Ocupação média · esgotados (última época)', `${pct(e.ocupacao)} · ${pct(e.esgotados)}`)}
+    ${pj ? `<h3 style="margin-top:12px">${esc(pj.tipo)}</h3>
+      ${kv('Fase · conclusão prevista', `${esc(pj.fase)} · ${esc(e.fimTxt)}${pj.atraso ? ` (atraso ${pj.atraso} meses)` : ''}`)}
+      ${kv('Orçamento · custo actual · pago', `${fM(pj.orcamento)} · ${fM(pj.custo)} · ${fM(pj.pago)}`)}
+      ${pj.lugares && pj.tipo !== 'Renovação' ? kv('Lugares no fim', pj.lugares.toLocaleString('pt-PT')) : ''}
+      ${kv('Durante a obra', pj.aluga ? 'joga num estádio alugado (70% dos lugares)' : pj.reducao ? `−${pct(pj.reducao)} de lugares` : 'sem perda de lugares')}
+      ${kv('Financiamento', ['caixa', 'banco', 'dono', 'naming', 'publico', 'outros'].map((k) => [k, (pj.financiamento as Record<string, number>)[k]] as const).filter(([, x]) => x > 0).map(([k, x]) => `${({ caixa: 'tesouraria', banco: 'banco', dono: 'dono', naming: 'adiantamento de naming', publico: 'apoio público', outros: 'venda do antigo/obrigações' } as Record<string, string>)[k]} ${fM(x)}`).join(' · ') || '—')}`
+    : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn" data-proj-est="3" data-nome="Renovação" data-lugares="${e.capacidade}" data-custo="${e.renovar.custo}">Renovar (${fM(e.renovar.custo)})</button>
+      <button class="btn" data-proj-est="2" data-nome="Ampliação" data-lugares="${e.ampliar.lugares}" data-custo="${e.ampliar.custo}">Ampliar (+20%: ${fM(e.ampliar.custo)})</button>
+      <button class="btn" data-proj-est="1" data-nome="Estádio novo" data-lugares="${e.novo.lugares}" data-custo="${e.novo.custo}">Estádio novo (${e.novo.lugares.toLocaleString('pt-PT')}: ${fM(e.novo.custo)})</button>
+      <button class="btn" data-fechar-sect="1">Fechar sectores</button></div>`}
+    <h3 style="margin-top:12px">Licenciamento</h3>
+    ${kv('Situação', `${esc(e.licenca.estado)}${e.licenca.codigo ? ` · prazo ${esc(e.prazoTxt)}` : ''}`)}
+    ${e.licenca.motivos ? kv('Incumprimento', esc(e.licenca.motivos)) : ''}
+    ${e.licenca.requisitos ? kv('Requisitos da liga', `${e.licenca.requisitos.capacidade.toLocaleString('pt-PT')} lugares · estado ≥ ${e.licenca.requisitos.estado}${e.licenca.requisitos.proibe_sintetico ? ' · sem sintético' : ''}${e.licenca.requisitos.condicao_instalacoes ? ` · CT/academia ≥ ${e.licenca.requisitos.condicao_instalacoes}` : ''}`) : ''}
+  </section>`;
+  const rec = `<section class="c s4"><h2>Recomendações</h2>${v.recomendacoes.length ? v.recomendacoes.map((r) => `<div class="rot" style="margin-top:6px">• ${esc(r)}</div>`).join('') : '<div class="rot">Nada urgente.</div>'}
+    <h3 style="margin-top:12px">Departamento de Scouting</h3>
+    ${kv('Qualidade', `${v.scouting.q}/10`)}${kv('Olheiros (máx.) · nível máximo atraído', `${v.scouting.maxOlheiros} · ${v.scouting.tecto}/20`)}${kv('Cobertura', pct(v.scouting.cobertura))}
+    ${v.scouting.obra ? kv('Obra pronta', esc(v.scouting.obra)) : v.scouting.q < 10 ? `<button class="btn prim" style="margin-top:8px;width:100%" data-obra="recrutamento" data-nome="Departamento de Scouting" data-custo="${v.scouting.custo}" data-semanas="13–26">Melhorar (${fM(v.scouting.custo)})</button>` : ''}
+  </section>`;
+  const blocos = v.blocos.map((b, i) => `<section class="c s4"><h2>${esc(b.nome)}${b.obra ? `<span class="chip info" style="margin-left:auto">${b.obra.modo === 1 ? 'a melhorar' : 'a renovar'} · ${esc(b.fimTxt)}</span>` : ''}</h2>
+    <div style="display:flex;align-items:center;gap:8px"><span class="num grande">${b.q}</span><span class="muted">qualidade / 10 · nível efectivo ${b.nivel.toFixed(1).replace('.', ',')}</span></div>
+    ${kv('Condição', `${Math.round(b.c)}/100`)}${barra(b.c)}
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn prim" style="flex:1" data-obra-bloco="${i}" data-modo="1" data-nome="${esc(b.nome)}" data-custo="${Math.round(b.melhorar.custo)}" data-semanas="${b.melhorar.semanas}" ${b.ocupada || b.q >= 10 ? 'disabled' : ''}>Melhorar (${fM(b.melhorar.custo)})</button>
+      <button class="btn" style="flex:1" data-obra-bloco="${i}" data-modo="2" data-nome="${esc(b.nome)}" data-custo="${Math.round(b.renovar.custo)}" data-semanas="${b.renovar.semanas}" ${b.ocupada ? 'disabled' : ''}>Renovar (${fM(b.renovar.custo)})</button></div></section>`).join('');
+  return `<div class="topo"><h1>Estádio e infraestruturas</h1><span class="sub">Caixa ${fM(v.caixa)} · orçamento de infraestruturas ${fM(v.orcamento)}/época</span></div>
+  <div class="grelha">${estadio}${rec}</div>
+  <div class="topo" style="margin-top:16px"><h1 style="font-size:1.2em">Instalações</h1><span class="sub">Cada bloco: Qualidade 1–10 (obra para subir) e Condição 0–100 (gasta-se 3–5/ano; renovar repõe). Efeito = máximo × f(Q) × f(C).</span></div>
+  <div class="grelha">${blocos}</div>`;
 }
 
 // ---------------------------------------------------------------- Competições

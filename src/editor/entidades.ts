@@ -1,6 +1,10 @@
 // Editor de base de dados, Paragem 2 (Prompt 17; DECISIONS 277): treinador, staff e clube (com infraestruturas, finanças e
 // direcção). As edições são planas (chave → valor) e ficam na mesma camada dos jogadores; aqui está a ficha (o que a
 // interface desenha) e a aplicação ao mundo. Mudar um nível de infraestrutura define o estado: não cobra obra.
+import { G as G23, N23, qualidadePara } from '../economia/infra23.ts';
+import { sincronizarNiveis, actualizarNivelEstadio, calibrar23Renda } from '../economia/infra23Motor.ts';
+import { BLOCOS, NOME_BLOCO } from '../config/infraestruturas/instalacoes.ts';
+import { PROPRIEDADES, RELVADOS } from '../config/infraestruturas/estadio.ts';
 import type { World } from '../engine/world.ts';
 import type { Treinador } from '../coaches/store.ts';
 import type { MembroStaff } from '../staff/staff.ts';
@@ -156,7 +160,24 @@ export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana)
   ];
   const seccoes: FichaEntidade['seccoes'] = [{ titulo: 'Dados', nota: 'O escudo genérico segue as cores e o nome.', campos: marcar(dados, ed, undefined, false) }, { titulo: 'Estádio', campos: marcar(estadio, ed, undefined, false) }];
   if (s && e) {
-    const infra: CampoFicha[] = TIPOS_INFRA.map((t) => ({ k: `infra:${t}`, rot: `${INFRA[t].nome} (nível 1–10)`, tipo: 'num', valor: s.infra[c * N_INFRA + TIPOS_INFRA.indexOf(t)], min: 1, max: 10 }));
+    // Prompt 23: o nível do estádio e das instalações é derivado; editam-se a ficha do estádio, a Qualidade e a Condição de
+    // cada bloco e a Qualidade do Departamento de Scouting.
+    const x = s.p23, o = c * N23;
+    const infra: CampoFicha[] = [
+      { k: 'est:ano_construcao', rot: 'Estádio: ano de construção', tipo: 'num', valor: x[o + G23.ANO_CONS], min: 1850, max: 2100 },
+      { k: 'est:ano_ultima_reforma', rot: 'Estádio: ano da última reforma (0 = nenhuma)', tipo: 'num', valor: x[o + G23.ANO_REF], min: 0, max: 2100 },
+      { k: 'est:estado', rot: 'Estádio: estado (0–100)', tipo: 'num', valor: Math.round(x[o + G23.ESTADO]), min: 0, max: 100 },
+      { k: 'est:propriedade', rot: `Estádio: propriedade (${PROPRIEDADES.join(', ')})`, tipo: 'texto', valor: PROPRIEDADES[x[o + G23.PROP]] },
+      { k: 'est:naming', rot: 'Estádio: naming rights (€/ano)', tipo: 'dinheiro', valor: Math.round(x[o + G23.NAMING]), min: 0, max: 100_000_000 },
+      { k: 'est:categoria_uefa', rot: 'Estádio: categoria UEFA (1–4)', tipo: 'num', valor: x[o + G23.UEFA], min: 1, max: 4 },
+      { k: 'est:pista', rot: 'Estádio: pista de atletismo (0/1)', tipo: 'num', valor: x[o + G23.PISTA], min: 0, max: 1 },
+      { k: 'est:relvado', rot: `Estádio: relvado (${RELVADOS.join(', ')})`, tipo: 'texto', valor: RELVADOS[x[o + G23.RELVADO]] },
+      ...BLOCOS.flatMap((b, i) => [
+        { k: `q:${b}`, rot: `${NOME_BLOCO[b]}: qualidade (1–10)`, tipo: 'num' as const, valor: x[o + G23.Q + i], min: 1, max: 10 },
+        { k: `c:${b}`, rot: `${NOME_BLOCO[b]}: condição (0–100)`, tipo: 'num' as const, valor: Math.round(x[o + G23.C + i]), min: 0, max: 100 },
+      ]),
+      { k: 'infra:recrutamento', rot: 'Departamento de Scouting (qualidade 1–10)', tipo: 'num', valor: s.infra[c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento')], min: 1, max: 10 },
+    ];
     const fin: CampoFicha[] = [
       { k: 'orcTransferencias', rot: 'Orçamento de mercado (€)', tipo: 'dinheiro', valor: Math.round(s.orcTransferencias[c]), min: 0, max: L.dinheiro },
       { k: 'orcSalarios', rot: 'Orçamento salarial (€/época)', tipo: 'dinheiro', valor: Math.round(s.orcSalarios[c]), min: 0, max: L.dinheiro },
@@ -165,7 +186,7 @@ export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana)
       { k: 'divida:dono', rot: 'Dívida ao dono (€)', tipo: 'dinheiro', valor: Math.round(s.dividaDono[c]), min: 0, max: L.dinheiro },
       { k: 'divida:outros', rot: 'Dívida a outros credores (€)', tipo: 'dinheiro', valor: Math.round(s.dividaOutros[c]), min: 0, max: L.dinheiro },
     ];
-    seccoes.push({ titulo: 'Infraestruturas', nota: 'Mudar o nível define o estado; não cobra obra. Em carreira, as obras normais continuam a existir. Instalações corporativas: não existem no jogo.', campos: marcar(infra, ed, undefined, false) });
+    seccoes.push({ titulo: 'Infraestruturas', nota: 'Mudar a ficha, a qualidade ou a condição define o estado; não cobra obra. Os níveis 1–10 do estádio e das instalações são derivados. Instalações corporativas: não existem no jogo.', campos: marcar(infra, ed, undefined, false) });
     seccoes.push({ titulo: 'Finanças', nota: 'A dívida segue os contratos do Prompt 12: a mais abre ou reforça um contrato do credor; a menos reduz todos os contratos na mesma proporção.', campos: marcar(fin, ed, undefined, false) });
     const p = e.direccao.presidente(c), d = e.direccao.dd(c);
     if (p) {
@@ -297,7 +318,35 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
     else if (ch === 'estadio') { const t = txt(v, 'Estádio'); acoes.push(() => { k.estadio = t; }); }
     else if (ch === 'capacidade') { const n = Math.round(num(v, 'Capacidade', 0, L.capacidade)); acoes.push(() => { k.capacidade = n; if (s) s.capacidade[c] = n; }); }
     else if (!s || !eco) desconhecido(ch);
-    else if (ch.startsWith('infra:') && (TIPOS_INFRA as readonly string[]).includes(ch.slice(6))) { const n = Math.round(num(v, INFRA[ch.slice(6) as TipoInfra].nome, 1, 10)); const i = c * N_INFRA + TIPOS_INFRA.indexOf(ch.slice(6) as TipoInfra); acoes.push(() => { s.infra[i] = n; }); }
+    else if (ch === 'infra:estadio') throw new Error('O nível do estádio é derivado da ficha (Prompt 23): edita o estado, a capacidade ou a categoria.');
+    else if (ch.startsWith('infra:') && (TIPOS_INFRA as readonly string[]).includes(ch.slice(6))) {
+      // Treino/médico/academia pelo nível antigo: a Qualidade dos dois blocos que dá esse nível com a condição actual.
+      const t = ch.slice(6) as TipoInfra, n = Math.round(num(v, INFRA[t].nome, 1, 10)), i = c * N_INFRA + TIPOS_INFRA.indexOf(t);
+      acoes.push(() => {
+        if (t === 'recrutamento') { s.infra[i] = n; return; }
+        const bs = t === 'treino' ? [0, 1] : t === 'medico' ? [2, 3] : [4, 5];
+        for (const b of bs) s.p23[c * N23 + G23.Q + b] = qualidadePara(n, s.p23[c * N23 + G23.C + b]);
+        sincronizarNiveis(eco, c);
+      });
+    }
+    else if (ch.startsWith('q:') || ch.startsWith('c:')) {
+      const b = BLOCOS.indexOf(ch.slice(2) as (typeof BLOCOS)[number]);
+      if (b < 0) desconhecido(ch);
+      const q = ch[0] === 'q', n = Math.round(num(v, NOME_BLOCO[BLOCOS[b]], q ? 1 : 0, q ? 10 : 100));
+      acoes.push(() => { s.p23[c * N23 + (q ? G23.Q : G23.C) + b] = n; sincronizarNiveis(eco, c); });
+    }
+    else if (ch.startsWith('est:')) {
+      const campo = ch.slice(4), x = s.p23, o = c * N23;
+      const idx: Record<string, [number, number, number]> = { ano_construcao: [G23.ANO_CONS, 1850, 2100], ano_ultima_reforma: [G23.ANO_REF, 0, 2100], estado: [G23.ESTADO, 0, 100], naming: [G23.NAMING, 0, 100_000_000], categoria_uefa: [G23.UEFA, 1, 4], pista: [G23.PISTA, 0, 1] };
+      if (campo === 'propriedade' || campo === 'relvado') {
+        const t = txt(v, campo), lista = (campo === 'propriedade' ? PROPRIEDADES : RELVADOS) as readonly string[];
+        if (!lista.includes(t)) throw new Error(`${campo}: usa ${lista.join(', ')}.`);
+        acoes.push(() => { x[o + (campo === 'propriedade' ? G23.PROP : G23.RELVADO)] = lista.indexOf(t); if (campo === 'propriedade') calibrar23Renda(eco, c); });
+      } else if (idx[campo]) {
+        const [i, a0, a1] = idx[campo], n = num(v, campo, a0, a1);
+        acoes.push(() => { x[o + i] = campo === 'naming' ? n : Math.round(n); actualizarNivelEstadio(eco, c); if (campo === 'categoria_uefa') x[o + G23.UEFA] = Math.round(n); });
+      } else desconhecido(ch);
+    }
     else if (ch === 'orcTransferencias' || ch === 'orcSalarios') { const n = num(v, 'Orçamento', 0, L.dinheiro); acoes.push(() => { s[ch][c] = n; }); }
     else if (ch === 'caixa') { const n = num(v, 'Caixa', -L.dinheiro, L.dinheiro); acoes.push(() => { s.caixa[c] = n; }); }
     else if (ch === 'divida:banco' || ch === 'divida:dono') { const n = num(v, 'Dívida', 0, L.dinheiro); dividas = true; acoes.push(() => { (ch === 'divida:banco' ? s.dividaBanco : s.dividaDono)[c] = n; }); }
