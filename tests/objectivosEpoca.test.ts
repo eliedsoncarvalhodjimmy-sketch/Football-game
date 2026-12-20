@@ -5,6 +5,7 @@ import { Sessao } from '../src/jogo/sessao.ts';
 import { OBJECTIVOS_EPOCA } from '../src/config/objectivos.ts';
 import { recomendar, pareceres } from '../src/gabinete/objectivosCalc.ts';
 import { vistaReunioes } from '../src/jogo/vistaGabinete.ts';
+import { prepararReuniao, validar } from '../src/gabinete/objectivos.ts';
 
 async function ateReuniao(clube: number) {
   const a = new Sessao(fontePacotes());
@@ -55,6 +56,20 @@ describe('reunião de objectivos', () => {
     const v = vistaReunioes(w, c, a.sim!.segunda + a.sim!.diaSemana, 0, a.sim!.temporadas.get('ago_mai'));
     expect(v.objectivos?.decididos?.linhas.length).toBeGreaterThanOrEqual(6);
     expect(v.objectivos!.decididos!.linhas.every((l) => ['cumprido', 'em curso', 'falhado'].includes(l.estado))).toBe(true);
+  }, 600000);
+
+  it('a recomendação continental é sempre uma das opções (entrada directa ou pré-eliminatória), para todos os apurados', async () => {
+    const a = await ateReuniao(3);
+    const w = a.w!, dia = a.hoje;
+    let n = 0;
+    for (const [, q] of w.qualificados) for (const { clube } of q) {
+      const r = prepararReuniao(w, clube, dia, undefined);
+      if (!r?.cont) continue;
+      n++;
+      expect(r.cont.opcoes.map((o) => o.id)).toContain(r.cont.rec);
+      expect(() => validar(r, r.proposta)).not.toThrow();
+    }
+    expect(n).toBeGreaterThan(20);
   }, 600000);
 
   it('sem decisão no prazo, ficam as recomendações', async () => {

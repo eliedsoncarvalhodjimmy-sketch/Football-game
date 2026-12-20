@@ -105,6 +105,8 @@ export function prepararReuniao(w: World, c: number, dia: number, t: Temporada |
     const pct = ([...todos].sort((a, b) => w.reputacao[b] - w.reputacao[a] || a - b).indexOf(c) + 1) / Math.max(1, todos.length);
     let esp = K.cont_percentil.find(([ate]) => pct <= ate)?.[1] ?? 1;
     if (pre) esp = Math.min(esp, pct <= 0.6 ? 2 : 1);
+    // Entrada directa: a fase de liga já está garantida (não é opção); o mínimo recomendado é a fase seguinte.
+    else esp = Math.max(esp, FASES_CONT.indexOf('eliminatorias'));
     const fases = FASES_CONT.filter((f) => pre || f !== 'fase_liga');
     cont = { id, nome: w.continental?.competicoes.find((x) => x.id === id)?.nome ?? id, preEliminatoria: pre,
       opcoes: [...fases].reverse().map((f) => ({ id: f, nome: NOME_CONT[f], realismo: realismoFase(FASES_CONT.indexOf(f), esp) })), rec: FASES_CONT[esp] };
