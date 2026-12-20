@@ -2929,6 +2929,8 @@ cerca de 6,5 dos 10 asiáticos.
   - a cláusula de rescisão é o tecto;
   - preço/valor ≤ 2,5.
   - O fallback de contrato `<0,5` ano é ×0,8, mantido monótono.
+  - m_vendedor: os jogadores que não são chave levam uma margem de negociação de ×1,1 no pedido. Sem ela, a proposta inicial da IA (5–20% abaixo) fechava a mediana paga em 0,93 × valor nas 20 épocas; os jogadores-chave já têm o m_estatuto.
+  - Fluxo [B]: dos jogadores de alto valor (≥ 10 M€) vendidos por clubes médios, 60–100% vão para clubes de maior reputação (2 épocas simuladas: 81%). Contando todas as vendas, os médios vendem mais para baixo (excedentes), o que é realista.
 - P25, vontade de vender: a recusa do ídolo deixa de ser certa e passa a probabilidade de 0,7. Um gigante que oferece o preço pedido por um jovem-chave de um clube médio (caso Como/Paz) é aceite em ≥ 50% dos casos.
 - P25, edições: um valor editado pelo utilizador tem prioridade. Editar o jogador recalcula o valor guardado a partir do alvo; nada do que o utilizador escolheu é apagado.
 - P25, inflação: fica 2% a cada 2 anos (decisão anterior do utilizador); o prompt fala em ~6%/ano.

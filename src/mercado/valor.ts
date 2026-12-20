@@ -52,6 +52,7 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   const ordem = plantel.indexOf(j);
   const E = PP.estatuto, faixa = w.reputacao[vend] >= PP.grande_reputacao ? E.chave_grande : E.chave_medio;
   f.importancia = ordem >= 0 && ordem < 3 ? faixa[1] - ((faixa[1] - faixa[0]) * ordem) / 2 : ordem >= 0 && ordem < 11 ? E.titular : 1;
+  if (!(ordem >= 0 && ordem < 3)) f.importancia *= PP.margem_negociacao;
   const casa = m.contratos.formadoClube[j] === vend && st.idade(j, dia) <= 23;
   if (casa) f.importancia *= E.jovem_casa;
   // Comprador: riqueza e liga.

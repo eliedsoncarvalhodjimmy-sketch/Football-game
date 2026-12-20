@@ -180,7 +180,7 @@ describe('Prompt 25 — valor de mercado', () => {
     expect(arredondarValor(123_456_789)).toBe(125_000_000);
   }, 180_000);
 
-  it('20 épocas: razão preço/valor (mediana 1,0–1,2; 90% em 0,6–2,0), dos médios para os maiores, top 100 dinâmico, sem NaN nem tecto furado', async () => {
+  it('20 épocas: razão preço/valor (mediana 1,0–1,2; 90% em 0,6–2,0), alto valor dos médios para os maiores, top 100 dinâmico, sem NaN nem tecto furado', async () => {
     const w = await mundo(), st = w.jogadores!, m = w.mercado!;
     const sim = new Simulador(w);
     const grupos = [...sim.temporadas.keys()];
@@ -191,7 +191,7 @@ describe('Prompt 25 — valor de mercado', () => {
       for (const t of m.registo.slice(vistos)) {
         if (t.tipo !== 'transferencia' || t.fee <= 0 || t.de < 0 || t.para < 0) continue;
         razoes.push(t.fee / Math.max(1, t.valor));
-        if (escalaoClube(w.reputacao[t.de]) === 'medio') { if (w.reputacao[t.para] > w.reputacao[t.de]) subir++; else descer++; }
+        if (escalaoClube(w.reputacao[t.de]) === 'medio' && t.valor >= PRECO_PEDIDO.fluxo_medios.valor_minimo * (w.economia?.inflacao ?? 1)) { if (w.reputacao[t.para] > w.reputacao[t.de]) subir++; else descer++; }
       }
       vistos = m.registo.length;
       let maxV = 0;
@@ -200,13 +200,16 @@ describe('Prompt 25 — valor de mercado', () => {
     }
     const s = [...razoes].sort((a, b) => a - b);
     const q = (p: number) => s[Math.floor(p * (s.length - 1))];
-    console.log(`20 épocas: ${s.length} transferências; razão preço/valor P5 ${q(0.05).toFixed(2)}, mediana ${q(0.5).toFixed(2)}, P95 ${q(0.95).toFixed(2)}; dos médios: ${subir} para maiores, ${descer} para menores`);
+    console.log(`20 épocas: ${s.length} transferências; razão preço/valor P5 ${q(0.05).toFixed(2)}, mediana ${q(0.5).toFixed(2)}, P95 ${q(0.95).toFixed(2)}; alto valor dos médios: ${subir} para maiores, ${descer} para menores`);
     expect(s.length).toBeGreaterThan(1000);
     expect(q(0.5)).toBeGreaterThanOrEqual(PRECO_PEDIDO.alvo_razao.mediana[0]);
     expect(q(0.5)).toBeLessThanOrEqual(PRECO_PEDIDO.alvo_razao.mediana[1]);
     expect(q(0.05)).toBeGreaterThanOrEqual(PRECO_PEDIDO.alvo_razao.faixa90[0]);
     expect(q(0.95)).toBeLessThanOrEqual(PRECO_PEDIDO.alvo_razao.faixa90[1]);
-    expect(subir).toBeGreaterThan(descer);
+    const F = PRECO_PEDIDO.fluxo_medios.para_maiores;
+    expect(subir + descer).toBeGreaterThan(20);
+    expect(subir / (subir + descer)).toBeGreaterThanOrEqual(F[0]);
+    expect(subir / (subir + descer)).toBeLessThanOrEqual(F[1]);
     // Dinâmica do top 100 (média das actualizações): a maioria fica, mais sobem do que descem não é obrigatório, mas
     // ficam todos dentro das faixas da configuração.
     const r = m.valores.resumos.slice(-20);
