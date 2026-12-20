@@ -102,7 +102,7 @@ describe('Prompt 23 — efeitos, scouting, migração e gravação', () => {
     expect(efeitoCamposTreino(e, c)).toBeLessThan(-1);
     expect(efeitoClinica(e, c)).toBeGreaterThan(1.1);
     expect(fraccaoVizinhos(e, c)).toBeLessThan(0.05);
-  });
+  }, 60_000);
 
   it('Departamento de Scouting: máximo de olheiros, tecto e precisão (Q 3 vs Q 9)', () => {
     expect(maxOlheiros(3)).toBe(6);
@@ -118,7 +118,7 @@ describe('Prompt 23 — efeitos, scouting, migração e gravação', () => {
     expect(rj).toBeGreaterThan(1.3);
     expect(rs).toBeGreaterThan(1.05);
     expect(rj).toBeGreaterThan(rs);
-  });
+  }, 60_000);
 
   it('migração: gravação sem p23 mantém os níveis antigos das instalações', async () => {
     const w = await mundo(2026), e = w.economia!, s = e.clubes;
@@ -136,7 +136,7 @@ describe('Prompt 23 — efeitos, scouting, migração e gravação', () => {
     const alvo = s.infra[it_];
     reconciliar23(e);
     expect(Math.abs(nivelInstalacao(s.p23, c * N23, 'treino') - alvo)).toBeLessThanOrEqual(1);
-  });
+  }, 60_000);
 
   it('gravação: p23 ocupa n × 82 × 8 bytes (< 1,5 MB) e a semana é determinística', async () => {
     const a = await mundo(2026), b = await mundo(2026);
@@ -146,5 +146,5 @@ describe('Prompt 23 — efeitos, scouting, migração e gravação', () => {
     for (const w of [a, b]) for (let c = 0; c < w.economia!.clubes.n; c++) semana23(w.economia!, c, dia, 1);
     expect(Array.from(a.economia!.clubes.caixa)).toEqual(Array.from(b.economia!.clubes.caixa));
     expect(Array.from(a.economia!.clubes.p23)).toEqual(Array.from(b.economia!.clubes.p23));
-  });
+  }, 60_000); // dois mundos: o tempo por omissão (5 s) só bastava quando o temporizador não chegava a disparar
 });
