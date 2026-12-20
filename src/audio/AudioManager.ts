@@ -10,7 +10,9 @@ import { CATALOGO_VAZIO, type Catalogo, type ContextoMusica, type IdCutscene, ty
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /** Um som a tocar num canal (Web Audio): a sua fonte + o seu próprio ganho, para crossfade sem tocar no ganho do canal. */
-interface Som { fonte: AudioBufferSourceNode; ganho: GainNode; terminou: boolean; inicioCtx: number }
+interface Som { fonte: AudioBufferSourceNode | null; ganho: GainNode; terminou: boolean; inicioCtx: number;
+  /** Em fluxo (AUDIO.canais_em_fluxo): o elemento <audio> e o nó que o liga ao Web Audio. */
+  el?: HTMLAudioElement; no?: MediaElementAudioSourceNode }
 /** O mesmo papel com o HTMLAudioElement como alternativa. */
 interface SomHtml { el: HTMLAudioElement }
 
@@ -68,6 +70,7 @@ export class AudioManager {
     this.garantirContexto();
     if (this.ctx && this.ctx.state !== 'running' && !this.suspensoPeloUtilizador) void this.ctx.resume().catch(() => {});
     this.desbloqueado = true;
+    if (!this.def.silenciado) for (const el of this.elementos()) void el.play().catch(() => {});
   }
 
   /** Liga os listeners de desbloqueio automático (primeiro toque) e de pausa/retoma em segundo plano. Chamar uma vez,
@@ -83,8 +86,8 @@ export class AudioManager {
 
   private aoVisibilidadeMudar() {
     if (typeof document === 'undefined') return;
-    if (document.visibilityState === 'hidden') { if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {}); for (const s of Object.values(this.actuaisHtml)) s?.el.pause(); }
-    else if (this.desbloqueado) { if (this.ctx && !this.suspensoPeloUtilizador) void this.ctx.resume().catch(() => {}); if (!this.def.silenciado) for (const s of Object.values(this.actuaisHtml)) void s?.el.play().catch(() => {}); }
+    if (document.visibilityState === 'hidden') { if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {}); for (const s of this.elementos()) s.pause(); }
+    else if (this.desbloqueado) { if (this.ctx && !this.suspensoPeloUtilizador) void this.ctx.resume().catch(() => {}); if (!this.def.silenciado) for (const s of this.elementos()) void s.play().catch(() => {}); }
   }
 
   // ---------------------------------------------------------------- volumes e definições (Definições → ecrã "Som")
@@ -107,8 +110,16 @@ export class AudioManager {
   silenciarTudo(sim: boolean) {
     this.def.silenciado = sim;
     this.aplicarVolumeGeral();
-    for (const s of Object.values(this.actuaisHtml)) { if (sim) s?.el.pause(); else if (this.desbloqueado) void s?.el.play().catch(() => {}); }
+    for (const s of this.elementos()) { if (sim) s.pause(); else if (this.desbloqueado) void s.play().catch(() => {}); }
     this.gravar();
+  }
+
+  /** Elementos <audio> a tocar (alternativa HTML e canais em fluxo). */
+  private elementos(): HTMLAudioElement[] {
+    const out: HTMLAudioElement[] = [];
+    for (const s of Object.values(this.actuaisHtml)) if (s) out.push(s.el);
+    for (const s of Object.values(this.actuais)) if (s?.el) out.push(s.el);
+    return out;
   }
 
   private aplicarVolumeGeral() {
@@ -258,6 +269,7 @@ export class AudioManager {
 
   private async tocarWebAudio(canal: Canal, url: string, loop: boolean, volumeExtra: number, aoAcabar?: () => void) {
     this.garantirContexto();
+    if (AUDIO.canais_em_fluxo.includes(canal) && this.suportaHtmlAudio && this.ctx?.createMediaElementSource) { this.tocarEmFluxo(canal, url, loop, volumeExtra, aoAcabar); return; }
     const buffer = await this.decodificar(url);
     const anterior = this.actuais[canal];
     const canalGain = this.ganhosCanal[canal];
@@ -277,9 +289,42 @@ export class AudioManager {
     this.actuais[canal] = som;
   }
 
+  /** Canal em fluxo: o <audio> lê o ficheiro aos poucos e passa pelo ganho do som e do canal (crossfades iguais). */
+  private tocarEmFluxo(canal: Canal, url: string, loop: boolean, volumeExtra: number, aoAcabar?: () => void) {
+    const anterior = this.actuais[canal];
+    const canalGain = this.ganhosCanal[canal];
+    if (!this.ctx || !canalGain) return;
+    const el = new Audio(url);
+    el.loop = loop; el.preload = 'auto';
+    let no: MediaElementAudioSourceNode;
+    try { no = this.ctx.createMediaElementSource(el); } catch { return; }
+    const ganho = this.ctx.createGain();
+    ganho.gain.value = 0;
+    no.connect(ganho).connect(canalGain);
+    const dur = canal === 'musica' ? AUDIO.fade.musica_crossfade_ms : AUDIO.fade.ambiente_crossfade_ms;
+    const agora = this.ctx.currentTime;
+    ganho.gain.linearRampToValueAtTime(volumeExtra, agora + dur / 1000);
+    const som: Som = { fonte: null, el, no, ganho, terminou: false, inicioCtx: agora };
+    const acabou = () => { if (som.terminou) return; som.terminou = true; if (this.actuais[canal] === som) delete this.actuais[canal]; this.largarElemento(som); aoAcabar?.(); };
+    if (!loop) el.onended = acabou;
+    el.onerror = acabou; // ficheiro em falta: silêncio (a playlist avança)
+    if (this.desbloqueado && !this.def.silenciado && document.visibilityState !== 'hidden') void el.play().catch(() => {});
+    if (anterior) this.desligarSom(anterior, dur);
+    this.actuais[canal] = som;
+  }
+
+  /** Solta o elemento <audio> e o seu nó (a memória do ficheiro vai com eles). */
+  private largarElemento(s: Som) {
+    if (!s.el) return;
+    s.el.onended = null; s.el.onerror = null;
+    try { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); } catch { /* já largado */ }
+    try { s.no?.disconnect(); s.ganho.disconnect(); } catch { /* já desligado */ }
+  }
+
   private desligarSom(s: Som, fadeMs: number) {
     if (!this.ctx) return;
-    try { s.ganho.gain.linearRampToValueAtTime(0, this.ctx.currentTime + fadeMs / 1000); s.fonte.stop(this.ctx.currentTime + fadeMs / 1000 + 0.02); } catch { /* já tinha acabado */ }
+    try { s.ganho.gain.linearRampToValueAtTime(0, this.ctx.currentTime + fadeMs / 1000); s.fonte?.stop(this.ctx.currentTime + fadeMs / 1000 + 0.02); } catch { /* já tinha acabado */ }
+    if (s.el) { s.terminou = true; setTimeout(() => this.largarElemento(s), fadeMs + 50); }
   }
 
   private tocarHtmlAudio(canal: Canal, url: string, loop: boolean, volumeExtra: number, aoAcabar?: () => void) {

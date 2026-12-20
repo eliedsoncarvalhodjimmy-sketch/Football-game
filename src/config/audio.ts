@@ -27,6 +27,9 @@ export const AUDIO = {
   volume_extra_jogo_importante: 0.125,
   /** Quanto tempo a ambiência de tensão dura depois de um golo, antes de voltar ao ambiente normal (Bloco 3). */
   tensao_golo_ms: 6000,
+  /** 20/12/2026 (APK fechada por falta de memória): estes canais tocam em fluxo (<audio> ligado ao Web Audio), sem
+   *  descodificar o ficheiro inteiro. Uma faixa de música de 3 min descodificada ocupa ~70 MB e ficavam todas na memória. */
+  canais_em_fluxo: ['musica', 'ambiente'] as Canal[],
 };
 
 /** Prompt 11B: a música de gestão é qualquer `mus_gestao_N` que esteja no manifesto (sem lista fixa) — juntar uma
