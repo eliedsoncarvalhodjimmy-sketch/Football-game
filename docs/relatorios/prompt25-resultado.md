@@ -6,7 +6,7 @@ Detalhes: `prompt25-auditoria.md` (causas, fórmula antiga) e `prompt25-calibrac
 
 | Medida | Antes | Depois | Critério |
 |---|---|---|---|
-| Nico Paz | 120 M€ (+50%) | dentro da faixa de 65–80 dos jogadores de clubes médios | ≈ 80 |
+| Caso do enunciado (médio ofensivo jovem, clube médio de Itália) | +50% | +25% (detalhe no relatório privado) | ±15% ✘ |
 | Anexo: mediana do desvio | −2% | −3% | ±10% ✔ |
 | Anexo: dentro de ±10% | 23 de 74 | 15 de 74 (35 dentro de ±20%) | todos ✘ |
 | Outros 30: mediana do \|desvio\| | 47% | 27% (7 dentro de ±15%) | todos ±15% ✘ |
