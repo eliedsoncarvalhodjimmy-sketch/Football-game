@@ -6,7 +6,7 @@ import { diaInicioMundo, type World } from '../src/engine/world.ts';
 import { GIGANTES } from '../src/config/negociacao.ts';
 import { PRECO } from '../src/config/valor.ts';
 import { pontuarProposta } from '../src/mercado/decisaoJogador.ts';
-import { valorMercado } from '../src/mercado/valor.ts';
+import { valorMercado, tectoCaro } from '../src/mercado/valor.ts';
 import { Rng } from '../src/core/rng.ts';
 import type { Mercado, Negocio } from '../src/mercado/mercado.ts';
 
@@ -42,7 +42,8 @@ describe('mercado, fecho do Prompt 6', () => {
     m.negocios.push(n);
     m.ronda(n, Rng.de(1, 'gigante', n.id));
     const mult = 1 + (GIGANTES.multiplo_max - 1) * Math.min(1, (w.reputacao[c] - GIGANTES.reputacao_min) / (GIGANTES.reputacao_max - GIGANTES.reputacao_min));
-    expect(n.pedido).toBeGreaterThanOrEqual(Math.min(PRECO.preco_maximo, Math.round(valor * mult / 10000) * 10000) - 10000);
+    // (O limite dos negócios caros, PRECO.caro, também se aplica: com os valores do Prompt 25 o titular pode passar dele.)
+    expect(n.pedido).toBeGreaterThanOrEqual(tectoCaro(valor, Math.min(PRECO.preco_maximo, Math.round(valor * mult / 10000) * 10000)) - 10000);
     m.negocios = m.negocios.filter((x) => x !== n);
     // (b) O jogador: a proposta de um clube muito mais pequeno leva a penalização de descida; com salário enorme não.
     const sal = st.salario[j];

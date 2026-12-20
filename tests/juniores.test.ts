@@ -5,7 +5,8 @@ import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { JUNIORES as JN } from '../src/config/academia.ts';
 import { ESC } from '../src/academia/academia.ts';
-import { valorMercado, valorBruto } from '../src/mercado/valor.ts';
+import { valorMercado } from '../src/mercado/valor.ts';
+import { valorAlvo } from '../src/mercado/valores.ts';
 import { POSICOES } from '../src/config/papeis.ts';
 
 describe('Juniores', () => {
@@ -30,7 +31,7 @@ describe('Juniores', () => {
     expect(ac.ritmo.size).toBeGreaterThan(10);
     expect(ac.ritmo.has(c)).toBe(false);
     expect([...ac.ritmo.values()].flat().some((j) => ac.ligas.jogos[j] > 0)).toBe(true);
-    expect(ac.promovidos.some((p) => p.motivo === 'valor') || ac.sub21.flat().every((j) => valorBruto(w, j, a.hoje) < JN.ia.promover_valor)).toBe(true);
+    expect(ac.promovidos.some((p) => p.motivo === 'valor') || ac.sub21.flat().every((j) => valorAlvo(w, j, a.hoje, 1) < JN.ia.promover_valor)).toBe(true);
     // Destaques de todas as ligas, seguidos por outros clubes.
     expect(ac.destaques.size).toBeGreaterThan(20);
     expect([...ac.interesse.values()].some((n) => n > 0)).toBe(true);

@@ -827,7 +827,7 @@ Registo das escolhas feitas perante ambiguidade, e das decisões do utilizador. 
         - **F_liga:** México 2,1 e Bélgica 2,1 acima da Alemanha 1,25;
         - **F_posição:** laterais 0,52 e extremos 0,57;
         - **clubes:** a mediana dos jogadores dos gigantes dá 40 M€ no jogo contra 6 M€ na referência.
-    - **O que fica pronto:** o script `scripts/calibrar-valor.ts` e o relatório `docs/relatorios/valor_mercado.md`. Com os ficheiros reais, corre-se o mesmo script, revêem-se os critérios de aceitação e volta-se à PARAGEM B.
+    - **O que fica pronto:** o script `scripts/calibrar-valor.ts` e o relatório `docs/relatorios/valor_mercado.md`. Com os ficheiros reais, corre-se o mesmo script, revêem-se os critérios de aceitação e volta-se à PARAGEM B. *(Substituído no Prompt 25: o script foi removido; a calibração é feita por `scripts/valor25.ts`.)*
     - **Propostas ainda por decidir** (para essa altura): mais peso do potencial nos 16–21 anos (prémio dos jovens de elite) e um tecto suave em vez do corte nos 250 M€.
 
 205. **Prompt 8, Bloco A: janela dos prémios, estatísticas novas e histórico de 3 épocas.**
@@ -2900,3 +2900,36 @@ cerca de 6,5 dos 10 asiáticos.
   - O utilizador muda a filosofia na ficha do clube (cartão Treinador) e o editor tem o campo «Filosofia».
   - Gravações antigas: o campo é criado na sessão (`MIGRADOS_NA_SESSAO`) a partir do treinador actual.
 - 20/12/2026, APK fechada pelo Android por falta de memória depois de vários dias simulados: o motor (worker) fica estável, em ~165 MB com dados reais ao longo de 150 dias. A causa era o áudio. Cada faixa de música (mp3 de ~3 MB, 3 min) era descodificada por inteiro para o Web Audio (~70 MB em PCM) e guardada para sempre. A playlist de gestão roda 10 faixas, o que chegava a centenas de MB. A música e os ambientes passam a tocar em fluxo (`AUDIO.canais_em_fluxo`): um `<audio>` ligado ao Web Audio pelo `MediaElementAudioSourceNode`, com os mesmos ganhos e crossfades. O elemento é largado quando o som acaba. Só as cutscenes (curtas) continuam descodificadas e são libertadas depois.
+- 20/12/2026, objectivos continentais: um clube com entrada directa na fase de liga recebia a recomendação «fase de liga», que não é uma das opções. A reunião automática de 1 de Julho lançava «Objectivo continental inválido» e a simulação parava. Agora o mínimo recomendado para quem entra directamente é a fase seguinte (eliminatórias).
+- P25, modelo do valor: log-linear calibrado contra ~10 900 jogadores do Transfermarkt (`scripts/valor25.ts calibracao` → `src/config/valorModelo.json`).
+  - O `scripts/calibrar-valor.ts` antigo foi removido e o `VALOR` ficou só com OVR (para os prémios) e lesões.
+  - Idade, potencial e contrato são **interpolados** entre centros de grupo, para não haver saltos nos aniversários nem a 1 de Julho. O potencial desvanece até aos 26,5 anos (esta era a causa do caso Nico Paz).
+  - Há um termo idade × força da liga (`liga_forte` 55–88), porque nas ligas fortes os jovens valem mais.
+- P25, mapa de distribuição: depois da regressão, um mapa linear por troços faz corresponder os quantis do modelo aos reais, com nós até ao top 1 e declive 1 fora deles. A regressão comprime a dispersão; sem o mapa, o topo ficava baixo e o meio alto.
+- P25, ajuste:
+  - penalização de suavidade (segundas diferenças) nas curvas de idade e de potencial;
+  - a idade fica fora do raking das medianas, que é só por posição, clube e liga, para a curva não ficar serrilhada;
+  - 6 ciclos alternados de mapa → raking → ajuste de elite ao anexo;
+  - ligas com menos de 25 jogadores usam a regressão por força e riqueza.
+- P25, guarda: clube × visibilidade × forma fica limitado a [0,7; 1,35]. A liga fica fora da guarda, porque é estrutural e o real mostra rácios maiores entre ligas. A forma entra depois do mapa, com a sua própria guarda, para não haver dupla contagem.
+- P25, guarda-redes: o coeficiente de GR de elite fica limitado a ≤ −1,9 (`gr_elite_max`), o que põe um GR de elite em cerca de 1/5 de um médio. A regressão dava −0,2 e punha GR no top 75, contra o critério «nenhum guarda-redes no top 75».
+- P25, critérios que não fecham:
+  - Spearman 0,884 contra 0,92: o valor do próprio FM27 dá 0,812 contra o mesmo real, por isso 0,92 está acima do que os dados permitem.
+  - Células posição × idade × escalão: com N < 100, o erro amostral da mediana já é ±12%; o critério só é avaliado com N ≥ 150, onde 8 de 19 ficam fora.
+  - Anexo: 15 de 74 dentro de ±10%. Mais elite por caso seria ajustar jogador a jogador, o que não fizemos.
+- P25, actualização trimestral:
+  - Setembro, Dezembro, Março e Junho; suavização 0,6/0,4; ±8%, ou ±25% com gatilho; banda morta de 3%.
+  - O ranking de referência é calculado só em Setembro e fica fixo na época. Recalculá-lo todos os trimestres fazia descer todos à medida que os jovens cresciam.
+  - Os jogadores criados depois do início (juniores, regens) usam o valor-alvo até à actualização seguinte.
+  - Junho concentra descidas (ruído mensal do OVR e fim do bónus de potencial).
+- P25, âncora: uma transferência paga dentro de [0,7; 1,5] × valor puxa o valor no máximo 15%, sem deriva em 12 trimestres (testado contra um mundo de controlo).
+- P25, preço pedido (`src/config/precoPedido.ts`):
+  - contrato a menos de 12 meses ×0,5–0,9;
+  - estatuto por bandas;
+  - a cláusula de rescisão é o tecto;
+  - preço/valor ≤ 2,5.
+  - O fallback de contrato `<0,5` ano é ×0,8, mantido monótono.
+- P25, vontade de vender: a recusa do ídolo deixa de ser certa e passa a probabilidade de 0,7. Um gigante que oferece o preço pedido por um jovem-chave de um clube médio (caso Como/Paz) é aceite em ≥ 50% dos casos.
+- P25, edições: um valor editado pelo utilizador tem prioridade. Editar o jogador recalcula o valor guardado a partir do alvo; nada do que o utilizador escolheu é apagado.
+- P25, inflação: fica 2% a cada 2 anos (decisão anterior do utilizador); o prompt fala em ~6%/ano.
+- P25, gravações antigas: `Mercado.valores` é criado na sessão (`MIGRADOS_NA_SESSAO`) a partir do valor-alvo, sem refazer a carreira.
