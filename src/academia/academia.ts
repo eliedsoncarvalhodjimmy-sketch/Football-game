@@ -25,7 +25,7 @@ import {
   JUNIORES as JN,
 } from '../config/academia.ts';
 import { EVOLUCAO } from '../config/evolucao.ts';
-import { valorBruto } from '../mercado/valor.ts';
+import { valorAlvo } from '../mercado/valores.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import { LigasJuvenis } from './ligasJuvenis.ts';
 import { MissoesJovens } from '../scouting/missoesJovens.ts';
@@ -902,7 +902,7 @@ export class Academia {
       const plantel = () => w.plantel[c].filter((j) => st.clube[j] === c).length;
       const teto = PR.plantel_alvo + JN.ia.plantel_folga;
       const vs = new Map<number, number>();
-      for (const j of [...this.sub21[c], ...this.sub18[c]]) vs.set(j, valorBruto(w, j, dia));
+      for (const j of [...this.sub21[c], ...this.sub18[c]]) vs.set(j, valorAlvo(w, j, dia, 1));
       for (const j of [...vs.keys()].sort((a, b) => vs.get(b)! - vs.get(a)! || a - b)) {
         const em = w.mercado?.contratos.emprestimo.get(j);
         if (st.clube[j] !== c || (em && em.dono !== c)) continue;

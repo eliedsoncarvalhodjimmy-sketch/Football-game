@@ -44,6 +44,10 @@ export function aplicarJogador(w: World, id: string, e: EdicaoJogador): number {
   st.recalcular(j);
   // O potencial nunca fica abaixo do OVR natural; o tecto editado é o do utilizador (sem a regra do OVR, que o puxava para cima).
   if (e.potencial !== undefined) st.pot[j] = Math.max(1, Math.min(100, Math.round(e.potencial)));
+  // Prompt 25: a edição do utilizador tem prioridade: o valor guardado é refeito já (sem esperar pela actualização
+  // trimestral nem pela suavização).
+  const vm = w.mercado?.valores;
+  if (vm && j < vm.cap) vm.valor[j] = 0;
   w.motor?.cache.limpar();
   return j;
 }
@@ -95,12 +99,14 @@ export function previaJogador(w: World, id: string, e: EdicaoJogador, dia: numbe
   const st = w.jogadores!, j = st.idx(id);
   if (j === undefined) throw new Error(`Jogador desconhecido: ${id}.`);
   const guardada = copiar(st, j), nome = st.nomes[j], pais = st.pais[j], fis = fisicoEditado.get(id), foto = fotosGaleria.get(id);
+  const vm = w.mercado?.valores, valorGuardado = vm && j < vm.cap ? vm.valor[j] : 0;
   try {
     const { foto: _f, ...sem } = e;
     aplicarJogador(w, id, sem);
     return lerResultado(w, j, dia);
   } finally {
     repor(st, j, guardada); st.nomes[j] = nome; st.pais[j] = pais;
+    if (vm && j < vm.cap) vm.valor[j] = valorGuardado;
     if (fis) fisicoEditado.set(id, fis); else fisicoEditado.delete(id);
     if (foto) fotosGaleria.set(id, foto); else fotosGaleria.delete(id);
     w.motor?.cache.limpar();

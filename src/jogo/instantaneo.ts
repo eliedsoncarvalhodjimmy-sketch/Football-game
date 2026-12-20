@@ -60,6 +60,7 @@ import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import { CarreiraEpocas } from '../players/carreira.ts';
 import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
 import { Juventude } from '../academia/juventude.ts';
+import { ValoresMercado } from '../mercado/valores.ts';
 
 /** Classes que podem estar no estado (nome estável, mesmo com o código minificado). */
 const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
@@ -67,7 +68,7 @@ const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
   Nxgn, Scouting, Conselhos, MissoesJovens, Romano, Imprensa, TreinoPosicao, PlayerStore, ControladorUtilizador, IAClubes,
   ControladorIA, ClubStore, MenteClubes, Direccao, Atractividade, MercadoUtilizador, Contratos, Direitos, Mercado, PlanosPlantel,
   MinutosJogadores, PlanosRecrutamento, LigasJuvenis, Academia, PreTemporada, Gabinete, Balneario, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
-  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas, Juventude,
+  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas, Juventude, ValoresMercado,
 };
 const NOME = new Map<object, string>(Object.entries(CLASSES).map(([n, c]) => [c.prototype as object, n]));
 const BASE = new Set<object | null>([Object.prototype, Array.prototype, Map.prototype, Set.prototype, Date.prototype, RegExp.prototype, null]);
@@ -203,7 +204,7 @@ export function completarObjecto(o: Record<string, unknown>, modelo: Map<string,
 }
 
 /** Campos novos (objectos de classes) que a sessão cria ao abrir um estado antigo, em vez de refazer a carreira. */
-const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']) };
+const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']), Mercado: new Set(['valores']) };
 
 /** Devolve as classes a um estado clonado (sem as funções: o dono religa-as). Com `modelos` (estado de outra
  *  compilação), completa os campos novos; se algum não se puder completar, lança erro (refaz-se a carreira). */
