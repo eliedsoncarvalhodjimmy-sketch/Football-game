@@ -4,6 +4,7 @@
 // é no sábado da semana `final_taca`; a final das taças secundárias e as finais a
 // duas mãos jogam-se a meio da semana.
 import { CALENDARIO, type ModeloCalendario } from '../../config/calendario.ts';
+import { foraDaJanela } from '../../config/competicoesSelecoes.ts';
 import type { RegrasTaca } from '../../data/types.ts';
 import { semanasMeioLiga } from '../calendar/scheduler.ts';
 import type { Slot } from '../competitions/matamata.ts';
@@ -28,7 +29,7 @@ export function distribuirSegmentos(livres: number[], tamanhos: number[]): numbe
 export function planearTacas(tacas: RegrasTaca[], porLiga: Map<string, number[]>, semanasLigaMeio: Set<number>, m: ModeloCalendario): Map<string, Slot[][]> {
   let livres = semanasMeioLiga(m).filter((s) => !semanasLigaMeio.has(s));
   const out = new Map<string, Slot[][]>();
-  const meio = (s: number): Slot => ({ semana: s, ranhura: 'meio', dias: CALENDARIO.dias.meio });
+  const meio = (s: number): Slot => ({ semana: s, ranhura: 'meio', dias: [...foraDaJanela(s, CALENDARIO.dias.meio)] });
   // A principal primeiro.
   for (const t of [...tacas].sort((a, b) => Number(a.secundaria) - Number(b.secundaria))) {
     const nR = contarRondas(entrantesPorRonda(t, porLiga).map((e) => e.length));

@@ -11,7 +11,8 @@ import { baseDias } from '../calendar/datas.ts';
 import { planearTacas } from './tacas.ts';
 import type { Competicao, JogoR } from '../competitions/base.ts';
 import { CompLiga } from '../competitions/liga.ts';
-import { MataMata, type RondaCfg } from '../competitions/matamata.ts';
+import { MataMata, type RondaCfg, type Slot } from '../competitions/matamata.ts';
+import { diasJanelaNaSemana, foraDaJanela } from '../../config/competicoesSelecoes.ts';
 import { Taca } from '../competitions/taca.ts';
 import { Supertaca } from '../competitions/supertaca.ts';
 import { supertacasDaEpoca } from './supertacas.ts';
@@ -153,9 +154,18 @@ export class Temporada {
       if (n > m.playoffs.length) throw new Error(`${id}: play-off com ${n} rondas não cabe no calendário`);
       return Array.from({ length: n }, (_, k) => ({ maos: 1, slots: [fds(m.playoffs[k])], neutra: k === n - 1 }));
     };
+    // Play-off de campeão (primeira divisão, 21/12/2026): nunca no fim-de-semana de uma janela FIFA (a de Junho); se
+    // faltarem fins-de-semana, a 1.ª ronda joga-se a meio da semana (quarta) antes do primeiro livre.
+    const rondasCampeao = (id: string) => (n: number): RondaCfg[] => {
+      const livres = m.playoffs.filter((s) => !diasJanelaNaSemana(s).some((d) => (CALENDARIO.dias.fds as readonly number[]).includes(d)));
+      const slots: Slot[] = livres.map(fds);
+      if (n > slots.length && livres.length) slots.unshift({ semana: livres[0], ranhura: 'meio', dias: [...foraDaJanela(livres[0], [2])] });
+      if (n > slots.length) throw new Error(`${id}: play-off com ${n} rondas não cabe no calendário`);
+      return Array.from({ length: n }, (_, k) => ({ maos: 1, slots: [slots[slots.length - n + k]], neutra: k === n - 1 }));
+    };
     for (const [id, mm] of this.playoffsCampeao) {
       const c = this.ligas.get(id)!, pc = c.regras.formato.playoff_campeao!;
-      mm.ligar(() => (c.terminada() ? c.classificacao().slice(0, pc.equipas).map((x) => x.clube) : null), rondasPO(id));
+      mm.ligar(() => (c.terminada() ? c.classificacao().slice(0, pc.equipas).map((x) => x.clube) : null), rondasCampeao(id));
     }
     for (const [id, mm] of this.playoffsSubida) {
       const c = this.ligas.get(id)!, po = c.regras.subidas.playoff!;

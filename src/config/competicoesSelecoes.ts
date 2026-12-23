@@ -125,3 +125,19 @@ export const SELECCIONADORES = {
   /** Salário: por ponto de reputação (euros/ano). */
   salario_por_rep: 40_000,
 };
+
+/** Dias da semana (0 = segunda) da semana `semana` da época que ainda estão dentro de uma janela FIFA. As janelas
+ *  acabam numa terça-feira: a meio da semana seguinte, os clubes jogam à quarta (pedido do utilizador, 21/12/2026). */
+export function diasJanelaNaSemana(semana: number): number[] {
+  const out: number[] = [];
+  for (const f of JANELAS_FIFA) for (let k = 0; k < f.dias; k++) { const d = f.semana * 7 + k; if (Math.floor(d / 7) === semana) out.push(d % 7); }
+  return out;
+}
+
+/** Os dias permitidos sem os que ainda estão na janela FIFA (se sobrar algum; senão, os mesmos). */
+export function foraDaJanela(semana: number, dias: readonly number[]): readonly number[] {
+  const b = diasJanelaNaSemana(semana);
+  if (!b.length) return dias;
+  const f = dias.filter((d) => !b.includes(d));
+  return f.length ? f : dias;
+}

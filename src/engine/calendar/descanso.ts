@@ -3,6 +3,7 @@
 // e antes do seguinte já marcado, e de preferência DESCANSO.ideal_dias. Sem conflito, fica o dia sorteado no
 // calendário. Determinístico: só depende dos jogos e dos dias já jogados.
 import { CALENDARIO, DESCANSO } from '../../config/calendario.ts';
+import { foraDaJanela } from '../../config/competicoesSelecoes.ts';
 import type { JogoR } from '../competitions/base.ts';
 
 /** Dias (0 = segunda) em que o jogo pode ser marcado; null = dia fixo (finais em campo neutro, dias especiais). */
@@ -15,7 +16,9 @@ export function diasPermitidos(j: JogoR, continentais: ReadonlySet<string>): rea
     const base = j.comp.replace(/_(pe|ko)$/, '');
     dias = CALENDARIO.dias.continental[j.comp] ?? CALENDARIO.dias.continental[base];
   } else dias = j.ranhura === 'fds' ? CALENDARIO.dias.fds : CALENDARIO.dias.meio;
-  return dias && dias.includes(j.dia) ? dias : null;
+  if (!dias || !dias.includes(j.dia)) return null;
+  // Janela FIFA que acaba a meio da semana (terça): só os dias seguintes.
+  return j.ranhura === 'meio' && !continentais.has(j.comp) ? foraDaJanela(j.semana, dias) : dias;
 }
 
 /**
@@ -36,7 +39,8 @@ export function ajustarDescanso(jogos: JogoR[], semana: number, base: number, ul
   for (const j of ordem) {
     porFazer.delete(j);
     const p = perm.get(j);
-    if (p && p.length > 1) {
+    if (p && p.length === 1) j.dia = p[0];
+    else if (p && p.length > 1) {
       // Próximo jogo de cada equipa: o mais cedo dos que ainda faltam esta semana e dos já marcados a seguir.
       const prox = (c: number) => {
         let m = Infinity;

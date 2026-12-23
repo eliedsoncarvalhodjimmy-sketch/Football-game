@@ -1,5 +1,6 @@
 // Atribui as jornadas de liga a semanas e dias, segundo o modelo de calendário.
 import { CALENDARIO, type ModeloCalendario, type Ranhura } from '../../config/calendario.ts';
+import { foraDaJanela } from '../../config/competicoesSelecoes.ts';
 import type { Rng } from '../../core/rng.ts';
 import { rondasBerger } from '../competitions/roundRobin.ts';
 import type { Jogo } from './types.ts';
@@ -73,9 +74,9 @@ export function agendarLiga(compId: string, clubes: number[], voltas: number, mo
   const jogos: Jogo[] = [];
   rondas.forEach((rd, r) => {
     const { semana, ranhura } = slots[r];
-    const dias = CALENDARIO.dias[ranhura];
+    const dias = ranhura === 'meio' ? foraDaJanela(semana, CALENDARIO.dias[ranhura]) : CALENDARIO.dias[ranhura];
     for (const [h, a] of rd) {
-      jogos.push({ comp: compId, ronda: r + 1, semana, ranhura, dia: rng.pick(dias), casa: ordem[h], fora: ordem[a] });
+      jogos.push({ comp: compId, ronda: r + 1, semana, ranhura, dia: rng.pick([...dias]), casa: ordem[h], fora: ordem[a] });
     }
   });
   return jogos;
