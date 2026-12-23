@@ -120,6 +120,8 @@ export type Comando =
   | { tipo: 'despedirStaff'; membro: string }
   // 21/12/2026: contratar staff de outro clube (paga a compensação ao clube de origem).
   | { tipo: 'contratarStaffFora'; membro: string }
+  // 21/12/2026: escolher uma das propostas de patrocínio do director comercial.
+  | { tipo: 'patrocinio'; contrato: 'principal' | 'secundarios' | 'equipamento'; opcao: number }
   // 15/12: renovação negociada do staff e do treinador (`membro`: id do staff ou 'treinador'); salário anual em €.
   | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number; premio?: number }
   | { tipo: 'desistirRenovacaoStaff'; membro: string }
@@ -708,6 +710,13 @@ export class Sessao {
         } else sm.livres = sm.livres.filter((x) => x !== mb);
         sm.porClube[c].push({ ...mb, clube: c, salario: p.salario, contratoFim: dia + 3 * 365 });
         e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, nível ${mb.nivel})${o >= 0 ? ` ao ${w.clubes[o].nome}` : ''}`, p.salario);
+        break;
+      }
+      case 'patrocinio': {
+        const p = w.economia!.patrocPropostas.find((x) => x.tipo === cmd.contrato);
+        if (!p) throw new Error('Já não há propostas para esse contrato.');
+        if (!(cmd.opcao >= 0 && cmd.opcao < p.opcoes.length)) throw new Error('Opção inválida.');
+        p.escolha = cmd.opcao;
         break;
       }
       case 'despedirStaff': {

@@ -1,3 +1,4 @@
+import { NOME_PATROC } from '../economia/patrociniosUtil.ts';
 // Vistas das reuniões (14/12/2026): pré-temporada com o treinador e o chefe de recrutamento.
 import type { World } from '../engine/world.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -101,6 +102,8 @@ export interface MensagemVista {
   /** Balneário (18/12/2026): o jogador que fala (capitão ou queixoso) e o pedido com as opções de resposta. */
   quem: (PessoaVista & { id: string; capitao: boolean }) | null;
   pedido: PedidoVista | null;
+  /** Propostas de patrocínio ainda por fechar (21/12/2026). */
+  patroc: { tipo: string; nome: string; escolha: number; recomendada: number; opcoes: { nome: string; valor: number; anos: number; texto: string }[] }[] | null;
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
   onze: { id: string; nome: string; pos: string }[] | null;
   formacao: string | null;
@@ -173,6 +176,8 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?
         ovr: st.clube[x.j] === c ? st.ovrNat(x.j) : null, estimado: x.estimado ?? null, rotulo: x.rotulo ?? 'nível est.', texto: x.texto, grupo: x.grupo ?? '' })),
       onze: m.onze ? m.onze.map((j, i) => ({ id: st.ids[j], nome: st.nomes[j], pos: lug?.[i]?.pos ?? POSICOES[st.posNat[j]] })) : null,
       formacao: m.formacao ?? null,
+      patroc: m.patroc !== undefined ? (w.economia?.patrocPropostas ?? []).filter((p) => p.ano === m.patroc).map((p) => ({ tipo: p.tipo, nome: NOME_PATROC[p.tipo], escolha: p.escolha ?? p.recomendada, recomendada: p.recomendada,
+        opcoes: p.opcoes.map((o) => ({ nome: o.nome, valor: o.valor, anos: o.anos, texto: [o.ucl ? `+${Math.round(o.ucl * 100)}% Champions` : '', o.uel ? `+${Math.round(o.uel * 100)}% Liga Europa` : '', o.titulo ? `+${Math.round(o.titulo * 100)}% título` : ''].filter(Boolean).join(' · ') })) })) : null,
       quem: m.quem !== undefined && st.clube[m.quem] >= 0 ? { id: st.ids[m.quem], nome: st.nomes[m.quem], cargo: `${POSICOES[st.posNat[m.quem]]}${cap === m.quem ? ' · Capitão' : ''}`, rosto: linhaJogador(w, m.quem, dia).rosto, capitao: cap === m.quem } : null,
       pedido: (() => {
         const p = m.pedido !== undefined ? w.balneario?.pedidos.find((x) => x.id === m.pedido) : undefined;

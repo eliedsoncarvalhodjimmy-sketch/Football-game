@@ -15,7 +15,7 @@ export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', fil
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'patroc'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -198,7 +198,8 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
   const sel = m.tipo === 'convocatoria' ? `<div class="reu-accoes"><button class="btn prim" data-ir="selecoes">Ver as convocatórias de todas as selecções</button></div>`
     : m.tipo === 'camisolas' ? `<div class="reu-accoes"><button class="btn prim" data-ir="financas">Ver as vendas em Finanças</button></div>`
     : m.tipo === 'emprestados' ? `<div class="reu-accoes"><button class="btn prim" data-ir="emprestados">Ver os emprestados no Plantel</button></div>`
-    : m.tipo === 'contrato' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:renovacao">Propor renovação</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>` : '';
+    : m.tipo === 'contrato' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:renovacao">Propor renovação</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
+    : m.patroc?.length ? m.patroc.map((p) => `<div class="reu-patroc"><b>${esc(p.nome)}</b>${p.opcoes.map((o, k) => `<div class="reu-accoes"><button class="btn ${k === p.escolha ? 'prim' : ''}" data-patroc="${p.tipo}:${k}" aria-pressed="${k === p.escolha}">${k === p.escolha ? '✓ ' : ''}${esc(o.nome)}${k === p.recomendada ? ' ★' : ''}</button><span class="rot">${(o.valor / 1e6).toFixed(1).replace('.', ',')} M€/ano · ${o.anos} épocas${o.texto ? ` · ${esc(o.texto)}` : ''}</span></div>`).join('')}</div>`).join('') : '';
   const arr = `<span class="reu-arr"><button class="btn mini" data-reu-arq="${m.id}" title="${m.arquivada ? 'Desarquivar' : 'Arquivar'}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}" title="Eliminar" aria-label="Eliminar">✕</button></span>`;
   const nomeQuem = m.quem ? `<div class="rot clic" data-jogador="${m.quem.id}">${esc(m.quem.nome)}${m.quem.capitao ? ' <span class="cap-c" title="Capitão">C</span>' : ''}</div>` : '';
   return `<article class="reu-msg ${m.nova ? 'nova' : ''} ${m.pedido?.estado === 'aberto' ? 'pendente' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b>${nomeQuem}<div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div>${arr}</div>
@@ -229,6 +230,11 @@ const reu = () => (X.UI.vista?.ecra === 'reunioes' ? X.UI.vista.dados : null);
 
 export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const d = el.dataset, U = X.UI.reunioes, v = reu();
+  if (d.patroc) {
+    const [contrato, k] = d.patroc.split(':');
+    if (await X.comando({ tipo: 'patrocinio', contrato: contrato as 'principal' | 'secundarios' | 'equipamento', opcao: Number(k) })) void X.carregarVista();
+    return true;
+  }
   if (d.reuFiltro) { U.filtro = d.reuFiltro as UiReunioes['filtro']; X.desenharVista(alvo); return true; }
   if (d.reuAlterar) { X.irTactica(); return true; }
   // 18/12/2026: respostas aos pedidos do balneário.

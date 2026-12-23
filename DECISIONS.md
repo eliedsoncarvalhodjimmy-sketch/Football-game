@@ -2953,3 +2953,18 @@ cerca de 6,5 dos 10 asiáticos.
     - Passam a sair do CA (real ou estimado no pacote privado, campo `CA_estimado`): média = CA × 0,1, +1 nos fortes do estilo, −2 em «jovens» para seleccionadores. Reputação = CA × 0,5.
     - Só sobem, nunca baixam. As gravações antigas são actualizadas ao carregar.
     - Os nomes e os CA estimados ficam só nos ficheiros privados. No modo gerado nada muda.
+- Patrocínios (21/12/2026, pedido do utilizador; `config/patrocinios.ts`, `economia/patrociniosUtil.ts`):
+  - A 5 de Março da última época de um contrato comercial (principal, secundários ou equipamento), o director comercial apresenta as propostas nas Reuniões:
+    - renovar com o actual;
+    - novo patrocinador com valor fixo alto;
+    - novo patrocinador por objectivos (fixo mais baixo, bónus altos).
+  - Os valores partem da renovação automática do Prompt 22 (mesma fórmula, sem ruído).
+    - A negociação do director comercial multiplica-os entre 0,91 e 1,10; sem director, conta como 6.
+    - Os novos patrocinadores pagam mais com Europa na época, adeptos acima da mediana da liga e ambição (objectivo de título ou de Europa).
+  - Bónus anuais, em fracção do fixo:
+    - Champions ou Liga Europa (só um dos dois) e título.
+    - No equipamento e nos secundários, metade dos bónus e sem bónus de Liga Europa.
+    - Os bónus próprios substituem os genéricos do Prompt 22 enquanto o contrato durar.
+  - O director recomenda (★) a opção com maior valor esperado, pela reputação do clube no país e pela Europa da época.
+    - O presidente escolhe nas Reuniões; se não escolher até ao fecho da época, fica a recomendação.
+  - Só para o clube do utilizador. A IA continua com a renovação automática.

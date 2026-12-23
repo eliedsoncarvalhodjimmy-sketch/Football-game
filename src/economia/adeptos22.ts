@@ -210,6 +210,9 @@ export interface CtxAno {
   desceu: boolean; subiu: boolean; posScore: number; crise: boolean;
   /** Mercado de patrocínio do país (renovações), choque de renovação do ano, factor da liga (TV) e dos sectores. */
   mPatroc: number; choqueRenovacao: number; fTV: number; sector: number; inflacao: number;
+  /** Clube do utilizador (21/12/2026): contratos com propostas do director comercial (bits 1 principal, 2 secundários,
+   *  4 equipamento: não renovam aqui) e bónus próprios do principal/equipamento (sem os bónus genéricos). */
+  naoRenovar?: number; semBonusPrincipal?: boolean; semBonusKit?: boolean;
 }
 
 export interface FechoAno { eventos: number; bonus: number; renovado: { tipo: 'principal' | 'secundarios' | 'equipamento'; valor: number; anos: number }[] }
@@ -299,23 +302,23 @@ export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio):
   }
   if (c.subiu) x[o + F.CLAUS_DESC] = 0;
   if (x[o + F.EUROPA_ANT] > 0 && c.europa === 0 && !x[o + F.CLAUS_EUR] && !c.desceu) { x[o + F.PRINC] *= 1 - Cm.sem_europa; x[o + F.CLAUS_EUR] = 1; ev |= EV.CLAUSULA_EUROPA; }
-  if (c.ucl) bonus += x[o + F.PRINC] * unif(rng, Cm.champions);
-  if (c.campeao) bonus += x[o + F.PRINC] * unif(rng, Cm.titulo);
-  if (c.campeao || c.ucl || c.tituloEuropeu >= 1) bonus += x[o + F.KIT] * unif(rng, Cm.kit_exito);
+  if (c.ucl && !c.semBonusPrincipal) bonus += x[o + F.PRINC] * unif(rng, Cm.champions);
+  if (c.campeao && !c.semBonusPrincipal) bonus += x[o + F.PRINC] * unif(rng, Cm.titulo);
+  if ((c.campeao || c.ucl || c.tituloEuropeu >= 1) && !c.semBonusKit) bonus += x[o + F.KIT] * unif(rng, Cm.kit_exito);
   const fr = factorRenovacao(c.rep, sPrestigio(x, o), c.mPatroc * (1 + c.choqueRenovacao), c.fTV, c.sector) / Math.max(1e-9, x[o + F.F0]);
   const ruido = () => Math.exp(rng.normal(0, Cm.ruido));
   const renovados: number[] = [];
-  if (x[o + F.PRINC_FIM] <= c.ano) {
+  if (x[o + F.PRINC_FIM] <= c.ano && !((c.naoRenovar ?? 0) & 1)) {
     const anos = rng.int(Cm.anos_principal[0], Cm.anos_principal[1]);
     x[o + F.PRINC] = x[o + F.PRINC0] * fr * ruido(); x[o + F.PRINC_FIM] = c.ano + anos; x[o + F.CLAUS_EUR] = 0; x[o + F.CLAUS_DESC] = 0;
     renovados.push(F.PRINC); renovado.push({ tipo: 'principal', valor: 0, anos }); ev |= EV.REN_PRINCIPAL;
   }
-  if (x[o + F.SEC_FIM] <= c.ano) {
+  if (x[o + F.SEC_FIM] <= c.ano && !((c.naoRenovar ?? 0) & 2)) {
     const anos = rng.int(Cm.anos_secundarios[0], Cm.anos_secundarios[1]);
     x[o + F.SEC] = x[o + F.SEC0] * fr * ruido(); x[o + F.SEC_FIM] = c.ano + anos;
     renovados.push(F.SEC); renovado.push({ tipo: 'secundarios', valor: 0, anos }); ev |= EV.REN_SECUNDARIOS;
   }
-  if (x[o + F.KIT_FIM] <= c.ano) {
+  if (x[o + F.KIT_FIM] <= c.ano && !((c.naoRenovar ?? 0) & 4)) {
     const anos = rng.int(Cm.anos_equipamento[0], Cm.anos_equipamento[1]);
     const vendas = Math.sqrt(Math.max(0.05, x[o + F.CAM]) / Math.max(1, x[o + F.UNID0]));
     x[o + F.KIT] = x[o + F.KIT0] * Math.sqrt(fr) * vendas * ruido(); x[o + F.KIT_FIM] = c.ano + anos;

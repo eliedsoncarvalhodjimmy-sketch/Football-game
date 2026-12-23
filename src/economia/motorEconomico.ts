@@ -41,6 +41,7 @@ import { GestaoDividas } from './gestaoDividas.ts';
 import { adeptosActivos } from './adeptos.ts';
 import { VendasCamisolas } from './camisolas.ts';
 import { E22, ANCORAS_22, CHOQUES_22, PAIS_MACRO, type Ancora22 } from '../config/economia22.ts';
+import { aplicarPropostas, bonusTermos, NOME_PATROC, type PropostaPatroc, type TermosPatroc } from './patrociniosUtil.ts';
 import { MACRO_22 } from './ligasEconomia.ts';
 import { G as G23, N23, factorAmbiente, factorAluguer, factorHospitalidade, factorCapacidade, registarPressao } from './infra23.ts';
 import { iniciar23, calibrar23, semana23, licenca23, fecharEpoca23, decidirObraIA, obraBloco, suspenderBlocos, efeitoCamposTreino, efeitoGinasio, efeitoClinica, efeitoReabilitacao } from './infra23Motor.ts';
@@ -159,6 +160,9 @@ export class Economia {
   listasLiga = new Map<number, import('../regras/listaLiga.ts').ListaLiga>();
   /** Prompt 22: mercado de patrocínio por país (m_patroc, base 1 em 2026), choques em curso [valor, anos] e âncoras ligadas. */
   mPatroc = new Map<string, number>();
+  /** Propostas de patrocínio do director comercial ao clube do utilizador e os termos escolhidos (21/12/2026). */
+  patrocPropostas: PropostaPatroc[] = [];
+  patrocTermos: TermosPatroc[] = [];
   choquePais = new Map<string, number[]>();
   /** Âncoras P22 ligadas só pela ordem na liga (modo gerado): royalties limitadas no ano 0. */
   ancoras22Ordem = new Set<number>();
@@ -1114,13 +1118,14 @@ export class Economia {
     const w = this.w, s = this.clubes, x = s.p22, ano = t.ano, dia = t.base + 51 * 7;
     if (t.grupo === 'ago_mai') this.actualizarMacro22(ano + 1);
     const campeoes = new Set(Object.values(reg.campeoes));
-    const europa = new Map<number, number>(), tituloEur = new Map<number, number>(), finalEur = new Set<number>(), ucl = new Set<number>();
+    const europa = new Map<number, number>(), tituloEur = new Map<number, number>(), finalEur = new Set<number>(), ucl = new Set<number>(), uel = new Set<number>();
     for (const [id, rc] of Object.entries(reg.continentais)) {
       const base = id.replace(/_PO$/, ''), peso = E22.europa[base] ?? 0;
       for (const [cs, fase] of Object.entries(rc.fases)) {
         const c = Number(cs);
         europa.set(c, Math.max(europa.get(c) ?? 0, peso));
         if (base === 'UCL') ucl.add(c);
+        if (base === 'UEL') uel.add(c);
         if (fase === 'final' || fase === 'vencedor') finalEur.add(c);
       }
       if (rc.vencedor >= 0) tituloEur.set(rc.vencedor, Math.max(tituloEur.get(rc.vencedor) ?? 0, base === 'UCL' ? 1 : base === 'UEL' ? E22.prestigio.eur_uel : E22.prestigio.eur_uecl));
@@ -1144,8 +1149,23 @@ export class Economia {
         fTV: Math.pow(Math.max(1, this.ligaIds.has(ligaNova) ? this.tvTotal(w.ligaPorId(ligaNova).regras) : x[o + F.TV0]) / Math.max(1, x[o + F.TV0]), E22.comercial.expoente_tv),
         sector, inflacao: inflacao22(m, ano + 1),
       };
+      // Clube do utilizador (21/12/2026): propostas do director comercial e bónus próprios dos contratos escolhidos.
+      const util = c === (w.motor?.clubeUtilizador ?? -1);
+      const props = util ? this.patrocPropostas.filter((p) => p.ano === ano) : [];
+      if (util) {
+        ctx.naoRenovar = props.reduce((b, p) => b | ({ principal: 1, secundarios: 2, equipamento: 4 } as const)[p.tipo], 0);
+        ctx.semBonusPrincipal = this.patrocTermos.some((t) => t.tipo === 'principal' && t.ate >= ano);
+        ctx.semBonusKit = this.patrocTermos.some((t) => t.tipo === 'equipamento' && t.ate >= ano);
+      }
+      const bonusProprio = util ? bonusTermos(w, c, ano, this.patrocTermos, { ucl: ucl.has(c), uel: uel.has(c), campeao: campeoes.has(c) }) : 0;
       const r = fechoAno(x, o, ctx, Rng.de(w.semente, 'p22', w.clubes[c].id, ano));
-      if (r.bonus > 0) this.receber(c, 'comercial', r.bonus);
+      if (r.bonus + bonusProprio > 0) this.receber(c, 'comercial', r.bonus + bonusProprio);
+      if (bonusProprio > 0) this.registar(dia, c, 'comercial', `Bónus dos patrocinadores (Europa/título): ${(bonusProprio / 1e6).toFixed(1)} M€`, bonusProprio);
+      if (util) {
+        for (const f of aplicarPropostas(w, c, ano, props, this.patrocTermos)) this.registar(dia, c, 'comercial', `${NOME_PATROC[f.tipo]}: ${f.op.nome.toLowerCase()} — ${(f.op.valor / 1e6).toFixed(1)} M€/ano por ${f.op.anos} épocas`, f.op.valor);
+        this.patrocPropostas = this.patrocPropostas.filter((p) => p.ano > ano);
+        this.patrocTermos = this.patrocTermos.filter((t) => t.ate > ano);
+      }
       s.patrocinio[c] = x[o + F.PRINC]; s.patrocinioFim[c] = x[o + F.PRINC_FIM];
       s.adeptos[c] = x[o + F.N] + x[o + F.C] + x[o + F.G];
       if (r.eventos) this.eventos22(dia, c, r.eventos, r);

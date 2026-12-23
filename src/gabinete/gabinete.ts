@@ -19,12 +19,14 @@ import { F, N_F } from '../economia/adeptos22.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { JUNIORES as JN } from '../config/academia.ts';
 import { POSICOES } from '../config/papeis.ts';
+import { PROPOSTAS_PATROCINIO as PP } from '../config/patrocinios.ts';
+import { prepararPropostas, NOME_PATROC } from '../economia/patrociniosUtil.ts';
 import { OBJECTIVOS_EPOCA as OBJ } from '../config/objectivos.ts';
 import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_INFRA, type Reuniao, type ObjectivosEpoca } from './objectivos.ts';
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato';
+export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -40,6 +42,8 @@ export interface Mensagem {
   /** Antevisão: o onze proposto (índices, pela ordem dos lugares) e a formação. */
   onze?: number[];
   formacao?: string;
+  /** Patrocínios (21/12/2026): época das propostas do director comercial (as opções ficam na economia). */
+  patroc?: number;
 }
 
 /** 1.º de Agosto (G.arquivo_pretemporada) seguinte ao dia `d` (ou o próprio). */
@@ -206,6 +210,25 @@ export class Gabinete {
       jogadores: topMes.map(([j, u], i) => ({ j, grupo: `Top ${CAMISOLAS.top} do mês`, texto: `${i + 1}.º · ${n(u)} camisolas no mês (${M(u * preco)}) · ${n(porEp.get(j) ?? u)} na época` })) });
   }
 
+  /** Patrocínios (21/12/2026): o director comercial apresenta a renovação ou novos patrocinadores para os contratos que
+   *  acabam no fim da época; o presidente escolhe (se não escolher, fica a recomendação dele). */
+  patrocinios(dia: number) {
+    const e = this.w.economia;
+    if (!e) return;
+    // As que já foram apresentadas nesta época (e a escolha do presidente) ficam como estão.
+    const ps = prepararPropostas(this.w, this.c, dia).filter((q) => !e.patrocPropostas.some((p) => p.ano === q.ano && p.tipo === q.tipo));
+    if (!ps.length) return;
+    e.patrocPropostas = [...e.patrocPropostas, ...ps];
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const linhas = [`Presidente, ${ps.length === 1 ? 'há um contrato comercial que acaba' : `há ${ps.length} contratos comerciais que acabam`} no fim da época. Falei com o patrocinador actual e procurei alternativas, de acordo com a nossa reputação, os adeptos, a Europa e as ambições do clube.`];
+    for (const p of ps) {
+      linhas.push(`${NOME_PATROC[p.tipo]}:`);
+      p.opcoes.forEach((op, k) => linhas.push(`  ${k === p.recomendada ? '★ ' : ''}${op.nome}: ${M(op.valor)}/ano por ${op.anos} épocas${op.ucl || op.uel || op.titulo ? ` · bónus +${pct(op.ucl)} Champions${op.uel ? `, +${pct(op.uel)} Liga Europa` : ''}, +${pct(op.titulo)} por título` : ''}`));
+    }
+    linhas.push(`Recomendo as opções marcadas com ★ (melhor valor esperado para o que podemos ganhar). Se não decidir até ao fim da época, avanço com elas.`);
+    this.pôr({ dia, autor: 'comercial', tipo: 'patrocinio', titulo: 'Patrocínios: propostas para a próxima época', linhas, patroc: ps[0].ano });
+  }
+
   /** Reunião de início de época (18/12/2026): o plano de recrutamento que o treinador e o chefe de recrutamento fixaram
    *  (prioridades, perfil, horizonte, orçamento e ligas); em Janeiro, a revisão. */
   planoRecrutamento(dia: number, objectivos?: string) {
@@ -274,6 +297,7 @@ export class Gabinete {
     else if (dd === 15) this.jovens(d);
     else if (dd === 2) this.emprestados(d);
     else if (dd === 3) this.camisolas(d);
+    { const x = new Date(d * 864e5); if (x.getUTCMonth() === PP.aviso.mes && dd === PP.aviso.dia) this.patrocinios(d); }
     const aberta = !!w.mercado?.janelaAberta(c, d + 1);
     if (aberta && !this.janelaAberta) this.reuniaoJanela(d + 1);
     this.janelaAberta = aberta;
