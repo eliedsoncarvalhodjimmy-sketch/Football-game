@@ -4,7 +4,6 @@ import { mundo } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { valorMercado, precoPedido } from '../src/mercado/valor.ts';
-import { valorAlvo } from '../src/mercado/valores.ts';
 import { PRECO, INFLACAO } from '../src/config/valor.ts';
 import { CONTRATO } from '../src/config/contratosJogador.ts';
 import { NEG_CLUBE } from '../src/config/negociacaoUtilizador.ts';
@@ -21,15 +20,11 @@ describe('valor e preço', () => {
     const st = w.jogadores!, m = w.mercado!;
     const js = m.plantel(w.ligaPorId('ENG1').clubes[0]);
     const [a, b] = [...js].sort((x, y) => st.ovrNat(y) - st.ovrNat(x));
-    // Prompt 25: idade × qualidade e potencial (um jovem de 17 anos com potencial 96 vale mais do que um 98 de 31): compara na mesma faixa de idade.
-    const meio = [...js].filter((j) => { const i = st.idade(j, dia); return i >= 24 && i < 30; }).sort((x, y) => st.ovrNat(y) - st.ovrNat(x));
-    expect(valorAlvo(w, meio[0], dia, 1)).toBeGreaterThan(valorAlvo(w, meio[meio.length - 1], dia, 1));
-    void a;
-    // Prompt 25: o valor guardado só muda na actualização trimestral; o contrato entra no alvo dela.
+    expect(valorMercado(w, a, dia)).toBeGreaterThanOrEqual(valorMercado(w, js.sort((x, y) => st.ovrNat(x) - st.ovrNat(y))[0], dia));
     const fim = st.fimContrato[b];
-    const v1 = valorAlvo(w, b, dia, 1);
+    const v1 = valorMercado(w, b, dia);
     st.fimContrato[b] = dia + 200;
-    expect(valorAlvo(w, b, dia, 1)).toBeLessThan(v1);
+    expect(valorMercado(w, b, dia)).toBeLessThan(v1);
     st.fimContrato[b] = fim;
   });
 

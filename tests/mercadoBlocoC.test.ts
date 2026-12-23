@@ -4,7 +4,6 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import { diaInicioMundo, type World } from '../src/engine/world.ts';
 import { PLANO_PLANTEL } from '../src/config/negociacao.ts';
-import { PRECO_PEDIDO } from '../src/config/precoPedido.ts';
 import { PRECO } from '../src/config/valor.ts';
 import { precoPedido } from '../src/mercado/valor.ts';
 import type { Mercado } from '../src/mercado/mercado.ts';
@@ -54,9 +53,7 @@ describe('mercado, Bloco C (Prompt 6)', () => {
     st.fimContrato[j] = dia + 200;
     m.contratos.listado[j] = 1;
     const pp = precoPedido(w, m, j, outro, dia);
-    // Prompt 25: m_contrato com menos de 12 meses (200 dias ≈ 6,6 meses): entre 0,5 e 0,9.
-    expect(pp.factores.fim_contrato).toBeGreaterThan(PRECO_PEDIDO.contrato.minimo);
-    expect(pp.factores.fim_contrato).toBeLessThan(PRECO_PEDIDO.contrato.maximo);
+    expect(pp.factores.fim_contrato).toBe(PRECO.fim_contrato.factor);
     expect(pp.preco / pp.valor).toBeGreaterThanOrEqual(PRECO.razao[0] - 0.01);
     expect(pp.preco / pp.valor).toBeLessThanOrEqual(PRECO.razao[1] + 0.01);
     st.fimContrato[j] = fim0; m.contratos.listado[j] = lst0;

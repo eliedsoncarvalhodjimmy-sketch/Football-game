@@ -60,7 +60,7 @@ import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import { CarreiraEpocas } from '../players/carreira.ts';
 import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
 import { Juventude } from '../academia/juventude.ts';
-import { ValoresMercado } from '../mercado/valores.ts';
+import { ValoresMercado } from '../mercado/valoresLegado.ts';
 
 /** Classes que podem estar no estado (nome estável, mesmo com o código minificado). */
 const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
@@ -204,7 +204,7 @@ export function completarObjecto(o: Record<string, unknown>, modelo: Map<string,
 }
 
 /** Campos novos (objectos de classes) que a sessão cria ao abrir um estado antigo, em vez de refazer a carreira. */
-const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']), Mercado: new Set(['valores']) };
+const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']) };
 
 /** Devolve as classes a um estado clonado (sem as funções: o dono religa-as). Com `modelos` (estado de outra
  *  compilação), completa os campos novos; se algum não se puder completar, lança erro (refaz-se a carreira). */

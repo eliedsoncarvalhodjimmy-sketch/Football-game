@@ -4,7 +4,6 @@
 import { maxOlheiros, tectoOlheiro, G as G23, N23 } from '../economia/infra23.ts';
 import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcamentoProjecto, iniciarProjecto, fecharSectores, reconciliar23 } from '../economia/infra23Motor.ts';
 import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
-import { ValoresMercado } from '../mercado/valores.ts';
 import { Juventude } from '../academia/juventude.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
@@ -1128,8 +1127,8 @@ export class Sessao {
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();
-    // Prompt 25: gravações antigas não têm os valores guardados: começam no alvo do modelo de hoje.
-    if (w.mercado && !w.mercado.valores) { w.mercado.valores = new ValoresMercado(); w.mercado.valores.iniciar(w, this.hoje); }
+    // Gravações da 1.3.12 (Prompt 25 revertido): o objecto dos valores guardados deixa de existir.
+    if (w.mercado && 'valores' in w.mercado) delete (w.mercado as unknown as Record<string, unknown>).valores;
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: e.meta.semanas, dias: 0, comandos: (r.comandos ?? []).slice(0, e.meta.nComandos), jogos2d: { ...(r.jogos2d ?? {}) } };
     this.sim!.prepararSemana();
   }

@@ -1,17 +1,55 @@
-// Preço pedido (Prompt 4, Bloco A). Escala 1:1 em euros. O valor de mercado está em config/valorMercado.ts (Prompt 25).
+// Valor de mercado e preço pedido (Prompt 4, Bloco A). Escala 1:1 em euros.
+//   valor = referência × e^(k × (OVR − OVR_ref)) × idade × potencial × posição × contrato × inflação
 export const VALOR = {
-  /** Elasticidade do valor ao OVR (só estimativas: valor visto pelo olheiro, valor futuro nos direitos). */
+  referencia: 120_000_000,
+  ovr_referencia: 88,
   por_ponto_ovr: 0.14,
+  minimo: 25_000,
+  /** Factor de idade (pico 22–27). */
+  idade: (i: number) => (i <= 17 ? 0.5 : i <= 19 ? 0.75 : i <= 21 ? 0.95 : i <= 27 ? 1 : i <= 29 ? 0.8 : i <= 31 ? 0.55 : i <= 33 ? 0.3 : 0.12),
+  /** Potencial acima do OVR (até aos 24 anos): +x por ponto, até ao máximo. */
+  potencial_por_ponto: 0.08,
+  potencial_maximo: 2,
+  /** Posição (grupo). */
+  posicao: { GR: 0.65, DEF: 0.85, MED: 1.0, AVA: 1.15 } as Record<string, number>,
+  /** 17/12/2026 (utilizador: "97 M€ por um lateral de 26 anos é um exagero"): por cima do grupo, depois da compressão.
+   *  Os laterais valem menos do que os centrais (no mercado real, ~0,7 de um médio do mesmo nível). */
+  posicao_especifica: { GR: 0.8, DD: 0.9, DE: 0.9, ALD: 0.9, ALE: 0.9 } as Record<string, number>,
+  /** Nível da liga (17/12/2026; o utilizador: "o nível da liga tem de pesar muito… só jogadores na Europa e nas principais
+   *  ligas da América do Sul chegam a esses valores"). Factor sobre o valor, depois da compressão, pela liga do clube; as
+   *  ligas que não estão aqui (Europa e Brasil/Argentina) ficam com 1. A AFR1 tem plantéis gerados com OVR alto, daí o
+   *  factor tão baixo (o melhor fica perto dos 7 M€, como os melhores de África no Transfermarkt). */
+  liga: { MEX1: 0.7, USA1: 0.7, COL1: 0.85, ECU1: 0.85, URU1: 0.85, KSA1: 0.6, KSA2: 0.6, UAE1: 0.5, JPN1: 0.6, JPN2: 0.6, KOR1: 0.6, EUR1: 0.6, AFR1: 0.08 } as Record<string, number>,
   /** Propensão a lesões (oculto 1–20): a partir de x, −y por ponto, até ao mínimo (o mercado desconta quem passa meses
-   *  lesionado). */
+   *  lesionado). Depois da compressão. */
   lesoes: { a_partir: 13, por_ponto: 0.04, minimo: 0.7 },
+  /** Contrato restante (anos): < 0,5 → 0,35; < 1 → 0,55; < 2 → 0,85; senão 1. */
+  contrato: (anos: number) => (anos < 0.5 ? 0.35 : anos < 1 ? 0.55 : anos < 2 ? 0.85 : 1),
+  /** Valores realistas (como no Transfermarkt): acima de x €, o valor cresce como (v / x)^expoente; ninguém passa o
+   *  tecto, excepto os 3 jogadores mais valiosos do mundo, que vão até ao tecto_top3. Com 0,72: os 3 maiores perto de
+   *  160–200 M€, cerca de 50 jogadores com 100 M€ ou mais e 200 com 50 M€ ou mais (abaixo de 20 M€ nada muda). */
+  compressao: { acima: 20_000_000, expoente: 0.72 },
+  tecto: 200_000_000,
+  tecto_top3: 300_000_000,
+  /** Recalcula-se o limiar do top 3 (uma vez por mês) entre os jogadores com OVR ≥ x. */
+  top3_ovr_minimo: 88,
+  /** Dados reais (14/12/2026): a fórmula foi calibrada na escala de OVR do mundo gerado (o 200.º melhor do mundo tem
+   *  OVR 87; nos dados reais tem 76) e os valores do topo ficavam a metade ou a um terço do real. Com dados reais, o OVR e
+   *  o potencial entram na fórmula pela posição no ranking mundial (recalculado com os índices do mercado, uma vez por
+   *  mês): a posição n vale o OVR que, na fórmula, dá o valor típico dessa posição no mercado real (ordens de grandeza
+   *  do Transfermarkt: 1.º ~200 M€, 10.º ~150, 50.º ~90, 200.º ~50, 1000.º ~18, 5000.º ~4, 10 000.º ~1,5). Abaixo da
+   *  posição 10 000 fica o OVR do jogador. Pares [posição, OVR equivalente]. */
+  escala_real: [[1, 98], [3, 97], [10, 95.2], [20, 93.4], [50, 90.1], [100, 87.6], [200, 84.3], [500, 79.2], [1000, 74.4], [2000, 70.3], [3000, 67.7], [5000, 63.7], [10000, 56.7]] as [number, number][],
 };
 
 /** Preço pedido = valor × factores (cada um limitado). */
 export const PRECO = {
   /** Vendedor em crise vende abaixo do valor (saúde: saudável, apertado, crise, administração). */
   necessidade: [1, 0.92, 0.8, 0.65],
-  // Importância (jogador-chave, titular, jovem da casa) e contrato a acabar: config/precoPedido.ts (Prompt 25).
+  /** Importância: jogador-chave (top 3 do plantel por OVR) e jovem da casa (formado no clube, ≤ 23 anos). */
+  chave: 1.35,
+  titular: 1.12,
+  jovem_casa: 1.2,
   /** Riqueza do comprador: × (1 + x × (índice comprador − índice vendedor)/100), limitado. */
   riqueza_comprador: 0.25,
   riqueza_limites: [0.9, 1.15] as [number, number],
@@ -40,6 +78,8 @@ export const PRECO = {
   razao: [0.6, 2.5] as [number, number],
   /** Preço pedido máximo (€), qualquer que seja o factor (talento, insubstituível, leilão); a cláusula de rescisão é à parte. */
   preco_maximo: 300_000_000,
+  /** Pechincha (Bloco C): contrato a acabar (< x anos) que o vendedor não vai renovar (à venda ou sem lugar no plano). */
+  fim_contrato: { anos: 1, factor: 0.8 },
   /** 17/12/2026 (utilizador: 181 M€ pelo Reece James): os prémios do vendedor (jogador-chave, concorrência, rival, presidente,
    *  liga e riqueza do comprador, marca) não se multiplicam sem limite. O produto dos factores acima de 1 conta a peso x
    *  e fica no máximo y (o talento de potencial absurdo e o director desportivo ficam à parte). */

@@ -22,8 +22,7 @@ import { PlanosPlantel, type Necessidade } from './planoPlantel.ts';
 import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import { foraDaListaLiga } from '../regras/listaLiga.ts';
-import { PRECO } from '../config/valor.ts';
-import { PRECO_PEDIDO } from '../config/precoPedido.ts';
+import { VALOR, PRECO } from '../config/valor.ts';
 import { Contratos, type Emprestimo } from './contratos.ts';
 import { baseEmprestimo, lesaoGrave } from './emprestados.ts';
 import { fixarNumeros } from '../players/numeros.ts';
@@ -32,8 +31,7 @@ import { PROMOCAO, JUNIORES } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
-import { valorMercado, precoPedido, grupoPos, tectoCaroJogador } from './valor.ts';
-import { ValoresMercado } from './valores.ts';
+import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal, tectoCaroJogador } from './valor.ts';
 import { saoRivais } from '../match/rapido.ts';
 import { aceita, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
 import { salarioMercado, indiceRiqueza, fimDeEpoca, fimEmprestimo, emprestimoAMeio, tectoSalario } from '../economia/contratos.ts';
@@ -121,8 +119,6 @@ const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.ro
 
 export class Mercado {
   contratos = new Contratos();
-  /** Prompt 25: valores de mercado guardados (actualização trimestral). */
-  valores = new ValoresMercado();
   /** Direitos futuros (venda futura, recompra): uma estrutura e uma liquidação (Prompt 6, Bloco A). */
   direitos: Direitos;
   /** Plano de plantel por clube (Prompt 6, Bloco B): necessidades, excedentes, insubstituíveis. */
@@ -185,8 +181,8 @@ export class Mercado {
     for (const g of GRUPOS) this.livres.set(g, []);
     const dia = Math.floor(Date.UTC(w.epoca, 6, 1) / 864e5);
     const csv = new Map(clausulasCsv.map((l) => [l.jogador, Number(l.valor)]));
-    // Prompt 25: os valores guardados existem antes das cláusulas geradas.
-    this.valores.iniciar(w, dia);
+    // Dados reais: a escala do valor tem de existir antes das cláusulas geradas (senão saem com os valores da escala antiga).
+    if (w.fonte === 'fm27') this.escala = escalaReal(w);
     // Contratos iniciais: estatuto pela ordem no plantel, bónus, chegada, formação, cláusulas.
     for (let c = 0; c < w.clubes.length; c++) {
       const rng = Rng.de(w.semente, 'contratos-iniciais', w.clubes[c].id);
@@ -344,10 +340,21 @@ export class Mercado {
   }
 
   /** Reconstrói os índices por grupo (contratados em clubes em jogo, ordenados por OVR). */
+  /** Valor (sem tecto) do 3.º jogador mais valioso do mundo: quem está acima pode passar dos 200 M€ (até 300 M€). */
+  limiarTop3 = Infinity;
+  /** Dados reais: OVR → OVR equivalente da fórmula do valor (escalaReal), recalculada aqui uma vez por mês. */
+  escala: Float32Array | null = null;
 
   reindexar(dia = this.hoje) {
     const w = this.w, st = w.jogadores!;
     this.hoje = dia;
+    if (w.fonte === 'fm27') this.escala = escalaReal(w);
+    {
+      const vs: number[] = [];
+      for (let j = 0; j < st.clube.length; j++) if (st.clube[j] >= 0 && st.ovrNat(j) >= VALOR.top3_ovr_minimo) vs.push(valorBruto(w, j, dia, w.economia?.inflacao ?? 1));
+      vs.sort((a, b) => b - a);
+      this.limiarTop3 = vs.length >= 3 ? vs[2] : Infinity;
+    }
     const por = new Map<string, number[]>(GRUPOS.map((g) => [g, []]));
     this.ordem.clear();
     for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) this.plantel(c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).forEach((j, i) => { por.get(this.grupo(j))!.push(j); this.ordem.set(j, i); });
@@ -857,9 +864,7 @@ export class Mercado {
     // O ídolo do tradicional não se vende.
     const limiar = c >= 0 && n.comprador >= 0 ? mt.limiarContra(c, n.comprador, 0.75) : 0.75;
     const contra = () => ({ contra: Math.round((n.oferta + N.contra * (n.pedido - n.oferta)) / 10000) * 10000 });
-    // Prompt 25: a vontade de vender é uma probabilidade (o ídolo recusa quase sempre, não sempre).
-    const idoloRecusa = !!n.idolo && Rng.de(w.semente, 'idolo-recusa', n.id, n.respostas ?? 0).chance(PRECO_PEDIDO.vontade.idolo_recusa);
-    const base: 'aceitar' | 'recusar' | { contra: number } = idoloRecusa ? 'recusar' : n.oferta >= n.pedido ? 'aceitar' : n.oferta >= limiar * n.pedido ? contra() : 'recusar';
+    const base: 'aceitar' | 'recusar' | { contra: number } = n.idolo ? 'recusar' : n.oferta >= n.pedido ? 'aceitar' : n.oferta >= limiar * n.pedido ? contra() : 'recusar';
     if (c < 0 || n.tipo !== 'transferencia') return base;
     // O jogador quer sair: o vendedor não trava a venda pelo contexto.
     if (base === 'aceitar' && n.pressao) return base;
@@ -1032,7 +1037,6 @@ export class Mercado {
     if (n.oferta > 0 && n.tipo !== 'livre' && n.tipo !== 'emprestimo' && n.tipo !== 'pre_contrato') {
       const anos = Math.max(1, (st.fimContrato[j] - n.dia) / 365);
       k.amortAnual[j] = n.oferta / anos; k.amortAte[j] = st.fimContrato[j];
-      this.valores.transferencia(j, n.oferta);
       if (para >= 0 && w.liga[para] >= 0) cobrirFalta(e, para, n.dia, Rng.de(w.semente, 'compra-financiamento', n.id));
     } else { k.amortAnual[j] = 0; k.amortAte[j] = 0; }
     // O plantel mudou: os planos dos dois clubes recalculam-se (quem vendeu 10 numa janela tem de repor).
@@ -1167,8 +1171,6 @@ export class Mercado {
   /** Mensal: índices, listagens, descontentamento, renovações e pré-contratos. */
   mes(dia: number) {
     const w = this.w, st = w.jogadores!, e = w.economia!;
-    // Prompt 25: actualização trimestral dos valores (8 de Setembro, Dezembro, Março e Junho).
-    if (ValoresMercado.diaDeActualizacao(dia)) this.valores.actualizar(w, dia);
     this.reindexar(dia);
     this.scouting.actualizarTopo();
     const at = this.atractividade;
@@ -1724,9 +1726,10 @@ export class Mercado {
     // Livres muito velhos deixam o futebol.
     // E os que passam mais de N dias sem clube também (Bloco C: os juniores libertados enchiam a lista).
     for (const g of GRUPOS) this.livres.set(g, this.livres.get(g)!.filter((j) => { if (st.idade(j, dia) >= 36 || dia - this.contratos.livreDesde[j] > IA.livre_dias_maximo) { st.clube[j] = -2; this.contratos.salarioAnterior.delete(j); if (st.idade(j, dia) >= 30) exJogador(w, st, j, -1, dia); return false; } return true; }));
+    void VALOR;
   }
 
   bytes(): number {
-    return this.contratos.bytes() + this.direitos.bytes() + this.valores.cap * 41 + this.parcelas.length * 40 + [...this.livres.values()].reduce((a, b) => a + b.length * 8, 0);
+    return this.contratos.bytes() + this.direitos.bytes() + this.parcelas.length * 40 + [...this.livres.values()].reduce((a, b) => a + b.length * 8, 0);
   }
 }

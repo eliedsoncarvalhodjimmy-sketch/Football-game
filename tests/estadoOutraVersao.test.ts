@@ -54,6 +54,25 @@ describe('estado gravado de outra compilação', () => {
       expect(() => b.vista({ ecra } as Parameters<Sessao['vista']>[0]), ecra).not.toThrow();
   }, 600000);
 
+  it('gravação da 1.3.12 (valores do Prompt 25, revertido): abre sem refazer a carreira e o objecto dos valores sai', async () => {
+    const a = await carreira();
+    const chave = chaveEstado(a.registo!.semente, a.registo!.clube);
+    const e = (await lerEstado(chave)) as EstadoGravado;
+    e.meta.build = `${VERSAO_MOTOR}|1.3.12`;
+    const i = e.nomes.indexOf('Mercado'), m = e.classes[i] as Record<string, unknown>;
+    delete m.escala; delete m.limiarTop3;
+    const valores = { cap: 3, valor: new Float64Array(3), lr: new Float32Array(121), resumos: [] };
+    m.valores = valores; e.classes.push(valores); e.nomes.push('ValoresMercado');
+    await gravarEstado(chave, e);
+    const b = new Sessao(fontePacotes());
+    await b.carregar(JSON.parse(JSON.stringify(a.registo)));
+    expect(b.semanasRestauradas).toBe(2);
+    expect('valores' in b.w!.mercado!).toBe(false);
+    expect(b.resumo().data).toBe(a.resumo().data);
+    for (let d = 0; d < 10; d++) b.avancarDia();
+    expect(() => b.vista({ ecra: 'mercado' } as Parameters<Sessao['vista']>[0])).not.toThrow();
+  }, 600000);
+
   it('campo novo com objectos de classes: refaz-se a carreira desde o início', async () => {
     const a = await carreira();
     await deOutraCompilacao(a, [['Mercado', 'contratos']]);
