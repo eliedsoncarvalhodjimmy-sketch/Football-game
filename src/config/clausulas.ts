@@ -4,8 +4,24 @@ export const CLAUSULAS = {
   costume: { universal: 1, comum: 0.3, rara: 0.05 },
   ligas_universal: ['ESP1', 'ESP2'],
   ligas_comum: ['POR1', 'POR2', 'BRA1', 'BRA2', 'ARG1', 'MEX1', 'URU1', 'COL1', 'ECU1'],
-  /** Jovem de potencial enorme num clube pequeno: + x × (potencial − nível do clube)/10. */
-  poder_jovem: 0.25,
+  /** Contexto (pedido do utilizador, 21/12/2026). O agente «quer» uma cláusula para um jovem ambicioso de potencial
+   *  acima do nível do clube (35 + 0,6 × reputação) ou para uma estrela acima desse nível (porta de saída); «evita»-a um
+   *  jogador feito ao nível do clube ou que assina por um clube grande. Fora das ligas em que é obrigatória por lei. */
+  contexto: {
+    /** Jovem: idade máxima, potencial ≥ nível + x e ambição ≥ y. */
+    jovem_idade: 23, jovem_margem: 6, jovem_ambicao: 11,
+    /** Estrela: OVR ≥ nível + x. */
+    estrela_margem: 4,
+    /** Feito: idade ≥ x e OVR ≤ nível + y. */
+    feito_idade: 27, feito_margem: 2,
+    /** Clube grande (reputação ≥ x): quase não aceita cláusulas (× y na probabilidade); os jogadores também não as pedem. */
+    grande_reputacao: 85, grande_factor: 0.4,
+    /** Probabilidade: + x quando o agente a quer; × y quando a evita. */
+    quer: 0.35, evita: 0.25,
+    /** Valor: um jogador-chave (um dos 3 melhores do plantel) de um clube que não é vendedor fica com x × o múltiplo
+     *  (cláusula proibitiva); quem a pediu como porta de saída fica com y × o múltiplo (nunca abaixo de z × o valor). */
+    chave: 1.6, saida: 0.7, minimo: 1.3,
+  },
   /** Arquétipos mais abertos (formador e clube-vendedor). */
   arquetipo: { formador: 0.15, vendedor: 0.15 } as Record<string, number>,
   /** Limite por plantel (ligas com tradição: universal e comum). */

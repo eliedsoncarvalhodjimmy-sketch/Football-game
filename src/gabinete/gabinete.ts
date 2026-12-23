@@ -24,7 +24,7 @@ import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_I
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario';
+export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato';
 export interface Mensagem {
   id: number;
   dia: number;

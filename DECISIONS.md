@@ -2914,3 +2914,27 @@ cerca de 6,5 dos 10 asiáticos.
   - O registo do mundo continua a encurtar-se (60 000 → 30 000), mas as transferências do clube do utilizador ficam todas.
   - Selo «Jovem da Academia» (`contratos.formadoClube` igual ao clube onde o jogador está): no plantel (principal, Sub-21 e Sub-18), na ficha do jogador e no histórico.
   - No Escritório há também o balanço da academia: formados no plantel principal, emprestados e vendidos (com receitas).
+- Cláusulas de rescisão e fim de contrato (21/12/2026, pedido do utilizador):
+  - A cláusula deixa de ser sorteada por uma taxa fixa e passa a depender do contexto (`config/clausulas.ts`, `contexto`).
+    - Espanha: continua obrigatória por lei (a regra do Prompt 4 mantém-se; pode retirar-se se o utilizador quiser).
+    - Jovem com margem de crescimento e ambição: o agente **quer** cláusula (porta de saída). Estrela num clube abaixo do seu nível: também quer.
+    - Jogador feito (≥ 27) num clube grande: o agente **evita** cláusula. Os clubes grandes raramente a aceitam.
+    - O valor sobe para jogadores-chave (top 3 do plantel num clube que não é vendedor) e desce quando é o agente a pedi-la (mínimo 1,3× o valor).
+  - Na negociação com o utilizador:
+    - o agente sugere uma cláusula, ou diz «Preferimos não incluir uma cláusula de rescisão no contrato» (60% das vezes quando a evita);
+    - se o clube recusar a cláusula sugerida, o agente desiste dela em metade dos casos e insiste na outra metade;
+    - nas renovações a cláusula pode entrar ou sair (no mundo IA também, a cada renovação).
+  - Renovações (`config/contratosJogador.ts`, `FIM_CONTRATO`):
+    - Só a partir de 2 anos do fim. Antes disso, o agente responde que o cliente ainda não pensa em renovar.
+    - Na IA, o penúltimo ano tem uma probabilidade baixa e o último ano a maior.
+    - Uma estrela num clube muito abaixo do seu nível (por exemplo, OVR 85 num clube de reputação 68) quer sair e dificilmente renova. A recusa cresce com a diferença e com a ambição; é menor para formados no clube e veteranos.
+  - Pré-contratos:
+    - Nos últimos 6 meses de contrato, o utilizador pode propor um pré-contrato a jogadores de outros clubes.
+    - O jogador aceita em 50% dos casos, ou em 85% se for muito procurado (≥ 2 interessados ou bem acima do nível do clube).
+    - O acordo fica guardado e o jogador chega livre quando o contrato acaba.
+  - Agentes:
+    - No início do último ano de contrato, o agente do jogador avisa o clube do utilizador (mensagem «contrato» nas Reuniões, com o botão Propor renovação).
+    - O agente oferece o jogador aos outros clubes nestes casos (a IA dá-lhe prioridade):
+      - 8 semanas sem conversas;
+      - conversas falhadas ou arrastadas mais de 6 semanas;
+      - de imediato, se for uma estrela que quer sair.

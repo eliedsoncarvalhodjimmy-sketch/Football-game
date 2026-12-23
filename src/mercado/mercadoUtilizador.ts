@@ -8,7 +8,7 @@ import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { fimDeEpoca, fimEmprestimo, tectoSalario } from '../economia/contratos.ts';
 import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
 import { CONHECIMENTO } from '../config/scouting.ts';
-import { ESTATUTOS, EMPRESTIMOS } from '../config/contratosJogador.ts';
+import { ESTATUTOS, EMPRESTIMOS, CONTRATO, FIM_CONTRATO } from '../config/contratosJogador.ts';
 import { lesaoGrave } from './emprestados.ts';
 import { mudarNumero } from '../players/numeros.ts';
 import { NUMEROS } from '../config/numeros.ts';
@@ -23,7 +23,7 @@ import type { Mercado, Negocio } from './mercado.ts';
 import type { World } from '../engine/world.ts';
 
 export type Papel = (typeof NJ.papeis)[number];
-export type TipoNeg = 'transferencia' | 'emprestimo' | 'livre' | 'clausula' | 'renovacao';
+export type TipoNeg = 'transferencia' | 'emprestimo' | 'livre' | 'clausula' | 'renovacao' | 'pre_contrato';
 export type FaseNeg = 'clube' | 'jogador' | 'registo' | 'concluida' | 'rompeu' | 'rompeu_jogador' | 'desistiu' | 'falhou';
 
 /** Evento do mercado do utilizador: uma frase e as decisões possíveis (nenhuma, num aviso). */
@@ -61,7 +61,7 @@ export function faltasJogador(ex: ExigeJogador | undefined, p: PropostaJogador):
   if (ex.bonus && !(p.bonus && p.bonus.tipo === ex.bonus.tipo && p.bonus.modo === 'Por cada' && p.bonus.valor >= ex.bonus.valor - 1)) f.push(`bónus de ${fE(ex.bonus.valor)} por cada ${UNIDADE_BONUS[ex.bonus.tipo]}`);
   if (ex.clausula) {
     const c = p.clausula, mx = ex.clausula.maximo;
-    if (ex.clausula.obrigatoria ? !(c > 0 && c <= mx + 1) : c > mx + 1) f.push(ex.clausula.obrigatoria ? `cláusula de rescisão de no máximo ${fE(mx)}` : `cláusula de rescisão retirada ou de no máximo ${fE(mx)}`);
+    if (ex.clausula.obrigatoria ? !(c > 0 && c <= mx + 1) : c > mx + 1) f.push(ex.clausula.obrigatoria ? `cláusula de rescisão de no máximo ${fE(mx)}` : mx > 0 ? `cláusula de rescisão retirada ou de no máximo ${fE(mx)}` : 'sem cláusula de rescisão');
   }
   return f;
 }
@@ -82,6 +82,10 @@ export interface NegUtilizador {
   /** Contra-propostas do clube (18/12/2026): exigências actuais e jogadores recusados na troca. */
   exige?: ExigeClube | null;
   recusadas?: number[];
+  /** Cláusula de rescisão (21/12/2026): a que o rascunho propõe de início (a actual na renovação, a da lei em Espanha,
+   *  a sugerida pelo agente) e a que o agente sugere e ainda pode deixar cair. */
+  clausulaInicial?: number;
+  sugereClausula?: number;
 }
 
 /** Termos de um empréstimo numa frase (duração, % do salário, cláusula de compra). */
@@ -130,6 +134,8 @@ export class MercadoUtilizador {
   /** Respostas às ofertas recebidas (id do Negocio da IA → resposta). */
   respostas = new Map<number, RespostaOferta>();
   shortlist: number[] = [];
+  /** Agentes dos jogadores no último ano de contrato (21/12/2026): quando avisaram e se já oferecem o jogador. */
+  agente = new Map<number, { fim: number; dia: number; oferecido: boolean }>();
   private seq = 0;
 
   constructor(public w: World, public m: Mercado, public clube: number) {}
@@ -152,7 +158,9 @@ export class MercadoUtilizador {
     if (tipo === 'renovacao') {
       if (vend !== c) throw new Error('Só renovas jogadores do teu clube.');
       if (m.contratos.emprestimo.has(j)) throw new Error('O jogador está emprestado ao teu clube.');
-      if ((st.fimContrato[j] - dia) / 365 > RENOVACAO.anos_maximos) throw new Error(`Só se renova com ${RENOVACAO.anos_maximos} anos ou menos de contrato.`);
+      // 21/12/2026: com mais de 2 anos de contrato o agente nem conversa; uma estrela acima do nível do clube quer sair.
+      if ((st.fimContrato[j] - dia) / 365 > RENOVACAO.anos_maximos) throw new Error(`Agente de ${st.nomes[j]}: "Ainda falta algum tempo de contrato, o meu cliente ainda não pensa em falar sobre uma possível renovação."`);
+      if (m.querSair(j, c, dia)) throw new Error(`Agente de ${st.nomes[j]}: "O meu cliente quer um desafio num clube mais forte. Não vai renovar."`);
       const n: NegUtilizador = { id: ++this.seq, tipo, jogador: j, vendedor: c, fase: 'jogador', ronda: 1, tensao: NJ.tensao_inicial, fala: '', inicio: dia,
         pedido: 0, piso: 0, acordo: 0, ultimaClube: null, emprestimo: null, pede: null, pede0: null, ultimaJogador: null, negocio: null, historico: [{ dia, texto: 'Proposta de renovação' }] };
       this.paraJogador(n, dia);
@@ -160,6 +168,7 @@ export class MercadoUtilizador {
       return n;
     }
     if (vend === c) throw new Error('O jogador já é do teu clube.');
+    if (tipo === 'pre_contrato') return this.abrirPreContrato(j, dia);
     { const em = m.contratos.emprestimo.get(j); if (em) throw new Error(`O jogador está emprestado (pelo ${w.clubes[em.dono]?.nome ?? '—'} ao ${vend >= 0 ? w.clubes[vend].nome : '—'}, até ${new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}).`); }
     if ((tipo === 'transferencia' || tipo === 'clausula') && m.vendivelEm(j) > dia) throw new Error(`O jogador foi contratado há menos de 6 meses: só pode ser vendido a partir de ${new Date(m.vendivelEm(j) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}.`);
     if (tipo === 'livre' && vend !== -3) throw new Error('O jogador não está livre.');
@@ -277,6 +286,33 @@ export class MercadoUtilizador {
     return r3(Math.min(tectoSalario(this.w, this.clube), this.salarioMudanca(j, sal, this.papelPedido(j, dia), this.m.contratos.salarioAnterior.get(j) ?? 0, -1).sal));
   }
 
+  /** Pré-contrato (21/12/2026): um jogador de outro clube nos últimos 6 meses de contrato; sem clube vendedor, sem
+   *  janela. O jogador aceita conversar em metade dos casos (quase sempre se for muito procurado). */
+  pertoDoFim(j: number, dia: number) { const f = this.st.fimContrato[j]; return f > dia && (f - dia) / 30 <= CONTRATO.pre_contrato_meses; }
+  private abrirPreContrato(j: number, dia: number): NegUtilizador {
+    const w = this.w, st = this.st, m = this.m, c = this.clube, vend = st.clube[j];
+    if (vend < 0) throw new Error('O jogador não tem clube.');
+    if (m.contratos.emprestimo.has(j)) throw new Error('O jogador está emprestado.');
+    if (!this.pertoDoFim(j, dia)) throw new Error(`Só há pré-contrato nos últimos ${CONTRATO.pre_contrato_meses} meses de contrato.`);
+    if (m.contratos.preContrato[j] >= 0) throw new Error(`${st.nomes[j]} já assinou um pré-contrato com o ${w.clubes[m.contratos.preContrato[j]].nome}.`);
+    const pb = proibicaoContratar(w.economia, c);
+    if (pb) throw new Error(`${pb.texto} Dura ${pb.ate}.`);
+    m.scouting.conhecer(c, j, CONHECIMENTO.ganho_proposta, dia);
+    const n: NegUtilizador = { id: ++this.seq, tipo: 'pre_contrato', jogador: j, vendedor: vend, fase: 'jogador', ronda: 1, tensao: NJ.tensao_inicial, fala: '', inicio: dia,
+      pedido: 0, piso: 0, acordo: 0, ultimaClube: null, emprestimo: null, pede: null, pede0: null, ultimaJogador: null, negocio: null, historico: [{ dia, texto: 'Proposta de pré-contrato' }] };
+    this.negs.push(n);
+    if (aleatorio(`${w.semente}|pre-contrato|${j}|${c}`) >= m.aceitaPreContrato(j, dia)) {
+      n.fase = 'rompeu_jogador'; n.fala = `Agente de ${st.nomes[j]}: "O meu cliente prefere esperar: não assina já um pré-contrato."`;
+      n.historico.push({ dia, texto: `${st.nomes[j]} não quer assinar um pré-contrato` });
+      return n;
+    }
+    this.paraJogador(n, dia);
+    return n;
+  }
+
+  /** Lei espanhola: a cláusula de rescisão é obrigatória nos contratos. */
+  private clausulaLei() { return this.m.clausulaObrigatoria(this.clube); }
+
   private paraJogador(n: NegUtilizador, dia: number) {
     const st = this.st, j = n.jogador;
     let sal = salarioPedido(this.w, j, this.m.salarioMercado(j, this.clube, dia), dia);
@@ -293,6 +329,22 @@ export class MercadoUtilizador {
     n.pede0 = { salario: sal, agente };
     n.fase = 'jogador'; n.ronda = 1; n.tensao = NJ.tensao_inicial;
     n.fala = `Agente de ${st.nomes[j]}: "Ele quer ser ${papel.toLowerCase()} e pede ${fE(sal)} por ano.${porque}"`;
+    // Cláusula (21/12/2026): na renovação parte-se da actual; em Espanha é obrigatória por lei; o agente de quem quer uma
+    // porta de saída sugere uma (o clube pode recusar).
+    const m = this.m, c = this.clube, actual = n.tipo === 'renovacao' ? m.contratos.clausula[j] : 0;
+    const pref = m.preferenciaClausula(j, c, dia);
+    const sugerida = Math.round(m.valorClausula(j, c, dia, new Rng(Math.floor(aleatorio(`${this.w.semente}|clausula-util|${j}|${dia}`) * 2 ** 31))) / 1e5) * 1e5;
+    n.clausulaInicial = actual;
+    if (this.clausulaLei()) {
+      if (!actual) n.clausulaInicial = sugerida;
+      n.fala = n.fala.replace(/"$/, ` Em Espanha o contrato leva cláusula de rescisão, por lei."`);
+    } else if (pref === 'quer' && !actual) {
+      n.sugereClausula = sugerida; n.clausulaInicial = sugerida;
+      n.fala = n.fala.replace(/"$/, ` Gostaríamos de uma cláusula de rescisão de ${fE(sugerida)}."`);
+    } else if (pref === 'evita' && actual > 0) {
+      n.clausulaInicial = 0;
+      n.fala = n.fala.replace(/"$/, ` Preferimos retirar a cláusula de rescisão do contrato."`);
+    }
   }
 
   // ---------------------------------------------------------------- propostas
@@ -472,6 +524,31 @@ export class MercadoUtilizador {
     if (!NJ.papeis.includes(p.papel) || !NJ.anos_opcoes.includes(p.anos)) throw new Error('Papel ou duração inválidos.');
     if (!(p.salario > 0)) throw new Error('Escreve o salário.');
     const st = this.st, nome = st.nomes[n.jogador];
+    // Cláusula de rescisão (21/12/2026): a lei espanhola obriga; o agente pode preferir não a ter; se a sugeriu e o clube
+    // a recusa, metade das vezes deixa-a cair, na outra metade insiste.
+    if (this.clausulaLei() && !(p.clausula > 0)) { n.fala = `Agente: "Em Espanha o contrato tem de ter cláusula de rescisão, por lei. Indiquem o valor."`; return n; }
+    const exAtual = n.pede!.exige?.clausula;
+    if (!this.clausulaLei() && !exAtual) {
+      const chave = `${this.w.semente}|clausula-agente|${n.id}`;
+      if (p.clausula > 0 && !n.sugereClausula && this.m.preferenciaClausula(n.jogador, this.clube, dia) === 'evita' && aleatorio(chave) < 0.6) {
+        n.pede!.exige = { ...(n.pede!.exige ?? {}), clausula: { obrigatoria: false, maximo: 0 } };
+        n.ultimaJogador = p;
+        n.fala = `Agente: "Preferimos não incluir uma cláusula de rescisão no contrato."`;
+        n.historico.push({ dia, texto: `${nome} prefere um contrato sem cláusula de rescisão` });
+        return n;
+      }
+      if (!(p.clausula > 0) && n.sugereClausula) {
+        const s0 = n.sugereClausula; n.sugereClausula = 0;
+        if (aleatorio(chave) < 0.5) n.historico.push({ dia, texto: 'O agente deixa cair o pedido de cláusula de rescisão' });
+        else {
+          n.pede!.exige = { ...(n.pede!.exige ?? {}), clausula: { obrigatoria: true, maximo: s0 } };
+          n.ultimaJogador = p;
+          n.fala = `Agente: "O meu cliente faz questão da cláusula de rescisão: no máximo ${fE(s0)}."`;
+          n.historico.push({ dia, texto: `${nome} insiste numa cláusula de rescisão` });
+          return n;
+        }
+      }
+    }
     const av = this.avaliarJogador(n, p, dia);
     const anterior = n.ultimaJogador;
     n.ultimaJogador = p;
@@ -479,6 +556,7 @@ export class MercadoUtilizador {
     if (av.ok) {
       n.historico.push({ dia, texto: `${nome} aceita: ${fE(p.salario)}/ano, ${p.papel.toLowerCase()}, ${p.anos} ${p.anos === 1 ? 'ano' : 'anos'}` });
       if (n.tipo === 'renovacao') return this.renovar(n, p, dia);
+      if (n.tipo === 'pre_contrato') return this.assinarPreContrato(n, p, dia);
       const u = n.ultimaClube;
       return this.registar(n, dia, { parcelas: u?.parcelas ?? 'vista', vendaFutura: u?.vendaFutura ?? 0, troca: u?.troca ?? null, premio: p.premio, agente: p.agente, anos: p.anos, clausula: p.clausula, bonus: p.bonus }, p);
     }
@@ -577,6 +655,7 @@ export class MercadoUtilizador {
     k.descontentamento[j] = 0;
     this.m.bonus(j);
     if (p.clausula > 0) { k.clausula[j] = p.clausula; k.clausulaDesde[j] = dia; }
+    else if (!this.clausulaLei()) { k.clausula[j] = 0; k.clausulaDesde[j] = 0; } // a renovação pode retirar a cláusula
     if (p.bonus && p.bonus.modo === 'Por cada') { if (p.bonus.tipo === 'Golos') k.bonusGolo[j] = p.bonus.valor; else if (p.bonus.tipo === 'Jogos') k.bonusJogo[j] = p.bonus.valor; else if (p.bonus.tipo === 'Assistências') k.bonusAssist[j] = p.bonus.valor; }
     if (p.premio) s.lancar(this.clube, 'aquisicoes', p.premio);
     if (p.agente) s.lancar(this.clube, 'agentes', p.agente);
@@ -585,6 +664,59 @@ export class MercadoUtilizador {
     n.fase = 'concluida';
     n.fala = `${st.nomes[j]} renovou até ${new Date(st.fimContrato[j] * 864e5).getUTCFullYear()}.`;
     return n;
+  }
+
+  /** Pré-contrato aceite: o jogador chega quando o contrato acabar, com os termos acordados. */
+  private assinarPreContrato(n: NegUtilizador, p: PropostaJogador, dia: number) {
+    const st = this.st, m = this.m, j = n.jogador;
+    if (st.clube[j] < 0 || m.contratos.preContrato[j] >= 0 || !this.pertoDoFim(j, dia)) return this.falhar(n, dia, 'O pré-contrato já não é possível.');
+    m.contratos.preContrato[j] = this.clube;
+    m.contratos.salarioPreContrato.set(j, p.salario);
+    m.termosPreContrato.set(j, { parcelas: 'vista', vendaFutura: 0, troca: null, premio: p.premio, agente: p.agente, anos: p.anos, clausula: p.clausula, bonus: p.bonus });
+    m.estat.preContratos++;
+    n.fase = 'concluida';
+    n.fala = `${st.nomes[j]} assinou o pré-contrato: chega a ${new Date(st.fimContrato[j] * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}, quando o contrato com o ${this.w.clubes[st.clube[j]].nome} acabar.`;
+    n.historico.push({ dia, texto: 'Pré-contrato assinado' });
+    return n;
+  }
+
+  /** Agentes (21/12/2026): no início do último ano de contrato o agente pergunta pela renovação; se o clube não abrir
+   *  conversa em x semanas, se a conversa falhar ou se arrastar, oferece o jogador a outros clubes. Uma estrela que quer
+   *  sair di-lo logo. Corre todas as semanas. */
+  agentes(dia: number) {
+    const w = this.w, st = this.st, m = this.m, c = this.clube, F = FIM_CONTRATO, g = w.gabinete;
+    const data = (d: number) => new Date(d * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' });
+    for (const [j, a] of this.agente) if (st.clube[j] !== c || st.fimContrato[j] !== a.fim) { this.agente.delete(j); m.oferecidoAgente.delete(j); }
+    for (const j of m.plantel(c)) {
+      const em = m.contratos.emprestimo.get(j);
+      if (em && em.dono !== c) continue;
+      const fim = st.fimContrato[j];
+      if (fim <= dia || fim - dia > 365 || st.idade(j, dia) >= 34 || m.contratos.preContrato[j] >= 0) continue;
+      const nome = st.nomes[j];
+      let a = this.agente.get(j);
+      if (!a) {
+        const sair = m.querSair(j, c, dia);
+        a = { fim, dia, oferecido: sair };
+        this.agente.set(j, a);
+        if (sair) m.oferecidoAgente.set(j, dia);
+        g?.publicar({ dia, autor: 'jogador', quem: j, tipo: 'contrato', titulo: `Agente de ${nome}: ${sair ? 'não vai renovar' : 'renovação de contrato'}`, linhas: sair
+          ? [`O contrato do ${nome} acaba a ${data(fim)}. O meu cliente quer um desafio num clube mais forte e não vai renovar.`, 'Vamos ouvir outros clubes. Se o quiserem vender, é agora: no fim do contrato sai a custo zero.']
+          : [`O contrato do ${nome} acaba a ${data(fim)}. Querem conversar sobre uma renovação?`, `Se não houver conversa nas próximas ${F.agente_espera_semanas} semanas, vamos ouvir outros clubes.`] });
+        continue;
+      }
+      if (a.oferecido) continue;
+      const negs = this.negs.filter((n) => n.jogador === j && n.tipo === 'renovacao' && n.inicio >= a!.dia);
+      const viva = negs.find((n) => n.fase === 'jogador');
+      const falhou = !viva && negs.some((n) => n.fase === 'rompeu_jogador' || n.fase === 'desistiu');
+      const arrasta = viva && (dia - viva.inicio) / 7 > F.agente_arrasta_semanas;
+      if ((!negs.length && (dia - a.dia) / 7 >= F.agente_espera_semanas) || falhou || arrasta) {
+        a.oferecido = true;
+        m.oferecidoAgente.set(j, dia);
+        g?.publicar({ dia, autor: 'jogador', quem: j, tipo: 'contrato', titulo: `Agente de ${nome}: vamos ouvir outros clubes`, linhas: [
+          falhou ? 'As conversas sobre a renovação não deram em nada.' : arrasta ? 'As conversas sobre a renovação arrastam-se há demasiado tempo.' : 'Não houve conversa sobre a renovação.',
+          `Começámos a oferecer o ${nome} a outros clubes. Ainda podem renovar, mas o contrato acaba a ${data(fim)}.`] });
+      }
+    }
   }
 
   /** Acordo completo: o negócio segue para os exames e o registo no motor do mercado (na semana seguinte). */
@@ -612,6 +744,7 @@ export class MercadoUtilizador {
   /** Semana: estado dos negócios em registo (a shortlist é observada todos os dias, no simulador). */
   semana(segunda: number) {
     const m = this.m;
+    this.agentes(segunda);
     for (const n of this.negs) {
       if (n.fase !== 'registo' || n.negocio === null) continue;
       const neg = m.concluidos.find((x) => x.id === n.negocio) ?? m.negocios.find((x) => x.id === n.negocio);

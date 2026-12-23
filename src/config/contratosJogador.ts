@@ -97,3 +97,21 @@ export const EMPRESTIMOS = {
   devolucao_lesao_dias: 90,
   devolucao_lesao_prob_ia: 0.6,
 };
+
+/** Renovações e fim de contrato (pedido do utilizador, 21/12/2026). */
+export const FIM_CONTRATO = {
+  /** Só se fala de renovação com x anos ou menos de contrato (o mesmo limite do utilizador, RENOVACAO.anos_maximos). */
+  anos_conversa: 2,
+  /** IA: probabilidade mensal de tentar renovar no último ano e no penúltimo. */
+  chance_ultimo: 0.35, chance_penultimo: 0.12,
+  /** Estrela acima do nível do clube (35 + 0,6 × reputação) recusa renovar para procurar um desafio maior:
+   *  p = clamp((OVR − nível − margem)/escala, 0, máximo) × (base + (1 − base) × ambição/20); × formado se é da casa,
+   *  × veterano a partir da idade indicada. */
+  recusa: { margem: 3, escala: 6, maximo: 0.95, base_ambicao: 0.55, formado: 0.85, veterano_idade: 31, veterano: 0.5 },
+  /** Pré-contrato: o jogador aceita um pré-contrato de outro clube em x dos casos; se for muito procurado (≥ n clubes
+   *  interessados ou OVR ≥ nível do clube + margem), em y. */
+  pre_contrato_aceita: 0.5, pre_contrato_procurado: 0.85, procurado_interessados: 2, procurado_margem: 4,
+  /** Agente: avisa no início do último ano; se em x semanas não houver conversa (ou ela falhar/arrastar-se mais de y
+   *  semanas), oferece o jogador a outros clubes (interesse extra da IA, como um jogador na lista de vendas). */
+  agente_espera_semanas: 8, agente_arrasta_semanas: 6,
+};

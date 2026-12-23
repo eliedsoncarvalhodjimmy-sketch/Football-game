@@ -41,7 +41,8 @@ import type { MercadoUtilizador, TermosUtilizador } from './mercadoUtilizador.ts
 import { NEG_CLUBE } from '../config/negociacaoUtilizador.ts';
 import { PRESTIGIO } from '../config/premios.ts';
 import { Direitos, planearDireitos } from './direitos.ts';
-import { DIREITOS } from '../config/contratosJogador.ts';
+import { DIREITOS, FIM_CONTRATO as FC } from '../config/contratosJogador.ts';
+import { aleatorio } from '../engine/decision/rng.ts';
 import { LIVRES_INICIAIS } from '../config/mundo.ts';
 import { gerarJogador, ovrAlvoClube } from '../players/gerador.ts';
 import type { POSICOES as POSICOES_J } from '../config/papeis.ts';
@@ -147,6 +148,10 @@ export class Mercado {
   /** Transferências concluídas. `neg` = id do negócio; `anos` = anos de contrato (Prompt 16: Top 50 e jornalista). */
   /** Negócios que caíram ao fecho da janela (Deadline Day; Prompt 16, Bloco D). */
   caidosFecho: { dia: number; jogador: number; de: number; para: number; tipo: TipoNegocio; motivo: string }[] = [];
+  /** Jogadores que o agente oferece a outros clubes (fim de contrato sem renovação, 21/12/2026): dia em que começou. */
+  oferecidoAgente = new Map<number, number>();
+  /** Termos acordados pelo utilizador num pré-contrato (aplicam-se quando o jogador chega). */
+  termosPreContrato = new Map<number, TermosUtilizador>();
   registo: { dia: number; tipo: TipoNegocio; jogador: number; de: number; para: number; fee: number; valor: number; idade: number; ovr: number; neg?: number; anos?: number }[] = [];
   /** Contadores (relatórios e testes). */
   estat = { transferencias: 0, livres: 0, emprestimos: 0, clausulas: 0, preContratos: 0, renovacoes: 0, falhados: 0, faltaTempo: 0, renovSemFolga: 0, renovRecusadas: 0, expirados: 0, rescisoes: 0 };
@@ -294,27 +299,85 @@ export class Mercado {
   }
   private cacheFimJanela = new Map<number, number>();
 
-  /** Cláusula de rescisão, conforme o costume da liga, o poder do jogador e o arquétipo; limite por plantel. */
-  talvezClausula(j: number, c: number, dia: number, rng: Rng) {
-    const w = this.w, st = w.jogadores!;
-    const l = w.liga[c];
+  /** Liga em que a cláusula é obrigatória por lei (Espanha). */
+  clausulaObrigatoria(c: number) { const l = c >= 0 ? this.w.liga[c] : -1; return l >= 0 && CL.ligas_universal.includes(this.w.ligas[l].regras.id); }
+
+  /** O que o agente pensa de uma cláusula neste contrato (21/12/2026): «quer» uma porta de saída (jovem ambicioso de
+   *  potencial acima do clube, ou estrela acima do nível do clube), «evita»-a (jogador feito ao nível do clube, ou clube
+   *  grande), ou é-lhe indiferente. */
+  preferenciaClausula(j: number, c: number, dia: number): 'quer' | 'evita' | 'neutro' {
+    const w = this.w, st = w.jogadores!, X = CL.contexto;
+    const nivel = 35 + 0.6 * w.reputacao[c], idade = st.idade(j, dia), ovr = st.ovrNat(j);
+    if (w.reputacao[c] >= X.grande_reputacao && ovr < nivel + X.estrela_margem) return 'evita';
+    if (idade <= X.jovem_idade && st.pot[j] >= nivel + X.jovem_margem && st.oculto(j, 'amb') >= X.jovem_ambicao) return 'quer';
+    if (ovr >= nivel + X.estrela_margem) return 'quer';
+    if (idade >= X.feito_idade && ovr <= nivel + X.feito_margem) return 'evita';
+    return 'neutro';
+  }
+
+  /** Valor de uma cláusula para este contrato: múltiplo do valor de mercado, mais alto para jovens de potencial e para
+   *  jogadores-chave de clubes que não vendem (proibitiva); mais baixo quando é a porta de saída pedida pelo agente. */
+  valorClausula(j: number, c: number, dia: number, rng: Rng) {
+    const w = this.w, st = w.jogadores!, X = CL.contexto;
+    const jovem = st.idade(j, dia) <= 21 ? clamp((st.pot[j] - st.ovrNat(j)) / 20, 0, 1) : 0;
+    let mult = (CL.multiplo[0] + (CL.multiplo[1] - CL.multiplo[0]) * (0.3 * rng.next() + 0.7 * jovem)) * (w.prestigio?.marca(j, dia) ?? 1);
+    const top3 = this.plantel(c).map((x) => st.ovrNat(x)).sort((a, b) => b - a)[2] ?? 0;
+    const pref = this.preferenciaClausula(j, c, dia);
+    if (st.ovrNat(j) >= top3 && w.economia?.ia?.arquetipo[c] !== 'vendedor') mult *= X.chave;
+    else if (pref === 'quer') mult = Math.max(X.minimo, mult * X.saida);
+    return Math.round((valorMercado(w, j, dia, w.economia!.inflacao) * mult) / 100000) * 100000;
+  }
+
+  /** Decide a cláusula de um contrato novo ou renovado da IA (21/12/2026): obrigatória por lei em Espanha; noutras ligas,
+   *  conforme o costume, o que o agente quer, o arquétipo, o prestígio do jogador e o tamanho do clube; limite por plantel.
+   *  Devolve o valor (0 = sem cláusula). Usa um gerador próprio (não mexe na sequência do mercado). */
+  decidirClausula(j: number, c: number, dia: number, temAgora = false): number {
+    const w = this.w, l = w.liga[c];
     const id = l >= 0 ? w.ligas[l].regras.id : '';
-    const universal = CL.ligas_universal.includes(id), comum = CL.ligas_comum.includes(id);
-    let p = universal ? CL.costume.universal : comum ? CL.costume.comum : CL.costume.rara;
-    const nivel = 35 + 0.6 * w.reputacao[c];
-    p += Math.max(0, CL.poder_jovem * (st.pot[j] - nivel) / 10) * (st.idade(j, dia) <= 21 ? 1 : 0);
+    const rng = Rng.de(w.semente, 'clausula', j, c, dia);
+    if (CL.ligas_universal.includes(id)) return this.valorClausula(j, c, dia, rng);
+    const comum = CL.ligas_comum.includes(id), X = CL.contexto;
+    let p = comum ? CL.costume.comum : CL.costume.rara;
+    const pref = this.preferenciaClausula(j, c, dia);
+    if (pref === 'quer') p += X.quer; else if (pref === 'evita') p *= X.evita;
     p += CL.arquetipo[w.economia?.ia?.arquetipo[c] ?? ''] ?? 0;
     p += (PRESTIGIO.clausula_prob * (w.prestigio?.valor(j, dia) ?? 0)) / 100; // premiados: mais cláusulas (Prompt 8, Bloco C)
-    if (!universal) {
-      const max = comum ? CL.maximo_tradicao : CL.maximo_plantel;
-      const com = this.plantel(c).filter((x) => this.contratos.clausula[x] > 0).length;
-      if (com >= max) return;
-    }
-    if (!rng.chance(Math.min(1, p))) return;
-    const jovem = st.idade(j, dia) <= 21 ? clamp((st.pot[j] - st.ovrNat(j)) / 20, 0, 1) : 0;
-    const mult = (CL.multiplo[0] + (CL.multiplo[1] - CL.multiplo[0]) * (0.3 * rng.next() + 0.7 * jovem)) * (w.prestigio?.marca(j, dia) ?? 1);
-    this.contratos.clausula[j] = Math.round((valorMercado(w, j, dia, w.economia!.inflacao) * mult) / 100000) * 100000;
-    this.contratos.clausulaDesde[j] = dia;
+    if (w.reputacao[c] >= X.grande_reputacao) p *= X.grande_factor;
+    const max = comum ? CL.maximo_tradicao : CL.maximo_plantel;
+    const com = this.plantel(c).filter((x) => x !== j && this.contratos.clausula[x] > 0).length;
+    if (com >= max && !temAgora) return 0;
+    return rng.chance(Math.min(1, p)) ? this.valorClausula(j, c, dia, rng) : 0;
+  }
+
+  /** Cláusula de um contrato novo da IA (no arranque e nas contratações). */
+  talvezClausula(j: number, c: number, dia: number, _rng?: Rng) {
+    const v = this.decidirClausula(j, c, dia);
+    if (v > 0) { this.contratos.clausula[j] = v; this.contratos.clausulaDesde[j] = dia; }
+  }
+
+  /** Probabilidade de um jogador recusar renovar para procurar um clube mais forte (21/12/2026): só as estrelas acima
+   *  do nível do clube; a ambição pesa, ser da casa e a idade atenuam. */
+  recusaRenovar(j: number, c: number, dia: number) {
+    const w = this.w, st = w.jogadores!, R = FC.recusa;
+    const nivel = 35 + 0.6 * w.reputacao[c];
+    let p = clamp((st.ovrNat(j) - nivel - R.margem) / R.escala, 0, R.maximo) * (R.base_ambicao + (1 - R.base_ambicao) * st.oculto(j, 'amb') / 20);
+    if (this.contratos.formadoClube[j] === c) p *= R.formado;
+    if (st.idade(j, dia) >= R.veterano_idade) p *= R.veterano;
+    return p;
+  }
+
+  /** Probabilidade de aceitar um pré-contrato: x, ou y se for muito procurado (vários clubes interessados, ou estrela
+   *  acima do nível do clube onde está). */
+  aceitaPreContrato(j: number, dia: number) {
+    const w = this.w, st = w.jogadores!, c = st.clube[j];
+    const interessados = new Set(this.negocios.filter((n) => n.jogador === j && n.estado !== 'falhou' && n.estado !== 'concluido').map((n) => n.comprador)).size;
+    const estrela = c >= 0 && st.ovrNat(j) >= 35 + 0.6 * w.reputacao[c] + FC.procurado_margem;
+    return interessados >= FC.procurado_interessados || estrela || this.oferecidoAgente.has(j) ? FC.pre_contrato_procurado : FC.pre_contrato_aceita;
+  }
+
+  /** Decisão estável (a mesma durante todo o contrato) de recusar renovar por ambição. */
+  querSair(j: number, c: number, dia: number) {
+    return aleatorio(`${this.w.semente}|recusa-renovar|${j}|${this.w.jogadores!.fimContrato[j]}`) < this.recusaRenovar(j, c, dia);
   }
 
   tornarLivre(j: number, dia: number) {
@@ -706,6 +769,8 @@ export class Mercado {
       const minDest = jovemMin ? this.minutos.expectativaDestino(n.jogador, n.comprador, n.dia) : CONTRATO.minutos_prometidos[n.estatuto];
       const prop = { clube: n.comprador, salario: n.salario, minutos: minDest, emprestimo: n.tipo === 'emprestimo' };
       n.minDestino = minDest; n.minOrigem = n.jogador < this.minutos.cap ? this.minutos.expectativa[n.jogador] : 0;
+      // Pré-contrato (21/12/2026): o jogador só o aceita em metade dos casos, ou quase sempre se for muito procurado.
+      if (n.tipo === 'pre_contrato' && aleatorio(`${w.semente}|pre-contrato|${n.jogador}|${n.comprador}`) >= this.aceitaPreContrato(n.jogador, n.dia)) return this.falhar(n, `${st.nomes[n.jogador]} não quer assinar já um pré-contrato`);
       if (aceita(w, this, n.jogador, prop, n.dia, rng)) {
         n.rondas.push({ dia: n.dia, texto: `${st.nomes[n.jogador]} aceita os termos: ${M(n.salario)}/ano, ${n.estatuto}` });
         n.estado = n.tipo === 'pre_contrato' ? 'registo' : 'exames';
@@ -1015,6 +1080,7 @@ export class Mercado {
       if (n.util?.premio) s.lancar(para, 'aquisicoes', n.util.premio);
       k.estatuto[j] = ESTATUTOS.indexOf(n.estatuto);
       k.clausula[j] = 0; k.listado[j] = 0; k.descontentamento[j] = 0; k.livreDesde[j] = 0; k.preContrato[j] = -1; k.salarioAnterior.delete(j); k.salarioPreContrato.delete(j);
+      this.oferecidoAgente.delete(j); this.termosPreContrato.delete(j);
       k.emprestimo.delete(j);
       this.bonus(j);
       if (n.util) {
@@ -1256,7 +1322,8 @@ export class Mercado {
       for (const [i, j] of pl.entries()) {
         if (doUtilizador) break; // as renovações do utilizador fazem-se no Escritório
         const anos = (st.fimContrato[j] - dia) / 365;
-        if (anos > 1 || anos < 0 || this.contratos.preContrato[j] >= 0) continue;
+        // A partir de 2 anos do fim (21/12/2026); no penúltimo ano tenta-se menos vezes.
+        if (anos > FC.anos_conversa || anos < 0 || this.contratos.preContrato[j] >= 0) continue;
         // Renova quem tem lugar no plano (titular ou profundidade) e os jovens de potencial; não os excedentes.
         let quer = (plano.lugar.has(j) && !plano.excedentes.some((x) => x.j === j)) || (st.idade(j, dia) <= 23 && st.pot[j] >= st.ovrNat(j) + 5);
         // Prompt 18: renova quem o plano dispensava (euforia, título) ou deixa sair quem queria (crise).
@@ -1267,8 +1334,11 @@ export class Mercado {
           else if (quer && i >= 3 && mt.decidirUmaVez(`r${j}|${fim}|s`, fim, c, 'renovar', dia, ctx, ['crise', 'pressao'], j + 1e6, `deixa ${st.nomes[j]} sair no fim do contrato`).desvia) quer = false;
         }
         // Quem não vai ser renovado é posto à venda no último ano (melhor do que sair a custo zero).
-        if (!quer || st.idade(j, dia) > 34) { if (!doUtilizador && !this.contratos.listado[j] && st.idade(j, dia) <= 33) this.contratos.listado[j] = 1; continue; }
-        if (!rng.chance(0.35)) continue;
+        if (!quer || st.idade(j, dia) > 34) { if (anos <= 1 && !doUtilizador && !this.contratos.listado[j] && st.idade(j, dia) <= 33) this.contratos.listado[j] = 1; continue; }
+        if (anos > 1) { if (aleatorio(`${w.semente}|renovar-cedo|${j}|${dia}`) >= FC.chance_penultimo) continue; }
+        else if (!rng.chance(FC.chance_ultimo)) continue;
+        // Estrela acima do nível do clube: quer um desafio maior e não renova (no último ano, o clube põe-no à venda).
+        if (this.querSair(j, c, dia)) { this.estat.renovRecusadas++; if (anos <= 1 && !this.contratos.listado[j]) this.contratos.listado[j] = 1; continue; }
         // A oferta não desce abaixo de x × o salário actual (o clube quer mantê-lo).
         const sal = Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(salarioPedido(w, j, this.salarioMercado(j, c, dia), dia), IA.renovacao_minimo_actual * st.salario[j])) / 1000) * 1000;
         const folga = e.clubes.orcSalarios[c] - e.clubes.folha[c] + st.salario[j];
@@ -1282,6 +1352,9 @@ export class Mercado {
           st.fimContrato[j] = fimDeEpoca(w, c, dia + 60, rng.int(a0, a1));
           this.definirEstatuto(j, i, dia);
           this.bonus(j);
+          // A cláusula revê-se na renovação: pode entrar, sair ou mudar de valor (21/12/2026).
+          const cl = this.decidirClausula(j, c, dia, this.contratos.clausula[j] > 0);
+          this.contratos.clausula[j] = cl; this.contratos.clausulaDesde[j] = cl > 0 ? dia : 0;
           this.estat.renovacoes++;
         } else this.estat.renovRecusadas++;
       }
@@ -1442,7 +1515,7 @@ export class Mercado {
           const custo = Math.min(pp.preco, clau > 0 ? clau : Infinity);
           if (custo > orcN || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
           // A estrela escolhe-se pelo nível (o custo só desempata); as outras pelo nível face ao custo.
-          const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] ? 2 : 0) + (natural(j, n) ? bNatural : 0)
+          const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] || this.oferecidoAgente.has(j) ? 2 : 0) + (natural(j, n) ? bNatural : 0)
             + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0) + (w.academia?.destaques.has(j) ? JUNIORES.destaques.interesse : 0);
           if (v > mv) { mv = v; melhor = j; mp = custo; }
         }
@@ -1694,6 +1767,8 @@ export class Mercado {
     w.plantel[c] = w.plantel[c].filter((x) => x !== j);
     if (pre >= 0 && pre !== c) {
       const n: Negocio = { id: ++this.seq, tipo: 'livre', jogador: j, vendedor: -1, comprador: pre, estado: 'registo', oferta: 0, pedido: 0, maximo: 0, salario: k.salarioPreContrato.get(j) ?? st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${st.nomes[j]} chega ao ${w.clubes[pre].nome} com o pré-contrato` }] };
+      const termos = this.termosPreContrato.get(j);
+      if (termos) { n.util = termos; this.termosPreContrato.delete(j); }
       st.clube[j] = -3;
       this.concluir(n, Rng.de(w.semente, 'pre', st.ids[j]));
     } else {

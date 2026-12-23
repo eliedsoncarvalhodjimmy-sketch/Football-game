@@ -85,7 +85,7 @@ export function htmlMercado(v: VistaMercado, ui: UiMercado) {
 }
 
 function negociacoesFeitas(v: VistaMercado) {
-  return `<section class="c s12"><h2>As tuas negociações</h2>${v.feitas.length ? v.feitas.map((n) => `<div class="linha-kv clic" data-neg-abrir="${n.id}"><span><b>${esc(n.nome)}</b> <span class="muted">${esc(n.clube)} · ${({ transferencia: 'compra', emprestimo: 'empréstimo', livre: 'livre', clausula: 'cláusula' } as Record<string, string>)[n.tipo]}</span></span><span class="chip ${n.fase === 'concluida' ? 'bom' : ['rompeu', 'rompeu_jogador', 'falhou', 'desistiu'].includes(n.fase) ? 'mau' : 'aviso'}">${n.texto}</span></div>`).join('') : '<div class="rot">Ainda não negociaste nenhum jogador. Abre a ficha de um jogador ou usa as listas acima.</div>'}</section>`;
+  return `<section class="c s12"><h2>As tuas negociações</h2>${v.feitas.length ? v.feitas.map((n) => `<div class="linha-kv clic" data-neg-abrir="${n.id}"><span><b>${esc(n.nome)}</b> <span class="muted">${esc(n.clube)} · ${({ transferencia: 'compra', emprestimo: 'empréstimo', livre: 'livre', clausula: 'cláusula', renovacao: 'renovação', pre_contrato: 'pré-contrato' } as Record<string, string>)[n.tipo]}</span></span><span class="chip ${n.fase === 'concluida' ? 'bom' : ['rompeu', 'rompeu_jogador', 'falhou', 'desistiu'].includes(n.fase) ? 'mau' : 'aviso'}">${n.texto}</span></div>`).join('') : '<div class="rot">Ainda não negociaste nenhum jogador. Abre a ficha de um jogador ou usa as listas acima.</div>'}</section>`;
 }
 
 /** Contra-proposta a um pedido de empréstimo (17/12/2026): duração, % do salário e cláusula de compra. */
@@ -132,7 +132,7 @@ export function rascunhoInicial(v: VistaNegociacao): RascNeg {
     valor: uc?.valor ?? Math.round(n.pedido * 0.9 / 1e4) * 1e4, vendaFutura: Math.max(uc?.vendaFutura ?? 0, ex?.vendaFutura ?? 0), parcelas, troca: null,
     salarioEmp: n.emprestimo?.salario ?? v.emprestimo?.exigido ?? 0.5, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao,
     meses: n.emprestimo?.meses ?? (v.emprestimo?.duracoes.includes(12) ? 12 : v.emprestimo?.duracoes[0] ?? 12),
-    contrato: ct ? ct : pe ? { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.85 / 1e4) * 1e4, premio: Math.round(pe.premio * 0.8 / 1e3) * 1e3, agente: pe.agente, clausula: 0, bonus: null } : null,
+    contrato: ct ? ct : pe ? { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.85 / 1e4) * 1e4, premio: Math.round(pe.premio * 0.8 / 1e3) * 1e3, agente: pe.agente, clausula: n.clausulaInicial ?? 0, bonus: null } : null,
   };
 }
 
@@ -145,7 +145,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
     <div class="np-nome">${esc(p.nome.split(' ').slice(0, -1).join(' '))} <b>${esc(p.nome.split(' ').slice(-1)[0])}</b></div>`;
   const orc = `<div class="np-orc"><span style="width:28px;height:28px;display:grid;place-items:center;flex:none">${svg('financas')}</span><div><div class="np-l"><span>Orçamento de transferências</span><b>${fE(v.orcamento.transferencias)}</b></div><div class="np-l"><span>Folga salarial</span><b>${fE(v.orcamento.salarialLivre)}/ano</b></div></div></div>`;
   if (n.fase !== 'clube' && n.fase !== 'jogador') {
-    const fim: Record<string, string> = { registo: 'Acordo fechado: faltam os exames médicos e o registo (na semana que vem).', concluida: n.tipo === 'renovacao' ? n.fala : `${p.nome} assinou pelo teu clube.`, rompeu: `${v.vendedor} terminou a negociação: a tensão chegou ao limite.`, rompeu_jogador: 'O agente terminou as conversas: o jogador não quer vir.', desistiu: 'Terminaste a negociação.', falhou: n.fala };
+    const fim: Record<string, string> = { registo: 'Acordo fechado: faltam os exames médicos e o registo (na semana que vem).', concluida: n.tipo === 'renovacao' || n.tipo === 'pre_contrato' ? n.fala : `${p.nome} assinou pelo teu clube.`, rompeu: `${v.vendedor} terminou a negociação: a tensão chegou ao limite.`, rompeu_jogador: n.tipo === 'pre_contrato' && n.ronda <= 1 ? n.fala : 'O agente terminou as conversas: o jogador não quer vir.', desistiu: 'Terminaste a negociação.', falhou: n.fala };
     return cab + `<div class="grelha"><section class="c s12"><div class="painel-cab"><span class="ic">${svg('troca')}</span><div><h3>${esc(fim[n.fase] ?? n.fala)}</h3><div class="rot">${esc(n.fala)}</div></div>${['rompeu', 'rompeu_jogador', 'desistiu', 'falhou'].includes(n.fase) ? `<button class="btn" style="margin-left:auto" data-negociar="${p.id}:${n.tipo}">Tentar de novo</button>` : ''}</div></section>${hist}</div>`;
   }
   const cena = (ops: string) => `<div class="neg2-cena"><img src="./img/negociacao-${n.ronda % 2 ? (n.fase === 'clube' ? 2 : 1) : (n.fase === 'clube' ? 1 : 2)}.jpg" alt="Negociação">
@@ -196,7 +196,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
   const eur = (k: string, rot: string, val: number) => `<label class="np-campo"><span>${rot}</span><input data-eur="${k}" inputmode="numeric" autocomplete="off" value="${fE(val)}"></label>`;
   const b = ct.bonus;
   return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar">Enviar proposta</button><button class="neg2-op" data-neg="papel">Papel: ${ct.papel}</button><button class="neg2-op" data-neg="anos">Duração: ${ct.anos} ${ct.anos === 1 ? 'ano' : 'anos'}</button><button class="neg2-op" data-neg="clausula">Cláusula de rescisão: ${ct.clausula ? 'sim' : 'não'}</button><button class="neg2-op" data-neg="bonus">Bónus por objectivos: ${b ? 'sim' : 'não'}</button>`)}
-    <aside class="neg2-painel">${orc}<div class="np-tit">${n.tipo === 'renovacao' ? 'Renovação' : 'Proposta ao jogador'} / <span>Contrato</span></div>${jog}
+    <aside class="neg2-painel">${orc}<div class="np-tit">${n.tipo === 'renovacao' ? 'Renovação' : n.tipo === 'pre_contrato' ? 'Pré-contrato' : 'Proposta ao jogador'} / <span>Contrato</span></div>${jog}
       <div class="np-l np-pad"><span>Salário actual</span><b>${p.salarioActual ? `${fE(p.salarioActual)}/ano` : '—'}</b></div>
       <div class="np-sec"><span class="np-ic">✎</span>Contrato</div>
       <div class="np-l np-pad"><span>Papel no plantel</span><b>${ct.papel} <small class="muted">(pede ${pe.papel})</small></b></div>
@@ -346,7 +346,7 @@ function htmlMudarNumero(id: string, x: { ocupados: { n: number; nome: string }[
   return `<div class="menu-num">${x.pedido ? `<span class="chip aviso">Pede o n.º ${x.pedido}</span>` : ''}<select data-num-sel="${id}" aria-label="Número da camisola">${ops}</select><button class="btn" data-mudar-numero="${id}">Mudar número</button></div>`;
 }
 
-export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean } | null, id: string, meu: boolean, janelaAberta = true,
+export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null, id: string, meu: boolean, janelaAberta = true,
   numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number }) {
   if (!m) return '';
   // Renovação (15/12/2026): abre a negociação dos termos com o agente (a mesma do Escritório), nunca renova de imediato.
@@ -365,6 +365,6 @@ export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociac
   }
   const neg = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
     : m.livre ? `<button class="btn prim" data-negociar="${id}:livre">Contratar (livre)</button>`
-      : `<button class="btn prim" ${m.emprestavel ? `data-oferta="${id}"` : `data-negociar="${id}:transferencia"`} ${janelaAberta ? '' : 'title="A janela está fechada"'}>Fazer oferta</button>${m.clausula ? `<button class="btn" data-negociar="${id}:clausula">Pagar a cláusula (${fM(m.clausula)})</button>` : ''}`;
+      : `<button class="btn prim" ${m.emprestavel ? `data-oferta="${id}"` : `data-negociar="${id}:transferencia"`} ${janelaAberta ? '' : 'title="A janela está fechada"'}>Fazer oferta</button>${m.clausula ? `<button class="btn" data-negociar="${id}:clausula">Pagar a cláusula (${fM(m.clausula)})</button>` : ''}${m.preContrato ? `<button class="btn" data-negociar="${id}:pre_contrato" title="Últimos 6 meses de contrato: assina já e chega a custo zero quando o contrato acabar">Propor pré-contrato</button>` : ''}`;
   return `<button class="btn" data-short="${id}:${m.shortlist ? 0 : 1}">${m.shortlist ? '★ Na shortlist' : '☆ Shortlist'}</button>${neg}`;
 }

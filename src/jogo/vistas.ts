@@ -3,7 +3,6 @@
 import { emprestadosDe } from '../mercado/emprestados.ts';
 import { numerosDoClube, numeroDe } from '../players/numeros.ts';
 import { rostoPackJogador } from './rostosPack.ts';
-import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { previsaoTreino } from '../players/treinoPosicao.ts';
 import { fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
@@ -83,7 +82,7 @@ export interface VistaJogador {
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
   /** Emprestado (19/12/2026): o clube dono, até quando e a cláusula de compra. */
   emprestimo?: { dono: string; coresDono: [string, string]; ate: string; clausula: string | null };
-  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean } | null;
+  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
   /** Prompt 13: valor das acções (1–20) que os motores usam; null num jogador de outro clube (só há intervalos). */
@@ -256,7 +255,10 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     ...(meu && !m.contratos.emprestimo.has(j) ? { paraEmprestar: !!m.util?.paraEmprestar.includes(j) } : {}),
     ...(meu && m.util ? { rescisao: { custo: m.util.custoRescisao(j, dia), impedimento: m.util.impedimentoRescisao(j) } } : {}),
     ...(meu && m.util && m.contratos.emprestimo.has(j) ? { devolver: m.util.impedimentoDevolver(j, dia) === null } : {}),
-    ...(meu ? { renovar: m.contratos.emprestimo.has(j) ? 'Está emprestado ao teu clube.' : (st.fimContrato[j] - dia) / 365 > RENOVACAO.anos_maximos ? `Só se renova com ${RENOVACAO.anos_maximos} anos ou menos de contrato.` : null } : {}) } : null;
+    // Renovação: com mais de 2 anos de contrato o pedido chega ao agente, que responde que ainda é cedo (21/12/2026).
+    ...(meu ? { renovar: m.contratos.emprestimo.has(j) ? 'Está emprestado ao teu clube.' : null } : {}),
+    // Pré-contrato (21/12/2026): jogador de outro clube nos últimos 6 meses de contrato, sem pré-contrato assinado.
+    ...(!meu && c >= 0 && m.util?.pertoDoFim(j, dia) && !m.contratos.emprestimo.has(j) && m.contratos.preContrato[j] < 0 ? { preContrato: true } : {}) } : null;
   return {
     linha, clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'], pais: linha.pais,
     altura: corpo.altura, peso: corpo.peso, pe: PE[st.pe[j]] ?? 'Direito', peEsq: st.peEsq[j], peDir: st.peDir[j], alturaGerada: !fisicoEdicoes(st.ids[j])?.altura && !fisicoEditado.get(st.ids[j])?.altura, posicoes, grupos, papeis, papel, potencial: pot,
