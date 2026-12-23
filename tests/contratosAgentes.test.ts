@@ -17,16 +17,13 @@ beforeAll(async () => {
 }, 120000);
 
 describe('cláusulas de rescisão por contexto', () => {
-  it('Espanha: todos os contratos têm cláusula (lei); nas outras ligas só uma minoria, e quase nenhuma nos clubes grandes', () => {
+  it('sem cláusula obrigatória (nem em Espanha): só uma minoria tem, e quase nenhuma nos clubes grandes', () => {
     const m = w.mercado!, k = m.contratos;
-    let esp = 0, espCom = 0, out = 0, outCom = 0, gr = 0, grCom = 0;
+    let out = 0, outCom = 0, gr = 0, grCom = 0;
     for (const l of w.ligas) for (const c of l.clubes) for (const j of m.plantel(c)) {
-      const lei = CLAUSULAS.ligas_universal.includes(l.regras.id);
-      if (lei) { esp++; if (k.clausula[j] > 0) espCom++; continue; }
       out++; if (k.clausula[j] > 0) outCom++;
       if (w.reputacao[c] >= CLAUSULAS.contexto.grande_reputacao) { gr++; if (k.clausula[j] > 0) grCom++; }
     }
-    if (esp) expect(espCom / esp).toBeGreaterThan(0.95);
     expect(outCom / out).toBeLessThan(0.15);
     if (gr > 50) expect(grCom / gr).toBeLessThan(0.08);
   });
@@ -41,16 +38,8 @@ describe('cláusulas de rescisão por contexto', () => {
     if (feito !== undefined) expect(m.preferenciaClausula(feito, pequeno, dia)).toBe('evita');
     // Sem lei, um clube grande quase nunca põe cláusula a um jogador normal.
     const normais = m.plantel(grande).filter((j) => st.ovrNat(j) < 35 + 0.6 * w.reputacao[grande] + 4);
-    if (!CLAUSULAS.ligas_universal.includes(w.ligas[w.liga[grande]].regras.id)) {
-      const com = normais.filter((j) => m.decidirClausula(j, grande, dia + 1, true) > 0).length;
-      expect(com / Math.max(1, normais.length)).toBeLessThan(0.2);
-    }
-    // Lei espanhola: sempre, e um jogador-chave fica com uma cláusula mais alta do que o valor.
-    const esp = w.ligaPorId('ESP1')?.clubes[0];
-    if (esp !== undefined) {
-      const top = m.plantel(esp).slice().sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[0];
-      expect(m.decidirClausula(top, esp, dia + 2)).toBeGreaterThan(0);
-    }
+    const com = normais.filter((j) => m.decidirClausula(j, grande, dia + 1, true) > 0).length;
+    expect(com / Math.max(1, normais.length)).toBeLessThan(0.2);
   });
 });
 

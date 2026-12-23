@@ -54,17 +54,18 @@ describe('contratos e cláusulas', () => {
     expect(v.mercado!.contratos.aumentoJogos[j]).toBe(CONTRATO.jovem_aumento_jogos);
   }, 60000);
 
-  it('cláusulas: universais em Espanha; no máximo 2 por plantel (3 nas ligas com tradição); valor 1,5–4 × o valor', () => {
+  // 21/12/2026: a cláusula obrigatória em Espanha foi retirada a pedido do utilizador (regra mudada).
+  it('cláusulas: sem obrigação em Espanha; no máximo 2 por plantel (3 nas ligas com tradição); valor 1,3–4 × o valor (1,3 quando é o agente a pedir)', () => {
     const m = w.mercado!, k = m.contratos;
     const esp = w.ligaPorId('ESP1').clubes[0];
     const pl = m.plantel(esp);
-    expect(pl.filter((j) => k.clausula[j] > 0).length / pl.length).toBeGreaterThan(0.9);
+    expect(pl.filter((j) => k.clausula[j] > 0).length / pl.length).toBeLessThan(0.5);
     for (const L of w.ligas) {
-      if (CLAUSULAS.ligas_universal.includes(L.regras.id)) continue;
       const max = CLAUSULAS.ligas_comum.includes(L.regras.id) ? CLAUSULAS.maximo_tradicao : CLAUSULAS.maximo_plantel;
       for (const c of L.clubes) expect(m.plantel(c).filter((j) => k.clausula[j] > 0).length).toBeLessThanOrEqual(max);
     }
-    for (const j of pl.slice(0, 10)) { const r = k.clausula[j] / valorMercado(w, j, Math.floor(Date.UTC(2026, 6, 1) / 864e5)); expect(r).toBeGreaterThan(CLAUSULAS.multiplo[0] - 0.1); expect(r).toBeLessThan(CLAUSULAS.multiplo[1] + 0.1); }
+    const comCl = w.ligas.flatMap((L) => L.clubes.flatMap((c) => m.plantel(c))).filter((j) => k.clausula[j] > 0).slice(0, 10);
+    for (const j of comCl) { const r = k.clausula[j] / valorMercado(w, j, Math.floor(Date.UTC(2026, 6, 1) / 864e5)); expect(r).toBeGreaterThan(Math.min(CLAUSULAS.multiplo[0], CLAUSULAS.contexto.minimo) - 0.1); expect(r).toBeLessThan(CLAUSULAS.multiplo[1] + 0.1); }
   });
 });
 

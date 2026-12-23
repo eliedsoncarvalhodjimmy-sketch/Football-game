@@ -1,12 +1,14 @@
 // Cláusulas de rescisão (Prompt 4, Bloco A): contextuais, não universais (valores aprovados pelo utilizador).
 export const CLAUSULAS = {
   /** Costume por liga: probabilidade base por contrato. */
-  costume: { universal: 1, comum: 0.3, rara: 0.05 },
-  ligas_universal: ['ESP1', 'ESP2'],
+  costume: { comum: 0.3, rara: 0.05 },
+  /** 21/12/2026: a cláusula obrigatória em Espanha foi retirada a pedido do utilizador; as cláusulas do CSV destas ligas
+   *  (que vinham dessa obrigação) não se carregam: decide-se pelo contexto, como nas outras. */
+  sem_clausula_csv: ['ESP1', 'ESP2'],
   ligas_comum: ['POR1', 'POR2', 'BRA1', 'BRA2', 'ARG1', 'MEX1', 'URU1', 'COL1', 'ECU1'],
   /** Contexto (pedido do utilizador, 21/12/2026). O agente «quer» uma cláusula para um jovem ambicioso de potencial
    *  acima do nível do clube (35 + 0,6 × reputação) ou para uma estrela acima desse nível (porta de saída); «evita»-a um
-   *  jogador feito ao nível do clube ou que assina por um clube grande. Fora das ligas em que é obrigatória por lei. */
+   *  jogador feito ao nível do clube ou que assina por um clube grande. */
   contexto: {
     /** Jovem: idade máxima, potencial ≥ nível + x e ambição ≥ y. */
     jovem_idade: 23, jovem_margem: 6, jovem_ambicao: 11,

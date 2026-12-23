@@ -310,9 +310,6 @@ export class MercadoUtilizador {
     return n;
   }
 
-  /** Lei espanhola: a cláusula de rescisão é obrigatória nos contratos. */
-  private clausulaLei() { return this.m.clausulaObrigatoria(this.clube); }
-
   private paraJogador(n: NegUtilizador, dia: number) {
     const st = this.st, j = n.jogador;
     let sal = salarioPedido(this.w, j, this.m.salarioMercado(j, this.clube, dia), dia);
@@ -329,16 +326,13 @@ export class MercadoUtilizador {
     n.pede0 = { salario: sal, agente };
     n.fase = 'jogador'; n.ronda = 1; n.tensao = NJ.tensao_inicial;
     n.fala = `Agente de ${st.nomes[j]}: "Ele quer ser ${papel.toLowerCase()} e pede ${fE(sal)} por ano.${porque}"`;
-    // Cláusula (21/12/2026): na renovação parte-se da actual; em Espanha é obrigatória por lei; o agente de quem quer uma
+    // Cláusula (21/12/2026): na renovação parte-se da actual; o agente de quem quer uma
     // porta de saída sugere uma (o clube pode recusar).
     const m = this.m, c = this.clube, actual = n.tipo === 'renovacao' ? m.contratos.clausula[j] : 0;
     const pref = m.preferenciaClausula(j, c, dia);
     const sugerida = Math.round(m.valorClausula(j, c, dia, new Rng(Math.floor(aleatorio(`${this.w.semente}|clausula-util|${j}|${dia}`) * 2 ** 31))) / 1e5) * 1e5;
     n.clausulaInicial = actual;
-    if (this.clausulaLei()) {
-      if (!actual) n.clausulaInicial = sugerida;
-      n.fala = n.fala.replace(/"$/, ` Em Espanha o contrato leva cláusula de rescisão, por lei."`);
-    } else if (pref === 'quer' && !actual) {
+    if (pref === 'quer' && !actual) {
       n.sugereClausula = sugerida; n.clausulaInicial = sugerida;
       n.fala = n.fala.replace(/"$/, ` Gostaríamos de uma cláusula de rescisão de ${fE(sugerida)}."`);
     } else if (pref === 'evita' && actual > 0) {
@@ -524,11 +518,10 @@ export class MercadoUtilizador {
     if (!NJ.papeis.includes(p.papel) || !NJ.anos_opcoes.includes(p.anos)) throw new Error('Papel ou duração inválidos.');
     if (!(p.salario > 0)) throw new Error('Escreve o salário.');
     const st = this.st, nome = st.nomes[n.jogador];
-    // Cláusula de rescisão (21/12/2026): a lei espanhola obriga; o agente pode preferir não a ter; se a sugeriu e o clube
+    // Cláusula de rescisão (21/12/2026): o agente pode preferir não a ter; se a sugeriu e o clube
     // a recusa, metade das vezes deixa-a cair, na outra metade insiste.
-    if (this.clausulaLei() && !(p.clausula > 0)) { n.fala = `Agente: "Em Espanha o contrato tem de ter cláusula de rescisão, por lei. Indiquem o valor."`; return n; }
     const exAtual = n.pede!.exige?.clausula;
-    if (!this.clausulaLei() && !exAtual) {
+    if (!exAtual) {
       const chave = `${this.w.semente}|clausula-agente|${n.id}`;
       if (p.clausula > 0 && !n.sugereClausula && this.m.preferenciaClausula(n.jogador, this.clube, dia) === 'evita' && aleatorio(chave) < 0.6) {
         n.pede!.exige = { ...(n.pede!.exige ?? {}), clausula: { obrigatoria: false, maximo: 0 } };
@@ -655,7 +648,7 @@ export class MercadoUtilizador {
     k.descontentamento[j] = 0;
     this.m.bonus(j);
     if (p.clausula > 0) { k.clausula[j] = p.clausula; k.clausulaDesde[j] = dia; }
-    else if (!this.clausulaLei()) { k.clausula[j] = 0; k.clausulaDesde[j] = 0; } // a renovação pode retirar a cláusula
+    else { k.clausula[j] = 0; k.clausulaDesde[j] = 0; } // a renovação pode retirar a cláusula
     if (p.bonus && p.bonus.modo === 'Por cada') { if (p.bonus.tipo === 'Golos') k.bonusGolo[j] = p.bonus.valor; else if (p.bonus.tipo === 'Jogos') k.bonusJogo[j] = p.bonus.valor; else if (p.bonus.tipo === 'Assistências') k.bonusAssist[j] = p.bonus.valor; }
     if (p.premio) s.lancar(this.clube, 'aquisicoes', p.premio);
     if (p.agente) s.lancar(this.clube, 'agentes', p.agente);

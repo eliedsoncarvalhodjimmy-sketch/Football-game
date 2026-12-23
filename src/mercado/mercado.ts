@@ -198,8 +198,9 @@ export class Mercado {
         this.contratos.chegada[j] = dia - rng.int(0, 6) * 365;
         if (st.paises[st.pais[j]] === w.clubes[c].pais && rng.chance(0.25)) this.contratos.formadoClube[j] = c;
       });
+      const semCsv = w.liga[c] >= 0 && CL.sem_clausula_csv.includes(w.ligas[w.liga[c]].regras.id);
       for (const j of pl) {
-        const v = csv.get(st.ids[j]);
+        const v = semCsv ? 0 : csv.get(st.ids[j]);
         if (v) { this.contratos.clausula[j] = v; this.contratos.clausulaDesde[j] = dia; }
       }
       for (const j of pl) if (!this.contratos.clausula[j]) this.talvezClausula(j, c, dia, rng);
@@ -299,9 +300,6 @@ export class Mercado {
   }
   private cacheFimJanela = new Map<number, number>();
 
-  /** Liga em que a cláusula é obrigatória por lei (Espanha). */
-  clausulaObrigatoria(c: number) { const l = c >= 0 ? this.w.liga[c] : -1; return l >= 0 && CL.ligas_universal.includes(this.w.ligas[l].regras.id); }
-
   /** O que o agente pensa de uma cláusula neste contrato (21/12/2026): «quer» uma porta de saída (jovem ambicioso de
    *  potencial acima do clube, ou estrela acima do nível do clube), «evita»-a (jogador feito ao nível do clube, ou clube
    *  grande), ou é-lhe indiferente. */
@@ -328,14 +326,12 @@ export class Mercado {
     return Math.round((valorMercado(w, j, dia, w.economia!.inflacao) * mult) / 100000) * 100000;
   }
 
-  /** Decide a cláusula de um contrato novo ou renovado da IA (21/12/2026): obrigatória por lei em Espanha; noutras ligas,
-   *  conforme o costume, o que o agente quer, o arquétipo, o prestígio do jogador e o tamanho do clube; limite por plantel.
+  /** Decide a cláusula de um contrato novo ou renovado da IA (21/12/2026): conforme o costume, o que o agente quer, o arquétipo, o prestígio do jogador e o tamanho do clube; limite por plantel.
    *  Devolve o valor (0 = sem cláusula). Usa um gerador próprio (não mexe na sequência do mercado). */
   decidirClausula(j: number, c: number, dia: number, temAgora = false): number {
     const w = this.w, l = w.liga[c];
     const id = l >= 0 ? w.ligas[l].regras.id : '';
     const rng = Rng.de(w.semente, 'clausula', j, c, dia);
-    if (CL.ligas_universal.includes(id)) return this.valorClausula(j, c, dia, rng);
     const comum = CL.ligas_comum.includes(id), X = CL.contexto;
     let p = comum ? CL.costume.comum : CL.costume.rara;
     const pref = this.preferenciaClausula(j, c, dia);

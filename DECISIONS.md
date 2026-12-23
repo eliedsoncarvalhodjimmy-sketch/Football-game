@@ -2916,7 +2916,7 @@ cerca de 6,5 dos 10 asiáticos.
   - No Escritório há também o balanço da academia: formados no plantel principal, emprestados e vendidos (com receitas).
 - Cláusulas de rescisão e fim de contrato (21/12/2026, pedido do utilizador):
   - A cláusula deixa de ser sorteada por uma taxa fixa e passa a depender do contexto (`config/clausulas.ts`, `contexto`).
-    - Espanha: continua obrigatória por lei (a regra do Prompt 4 mantém-se; pode retirar-se se o utilizador quiser).
+    - Espanha: deixou de ser obrigatória, a pedido do utilizador. Decide-se pelo contexto, como nas outras ligas, e as cláusulas do CSV das ligas espanholas não se carregam. Nas gravações antigas, as cláusulas que já existem ficam até à renovação ou à mudança de clube.
     - Jovem com margem de crescimento e ambição: o agente **quer** cláusula (porta de saída). Estrela num clube abaixo do seu nível: também quer.
     - Jogador feito (≥ 27) num clube grande: o agente **evita** cláusula. Os clubes grandes raramente a aceitam.
     - O valor sobe para jogadores-chave (top 3 do plantel num clube que não é vendedor) e desce quando é o agente a pedi-la (mínimo 1,3× o valor).
