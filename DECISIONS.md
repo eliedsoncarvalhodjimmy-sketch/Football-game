@@ -2907,3 +2907,10 @@ cerca de 6,5 dos 10 asiáticos.
   - Taças e jogos a meio da semana na terça em que a janela ainda dura (6/10, 17/11, 30/3). Nessas semanas passam para quarta (`foraDaJanela`, no calendário, nas taças e no descanso).
   - O play-off de campeão da Argentina jogava no fim-de-semana da janela de Junho. Passa para as semanas seguintes: as 3 rondas são quarta da semana 50, sábado da 50 e sábado da 51.
   - As divisões inferiores continuam a jogar nas paragens. Teste: `tests/pausasInternacionais.test.ts`.
+- 21/12/2026, Escritório, a pedido do utilizador:
+  - Histórico de transferências do clube por época (Julho–Junho), desde o início da carreira. Mostra contratações, vendas, empréstimos recebidos e empréstimos cedidos.
+  - Tem filtro por época e um resumo: movimentos, gasto, recebido e saldo (vendas − compras).
+  - O acordo de pré-contrato não aparece; aparece a chegada do jogador quando fica livre.
+  - O registo do mundo continua a encurtar-se (60 000 → 30 000), mas as transferências do clube do utilizador ficam todas.
+  - Selo «Jovem da Academia» (`contratos.formadoClube` igual ao clube onde o jogador está): no plantel (principal, Sub-21 e Sub-18), na ficha do jogador e no histórico.
+  - No Escritório há também o balanço da academia: formados no plantel principal, emprestados e vendidos (com receitas).

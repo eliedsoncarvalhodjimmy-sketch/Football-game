@@ -1061,7 +1061,8 @@ export class Mercado {
       if (rc) u.avisar(n.dia, `${st.nomes[j]} chega com recompra para o ${w.clubes[rc.clube].nome}: pode levá-lo de volta por ${M(rc.preco)} até ${data(rc.ate)}.`);
       for (const d of vf) u.avisar(n.dia, `${st.nomes[j]} chega com ${Math.round(100 * d.pct)}% de venda futura para o ${w.clubes[d.clube].nome} (recebe essa parte quando o venderes).`);
     }
-    if (this.registo.length > 60000) this.registo = this.registo.slice(-30000);
+    // O registo do mundo encurta-se; as transferências do clube do utilizador ficam todas (histórico no Escritório).
+    if (this.registo.length > 60000) { const uc = this.util?.clube ?? -1, corte = this.registo.length - 30000; this.registo = this.registo.filter((x, i) => i >= corte || (uc >= 0 && (x.de === uc || x.para === uc))); }
     for (const x of this.interessados(j)) if (x !== n) this.falhar(x, `${st.nomes[j]} assinou por outro clube`);
   }
 

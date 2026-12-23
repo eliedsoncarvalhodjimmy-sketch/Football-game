@@ -437,6 +437,34 @@ export interface VistaEscritorio {
   compras: { nome: string; de: string; valor: number; data: string }[]; vendas: { nome: string; para: string; valor: number; data: string }[];
   injeccoes: number;
   renovacoes: { id: string; nome: string; pos: string; idade: number; ovr: number; salario: number; fim: number; pedido: number; descontente: boolean; negociacao: number | null; valor: number }[];
+  /** Histórico de transferências do clube por época (21/12/2026), da mais recente para a mais antiga. */
+  historico: { epoca: string; linhas: LinhaHistTransf[] }[];
+  /** O que a academia do clube gerou (jogadores formados no clube). */
+  academia: { noPlantel: number; noPlantelIds: string[]; vendidos: number; receitas: number; emprestados: number };
+}
+
+export type TipoHistTransf = 'contratacao' | 'venda' | 'emp_chegada' | 'emp_saida';
+export interface LinhaHistTransf { tipo: TipoHistTransf; id: string; nome: string; pos: string; idade: number; ovr: number; outro: string; valor: number; data: string; academia: boolean }
+
+/** Época (Julho–Junho) de um dia absoluto: 2026 para 1/7/2026 a 30/6/2027. */
+function epocaDoDia(dia: number) { const d = new Date(dia * 864e5); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; }
+
+/** Histórico de transferências de um clube (contratações, vendas, empréstimos de e para), por época. Os acordos de
+ *  pré-contrato não contam: conta a chegada do jogador, quando fica livre. */
+export function historicoTransferencias(w: World, c: number, desde = -Infinity): VistaEscritorio['historico'] {
+  const st = w.jogadores!, m = w.mercado!, fc = m.contratos.formadoClube;
+  const porEpoca = new Map<number, LinhaHistTransf[]>();
+  for (const x of m.registo) {
+    if (x.dia < desde || x.tipo === 'pre_contrato' || (x.de !== c && x.para !== c) || x.de === x.para) continue;
+    const chega = x.para === c, emp = x.tipo === 'emprestimo';
+    const tipo: TipoHistTransf = emp ? (chega ? 'emp_chegada' : 'emp_saida') : chega ? 'contratacao' : 'venda';
+    const outro = chega ? (x.de >= 0 ? w.clubes[x.de].nome : 'Sem clube') : (x.para >= 0 ? w.clubes[x.para].nome : 'Sem clube');
+    const e = epocaDoDia(x.dia);
+    const l = porEpoca.get(e) ?? [];
+    l.push({ tipo, id: st.ids[x.jogador], nome: st.nomes[x.jogador], pos: POSICOES[st.posNat[x.jogador]], idade: x.idade, ovr: x.ovr, outro, valor: x.fee, data: dataPt(x.dia), academia: fc[x.jogador] === c });
+    porEpoca.set(e, l);
+  }
+  return [...porEpoca].sort((a, b) => b[0] - a[0]).map(([e, linhas]) => ({ epoca: rotuloEpoca({ grupo: 'ago_mai', epoca: e }), linhas }));
 }
 
 export function vistaEscritorio(w: World, c: number, dia: number, nome: string, carreira: Carreira | null, registos: Parameters<NonNullable<World['historico']>['competicao']>[1]): VistaEscritorio {
@@ -453,7 +481,13 @@ export function vistaEscritorio(w: World, c: number, dia: number, nome: string, 
     .map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), salario: st.salario[j], fim: anoDe(st.fimContrato[j]),
       pedido: Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(salarioPedido(w, j, m.salarioMercado(j, c, dia), dia), st.salario[j]) * (1 + m.contratos.descontentamento[j] / 200)) / 1000) * 1000,
       descontente: m.contratos.descontentamento[j] >= 40, negociacao: m.util?.activa(j)?.id ?? null, valor: valorMercado(w, j, dia, e.inflacao) }));
-  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, titulos, compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes };
+  // Academia (21/12/2026): formados no clube que estão no plantel principal, emprestados, e vendidos durante a carreira.
+  const fc = m.contratos.formadoClube;
+  const formados = m.plantel(c).filter((j) => fc[j] === c);
+  const vendAc = reg.filter((x) => x.de === c && x.tipo !== 'emprestimo' && x.tipo !== 'pre_contrato' && fc[x.jogador] === c);
+  const academia = { noPlantel: formados.length, noPlantelIds: formados.map((j) => st.ids[j]),
+    vendidos: vendAc.length, receitas: vendAc.reduce((t, x) => t + x.fee, 0), emprestados: [...m.contratos.emprestimo].filter(([j, em]) => em.dono === c && fc[j] === c).length };
+  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, titulos, compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), academia };
 }
 
 export { rotuloEpoca };
