@@ -2938,3 +2938,18 @@ cerca de 6,5 dos 10 asiáticos.
       - 8 semanas sem conversas;
       - conversas falhadas ou arrastadas mais de 6 semanas;
       - de imediato, se for uma estrela que quer sair.
+- Staff e treinadores (21/12/2026, pedido do utilizador):
+  - Perfil de qualquer pessoa do staff ou treinador principal: do clube do utilizador, de outro clube, livre ou seleccionador.
+    - Abre a partir do Staff, da ficha de qualquer clube (separador Staff e Visão geral) e do ecrã Selecções.
+    - Mostra a nacionalidade, o clube (ou a selecção), os atributos e, no treinador, o OVR, a reputação, o estilo, as formações e a carreira.
+  - Propostas:
+    - Staff de outro clube: o clube do utilizador paga a compensação (`STAFF.compensacao` × salário, como a IA) e oferece 1,15× o salário de mercado.
+      - A pessoa aceita pela diferença de reputação entre os clubes e pelo aumento (`STAFF_UTILIZADOR.aliciar_*`).
+      - O clube de origem repõe o cargo, como na IA. Só é possível com vaga no cargo.
+    - Treinador de outro clube: paga-se a cláusula (como a IA) e o actual sai pelo motivo escolhido. O clube de origem procura outro depois.
+  - OVR do treinador (1–20): média ponderada dos atributos (`OVR_TREINADOR`). Aparece no Staff, na ficha do clube e no perfil.
+  - Treinadores reais sem atributos no pacote (seleccionadores):
+    - Os atributos saíam da força da selecção, por isso um Ancelotti ficava muito abaixo do real.
+    - Passam a sair do CA (real ou estimado no pacote privado, campo `CA_estimado`): média = CA × 0,1, +1 nos fortes do estilo, −2 em «jovens» para seleccionadores. Reputação = CA × 0,5.
+    - Só sobem, nunca baixam. As gravações antigas são actualizadas ao carregar.
+    - Os nomes e os CA estimados ficam só nos ficheiros privados. No modo gerado nada muda.

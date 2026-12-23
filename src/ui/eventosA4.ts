@@ -20,7 +20,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'fasec', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'fasec', 'premio', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -61,7 +61,11 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.motivo) { U.staff.motivo = d.motivo as UiStaff['motivo']; X.desenharVista(alvo); return true; }
   if (d.contratarTr) {
     if (confirm(`Despedir o treinador actual (${U.staff.motivo === 'resultados' ? 'por resultados' : 'por mútuo acordo'}) e contratar ${d.nome}?`)
-      && (await X.comando({ tipo: 'despedirTreinador', motivo: U.staff.motivo, novo: d.contratarTr }))) { U.staff.trocarTreinador = false; void X.carregarVista(); }
+      && (await X.comando({ tipo: 'despedirTreinador', motivo: U.staff.motivo, novo: d.contratarTr }))) { U.staff.trocarTreinador = false; if (U.vista?.ecra === 'membroStaff') X.irPara('staff'); else void X.carregarVista(); }
+    return true;
+  }
+  if (d.contratarFora) {
+    if (confirm(`Contratar ${d.nome}? Compensação ao clube: ${fE(Number(d.custo))} · salário ${fE(Number(d.sal))}/ano.`) && (await X.comando({ tipo: 'contratarStaffFora', membro: d.contratarFora }))) X.irPara('staff');
     return true;
   }
   if (d.despedirDd) {

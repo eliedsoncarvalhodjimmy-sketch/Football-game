@@ -17,6 +17,8 @@ export interface SeleccionadorFm27 {
   nacionalidade: string | null;
   CA: number | null;
   PA: number | null;
+  /** CA estimado (pacote privado, 21/12/2026) para os seleccionadores sem dados do save. */
+  CA_estimado?: number | null;
   coincide_com_save: string;
   fonte: string;
 }
@@ -40,7 +42,7 @@ export function lerSeleccionadoresFm27(txt: string): SeleccionadorFm27[] {
     return {
       nacao: String(s.nacao),
       nome: (p?.nome as string) ?? (s.seleccionador_nome as string) ?? null,
-      fm_uid: num(p?.fm_uid), idade: num(p?.idade), nacionalidade: (p?.nacionalidade as string) ?? null, CA: num(p?.CA), PA: num(p?.PA),
+      fm_uid: num(p?.fm_uid), idade: num(p?.idade), nacionalidade: (p?.nacionalidade as string) ?? null, CA: num(p?.CA), PA: num(p?.PA), CA_estimado: num(p?.CA_estimado),
       coincide_com_save: String(s.coincide_com_save ?? A_CONFIRMAR), fonte: String(s.fonte ?? ''),
     };
   });

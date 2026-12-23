@@ -55,7 +55,7 @@ import { POSICOES } from '../config/papeis.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { rostoPackJogador } from './rostosPack.ts';
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
-import { vistaMembroStaff, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
+import { vistaMembroStaff, propostaStaff, acharTreinador, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
 import { MercadoUtilizador, type TipoNeg, type PropostaJogador, type RespostaOferta } from '../mercado/mercadoUtilizador.ts';
 import type { PosicaoMissao } from '../scouting/missoesJovens.ts';
 import { SCOUTS } from '../config/scouting.ts';
@@ -118,6 +118,8 @@ export type Comando =
   // A4: staff, treinador, finanças, infraestruturas
   | { tipo: 'contratarStaff'; membro: string }
   | { tipo: 'despedirStaff'; membro: string }
+  // 21/12/2026: contratar staff de outro clube (paga a compensação ao clube de origem).
+  | { tipo: 'contratarStaffFora'; membro: string }
   // 15/12: renovação negociada do staff e do treinador (`membro`: id do staff ou 'treinador'); salário anual em €.
   | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number; premio?: number }
   | { tipo: 'desistirRenovacaoStaff'; membro: string }
@@ -692,6 +694,22 @@ export class Sessao {
         e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, nível ${mb.nivel})`, sal);
         break;
       }
+      case 'contratarStaffFora': {
+        const e = w.economia!, sm = e.staff;
+        const p = propostaStaff(w, c, cmd.membro, dia);
+        if (p.impedimento) throw new Error(p.impedimento);
+        const o = sm.porClube.findIndex((l) => l?.some((x) => x.id === cmd.membro));
+        const mb = o >= 0 ? sm.porClube[o].find((x) => x.id === cmd.membro)! : sm.livres.find((x) => x.id === cmd.membro)!;
+        if (o >= 0) {
+          sm.porClube[o] = sm.porClube[o].filter((x) => x !== mb);
+          e.clubes.lancar(c, 'staff', p.custo); e.clubes.lancar(o, 'outras', p.custo);
+          // O clube de origem repõe o cargo com alguém gerado ao seu nível (como na IA).
+          sm.porClube[o].push(sm.gerarMembro(mb.cargo, w.reputacao[o] - 10, w.clubes[o].pais, Rng.de(w.semente, 'staff-repoe', mb.id, dia), dia, o, e.clubes.receitaPrevista[o] * 0.3));
+        } else sm.livres = sm.livres.filter((x) => x !== mb);
+        sm.porClube[c].push({ ...mb, clube: c, salario: p.salario, contratoFim: dia + 3 * 365 });
+        e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, nível ${mb.nivel})${o >= 0 ? ` ao ${w.clubes[o].nome}` : ''}`, p.salario);
+        break;
+      }
       case 'despedirStaff': {
         const e = w.economia!, sm = e.staff;
         const mb = (sm.porClube[c] ?? []).find((x) => x.id === cmd.membro);
@@ -782,11 +800,23 @@ export class Sessao {
         const e = w.economia!, mt = e.mercadoT;
         // Livre ou seleccionador (15/12/2026: o clube pode tentar contratar um seleccionador, pagando a indemnização).
         const sel = cmd.novo ? [...(w.selecoes?.treinadores.values() ?? [])].find((t) => t.id === cmd.novo) : undefined;
-        const novo = cmd.novo ? mt.livres.find((t) => t.id === cmd.novo) ?? sel : undefined;
+        // 21/12/2026: também o treinador de outro clube, pagando a cláusula (o clube de origem procura outro).
+        const a = cmd.novo && !sel ? acharTreinador(w, cmd.novo) : null;
+        const deClube = a && a.clube >= 0 && a.clube !== c ? a : null;
+        const novo = cmd.novo ? mt.livres.find((t) => t.id === cmd.novo) ?? sel ?? deClube?.t : undefined;
         if (cmd.novo && !novo) throw new Error('Esse treinador já não está disponível.');
         if (novo && mt.probAceitar(novo, c) < 0.5) throw new Error(`${novo.nome} não aceita vir para o clube.`);
+        if (deClube) {
+          const cl = Math.round(deClube.t.clausula ?? 0);
+          if (e.clubes.caixa[c] < cl) throw new Error('Não há caixa para pagar a cláusula.');
+          e.clubes.lancar(c, 'indemnizacoes', cl); e.clubes.lancar(deClube.clube, 'outras', cl);
+          mt.sair(deClube.clube, deClube.t, dia, 'saiu_para_outro', false);
+          e.registar(dia, deClube.clube, 'treinador_sai', `${deClube.t.nome} sai para o ${w.clubes[c].nome} (cláusula de ${(cl / 1e6).toFixed(1)} M€)`, cl);
+        }
         if (sel) e.clubes.lancar(c, 'staff', w.selecoes!.saiParaClube(sel, c, dia, false));
         mt.despedir(c, dia, cmd.motivo, Rng.de(w.semente, 'despedir-utilizador', dia, w.clubes[c].id), 'decisão do presidente', novo);
+        // O clube de origem procura outro depois (para não escolher o treinador que acabou de sair do clube do utilizador... nem o novo).
+        if (deClube) e.ia.vaga(deClube.clube, dia, Rng.de(w.semente, 'vaga', w.clubes[deClube.clube].id, dia));
         break;
       }
       case 'obra': {
@@ -1129,6 +1159,8 @@ export class Sessao {
     w.mercado?.religar();
     // Gravações da 1.3.12 (Prompt 25 revertido): o objecto dos valores guardados deixa de existir.
     if (w.mercado && 'valores' in w.mercado) delete (w.mercado as unknown as Record<string, unknown>).valores;
+    // 21/12/2026: os seleccionadores reais passam a ter o nível do CA (as gravações antigas tinham o da selecção).
+    w.selecoes?.nivelSeleccionadoresReais();
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: e.meta.semanas, dias: 0, comandos: (r.comandos ?? []).slice(0, e.meta.nComandos), jogos2d: { ...(r.jogos2d ?? {}) } };
     this.sim!.prepararSemana();
   }

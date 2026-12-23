@@ -8,6 +8,7 @@ import { Rng } from '../core/rng.ts';
 import { baseDias } from '../engine/calendar/datas.ts';
 import { rondasBerger } from '../engine/competitions/roundRobin.ts';
 import { SELECOES_NACIONAIS, CONVOCATORIA as CV } from '../config/selecoesNacionais.ts';
+import { aplicarNivelReal } from '../coaches/ovr.ts';
 import { JANELAS_FIFA, TORNEIO_VERAO, CONFEDERACAO, SUSPENSAS, CICLO, COMPETICOES_SELECOES as COMP, JOGO_SELECOES as J, PREMIOS_SELECOES as PS, SELECCIONADORES as SC } from '../config/competicoesSelecoes.ts';
 import { PONTUACAO, CALENDARIO_PREMIOS } from '../config/premios.ts';
 import { seleccionadoresFm27 } from '../players/selecoesNacionais.ts';
@@ -568,9 +569,24 @@ export class MundoSelecoes {
     t.pais = c; t.nome = nomePessoa(c, rng); t.clube = -1; t.estado = 'empregado'; t.selecao = c;
     t.idade = rng.int(45, 66); t.reputacao = clamp(rep + Math.round(rng.normal(0, 5)), 1, 100); t.moral = 70; t.carreira = [];
     const real = inicial ? seleccionadoresFm27().find((s) => s.nacao === this.nomes.get(c)) : undefined;
-    if (real?.nome) { t.nome = real.nome; if (real.idade) t.idade = real.idade; t.origem = 'real'; aplicarEstiloReal(t); }
+    if (real?.nome) {
+      t.nome = real.nome; if (real.idade) t.idade = real.idade; t.origem = 'real'; aplicarEstiloReal(t);
+      // 21/12/2026: o nível do seleccionador real sai do CA (real ou estimado), não da força da selecção.
+      const ca = real.CA ?? real.CA_estimado;
+      if (ca) aplicarNivelReal(t, ca, true, w.semente);
+    }
     this.contrato(t, dia, rng);
     return t;
+  }
+
+  /** Gravações anteriores a 21/12/2026: os seleccionadores reais ainda com o nível da selecção sobem ao do CA. */
+  nivelSeleccionadoresReais() {
+    for (const [c, t] of this.treinadores) {
+      if (t.origem !== 'real') continue;
+      const real = seleccionadoresFm27().find((s) => s.nacao === this.nomes.get(c) && s.nome === t.nome);
+      const ca = real?.CA ?? real?.CA_estimado;
+      if (ca) aplicarNivelReal(t, ca, true, this.w.semente);
+    }
   }
 
   private contrato(t: Treinador, dia: number, rng: Rng) {

@@ -51,7 +51,7 @@ export function htmlSelecoes(v: VistaSelecoes, ui: UiSelecoes): string {
   const grupo = (g: 'mundial2026' | 'principal', t: string) => `<h3>${t}</h3><div class="sel-lista">${v.selecoes.filter((x) => x.grupo === g).map(botao).join('')}</div>`;
   const sc = s.seleccionador, tv = s.treinador;
   const treinador = tv
-    ? `<div class="linha-kv"><span>Seleccionador</span><b>${esc(tv.nome)}</b></div>
+    ? `<div class="linha-kv"><span>Seleccionador</span><b class="clic" data-membro-staff="tr:${esc(tv.id)}" role="link" tabindex="0" title="Ver o perfil">${esc(tv.nome)}</b></div>
        <div class="linha-kv"><span>Idade · reputação · contrato</span><span>${tv.idade} · ${tv.reputacao} · até ${tv.fim}</span></div>
        <div class="linha-kv"><span>Resultados face ao esperado</span><span class="${tv.indice >= 0 ? 'bom-t' : 'mau-t'}">${tv.indice >= 0 ? '+' : ''}${tv.indice.toFixed(2)} pontos por jogo</span></div>
        ${sc ? `<div class="linha-kv"><span>Idade · CA · PA (save)</span><span>${n(sc.idade)} · ${n(sc.CA)} · ${n(sc.PA)}</span></div>` : ''}`

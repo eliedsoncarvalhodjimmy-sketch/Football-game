@@ -1,3 +1,4 @@
+import { ovrTreinador } from '../coaches/ovr.ts';
 // Ficha de qualquer clube (aberta das Competições) e o calendário do clube do utilizador (botão ao lado da gravação).
 // Só leitura: nada aqui muda o estado do motor. Num clube que não é o do utilizador, os jogadores vêm com o nevoeiro do
 // scouting (OVR e potencial em intervalo), como no Mercado.
@@ -30,14 +31,14 @@ export interface VistaClube {
   id: string; nome: string; cores: [string, string]; pais: string; cidade: string; estadio: string; capacidade: number;
   reputacao: number; meu: boolean;
   liga: { id: string; nome: string; pos: number | null; equipas: number } | null;
-  treinador: { nome: string; idade: number; estilo: string; formacao: string } | null;
+  treinador: { id: string; nome: string; idade: number; estilo: string; formacao: string; ovr: number } | null;
   /** Filosofia de jogo do clube (19/12/2026): estilo actual (id e nome) e as opções. */
   filosofia: { id: string; nome: string; opcoes: { id: string; nome: string }[] } | null;
   saude: string; valorPlantel: number; idadeMedia: number;
   forma: ('V' | 'E' | 'D')[];
   ultimos: JogoClube[]; proximos: JogoClube[];
   plantel: { principal: LinhaMercado[]; sub21: LinhaMercado[]; sub18: LinhaMercado[] };
-  staff: { cargo: string; nome: string; idade: number; nivel: number }[];
+  staff: { id: string; cargo: string; nome: string; idade: number; nivel: number }[];
   /** Prompt 16 A: direcção (presidente, director desportivo e histórico). */
   direccao: VistaDireccao;
   /** Proibição de contratar e restrição do fair play (18/12/2026). */
@@ -145,7 +146,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
   return {
     id: k.id, nome: k.nome, cores: k.cores, pais: pacote?.manifest.nome ?? k.pais, cidade: k.cidade, estadio: k.estadio, capacidade: k.capacidade,
     reputacao: Math.round(w.reputacao[c]), meu, liga,
-    treinador: tr ? { nome: tr.nome, idade: tr.idade ?? 50, estilo: ESTILO_POR_ID[tr.perfil as IdEstilo]?.nome ?? tr.perfil, formacao: tr.formacoes[0] ?? '' } : null,
+    treinador: tr ? { id: tr.id, ovr: ovrTreinador(tr), nome: tr.nome, idade: tr.idade ?? 50, estilo: ESTILO_POR_ID[tr.perfil as IdEstilo]?.nome ?? tr.perfil, formacao: tr.formacoes[0] ?? '' } : null,
     filosofia: e?.ia?.estilo?.[c] ? { id: e.ia.estilo[c], nome: ESTILO_POR_ID[e.ia.estilo[c] as IdEstilo]?.nome ?? e.ia.estilo[c], opcoes: Object.values(ESTILO_POR_ID).map((x) => ({ id: x.id, nome: x.nome })) } : null,
     saude: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável',
     valorPlantel: principal.reduce((s, j) => s + valorMercado(w, j, dia, e?.inflacao ?? 1), 0),
@@ -157,7 +158,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
       sub21: doClube(ac?.sub21[c]).map(linha).sort(ordem),
       sub18: doClube(ac?.sub18[c]).map(linha).sort(ordem),
     },
-    staff: (e?.staff.porClube[c] ?? []).map((m) => ({ cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel })),
+    staff: (e?.staff.porClube[c] ?? []).map((m) => ({ id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel })),
     direccao: vistaDireccao(w, c),
     restricoes: restricoesMercado(w, c),
   };

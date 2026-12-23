@@ -163,6 +163,9 @@ export const RENOVACAO = {
 export const STAFF_UTILIZADOR = {
   /** Despedir um membro do staff: indemnização = x × o salário que faltava pagar. */
   indemnizacao: 0.5,
+  /** Contratar staff de outro clube (21/12/2026): salário oferecido = x × o que o clube pagaria a um livre do mesmo nível;
+   *  aceita com 1/(1+e^−z), z = (rep. do clube − rep. do clube actual + folga)/escala + 2 × (aumento de salário). */
+  aliciar_salario: 1.15, aliciar_folga: 3, aliciar_escala: 6,
 };
 /** Preço dos bilhetes (multiplicador do preço base do clube): a ocupação desce com (1/preço)^elasticidade. */
 export const BILHETE_UTILIZADOR = { minimo: 0.6, maximo: 1.6, passo: 0.05, elasticidade: 0.55 };
