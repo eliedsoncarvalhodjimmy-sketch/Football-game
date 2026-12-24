@@ -1,14 +1,14 @@
-// Reunião de objectivos (19/12/2026): todos os anos a 1 de Julho o presidente fixa os objectivos da época com o
+// Reunião de objectivos (19/12/2026; 24/12/2026: a 28 de Junho, prazo de 7 dias): todos os anos o presidente fixa os objectivos da época com o
 // treinador, o chefe de recrutamento, o director financeiro e o director comercial. Desportivos (liga, taça, prova
 // continental), financeiros e comerciais (facturação, orçamentos, camisolas, sócios) e de infraestruturas. Os números
 // recomendados dependem da ambição desportiva escolhida; o plano de recrutamento sai da reunião (orçamento e perfil).
 
 export const OBJECTIVOS_EPOCA = {
   /** Dia da reunião (mês 0-based) e até quando ainda se faz, se a carreira começar depois. */
-  reuniao: { mes: 6, dia: 1 },
+  reuniao: { mes: 5, dia: 28 },
   ate: { mes: 7, dia: 31 },
   /** Sem decisão do presidente em x dias, ficam as recomendações da equipa. */
-  prazo_dias: 14,
+  prazo_dias: 7,
   /** Posição esperada na liga: mistura do lugar pela força do onze e pela reputação. */
   peso_forca: 0.6,
   /** Realismo de um alvo de liga: lugares acima do esperado (≤0 realista; 1–2 ambicioso; ≥3 irrealista); abaixo do

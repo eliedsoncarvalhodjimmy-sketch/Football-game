@@ -5,7 +5,7 @@ import { Sessao } from '../src/jogo/sessao.ts';
 import { OBJECTIVOS_EPOCA } from '../src/config/objectivos.ts';
 import { recomendar, pareceres } from '../src/gabinete/objectivosCalc.ts';
 import { vistaReunioes } from '../src/jogo/vistaGabinete.ts';
-import { prepararReuniao, validar } from '../src/gabinete/objectivos.ts';
+import { prepararReuniao, validar, anoEpoca, naJanela } from '../src/gabinete/objectivos.ts';
 
 async function ateReuniao(clube: number) {
   const a = new Sessao(fontePacotes());
@@ -16,11 +16,11 @@ async function ateReuniao(clube: number) {
 }
 
 describe('reunião de objectivos', () => {
-  it('abre a 1 de Julho, tudo ligado, o presidente decide e sai o plano de recrutamento', async () => {
+  it('abre no arranque da carreira (Julho), tudo ligado, o presidente decide e sai o plano de recrutamento', async () => {
     const a = await ateReuniao(3);
     const w = a.w!, g = w.gabinete!, r = g.reuniaoObj!, c = a.clube;
     expect(r).toBeTruthy();
-    expect(new Date(r.dia * 864e5).getUTCMonth()).toBe(6);
+    expect(r.dia).toBeGreaterThanOrEqual(Math.round(Date.UTC(2026, 5, 28) / 864e5)); // 28 de Junho ou o arranque da carreira
     expect(g.mensagens.some((m) => m.tipo === 'objectivos')).toBe(true);
     // Ainda sem o plano de recrutamento da época (espera pela reunião).
     expect(g.mensagens.some((m) => m.tipo === 'plano' && m.dia >= r.dia - 14)).toBe(false);
@@ -81,4 +81,18 @@ describe('reunião de objectivos', () => {
     expect(o.liga).toBe(r.proposta.liga);
     expect(Math.round(a.w!.economia!.clubes.orcTransferencias[a.clube])).toBeGreaterThanOrEqual(0);
   }, 600000);
+});
+
+describe('datas (24/12/2026): época de gestão desde 21 de Junho, reunião a 28', () => {
+  const d = (m: number, x: number) => Math.round(Date.UTC(2027, m, x) / 864e5);
+  it('20 de Junho ainda é da época que acaba; 21 já é da seguinte; reunião de 28 de Junho a 31 de Agosto', () => {
+    expect(anoEpoca(d(5, 20))).toBe(2026);
+    expect(anoEpoca(d(5, 21))).toBe(2027);
+    expect(anoEpoca(d(0, 15))).toBe(2026);
+    expect(naJanela(d(5, 27))).toBe(false);
+    expect(naJanela(d(5, 28))).toBe(true);
+    expect(naJanela(d(7, 31))).toBe(true);
+    expect(naJanela(d(8, 1))).toBe(false);
+    expect(OBJECTIVOS_EPOCA.prazo_dias).toBe(7);
+  });
 });

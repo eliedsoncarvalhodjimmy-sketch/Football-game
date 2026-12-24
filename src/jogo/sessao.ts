@@ -1,6 +1,7 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import type { EscolhaPlaneamento } from '../gabinete/planeamento.ts';
 import { maxOlheiros, tectoOlheiro, G as G23, N23 } from '../economia/infra23.ts';
 import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcamentoProjecto, iniciarProjecto, fecharSectores, reconciliar23 } from '../economia/infra23Motor.ts';
 import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
@@ -109,7 +110,7 @@ export type Comando =
   | { tipo: 'shortlist'; jogador: string; marcar: boolean }
   // A3: scouting e academia
   | { tipo: 'atribuirScouts'; ligas: string[] }
-  | { tipo: 'missao'; pais: string; posicao: PosicaoMissao; semanas: number }
+  | { tipo: 'missao'; pais: string; posicao: PosicaoMissao; semanas?: number; meses?: number }
   | { tipo: 'contratarJovem'; jogador: string }
   | { tipo: 'eliminarMissao'; id: number }
   | { tipo: 'eliminarConselho'; id: number }
@@ -151,6 +152,7 @@ export type Comando =
   | { tipo: 'prazoPresidente'; contrato: string; meses?: number; prestacao?: number }
   /** Reunião de objectivos (19/12/2026): o presidente fixa os objectivos da época. */
   | { tipo: 'objectivos'; escolha: EscolhaObjectivos }
+  | { tipo: 'planeamento'; escolha: EscolhaPlaneamento }
   | { tipo: 'salarioPresidente'; anual: number }
   // Prompt 16 A: director desportivo do clube do utilizador
   | { tipo: 'contratarDD'; dd: string }
@@ -657,7 +659,7 @@ export class Sessao {
         break;
       }
       case 'missao': {
-        const r = w.academia!.missoes.enviar(c, { pais: cmd.pais, posicao: cmd.posicao, semanas: cmd.semanas }, dia);
+        const r = w.academia!.missoes.enviar(c, { pais: cmd.pais, posicao: cmd.posicao, semanas: cmd.semanas, meses: cmd.meses }, dia);
         if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
@@ -903,6 +905,11 @@ export class Sessao {
       case 'objectivos': {
         if (!w.gabinete) throw new Error('Sem gabinete.');
         w.gabinete.decidirObjectivos(cmd.escolha, dia, 'presidente');
+        break;
+      }
+      case 'planeamento': {
+        if (!w.gabinete) throw new Error('Sem gabinete.');
+        w.gabinete.decidirPlaneamento(cmd.escolha, dia, 'presidente');
         break;
       }
       case 'prazoPresidente': {

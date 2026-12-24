@@ -26,7 +26,7 @@ export interface PlanoRecrutamento {
 export const NOME_PERFIL: Record<PerfilRecrutamento, string> = { jovem: 'jovem com margem de progressão', rendimento: 'rendimento imediato' };
 export const NOME_HORIZONTE: Record<Horizonte, string> = { curto: 'curto prazo', medio: 'médio prazo', longo: 'longo prazo' };
 
-const anoEpoca = (dia: number) => { const d = new Date(dia * 864e5); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+import { anoEpoca } from '../gabinete/objectivos.ts';
 
 export class PlanosRecrutamento {
   porClube = new Map<number, PlanoRecrutamento>();

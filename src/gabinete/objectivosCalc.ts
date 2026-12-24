@@ -19,6 +19,10 @@ export interface EscolhaObjectivos {
   /** Crescimento dos sócios/adeptos pagantes (%). */
   socios: number;
   infra: string;
+  /** Objectivos por áreas (24/12/2026): prioridade de cada área (1–5, pela ordem de AREAS) e a opção escolhida de cada
+   *  objectivo de área (índice, por id). Sem elas (gravações antigas), ficam as recomendações. */
+  prioridades?: number[];
+  extras?: Record<string, number>;
 }
 
 /** Números de partida da reunião (do clube, no dia). */

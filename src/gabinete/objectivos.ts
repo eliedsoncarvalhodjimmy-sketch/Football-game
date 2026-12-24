@@ -3,6 +3,9 @@
 // dão parecer. Tudo ligado: a ambição na liga, na taça e na prova continental mexe na facturação prevista, nos
 // orçamentos, nas camisolas e nos sócios; a decisão fixa os orçamentos e o objectivo que o dono avalia, e o plano de
 // recrutamento (reunião de contratações) sai daqui. Sem decisão em `prazo_dias`, ficam as recomendações. Determinístico.
+import { CALENDARIO } from '../config/calendario.ts';
+import { AREAS, type Area } from '../config/objectivosAreas.ts';
+import { objectivosAreas, prioridadesRecomendadas, aplicarEscolhas, type ObjArea } from './objectivosAreas.ts';
 import { proximaObra, obraEmCurso } from '../economia/infra23Motor.ts';
 import { OBJECTIVOS_EPOCA as K } from '../config/objectivos.ts';
 import { TIPOS_INFRA, type TipoInfra } from '../config/infraestruturas.ts';
@@ -28,6 +31,8 @@ export interface ObjectivosEpoca extends EscolhaObjectivos {
   tacaId: string | null; contId: string | null;
   /** Ponto de partida (para medir o crescimento dos sócios e as obras). */
   adeptos0: number; infraNivel0: number;
+  /** Objectivos por áreas (24/12/2026): os de curto, médio e longo prazo, com o que já se mediu. */
+  areas?: ObjArea[];
 }
 
 export interface OpcaoLiga { id: ObjLiga; nome: string; alvo: number; realismo: Realismo }
@@ -42,9 +47,12 @@ export interface Reuniao {
   rec: Recomendacoes;
   /** A proposta da equipa (o que fica se o presidente não decidir). */
   proposta: EscolhaObjectivos;
+  /** Objectivos por áreas (24/12/2026): prioridades recomendadas e os objectivos de curto, médio e longo prazo. */
+  areas?: { prioridades: number[]; lista: ObjArea[] };
 }
 
-export const anoEpoca = (dia: number) => { const d = new Date(dia * 864e5); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+/** Época de gestão de um dia: a partir de 21 de Junho já é a seguinte (transição a 23 de Junho). */
+export const anoEpoca = (dia: number) => { const d = new Date(dia * 864e5), a = d.getUTCFullYear(); return dia >= Date.UTC(a, CALENDARIO.inicio_gestao.mes, CALENDARIO.inicio_gestao.dia) / 864e5 ? a : a - 1; };
 const diaDe = (ano: number, m: { mes: number; dia: number }) => Math.round(Date.UTC(ano, m.mes, m.dia) / 864e5);
 /** O dia está na janela da reunião (1 de Julho até `ate`)? */
 export const naJanela = (dia: number) => { const a = anoEpoca(dia); return dia >= diaDe(a, K.reuniao) && dia <= diaDe(a, K.ate); };
@@ -130,8 +138,13 @@ export function prepararReuniao(w: World, c: number, dia: number, t: Temporada |
   // Obra: paga pelo orçamento de infraestruturas e por parte da caixa livre depois das transferências.
   const livre = s.orcInfra[c] + Math.max(0, s.caixa[c] - rec.reserva - rec.transferencias) * K.infra_fraccao_caixa;
   const recInfra = infra.filter((x) => x.id !== 'nenhuma' && x.custo <= livre).sort((a, b) => a.nivel - b.nivel || a.custo - b.custo)[0]?.id ?? 'nenhuma';
-  const proposta: EscolhaObjectivos = { liga: recLiga, taca: taca?.rec ?? null, continental: cont?.rec ?? null, faturacao: rec.faturacao, salarios: rec.salarios, transferencias: rec.transferencias, camisolas: rec.camisolas, socios: rec.socios, infra: recInfra };
-  return { ano: anoEpoca(dia), ligaId: R.id, n, esperada, base, liga, recLiga, taca, cont, infra, recInfra, rec, proposta };
+  const ano = anoEpoca(dia);
+  const prioridades = prioridadesRecomendadas(w, c, R.nivel);
+  const ant = [...(w.gabinete?.objectivos ?? [])].filter(([a]) => a < ano).sort((a, b) => b[0] - a[0])[0]?.[1];
+  const lista = objectivosAreas(w, c, dia, ano, { receita: base.receita, esperada }, liga, R.id, R.nivel, ant?.areas ?? []);
+  const proposta: EscolhaObjectivos = { liga: recLiga, taca: taca?.rec ?? null, continental: cont?.rec ?? null, faturacao: rec.faturacao, salarios: rec.salarios, transferencias: rec.transferencias, camisolas: rec.camisolas, socios: rec.socios, infra: recInfra,
+    prioridades, extras: Object.fromEntries(lista.map((o) => [o.id, o.escolha])) };
+  return { ano, ligaId: R.id, n, esperada, base, liga, recLiga, taca, cont, infra, recInfra, rec, proposta, areas: { prioridades, lista } };
 }
 
 /** Valida a escolha do presidente contra a reunião (lança erro com o motivo). */
@@ -145,6 +158,11 @@ export function validar(r: Reuniao, x: EscolhaObjectivos) {
   if (x.salarios > rec.salariosMax) throw new Error('O orçamento salarial passa o limite do fair play.');
   if (x.transferencias > rec.transferenciasMax) throw new Error('Não há caixa para esse orçamento de transferências.');
   if (x.socios > K.socios.maximo) throw new Error('Crescimento de sócios fora do razoável.');
+  if (x.prioridades !== undefined && !(x.prioridades.length === AREAS.length && x.prioridades.every((p) => Number.isInteger(p) && p >= 1 && p <= 5))) throw new Error('Prioridades inválidas.');
+  for (const [id, k] of Object.entries(x.extras ?? {})) {
+    const o = r.areas?.lista.find((y) => y.id === id);
+    if (!o || !Number.isInteger(k) || k < 0 || k >= o.opcoes.length) throw new Error('Objectivo de área inválido.');
+  }
 }
 
 /** Objectivo de liga no vocabulário do dono (o que avalia no fim da época). */
@@ -160,14 +178,17 @@ export function aplicarObjectivos(w: World, c: number, dia: number, r: Reuniao, 
   const alvo = r.liga.find((o) => o.id === x.liga)!.alvo;
   e.objectivos[c] = paraDono(x.liga, alvo);
   const d = lugaresAmbicao(r.base, x.liga);
-  w.mercado?.recrutamento.definir(c, dia, false, d >= 2 ? { perfil: 'rendimento', horizonte: 'curto' } : d <= -3 ? { perfil: 'jovem', horizonte: 'longo' } : undefined);
+  // As prioridades orientam o staff: Categorias de base acima do Sucesso nacional puxa por jovens (24/12/2026).
+  const pr = x.prioridades ?? r.areas?.prioridades, pBase = pr?.[AREAS.indexOf('base')] ?? 3, pNac = pr?.[AREAS.indexOf('nacional')] ?? 3;
+  w.mercado?.recrutamento.definir(c, dia, false, d >= 2 ? { perfil: 'rendimento', horizonte: 'curto' } : d <= -3 || (pBase <= 2 && pBase < pNac) ? { perfil: 'jovem', horizonte: 'longo' } : pNac === 1 && pBase > 2 ? { perfil: 'rendimento', horizonte: 'medio' } : undefined);
   const k = TIPOS_INFRA.indexOf(x.infra as TipoInfra);
   return { ...x, ano: r.ano, dia, decidido: dia, modo, ligaId: r.ligaId, alvoLiga: alvo, esperada: r.esperada, tacaId: r.taca?.id ?? null, contId: r.cont?.id ?? null,
-    adeptos0: s.adeptos[c] * 1000, infraNivel0: k >= 0 ? s.infra[c * N_INFRA + k] : 0 };
+    adeptos0: s.adeptos[c] * 1000, infraNivel0: k >= 0 ? s.infra[c * N_INFRA + k] : 0,
+    prioridades: x.prioridades ?? r.areas?.prioridades, areas: r.areas ? aplicarEscolhas(r.areas.lista, x.extras) : undefined };
 }
 
 export type EstadoObjectivo = 'cumprido' | 'em curso' | 'falhado';
-export interface LinhaAvaliacao { grupo: 'Desportivos' | 'Financeiros e comerciais' | 'Infraestruturas'; objectivo: string; actual: string; estado: EstadoObjectivo }
+export interface LinhaAvaliacao { grupo: 'Desportivos' | 'Financeiros e comerciais' | 'Infraestruturas'; objectivo: string; actual: string; estado: EstadoObjectivo; area?: Area }
 
 /** Nível atingido numa eliminatória (MataMata/Taça): `fim` = nível de quem ganha; d = rondas a contar do fim. */
 function nivelEliminatoria(fase: Map<number, number>, nRondas: number, venc: number | null, c: number, porFim: (d: number) => number, fim: number): { nivel: number; fora: boolean } | null {
@@ -178,6 +199,24 @@ function nivelEliminatoria(fase: Map<number, number>, nRondas: number, venc: num
   return { nivel: porFim(nRondas - 1 - r), fora: true };
 }
 
+/** Nível atingido numa prova continental (0 fora; 1 fase de liga … 7 vencedor) e se já está fora. */
+export function nivelNaProva(comp: Temporada['continentais'] extends Map<string, infer V> ? V : never, c: number): { nivel: number; fora: boolean } {
+  let nivel = 0, fora = false;
+  const ko: MataMata = 'final' in comp ? comp.final : comp.ko, po: MataMata | null = 'playoff' in comp ? comp.playoff : null;
+  const dentro = 'grupos' in comp ? comp.grupos.some((g) => g.clubes.includes(c)) : comp.equipas.some((x) => x.clube === c);
+  if (dentro) nivel = 1;
+  if (po?.participantes?.includes(c) || ko.participantes?.includes(c)) nivel = 2;
+  const n = nivelEliminatoria(ko.fase, ko.nRondas, ko.vencedorFinal, c, (d) => Math.max(2, 6 - d), 7);
+  if (n) { nivel = Math.max(nivel, n.nivel); fora = n.fora; }
+  // Antes do sorteio a prova ainda não tem equipas: ninguém está fora.
+  const sorteada = 'grupos' in comp ? comp.grupos.some((g) => g.clubes.length) : comp.equipas.length > 0;
+  if (!dentro) fora = sorteada;
+  else if (nivel === 1 && (po ? po.participantes !== null : ko.participantes !== null)) fora = true;
+  else if (nivel === 2 && po?.fase.has(c) && (po.fase.get(c) ?? 0) < po.nRondas) fora = true;
+  if (comp.terminada()) fora = true;
+  return { nivel, fora };
+}
+
 /** Como vão os objectivos (no dia). */
 export function avaliarObjectivos(w: World, c: number, o: ObjectivosEpoca, t: Temporada | undefined, dia: number): LinhaAvaliacao[] {
   const e = w.economia!, s = e.clubes, out: LinhaAvaliacao[] = [];
@@ -186,14 +225,14 @@ export function avaliarObjectivos(w: World, c: number, o: ObjectivosEpoca, t: Te
   // Liga.
   const L = t?.ano === o.ano ? [...t.ligas.values()].find((l) => l.regras.id === o.ligaId) : undefined;
   const pos = L ? L.classificacaoActual().findIndex((x) => x.clube === c) + 1 : 0;
-  out.push({ grupo: 'Desportivos', objectivo: `Liga: ${o.liga === 'titulo' ? 'ser campeão' : o.liga === 'manutencao' ? `manutenção (até ao ${o.alvoLiga}.º)` : `acabar até ao ${o.alvoLiga}.º`}`,
+  out.push({ area: 'nacional', grupo: 'Desportivos', objectivo: `Liga: ${o.liga === 'titulo' ? 'ser campeão' : o.liga === 'manutencao' ? `manutenção (até ao ${o.alvoLiga}.º)` : `acabar até ao ${o.alvoLiga}.º`}`,
     actual: pos ? `${pos}.º${L!.terminada() ? ' (final)' : ''}` : '—', estado: est(!!L?.terminada() && pos > 0 && pos <= o.alvoLiga, !!L?.terminada() && pos > o.alvoLiga) });
   // Taça.
   if (o.taca && o.tacaId) {
     const tc = t?.ano === o.ano ? t.tacas.get(o.tacaId) : undefined, alvo = FASES_TACA.indexOf(o.taca);
     const n = tc ? nivelEliminatoria(tc.fase, tc.nRondas, tc.vencedorFinal, c, (d) => (d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0), 4) : null;
     const nivel = n?.nivel ?? 0, fora = !!n?.fora || !!tc?.terminada();
-    out.push({ grupo: 'Desportivos', objectivo: `${tc?.nome ?? 'Taça'}: ${NOME_TACA[o.taca].toLowerCase()}`, actual: o.taca === 'nada' ? '—' : fora ? (nivel ? `chegou a: ${NOME_TACA[FASES_TACA[nivel]].replace(/^Chegar (à|aos|às) /, '').replace('Ganhar a taça', 'vencedor')}` : 'eliminado cedo') : 'em prova',
+    out.push({ area: 'nacional', grupo: 'Desportivos', objectivo: `${tc?.nome ?? 'Taça'}: ${NOME_TACA[o.taca].toLowerCase()}`, actual: o.taca === 'nada' ? '—' : fora ? (nivel ? `chegou a: ${NOME_TACA[FASES_TACA[nivel]].replace(/^Chegar (à|aos|às) /, '').replace('Ganhar a taça', 'vencedor')}` : 'eliminado cedo') : 'em prova',
       estado: o.taca === 'nada' ? 'cumprido' : est(nivel >= alvo, fora && nivel < alvo) });
   }
   // Prova continental.
@@ -201,36 +240,29 @@ export function avaliarObjectivos(w: World, c: number, o: ObjectivosEpoca, t: Te
     const alvo = FASES_CONT.indexOf(o.continental);
     const comp = t?.ano === o.ano ? t.continentais.get(o.contId) : undefined;
     let nivel = 0, fora = false;
-    if (comp) {
-      const ko: MataMata = 'final' in comp ? comp.final : comp.ko, po: MataMata | null = 'playoff' in comp ? comp.playoff : null;
-      const dentro = 'grupos' in comp ? comp.grupos.some((g) => g.clubes.includes(c)) : comp.equipas.some((x) => x.clube === c);
-      if (dentro) nivel = 1;
-      if (po?.participantes?.includes(c) || ko.participantes?.includes(c)) nivel = 2;
-      const n = nivelEliminatoria(ko.fase, ko.nRondas, ko.vencedorFinal, c, (d) => Math.max(2, 6 - d), 7);
-      if (n) { nivel = Math.max(nivel, n.nivel); fora = n.fora; }
-      if (!dentro) fora = true;
-      else if (nivel === 1 && (po ? po.participantes !== null : ko.participantes !== null)) fora = true;
-      else if (nivel === 2 && po?.fase.has(c) && (po.fase.get(c) ?? 0) < po.nRondas) fora = true;
-      if (comp.terminada()) fora = true;
-    } else if (t?.ano === o.ano && t.continentais.size) fora = true;
-    out.push({ grupo: 'Desportivos', objectivo: `${w.continental?.competicoes.find((x) => x.id === o.contId)?.nome ?? o.contId}: ${NOME_CONT[o.continental].toLowerCase()}`,
+    if (comp) ({ nivel, fora } = nivelNaProva(comp, c));
+    else if (t?.ano === o.ano && t.continentais.size) fora = true;
+    // Pré-eliminatória (play-off de acesso) ainda por jogar ou a decorrer: ainda não está fora.
+    const ac = t?.ano === o.ano ? t.acesso.get(`${o.contId}_PO`) : undefined;
+    if (fora && nivel === 0 && ac && (ac.participantes === null || ac.participantes.includes(c)) && !ac.terminada()) fora = false;
+    out.push({ area: 'continental', grupo: 'Desportivos', objectivo: `${w.continental?.competicoes.find((x) => x.id === o.contId)?.nome ?? o.contId}: ${NOME_CONT[o.continental].toLowerCase()}`,
       actual: o.continental === 'nada' ? '—' : nivel ? `${fora ? 'chegou a' : 'já em'}: ${NOME_CONT[FASES_CONT[nivel]].replace(/^(Chegar (à|aos|às)|Passar às) /, '').replace('Ganhar a prova', 'vencedor')}` : fora ? 'fora da prova' : 'pré-eliminatória',
       estado: o.continental === 'nada' ? 'cumprido' : est(nivel >= alvo, fora && nivel < alvo) });
   }
   // Financeiros e comerciais.
   const M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
   const rec = s.receitaEpoca(c);
-  out.push({ grupo: 'Financeiros e comerciais', objectivo: `Facturar ${M(o.faturacao)}`, actual: M(rec), estado: est(rec >= o.faturacao, fimEpoca) });
-  out.push({ grupo: 'Financeiros e comerciais', objectivo: `Massa salarial até ${M(o.salarios)}`, actual: M(s.folha[c]), estado: s.folha[c] <= s.orcSalarios[c] + 1 ? (fimEpoca ? 'cumprido' : 'em curso') : 'falhado' });
-  out.push({ grupo: 'Financeiros e comerciais', objectivo: `Transferências até ${M(o.transferencias)}`, actual: `${M(Math.max(0, s.orcTransferencias[c]))} por gastar`, estado: s.orcTransferencias[c] >= -1 ? (fimEpoca ? 'cumprido' : 'em curso') : 'falhado' });
+  out.push({ area: 'financeiro', grupo: 'Financeiros e comerciais', objectivo: `Facturar ${M(o.faturacao)}`, actual: M(rec), estado: est(rec >= o.faturacao, fimEpoca) });
+  out.push({ area: 'financeiro', grupo: 'Financeiros e comerciais', objectivo: `Massa salarial até ${M(o.salarios)}`, actual: M(s.folha[c]), estado: s.folha[c] <= s.orcSalarios[c] + 1 ? (fimEpoca ? 'cumprido' : 'em curso') : 'falhado' });
+  out.push({ area: 'financeiro', grupo: 'Financeiros e comerciais', objectivo: `Transferências até ${M(o.transferencias)}`, actual: `${M(Math.max(0, s.orcTransferencias[c]))} por gastar`, estado: s.orcTransferencias[c] >= -1 ? (fimEpoca ? 'cumprido' : 'em curso') : 'falhado' });
   const cam = e.camisolas?.meses.filter((x) => (x.mes >= 6 ? x.ano : x.ano - 1) === o.ano).reduce((a, x) => a + x.unidades, 0) ?? 0;
-  out.push({ grupo: 'Financeiros e comerciais', objectivo: `Vender ${Math.round(o.camisolas).toLocaleString('pt-PT')} camisolas`, actual: Math.round(cam).toLocaleString('pt-PT'), estado: est(cam >= o.camisolas, fimEpoca) });
+  out.push({ area: 'financeiro', grupo: 'Financeiros e comerciais', objectivo: `Vender ${Math.round(o.camisolas).toLocaleString('pt-PT')} camisolas`, actual: Math.round(cam).toLocaleString('pt-PT'), estado: est(cam >= o.camisolas, fimEpoca) });
   const cresc = o.adeptos0 > 0 ? ((s.adeptos[c] * 1000) / o.adeptos0 - 1) * 100 : 0;
-  out.push({ grupo: 'Financeiros e comerciais', objectivo: `Crescer ${String(o.socios).replace('.', ',')}% nos sócios`, actual: `${cresc >= 0 ? '+' : ''}${cresc.toFixed(1).replace('.', ',')}%`, estado: est(cresc >= o.socios, fimEpoca) });
+  out.push({ area: 'financeiro', grupo: 'Financeiros e comerciais', objectivo: `Crescer ${String(o.socios).replace('.', ',')}% nos sócios`, actual: `${cresc >= 0 ? '+' : ''}${cresc.toFixed(1).replace('.', ',')}%`, estado: est(cresc >= o.socios, fimEpoca) });
   // Infraestruturas.
   if (o.infra !== 'nenhuma') {
     const k = TIPOS_INFRA.indexOf(o.infra as TipoInfra), nivel = s.infra[c * N_INFRA + k], obra = obraEmCurso(w.economia!, c, o.infra as TipoInfra, o.dia);
-    out.push({ grupo: 'Infraestruturas', objectivo: `${NOME_INFRA[o.infra as TipoInfra]}: arrancar a obra para o nível ${o.infraNivel0 + 1}`, actual: nivel > o.infraNivel0 ? `nível ${nivel}` : obra ? 'obra em curso' : `nível ${nivel}, sem obra`, estado: est(nivel > o.infraNivel0 || obra, fimEpoca) });
+    out.push({ area: 'infra', grupo: 'Infraestruturas', objectivo: `${NOME_INFRA[o.infra as TipoInfra]}: arrancar a obra para o nível ${o.infraNivel0 + 1}`, actual: nivel > o.infraNivel0 ? `nível ${nivel}` : obra ? 'obra em curso' : `nível ${nivel}, sem obra`, estado: est(nivel > o.infraNivel0 || obra, fimEpoca) });
   }
   void dia;
   return out;
