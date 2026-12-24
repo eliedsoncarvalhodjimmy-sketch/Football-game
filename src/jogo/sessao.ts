@@ -317,8 +317,12 @@ export interface VistaJogo2D extends InfoJogo2D {
   /** Quem jogou ou esteve no banco (id do motor → nome, número, posição). */
   pessoas: Record<string, PessoaFilme>;
   /** Resultado final com o prolongamento (golos do prolongamento sem autor no motor 2D) e os penáltis. */
-  final: { golos: [number, number]; prol: boolean; pen?: [number, number] };
+  final: { golos: [number, number]; prol: boolean; pen?: [number, number];
+    /** 22/12/2026: golos do prolongamento [lado, nome, minuto] e a série de penáltis [lado, nome, marcou]. */
+    golosProl?: [0 | 1, string, number][]; serie?: [0 | 1, string, boolean][] };
   outros: OutroJogo2D[];
+  /** 22/12/2026: resumo da jornada ou da eliminatória (todos os jogos da mesma ronda: jogados e por jogar). */
+  ronda?: { titulo: string; jogos: { casa: string; fora: string; r: string | null; quando: string; nota: string; meu: boolean }[] };
   /** O filme (só o último jogo jogado nesta sessão; uma gravação carregada não o tem). */
   filme: { cab: CabecalhoFilme; pedacos: PedacoFilme[] } | null;
 }
@@ -1447,7 +1451,13 @@ export class Sessao {
     const outros: OutroJogo2D[] = [];
     for (const t of this.sim?.temporadas.values() ?? []) for (const j of t.jogos) {
       if (!p || j.comp !== p.comp || !j.r || (j.diaAbs ?? t.base + j.semana * 7 + j.dia) !== u.dia) continue;
-      if (j.casa === u.casa && j.fora === u.fora) { final = { golos: [j.r.gc, j.r.gf], prol: !!j.r.prol, pen: j.r.pen }; continue; }
+      if (j.casa === u.casa && j.fora === u.fora) {
+        const nome = (k: number) => (k >= 0 ? w.jogadores!.nomes[k] : 'Autogolo');
+        final = { golos: [j.r.gc, j.r.gf], prol: !!j.r.prol, pen: j.r.pen,
+          golosProl: j.r.extra?.g.map(([l, k, m]) => [l, nome(k), m] as [0 | 1, string, number]),
+          serie: j.r.extra?.p.map(([l, k, ok]) => [l, nome(k), ok === 1] as [0 | 1, string, boolean]) };
+        continue;
+      }
       // Minutos dos golos só para o ecrã (sorteio próprio: não mexe em nada).
       const rng = Rng.de(w.semente, 'minutos', u.chave, j.casa, j.fora), golos: [number, 0 | 1][] = [];
       const dur = j.r.prol ? 120 : 90;
@@ -1456,6 +1466,34 @@ export class Sessao {
       outros.push({ casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, gc: j.r.gc, gf: j.r.gf, golos: golos.sort((a, b) => a[0] - b[0]) });
     }
     const f = this.filme && this.filme.chave === u.chave && this.filme.cab ? { cab: this.filme.cab, pedacos: this.filme.pedacos } : null;
-    return { ...this.infoJogo2D(u.chave, u.casa, u.fora, u.dia), config: u.config, resultado: u.resumo.golos, resumo: u.resumo, pessoas, final, outros: outros.slice(0, 12), filme: f };
+    return { ...this.infoJogo2D(u.chave, u.casa, u.fora, u.dia), config: u.config, resultado: u.resumo.golos, resumo: u.resumo, pessoas, final, outros: outros.slice(0, 12), ronda: p ? this.resumoRonda(p.comp, p.ronda, p.segundaMao, u.casa, u.fora) : undefined, filme: f };
+  }
+
+  /** Jogos da mesma ronda (jornada da liga ou eliminatória/mão) da competição: os jogados com o resultado (agregado e
+   *  penáltis na 2.ª mão) e os por jogar com a data. */
+  private resumoRonda(comp: string, ronda: number, segunda: boolean, casa: number, fora: number): VistaJogo2D['ronda'] {
+    const w = this.w!;
+    for (const t of this.sim?.temporadas.values() ?? []) {
+      const meu = t.jogos.find((j) => j.comp === comp && j.ronda === ronda && j.casa === casa && j.fora === fora && !!j.ida === segunda);
+      if (!meu) continue;
+      const igual = (j: JogoR) => j.comp === comp && j.ronda === ronda && !!j.ida === segunda;
+      const vistos = new Set<JogoR>();
+      const lista: JogoR[] = [];
+      for (const j of t.jogos) if (igual(j)) { vistos.add(j); lista.push(j); }
+      for (const c of t.comps) for (const j of c.jogosPrevistos?.(meu.semana) ?? []) if (!j.r && igual(j) && !vistos.has(j)) { vistos.add(j); lista.push(j); }
+      const dia = (j: JogoR) => j.diaAbs ?? t.base + j.semana * 7 + j.dia;
+      lista.sort((a, b) => dia(a) - dia(b) || w.reputacao[b.casa] - w.reputacao[a.casa]);
+      const liga = t.ligas.has(comp);
+      const titulo = liga ? `${ronda}.ª jornada` : segunda ? 'Eliminatória · 2.ª mão' : meu.decisivo ? 'Eliminatória · jogo único' : comp.endsWith('_ko') || comp.endsWith('_pe') || !t.comps.some((c) => c.id === comp && c.tipo === 'continental') ? 'Eliminatória · 1.ª mão' : `${ronda}.ª jornada`;
+      const jogos = lista.slice(0, 40).map((j) => {
+        let nota = '';
+        if (j.r && j.ida?.r) nota = `agr. ${j.r.gc + j.ida.r.gf}–${j.r.gf + j.ida.r.gc}`;
+        if (j.r?.pen) nota += `${nota ? ', ' : ''}pen. ${j.r.pen[0]}–${j.r.pen[1]}`;
+        else if (j.r?.prol) nota += `${nota ? ', ' : ''}a.p.`;
+        return { casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, r: j.r ? `${j.r.gc} – ${j.r.gf}` : null, quando: dataPt(dia(j)), nota, meu: j === meu };
+      });
+      return { titulo, jogos };
+    }
+    return undefined;
   }
 }

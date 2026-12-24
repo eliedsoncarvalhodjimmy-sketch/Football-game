@@ -8,6 +8,9 @@ export interface Resultado {
   prol?: boolean;
   /** Penáltis [casa, fora]. */
   pen?: [number, number];
+  /** 22/12/2026 (só no jogo do utilizador no motor 2D): golos do prolongamento [lado, jogador (−1 autogolo), minuto] e a
+   *  série de penáltis [lado, jogador, marcou]. */
+  extra?: { g: [0 | 1, number, number][]; p: [0 | 1, number, 0 | 1][] };
 }
 
 export interface JogoR extends Jogo {
@@ -23,7 +26,7 @@ export interface JogoR extends Jogo {
   /** Dia absoluto (dias desde 1970-01-01), preenchido quando o jogo é simulado. */
   diaAbs?: number;
   /** Marcadores e expulsos de cada lado [casa, fora] (modo com jogadores; para a imprensa, Prompt 16). */
-  ev?: { m: [number[], number[]]; v: [number[], number[]] };
+  ev?: { m: [number[], number[]]; v: [number[], number[]]; a?: [number[], number[]] };
   /** Fechado na carreira dos jogadores (contado uma vez; src/players/carreira.ts). */
   fechado?: 1;
 }

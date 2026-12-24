@@ -91,41 +91,49 @@ export const E22 = {
     descida: [0.3, 0.5], descida_secundarios: 0.2, sem_europa: 0.1, champions: [0.1, 0.2], titulo: [0.05, 0.1], kit_exito: [0.05, 0.15],
     escandalo_prob: 0.005, escandalo_secundarios: 0.15, escandalo_multa: 0.5,
     aviso_meses: 12,
-    /** [C] Outras receitas comerciais (museu, tours, digital): elasticidade aos fãs activos. */
-    outros_fas: 0.5,
+    /** [C] Tectos mundiais por contrato (22/12/2026: nenhum patrocínio de camisola passa de ~80 M€/ano, nem os secundários
+     *  somados de ~90 M€, nem o equipamento de ~150 M€); crescem `crescimento`/ano a partir de `ano_base`. O que a
+     *  calibração dá a mais vai para «outros» (hospitalidade, lugares premium, museu, digital). */
+    tecto: { principal: 80e6, secundarios: 90e6, equipamento: 150e6, crescimento: 0.03, ano_base: 2026 },
+    /** [C] Outras receitas comerciais (museu, tours, digital, hospitalidade): elasticidade aos fãs activos (0,5 → 1,25 a 22/12/2026,
+     *  quando o excesso dos tectos dos contratos passou para aqui: segue a popularidade do clube). */
+    outros_fas: 1.25,
   },
   /** Mercado de patrocínio por país (Bloco 2): choques raros e ciclos. */
   macro: { choque_prob: 0.06, choque: 0.08, choque_anos: [2, 3], peso_crescimento: 0.6, infl_tecto: 0.09, infl_base: 0.06, infl_excesso: 0.1, ipc_ref: 50000, ipc_min: 0.35, ipc_max: 1.6 },
 };
 
 /** Âncoras dos clubes (nome e aliases, país, liga; `ordem` = posição por reputação na liga quando o nome não liga).
- *  unidades: camisolas/ano; kit_base / kit_total: equipamento M€/ano; preco: preço de lista €; royalty: retalho próprio. */
+ *  unidades: camisolas/ano; kit_base / kit_total: equipamento M€/ano; preco: preço de lista €; royalty: retalho próprio.
+ *  principal / secundarios (22/12/2026): patrocínio principal (camisola, com naming quando o há) e secundários, M€/ano
+ *  (valores públicos aproximados). */
 export interface Ancora22 {
   id: string; nomes?: string[]; pais: string; liga: string; ordem?: number;
   unidades?: number; preco?: number; kit_base?: number; kit_total?: number; royalty?: number; socios?: number; confianca: string;
+  principal?: number; secundarios?: number;
 }
 
 export const ANCORAS_22: Ancora22[] = [
-  { id: 'Real Madrid', nomes: ['Real Madrid CF'], pais: 'ESP', liga: 'ESP1', ordem: 1, unidades: 3_133_000, preco: 110, kit_base: 120e6, socios: 99_781, confianca: 'A' },
-  { id: 'Barcelona', nomes: ['FC Barcelona', 'Barça'], pais: 'ESP', liga: 'ESP1', ordem: 2, unidades: 2_940_000, preco: 110, kit_total: 175e6, socios: 150_317, confianca: 'A' },
-  { id: 'Atlético de Madrid', nomes: ['Atlético Madrid', 'Atletico Madrid'], pais: 'ESP', liga: 'ESP1', unidades: 600_000, confianca: 'B' },
-  { id: 'PSG', nomes: ['Paris Saint-Germain', 'Paris SG'], pais: 'FRA', liga: 'FRA1', ordem: 1, unidades: 2_546_000, kit_total: 97e6, confianca: 'A' },
-  { id: 'Bayern', nomes: ['FC Bayern München', 'Bayern München', 'Bayern Munich', 'FC Bayern'], pais: 'GER', liga: 'GER1', ordem: 1, unidades: 2_377_000, preco: 100, kit_total: 171e6, socios: 450_000, confianca: 'A' },
-  { id: 'Dortmund', nomes: ['Borussia Dortmund', 'BVB'], pais: 'GER', liga: 'GER1', unidades: 650_000, preco: 100, confianca: 'B' },
+  { id: 'Real Madrid', nomes: ['Real Madrid CF'], pais: 'ESP', liga: 'ESP1', ordem: 1, unidades: 3_133_000, preco: 110, kit_base: 120e6, socios: 99_781, confianca: 'A', principal: 70e6, secundarios: 75e6 },
+  { id: 'Barcelona', nomes: ['FC Barcelona', 'Barça'], pais: 'ESP', liga: 'ESP1', ordem: 2, unidades: 2_940_000, preco: 110, kit_base: 125e6, royalty: 0.22, socios: 150_317, confianca: 'A', principal: 70e6, secundarios: 65e6 },
+  { id: 'Atlético de Madrid', nomes: ['Atlético Madrid', 'Atletico Madrid'], pais: 'ESP', liga: 'ESP1', unidades: 600_000, confianca: 'B', principal: 40e6, secundarios: 30e6 },
+  { id: 'PSG', nomes: ['Paris Saint-Germain', 'Paris SG'], pais: 'FRA', liga: 'FRA1', ordem: 1, unidades: 2_546_000, kit_total: 97e6, confianca: 'A', principal: 70e6, secundarios: 70e6 },
+  { id: 'Bayern', nomes: ['FC Bayern München', 'Bayern München', 'Bayern Munich', 'FC Bayern'], pais: 'GER', liga: 'GER1', ordem: 1, unidades: 2_377_000, preco: 100, kit_total: 171e6, socios: 450_000, confianca: 'A', principal: 50e6, secundarios: 80e6 },
+  { id: 'Dortmund', nomes: ['Borussia Dortmund', 'BVB'], pais: 'GER', liga: 'GER1', unidades: 650_000, preco: 100, confianca: 'B', principal: 30e6, secundarios: 40e6 },
   { id: 'Stuttgart', nomes: ['VfB Stuttgart'], pais: 'GER', liga: 'GER1', unidades: 150_000, confianca: 'A' },
   { id: 'Schalke', nomes: ['FC Schalke 04', 'Schalke 04'], pais: 'GER', liga: 'GER2', socios: 200_000, confianca: 'A' },
   { id: 'Köln', nomes: ['1. FC Köln', 'FC Köln', 'Colónia'], pais: 'GER', liga: 'GER1', socios: 160_000, confianca: 'A' },
   { id: 'Inter Miami', nomes: ['Inter Miami CF'], pais: 'USA', liga: 'USA1', ordem: 1, unidades: 2_166_000, preco: 115, confianca: 'A' },
   { id: 'Boca Juniors', nomes: ['Boca'], pais: 'ARG', liga: 'ARG1', ordem: 1, unidades: 1_933_000, socios: 315_000, confianca: 'A' },
   { id: 'River Plate', nomes: ['River'], pais: 'ARG', liga: 'ARG1', ordem: 2, unidades: 1_000_000, socios: 352_000, confianca: 'C' },
-  { id: 'Manchester United', nomes: ['Man United', 'Man Utd'], pais: 'ENG', liga: 'ENG1', unidades: 1_855_000, kit_base: 105e6, confianca: 'A' },
-  { id: 'Chelsea', pais: 'ENG', liga: 'ENG1', unidades: 1_422_000, confianca: 'A' },
-  { id: 'Arsenal', pais: 'ENG', liga: 'ENG1', unidades: 1_100_000, kit_total: 120e6, confianca: 'B' },
-  { id: 'Liverpool', pais: 'ENG', liga: 'ENG1', unidades: 1_100_000, kit_total: 132e6, confianca: 'B' },
-  { id: 'Tottenham', nomes: ['Tottenham Hotspur', 'Spurs'], pais: 'ENG', liga: 'ENG1', unidades: 700_000, kit_total: 96e6, confianca: 'B' },
-  { id: 'Inter', nomes: ['Internazionale', 'Inter Milan'], pais: 'ITA', liga: 'ITA1', unidades: 600_000, kit_total: 46e6, confianca: 'B' },
-  { id: 'Juventus', pais: 'ITA', liga: 'ITA1', unidades: 600_000, confianca: 'B' },
-  { id: 'Milan', nomes: ['AC Milan'], pais: 'ITA', liga: 'ITA1', unidades: 500_000, confianca: 'B' },
+  { id: 'Manchester United', nomes: ['Man United', 'Man Utd'], pais: 'ENG', liga: 'ENG1', unidades: 1_855_000, kit_base: 105e6, confianca: 'A', principal: 70e6, secundarios: 60e6 },
+  { id: 'Chelsea', pais: 'ENG', liga: 'ENG1', unidades: 1_422_000, confianca: 'A', principal: 45e6, secundarios: 50e6 },
+  { id: 'Arsenal', pais: 'ENG', liga: 'ENG1', unidades: 1_100_000, kit_total: 120e6, confianca: 'B', principal: 58e6, secundarios: 50e6 },
+  { id: 'Liverpool', pais: 'ENG', liga: 'ENG1', unidades: 1_100_000, kit_total: 132e6, confianca: 'B', principal: 58e6, secundarios: 60e6 },
+  { id: 'Tottenham', nomes: ['Tottenham Hotspur', 'Spurs'], pais: 'ENG', liga: 'ENG1', unidades: 700_000, kit_total: 96e6, confianca: 'B', principal: 47e6, secundarios: 35e6 },
+  { id: 'Inter', nomes: ['Internazionale', 'Inter Milan'], pais: 'ITA', liga: 'ITA1', unidades: 600_000, kit_total: 46e6, confianca: 'B', principal: 30e6, secundarios: 30e6 },
+  { id: 'Juventus', pais: 'ITA', liga: 'ITA1', unidades: 600_000, confianca: 'B', principal: 45e6, secundarios: 40e6 },
+  { id: 'Milan', nomes: ['AC Milan'], pais: 'ITA', liga: 'ITA1', unidades: 500_000, confianca: 'B', principal: 30e6, secundarios: 30e6 },
   { id: 'Flamengo', nomes: ['CR Flamengo'], pais: 'BRA', liga: 'BRA1', unidades: 1_677_000, socios: 109_000, confianca: 'A' },
   { id: 'Palmeiras', pais: 'BRA', liga: 'BRA1', unidades: 450_000, socios: 185_000, confianca: 'C' },
   { id: 'Corinthians', pais: 'BRA', liga: 'BRA1', unidades: 450_000, socios: 118_500, confianca: 'C' },

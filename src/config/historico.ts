@@ -4,7 +4,8 @@
  *  Só clubes que são de facto o mesmo (ex.: "Madrid" era o Real Madrid na II República; "Ambrosiana-Inter" o Inter). */
 export const NOMES_EQUIVALENTES: Record<string, string[]> = {
   'Real Madrid': ['Madrid'],
-  'Athletic Bilbao': ['Athletic de Bilbao', 'Atlético Bilbao'],
+  'Athletic Bilbao': ['Athletic de Bilbao', 'Atlético Bilbao', 'Athletic Club'],
+  'Dynamo Kyiv': ['Dínamo de Kiev', 'Dynamo Kiev', 'Dinamo Kiev'],
   'Atlético de Madrid': ['Atlético Aviación'],
   Villarreal: ['Villareal'],
   Espanyol: ['Español'],

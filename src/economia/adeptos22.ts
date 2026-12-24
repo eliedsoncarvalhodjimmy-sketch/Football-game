@@ -94,6 +94,12 @@ export function comercialAno(x: Float64Array, o: number): number {
   return x[o + F.PRINC] + x[o + F.SEC] + x[o + F.KIT] + x[o + F.OUTROS] + royaltiesAno(x, o);
 }
 
+/** Tecto mundial de um contrato comercial no ano (22/12/2026): principal, secundários ou equipamento. */
+export function tectoContrato(tipo: 'principal' | 'secundarios' | 'equipamento', ano: number): number {
+  const T = E22.comercial.tecto;
+  return T[tipo] * Math.pow(1 + T.crescimento, Math.max(0, ano - T.ano_base));
+}
+
 /** Factor de renovação dos contratos: (rep/100)^1,4·(1 + 0,35·S)·m_patroc·factor da liga (TV)·sectores. */
 export function factorRenovacao(rep: number, S: number, mPatroc: number, fTV: number, sector = 1): number {
   const K = E22.comercial;
@@ -310,18 +316,18 @@ export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio):
   const renovados: number[] = [];
   if (x[o + F.PRINC_FIM] <= c.ano && !((c.naoRenovar ?? 0) & 1)) {
     const anos = rng.int(Cm.anos_principal[0], Cm.anos_principal[1]);
-    x[o + F.PRINC] = x[o + F.PRINC0] * fr * ruido(); x[o + F.PRINC_FIM] = c.ano + anos; x[o + F.CLAUS_EUR] = 0; x[o + F.CLAUS_DESC] = 0;
+    x[o + F.PRINC] = Math.min(tectoContrato('principal', c.ano + 1), x[o + F.PRINC0] * fr * ruido()); x[o + F.PRINC_FIM] = c.ano + anos; x[o + F.CLAUS_EUR] = 0; x[o + F.CLAUS_DESC] = 0;
     renovados.push(F.PRINC); renovado.push({ tipo: 'principal', valor: 0, anos }); ev |= EV.REN_PRINCIPAL;
   }
   if (x[o + F.SEC_FIM] <= c.ano && !((c.naoRenovar ?? 0) & 2)) {
     const anos = rng.int(Cm.anos_secundarios[0], Cm.anos_secundarios[1]);
-    x[o + F.SEC] = x[o + F.SEC0] * fr * ruido(); x[o + F.SEC_FIM] = c.ano + anos;
+    x[o + F.SEC] = Math.min(tectoContrato('secundarios', c.ano + 1), x[o + F.SEC0] * fr * ruido()); x[o + F.SEC_FIM] = c.ano + anos;
     renovados.push(F.SEC); renovado.push({ tipo: 'secundarios', valor: 0, anos }); ev |= EV.REN_SECUNDARIOS;
   }
   if (x[o + F.KIT_FIM] <= c.ano && !((c.naoRenovar ?? 0) & 4)) {
     const anos = rng.int(Cm.anos_equipamento[0], Cm.anos_equipamento[1]);
     const vendas = Math.sqrt(Math.max(0.05, x[o + F.CAM]) / Math.max(1, x[o + F.UNID0]));
-    x[o + F.KIT] = x[o + F.KIT0] * Math.sqrt(fr) * vendas * ruido(); x[o + F.KIT_FIM] = c.ano + anos;
+    x[o + F.KIT] = Math.min(tectoContrato('equipamento', c.ano + 1), x[o + F.KIT0] * Math.sqrt(fr) * vendas * ruido()); x[o + F.KIT_FIM] = c.ano + anos;
     renovados.push(F.KIT); renovado.push({ tipo: 'equipamento', valor: 0, anos }); ev |= EV.REN_EQUIPAMENTO;
   }
   // Outros (museu, tours, digital, naming): inflação e os fãs activos (elasticidade 0,5) — sem contrato fixo.

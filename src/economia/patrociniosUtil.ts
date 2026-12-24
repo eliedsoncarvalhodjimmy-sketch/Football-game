@@ -1,6 +1,6 @@
 // Propostas de patrocínio do director comercial ao clube do utilizador (21/12/2026). Puro e determinístico (semente).
 import { PROPOSTAS_PATROCINIO as P } from '../config/patrocinios.ts';
-import { F, N_F, sPrestigio, factorRenovacao } from './adeptos22.ts';
+import { F, N_F, sPrestigio, factorRenovacao, tectoContrato } from './adeptos22.ts';
 import { LIGAS_ECONOMIA } from './ligasEconomia.ts';
 import { CHOQUES_22 } from '../config/economia22.ts';
 import { Rng } from '../core/rng.ts';
@@ -53,7 +53,7 @@ export function prepararPropostas(w: World, c: number, dia: number): PropostaPat
     const fb = tipo === 'principal' ? 1 : P.fraccao_outros;
     const opcoes = P.opcoes.map((op, k): OpcaoPatroc => {
       const novo = k > 0 ? interesse * Math.exp(rng.normal(0, N.ruido)) : 1;
-      const valor = Math.round(base * op.fixo * novo / 1e4) * 1e4;
+      const valor = Math.round(Math.min(base, tectoContrato(tipo, ano + 1)) * op.fixo * novo / 1e4) * 1e4;
       const ucl = op.ucl * fb, uel = tipo === 'principal' ? op.uel : 0, titulo = op.titulo * fb;
       return { id: op.id, nome: op.nome, valor, anos: rng.int(op.anos[0], op.anos[1]), ucl, uel, titulo, esperado: Math.round(valor * (1 + pU * ucl + (1 - pU) * pE * uel + pT * titulo)) };
     });

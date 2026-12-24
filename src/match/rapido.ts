@@ -7,6 +7,7 @@ import { aplicarEstilos, estiloDe } from './estilos.ts';
 import { Rng } from '../core/rng.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { IDX_PAPEL, POSICOES } from '../config/papeis.ts';
+import { PESO_MARCADOR_PAPEL } from '../config/motor.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
 import { ESTADO as E } from '../config/estado.ts';
 import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
@@ -142,11 +143,7 @@ export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: R
 
 const PESO_MARCADOR: number[] = (() => {
   const v = new Array(30).fill(0.05);
-  const def: Record<string, number> = {
-    gr_cla: 0.001, gr_lib: 0.001, dc_def: 0.07, dc_con: 0.06, lat_def: 0.06, lat_ofe: 0.12, ala: 0.15, mdc_tri: 0.08, mdc_con: 0.1,
-    mc_b2b: 0.3, mc_cri: 0.22, mc_cob: 0.12, mo_10: 0.45, mo_che: 0.6, ext_cla: 0.45, ext_inv: 0.65, pl_fin: 1.2, pl_f9: 0.75, pl_piv: 1.0, pl_pre: 0.9,
-  };
-  for (const [k, x] of Object.entries(def)) v[IDX_PAPEL[k]] = x;
+  for (const [k, x] of Object.entries(PESO_MARCADOR_PAPEL)) v[IDX_PAPEL[k]] = x;
   return v;
 })();
 const PESO_ASSIST: number[] = (() => {
@@ -240,7 +237,7 @@ function marcadorArranque(w: World, j: number, dia: number): number {
   return k === undefined ? 1 : 1 + (k - 1) * pesoArranque(w, dia);
 }
 
-export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela): ResumoLado {
+export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela, golosProl = 0): ResumoLado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[lado.clube];
   const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng);
@@ -262,7 +259,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     const p = escolherPonderado(rng, parts, (x) => pRemate.get(x.j)!);
     if (p) st.eRemates[p.j]++;
   }
-  for (let g = 0; !d && g < golos; g++) {
+  // 22/12/2026: no motor 2D o prolongamento não é jogado; os golos dele (`golosProl`) ganham autor como no modo rápido.
+  for (let g = 0; g < (d ? golosProl : golos); g++) {
     if (rng.chance(RAPIDO.autogolos)) continue; // autogolo do adversário
     const m = escolherPonderado(rng, parts, (x) => pGolo.get(x.j)!);
     if (!m) continue;
@@ -406,7 +404,7 @@ function registarDetalhe(st: PlayerStore, r: ResumoLado, d: DetalheLado) {
 }
 
 /** Penáltis (desempate) com os 5 melhores marcadores contra o guarda-redes. */
-export function desempatePenaltis(w: World, casa: Lado, fora: Lado, rng: Rng, info?: { tentativas: number }): [number, number] {
+export function desempatePenaltis(w: World, casa: Lado, fora: Lado, rng: Rng, info?: { tentativas: number; serie?: [0 | 1, number, 0 | 1][] }): [number, number] {
   const st = w.jogadores!;
   // Acção "penálti" (Prompt 13): marcadores pela acção; duelo contra o guarda-redes, na escala de antes (0,012 por ponto).
   const prob = (atacante: Lado, defensor: Lado) => {
@@ -416,16 +414,19 @@ export function desempatePenaltis(w: World, casa: Lado, fora: Lado, rng: Rng, in
     const fixo = w.motor!.marcadorFixo(atacante.clube, 'penaltis');
     if (fixo !== undefined && marc.includes(fixo)) marc.unshift(...marc.splice(marc.indexOf(fixo), 1));
     const defesa = valorAccao(st, gr, 'penalti', 'def');
-    return (k: number) => {
+    return (k: number): [number, number] => {
       const j = marc[k % marc.length];
-      return clamp(RAPIDO.penalti_base + 0.012 * (valorAccao(st, j, 'penalti') - defesa), 0.55, 0.9);
+      return [j, clamp(RAPIDO.penalti_base + 0.012 * (valorAccao(st, j, 'penalti') - defesa), 0.55, 0.9)];
     };
   };
   const pc = prob(casa, fora), pf = prob(fora, casa);
+  // Série (22/12/2026, para o ecrã): [lado, marcador, marcou], pela ordem dos remates; o sorteio é o mesmo de antes.
+  const serie = info?.serie;
+  const bater = (lado: 0 | 1, k: number) => { const [j, p] = (lado ? pf : pc)(k); const ok = rng.next() < p; serie?.push([lado, j, ok ? 1 : 0]); return ok; };
   let a = 0, b = 0;
-  for (let k = 0; k < 5; k++) { if (rng.next() < pc(k)) a++; if (rng.next() < pf(k)) b++; }
+  for (let k = 0; k < 5; k++) { if (bater(0, k)) a++; if (bater(1, k)) b++; }
   let k = 5;
-  for (; a === b && k < 30; k++) { if (rng.next() < pc(k)) a++; if (rng.next() < pf(k)) b++; }
+  for (; a === b && k < 30; k++) { if (bater(0, k)) a++; if (bater(1, k)) b++; }
   if (info) info.tentativas = k;
   if (a === b) a++;
   return [a, b];

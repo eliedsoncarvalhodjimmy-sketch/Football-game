@@ -702,6 +702,10 @@ select[multiple] { min-height: 140px; }
 .cj-relato { background: var(--c, var(--cartao-2)); color: var(--t, var(--texto)); border-radius: var(--raio); padding: 10px 14px; font-weight: 600; min-height: 40px; transition: background .25s; }
 .cj-final { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--cartao); border: 1px solid var(--bom); border-radius: var(--raio); padding: 12px 16px; }
 .cj-final[hidden] { display: none; }
+.cj-final-det { flex-basis: 100%; order: 2; font-size: .9em; line-height: 1.6; }
+.cj-final-det:empty { display: none; }
+.cj-outro.meu { font-weight: 600; background: color-mix(in srgb, var(--bom) 12%, transparent); border-radius: 6px; }
+.cj-ronda-tit { margin: 0 0 6px; }
 .cj-grelha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
 .cj-painel { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 12px; min-width: 0; }
 .cj-painel[hidden] { display: none; }

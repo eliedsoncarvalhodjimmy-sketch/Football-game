@@ -2968,3 +2968,26 @@ cerca de 6,5 dos 10 asiáticos.
   - O director recomenda (★) a opção com maior valor esperado, pela reputação do clube no país e pela Europa da época.
     - O presidente escolhe nas Reuniões; se não escolher até ao fecho da época, fica a recomendação.
   - Só para o clube do utilizador. A IA continua com a renovação automática.
+- 22/12/2026 — Correcções depois de uma época com um clube grande:
+  - Patrocínios: os contratos dos grandes tinham todo o comercial calibrado (o principal do Barcelona chegava a 225 M€/ano).
+    - As âncoras têm agora `principal` e `secundarios` (valores públicos aproximados).
+    - Há tectos mundiais por contrato (principal 80, secundários 90, equipamento 150 M€/ano em 2026; +3%/ano). Valem no ano 0, nas renovações e nas propostas do director comercial.
+    - O total do ano 0 não muda: o que passa dos contratos vai para «Outros» (hospitalidade, museu, visitas, digital, eventos).
+    - «Outros» segue os fãs activos com elasticidade 1,25 (antes 0,5), para continuar a reagir à popularidade.
+    - Barcelona: equipamento 125 M€ e retalho próprio (royalty 0,22) em vez do total de 175 M€.
+  - Novo Camp Nou: capacidade 105 000 (só nos ficheiros privados de dados reais).
+  - Histórico de prémios e de campeões: o nome guardado liga ao clube do mundo pelo nome exacto, pelas equivalências e pelos nomes que o contêm como palavras («FC Barcelona», «AC Milan»).
+    - Entre os candidatos fica o de maior reputação. «A / B» (mudou de clube na época) usa o primeiro.
+  - Prolongamento no jogo do utilizador: o motor 2D só joga 90′.
+    - Os golos do prolongamento ganham autor como no modo rápido, com minuto 91–120 (sorteio próprio).
+    - A série de penáltis guarda quem bateu e se marcou. O sorteio dos penáltis é o mesmo de antes.
+  - Calendário: as fases a eliminar das continentais (`<id>_pe`, `<id>_ko`) têm o tipo e o nome da prova (antes caíam em «LIGA»).
+  - No fim do jogo, o painel «Outros jogos» mostra o resumo da jornada ou da eliminatória.
+    - Inclui todos os jogos da mesma ronda e mão: os jogados com o resultado (agregado, prolongamento e penáltis) e os por jogar com a data.
+  - Estatísticas das competições: golos e assistências só da competição seleccionada (nas continentais com play-off e eliminatórias), a partir dos jogos da época.
+    - Os jogos guardam agora também as assistências. Os jogos de gravações antigas não as têm.
+    - Sai a coluna de jogos. As estatísticas de todas as competições ficam na ficha do jogador.
+  - Golos: medido numa época com dados reais (só liga). Os golos por jogo estavam certos (2,5–3,1), mas havia goleadores a mais (Itália: 9 jogadores ≥ 20).
+    - O peso de marcador por papel passou para `src/config/motor.ts` (`PESO_MARCADOR_PAPEL`): menos nos pontas-de-lança e extremos, mais nos centrais e médios.
+    - O reforço dos goleadores reais da 1.ª época baixou de 4× para 2,5× no máximo.
+    - Depois disto, o melhor marcador de cada equipa faz em média 30% dos golos dela (como no real).

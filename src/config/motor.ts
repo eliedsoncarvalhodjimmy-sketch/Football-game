@@ -5,6 +5,14 @@ export const MOTOR = {
   modo_forca: 'onze' as 'onze' | 'reputacao',
 };
 
+/** Peso de marcador por papel no modo rápido (× finalização e minutos). 22/12/2026: os pontas-de-lança e os extremos
+ *  marcavam demais (Itália com 9 jogadores ≥ 20 golos de liga numa época; real 2–4). Antes: dc 0,07/0,06; mc_b2b 0,3;
+ *  mc_cri 0,22; mo_che 0,6; ext_cla 0,45; ext_inv 0,65; pl_fin 1,2; pl_f9 0,75; pl_piv 1; pl_pre 0,9. */
+export const PESO_MARCADOR_PAPEL: Record<string, number> = {
+  gr_cla: 0.001, gr_lib: 0.001, dc_def: 0.09, dc_con: 0.08, lat_def: 0.06, lat_ofe: 0.12, ala: 0.15, mdc_tri: 0.08, mdc_con: 0.1,
+  mc_b2b: 0.32, mc_cri: 0.24, mc_cob: 0.12, mo_10: 0.45, mo_che: 0.55, ext_cla: 0.4, ext_inv: 0.5, pl_fin: 0.8, pl_f9: 0.55, pl_piv: 0.7, pl_pre: 0.65,
+};
+
 export const RAPIDO = {
   /** Conversão de remates em golos (para o número de remates). */
   conversao: 0.11,

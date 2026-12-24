@@ -309,7 +309,8 @@ export class Temporada {
     j.r = { gc, gf };
     let duracao = 90;
     const xgTot: [number, number] = [xg[0], xg[1]];
-    const infoPen = { tentativas: 0 };
+    const infoPen: { tentativas: number; serie?: [0 | 1, number, 0 | 1][] } = { tentativas: 0, serie: d2 ? [] : undefined };
+    let prol: [number, number] = [0, 0];
     if (j.decisivo) {
       let c = gc, f = gf;
       if (j.ida) { c += j.ida.r!.gf; f += j.ida.r!.gc; }
@@ -317,7 +318,7 @@ export class Temporada {
         const a = rng.poisson(xg[0] * SIMULACAO_ONZE.prolongamento);
         const b = rng.poisson(xg[1] * SIMULACAO_ONZE.prolongamento);
         xgTot[0] += xg[0] * SIMULACAO_ONZE.prolongamento; xgTot[1] += xg[1] * SIMULACAO_ONZE.prolongamento;
-        j.r.gc += a; j.r.gf += b; j.r.prol = true; duracao = 120;
+        j.r.gc += a; j.r.gf += b; j.r.prol = true; duracao = 120; prol = [a, b];
         if (a === b) { j.r.pen = desempatePenaltis(w, casa, fora, rng, infoPen); }
       }
     }
@@ -336,11 +337,20 @@ export class Temporada {
     }
     const det = (k: 0 | 1) => d2 ? { marcadores: d2.marcadores[k], assistencias: d2.assistencias[k], rematesPor: d2.rematesPor[k], amarelos: d2.amarelos[k], vermelhos: d2.vermelhos[k], minutos: d2.minutos[k],
       entradas: d2.entradas?.[k], lesoes: d2.lesoes?.[k], notas: d2.notas?.[k] } : undefined;
-    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC);
-    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF);
+    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC, prol[0]);
+    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF, prol[1]);
+    if (d2 && j.r.prol) {
+      // Autores e minutos do prolongamento (sorteio próprio dos minutos) e a série de penáltis, para o ecrã do jogo.
+      const rm = Rng.de(w.semente, 'prolongamento', chave), g: [0 | 1, number, number][] = [];
+      ([[rc, 0, d2.marcadores[0].length], [rf, 1, d2.marcadores[1].length]] as const).forEach(([r, lado, n0]) => {
+        const extra = r.marcadores.slice(n0);
+        for (let k = 0; k < prol[lado]; k++) g.push([lado, extra[k] ?? -1, rm.int(91, 120)]);
+      });
+      j.r.extra = { g: g.sort((x, y) => x[2] - y[2]), p: infoPen.serie ?? [] };
+    }
     // Carreira (18/12/2026): o fecho do jogo, uma vez por jogo.
     fecharJogoClube(w, j, dia, [{ participantes: rc.participantes ?? [], marcadores: rc.marcadores, assistencias: rc.assistencias }, { participantes: rf.participantes ?? [], marcadores: rf.marcadores, assistencias: rf.assistencias }]);
-    j.ev = { m: [rc.marcadores, rf.marcadores], v: [rc.vermelhos, rf.vermelhos] };
+    j.ev = { m: [rc.marcadores, rf.marcadores], v: [rc.vermelhos, rf.vermelhos], a: [rc.assistencias, rf.assistencias] };
     j.est = { xg: [Math.round(xgTot[0] * 100) / 100, Math.round(xgTot[1] * 100) / 100], remates: [rc.remates, rf.remates] };
     if (d2) j.detalhado = true;
   }

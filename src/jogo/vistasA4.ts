@@ -40,7 +40,7 @@ import { indiceRiqueza, tectoSalario } from '../economia/contratos.ts';
 import { destinosPromocao } from '../staff/promocao.ts';
 import { alvoRenovacao, impedimento, pedidoInicial, exigido, abrir as abrirRenov, type RespostaRenov } from '../staff/renovacao.ts';
 import { RENOVACAO, RENOVACAO_STAFF, STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
-import { PREMIOS_HISTORICO, INICIO_HISTORICO } from '../config/historico.ts';
+import { PREMIOS_HISTORICO, INICIO_HISTORICO, NOMES_EQUIVALENTES } from '../config/historico.ts';
 import { rotuloEpoca } from '../historico/historico.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { salarioPedido } from '../mercado/decisaoJogador.ts';
@@ -235,7 +235,7 @@ function adeptos22(w: World, c: number) {
     { tipo: 'Patrocínios secundários e manga', valor: Math.round(x[o + F.SEC]), fim: x[o + F.SEC_FIM], clausulas: cl([`descida −${Math.round(100 * E22.comercial.descida_secundarios)}%`]) },
     { tipo: 'Equipamento', valor: Math.round(x[o + F.KIT]), fim: x[o + F.KIT_FIM], clausulas: cl([`descida −${Math.round(100 * E22.comercial.descida[0])} a −${Math.round(100 * E22.comercial.descida[1])}%`, `êxito +${Math.round(100 * E22.comercial.kit_exito[0])} a +${Math.round(100 * E22.comercial.kit_exito[1])}%`]) },
     { tipo: 'Royalties das camisolas', valor: Math.round(royaltiesAno(x, o)), fim: null, clausulas: [`${Math.round(100 * x[o + F.ROY])}% do retalho licenciado`] },
-    { tipo: 'Outros (museu, visitas, digital)', valor: Math.round(x[o + F.OUTROS]), fim: null, clausulas: ['indexado à inflação'] },
+    { tipo: 'Outros (hospitalidade, museu, visitas, digital, eventos)', valor: Math.round(x[o + F.OUTROS]), fim: null, clausulas: ['indexado à inflação'] },
   ].map((k) => ({ ...k, fim: k.fim === null ? null : Math.round(k.fim), aviso: k.fim !== null && ate(k.fim) }));
   const jogos = x[o + F.JOGOS];
   return {
@@ -306,8 +306,8 @@ export interface VistaCompeticoes {
   tabela: { pos: number; id: string; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; gm: number; gs: number; pts: number; zona: string }[] | null;
   jogos: { ronda: string; data: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean }[];
   calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
-  marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number; g: number; a: number; meu: boolean }[];
-  assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number; g: number; a: number; meu: boolean }[];
+  marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
+  assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
   historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string; coresCampeao: [string, string] | null; coresVice: [string, string] | null }[];
   titulos: { clube: string; titulos: number; anteriores: number; vices: number; ultimo: string; cores: [string, string] | null }[];
   inicio: number | null;
@@ -376,17 +376,22 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
     return { dia: j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0), data: dataJ(j), comp: t?.comps.find((x) => x.id === j.comp)?.nome ?? j.comp, casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), emCasa,
       resultado: !j.r ? '' : gm > gs ? 'V' : gm < gs ? 'D' : j.r.pen ? ((emCasa ? j.r.pen[0] > j.r.pen[1] : j.r.pen[1] > j.r.pen[0]) ? 'V' : 'D') : 'E' };
   }).sort((a, b) => a.dia - b.dia).map(({ dia: _d, ...x }) => x);
-  // Estatísticas (todas as competições) dos jogadores dos clubes da liga seleccionada.
-  const clubes = comp instanceof CompLiga ? comp.clubes : [];
-  const pl = clubes.flatMap((k) => (w.plantel[k] ?? []).filter((j) => st.clube[j] === k));
-  const linha = (j: number) => { const k = st.clube[j]; return { nome: st.nomes[j], clube: w.clubes[k].nome, cores: w.clubes[k].cores, pos: POSICOES[st.posNat[j]], j: st.eJogos[j], g: st.eGolos[j], a: st.eAssist[j], meu: k === c }; };
-  const marcadores = [...pl].sort((a, b) => st.eGolos[b] - st.eGolos[a] || st.eAssist[b] - st.eAssist[a]).slice(0, 20).filter((j) => st.eGolos[j] > 0).map(linha);
-  const assistentes = [...pl].sort((a, b) => st.eAssist[b] - st.eAssist[a] || st.eGolos[b] - st.eGolos[a]).slice(0, 20).filter((j) => st.eAssist[j] > 0).map(linha);
+  // Estatísticas da competição seleccionada (22/12/2026: antes eram as da época toda, em todas as competições): golos e
+  // assistências dos jogos desta prova (nas continentais, com o play-off e as eliminatórias).
+  const ids = new Set([id, `${id}_pe`, `${id}_ko`]);
+  const gC = new Map<number, number>(), aC = new Map<number, number>();
+  for (const jg of t?.jogos ?? []) if (ids.has(jg.comp) && jg.ev) for (const k of [0, 1] as const) {
+    for (const x of jg.ev.m[k]) gC.set(x, (gC.get(x) ?? 0) + 1);
+    for (const x of jg.ev.a?.[k] ?? []) aC.set(x, (aC.get(x) ?? 0) + 1);
+  }
+  const pl = [...new Set([...gC.keys(), ...aC.keys()])].filter((j) => st.clube[j] >= 0);
+  const G = (j: number) => gC.get(j) ?? 0, A = (j: number) => aC.get(j) ?? 0;
+  const linha = (j: number) => { const k = st.clube[j]; return { nome: st.nomes[j], clube: w.clubes[k].nome, cores: w.clubes[k].cores, pos: POSICOES[st.posNat[j]], j: null, g: G(j), a: A(j), meu: k === c }; };
+  const marcadores = [...pl].sort((a, b) => G(b) - G(a) || A(b) - A(a)).slice(0, 20).filter((j) => G(j) > 0).map(linha);
+  const assistentes = [...pl].sort((a, b) => A(b) - A(a) || G(b) - G(a)).slice(0, 20).filter((j) => A(j) > 0).map(linha);
   const h = w.historico;
   // Logos no histórico: o nome guardado procura o clube do mundo com o mesmo nome (sem par, fica só o texto).
-  const porNome = new Map<string, [string, string]>();
-  for (const k of w.clubes) if (!porNome.has(k.nome)) porNome.set(k.nome, k.cores);
-  const coresDe = (n: string) => porNome.get(n) ?? null;
+  const coresDe = coresHistorico(w);
   const historico = h ? h.competicao(id, registos).map((l) => ({ coresCampeao: coresDe(l.campeao), coresVice: coresDe(l.vice), epoca: l.epoca, campeao: l.campeao, vice: l.vice, terceiro: l.terceiro, marcador: l.melhorMarcador ? `${l.melhorMarcador}${l.clubeMarcador ? ` (${l.clubeMarcador})` : ''}${l.golos ? `, ${l.golos}` : ''}` : '', final: l.final, fonte: l.fonte })) : [];
   const titulos = h ? h.titulos(id, registos).map((x) => ({ clube: x.clube, titulos: x.titulos, anteriores: x.anteriores, vices: x.vices, ultimo: x.epocas[0] ?? '', cores: coresDe(x.clube) })) : [];
   const premios = h ? (Object.keys(PREMIOS_HISTORICO) as (keyof typeof PREMIOS_HISTORICO)[]).map((k) => ({ id: k, nome: PREMIOS_HISTORICO[k].nome, lista: h.premios(k).map((p) => ({ ano: p.ano, jogador: p.jogador, clube: p.clube, nota: p.nota, fonte: p.fonte, cores: coresDe(p.clube) })) })) : [];
@@ -656,4 +661,32 @@ function vistaPerfilTreinador(w: World, c: number, id: string, dia: number): Vis
     treinador: { ovr: ovrTreinador(t), reputacao: Math.round(t.reputacao ?? 50), estilo: ESTILO_POR_ID[t.perfil as IdEstilo]?.nome ?? t.perfil, formacoes: t.formacoes,
       carreira: (t.carreira ?? []).slice(-8).reverse().map((x) => ({ clube: nomeClube(x.clube), desde: anoDe(x.desde), ate: x.ate !== undefined ? anoDe(x.ate) : null })) },
   };
+}
+
+/** Nome guardado no histórico → cores (e logo) do clube do mundo. 22/12/2026: «Barcelona» ligava ao Barcelona SC do
+ *  Equador e «Milan» a nada; agora junta o nome exacto, as equivalências e os nomes que o contêm como palavras
+ *  («FC Barcelona», «AC Milan») e fica com o de maior reputação. */
+export function coresHistorico(w: World): (n: string) => [string, string] | null {
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const palavras = w.clubes.map((k) => ` ${norm(k.nome)} `);
+  const cache = new Map<string, [string, string] | null>();
+  const coresDe = (n: string): [string, string] | null => {
+    if (!n) return null;
+    if (cache.has(n)) return cache.get(n)!;
+    // «Benfica / Bayern de Munique» (mudou de clube na época): o logo do primeiro.
+    if (n.includes(' / ')) { const r = coresDe(n.split(' / ')[0]); cache.set(n, r); return r; }
+    const canon = Object.entries(NOMES_EQUIVALENTES).find(([k, v]) => k === n || v.includes(n));
+    const nomes = new Set([n, ...(canon ? [canon[0], ...canon[1]] : [])].map(norm).filter(Boolean));
+    let melhor = -1, exacto = false;
+    for (let c = 0; c < w.clubes.length; c++) {
+      let e = false, ok = false;
+      for (const q of nomes) { if (palavras[c] === ` ${q} `) { e = ok = true; break; } if (palavras[c].includes(` ${q} `)) ok = true; }
+      if (!ok) continue;
+      if (melhor < 0 || w.reputacao[c] > w.reputacao[melhor] || (e && !exacto && w.reputacao[c] >= w.reputacao[melhor])) { melhor = c; exacto = e; }
+    }
+    const r = melhor >= 0 ? w.clubes[melhor].cores : null;
+    cache.set(n, r);
+    return r;
+  };
+  return coresDe;
 }

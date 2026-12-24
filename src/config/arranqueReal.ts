@@ -11,7 +11,7 @@ export const ARRANQUE_REAL = {
   limite: 0.32,
   /** Multiplicador do peso de marcador dos goleadores listados (limites). */
   marcador_min: 1,
-  marcador_max: 4,
+  marcador_max: 2.5, // 22/12/2026: 4 → 2,5 (goleadores de liga a mais na 1.ª época)
   /** Multiplicador inicial dos goleadores, por golo por jogo real (antes de calibrar). */
   marcador_por_golo_jogo: 1.2,
   /** Calibração (scripts/arranque-real.ts): passo sobre a diferença de pontos por jogo e expoente nos goleadores. */

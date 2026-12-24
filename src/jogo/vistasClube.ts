@@ -72,13 +72,24 @@ export interface VistaCalendario {
   janelaAgora: { aberta: boolean; dias: number };
 }
 
-function tipoDe(t: Temporada, comp: string): TipoJogoCal {
+/** Nome da competição no calendário (as fases a eliminar das continentais com o nome da prova). */
+function nomeCompCal(t: Temporada, comp: string): string {
   const c = t.comps.find((x) => x.id === comp);
+  if (c) return c.nome;
+  const m = /^(.*)_(pe|ko)$/.exec(comp), cont = m ? t.continentais.get(m[1]) : undefined;
+  return cont ? `${cont.nome} · ${m![2] === 'pe' ? 'play-off' : 'eliminatórias'}` : comp;
+}
+
+function tipoDe(t: Temporada, comp: string): TipoJogoCal {
+  // 22/12/2026: as fases a eliminar das continentais (`<id>_pe`, `<id>_ko`) não estão em `t.comps` e caíam em «LIGA».
+  const base = comp.replace(/_(pe|ko)$/, '');
+  const c = t.comps.find((x) => x.id === comp) ?? t.comps.find((x) => x.id === base);
+  if (!c && t.continentais.has(base)) return base.startsWith('UECL') ? 'uecl' : base.startsWith('UEL') ? 'uel' : base.startsWith('UCL') ? 'ucl' : 'cont';
   if (!c) return 'liga';
   if (c.tipo === 'taca' || (c.tipo === 'supertaca' && comp !== 'UESC')) return 'taca';
   if (c.tipo === 'supertaca') return 'ucl';
   if (c.tipo !== 'continental') return 'liga';
-  return comp.startsWith('UECL') ? 'uecl' : comp.startsWith('UEL') ? 'uel' : comp.startsWith('UCL') ? 'ucl' : 'cont';
+  return base.startsWith('UECL') ? 'uecl' : base.startsWith('UEL') ? 'uel' : base.startsWith('UCL') ? 'ucl' : 'cont';
 }
 
 /** Jogos de um clube na época: os jogados e os já marcados (sem sortear nada). */
@@ -93,7 +104,7 @@ export function jogosDoClube(w: World, t: Temporada, c: number): JogoClube[] {
     const gm = j.r ? (casa ? j.r.gc : j.r.gf) : 0, gs = j.r ? (casa ? j.r.gf : j.r.gc) : 0;
     const resultado: JogoClube['resultado'] = !j.r ? '' : gm > gs ? 'V' : gm < gs ? 'D' : j.r.pen ? ((casa ? j.r.pen[0] > j.r.pen[1] : j.r.pen[1] > j.r.pen[0]) ? 'V' : 'D') : 'E';
     return {
-      dia: j.diaAbs ?? t.base + j.semana * 7 + j.dia, comp: j.comp, compNome: t.comps.find((x) => x.id === j.comp)?.nome ?? j.comp, tipo: tipoDe(t, j.comp), casa,
+      dia: j.diaAbs ?? t.base + j.semana * 7 + j.dia, comp: j.comp, compNome: nomeCompCal(t, j.comp), tipo: tipoDe(t, j.comp), casa,
       adv: w.clubes[adv].nome, advId: w.clubes[adv].id, advCores: w.clubes[adv].cores,
       res: j.r ? `${gm}–${gs}${j.r.pen ? ` (g.p.)` : ''}` : '', resultado,
     };

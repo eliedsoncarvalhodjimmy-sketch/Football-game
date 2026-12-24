@@ -49,7 +49,7 @@ import { INSTALACOES } from '../config/infraestruturas/instalacoes.ts';
 import { SCOUTING_DEP } from '../config/infraestruturas/scouting.ts';
 import { ESTADIO as ESTADIO23 } from '../config/infraestruturas/estadio.ts';
 import { EFEITOS_STAFF as STAFF_EF } from '../config/staff.ts';
-import { F, N_F, EV, passoMes, fechoAno, ocupacao22, procura22, calibrarProcura, macroDe, inflacao22, ipcMercado, proximoMPatroc, fasActivos, sPrestigio, efeitoEstrelas, factorRenovacao, royaltiesAno, comercialAno, type CtxAno } from './adeptos22.ts';
+import { F, N_F, EV, passoMes, fechoAno, ocupacao22, procura22, calibrarProcura, macroDe, inflacao22, ipcMercado, proximoMPatroc, fasActivos, sPrestigio, efeitoEstrelas, factorRenovacao, royaltiesAno, comercialAno, tectoContrato, type CtxAno } from './adeptos22.ts';
 import { normalizarNome, ehReserva } from './receitasReais.ts';
 import { garantirContratos, massaSalarial, salarioMercado, indiceRiqueza, fimDeEpoca, tectoSalario } from './contratos.ts';
 
@@ -1063,9 +1063,14 @@ export class Economia {
     let kit = 0, princ = R, sec = 0, outros = 0;
     if (!manual) {
       kit = a?.kit_base ?? (a?.kit_total ? Math.max(0, a.kit_total - roy) : Math.max(E22.camisolas.base_minimo, E22.camisolas.base_equipamento * roy * (E22.camisolas.royalty / Math.max(1e-6, x[o + F.ROY]))));
-      kit = Math.min(kit, Math.max(0, K.kit_max * (R + roy) - roy), Math.max(0, R - CM.minimo));
+      kit = Math.min(kit, tectoContrato('equipamento', epocaDoClube(w, c)), Math.max(0, K.kit_max * (R + roy) - roy), Math.max(0, R - CM.minimo));
       const resto = R - kit;
-      princ = Math.max(CM.minimo * K.principal, resto * K.principal); sec = resto * K.secundarios; outros = Math.max(0, resto - princ - sec);
+      princ = Math.max(CM.minimo * K.principal, resto * K.principal); sec = resto * K.secundarios;
+      // 22/12/2026: contratos reais dos grandes (âncora) e tectos mundiais; o resto da calibração vai para «outros».
+      const ano0 = epocaDoClube(w, c);
+      princ = Math.min(a?.principal ?? princ, tectoContrato('principal', ano0), resto);
+      sec = Math.min(a?.secundarios ?? sec, tectoContrato('secundarios', ano0), Math.max(0, resto - princ));
+      outros = Math.max(0, resto - princ - sec);
     }
     const ano = epocaDoClube(w, c);
     const num = (k: string) => { const v = f?.[k]; return v !== undefined && v !== '' && !Number.isNaN(Number(v)) ? Number(v) : undefined; };

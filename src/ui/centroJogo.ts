@@ -299,6 +299,12 @@ export class CentroJogo {
     if (v) {
       const f = v.final, extra = f.pen ? ` (penáltis ${f.pen[0]}–${f.pen[1]})` : f.prol ? ' (após prolongamento)' : '';
       el.querySelector('b')!.textContent = `Final: ${v.nomes[0]} ${f.golos[0]} – ${f.golos[1]} ${v.nomes[1]}${extra}`;
+      // 22/12/2026: prolongamento e penáltis por extenso (quem marcou e quem falhou).
+      let det = el.querySelector('.cj-final-det') as HTMLElement | null;
+      if (!det) { det = document.createElement('div'); det.className = 'cj-final-det'; el.querySelector('b')!.after(det); }
+      const gp = (f.golosProl ?? []).map((g) => `${g[2]}′ ${esc(g[1])} (${esc(v.nomes[g[0]])})`);
+      const sr = (f.serie ?? []).map((x) => `${x[2] ? '✅' : '❌'} ${esc(x[1])} <small>(${esc(v.nomes[x[0]])})</small>`);
+      det.innerHTML = (f.prol ? `<div><small>Prolongamento:</small> ${gp.length ? gp.join(' · ') : 'sem golos'}</div>` : '') + (sr.length ? `<div><small>Penáltis:</small> ${sr.join(' · ')}</div>` : '');
     } else el.querySelector('b')!.textContent = `Fim dos 90 minutos: ${this.info.nomes[0]} ${this.golos[0]} – ${this.golos[1]} ${this.info.nomes[1]}`;
     el.hidden = false;
     (this.el.querySelector('#cj-fechar') as HTMLElement).hidden = false;
@@ -365,7 +371,11 @@ export class CentroJogo {
       const linhas = this.lances.filter((l) => (l.tipo === 'golo' && l.e === e) || (l.tipo === 'autogolo' && l.e === e))
         .map((l) => `${esc(this.nome(l.j))} ${minuto(l.tick)}′${l.penalti ? ' (g.p.)' : ''}${l.tipo === 'autogolo' ? ' (p.b.)' : ''}${l.a ? ` <small>(${esc(this.nome(l.a))})</small>` : ''}`);
       const reds = this.lances.filter((l) => l.e === e && (l.tipo === 'vermelho' || l.tipo === 'segundo_amarelo')).map((l) => `🟥 ${esc(this.nome(l.j))} ${minuto(l.tick)}′`);
-      q(`#cj-m${e}`).innerHTML = [...linhas, ...reds].join('<br>');
+      // 22/12/2026: golos do prolongamento (no fim) com o minuto e a série de penáltis (✓ marcou, ✗ falhou).
+      const fv = acabou ? v?.final : undefined;
+      const prol = (fv?.golosProl ?? []).filter((g) => g[0] === e).map((g) => `${esc(g[1])} ${g[2]}′ <small>(prol.)</small>`);
+      const pen = (fv?.serie ?? []).filter((x) => x[0] === e).map((x) => `${x[2] ? '✅' : '❌'} ${esc(x[1])}`);
+      q(`#cj-m${e}`).innerHTML = [...linhas, ...prol, ...reds, ...(pen.length ? [`<small>Penáltis:</small>`, ...pen] : [])].join('<br>');
     }
     // Estatísticas: as do último minuto passado (no fim, as finais).
     const min = Math.floor(tick / 600);
@@ -410,6 +420,10 @@ export class CentroJogo {
         const g = acabou ? [o.gc, o.gf] : [o.golos.filter((x) => x[0] <= m && x[1] === 0).length, o.golos.filter((x) => x[0] <= m && x[1] === 1).length];
         return `<div class="cj-outro"><span>${esc(o.casa)}</span><b>${g[0]} – ${g[1]}</b><span>${esc(o.fora)}</span></div>`;
       }).join('') : '<p class="cj-vazio">Sem outros jogos neste dia.</p>';
+      // 22/12/2026: no fim, o resumo da jornada/eliminatória (jogados e por jogar).
+      if (acabou && v.ronda && v.ronda.jogos.length > 1) {
+        q('#cj-outros').innerHTML = `<p class="cj-ronda-tit"><b>${esc(v.ronda.titulo)}</b></p>` + v.ronda.jogos.map((o) => `<div class="cj-outro${o.meu ? ' meu' : ''}"><span>${esc(o.casa)}</span><b>${o.r ?? `<small>${esc(o.quando)}</small>`}</b><span>${esc(o.fora)}${o.nota ? ` <small class="muted">(${esc(o.nota)})</small>` : ''}</span></div>`).join('');
+      }
     }
   }
 
