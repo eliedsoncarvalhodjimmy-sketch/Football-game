@@ -187,11 +187,12 @@ export interface VistaScouting {
   ligasDisponiveis: { id: string; nome: string; pais: string; nivel: number; familiaridade: number }[];
   /** Plano de recrutamento da época (18/12/2026). */
   plano: { perfil: string; horizonte: string; prioridades: string[]; orcamento: number; ligas: string[]; revisto: string | null } | null;
-  missoes: { id: number; pais: string; paisNome: string; posicao: string; semanas: number; custo: number; estado: string; fim: string;
-    relatorio: { id: string; nome: string; pos: string; idade: number; nascimento: string; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; clube: string; destaque: string | null; estado: string; compensacao: number; pais: string }[] }[];
+  /** `meses`: missões mensais (24/12/2026; sem ele, missão antiga em semanas); `mes` de cada nome: relatório mensal (0 = único). */
+  missoes: { id: number; pais: string; paisNome: string; posicao: string; semanas: number; meses: number | null; relatorios: number; proximo: string | null; custo: number; estado: string; fim: string;
+    relatorio: { mes: number; id: string; nome: string; pos: string; idade: number; nascimento: string; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; clube: string; destaque: string | null; estado: string; compensacao: number; pais: string }[] }[];
   paises: { codigo: string; nome: string; zona: string; custoSemana: number; perfil: string[] }[];
   olheirosJovens: number; olheirosJovensLivres: number;
-  duracoes: number[]; posicoes: readonly string[];
+  duracoes: number[]; diasMes: number; posicoes: readonly string[];
   /** Prompt 16, Bloco B. */
   nxgn: VistaNxgn;
   conselhos: VistaConselhos;
@@ -276,15 +277,16 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
     atribuicao: at.map(ligaInfo).map((x) => ({ id: x.id, nome: x.nome, pais: x.pais, familiaridade: x.familiaridade })),
     ligasDisponiveis: w.ligas.map((L, li) => (L.clubes.length && li !== w.liga[c] ? ligaInfo(li) : null)).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.pais.localeCompare(b.pais, 'pt') || a.nivel - b.nivel),
     missoes: mj.missoes.filter((x) => x.clube === c && !x.arquivada).slice().reverse().map((x) => ({
-      id: x.id, pais: x.pais, paisNome: PAISES_SCOUT[x.pais]?.nome ?? x.pais, posicao: x.posicao, semanas: x.semanas, custo: x.custo, estado: x.estado === 'em curso' ? 'em curso' : 'concluída', fim: dataPt(x.fim),
-      relatorio: x.estado === 'em curso' ? [] : mj.relatorio(x, dia).map((l) => ({
+      id: x.id, pais: x.pais, paisNome: PAISES_SCOUT[x.pais]?.nome ?? x.pais, posicao: x.posicao, semanas: x.semanas, meses: x.meses ?? null, relatorios: x.relatorios?.length ?? 0, custo: x.custo, estado: x.estado === 'em curso' ? 'em curso' : 'concluída', fim: dataPt(x.fim),
+      proximo: x.meses !== undefined && x.estado === 'em curso' ? dataPt(x.inicio + ((x.relatorios?.length ?? 0) + 1) * MISSOES.dias_por_mes) : null,
+      relatorio: x.estado === 'em curso' && x.meses === undefined ? [] : mj.relatorio(x, dia).map((l, i) => ({ mes: (x.nomes[i]?.rel ?? -1) + 1,
         id: st.ids[l.jogador], nome: l.nome, pos: l.posicao, idade: l.idade, nascimento: dataPt(l.nascimento), altura: l.altura, peso: l.peso, ovr: l.ovr, pt: l.pt, clube: l.clube, destaque: l.destaque,
         estado: l.estado, compensacao: l.estado === 'disponivel' ? Math.round(mj.compensacao(c, l.jogador, dia)) : 0, pais: st.paises[st.pais[l.jogador]] ?? x.pais,
       })),
     })),
     paises: Object.entries(PAISES_SCOUT).map(([codigo, p]) => ({ codigo, nome: p.nome, zona: p.zona, custoSemana: mj.custoSemana(c, codigo), perfil: [...(PERFIS_PAIS[p.perfil] ?? [])] })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')),
     olheirosJovens: mj.olheiros(c).length, olheirosJovensLivres: mj.livres(c).length,
-    duracoes: [...MISSOES.duracoes], posicoes: MISSOES.posicoes,
+    duracoes: [...MISSOES.duracoes_meses], diasMes: MISSOES.dias_por_mes, posicoes: MISSOES.posicoes,
     nxgn: vistaNxgn(w, c, dia), conselhos: vistaConselhos(w, c, dia),
   };
 }

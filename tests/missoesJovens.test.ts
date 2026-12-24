@@ -96,3 +96,27 @@ describe('missões', () => {
     expect(m.livres(c).length).toBe(2);
   });
 });
+
+describe('missões por meses (24/12/2026)', () => {
+  it('3 meses: um relatório por mês, sempre com nomes novos; depois os olheiros ficam livres', () => {
+    const m = w.academia!.missoes, e = w.economia!;
+    const c = w.ligaPorId('POR1').clubes[5];
+    const base = e.staff.porClube[c].find((x) => x.cargo === 'olheiro')!;
+    e.staff.porClube[c] = e.staff.porClube[c].filter((x) => x.cargo !== 'olheiro_jovens');
+    e.staff.porClube[c].push({ ...base, id: 'ojm', cargo: 'olheiro_jovens', atributos: { avaliacao: 14, scout_quantidade: 14, adaptabilidade: 12, determinacao: 10 } });
+    expect(m.enviar(c, { pais: 'BRA', posicao: 'Todas', meses: 2 }, dia)).toBe('duração inválida');
+    const mi = m.enviar(c, { pais: 'BRA', posicao: 'Todas', meses: 3 }, dia) as Exclude<ReturnType<typeof m.enviar>, string>;
+    expect(typeof mi).toBe('object');
+    expect(mi.fim - mi.inicio).toBe(3 * MISSOES.dias_por_mes);
+    m.semana(dia + 35);
+    expect(mi.relatorios!.length).toBe(1);
+    expect(mi.estado).not.toBe('concluida');
+    for (let s = dia + 42; s <= dia + 3 * 30 + 7; s += 7) m.semana(s);
+    expect(mi.relatorios!.length).toBe(3);
+    expect(mi.estado).toBe('concluida');
+    const porMes = [0, 1, 2].map((k) => mi.nomes.filter((x) => x.rel === k).map((x) => x.jogador));
+    for (const l of porMes) expect(l.length).toBeGreaterThan(0);
+    expect(new Set(porMes.flat()).size).toBe(porMes.flat().length);
+    expect(m.livres(c).length).toBe(1);
+  });
+});

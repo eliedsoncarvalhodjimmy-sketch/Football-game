@@ -67,9 +67,13 @@ export const PAISES_SCOUT: Record<string, PaisScout> = {
 export const CUSTO_SEMANA = { proprio_pais: 1500, africa: 2000, america: 2500, europa: 3000, medio: 3500, asia: 4500, proprio_continente: 2000 } as const;
 
 export const MISSOES = {
+  /** Duração em meses (24/12/2026): um relatório no fim de cada mês, sempre com nomes novos. */
+  duracoes_meses: [1, 3, 6, 9] as const,
+  dias_por_mes: 30,
+  /** Durações antigas em semanas (só para repetir os comandos das gravações anteriores: relatório único no fim). */
   duracoes: [2, 4, 8, 12] as const,
   posicoes: ['Todas', 'Guarda-redes', 'Defesas', 'Médios', 'Avançados'] as const,
-  /** Nomes no relatório: 2 + (quantidade − 6) × a + semanas × b ± ruído, entre 2 e 10. */
+  /** Nomes no relatório: 2 + (quantidade − 6) × a + semanas × b ± ruído, entre 2 e 10 (relatório mensal: as semanas de um mês). */
   nomes_base: 2, nomes_por_quantidade: 0.4, nomes_por_semana: 0.45, nomes_ruido: 1, nomes_min: 2, nomes_max: 10,
   /** Meia-largura dos intervalos de OVR e PT: base − avaliação / divisor (mínimo); fora da região do olheiro, × (1 + (10 − adaptabilidade) × x). */
   largura_base: 10, largura_divisor: 3, largura_min: 2, fora_regiao_por_ponto: 0.04,

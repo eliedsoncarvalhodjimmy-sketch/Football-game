@@ -1,5 +1,6 @@
 // Missões do olheiro de jovens (plano juvenil, bloco 3): o clube escolhe país (do mapa de elegíveis), posição e duração;
-// paga por semana conforme a zona; no regresso chega um relatório simples com 2 a 10 nomes (posição, nascimento, altura,
+// paga por semana conforme a zona; desde 24/12/2026 as missões duram 1, 3, 6 ou 9 meses e chega um relatório no fim de
+// cada mês, sempre com nomes novos (as antigas, em semanas, davam um relatório no regresso) com 2 a 10 nomes (posição, nascimento, altura,
 // peso, OVR e PT em intervalo, clube). Uma missão de cada vez por olheiro de jovens (0–3 por clube).
 // Os nomes vêm das academias do jogo (Sub-18 e Sub-21 dos clubes desse país) e de clubes locais fora do jogo (gerados no
 // relatório, fora do mundo até serem contratados).
@@ -32,6 +33,10 @@ export interface Missao {
   pais: string;
   posicao: PosicaoMissao;
   semanas: number;
+  /** Duração em meses (missões desde 24/12/2026); sem ela, missão antiga com um só relatório no fim. */
+  meses?: number;
+  /** Dias dos relatórios mensais já entregues. */
+  relatorios?: number[];
   inicio: number;
   fim: number;
   custo: number;
@@ -39,7 +44,7 @@ export interface Missao {
   /** Relatório eliminado pelo utilizador depois de o ler (18/12/2026): deixa de aparecer; os nomes continuam contratáveis. */
   arquivada?: boolean;
   /** Jogadores do relatório (índices no PlayerStore) e os intervalos vistos pelo olheiro. */
-  nomes: { jogador: number; ovr: [number, number]; pt: [number, number] }[];
+  nomes: { jogador: number; ovr: [number, number]; pt: [number, number]; rel?: number }[];
 }
 
 export interface LinhaMissao {
@@ -86,38 +91,58 @@ export class MissoesJovens {
   custo(c: number, pais: string, semanas: number): number { return this.custoSemana(c, pais) * semanas; }
 
   /** Envia um olheiro de jovens. Devolve a missão ou o motivo da recusa. */
-  enviar(c: number, o: { pais: string; posicao: PosicaoMissao; semanas: number }, dia: number): Missao | string {
+  enviar(c: number, o: { pais: string; posicao: PosicaoMissao; semanas?: number; meses?: number }, dia: number): Missao | string {
     if (!PAISES_SCOUT[o.pais]) return 'país sem rede de scouting';
-    if (!(M.duracoes as readonly number[]).includes(o.semanas)) return 'duração inválida';
+    if (o.meses !== undefined) { if (!(M.duracoes_meses as readonly number[]).includes(o.meses)) return 'duração inválida'; }
+    else if (!(M.duracoes as readonly number[]).includes(o.semanas ?? -1)) return 'duração inválida';
+    const semanas = o.meses !== undefined ? Math.round((o.meses * M.dias_por_mes) / 7) : o.semanas!;
+    const dias = o.meses !== undefined ? o.meses * M.dias_por_mes : semanas * 7;
     if (!M.posicoes.includes(o.posicao)) return 'posição inválida';
     const livre = this.livres(c)[0];
     if (!livre) return this.olheiros(c).length ? 'todos os olheiros de jovens estão em missão' : 'o clube não tem olheiros de jovens';
-    const custo = this.custo(c, o.pais, o.semanas);
+    const custo = this.custo(c, o.pais, semanas);
     const e = this.w.economia;
     if (e) e.clubes.lancar(c, 'staff', custo);
-    const m: Missao = { id: ++this.seq, clube: c, olheiro: livre.id, pais: o.pais, posicao: o.posicao, semanas: o.semanas, inicio: dia, fim: dia + o.semanas * 7, custo, estado: 'em curso', nomes: [] };
+    const m: Missao = { id: ++this.seq, clube: c, olheiro: livre.id, pais: o.pais, posicao: o.posicao, semanas, inicio: dia, fim: dia + dias, custo, estado: 'em curso', nomes: [] };
+    if (o.meses !== undefined) { m.meses = o.meses; m.relatorios = []; }
     this.missoes.push(m);
     return m;
   }
 
   /** Conclui as missões que acabam nesta semana. */
   semana(segunda: number) {
-    for (const m of this.missoes) if (m.estado === 'em curso' && m.fim < segunda + 7) this.concluir(m, Math.max(m.fim, segunda));
+    for (const m of this.missoes) {
+      if (m.estado !== 'em curso') continue;
+      if (m.meses === undefined) { if (m.fim < segunda + 7) this.concluir(m, Math.max(m.fim, segunda)); continue; }
+      // Relatório mensal: no fim de cada mês da missão, com nomes que o clube ainda não recebeu.
+      const rel = (m.relatorios ??= []);
+      while (rel.length < m.meses && m.inicio + (rel.length + 1) * M.dias_por_mes < segunda + 7) {
+        const dia = Math.max(m.inicio + (rel.length + 1) * M.dias_por_mes, segunda);
+        this.concluir(m, dia, rel.length);
+        rel.push(dia);
+      }
+      if (rel.length >= m.meses) m.estado = 'concluida';
+    }
     // Externos não contratados a tempo: o rasto perde-se (ficam fora do mundo).
     for (const [j, x] of this.externos) if (x.ate < segunda) this.externos.delete(j);
   }
 
-  private concluir(m: Missao, dia: number) {
+  /** Relatório (o único das missões antigas, ou o mensal `k`): junta os nomes novos aos da missão. */
+  private concluir(m: Missao, dia: number, k?: number) {
     const w = this.w, st = w.jogadores!;
-    const rng = Rng.de(w.semente, 'missao-jovens', m.clube, m.id);
+    const rng = k === undefined ? Rng.de(w.semente, 'missao-jovens', m.clube, m.id) : Rng.de(w.semente, 'missao-jovens', m.clube, m.id, k);
+    // Nomes sempre novos: nenhum dos que o clube já recebeu em missões.
+    const vistos = new Set<number>();
+    for (const x of this.missoes) if (x.clube === m.clube) for (const y of x.nomes) vistos.add(y.jogador);
     const o = this.olheiros(m.clube).find((x) => x.id === m.olheiro);
     const aval = o?.atributos.avaliacao ?? o?.nivel ?? 8, quant = o?.atributos.scout_quantidade ?? o?.nivel ?? 8, adapt = o?.atributos.adaptabilidade ?? o?.nivel ?? 8;
-    const n = clamp(Math.round(M.nomes_base + M.nomes_por_quantidade * (quant - 6) + M.nomes_por_semana * m.semanas + rng.normal(0, M.nomes_ruido)), M.nomes_min, M.nomes_max);
+    const semanasRel = k === undefined ? m.semanas : M.dias_por_mes / 7;
+    const n = clamp(Math.round(M.nomes_base + M.nomes_por_quantidade * (quant - 6) + M.nomes_por_semana * semanasRel + rng.normal(0, M.nomes_ruido)), M.nomes_min, M.nomes_max);
     // Fora da região do olheiro (confederação do clube), a avaliação perde precisão (menos com adaptabilidade).
     const fora = CONFEDERACAO_PAIS[m.pais] !== CONFEDERACAO_PAIS[w.clubes[m.clube].pais];
     const larg = Math.max(M.largura_min, (M.largura_base - aval / M.largura_divisor) * (fora ? 1 + Math.max(0, 10 - adapt) * M.fora_regiao_por_ponto : 1));
     const grupo = GRUPO_POS[m.posicao];
-    const okPos = (j: number) => !grupo || grupo.includes(POSICOES[st.posNat[j]]);
+    const okPos = (j: number) => !vistos.has(j) && (!grupo || grupo.includes(POSICOES[st.posNat[j]]));
     // Candidatos das academias do jogo (Sub-18 e Sub-21 dos clubes do país), 15–18 anos, fora do próprio clube.
     const cand: number[] = [];
     for (let c = 0; c < w.clubes.length; c++) {
@@ -136,12 +161,12 @@ export class MissoesJovens {
       cand.splice(cand.indexOf(best), 1);
     }
     for (let k = escolhidos.length; k < n; k++) escolhidos.push(this.gerarExterno(m, dia, rng));
-    m.nomes = escolhidos.map((j) => {
+    const novos = escolhidos.map((j) => {
       const dO = rng.normal(0, larg / 3), dP = rng.normal(0, larg / 3), h = Math.max(1, Math.round(larg));
       const ovr = st.ovrNat(j) + dO, pot = st.pot[j] + dP;
-      return { jogador: j, ovr: [clamp(Math.round(ovr - h), 1, 99), clamp(Math.round(ovr + h), 1, 99)], pt: [clamp(Math.round(pot - h), 1, 99), clamp(Math.round(pot + h), 1, 99)] };
+      return { jogador: j, ovr: [clamp(Math.round(ovr - h), 1, 99), clamp(Math.round(ovr + h), 1, 99)] as [number, number], pt: [clamp(Math.round(pot - h), 1, 99), clamp(Math.round(pot + h), 1, 99)] as [number, number], ...(k === undefined ? {} : { rel: k }) };
     });
-    m.estado = 'concluida';
+    if (k === undefined) { m.nomes = novos; m.estado = 'concluida'; } else m.nomes.push(...novos);
   }
 
   /** Jovem de um clube local fora do jogo: gerado pela classe do país (Prompt 24, preguiçosa), fora do mundo. */

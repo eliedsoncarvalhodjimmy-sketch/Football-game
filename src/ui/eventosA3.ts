@@ -1,6 +1,7 @@
 // Eventos dos ecrãs da A3 (Mercado, negociação, Academia e Recrutamento). O estado e as acções da app chegam por ligarA3.
 import { pedir } from './motor.ts';
 import { NEG_CLUBE, NEG_JOGADOR, NEG_EMPRESTIMO } from '../config/negociacaoUtilizador.ts';
+import { MISSOES } from '../config/scoutingJovem.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { UiMercado, UiAcademia, RascNeg } from './ecrasA3.ts';
 import type { UiPlantel } from './ecras.ts';
@@ -141,8 +142,8 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.missaoEnviar) {
     const v = U.vista?.ecra === 'scouting' ? U.vista.dados : null;
     const p = v?.paises.find((x) => x.codigo === A.pais);
-    if (p && confirm(`Enviar um olheiro de jovens para ${p.nome} (${A.posicao}, ${A.semanas} semanas)? Custo: ${fE(p.custoSemana * A.semanas)}.`)
-      && (await X.comando({ tipo: 'missao', pais: A.pais, posicao: A.posicao as 'Todas', semanas: A.semanas }))) void X.carregarVista();
+    if (p && confirm(`Enviar um olheiro de jovens para ${p.nome} (${A.posicao}, ${A.semanas} ${A.semanas === 1 ? 'mês' : 'meses'}, um relatório por mês)? Custo: ${fE(Math.round((p.custoSemana * A.semanas * MISSOES.dias_por_mes) / 7))}.`)
+      && (await X.comando({ tipo: 'missao', pais: A.pais, posicao: A.posicao as 'Todas', meses: A.semanas }))) void X.carregarVista();
     return true;
   }
   if (d.contratarJovem) {
