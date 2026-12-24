@@ -1,6 +1,7 @@
 // Ponto de entrada do motor. O mundo avança semana a semana por data real
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
+import { diaFinais } from '../competicoes/finaisUefa/motor.ts';
 import { JOVEM_TITULAR, ANCORA_EVOLUCAO } from '../config/academia.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { EFEITOS_TREINADOR } from '../config/treinadores.ts';
@@ -107,6 +108,8 @@ export class Simulador {
     // Prémios individuais (Prompt 27): calculados e publicados no fim da véspera da cerimónia; a janela seguinte abre a
     // seguir (1 de Agosto, ou depois da cerimónia se esta foi adiada).
     this.premiosDoDia(this.segunda + d);
+    // Prompt 28: sedes das finais UEFA (concurso, retiradas, inspecção, semana da final, Caminho, balanço).
+    diaFinais(this.w, this.segunda + d, this.temporadas.get('ago_mai'));
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));

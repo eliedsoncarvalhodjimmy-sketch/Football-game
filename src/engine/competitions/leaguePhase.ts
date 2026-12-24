@@ -239,7 +239,7 @@ export class FaseLigaUEFA implements Competicao {
         const r: RondaCfg[] = [];
         const pares = [c.oitavos, c.quartos, c.meias];
         for (let i = 0; i < nr - 1; i++) r.push({ maos: 2, slots: [meio(pares[i][0]), meio(pares[i][1])] });
-        r.push({ maos: 1, slots: [diaFinal], neutra: true });
+        r.push({ maos: 1, slots: [diaFinal], neutra: true, sorteio: true });
         return r;
       });
   }

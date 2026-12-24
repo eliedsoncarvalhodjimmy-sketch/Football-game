@@ -1,3 +1,5 @@
+import { opcoesCandidatura } from '../competicoes/finaisUefa/motor.ts';
+import { NOME_COMP_FINAL } from '../config/finais_uefa.ts';
 import { NOME_PATROC } from '../economia/patrociniosUtil.ts';
 // Vistas das reuniões (14/12/2026): pré-temporada com o treinador e o chefe de recrutamento.
 import type { World } from '../engine/world.ts';
@@ -110,6 +112,9 @@ export interface MensagemVista {
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
   onze: { id: string; nome: string; pos: string }[] | null;
   formacao: string | null;
+  /** Prompt 28: importância nas finais UEFA (filtro de frequência) e a candidatura (botões). */
+  fin: number | null;
+  cand: { concurso: number; escolha: string | null; fechada: boolean; opcoes: { comp: string; ano: number; nome: string; elegivel: boolean; falta: string | null }[] } | null;
 }
 export interface PedidoVista {
   id: number; tipo: TipoPedido; estado: EstadoPedido; resposta: string | null; prazo: string;
@@ -231,6 +236,14 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?
         ovr: st.clube[x.j] === c ? st.ovrNat(x.j) : null, estimado: x.estimado ?? null, rotulo: x.rotulo ?? 'nível est.', texto: x.texto, grupo: x.grupo ?? '' })),
       onze: m.onze ? m.onze.map((j, i) => ({ id: st.ids[j], nome: st.nomes[j], pos: lug?.[i]?.pos ?? POSICOES[st.posNat[j]] })) : null,
       formacao: m.formacao ?? null,
+      fin: m.fin ?? null,
+      cand: (() => {
+        const cc = m.cand !== undefined ? w.finais?.concursos.find((x) => x.id === m.cand) : undefined;
+        if (!cc || !w.finais) return null;
+        const u = w.finais.util?.concurso === cc.id ? w.finais.util : null;
+        return { concurso: cc.id, escolha: u?.escolha ?? null, fechada: cc.fase === 'dossiers' || cc.fase === 'decidido',
+          opcoes: opcoesCandidatura(w, w.finais, cc).map((o) => ({ ...o, nome: `${NOME_COMP_FINAL[o.comp]} ${o.ano}` })) };
+      })(),
       patroc: m.patroc !== undefined ? (w.economia?.patrocPropostas ?? []).filter((p) => p.ano === m.patroc).map((p) => ({ tipo: p.tipo, nome: NOME_PATROC[p.tipo], escolha: p.escolha ?? p.recomendada, recomendada: p.recomendada,
         opcoes: p.opcoes.map((o) => ({ nome: o.nome, valor: o.valor, anos: o.anos, texto: [o.ucl ? `+${Math.round(o.ucl * 100)}% Champions` : '', o.uel ? `+${Math.round(o.uel * 100)}% Liga Europa` : '', o.titulo ? `+${Math.round(o.titulo * 100)}% título` : ''].filter(Boolean).join(' · ') })) })) : null,
       quem: m.quem !== undefined && st.clube[m.quem] >= 0 ? { id: st.ids[m.quem], nome: st.nomes[m.quem], cargo: `${POSICOES[st.posNat[m.quem]]}${cap === m.quem ? ' · Capitão' : ''}`, rosto: linhaJogador(w, m.quem, dia).rosto, capitao: cap === m.quem } : null,

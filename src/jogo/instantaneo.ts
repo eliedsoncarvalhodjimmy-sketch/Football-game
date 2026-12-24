@@ -204,7 +204,8 @@ export function completarObjecto(o: Record<string, unknown>, modelo: Map<string,
 }
 
 /** Campos novos (objectos de classes) que a sessão cria ao abrir um estado antigo, em vez de refazer a carreira. */
-const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']) };
+// Prompt 28: `World.finais` (dados simples) não se copia do mundo novo — a simulação cria-o no 1.º dia da gravação antiga.
+const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']), World: new Set(['finais']) };
 
 /** Devolve as classes a um estado clonado (sem as funções: o dono religa-as). Com `modelos` (estado de outra
  *  compilação), completa os campos novos; se algum não se puder completar, lança erro (refaz-se a carreira). */

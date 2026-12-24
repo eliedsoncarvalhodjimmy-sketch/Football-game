@@ -137,6 +137,7 @@ export function htmlInfra(v: VistaInfra) {
     ${kv('Propriedade', esc(nomeProp[e.propriedade] ?? e.propriedade) + (e.partilha ? ` · partilha com ${esc(e.partilha)}` : ''))}
     ${kv('Naming', e.naming > 0 ? `${esc(e.namingNome || 'contrato')} · ${fM(e.naming)}/ano até ${e.namingFim}` : '—')}
     ${kv('Categoria UEFA · relvado · pista', `${e.uefa} · ${esc(e.relvado)} · ${e.pista ? 'com pista' : 'sem pista'}`)}
+    <div class="rot">Finais UEFA: categoria 4 e ≥30 000 lugares para a Conference League (UEL ≥40 000, Champions ≥55 000). <button class="btn" data-ir="finais">Finais UEFA</button></div>
     ${kv('Hospitalidade', pct(e.hospitalidade) + ' dos lugares')}
     ${kv(e.renda > 0 ? 'Renda anual' : 'Manutenção necessária/ano', fM(e.renda > 0 ? e.renda : e.manutencaoAno))}
     ${kv('Pressão de lotação (procura/lugares)', `${n2(e.pressaoActual)} esta época${e.pressao.length ? ` · últimas: ${e.pressao.map(n2).join(' / ')}` : ''}`)}
@@ -186,7 +187,7 @@ const ZONA_TL: Record<string, string> = { oitavos: 'ucl', po_ko: 'playoff', ucl:
 export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   const tabs = ['Classificação', 'Calendário', 'Estatísticas', 'Rankings', 'Histórico de campeões', 'Prémios'];
   const nomeSel = v.comps.find((x) => x.id === v.sel)?.nome ?? v.sel;
-  const cab = `<div class="topo"><h1>Competições</h1><span class="sub">${urlLogoCompeticao(v.sel) ? `${logoCompeticao(v.sel, nomeSel, 40)} ` : ''}${esc(nomeSel)}</span></div>
+  const cab = `<div class="topo"><h1>Competições</h1><span class="sub">${urlLogoCompeticao(v.sel) ? `${logoCompeticao(v.sel, nomeSel, 40)} ` : ''}${esc(nomeSel)}</span><div class="direita"><button class="btn" data-ir="finais">Sedes das finais</button></div></div>
     <div class="filtros">${htmlSeletorComp(v, ui)}
     <div class="seg" role="group">${tabs.map((t) => `<button data-tabc="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
   if (ui.tab === 'Calendário') return cab + `<section class="c"><h2>Jogos do teu clube</h2>${v.calendario.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa, 20)} – ${nomeClube(x.idFora, x.fora, x.coresFora, 20)}<div class="rot">${esc(x.comp)}</div></span>${x.res ? `<span><b class="num" style="font-size:18px">${x.res}</b> <span class="res ${x.resultado}">${x.resultado}</span></span>` : '<span class="chip info">por jogar</span>'}</div>`).join('') || '<div class="rot">Sem jogos marcados.</div>'}</section>`;

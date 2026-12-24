@@ -1,11 +1,13 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { sedeDoJogo, escolherCandidatura, desistirSede } from '../competicoes/finaisUefa/motor.ts';
 import { vistaCerimonia, type VistaCerimonia } from './vistaCerimonia.ts';
 import type { EscolhaPlaneamento } from '../gabinete/planeamento.ts';
 import { maxOlheiros, tectoOlheiro, G as G23, N23 } from '../economia/infra23.ts';
 import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcamentoProjecto, iniciarProjecto, fecharSectores, reconciliar23 } from '../economia/infra23Motor.ts';
 import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
+import { vistaFinais, type VistaFinais } from './vistaFinais.ts';
 import { Juventude } from '../academia/juventude.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
@@ -124,6 +126,9 @@ export type Comando =
   | { tipo: 'contratarStaffFora'; membro: string }
   // 21/12/2026: escolher uma das propostas de patrocínio do director comercial.
   | { tipo: 'patrocinio'; contrato: 'principal' | 'secundarios' | 'equipamento'; opcao: number }
+  // Prompt 28: candidatura do estádio às finais UEFA e desistência de uma final já atribuída.
+  | { tipo: 'candidaturaFinal'; concurso: number; escolha: 'esta' | 'qualquer' | 'nao' | 'adiar'; comp?: 'UCL' | 'UEL' | 'UECL' | 'UESC'; ano?: number }
+  | { tipo: 'desistirFinal'; comp: 'UCL' | 'UEL' | 'UECL' | 'UESC'; ano: number }
   // 15/12: renovação negociada do staff e do treinador (`membro`: id do staff ou 'treinador'); salário anual em €.
   | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number; premio?: number }
   | { tipo: 'desistirRenovacaoStaff'; membro: string }
@@ -189,7 +194,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number }
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -197,7 +202,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
@@ -728,6 +733,8 @@ export class Sessao {
         p.escolha = cmd.opcao;
         break;
       }
+      case 'candidaturaFinal': escolherCandidatura(w, cmd.concurso, cmd.escolha, cmd.comp, cmd.ano); break;
+      case 'desistirFinal': desistirSede(w, cmd.comp, cmd.ano, dia); break;
       case 'despedirStaff': {
         const e = w.economia!, sm = e.staff;
         const mb = (sm.porClube[c] ?? []).find((x) => x.id === cmd.membro);
@@ -1002,6 +1009,7 @@ export class Sessao {
     }
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
+    if (p.ecra === 'finais') return { ecra: 'finais', dados: vistaFinais(w, this.clube, dia) };
     if (p.ecra === 'selecoes') return { ecra: 'selecoes', dados: vistaSelecoes(w, dia, this.clube, p.comp) };
     if (p.ecra === 'imprensa') {
       const dados = vistaImprensa(w, this.clube, [...this.sim!.temporadas.values()], this.imprensaLida, { comp: p.comp, ronda: p.ronda, janela: p.janela }, this.romanoLido, dia);
@@ -1433,15 +1441,17 @@ export class Sessao {
     const cor = (c: number) => w.clubes[c].cores as [string, string];
     const p = parseChave(chave);
     const idComp = p ? idCutsceneDaCompeticao(p.comp) : null;
+    const sede = p ? sedeDoJogo(w, p.comp, this.sim?.temporadas.get('ago_mai')?.ano ?? w.epoca, dia) : null;
     const dadosCutscene: DadosCutscene | null = idComp && p ? {
       competicao: idComp,
       fase: faseContinental(p.comp, p.ronda, p.segundaMao),
-      estadio: w.clubes[casa].estadio, cidade: w.clubes[casa].cidade,
+      // Prompt 28: na final UEFA, o estádio e a cidade da sede (campo neutro).
+      estadio: sede?.nome ?? w.clubes[casa].estadio, cidade: sede?.cidade ?? w.clubes[casa].cidade,
       data: `${dataPt(dia)} · ${CUTSCENE.hora_fixa}`,
       casa: { nome: w.clubes[casa].nome, sigla: w.clubes[casa].nome_curto, cor: cor(casa)[0] },
       fora: { nome: w.clubes[fora].nome, sigla: w.clubes[fora].nome_curto, cor: cor(fora)[0] },
     } : null;
-    const lotacao = w.economia ? w.economia.ocupacaoJogo(casa, fora, idComp ? 'continental' : 'liga') : 1;
+    const lotacao = sede ? 1 : w.economia ? w.economia.ocupacaoJogo(casa, fora, idComp ? 'continental' : 'liga') : 1;
     let competicao = p?.comp ?? '';
     for (const t of this.sim?.temporadas.values() ?? []) { const c = t.comps.find((x) => x.id === p?.comp); if (c) { competicao = c.nome; break; } }
     return {

@@ -1,6 +1,7 @@
 // Ecrã da Imprensa (Prompt 16, Bloco C): botão ao lado do Calendário, com contador de itens novos. Separadores
 // (24/12/2026): Nacionais, Internacionais, Mercado (jornalista, transferências e rumores), Relatório semanal,
 // Resultados da jornada, Top 50 e Deadline Day. Cada item liga ao ecrã respectivo.
+import { lerFreqFinais, mostrarFinais } from '../competicoes/finaisUefa/frequencia.ts';
 import type { VistaImprensa, LinhaImprensa } from '../jogo/vistaImprensa.ts';
 import type { Ligacao } from '../imprensa/imprensa.ts';
 import { esc } from './ecras.ts';
@@ -43,8 +44,8 @@ export function htmlImprensa(v: VistaImprensa, ui: UiImprensa): string {
   const cab = `<div class="topo"><h1>Imprensa</h1><span class="sub">${v.novos ? `${v.novos} novos` : 'Sem novidades'}</span></div>
     <div class="filtros"><div class="seg" role="group">${TABS_IMPRENSA.map((t) => `<button data-imp-tab="${t}" class="${t === ui.tab ? 'on' : ''}">${t}${conta(t)}</button>`).join('')}</div></div>`;
   let corpo = '';
-  if (ui.tab === 'Nacionais') corpo = `<section class="c"><div class="rot">O teu clube, a tua liga e as taças do país: lesões importantes, destaques, treinadores.</div>${lista(v.nacionais, 'Ainda sem notícias: avança uma semana.')}</section>`;
-  else if (ui.tab === 'Internacionais') corpo = `<section class="c"><div class="rot">Competições continentais, as grandes ligas da Europa (top 7) e os jogos das selecções.</div>${lista(v.internacionais, 'Ainda sem notícias internacionais.')}</section>`;
+  if (ui.tab === 'Nacionais') corpo = `<section class="c"><div class="rot">O teu clube, a tua liga e as taças do país: lesões importantes, destaques, treinadores.</div>${lista(v.nacionais.filter((x) => mostrarFinais(x.fin, lerFreqFinais())), 'Ainda sem notícias: avança uma semana.')}</section>`;
+  else if (ui.tab === 'Internacionais') corpo = `<section class="c"><div class="rot">Competições continentais, as grandes ligas da Europa (top 7) e os jogos das selecções.</div>${lista(v.internacionais.filter((x) => mostrarFinais(x.fin, lerFreqFinais())), 'Ainda sem notícias internacionais.')}</section>`;
   else if (ui.tab === 'Mercado') corpo = htmlMercado(v) + `<section class="c"><h2>Transferências e rumores</h2><div class="rot">Nacionais e do top 7 da Europa, com a posição no top 50 mundial. Rumores são rumores: nada confirmado.</div>${lista(v.mercadoNoticias, 'Sem notícias de mercado por agora.')}</section>`;
   else if (ui.tab === 'Top 50') corpo = htmlTop50(v, ui);
   else if (ui.tab === 'Deadline Day') corpo = htmlDeadline(v);

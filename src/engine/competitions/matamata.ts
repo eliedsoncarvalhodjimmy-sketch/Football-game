@@ -4,7 +4,7 @@
 // ter uma potência de 2. Jogo único em casa do melhor (ou neutro na final);
 // a duas mãos, a 2.ª mão é em casa do melhor.
 import { SORTEIOS, type Ranhura } from '../../config/calendario.ts';
-import type { Rng } from '../../core/rng.ts';
+import { hash32, type Rng } from '../../core/rng.ts';
 import { vencedor, type Competicao, type JogoR, type RondaFutura } from './base.ts';
 
 export interface Slot {
@@ -18,6 +18,8 @@ export interface RondaCfg {
   /** 1 slot (jogo único) ou 2 slots (ida e volta). */
   slots: Slot[];
   neutra?: boolean;
+  /** Prompt 28: na final em campo neutro, o lado "casa" sai de um sorteio determinístico (sem gastar o gerador). */
+  sorteio?: boolean;
 }
 
 export class MataMata implements Competicao {
@@ -103,7 +105,8 @@ export class MataMata implements Competicao {
       const pior = jogam[jogam.length - 1 - i];
       if (cfg.maos === 1) {
         const s = cfg.slots[0];
-        this.abertos.push({ comp: this.id, ronda: this.ronda + 1, semana: s.semana, ranhura: s.ranhura, dia: this.rng.pick(s.dias), casa: melhor, fora: pior, decisivo: true, neutro: !!cfg.neutra });
+        const troca = cfg.neutra && cfg.sorteio && (hash32(this.id, melhor, pior, s.semana) & 1) === 1;
+        this.abertos.push({ comp: this.id, ronda: this.ronda + 1, semana: s.semana, ranhura: s.ranhura, dia: this.rng.pick(s.dias), casa: troca ? pior : melhor, fora: troca ? melhor : pior, decisivo: true, neutro: !!cfg.neutra });
       } else {
         const [s1, s2] = cfg.slots;
         const ida: JogoR = { comp: this.id, ronda: this.ronda + 1, semana: s1.semana, ranhura: s1.ranhura, dia: this.rng.pick(s1.dias), casa: pior, fora: melhor };
@@ -133,6 +136,11 @@ export class MataMata implements Competicao {
       }
       this.ronda++;
     }
+  }
+
+  /** Prompt 28: ronda em curso (0 = primeira), número de rondas e clubes ainda em prova. */
+  estadoRondas(): { ronda: number; nRondas: number; emProva: number[] } {
+    return { ronda: this.ronda, nRondas: this.rondas.length, emProva: [...this.emProva] };
   }
 
   /** Clubes ainda em prova (no fim: os vencedores da última ronda). */

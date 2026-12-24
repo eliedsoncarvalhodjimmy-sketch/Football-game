@@ -38,6 +38,7 @@ import { lerCamada, guardarCamada } from '../storage/edicoes.ts';
 import { montarDadosReais } from './dadosReais.ts';
 import { exportarGravacao, escolherGravacaoParaImportar } from './gravacoesFicheiro.ts';
 import { htmlDefinicoesCutscene, ligarDefinicoesCutscene } from './ecraCutscene.ts';
+import { htmlFinais, htmlDefinicoesFinais, ligarDefinicoesFinais } from './ecraFinais.ts';
 import { htmlCreditosAudio } from './ecraCreditosAudio.ts';
 import { abrirCerimonia } from '../cutscene/cerimonia/ecra.ts';
 import { cerimoniaVista } from '../cutscene/cerimonia/progresso.ts';
@@ -394,7 +395,7 @@ function ecraJogo() {
   el.querySelector('#b-continuar')!.addEventListener('click', () => void simularDias());
   el.querySelector('#b-guardar')!.addEventListener('click', async () => { await gravar(false); const b = el.querySelector('#gravado') as HTMLElement; b.textContent = 'Gravado'; setTimeout(() => (b.textContent = ''), 1800); });
   ligarConteudo(el.querySelector('#conteudo')!);
-  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesMotion(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); ligarRegistoErros(el.querySelector('#conteudo')!, ecraJogo); }
+  if (E.ecra === 'definicoes') { ligarDefinicoes(el.querySelector('#conteudo')!, audio, ecraJogo); ligarDefinicoesCutscene(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesFinais(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesMotion(el.querySelector('#conteudo')!, ecraJogo); ligarDefinicoesEditor(el.querySelector('#conteudo')!, ctxEditorCarreira(), ecraJogo); ligarRegistoErros(el.querySelector('#conteudo')!, ecraJogo); }
   if (conteudoSincrono(r) === null) void carregarVista();
 }
 
@@ -764,8 +765,8 @@ async function abrirNotificacoes() {
 /** Ecrãs que só precisam do resumo (os outros pedem uma vista ao worker). */
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
-  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlRegistoErros()}${htmlCreditosAudio()}`;
-  if (['reunioes', 'plantel', 'jogador', 'membroStaff', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes'].includes(E.ecra)) return null;
+  if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesFinais()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlRegistoErros()}${htmlCreditosAudio()}`;
+  if (['reunioes', 'plantel', 'jogador', 'membroStaff', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes', 'finais'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
 }
@@ -773,7 +774,7 @@ function conteudoSincrono(r: Resumo): string | null {
 async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
-  const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'selecoes' ? { ecra: 'selecoes', ...(UI.selecoes.comp ? { comp: UI.selecoes.comp } : {}) } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff', ...(UI.staff.pesquisa ? { pesquisa: UI.staff.pesquisa } : {}) } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
+  const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'finais' ? { ecra: 'finais' } : ecra === 'selecoes' ? { ecra: 'selecoes', ...(UI.selecoes.comp ? { comp: UI.selecoes.comp } : {}) } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff', ...(UI.staff.pesquisa ? { pesquisa: UI.staff.pesquisa } : {}) } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}), ...(UI.comp.tab === 'Rankings' ? { rank: { ambito: UI.comp.rank ?? 'liga', periodo: UI.comp.periodo ?? 'carreira' } } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'membroStaff' ? { ecra: 'membroStaff', id: UI.membroStaff! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
@@ -797,6 +798,7 @@ function desenharVista(alvo: HTMLElement) {
   if (!v) return;
   if (v.ecra === 'reunioes') alvo.innerHTML = htmlReunioes(v.dados, UI.reunioes);
   else if (v.ecra === 'selecoes') alvo.innerHTML = htmlSelecoes(v.dados, UI.selecoes);
+  else if (v.ecra === 'finais') alvo.innerHTML = htmlFinais(v.dados);
   else if (v.ecra === 'imprensa') { alvo.innerHTML = htmlImprensa(v.dados, UI.imprensa); actualizarBadgeImprensa(0); }
   else if (v.ecra === 'clube') alvo.innerHTML = htmlClube(v.dados, UI.clube);
   else if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);

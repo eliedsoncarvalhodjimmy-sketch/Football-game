@@ -1,5 +1,6 @@
 // Ecrã "Reuniões" (14/12/2026): a reunião de pré-temporada com o treinador (e o chefe de recrutamento) e as mensagens
 // do gabinete (antevisões, análises, pedidos, alvos, jovens, alertas).
+import { lerFreqFinais, mostrarFinais } from '../competicoes/finaisUefa/frequencia.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { VistaReunioes, PessoaVista, MensagemVista, VistaPretemporada, PedidoVista, VistaObjectivos } from '../jogo/vistaGabinete.ts';
 import { pareceres, recomendar, type EscolhaObjectivos, type Realismo } from '../gabinete/objectivosCalc.ts';
@@ -25,7 +26,7 @@ export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', fil
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-entrar', 'obj-area', 'obj-aba', 'obj-prio', 'obj-extra', 'pm-pos', 'pm-venda', 'pm-add', 'pm-aprovar', 'patroc'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-entrar', 'obj-area', 'obj-aba', 'obj-prio', 'obj-extra', 'pm-pos', 'pm-venda', 'pm-add', 'pm-aprovar', 'patroc', 'fincand'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -304,6 +305,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'camisolas' ? `<div class="reu-accoes"><button class="btn prim" data-ir="financas">Ver as vendas em Finanças</button></div>`
     : m.tipo === 'emprestados' ? `<div class="reu-accoes"><button class="btn prim" data-ir="emprestados">Ver os emprestados no Plantel</button></div>`
     : m.tipo === 'contrato' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:renovacao">Propor renovação</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
+    : m.cand ? htmlCandidatura(m.cand)
     : m.patroc?.length ? m.patroc.map((p) => `<div class="reu-patroc"><b>${esc(p.nome)}</b>${p.opcoes.map((o, k) => `<div class="reu-accoes"><button class="btn ${k === p.escolha ? 'prim' : ''}" data-patroc="${p.tipo}:${k}" aria-pressed="${k === p.escolha}">${k === p.escolha ? '✓ ' : ''}${esc(o.nome)}${k === p.recomendada ? ' ★' : ''}</button><span class="rot">${(o.valor / 1e6).toFixed(1).replace('.', ',')} M€/ano · ${o.anos} épocas${o.texto ? ` · ${esc(o.texto)}` : ''}</span></div>`).join('')}</div>`).join('') : '';
   const arr = `<span class="reu-arr"><button class="btn mini" data-reu-arq="${m.id}" title="${m.arquivada ? 'Desarquivar' : 'Arquivar'}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}" title="Eliminar" aria-label="Eliminar">✕</button></span>`;
   const nomeQuem = m.quem ? `<div class="rot clic" data-jogador="${m.quem.id}">${esc(m.quem.nome)}${m.quem.capitao ? ' <span class="cap-c" title="Capitão">C</span>' : ''}</div>` : '';
@@ -323,18 +325,33 @@ export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
   </div>`;
 }
 
+/** Prompt 28: botões da candidatura às finais UEFA (esta final / qualquer / não / adiar). */
+function htmlCandidatura(c: NonNullable<MensagemVista['cand']>): string {
+  const b = (esc_: string, rot: string, on: boolean, dis = false) => `<button class="btn ${on ? 'prim' : ''}" data-fincand="${esc_}" aria-pressed="${on}" ${dis || c.fechada ? 'disabled' : ''}>${on ? '✓ ' : ''}${esc(rot)}</button>`;
+  const e = c.escolha;
+  return `<div class="reu-patroc">${c.opcoes.map((o) => `<div class="reu-accoes">${b(`${c.concurso}:esta:${o.comp}:${o.ano}`, `Candidatar à ${o.nome}`, false, !o.elegivel)}${o.falta ? `<span class="rot">${esc(o.falta)}</span>` : ''}</div>`).join('')}
+    <div class="reu-accoes">${b(`${c.concurso}:qualquer`, 'Qualquer final', e === 'qualquer')}${b(`${c.concurso}:nao`, 'Não candidatar', e === 'nao')}${b(`${c.concurso}:adiar`, 'Adiar a decisão', e === 'adiar')}</div>
+    ${e === 'esta' ? '<div class="rot">✓ Candidatura a uma final escolhida.</div>' : ''}${c.fechada ? '<div class="rot">Os dossiers já fecharam.</div>' : ''}</div>`;
+}
+
 /** Mensagens do filtro: as arquivadas só no separador próprio (à mão, com mais de 3 semanas ou as da pré-temporada desde 1 de Agosto). */
 function visiveis(v: VistaReunioes, ui: UiReunioes): MensagemVista[] {
   if (ui.filtro === 'arquivadas') return v.mensagens.filter((m) => m.arquivada);
   // Pedidos do balneário por responder nunca vão para o arquivo automático.
   if (ui.filtro === 'balneario') return v.mensagens.filter((m) => m.tipo === 'balneario' && (!m.arquivada || m.pedido?.estado === 'aberto'));
-  return v.mensagens.filter((m) => (!m.arquivada || m.pedido?.estado === 'aberto') && (ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto' && m.autor !== 'comercial' && m.autor !== 'juvenil')));
+  const fq = lerFreqFinais();
+  return v.mensagens.filter((m) => mostrarFinais(m.fin, fq) && (!m.arquivada || m.pedido?.estado === 'aberto') && (ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto' && m.autor !== 'comercial' && m.autor !== 'juvenil')));
 }
 
 const reu = () => (X.UI.vista?.ecra === 'reunioes' ? X.UI.vista.dados : null);
 
 export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const d = el.dataset, U = X.UI.reunioes, v = reu();
+  if (d.fincand) {
+    const [concurso, escolha, comp, ano] = d.fincand.split(':');
+    if (await X.comando({ tipo: 'candidaturaFinal', concurso: Number(concurso), escolha: escolha as 'esta' | 'qualquer' | 'nao' | 'adiar', ...(comp ? { comp: comp as 'UCL' | 'UEL' | 'UECL' | 'UESC', ano: Number(ano) } : {}) })) void X.carregarVista();
+    return true;
+  }
   if (d.patroc) {
     const [contrato, k] = d.patroc.split(':');
     if (await X.comando({ tipo: 'patrocinio', contrato: contrato as 'principal' | 'secundarios' | 'equipamento', opcao: Number(k) })) void X.carregarVista();

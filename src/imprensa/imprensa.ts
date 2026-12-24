@@ -16,11 +16,11 @@ import type { Temporada } from '../engine/season/temporada.ts';
 export type Ligacao =
   | { ecra: 'jogador'; id: string } | { ecra: 'clube'; id: string } | { ecra: 'classificacao'; comp: string }
   | { ecra: 'mercado' } | { ecra: 'resultados'; comp: string; ronda: number };
-export type CatItem = 'equipa' | 'jogador' | 'surpresa' | 'titulo' | 'descida' | 'europa' | 'crise' | 'presidente' | 'mercado' | 'lesao' | 'meu_clube'
+export type CatItem = 'equipa' | 'jogador' | 'surpresa' | 'titulo' | 'descida' | 'europa' | 'crise' | 'presidente' | 'mercado' | 'lesao' | 'meu_clube' | 'finais'
   | 'goleada' | 'hat_trick' | 'expulsao' | 'derbi' | 'despedido' | 'decisivo' | 'recorde' | 'rumor' | 'treinador' | 'selecoes' | 'continental' | 'liga_estrangeira';
 /** Âmbito da notícia (24/12/2026): nacional, internacional ou mercado. Sem âmbito (gravações antigas): pela categoria. */
 export type Ambito = 'nac' | 'int' | 'merc';
-export interface ItemImprensa { id: number; dia: number; tipo: 'noticia' | 'rumor' | 'destaque'; cat: CatItem; titulo: string; texto: string; ligacao: Ligacao | null; ambito?: Ambito }
+export interface ItemImprensa { id: number; dia: number; tipo: 'noticia' | 'rumor' | 'destaque'; cat: CatItem; titulo: string; texto: string; ligacao: Ligacao | null; ambito?: Ambito; /** Prompt 28: importância nas finais UEFA (filtro de frequência). */ fin?: number }
 export const ambitoDe = (x: Pick<ItemImprensa, 'cat' | 'ambito'>): Ambito => x.ambito ?? (x.cat === 'mercado' || x.cat === 'rumor' ? 'merc' : 'nac');
 export type Tom = 'elogio' | 'neutro' | 'critica' | 'pressao';
 export interface Relatorio { id: number; segunda: number; foraEpoca: boolean; /** Semana sem jornada a meio da época (paragem). */ pausa: boolean; tom: Tom; itens: Omit<ItemImprensa, 'id' | 'dia' | 'tipo'>[] }
@@ -112,12 +112,12 @@ export class Imprensa {
   }
 
   /** Notícia de outro módulo (Prompt 24: gerações de ouro, escolhas de clube e de selecção dos maiores talentos). */
-  noticiaExterna(dia: number, cat: CatItem, titulo: string, texto: string, ligacao: Ligacao | null) {
+  noticiaExterna(dia: number, cat: CatItem, titulo: string, texto: string, ligacao: Ligacao | null, extra?: { ambito?: Ambito; fin?: number }) {
     // Âmbito (24/12/2026): nacional se o jogador/clube é do país do utilizador, senão internacional.
     const w = this.w, u = w.motor?.clubeUtilizador ?? -1, st = w.jogadores;
     const k = ligacao?.ecra === 'jogador' && st ? st.clube[st.idx(ligacao.id) ?? -1] ?? -1 : ligacao?.ecra === 'clube' ? w.clubes.findIndex((x) => x.id === ligacao.id) : -1;
-    const ambito: Ambito = u >= 0 && k >= 0 && w.clubes[k].pais === w.clubes[u].pais ? 'nac' : 'int';
-    this.add(dia, 'noticia', { cat, titulo, texto, ligacao, ambito });
+    const ambito: Ambito = extra?.ambito ?? (u >= 0 && k >= 0 && w.clubes[k].pais === w.clubes[u].pais ? 'nac' : 'int');
+    this.add(dia, 'noticia', { cat, titulo, texto, ligacao, ambito, ...(extra?.fin !== undefined ? { fin: extra.fin } : {}) });
   }
 
   /** Fim da semana: relatório, notícias, destaques da liga do utilizador e rumores. */

@@ -1,5 +1,6 @@
 // Estado do mundo em estruturas compactas. Os clubes são indexados por um
 // inteiro (0..N-1); os atributos usados na simulação vivem em arrays tipados.
+import { novoEstadoFinais } from '../competicoes/finaisUefa/sedes.ts';
 import { definirRostosFm27 } from '../players/rostosFm27.ts';
 import { JanelaPremios } from '../premios/janela.ts';
 import { Prestigio } from '../premios/prestigio.ts';
@@ -128,6 +129,8 @@ export class World {
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
   /** Balneário do clube do utilizador (18/12/2026): queixas, capitão, folga e bónus. */
   balneario: import('../balneario/balneario.ts').Balneario | null = null;
+  /** Prompt 28: sedes das finais da UEFA (dados simples; criado no arranque, ou no 1.º dia de uma gravação antiga). */
+  finais: import('../competicoes/finaisUefa/estado.ts').EstadoFinais | null = null;
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
   fonte: 'gerado' | 'fm27' = DATA_SOURCE;
   assinaturaFm27 = '';
@@ -267,6 +270,8 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   w.prestigio = new Prestigio(w);
   if (op.jogadores !== false) { w.nxgn = new Nxgn(w); w.imprensa = new Imprensa(w); w.romano = new Romano(w); }
   w.prestigio.registarReais(w.historico.premiosReais, w.epoca);
+  // Prompt 28: calendário das sedes das finais UEFA (reais e o resto do horizonte).
+  w.finais = novoEstadoFinais(w, diaInicioMundo());
   return w;
 }
 

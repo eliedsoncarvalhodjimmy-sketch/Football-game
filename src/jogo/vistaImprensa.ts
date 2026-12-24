@@ -13,7 +13,7 @@ import type { FaseRomano } from '../imprensa/romano.ts';
 const DIA_MS = 864e5;
 const dataPt = (dia: number) => { const d = new Date(dia * DIA_MS); return `${d.getUTCDate()} ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 
-export interface LinhaImprensa { id: number; data: string; tipo: ItemImprensa['tipo']; cat: string; titulo: string; texto: string; ligacao: Ligacao | null; novo: boolean }
+export interface LinhaImprensa { id: number; data: string; tipo: ItemImprensa['tipo']; cat: string; titulo: string; texto: string; ligacao: Ligacao | null; novo: boolean; /** Prompt 28: importância nas finais UEFA (filtro de frequência). */ fin: number | null }
 export interface VistaImprensa {
   novos: number;
   /** Notícias por âmbito (24/12/2026): Nacionais (notícias e destaques), Internacionais e Mercado (notícias e rumores). */
@@ -36,7 +36,7 @@ export interface LinhaTop { pos: number; jogador: string; nome: string; idade: n
 
 export function vistaImprensa(w: World, c: number, temporadas: Temporada[], lido: number, sel?: { comp?: string; ronda?: number; janela?: string }, lidoRomano = 0, dia = 0): VistaImprensa {
   const im = w.imprensa;
-  const linha = (x: ItemImprensa): LinhaImprensa => ({ id: x.id, data: dataPt(x.dia), tipo: x.tipo, cat: x.cat, titulo: x.titulo, texto: x.texto, ligacao: x.ligacao, novo: x.id > lido });
+  const linha = (x: ItemImprensa): LinhaImprensa => ({ id: x.id, data: dataPt(x.dia), tipo: x.tipo, cat: x.cat, titulo: x.titulo, texto: x.texto, ligacao: x.ligacao, novo: x.id > lido, fin: x.fin ?? null });
   const itens = (im?.itens ?? []).slice().reverse();
   // Resultados da jornada: competições com jogos já jogados, em todas as temporadas em curso.
   const ligaMinha = w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.id : '';
