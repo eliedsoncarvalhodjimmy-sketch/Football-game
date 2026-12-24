@@ -1,5 +1,6 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
+import { PREMIOS_HISTORICO } from '../config/historico.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
 import { numerosDoClube, numeroDe } from '../players/numeros.ts';
 import { rostoPackJogador } from './rostosPack.ts';
@@ -90,6 +91,8 @@ export interface VistaJogador {
   mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
+  /** Prompt 27: nomeações aos prémios do jogo (posição final e ano), do mais recente para o mais antigo. */
+  nomeacoes: { premio: string; nome: string; ano: number; lugar: number; de: number }[];
   /** Prompt 13: valor das acções (1–20) que os motores usam; null num jogador de outro clube (só há intervalos). */
   accoes: { nome: string; v: number }[] | null;
   /** Ocultos (personalidade): valor no próprio clube, intervalo do scouting nos outros; null = ainda por descobrir. */
@@ -276,6 +279,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null } } : {}),
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], porComp: estatPorComp(w, j, t ?? null), valor, meu, scouting, mercado, ...despromoverVista(w, j, dia, meu),
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
+    nomeacoes: nomeacoesJogador(w, j),
     accoes, ocultos, marcador,
     carreira: carreiraJogador(w, j),
     treinoPos: meu && w.treinoPosicao ? (() => {
@@ -462,4 +466,15 @@ export function zonasLiga(w: World, ligaIdx: number): ('ucl' | 'uel' | 'uecl' | 
   for (let i = n - d; i < n; i++) if (i >= 0) z[i] = 'desce';
   if (L.regras.descidas.barragem && n - d - 1 >= 0) z[n - d - 1] = 'po_desce';
   return z;
+}
+
+/** Prompt 27: todas as nomeações de um jogador aos prémios do jogo (Bola de Ouro, Golden Boy, Lev Yashin), com a posição
+ *  final e o ano. Lê a classificação gravada no histórico (o índice do jogador na votação). */
+export function nomeacoesJogador(w: World, j: number): { premio: string; nome: string; ano: number; lugar: number; de: number }[] {
+  const out: { premio: string; nome: string; ano: number; lugar: number; de: number }[] = [];
+  for (const p of w.historico?.premiosJogo ?? []) {
+    const k = p.finalistas?.findIndex((f: { idx: number }) => f.idx === j) ?? -1;
+    if (k >= 0) out.push({ premio: p.premio, nome: PREMIOS_HISTORICO[p.premio].nome, ano: p.ano, lugar: k + 1, de: p.finalistas!.length });
+  }
+  return out.sort((a, b) => b.ano - a.ano || a.lugar - b.lugar);
 }

@@ -218,10 +218,19 @@ export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
       <div class="linha-kv"><span class="muted">Melhor papel</span><span>${esc(p.papel)}</span></div>
       <div class="rot" style="margin-top:8px">${v.meu ? 'Para renovar: «Propor renovação», no topo da ficha.' : sc ? `Informação do scouting${sc.scout ? ` (${esc(sc.scout)})` : ''}: os intervalos estreitam com as observações.` : ''}</div></section>
     ${htmlCarreira(v.carreira)}
+    ${htmlNomeacoes(v.nomeacoes ?? [])}
   </div>`;
 }
 
 /** Carreira na ficha (18/12/2026): épocas, totais pelo clube e a linha da selecção. */
+/** Prompt 27: nomeações aos prémios do jogo (posição final e ano). Escondido até carregar em Acções → Prémios. */
+function htmlNomeacoes(n: VistaJogador['nomeacoes']): string {
+  const por = new Map<string, typeof n>();
+  for (const x of n) por.set(x.nome, [...(por.get(x.nome) ?? []), x]);
+  const lugar = (l: number) => (l === 1 ? '🥇 Vencedor' : l === 2 ? '🥈 2.º' : l === 3 ? '🥉 3.º' : `${l}.º`);
+  return `<section class="c s12" id="nomeacoes-jog" hidden><h2>Prémios · nomeações<span class="acao" style="color:var(--suave)">${n.length} no total</span></h2>${n.length ? [...por].map(([nome, xs]) => `<div style="margin-bottom:10px"><b>${esc(nome)}</b> <span class="muted">· nomeado ${xs.length} ${xs.length === 1 ? 'vez' : 'vezes'}${xs.some((x) => x.lugar === 1) ? ` · ${xs.filter((x) => x.lugar === 1).length} ${xs.filter((x) => x.lugar === 1).length === 1 ? 'vitória' : 'vitórias'}` : ''}</span><div class="tab-wrap"><table><thead><tr><th>Ano</th><th>Posição final</th></tr></thead><tbody>${xs.map((x) => `<tr class="${x.lugar === 1 ? 'meu' : ''}"><td>${x.ano}</td><td>${lugar(x.lugar)} <span class="muted">de ${x.de}</span></td></tr>`).join('')}</tbody></table></div></div>`).join('') : '<div class="rot">Ainda sem nomeações para a Bola de Ouro, o Golden Boy ou o Lev Yashin.</div>'}</section>`;
+}
+
 function htmlCarreira(c: VistaJogador['carreira']): string {
   const est = (x: boolean) => (x ? ' <span class="muted" title="Internacionalizações anteriores estimadas pela idade e pelo nível: os dados não as trazem">(estimado)</span>' : '');
   const linhas = c.epocas.map((e) => `<tr${e.actual ? ' class="meu"' : ''}><td>${e.epoca}${e.actual ? ' <span class="muted">em curso</span>' : ''}</td><td>${esc(e.clube)}</td><td class="r">${e.jogos}</td><td class="r">${e.golos}</td><td class="r">${e.assist}</td><td class="r">${e.selJogos || '—'}</td><td class="r">${e.selJogos ? e.selGolos : '—'}</td></tr>`).join('');

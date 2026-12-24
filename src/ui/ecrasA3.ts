@@ -360,11 +360,12 @@ export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociac
       m.paraEmprestar === undefined ? '' : `<button class="btn" data-emprestar="${id}:${m.paraEmprestar ? 0 : 1}">${m.paraEmprestar ? 'Retirar do empréstimo' : 'Emprestar'}</button>`,
       numeros ? htmlMudarNumero(id, numeros) : '',
       m.devolver ? `<button class="btn" data-devolver="${id}">Devolver ao clube dono (lesão grave)</button>` : '',
+      '<button class="btn" data-ver-nomeacoes="1">Prémios</button>',
       r ? `<button class="btn perigo" data-rescindir="${id}" data-custo="${r.custo}" ${r.impedimento ? `disabled title="${esc(r.impedimento)}"` : ''}>Rescindir contrato</button>` : ''].filter(Boolean).join('');
     return `<details class="menu-acoes"><summary class="btn prim">Acções ▾</summary><div class="menu-acoes-lista">${itens.replace(/class="btn prim"/g, 'class="btn"')}</div></details>`;
   }
   const neg = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
     : m.livre ? `<button class="btn prim" data-negociar="${id}:livre">Contratar (livre)</button>`
       : `<button class="btn prim" ${m.emprestavel ? `data-oferta="${id}"` : `data-negociar="${id}:transferencia"`} ${janelaAberta ? '' : 'title="A janela está fechada"'}>Fazer oferta</button>${m.clausula ? `<button class="btn" data-negociar="${id}:clausula">Pagar a cláusula (${fM(m.clausula)})</button>` : ''}${m.preContrato ? `<button class="btn" data-negociar="${id}:pre_contrato" title="Últimos 6 meses de contrato: assina já e chega a custo zero quando o contrato acabar">Propor pré-contrato</button>` : ''}`;
-  return `<button class="btn" data-short="${id}:${m.shortlist ? 0 : 1}">${m.shortlist ? '★ Na shortlist' : '☆ Shortlist'}</button>${neg}`;
+  return `<details class="menu-acoes"><summary class="btn">Acções ▾</summary><div class="menu-acoes-lista"><button class="btn" data-ver-nomeacoes="1">Prémios</button></div></details><button class="btn" data-short="${id}:${m.shortlist ? 0 : 1}">${m.shortlist ? '★ Na shortlist' : '☆ Shortlist'}</button>${neg}`;
 }
