@@ -119,11 +119,33 @@ export function htmlPlantel(v: VistaPlantel, ui: UiPlantel) {
       <label class="cap-sel">Capitão <select data-capitao="1" aria-label="Escolher capitão"><option value="">Treinador escolhe</option>${v.principal.map((p) => `<option value="${p.id}" ${k.escolhido && p.id === k.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label></div>
       <div class="cap-linha"><span class="muted">Satisfação do capitão com o presidente</span><div class="ped-barra"><i style="width:${k.satisfacao}%;background:${k.satisfacao >= 60 ? 'var(--bom)' : k.satisfacao >= 35 ? 'var(--aviso)' : 'var(--mau)'}"></i><span>${k.satisfacao}%</span></div>
       ${k.pendentes ? `<button class="btn prim" data-ir="reunioes">${k.pendentes} pedido${k.pendentes > 1 ? 's' : ''} do balneário por responder</button>` : ''}</div></section>` : '';
-  return `${cab}${capBox}<div class="filtros"><input id="f-pesq" type="search" placeholder="Pesquisar no plantel…" value="${esc(ui.pesquisa)}" aria-label="Pesquisar no plantel"><div class="seg" role="group" aria-label="Posição">${Object.keys(GRUPOS).map((g) => `<button data-filtro="${g}" class="${g === ui.filtro ? 'on' : ''}">${g}</button>`).join('')}</div></div>
+  return `${cab}${capBox}${resumoCondicao(v.principal)}<div class="filtros"><input id="f-pesq" type="search" placeholder="Pesquisar no plantel…" value="${esc(ui.pesquisa)}" aria-label="Pesquisar no plantel"><div class="seg" role="group" aria-label="Posição">${Object.keys(GRUPOS).map((g) => `<button data-filtro="${g}" class="${g === ui.filtro ? 'on' : ''}">${g}</button>`).join('')}</div></div>
   <section class="c"><div class="tab-wrap"><table>
     <thead><tr><th class="r">#</th><th>Nome</th><th>Nac.</th><th>Pos.</th><th class="r">Idade</th><th class="r">OVR</th><th class="r">Valor</th><th class="r">J</th><th class="r">G</th><th class="r">A</th><th class="r">Cartões</th><th>Melhor papel</th><th class="r">Adeq.</th><th class="r">Moral</th><th>Forma</th><th class="r">Condição</th><th class="r">Contrato</th><th class="r">Salário</th><th>Estado</th></tr></thead>
-    <tbody>${lista.map((p) => `<tr class="clic" data-jogador="${p.id}"><td class="r muted">${p.numero ?? ''}</td><td><span class="nome-av">${rosto(p.rosto, 28)}<b>${esc(p.nome)}</b>${p.id === capId ? ' <span class="cap-c" title="Capitão">C</span>' : ''}${p.academia ? ` ${SELO_ACADEMIA}` : ''}</span></td><td class="muted">${esc(p.pais)}</td><td>${p.pos}</td><td class="r">${p.idade}</td><td class="r"><span class="ovr ${corOvr(p.ovr)}">${p.ovr}</span></td><td class="r">${fM(p.valor ?? 0)}</td><td class="r">${p.jogos}</td><td class="r">${p.golos}</td><td class="r">${p.assist}</td><td class="r">${p.amarelos ? `<span style="color:var(--c-uel)">▮</span>${p.amarelos}` : '0'}${p.vermelhos ? ` <span style="color:var(--mau)">▮</span>${p.vermelhos}` : ''}</td><td class="muted">${esc(p.papel)}</td><td class="r">${p.adequacao}</td><td class="r">${p.moral}</td><td>${p.forma.length ? p.forma.slice(-3).map(v1).join(' · ') : '<span class="muted">—</span>'}</td><td class="r">${p.condicao}%</td><td class="r">${p.fimContrato ?? '—'}</td><td class="r sal">${salTxt(p.salario)}</td><td>${estadoChip(p)}</td></tr>`).join('') || '<tr><td colspan="19" class="muted">Nenhum jogador.</td></tr>'}</tbody>
+    <tbody>${lista.map((p) => `<tr class="clic" data-jogador="${p.id}"><td class="r muted">${p.numero ?? ''}</td><td><span class="nome-av">${rosto(p.rosto, 28)}<b>${esc(p.nome)}</b>${p.id === capId ? ' <span class="cap-c" title="Capitão">C</span>' : ''}${p.academia ? ` ${SELO_ACADEMIA}` : ''}</span></td><td class="muted">${esc(p.pais)}</td><td>${p.pos}</td><td class="r">${p.idade}</td><td class="r"><span class="ovr ${corOvr(p.ovr)}">${p.ovr}</span></td><td class="r">${fM(p.valor ?? 0)}</td><td class="r">${p.jogos}</td><td class="r">${p.golos}</td><td class="r">${p.assist}</td><td class="r">${p.amarelos ? `<span style="color:var(--c-uel)">▮</span>${p.amarelos}` : '0'}${p.vermelhos ? ` <span style="color:var(--mau)">▮</span>${p.vermelhos}` : ''}</td><td class="muted">${esc(p.papel)}</td><td class="r">${p.adequacao}</td><td class="r">${p.moral}</td><td>${p.forma.length ? p.forma.slice(-3).map(v1).join(' · ') : '<span class="muted">—</span>'}</td><td class="r">${condCel(p)}</td><td class="r">${p.fimContrato ?? '—'}</td><td class="r sal">${salTxt(p.salario)}</td><td>${estadoChip(p)}</td></tr>`).join('') || '<tr><td colspan="19" class="muted">Nenhum jogador.</td></tr>'}</tbody>
   </table></div></section>`;
+}
+
+/** Condição física (0–100%) com barra e cor; o título explica a fadiga acumulada e o ritmo (24/12/2026). */
+function condCel(p: LinhaJogador): string {
+  const cor = p.condicao >= 90 ? 'var(--bom)' : p.condicao >= 78 ? 'var(--aviso)' : 'var(--mau)';
+  return `<span class="cond-cel" title="Condição ${p.condicao}% · fadiga acumulada ${p.fadiga}% · ritmo de jogo ${p.ritmo}% · máximo hoje ${p.tectoCondicao}%"><i style="width:${p.condicao}%;background:${cor}"></i><b>${p.condicao}%</b></span>`;
+}
+
+/** Resumo da condição física do plantel principal (24/12/2026). */
+function resumoCondicao(l: LinhaJogador[]): string {
+  const aptos = l.filter((p) => p.estado !== 'lesionado');
+  if (!aptos.length) return '';
+  const media = Math.round(aptos.reduce((s, p) => s + p.condicao, 0) / aptos.length);
+  const cansados = aptos.filter((p) => p.condicao < 80).sort((a, b) => a.condicao - b.condicao);
+  const fad = aptos.filter((p) => p.fadiga >= 30).sort((a, b) => b.fadiga - a.fadiga);
+  const semRitmo = aptos.filter((p) => p.ritmo < 45).sort((a, b) => a.ritmo - b.ritmo);
+  const nomes = (x: LinhaJogador[]) => x.slice(0, 5).map((p) => `<b class="clic" data-jogador="${p.id}">${esc(p.nome)}</b>`).join(', ') + (x.length > 5 ? ` e mais ${x.length - 5}` : '');
+  return `<section class="c cond-box"><h2>Condição física</h2><div class="linha-kv"><span class="muted">Condição média (aptos)</span><b>${media}%</b></div>
+    ${cansados.length ? `<div class="rot">Cansados (abaixo de 80%): ${nomes(cansados)}</div>` : '<div class="rot">Ninguém abaixo de 80%.</div>'}
+    ${fad.length ? `<div class="rot">Fadiga acumulada alta (muitos jogos seguidos): ${nomes(fad)}</div>` : ''}
+    ${semRitmo.length ? `<div class="rot">Pouco ritmo de jogo: ${nomes(semRitmo)}</div>` : ''}
+    <div class="rot muted">A condição desce com os minutos e a intensidade de cada jogo e recupera com os dias de descanso (mais depressa com boa forma física natural, moral alta, treino leve e um bom fisioterapeuta). A fadiga acumulada e a falta de ritmo (ou o regresso de uma lesão) não a deixam chegar aos 100%. O treinador poupa os cansados e roda a equipa nos jogos menos importantes.</div></section>`;
 }
 
 // ---------------------------------------------------------------- Jogador
@@ -166,6 +188,8 @@ export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
       </div>
       <div class="hj-epoca"><div class="hj-tit">Época</div>
         <div class="hj-grelha">${est('Jogos', p.jogos)}${est('Titular', p.titular)}${est('Minutos', v.minutos)}${est('Golos', p.golos)}${est('Assist.', p.assist)}${est('Amarelos', p.amarelos)}${est('Vermelhos', p.vermelhos)}${est('Nota média', v.notaMedia !== null ? v1(v.notaMedia) : '—')}</div>
+        ${v.porComp.length ? `<div class="tab-wrap hj-comp"><table><thead><tr><th>Competição</th><th class="r">J</th><th class="r">Min</th><th class="r">G</th><th class="r">A</th><th class="r">Nota</th></tr></thead><tbody>${v.porComp.map((x) => `<tr><td>${esc(x.comp)}</td><td class="r">${x.jogos}</td><td class="r">${x.minutos || '—'}</td><td class="r">${x.golos}</td><td class="r">${x.assist ?? '—'}</td><td class="r">${x.nota !== null ? v1(x.nota) : '—'}</td></tr>`).join('')}${(() => { const sj = v.porComp.reduce((a, x) => a + x.jogos, 0), sg = v.porComp.reduce((a, x) => a + x.golos, 0), sa = v.porComp.reduce((a, x) => a + (x.assist ?? 0), 0), sm = v.porComp.reduce((a, x) => a + x.minutos, 0), cn = v.porComp.filter((x) => x.nota !== null), nj = cn.reduce((a, x) => a + x.jogos, 0), nt = nj ? cn.reduce((a, x) => a + x.nota! * x.jogos, 0) / nj : null;
+          return `<tr class="tot"><td><b>Total</b></td><td class="r"><b>${sj}</b></td><td class="r"><b>${sm}</b></td><td class="r"><b>${sg}</b></td><td class="r"><b>${sa}</b></td><td class="r"><b>${nt !== null ? v1(nt) : '—'}</b></td></tr>`; })()}</tbody></table></div>` : ''}
         <div class="hj-pot"><span>Potencial estimado</span><b class="hj-p1">${v.potencial[0]}</b><span class="hj-sep">◆</span><b class="hj-p2">${v.potencial[1]}</b></div>
       </div>
     </section>
@@ -180,7 +204,10 @@ export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
       : `<details><summary>Treinar outra posição (8 a 24 semanas; o OVR e os atributos podem subir ou descer)</summary><div class="tab-wrap"><table><thead><tr><th>Posição</th><th class="r">Semanas</th><th class="r" title="OVR na posição nova: agora → no fim do treino">OVR nela</th><th>Sobem</th><th>Descem</th><th class="r"></th></tr></thead><tbody>${v.treinoPos.opcoes.map((o) => `<tr><td><b>${esc(o.nome)}</b></td><td class="r">${o.semanas}</td><td class="r">${o.ovrAgora} → <b class="${o.ovrDepois > o.ovrAntes ? 'bom-t' : o.ovrDepois < o.ovrAntes ? 'mau-t' : ''}">${o.ovrDepois}</b></td><td class="rot">${esc(o.sobem.join(', ') || '—')}</td><td class="rot">${esc(o.descem.join(', ') || '—')}</td><td class="r"><button class="btn" data-treino-pos="${esc(p.id)}:${o.pos}" data-nome="${esc(o.nome)}" data-semanas="${o.semanas}">Treinar</button></td></tr>`).join('')}</tbody></table></div><div class="rot">OVR na posição nova, agora e no fim do treino; verde se ficar acima do OVR actual (${v.treinoPos.opcoes[0]?.ovrAntes ?? ''}, na posição natural), vermelho se abaixo (a variação exacta tem um pouco de acaso; a versatilidade ajuda e depois dos 30 anos ganha-se menos).</div></details>`}</section>` : ''}
     <section class="c s3"><h2>Estado</h2>
       <div class="linha-kv"><span class="muted">Moral</span><span>${moral} (${p.moral}/20)</span></div>
-      <div class="linha-kv"><span class="muted">Condição</span><span>${p.condicao}%</span></div>
+      <div class="linha-kv"><span class="muted">Condição física</span><span>${condCel(p)}</span></div>
+      <div class="linha-kv"><span class="muted">Fadiga acumulada</span><span>${p.fadiga}%</span></div>
+      <div class="linha-kv"><span class="muted">Ritmo de jogo</span><span>${p.ritmo}%</span></div>
+      <div class="linha-kv"><span class="muted">Condição máxima hoje</span><span>${p.tectoCondicao}%</span></div>
       <div class="linha-kv"><span class="muted">Forma (últimos jogos)</span><span>${p.forma.length ? p.forma.map(v1).join(' ') : '—'}</span></div>
       <div class="linha-kv"><span class="muted">Disponibilidade</span><span>${estadoChip(p)}</span></div>
       <div class="linha-kv"><span class="muted">Lesões na época</span><span>${v.lesoesEpoca}</span></div></section>

@@ -15,6 +15,7 @@ import { cfgSupertaca, type CfgSupertaca } from '../config/supertacas.ts';
 import type { Premio, RegrasLiga } from '../data/types.ts';
 import { CORTES_CRISE, DESCOBERTO, DIVIDA_INICIAL as DI, RECUPERACAO } from '../config/divida.ts';
 import { INFLACAO } from '../config/valor.ts';
+import { CUSTOS_CLUBE as CC } from '../config/economia.ts';
 import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, HISTORICO_CLUBE, CONTRATOS as K } from '../config/economia.ts';
 import { RECEITAS_CLUBE as RC } from '../config/receitas.ts';
 import { LIGAS_ECONOMIA, COMPONENTES_FIXOS, calcularDistribuicao, renegociarContrato, paraquedasDescida, poolParaquedas, factorAjusteSalarial, arredondarSalario, AJUSTE_SALARIAL, type EntradaDistribuicao, type LigaEconomia } from './ligasEconomia.ts';
@@ -355,11 +356,65 @@ export class Economia {
     return clamp((this.staff?.porClube[c] ? this.staff.factorTaxaLesao(c) : 1) * inst, 1 - STAFF_EF.limite, 1 + STAFF_EF.limite) * this.intensidade(c).lesoes;
   }
 
-  receber(c: number, r: Rubrica, valor: number) {
+  receber(c: number, r: Rubrica, valor: number, texto = '') {
     if (valor <= 0) return;
     const s = this.clubes;
-    s.lancar(c, r, valor);
-    s.lancar(c, 'impostos', valor * (DP.outros_por_pais[this.w.clubes[c].pais] ?? DP.outros_padrao));
+    s.lancar(c, r, valor, texto);
+    // 24/12/2026: os «impostos e outros custos» repartem-se em custos operacionais e outros salários (CUSTOS_CLUBE); o
+    // imposto sobre o lucro paga-se uma vez por ano (10 de Junho).
+    const f = valor * (DP.outros_por_pais[this.w.clubes[c].pais] ?? DP.outros_padrao);
+    s.lancar(c, 'operacionais', f * CC.operacionais);
+    s.lancar(c, 'outros_salarios', f * CC.outros_salarios);
+  }
+
+  /** Viagens, bónus por vitória e multas por incidentes de um jogo (24/12/2026; CUSTOS_CLUBE). */
+  private custosJogo(j: JogoR, tipo: string, dia: number) {
+    const w = this.w, s = this.clubes, st = w.jogadores, V = CC.viagens;
+    const rng = Rng.de(w.semente, 'custosJogo', j.comp, j.ronda, j.casa, j.fora, dia);
+    const viajam = j.neutro ? [j.casa, j.fora] : [j.fora];
+    for (const c of viajam) {
+      if (c >= s.n || w.liga[c] < 0) continue;
+      const pc = w.clubes[c].pais, adv = c === j.casa ? j.fora : j.casa, intl = w.clubes[adv].pais !== pc;
+      const nivel = s.receitaPrevista[c] >= V.conforto.alto.receita ? V.conforto.alto : s.receitaPrevista[c] >= V.conforto.medio.receita ? V.conforto.medio : V.conforto.baixo;
+      const imp = rng.chance(V.imprevisto.p);
+      const custo = (intl ? V.internacional : V.nacional) * (V.paises_grandes.includes(pc) ? V.factor_pais_grande : 1) * factorCustoInfra(indiceRiqueza(w, c)) * nivel.custo
+        * (imp ? V.imprevisto.custo[0] + rng.next() * (V.imprevisto.custo[1] - V.imprevisto.custo[0]) : 1);
+      s.lancar(c, 'viagens', custo, `Viagem a ${w.clubes[adv].nome}${imp ? ' (imprevisto)' : ''}`);
+      // Conforto da viagem: quem jogou perde condição (e moral nas viagens internacionais com pouco conforto).
+      const dc = (intl ? nivel.cond_int : nivel.cond_nac) + (imp ? V.imprevisto.cond : 0), dm = intl ? nivel.moral_int : 0;
+      if (st && (dc || dm)) for (const x of w.plantel[c] ?? []) if (st.clube[x] === c && st.ultimoJogo[x] === dia) {
+        if (dc) st.condicao[x] = Math.max(0, st.condicao[x] - dc);
+        if (dm && st.moral[x] > 1) st.moral[x]--;
+      }
+    }
+    // Bónus por vitória (fracção da folha semanal).
+    const d = j.r!.gc - j.r!.gf, venc = d > 0 ? j.casa : d < 0 ? j.fora : j.r!.pen ? (j.r!.pen[0] > j.r!.pen[1] ? j.casa : j.fora) : -1;
+    const bv = CC.bonus.vitoria[tipo] ?? 0;
+    if (venc >= 0 && venc < s.n && bv && w.liga[venc] >= 0) s.lancar(venc, 'bonus', (s.folha[venc] / 52) * bv, 'Prémios de jogo (vitória)');
+    // Multas por incidentes (raras; mais nos dérbis e nos jogos a eliminar).
+    const M = CC.multas, derbi = w.clubes[j.casa].rivais.includes(w.clubes[j.fora].id);
+    if (rng.chance(M.p_base * (derbi ? M.derbi : 1) * (j.decisivo || j.ida ? M.eliminatoria : 1))) {
+      const c = rng.chance(M.casa) ? j.casa : j.fora;
+      if (c < s.n && w.liga[c] >= 0) s.lancar(c, 'multas', (M.valor[0] + rng.next() * (M.valor[1] - M.valor[0])) * factorCustoInfra(indiceRiqueza(w, c)), `Multa por incidentes (${w.clubes[j.casa].nome}–${w.clubes[j.fora].nome})`);
+    }
+  }
+
+  /** Imposto sobre o lucro da época (24/12/2026): a 10 de Junho, sobre receitas − despesas (se positivo). */
+  private impostoAnual(dia: number) {
+    const w = this.w, s = this.clubes, T = CC.imposto;
+    for (let c = 0; c < s.n; c++) {
+      if (w.liga[c] < 0) continue;
+      const lucro = s.receitaEpoca(c) - s.despesaEpoca(c) + s.conta(c, 'impostos');
+      if (lucro <= 0) continue;
+      s.diaLivro = dia;
+      s.lancar(c, 'impostos', lucro * (T.por_pais[w.clubes[c].pais] ?? T.padrao), 'Imposto sobre o lucro da época');
+    }
+  }
+
+  /** Bónus por título pago ao plantel (fracção da folha anual). */
+  bonusTitulo(c: number, tipo: 'liga' | 'taca' | 'continental', nome: string) {
+    const s = this.clubes, b = CC.bonus.titulo[tipo];
+    if (c >= 0 && c < s.n && b) s.lancar(c, 'bonus', s.folha[c] * b, `Prémio de título: ${nome}`);
   }
 
   // ---------------------------------------------------------------- inicialização
@@ -799,7 +854,9 @@ export class Economia {
       s.lancar(c, 'salarios', s.folha[c] / 52);
       if (this.w.motor && this.staff.porClube[c]) {
         // Treinador e staff (contratos) + outros custos de pessoal (cortados em crise).
-        s.lancar(c, 'staff', (this.custoTreinador(c) + this.staff.custo(c) + (s.emFaltaCaixa(c) ? CORTES_CRISE.staff : 1) * STAFF.outros_fraccao * s.receitaPrevista[c]) / 52);
+        // 24/12/2026: os outros custos de pessoal (fora do futebol) passam à rubrica «outros salários».
+        s.lancar(c, 'staff', (this.custoTreinador(c) + this.staff.custo(c)) / 52);
+        s.lancar(c, 'outros_salarios', ((s.emFaltaCaixa(c) ? CORTES_CRISE.staff : 1) * STAFF.outros_fraccao * s.receitaPrevista[c]) / 52);
       } else s.lancar(c, 'staff', (s.emFaltaCaixa(c) ? CORTES_CRISE.staff : 1) * s.orcStaff[c] / 52);
       // Prompt 23: manutenção do estádio (fracção do custo de reposição) ou renda, instalações, projectos e obras dos blocos.
       semana23(this, c, segunda, factorCustoInfra(ind));
@@ -818,6 +875,8 @@ export class Economia {
       const apoio = this.apoioClube(c);
       if (apoio) this.receber(c, 'outras', apoio / 52);
     }
+    // Imposto sobre o lucro (24/12/2026): na semana que contém o dia 10 de Junho.
+    { const T = CC.imposto, dT = Date.UTC(new Date(segunda * 864e5).getUTCFullYear(), T.mes, T.dia) / 864e5; if (dT >= segunda && dT < segunda + 7) this.impostoAnual(dT); }
     // Respostas dos credores às renegociações que chegaram esta semana.
     this.gestaoDividas.processar(segunda + 6);
     for (const j of jogos) {
@@ -828,6 +887,8 @@ export class Economia {
       s.forma[j.fora] = 0.8 * (s.forma[j.fora] || 1.4) + 0.2 * pf;
       const sup = cfgSupertaca(j.comp);
       if (sup) this.premiosSupertaca(sup, j);
+      const baseC = j.comp.replace(/_(pe|ko)$/, '');
+      this.custosJogo(j, sup ? 'taca' : CONTINENTAIS.has(j.comp) || CONTINENTAIS.has(baseC) ? 'continental' : this.ligaIds.has(j.comp) ? 'liga' : j.comp.includes('PO') || j.comp.includes('BAR') ? 'playoff' : 'taca', j.diaAbs ?? segunda);
       if (j.neutro || w.liga[j.casa] < 0) continue;
       const tipo = sup ? 'taca' : CONTINENTAIS.has(j.comp) ? 'continental' : this.ligaIds.has(j.comp) ? 'liga' : j.comp.includes('PO') || j.comp.includes('BAR') ? 'playoff' : 'taca';
       const diaJ = j.diaAbs ?? segunda;
@@ -848,8 +909,8 @@ export class Economia {
   private premiosSupertaca(cfg: CfgSupertaca, j: JogoR) {
     const P = cfg.premios, nR = cfg.formato === 'quatro' ? 2 : 1;
     const v = P.rondas_eur[j.ronda - 1] ?? 0;
-    for (const c of [j.casa, j.fora]) if (v) this.receber(c, 'premios', v);
-    if (j.ronda === nR && P.campeao_extra_eur) this.receber(vencedor(j), 'premios', P.campeao_extra_eur);
+    for (const c of [j.casa, j.fora]) if (v) this.receber(c, 'premios', v, cfg.nome);
+    if (j.ronda === nR && P.campeao_extra_eur) this.receber(vencedor(j), 'premios', P.campeao_extra_eur, cfg.nome);
   }
 
   mes(dia: number) {
@@ -1284,7 +1345,8 @@ export class Economia {
         this.receber(c, 'tv', total[i] - (c < this.tvFixa.length ? this.tvFixa[c] : 0));
         this.quotaTV.set(c, total[i]);
         const pr = L.regras.premios?.find((x) => x.posicao === i + 1);
-        if (pr) this.receber(c, 'premios', pr.valor_eur);
+        if (pr) this.receber(c, 'premios', pr.valor_eur, L.regras.nome);
+        if (i === 0) this.bonusTitulo(c, 'liga', L.regras.nome);
       });
     }
     // Taças (Bloco 3): prémio por ronda jogada e extra do campeão; acompanham o contrato de TV da liga do país.
@@ -1303,8 +1365,8 @@ export class Economia {
       for (const [c, rs] of ronda) {
         let v = 0;
         for (const r of rs) v += tab.porRonda[r - R0] ?? 0;
-        if (reg.tacas[id]?.vencedor === c) v += tab.campeaoExtra;
-        this.receber(c, 'premios', v);
+        if (reg.tacas[id]?.vencedor === c) { v += tab.campeaoExtra; this.bonusTitulo(c, 'taca', tc.regras.nome ?? id); }
+        this.receber(c, 'premios', v, tc.regras.nome ?? id);
       }
     }
     // Continentais (guarda-se quanto cada clube recebeu, para o cenário "falhar a Europa" do ecrã de Finanças).
@@ -1316,7 +1378,7 @@ export class Economia {
       const base = id.replace('_PO', '');
       const pr = premiosDe(w, base).find((p) => p.fase.startsWith('Play-off de acesso'));
       const m = ehCompeticaoUEFA(base) ? multiplicadorCicloUEFA(t.ano) : 1;
-      if (pr?.por_equipa_eur) for (const c of a.participantes) this.receber(c, 'premios', m * pr.por_equipa_eur);
+      if (pr?.por_equipa_eur) for (const c of a.participantes) this.receber(c, 'premios', m * pr.por_equipa_eur, `${nomeCont(w, base)} (play-off de acesso)`);
     }
     // Coeficiente de 10 anos: sai a época mais antiga, entra a que acabou (só no calendário europeu).
     if (t.grupo === 'ago_mai') for (const [c, h] of this.coefHist) { h.push(pontosEpoca.get(c) ?? 0); if (h.length > COEFICIENTE_UEFA.janela_anos) h.shift(); }
@@ -1362,7 +1424,7 @@ export class Economia {
     // Bónus de subida explícito (Brasil: prémio CBF de acesso).
     for (const [c, [de]] of subidos) {
       const b = LIGAS_ECONOMIA[de]?.bonus_subida_eur;
-      if (b) this.receber(c, 'premios', (reg.campeoes[de] === c ? b.campeao : b.outros) * this.multContrato(de));
+      if (b) this.receber(c, 'premios', (reg.campeoes[de] === c ? b.campeao : b.outros) * this.multContrato(de), 'Bónus de subida');
     }
     // Ajuste salarial ao mudar de divisão (Bloco 2.15): plantel principal, treinador e staff; moral.
     for (const [c, [de, para]] of [...descidos, ...subidos]) this.ajustarSalariosDivisao(c, w.ligaPorId(de).regras.nivel, w.ligaPorId(para).regras.nivel);
@@ -1512,8 +1574,8 @@ export class Economia {
       if (o >= 3) add(val('Quartos'));
       if (o >= 4) add(val('Meias'));
       if (o >= 5) add(val('Finalista'));
-      if (o >= 6) add(val('Campeão'));
-      this.receber(c, 'premios', v * mCiclo + (valor?.get(c) ?? 0));
+      if (o >= 6) { add(val('Campeão')); this.bonusTitulo(c, 'continental', nomeCont(this.w, id)); }
+      this.receber(c, 'premios', v * mCiclo + (valor?.get(c) ?? 0), nomeCont(this.w, id));
       if (this.coefHist.has(c) && ehCompeticaoUEFA(id)) pontosEpoca.set(c, (pontosEpoca.get(c) ?? 0) + pontosCoeficiente(id, vit.get(c) ?? 0, emp.get(c) ?? 0, o, id === 'UCL'));
     }
   }
@@ -1601,4 +1663,9 @@ export function epocaDoClube(w: World, c: number): number {
 
 export function diaReferencia(w: World): number {
   return Math.floor(Date.UTC(w.epoca, 7, 1) / 86400000);
+}
+
+/** Nome de uma competição continental (para o livro de transacções). */
+function nomeCont(w: World, id: string): string {
+  return w.continental?.competicoes.find((x) => x.id === id)?.nome ?? id;
 }

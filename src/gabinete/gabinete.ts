@@ -293,8 +293,8 @@ export class Gabinete {
     if (new Date(d * 864e5).getUTCDay() === 1) this.resumoConselhos(d);
     if ((JN.relatorio.dias as readonly number[]).includes(dd)) { this.relatorioJuvenil(d); this.pedidosJuvenis(d); }
     if (dd === 1) this.reuniaoMensal(d);
-    else if (dd === 8) this.alertas(d);
-    else if (dd === 15) this.jovens(d);
+    // 24/12/2026: o recrutamento fica com o resumo semanal (segunda) e um relatório mensal (alertas + jovens talentos).
+    else if (dd === 8) this.mensalRecrutamento(d);
     else if (dd === 2) this.emprestados(d);
     else if (dd === 3) this.camisolas(d);
     { const x = new Date(d * 864e5); if (x.getUTCMonth() === PP.aviso.mes && dd === PP.aviso.dia) this.patrocinios(d); }
@@ -403,14 +403,7 @@ export class Gabinete {
     return { j: a.j, texto: `${this.w.clubes[st.clube[a.j]].nome} · ~${M(a.preco)} · ${a.opiniao}`, grupo, preco: a.preco, estimado: a.estimado };
   }
 
-  private jovens(dia: number) {
-    const al = jovensTalentos(this.w, this.c, dia);
-    if (!al.length) return;
-    this.pôr({ dia, autor: 'recrutamento', tipo: 'jovens', titulo: 'Relatório de jovens talentos', linhas: [`${al.length} jovens que podem ser jogadores de equipa principal, ao alcance do orçamento.`],
-      jogadores: al.map((a) => ({ j: a.j, texto: `~${M(a.preco)} · ${a.opiniao}`, grupo: 'Jovens', preco: a.preco, estimado: a.estimado, rotulo: 'potencial est.' })) });
-  }
-
-  /** Relatório quinzenal do chefe de desenvolvimento juvenil (18/12/2026): quem mais evoluiu, como vão as equipas nas
+  /** Relatório mensal (24/12/2026; era quinzenal) do chefe de desenvolvimento juvenil (18/12/2026): quem mais evoluiu, como vão as equipas nas
    *  competições juvenis e os destaques individuais (com o interesse de outros clubes). */
   relatorioJuvenil(dia: number) {
     const w = this.w, c = this.c, ac = w.academia, st = w.jogadores!;
@@ -421,7 +414,7 @@ export class Gabinete {
     // Quem mais evoluiu desde o último relatório (no primeiro, desde que entrou na academia).
     const ganho = (j: number) => st.ovrNat(j) - (this.ovrJovens.get(j) ?? ac.ovrInicio[j] ?? st.ovrNat(j));
     for (const j of [...jovens].filter((j) => ganho(j) > 0).sort((a, b) => ganho(b) - ganho(a) || a - b).slice(0, JN.relatorio.evoluidos)) jogadores.push({ j, texto: `+${ganho(j)} de OVR`, grupo: 'Mais evoluíram' });
-    const linhas: string[] = ['Presidente, o relatório quinzenal da formação.'];
+    const linhas: string[] = ['Presidente, o relatório mensal da formação.'];
     for (const esc of ['sub21', 'sub18'] as const) {
       const nome = esc === 'sub21' ? 'Sub-21' : 'Sub-18', lg = L.ligaDe(c, esc);
       if (lg) {
@@ -434,11 +427,11 @@ export class Gabinete {
       const n = L.jogos[j], nota = n ? (L.notas[j] / n / 10).toFixed(1).replace('.', ',') : '—', int = ac.interesse.get(j) ?? 0;
       jogadores.push({ j, texto: `${n} jogos, ${L.golos[j]} golos, nota ${nota}${int ? ` · ${int} ${int === 1 ? 'clube segue-o' : 'clubes seguem-no'}` : ''}`, grupo: 'Destaques' });
     }
-    if (!jogadores.some((x) => x.grupo === 'Destaques')) linhas.push('Sem destaques individuais nas competições juvenis nesta quinzena.');
+    if (!jogadores.some((x) => x.grupo === 'Destaques')) linhas.push('Sem destaques individuais nas competições juvenis neste mês.');
     else linhas.push('Os destaques chamam a atenção de outros clubes: podem chegar propostas.');
     for (const j of jovens) this.ovrJovens.set(j, st.ovrNat(j));
     for (const j of [...this.ovrJovens.keys()]) if (st.clube[j] !== c || !ac.escalao[j]) this.ovrJovens.delete(j);
-    this.pôr({ dia, autor: 'juvenil', tipo: 'juvenil', titulo: 'Formação: relatório quinzenal', linhas, jogadores });
+    this.pôr({ dia, autor: 'juvenil', tipo: 'juvenil', titulo: 'Formação: relatório mensal', linhas, jogadores });
   }
 
   /** Pedidos dos treinadores do Sub-21/Sub-18 ou do chefe juvenil (18/12/2026): com o escalão desequilibrado ou curto,
@@ -475,11 +468,16 @@ export class Gabinete {
     this.pôr({ dia, autor: 'recrutamento', tipo: 'juvenil', titulo: `Pedido da formação: ${faltas.map((f) => (f.esc === 'sub21' ? 'Sub-21' : 'Sub-18')).join(' e ')} ${faltas.length > 1 ? 'desequilibrados' : 'desequilibrado'}`, linhas, jogadores });
   }
 
-  private alertas(dia: number) {
-    const a = alertas(this.w, this.c, dia);
-    const jogadores = [...a.contratos.map((x) => this.linhaAlvo(x, 'Contratos a acabar')), ...a.crise.map((x) => this.linhaAlvo(x, 'Clubes em crise'))];
+  /** Relatório mensal do chefe de recrutamento (24/12/2026; juntou os alertas de mercado e os jovens talentos, que
+   *  eram duas mensagens por mês): interesse nos nossos jogadores, contratos a acabar, clubes em crise e jovens. */
+  private mensalRecrutamento(dia: number) {
+    const a = alertas(this.w, this.c, dia), al = jovensTalentos(this.w, this.c, dia);
+    const jogadores = [...a.contratos.map((x) => this.linhaAlvo(x, 'Contratos a acabar')), ...a.crise.map((x) => this.linhaAlvo(x, 'Clubes em crise')),
+      ...al.map((x) => ({ j: x.j, texto: `~${M(x.preco)} · ${x.opiniao}`, grupo: 'Jovens talentos', preco: x.preco, estimado: x.estimado, rotulo: 'potencial est.' }))];
     if (!jogadores.length && !a.interesse.length) return;
-    this.pôr({ dia, autor: 'recrutamento', tipo: 'alertas', titulo: 'Alertas de mercado', linhas: a.interesse.length ? a.interesse : ['Nenhum clube mostrou interesse nos nossos jogadores.'], jogadores });
+    const linhas = ['Presidente, o relatório mensal do recrutamento.', ...(a.interesse.length ? a.interesse : ['Nenhum clube mostrou interesse nos nossos jogadores.'])];
+    if (al.length) linhas.push(`${al.length} jovens que podem ser jogadores de equipa principal, ao alcance do orçamento.`);
+    this.pôr({ dia, autor: 'recrutamento', tipo: 'alertas', titulo: 'Relatório mensal do recrutamento', linhas, jogadores });
   }
 }
 

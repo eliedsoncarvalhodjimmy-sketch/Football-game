@@ -1037,7 +1037,7 @@ export class Sessao {
     if (p.ecra === 'calendario') return { ecra: 'calendario', dados: vistaCalendario(w, this.clube, dia, this.temporada()) };
     const j = w.jogadores!.idx(p.jogador);
     if (j === undefined) throw new Error('Jogador desconhecido.');
-    return { ecra: 'jogador', dados: vistaJogador(w, j, dia, this.clube) };
+    return { ecra: 'jogador', dados: vistaJogador(w, j, dia, this.clube, this.temporada()) };
   }
 
   /** Avança uma semana. */
@@ -1160,7 +1160,7 @@ export class Sessao {
     const w = this.w!;
     religarModulos(w, this.dados!);
     // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.
-    if (w.economia) reconciliar23(w.economia);
+    if (w.economia) { w.economia.clubes.migrarRubricas(); reconciliar23(w.economia); }
     // Prompt 24: gravações antigas não têm as classes juvenis; os jogadores existentes ficam com os defaults (formação =
     // nacionalidade, PA equivalente ao potencial) — nada se apaga.
     if (w.academia && !w.academia.juventude) w.academia.juventude = new Juventude(w, w.academia);

@@ -10,16 +10,17 @@ import { IDX_PAPEL, POSICOES } from '../config/papeis.ts';
 import { PESO_MARCADOR_PAPEL } from '../config/motor.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
 import { ESTADO as E } from '../config/estado.ts';
+import { CONDICAO } from '../config/condicao.ts';
 import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
 import { CANSACO_INSTRUCOES } from '../config/tacticas.ts';
 import { RAPIDO } from '../config/motor.ts';
 import { ESTATISTICAS_JANELA } from '../config/premios.ts';
 import { passagem } from '../premios/janela.ts';
 import { pesoArranque } from '../engine/arranqueReal.ts';
-import { N_CAT } from '../players/store.ts';
+import { N_CAT, N_CAT_COMP } from '../players/store.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
 import { SIMULACAO_ONZE } from '../config/simulacao.ts';
-import { escolherOnze, condicaoActual, type EscolhaOnze } from './onze.ts';
+import { escolherOnze, condicaoActual, fadigaActual, ritmoActual, type EscolhaOnze } from './onze.ts';
 import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import { pontuacao, type RatingsEquipa } from './ratings.ts';
 import { valorAccao } from './accoes.ts';
@@ -92,11 +93,13 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
   return { total, parcelas: p };
 }
 
-export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c], usarSugestao = true): Lado {
+export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c], usarSugestao = true, importancia?: number): Lado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[c];
   // Orientações do presidente aceites pelo treinador (18/12/2026; só no clube do utilizador).
-  const orient = c === w.motor!.clubeUtilizador ? orientacaoOnze(w, c, dia) : undefined;
+  // Importância do jogo (24/12/2026): gestão do plantel por todos os treinadores.
+  const o0 = c === w.motor!.clubeUtilizador ? orientacaoOnze(w, c, dia) : undefined;
+  const orient = importancia === undefined ? o0 : { ...(o0 ?? {}), importancia };
   const sug = usarSugestao && c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng, orient) : null;
   const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache, orient);
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
@@ -110,8 +113,8 @@ export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel
 }
 
 /** Prepara os dois lados de um jogo e aplica os estilos tácticos (adequação e neutralização). */
-export function prepararLados(w: World, c: number, f: number, dia: number, rng: Rng, planteis?: [number[], number[]]): [Lado, Lado] {
-  const casa = prepararLado(w, c, dia, rng, planteis?.[0]), fora = prepararLado(w, f, dia, rng, planteis?.[1]);
+export function prepararLados(w: World, c: number, f: number, dia: number, rng: Rng, planteis?: [number[], number[]], importancia?: [number, number]): [Lado, Lado] {
+  const casa = prepararLado(w, c, dia, rng, planteis?.[0], true, importancia?.[0]), fora = prepararLado(w, f, dia, rng, planteis?.[1], true, importancia?.[1]);
   const tr = w.motor!.treinadores;
   aplicarEstilos(w.jogadores!, casa, fora, estiloDe(tr[c]?.perfil), estiloDe(tr[f]?.perfil));
   return [casa, fora];
@@ -237,7 +240,7 @@ function marcadorArranque(w: World, j: number, dia: number): number {
   return k === undefined ? 1 : 1 + (k - 1) * pesoArranque(w, dia);
 }
 
-export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela, golosProl = 0): ResumoLado {
+export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela, golosProl = 0, catComp = -1, intensidade = 1): ResumoLado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[lado.clube];
   const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng);
@@ -307,9 +310,19 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
       st.eLesoes[j]++;
       r.lesoes.push(j);
     }
-    st.condicao[j] = Math.max(0, Math.round(cond - E.perda_por_jogo * (p.minutos / 90) * fCansaco * factorCansaco(st.atr[j * N_ATR + IDX.res], st.atr[j * N_ATR + IDX.ctr])));
+    // 24/12/2026: condição, fadiga acumulada e ritmo de jogo (`CONDICAO`); a intensidade do jogo cansa mais.
+    const fcj = factorCansaco(st.atr[j * N_ATR + IDX.res], st.atr[j * N_ATR + IDX.ctr]) * fCansaco * intensidade, fr = p.minutos / 90;
+    const fad = fadigaActual(st, j, dia), rit = ritmoActual(st, j, dia);
+    st.condicao[j] = Math.max(0, Math.round(cond - E.perda_por_jogo * fr * fcj));
+    st.fadiga[j] = Math.min(100, Math.round(fad + CONDICAO.fadiga_por_jogo * fr * fcj));
+    st.ritmo[j] = Math.min(100, Math.round(rit + CONDICAO.ritmo_por_jogo * fr));
     st.ultimoJogo[j] = dia;
-    st.ritmo[j] = Math.min(100, st.ritmo[j] + 10);
+    if (st.indisponivelAte[j] > dia && r.lesoes.includes(j)) {
+      // Regresso de lesão: a recuperação conta a partir do regresso (`inicioRecuperacao`), com a condição e o ritmo em baixo.
+      const dl = st.indisponivelAte[j] - dia, RL = CONDICAO.retorno_lesao;
+      st.condicao[j] = Math.round(Math.max(RL.minimo, RL.base - dl * RL.por_dia));
+      st.ritmo[j] = Math.max(0, Math.round(st.ritmo[j] - dl * CONDICAO.ritmo_perda_dia));
+    }
     // Adaptabilidade (Prompt 13): aprende a táctica (entrosamento) e as posições em que joga mais depressa.
     const fa = factorAdaptabilidade(st.oculto(j, 'adp'));
     st.entrosamento[j] = Math.min(100, st.entrosamento[j] + Math.round(3 * fa));
@@ -338,6 +351,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     st.minMes[j] += p.minutos;
     st.eNotas[j] += Math.round(nota * 10);
     if (p.pos === 'GR') st.eSofridos[j] += sofridos;
+    if (catComp >= 0) { const ik = j * N_CAT_COMP + catComp; st.kJogos[ik]++; st.kMinutos[ik] += p.minutos; st.kNotas[ik] += Math.round(nota * 10); }
     if (ctx) {
       const k = passagem(w, j, lado.clube);
       st.wJogos[j]++;
@@ -349,6 +363,10 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
       if (ctx.grande) { st.wGrandes[j]++; st.wNotasGrandes[j] += Math.round(nota * 10); }
       st.wRepAdv[j] += ctx.repAdv;
     }
+  }
+  if (catComp >= 0) {
+    for (const j of r.marcadores) st.kGolos[j * N_CAT_COMP + catComp]++;
+    for (const j of r.assistencias) st.kAssist[j * N_CAT_COMP + catComp]++;
   }
   if (ctx) registarJanelaLado(w, lado, parts, r, sofridos, dia, ctx);
   return r;

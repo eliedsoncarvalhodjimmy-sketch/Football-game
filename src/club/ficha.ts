@@ -34,7 +34,7 @@ export function fichaClube(w: World, c: number): string[] {
   { const f = fichaEstadio(e, c); L.push(`Estádio: ${f.nome}, ${f.capacidade.toLocaleString('pt-PT')} lugares, construído em ${f.anoConstrucao}${f.anoReforma ? ` (reforma ${f.anoReforma})` : ''}, estado ${Math.round(f.estado)}/100, ${f.propriedade}, categoria UEFA ${f.uefa}, relvado ${f.relvado}${f.projecto ? ` · ${f.projecto.tipo} em curso` : ''} · licença: ${f.licenca.estado.toLowerCase()}`); }
   const bs = s.balancos[c];
   if (bs.length) {
-    // (despesa 'impostos' = impostos e outros custos operacionais)
+    // (desde 24/12/2026: 'impostos' = imposto sobre o lucro; custos operacionais e outros salários têm rubrica própria)
     L.push('', `| Época | Liga | Pos. | Receita | ${RECEITAS.filter((r) => r !== 'outras').join(' | ')} | Despesa | Salários | Resultado | Massa/receita | Caixa | Dívida |`);
     L.push('|---|---|---:|---:|' + RECEITAS.filter((r) => r !== 'outras').map(() => '---:|').join('') + '---:|---:|---:|---:|---:|---:|');
     for (const b of bs) L.push(`| ${b.epoca} | ${b.liga} | ${b.posicao || '—'} | ${M(b.receita)} | ${RECEITAS.filter((r) => r !== 'outras').map((r) => M(b.receitas[r])).join(' | ')} | ${M(b.despesa)} | ${M(b.massaSalarial)} | ${M(b.resultado)} | ${b.receita ? Math.round((100 * b.massaSalarial) / b.receita) : 0}% | ${M(b.caixa)} | ${M(b.divida)} |`);

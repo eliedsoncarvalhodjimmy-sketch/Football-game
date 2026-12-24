@@ -245,7 +245,7 @@ export const DESPROMOCAO = {
 };
 
 /** Juniores (18/12/2026, pedido do utilizador): valor no Sub-18, desenvolvimento por escalão, decisões da IA, destaques
- *  das competições juvenis, relatório quinzenal do chefe de desenvolvimento juvenil e pedidos dos treinadores. */
+ *  das competições juvenis, relatório mensal do chefe de desenvolvimento juvenil (24/12/2026: era quinzenal) e pedidos dos treinadores. */
 export const JUNIORES = {
   /** Um jogador no Sub-18 não vale mais do que isto (só por estar no Sub-18). */
   tecto_valor_sub18: 3_000_000,
@@ -264,7 +264,7 @@ export const JUNIORES = {
    *  (+ conhecimento); na compra valem + interesse; no aliciamento, + aliciar no potencial estimado. */
   destaques: { jogos_minimos: 4, por_liga: 3, clubes: 3, margem_reputacao: 5, conhecimento: 25, interesse: 3, aliciar: 4, mes_aliciar_inverno: 0 },
   /** Relatório do chefe de desenvolvimento juvenil: dias do mês; quantos "mais evoluíram". */
-  relatorio: { dias: [5, 20], evoluidos: 3 },
+  relatorio: { dias: [5], evoluidos: 3 },
   /** Pedidos dos treinadores do Sub-21/Sub-18 (ou do chefe juvenil): mínimos por grupo de posições e do escalão;
    *  no máximo um pedido por escalão a cada `intervalo_dias`. */
   pedidos: { minimos: { GR: 2, DEF: 5, MED: 5, AVA: 3 } as Record<string, number>, minimo_escalao: 16, intervalo_dias: 60, candidatos: 4 },

@@ -39,3 +39,19 @@ export const IMPRENSA_FEED = {
 export const POSICAO_OBJECTIVO: Record<string, number> = {
   'título': 0, 'competições europeias': 0.2, 'metade de cima': 0.4, 'manutenção': 0.7, 'subida': 0.1,
 };
+
+/**
+ * Notícias por âmbito (24/12/2026, pedido do utilizador): Nacionais (o meu clube, a minha liga e as taças do país,
+ * treinadores despedidos e contratados), Internacionais (top 7 da Europa, competições continentais — o grosso —, jogos
+ * das selecções) e Mercado (transferências e rumores nacionais e do top 7, com a posição no top 50 mundial da janela).
+ */
+export const IMPRENSA_AMBITOS = {
+  top7: ['ENG', 'ESP', 'GER', 'ITA', 'FRA', 'POR', 'NED'],
+  /** Competições continentais: resumos por semana (máx.), jogos em cada resumo e destaques por competição. */
+  continentais_max: 5, resultados_por_resumo: 6, destaques_continentais: 2,
+  /** Ligas do top 7: liderança muda só depois desta jornada; surpresas por semana. */
+  lideranca_jornada: 5, surpresas_top7: 2,
+  selecoes_resultados: 6, selecoes_noticias: 3,
+  taca_destaques: 3,
+  mercado_fee_min: 15e6, mercado_max: 5, rumor_ovr: 80, rumores_internacionais: 2,
+};

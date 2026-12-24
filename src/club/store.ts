@@ -7,7 +7,8 @@ import { N_F as N_P22 } from '../economia/adeptos22.ts';
 import { N23 } from '../economia/infra23.ts';
 
 export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras'] as const;
-export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes'] as const;
+// 24/12/2026: custos operacionais, outros salários, viagens e bónus (no fim, para as gravações antigas: `migrarRubricas`).
+export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes', 'operacionais', 'outros_salarios', 'viagens', 'bonus'] as const;
 export const RUBRICAS = [...RECEITAS, ...DESPESAS_R] as const;
 export type Rubrica = (typeof RUBRICAS)[number];
 export const IDX_RUBRICA = Object.fromEntries(RUBRICAS.map((r, i) => [r, i])) as Record<Rubrica, number>;
@@ -137,6 +138,16 @@ export class ClubStore {
     }
     for (let i = this.n; i < novo; i++) { this.balancos[i] = []; this.origem[i] = 'gerado'; }
     this.n = novo;
+  }
+
+  /** Gravações anteriores a 24/12/2026 têm menos rubricas por clube: as contas passam ao passo novo (as antigas mantêm o índice). */
+  migrarRubricas() {
+    if (!this.n) return;
+    const por = this.contas.length / this.n;
+    if (por === N_RUB || !Number.isInteger(por) || por > N_RUB) return;
+    const b = new Float64Array(this.n * N_RUB);
+    for (let c = 0; c < this.n; c++) for (let k = 0; k < por; k++) b[c * N_RUB + k] = this.contas[c * por + k];
+    this.contas = b;
   }
 
   conta(c: number, r: Rubrica): number {

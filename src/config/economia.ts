@@ -162,3 +162,29 @@ export const SAUDE = {
 
 /** Reputação: histórico guardado (épocas). */
 export const HISTORICO_CLUBE = { anos: 10 };
+
+/**
+ * Custos do clube mais detalhados (24/12/2026, pedido do utilizador). Os «impostos e outros custos» (fracção da receita
+ * por país, `DESPESAS.outros_por_pais`) passam a repartir-se: `operacionais` (energia, segurança, limpeza, seguros, IT,
+ * marketing, eventos) e `outros_salarios` (administração, comercial, loja, museu, bilheteira); o resto paga, em média,
+ * as viagens, os bónus, as multas por incidentes e o imposto sobre o lucro, que agora têm regra própria:
+ * - imposto sobre o lucro da época (receitas − despesas, se positivo) a `imposto.dia` de `imposto.mes` (10 de Junho;
+ *   mês 0-based), à taxa do país;
+ * - viagens (equipa visitante; nos jogos em campo neutro, as duas): base nacional/internacional × país grande × riqueza ×
+ *   conforto (pela receita prevista: alto, médio, baixo); com conforto baixo, quem jogou perde condição (e moral nas
+ *   internacionais); imprevistos com probabilidade `imprevisto.p` (custo × 1,3–2, mais cansaço);
+ * - bónus por vitória: folha salarial semanal × fracção por tipo de jogo; bónus por título: fracção da folha anual;
+ * - multas por incidentes: raras (`p_base` por jogo), × `derbi` nos dérbis e clássicos, × `eliminatoria` nos jogos a
+ *   eliminar; valor entre `valor` × factor de riqueza; 70% das vezes ao clube da casa.
+ */
+export const CUSTOS_CLUBE = {
+  operacionais: 0.75, outros_salarios: 0.1,
+  imposto: { mes: 5, dia: 10, por_pais: { ENG: 0.25, ESP: 0.25, GER: 0.3, ITA: 0.24, FRA: 0.25, POR: 0.21, NED: 0.258, BRA: 0.34, ARG: 0.35, USA: 0.21, KSA: 0.2 } as Record<string, number>, padrao: 0.25 },
+  viagens: {
+    nacional: 45_000, internacional: 220_000, paises_grandes: ['BRA', 'USA', 'ARG', 'RUS', 'MEX', 'KSA', 'CHN'], factor_pais_grande: 2.2,
+    conforto: { alto: { receita: 200e6, custo: 1.6, cond_nac: 0, cond_int: 0, moral_int: 0 }, medio: { receita: 40e6, custo: 1, cond_nac: 0, cond_int: 1, moral_int: 0 }, baixo: { receita: 0, custo: 0.6, cond_nac: 1, cond_int: 3, moral_int: 1 } },
+    imprevisto: { p: 0.05, custo: [1.3, 2] as [number, number], cond: 2 },
+  },
+  bonus: { vitoria: { liga: 0.1, taca: 0.06, continental: 0.2, playoff: 0.15 } as Record<string, number>, titulo: { liga: 0.04, taca: 0.02, continental: 0.06 } as Record<string, number> },
+  multas: { p_base: 0.006, derbi: 5, eliminatoria: 2, valor: [15_000, 250_000] as [number, number], casa: 0.7 },
+};

@@ -31,6 +31,8 @@ export interface LinhaMercado {
   clube: string; cores: [string, string]; liga: string;
   conh: number; ovr: [number, number]; pot: [number, number]; valor: number;
   preco?: number; salario?: number; semanasLivre?: number; emprestimoSalario?: number; clausula?: number; listado?: boolean; shortlist: boolean; negociacao: number | null;
+  /** Época (todas as competições), na ficha de um clube (24/12/2026). */
+  jogos?: number; golos?: number; assist?: number;
 }
 
 export function linhaMercado(w: World, c: number, j: number, dia: number): LinhaMercado {

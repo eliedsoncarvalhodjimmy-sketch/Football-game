@@ -1,0 +1,80 @@
+// 24/12/2026: estatísticas por competição, condição física (0–100%) e importância dos jogos na rotação, finanças com
+// custos detalhados (operacionais, outros salários, viagens, bónus, multas, imposto a 10 de Junho, prémios por
+// competição), Imprensa por âmbito (Nacionais / Internacionais / Mercado) e calendário dos relatórios do gabinete.
+import { describe, expect, it } from 'vitest';
+import { fontePacotes } from '../src/data/fonteNode.ts';
+import { Sessao } from '../src/jogo/sessao.ts';
+import { N_CAT_COMP } from '../src/players/store.ts';
+import { ClubStore, N_RUB, RUBRICAS } from '../src/club/store.ts';
+import { condicaoActual, tectoCondicao, fadigaActual, ritmoActual } from '../src/match/onze.ts';
+import { importanciaJogo } from '../src/engine/season/gestaoPlantel.ts';
+import { ambitoDe } from '../src/imprensa/imprensa.ts';
+import { vistaFinancasP12 } from '../src/jogo/vistaFinancasP12.ts';
+import { vistaJogador } from '../src/jogo/vistas.ts';
+import { JUNIORES } from '../src/config/academia.ts';
+
+describe('Época: estatísticas, condição, finanças e imprensa', () => {
+  it('migra as contas antigas para as rubricas novas sem perder valores', () => {
+    const s = new ClubStore();
+    s.crescer(2);
+    const n = s.n;
+    const por = N_RUB - 4, velho = new Float64Array(n * por);
+    for (let i = 0; i < velho.length; i++) velho[i] = i + 1;
+    s.contas = velho;
+    s.migrarRubricas();
+    expect(s.contas.length).toBe(n * N_RUB);
+    for (let c = 0; c < n; c++) for (let k = 0; k < por; k++) expect(s.contas[c * N_RUB + k]).toBe(c * por + k + 1);
+    expect(RUBRICAS).toContain('viagens');
+  });
+
+  it('uma época até Junho: estatísticas, condição, custos, imposto e notícias', async () => {
+    const a = new Sessao(fontePacotes());
+    const paises = await a.novoMundo(2026);
+    a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[0].id, { nome: 'Teste', perfilDono: 'dono-banca' });
+    const w = a.w!, st = w.jogadores!, c = a.clube, s = w.economia!.clubes;
+    expect(JUNIORES.relatorio.dias).toEqual([5]);
+    // Importância: jogos de taça contra mais fracos valem menos do que os da liga.
+    const t = [...a.sim!.temporadas.values()][0];
+    const meus = t.jogos.filter((j) => j.casa === c || j.fora === c);
+    const imp = meus.map((j) => ({ cc: t.catComp(j.comp), v: importanciaJogo(t, j, c, j.diaAbs ?? a.hoje) }));
+    for (const x of imp) { expect(x.v).toBeGreaterThanOrEqual(0); expect(x.v).toBeLessThanOrEqual(1.2); }
+    const fim = Date.UTC(w.epoca + 1, 5, 14) / 864e5;
+    while (a.hoje < fim) a.avancar();
+    // Estatísticas por competição somam ao total da época.
+    let comJogos = 0;
+    for (let j = 0; j < st.n; j++) {
+      if (!st.eJogos[j]) continue;
+      comJogos++;
+      let k = 0, g = 0;
+      for (let q = 0; q < N_CAT_COMP; q++) { k += st.kJogos[j * N_CAT_COMP + q]; g += st.kGolos[j * N_CAT_COMP + q]; }
+      expect(k).toBeLessThanOrEqual(st.eJogos[j]);
+      expect(g).toBeLessThanOrEqual(st.eGolos[j] + 0);
+    }
+    expect(comJogos).toBeGreaterThan(1000);
+    // Condição: 0–100, tecto com fadiga e ritmo; alguém do plantel abaixo de 100 durante a época.
+    const pl = w.plantel[c].filter((j) => st.clube[j] === c);
+    for (const j of pl) {
+      const x = condicaoActual(st, j, a.hoje);
+      expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(100);
+      expect(tectoCondicao(st, j, a.hoje)).toBeLessThanOrEqual(100);
+      expect(fadigaActual(st, j, a.hoje)).toBeGreaterThanOrEqual(0); expect(ritmoActual(st, j, a.hoje)).toBeLessThanOrEqual(100);
+    }
+    const v = vistaJogador(w, pl.sort((x, y) => st.eJogos[y] - st.eJogos[x])[0], a.hoje, c, [...a.sim!.temporadas.values()].at(-1));
+    expect(v.porComp.length).toBeGreaterThan(0);
+    expect(v.porComp.reduce((p, x) => p + x.jogos, 0)).toBeGreaterThan(0);
+    // Finanças: viagens, bónus, custos operacionais e outros salários lançados; imposto a 10 de Junho com texto.
+    for (const r of ['viagens', 'operacionais', 'outros_salarios'] as const) expect(s.conta(c, r)).toBeGreaterThan(0);
+    const viagens = s.livro.filter((x) => x.cat === 'viagens');
+    expect(viagens.length).toBeGreaterThan(10);
+    const fp = vistaFinancasP12(w, c, a.hoje, w.epoca, '');
+    expect(fp.despesas.some((x) => x.cat === 'viagens')).toBe(true);
+    if (s.receitaEpoca(c) > s.despesaEpoca(c)) expect(s.livro.some((x) => x.cat === 'impostos' && /lucro/.test(x.texto))).toBe(true);
+    // Imprensa: os três âmbitos têm notícias.
+    const it = w.imprensa!.itens, am = { nac: 0, int: 0, merc: 0 };
+    for (const x of it) am[ambitoDe(x)]++;
+    expect(am.nac).toBeGreaterThan(10);
+    expect(am.int).toBeGreaterThan(10);
+    expect(am.merc).toBeGreaterThan(3);
+    expect(it.some((x) => x.cat === 'continental')).toBe(true);
+  }, 2_400_000);
+});

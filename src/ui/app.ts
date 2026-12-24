@@ -354,7 +354,7 @@ const UI: { plantel: UiPlantel; jogador: string | null; membroStaff?: string; pa
   staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo', renovar: null, pesquisa: '' }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
   clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
   selecoes: { sel: '', livres: false },
-  imprensa: { tab: 'Notícias', comp: '', ronda: null, janela: '', emprestimos: false },
+  imprensa: { tab: 'Nacionais', comp: '', ronda: null, janela: '', emprestimos: false },
   reunioes: uiReunioesInicial(),
 };
 ligarReunioes({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), irTactica: () => { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } });

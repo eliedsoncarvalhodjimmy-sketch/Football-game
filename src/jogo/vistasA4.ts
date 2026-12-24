@@ -153,7 +153,8 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
 
 const NOME_RUBRICA: Record<string, string> = {
   tv: 'Direitos de TV', bilheteira: 'Bilheteira', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
-  salarios: 'Salários dos jogadores', staff: 'Treinador e staff', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Impostos', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
+  salarios: 'Salários dos jogadores', staff: 'Treinador e equipa técnica', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Imposto sobre o lucro (10 de Junho)', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
+  operacionais: 'Custos operacionais (energia, segurança, seguros, eventos, IT, marketing)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
 };
 const OBJECTIVO: Record<string, string> = { título: 'Ser campeão', 'competições europeias': 'Apurar para as competições europeias', 'metade de cima': 'Acabar na metade de cima da tabela', manutenção: 'Garantir a manutenção', subida: 'Subir de divisão' };
 /** «top N» (reunião de objectivos, 19/12/2026). */

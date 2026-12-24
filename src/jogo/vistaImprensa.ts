@@ -1,7 +1,7 @@
 // Vista da Imprensa (Prompt 16, Bloco C): feed (notícias, rumores, destaques), relatórios semanais e resultados da
 // jornada de qualquer liga ou taça (com os destaques dessa jornada). As conferências ficam só como gancho.
 import { cfgSupertaca } from '../config/supertacas.ts';
-import { destaquesJogos, type ItemImprensa, type Ligacao, type Tom } from '../imprensa/imprensa.ts';
+import { ambitoDe, destaquesJogos, type ItemImprensa, type Ligacao, type Tom } from '../imprensa/imprensa.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
@@ -16,7 +16,8 @@ const dataPt = (dia: number) => { const d = new Date(dia * DIA_MS); return `${d.
 export interface LinhaImprensa { id: number; data: string; tipo: ItemImprensa['tipo']; cat: string; titulo: string; texto: string; ligacao: Ligacao | null; novo: boolean }
 export interface VistaImprensa {
   novos: number;
-  noticias: LinhaImprensa[]; rumores: LinhaImprensa[]; destaques: LinhaImprensa[];
+  /** Notícias por âmbito (24/12/2026): Nacionais (notícias e destaques), Internacionais e Mercado (notícias e rumores). */
+  nacionais: LinhaImprensa[]; internacionais: LinhaImprensa[]; mercadoNoticias: LinhaImprensa[];
   relatorios: { data: string; foraEpoca: boolean; pausa: boolean; tom: Tom; itens: { cat: string; titulo: string; texto: string; ligacao: Ligacao | null }[] }[];
   resultados: {
     comps: { id: string; nome: string; grupo: string; minha: boolean }[]; comp: string; compNome: string; rondas: number[]; ronda: number;
@@ -59,9 +60,9 @@ export function vistaImprensa(w: World, c: number, temporadas: Temporada[], lido
   const res = (j: JogoR) => `${j.r!.gc}–${j.r!.gf}${j.r!.prol ? ' (a.p.)' : ''}${j.r!.pen ? ` (${j.r!.pen[0]}–${j.r!.pen[1]} g.p.)` : ''}`;
   return {
     novos: itens.filter((x) => x.id > lido).length,
-    noticias: itens.filter((x) => x.tipo === 'noticia').slice(0, 120).map(linha),
-    rumores: itens.filter((x) => x.tipo === 'rumor').slice(0, 60).map(linha),
-    destaques: itens.filter((x) => x.tipo === 'destaque').slice(0, 120).map(linha),
+    nacionais: itens.filter((x) => x.tipo !== 'rumor' && ambitoDe(x) === 'nac').slice(0, 150).map(linha),
+    internacionais: itens.filter((x) => ambitoDe(x) === 'int').slice(0, 120).map(linha),
+    mercadoNoticias: itens.filter((x) => ambitoDe(x) === 'merc').slice(0, 120).map(linha),
     relatorios: (im?.relatorios ?? []).slice().reverse().map((r) => ({ data: dataPt(r.segunda), foraEpoca: r.foraEpoca, pausa: r.pausa, tom: r.tom, itens: r.itens })),
     resultados: {
       comps, comp: id, compNome, rondas, ronda,

@@ -1,5 +1,6 @@
-// Ecrã da Imprensa (Prompt 16, Bloco C): botão ao lado do Calendário, com contador de itens novos. Separadores:
-// Notícias, Rumores, Relatório semanal, Resultados da jornada e Destaques. Cada item liga ao ecrã respectivo.
+// Ecrã da Imprensa (Prompt 16, Bloco C): botão ao lado do Calendário, com contador de itens novos. Separadores
+// (24/12/2026): Nacionais, Internacionais, Mercado (jornalista, transferências e rumores), Relatório semanal,
+// Resultados da jornada, Top 50 e Deadline Day. Cada item liga ao ecrã respectivo.
 import type { VistaImprensa, LinhaImprensa } from '../jogo/vistaImprensa.ts';
 import type { Ligacao } from '../imprensa/imprensa.ts';
 import { esc } from './ecras.ts';
@@ -13,7 +14,7 @@ const SILHUETA = `<svg viewBox="0 0 64 64" class="imp-sil" aria-hidden="true"><c
 const foto = (real: boolean, f: string, cls: string) => `<span class="${cls}">${SILHUETA}${real && FOTOS ? `<img src="romano/${f}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 const FASE: Record<string, string> = { interesse: 'Interesse', conversas: 'Conversas', acordo_clubes: 'Acordo entre clubes', here_we_go: 'HERE WE GO!', acordo_total: 'Acordo total', oficial: 'Oficial', caiu: 'Caiu', fuga: 'Fuga' };
 
-export const TABS_IMPRENSA = ['Notícias', 'Mercado', 'Rumores', 'Relatório semanal', 'Resultados da jornada', 'Destaques', 'Top 50', 'Deadline Day'] as const;
+export const TABS_IMPRENSA = ['Nacionais', 'Internacionais', 'Mercado', 'Relatório semanal', 'Resultados da jornada', 'Top 50', 'Deadline Day'] as const;
 export type TabImprensa = (typeof TABS_IMPRENSA)[number];
 export interface UiImprensa { tab: TabImprensa; comp: string; ronda: number | null; janela: string; emprestimos: boolean }
 export const SELECTOR_IMP = ['imp-tab', 'imp-comp-ver', 'imp-res', 'imp-emp'].map((k) => `[data-${k}]`).join(',');
@@ -36,18 +37,17 @@ const lista = (xs: LinhaImprensa[], vazio: string) => xs.length ? xs.map((x) => 
 
 export function htmlImprensa(v: VistaImprensa, ui: UiImprensa): string {
   const conta = (t: TabImprensa) => {
-    const n = t === 'Mercado' ? v.mercado.novos : t === 'Notícias' ? v.noticias.filter((x) => x.novo).length : t === 'Rumores' ? v.rumores.filter((x) => x.novo).length : t === 'Destaques' ? v.destaques.filter((x) => x.novo).length : 0;
+    const n = t === 'Mercado' ? v.mercado.novos + v.mercadoNoticias.filter((x) => x.novo).length : t === 'Nacionais' ? v.nacionais.filter((x) => x.novo).length : t === 'Internacionais' ? v.internacionais.filter((x) => x.novo).length : 0;
     return n ? ` <span class="badge-n">${n}</span>` : '';
   };
   const cab = `<div class="topo"><h1>Imprensa</h1><span class="sub">${v.novos ? `${v.novos} novos` : 'Sem novidades'}</span></div>
     <div class="filtros"><div class="seg" role="group">${TABS_IMPRENSA.map((t) => `<button data-imp-tab="${t}" class="${t === ui.tab ? 'on' : ''}">${t}${conta(t)}</button>`).join('')}</div></div>`;
   let corpo = '';
-  if (ui.tab === 'Notícias') corpo = `<section class="c">${lista(v.noticias, 'Ainda sem notícias: avança uma semana.')}</section>`;
-  else if (ui.tab === 'Rumores') corpo = `<section class="c"><div class="rot">Rumores são rumores: negócios em conversa, nada confirmado.</div>${lista(v.rumores, 'Sem rumores por agora.')}</section>`;
-  else if (ui.tab === 'Mercado') corpo = htmlMercado(v);
+  if (ui.tab === 'Nacionais') corpo = `<section class="c"><div class="rot">O teu clube, a tua liga e as taças do país: lesões importantes, destaques, treinadores.</div>${lista(v.nacionais, 'Ainda sem notícias: avança uma semana.')}</section>`;
+  else if (ui.tab === 'Internacionais') corpo = `<section class="c"><div class="rot">Competições continentais, as grandes ligas da Europa (top 7) e os jogos das selecções.</div>${lista(v.internacionais, 'Ainda sem notícias internacionais.')}</section>`;
+  else if (ui.tab === 'Mercado') corpo = htmlMercado(v) + `<section class="c"><h2>Transferências e rumores</h2><div class="rot">Nacionais e do top 7 da Europa, com a posição no top 50 mundial. Rumores são rumores: nada confirmado.</div>${lista(v.mercadoNoticias, 'Sem notícias de mercado por agora.')}</section>`;
   else if (ui.tab === 'Top 50') corpo = htmlTop50(v, ui);
   else if (ui.tab === 'Deadline Day') corpo = htmlDeadline(v);
-  else if (ui.tab === 'Destaques') corpo = `<section class="c">${lista(v.destaques, 'Sem destaques ainda.')}</section>`;
   else if (ui.tab === 'Relatório semanal') corpo = v.relatorios.length ? v.relatorios.slice(0, 12).map((r) => `<section class="c"><h2>Semana de ${esc(r.data)}${r.foraEpoca ? ' · fora de época' : r.pausa ? ' · sem jornada' : ''} <span class="chip tom-${r.tom}">${NOME_TOM[r.tom]}</span></h2>${r.itens.map((x) => item(x)).join('')}</section>`).join('')
     : '<section class="c"><div class="rot">O primeiro relatório sai no fim desta semana.</div></section>';
   else {

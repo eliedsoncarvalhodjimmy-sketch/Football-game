@@ -2,6 +2,8 @@
 // modo de simulação; os jogos são independentes da ordem (RNG por jogo).
 import { fecharJogoClube } from '../../players/carreira.ts';
 import { ehProvaEuropeia, plantelEuropeu } from '../../regras/listaEuropeia.ts';
+import { CONDICAO } from '../../config/condicao.ts';
+import { importanciaJogo } from './gestaoPlantel.ts';
 import { plantelLiga } from '../../regras/listaLiga.ts';
 import { ajustarDescanso } from '../calendar/descanso.ts';
 import { Rng } from '../../core/rng.ts';
@@ -294,8 +296,16 @@ export class Temporada {
     const nacional = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) || this.tacas.has(j.comp) || (this.supertacas.has(j.comp) && j.comp !== 'UESC');
     const pl: [number[], number[]] | undefined = ehProvaEuropeia(j.comp) ? [plantelEuropeu(w, j.casa, this.ano, dia), plantelEuropeu(w, j.fora, this.ano, dia)]
       : nacional ? [plantelLiga(w, j.casa, dia), plantelLiga(w, j.fora, dia)] : undefined;
-    const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl);
+    const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl, [importanciaJogo(this, j, j.casa, dia), importanciaJogo(this, j, j.fora, dia)]);
     return { casa, fora, dia, rng, chave: `${this.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}` };
+  }
+
+  /** Tipo da competição para as estatísticas por competição (`CAT_COMP`): liga, taça, supertaça, continental; −1 = outra. */
+  catComp(comp: string): number {
+    if (this.ligas.has(comp) || this.playoffsCampeao.has(comp)) return 0;
+    if (this.tacas.has(comp)) return 1;
+    if (this.supertacas.has(comp)) return comp === 'UESC' ? 3 : 2;
+    return this.continentais.has(comp) || this.acesso.has(comp) || ehProvaEuropeia(comp) || this.continentais.has(comp.replace(/_(pe|ko)$/, '')) ? 3 : -1;
   }
 
   private simularOnze(j: JogoR) {
@@ -337,8 +347,11 @@ export class Temporada {
     }
     const det = (k: 0 | 1) => d2 ? { marcadores: d2.marcadores[k], assistencias: d2.assistencias[k], rematesPor: d2.rematesPor[k], amarelos: d2.amarelos[k], vermelhos: d2.vermelhos[k], minutos: d2.minutos[k],
       entradas: d2.entradas?.[k], lesoes: d2.lesoes?.[k], notas: d2.notas?.[k] } : undefined;
-    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC, prol[0]);
-    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF, prol[1]);
+    const cc = this.catComp(j.comp);
+    // Intensidade do jogo (24/12/2026): decisivos e dérbis cansam mais.
+    const int = (j.decisivo ? CONDICAO.intensidade.decisivo : 1) * (rival ? CONDICAO.intensidade.rival : 1);
+    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC, prol[0], cc, int);
+    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF, prol[1], cc, int);
     if (d2 && j.r.prol) {
       // Autores e minutos do prolongamento (sorteio próprio dos minutos) e a série de penáltis, para o ecrã do jogo.
       const rm = Rng.de(w.semente, 'prolongamento', chave), g: [0 | 1, number, number][] = [];

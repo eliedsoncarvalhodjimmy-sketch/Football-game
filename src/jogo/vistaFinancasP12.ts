@@ -13,7 +13,8 @@ import { capacidadeRestante } from '../club/financas.ts';
 
 export const NOME_CAT: Record<string, string> = {
   tv: 'Direitos de TV', bilheteira: 'Bilheteira', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
-  salarios: 'Salários dos jogadores', staff: 'Treinador e staff', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Impostos', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
+  salarios: 'Salários dos jogadores', staff: 'Treinador e equipa técnica', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Imposto sobre o lucro (10 de Junho)', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
+  operacionais: 'Custos operacionais (energia, segurança, seguros, eventos, IT, marketing)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
   emprestimos: 'Empréstimos recebidos', capital: 'Capital e doações', amortizacao: 'Amortização de dívida', ajustes: 'Ajustes',
 };
 const GARANTIA: Record<string, string> = { tv: 'Receitas de TV', bilheteira: 'Bilheteira', estadio: 'Estádio', aval_dono: 'Aval do dono' };
@@ -38,6 +39,8 @@ export interface VistaFinancasP12 {
   };
   receitas: { cat: string; nome: string; valor: number }[];
   despesas: { cat: string; nome: string; valor: number }[];
+  /** Prémios por competição (24/12/2026), das duas últimas épocas (livro de transacções). */
+  premiosComp: { epoca: string; comp: string; valor: number }[];
   financiamento: { cat: string; nome: string; valor: number }[];
   meses: { mes: string; receitas: number; despesas: number }[];
   livro: { dia: string; mes: string; cat: string; nome: string; valor: number; texto: string; receita: boolean }[];
@@ -76,6 +79,16 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   const despesas = RUBRICAS.slice(RECEITAS.length).map((r) => ({ cat: r, nome: NOME_CAT[r], valor: Math.round(conta(RUBRICAS.indexOf(r))) })).filter((x) => x.valor);
   const financiamento = CAT_FINANCIAMENTO.map((r) => ({ cat: r as string, nome: NOME_CAT[r], valor: Math.round(doLivro.filter((t) => t.cat === r).reduce((a, t) => a + t.valor, 0)) })).filter((x) => x.valor);
   const receitaEpoca = receitas.reduce((a, x) => a + x.valor, 0), despesaEpoca = despesas.reduce((a, x) => a + x.valor, 0);
+  const premiosComp = (() => {
+    // Até Julho, os prémios são do fecho da época anterior.
+    const ep = (d: number) => { const x = new Date(d * 864e5), a = x.getUTCFullYear() - (x.getUTCMonth() < 7 ? 1 : 0); return `${a}/${String((a + 1) % 100).padStart(2, '0')}`; };
+    const m = new Map<string, { epoca: string; comp: string; valor: number }>();
+    if (s.livroClube === c) for (const t of s.livro) if (t.cat === 'premios' && t.dia >= dia - 2 * 365) {
+      const k = `${ep(t.dia)}|${t.texto || 'Outros prémios'}`, x = m.get(k) ?? { epoca: ep(t.dia), comp: t.texto || 'Outros prémios', valor: 0 };
+      x.valor += t.valor; m.set(k, x);
+    }
+    return [...m.values()].map((x) => ({ ...x, valor: Math.round(x.valor) })).sort((a, b) => b.epoca.localeCompare(a.epoca) || b.valor - a.valor);
+  })();
   const porMes = new Map<string, { receitas: number; despesas: number }>();
   for (const t of doLivro) {
     if ((CAT_FINANCIAMENTO as readonly string[]).includes(t.cat)) continue;
@@ -144,7 +157,7 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
       caixa: Math.round(s.caixa[c]), divida: Math.round(s.divida(c)), resultado: receitaEpoca - despesaEpoca, receitaEpoca, despesaEpoca, folego: folego === null ? null : Math.round(folego * 10) / 10, saldo90: Math.round(saldo90), alertas,
       director: dirM ? { nome: dirM.nome, nivel: dirM.nivel, modo, recomendacao: conselho.resumo, reputacao: Math.round(g.reputacaoDirector.get(dirM.id) ?? 50), confianca: Math.round(g.confiancaDirector.get(c) ?? 50) } : null,
     },
-    receitas, despesas, financiamento,
+    receitas, despesas, premiosComp, financiamento,
     meses: [...porMes].sort(([a], [b]) => a.localeCompare(b)).map(([mes, x]) => ({ mes, receitas: Math.round(x.receitas), despesas: Math.round(x.despesas) })),
     livro: doLivro.slice().reverse().map((t) => ({ dia: data(t.dia), mes: mesDe(t.dia), cat: t.cat, nome: NOME_CAT[t.cat] ?? t.cat, valor: Math.round(t.valor * 100) / 100, texto: t.texto, receita: t.valor >= 0 })),
     projeccoes,

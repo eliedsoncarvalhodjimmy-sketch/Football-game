@@ -47,6 +47,9 @@ export function ovrContinuo(atr: ArrayLike<number>, off: number, peFraco: number
 
 /** Categorias de competição na janela dos prémios: liga, taça, supertaça, continental 1, 2 e 3 (e outras). */
 export const N_CAT = 7;
+/** Tipos de competição das estatísticas por competição (24/12/2026). */
+export const CAT_COMP = ['liga', 'taca', 'supertaca', 'continental'] as const;
+export const N_CAT_COMP = CAT_COMP.length;
 
 export class PlayerStore {
   n = 0;
@@ -86,6 +89,8 @@ export class PlayerStore {
   moral!: Uint8Array; // 1–20
   condicao!: Uint8Array; // 0–100
   ritmo!: Uint8Array; // 0–100
+  /** Fadiga acumulada (0–100) no dia do último jogo (24/12/2026; `CONDICAO`). */
+  fadiga!: Uint8Array;
   entrosamento!: Uint8Array; // 0–100
   /** Número da camisola (17/12/2026; 0 = sem) e o clube a que pertence (+1; 0 = nenhum): ao mudar de clube, o número
    *  antigo fica como o preferido. */
@@ -119,6 +124,9 @@ export class PlayerStore {
   eNotas!: Int32Array;
   /** Minutos jogados no mês corrente (para a evolução). */
   minMes!: Uint16Array;
+  /** Estatísticas da época por tipo de competição (24/12/2026; `CAT_COMP`, 4 por jogador): jogos, minutos, golos,
+   *  assistências e soma das notas × 10. */
+  kJogos!: Uint16Array; kMinutos!: Uint16Array; kGolos!: Uint16Array; kAssist!: Uint16Array; kNotas!: Int32Array;
   // ---- Selecção (Prompt 6B) ----
   /** Jogos pela selecção (carreira). */
   internacionalizacoes!: Uint16Array;
@@ -192,6 +200,7 @@ export class PlayerStore {
     this.moral = g(this.moral, Uint8Array);
     this.condicao = g(this.condicao, Uint8Array);
     this.ritmo = g(this.ritmo, Uint8Array);
+    this.fadiga = g(this.fadiga, Uint8Array);
     this.entrosamento = g(this.entrosamento, Uint8Array);
     this.numero = g(this.numero, Uint8Array);
     this.numeroClube = g(this.numeroClube, Int32Array);
@@ -207,6 +216,8 @@ export class PlayerStore {
     for (const k of ['eJogos', 'eTitular', 'eMinutos', 'eGolos', 'eAssist', 'eAmarelos', 'eVermelhos', 'eLesoes', 'eRemates', 'eSofridos'] as const) this[k] = g(this[k], Uint16Array);
     this.eNotas = g(this.eNotas, Int32Array);
     this.minMes = g(this.minMes, Uint16Array);
+    for (const k of ['kJogos', 'kMinutos', 'kGolos', 'kAssist'] as const) this[k] = g(this[k], Uint16Array, N_CAT_COMP);
+    this.kNotas = g(this.kNotas, Int32Array, N_CAT_COMP);
     this.internacionalizacoes = g(this.internacionalizacoes, Uint16Array);
     this.intEstimada = g(this.intEstimada, Uint8Array);
     for (const k of ['cJogos', 'cGolos', 'cAssist', 'selGolos'] as const) this[k] = g(this[k], Uint16Array);
@@ -322,6 +333,7 @@ export class PlayerStore {
       this.eAmarelos[i] = this.eVermelhos[i] = this.eLesoes[i] = this.eRemates[i] = this.eSofridos[i] = 0;
       this.eNotas[i] = 0;
       this.amarelos[i] = 0;
+      for (const k of ['kJogos', 'kMinutos', 'kGolos', 'kAssist', 'kNotas'] as const) this[k].fill(0, i * N_CAT_COMP, (i + 1) * N_CAT_COMP);
     }
   }
 

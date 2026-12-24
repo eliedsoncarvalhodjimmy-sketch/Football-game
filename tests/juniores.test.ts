@@ -1,5 +1,5 @@
 // 18/12/2026: juniores — tecto de valor no Sub-18, crescimento por escalão, decisões da IA (promover/ritmo), destaques
-// das competições juvenis, relatório quinzenal do chefe juvenil e pedidos dos treinadores dos escalões.
+// das competições juvenis, relatório mensal do chefe juvenil e pedidos dos treinadores dos escalões.
 import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
@@ -9,7 +9,7 @@ import { valorMercado, valorBruto } from '../src/mercado/valor.ts';
 import { POSICOES } from '../src/config/papeis.ts';
 
 describe('Juniores', () => {
-  it('valor, crescimento, IA, destaques, relatório quinzenal e pedidos', async () => {
+  it('valor, crescimento, IA, destaques, relatório mensal e pedidos', async () => {
     const a = new Sessao(fontePacotes());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[0].id, { nome: 'Teste', perfilDono: 'dono-banca' });
@@ -34,7 +34,7 @@ describe('Juniores', () => {
     // Destaques de todas as ligas, seguidos por outros clubes.
     expect(ac.destaques.size).toBeGreaterThan(20);
     expect([...ac.interesse.values()].some((n) => n > 0)).toBe(true);
-    // Relatório quinzenal do chefe juvenil.
+    // Relatório mensal do chefe juvenil.
     const g = w.gabinete!;
     const rel = g.mensagens.filter((m) => m.tipo === 'juvenil' && m.autor === 'juvenil');
     expect(rel.length).toBeGreaterThanOrEqual(2);

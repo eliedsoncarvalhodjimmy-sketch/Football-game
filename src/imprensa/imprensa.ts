@@ -4,7 +4,8 @@
 // Não inventa factos. O tom sobre o clube do utilizador depende da forma, da posição e do objectivo (Prompt 5, secção 3).
 // Corre uma vez por semana, só com clube do utilizador; o custo é proporcional aos jogos da semana.
 import { MARCOS_CARREIRA } from '../config/carreira.ts';
-import { IMPRENSA_FEED as K, POSICAO_OBJECTIVO } from '../config/imprensaFeed.ts';
+import { IMPRENSA_FEED as K, IMPRENSA_AMBITOS as IA, POSICAO_OBJECTIVO } from '../config/imprensaFeed.ts';
+import { janelaDe, topJanela } from './janelas.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { saoRivais } from '../match/rapido.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
@@ -16,8 +17,11 @@ export type Ligacao =
   | { ecra: 'jogador'; id: string } | { ecra: 'clube'; id: string } | { ecra: 'classificacao'; comp: string }
   | { ecra: 'mercado' } | { ecra: 'resultados'; comp: string; ronda: number };
 export type CatItem = 'equipa' | 'jogador' | 'surpresa' | 'titulo' | 'descida' | 'europa' | 'crise' | 'presidente' | 'mercado' | 'lesao' | 'meu_clube'
-  | 'goleada' | 'hat_trick' | 'expulsao' | 'derbi' | 'despedido' | 'decisivo' | 'recorde' | 'rumor';
-export interface ItemImprensa { id: number; dia: number; tipo: 'noticia' | 'rumor' | 'destaque'; cat: CatItem; titulo: string; texto: string; ligacao: Ligacao | null }
+  | 'goleada' | 'hat_trick' | 'expulsao' | 'derbi' | 'despedido' | 'decisivo' | 'recorde' | 'rumor' | 'treinador' | 'selecoes' | 'continental' | 'liga_estrangeira';
+/** Âmbito da notícia (24/12/2026): nacional, internacional ou mercado. Sem âmbito (gravações antigas): pela categoria. */
+export type Ambito = 'nac' | 'int' | 'merc';
+export interface ItemImprensa { id: number; dia: number; tipo: 'noticia' | 'rumor' | 'destaque'; cat: CatItem; titulo: string; texto: string; ligacao: Ligacao | null; ambito?: Ambito }
+export const ambitoDe = (x: Pick<ItemImprensa, 'cat' | 'ambito'>): Ambito => x.ambito ?? (x.cat === 'mercado' || x.cat === 'rumor' ? 'merc' : 'nac');
 export type Tom = 'elogio' | 'neutro' | 'critica' | 'pressao';
 export interface Relatorio { id: number; segunda: number; foraEpoca: boolean; /** Semana sem jornada a meio da época (paragem). */ pausa: boolean; tom: Tom; itens: Omit<ItemImprensa, 'id' | 'dia' | 'tipo'>[] }
 
@@ -71,6 +75,9 @@ export class Imprensa {
   private seq = 0;
   private lesoes = new Set<number>();
   private rumores = new Set<number>();
+  /** Líder de cada liga estrangeira do top 7 e campeões já noticiados (24/12/2026; gravações antigas criam-nos aqui). */
+  private lideres?: Map<string, number>;
+  private campeoes?: Set<string>;
 
   constructor(public w: World) {}
 
@@ -101,15 +108,21 @@ export class Imprensa {
   }
 
   private add(dia: number, tipo: ItemImprensa['tipo'], x: Omit<ItemImprensa, 'id' | 'dia' | 'tipo'>) {
-    this.itens.push({ id: ++this.seq, dia, tipo, ...x });
+    this.itens.push({ id: ++this.seq, dia, tipo, ...x, ambito: ambitoDe(x) });
   }
 
   /** Notícia de outro módulo (Prompt 24: gerações de ouro, escolhas de clube e de selecção dos maiores talentos). */
-  noticiaExterna(dia: number, cat: CatItem, titulo: string, texto: string, ligacao: Ligacao | null) { this.add(dia, 'noticia', { cat, titulo, texto, ligacao }); }
+  noticiaExterna(dia: number, cat: CatItem, titulo: string, texto: string, ligacao: Ligacao | null) {
+    // Âmbito (24/12/2026): nacional se o jogador/clube é do país do utilizador, senão internacional.
+    const w = this.w, u = w.motor?.clubeUtilizador ?? -1, st = w.jogadores;
+    const k = ligacao?.ecra === 'jogador' && st ? st.clube[st.idx(ligacao.id) ?? -1] ?? -1 : ligacao?.ecra === 'clube' ? w.clubes.findIndex((x) => x.id === ligacao.id) : -1;
+    const ambito: Ambito = u >= 0 && k >= 0 && w.clubes[k].pais === w.clubes[u].pais ? 'nac' : 'int';
+    this.add(dia, 'noticia', { cat, titulo, texto, ligacao, ambito });
+  }
 
   /** Fim da semana: relatório, notícias, destaques da liga do utilizador e rumores. */
-  semana(segunda: number, jogados: JogoR[], temporadas: Iterable<Temporada>) {
-    const w = this.w, c = w.motor?.clubeUtilizador ?? -1, st = w.jogadores;
+  semana(segunda: number, jogados: JogoR[], temporadasIt: Iterable<Temporada>) {
+    const w = this.w, c = w.motor?.clubeUtilizador ?? -1, st = w.jogadores, temporadas = [...temporadasIt];
     // Marcos da carreira (18/12/2026): tiram-se todas as semanas (os que não interessam perdem-se).
     const marcos = w.carreiras?.marcos.splice(0) ?? [];
     if (c < 0 || !st) return;
@@ -209,7 +222,90 @@ export class Imprensa {
         : { titulo: 'Marco', texto: `${nome}${cl ? ` (${cl})` : ''} marca o ${m.n}.º golo da carreira.` };
       this.add(m.dia, 'noticia', { cat: 'recorde', ...t, ligacao: { ecra: 'jogador', id: st.ids[m.j] } });
     }
+    this.ambitos(segunda, dia, jogados, temporadas, c, clubes);
     if (this.itens.length > K.guardar_itens) this.itens.splice(0, this.itens.length - K.guardar_itens);
+  }
+
+  /**
+   * Notícias nacionais (taças do país, treinadores contratados), internacionais (continentais, top 7, selecções) e de
+   * mercado (top 7 e top 50 mundial) da semana (24/12/2026). Só factos guardados pelo motor.
+   */
+  private ambitos(segunda: number, dia: number, jogados: JogoR[], temporadas: Temporada[], c: number, clubes: Set<number>) {
+    const w = this.w, st = w.jogadores!, pais = w.clubes[c].pais, rep = (k: number) => w.reputacao[k] ?? 0;
+    const cat = (j: JogoR) => { for (const t of temporadas) { const k = t.catComp(j.comp); if (k >= 0) return k; } return -1; };
+    const nomeComp = (id: string) => { for (const t of temporadas) { const cp = t.comps.find((x) => x.id === id); if (cp) return cp.nome; } return w.continental?.competicoes.find((x) => x.id === id.replace(/_(ko|pe)$/, ''))?.nome ?? id; };
+    const res = (j: JogoR) => `${w.clubes[j.casa].nome} ${j.r!.gc}–${j.r!.gf}${j.r!.pen ? ` (${j.r!.pen[0]}–${j.r!.pen[1]} g.p.)` : ''} ${w.clubes[j.fora].nome}`;
+    const top7 = (k: number) => { const l = k >= 0 ? w.liga[k] : -1; return l >= 0 && w.ligas[l].regras.nivel === 1 && IA.top7.includes(w.ligas[l].regras.pais ?? ''); };
+    const feitos = jogados.filter((j) => j.r);
+    // --- Nacionais: taças do país (destaques) e treinadores contratados na minha liga.
+    const tacas = feitos.filter((j) => cat(j) === 1 && w.clubes[j.casa].pais === pais);
+    const porTaca = new Map<string, JogoR[]>();
+    for (const j of tacas) porTaca.set(j.comp, [...(porTaca.get(j.comp) ?? []), j]);
+    let nt = 0;
+    for (const [id, js] of porTaca) for (const x of destaquesJogos(w, js, nomeComp(id))) if (nt < IA.taca_destaques && x.cat !== 'expulsao' && x.cat !== 'recorde') { nt++; this.add(dia, 'destaque', { ...x, ambito: 'nac' }); }
+    for (const e of w.economia?.eventos ?? []) if (e.tipo === 'treinador_contratado' && e.dia >= segunda && e.dia <= dia && clubes.has(e.clube))
+      this.add(dia, 'noticia', { cat: 'treinador', titulo: 'Novo treinador', texto: `${w.clubes[e.clube].nome} ${e.texto.split(' (')[0]}.`, ligacao: { ecra: 'clube', id: w.clubes[e.clube].id }, ambito: 'nac' });
+    // --- Internacionais: competições continentais (resumo e destaques), ligas do top 7 e selecções.
+    const cont = new Map<string, JogoR[]>();
+    for (const j of feitos) if (cat(j) === 3) { const b = j.comp.replace(/_(ko|pe)$/, ''); cont.set(b, [...(cont.get(b) ?? []), j]); }
+    const contOrd = [...cont.entries()].sort((a, b) => Math.max(...b[1].map((j) => rep(j.casa) + rep(j.fora))) - Math.max(...a[1].map((j) => rep(j.casa) + rep(j.fora)))).slice(0, IA.continentais_max);
+    for (const [id, js] of contOrd) {
+      const nome = nomeComp(id), ord = [...js].sort((a, b) => rep(b.casa) + rep(b.fora) - rep(a.casa) - rep(a.fora) || a.casa - b.casa);
+      this.add(dia, 'noticia', { cat: 'continental', titulo: `${nome}: resultados`, texto: ord.slice(0, IA.resultados_por_resumo).map(res).join(' · ') + (ord.length > IA.resultados_por_resumo ? ` (e mais ${ord.length - IA.resultados_por_resumo})` : '') + '.', ligacao: { ecra: 'resultados', comp: ord[0].comp, ronda: ord[0].ronda }, ambito: 'int' });
+      let n = 0;
+      for (const x of destaquesJogos(w, js, nome)) if (n < IA.destaques_continentais && (x.cat === 'hat_trick' || x.cat === 'surpresa' || x.cat === 'goleada' || x.cat === 'decisivo')) { n++; this.add(dia, 'destaque', { ...x, ambito: 'int' }); }
+    }
+    this.lideres ??= new Map(); this.campeoes ??= new Set();
+    const minhaLiga = w.liga[c];
+    const surpresas: Omit<ItemImprensa, 'id' | 'dia' | 'tipo'>[] = [];
+    for (let li = 0; li < w.ligas.length; li++) {
+      const R = w.ligas[li].regras;
+      if (li === minhaLiga || R.nivel !== 1 || !IA.top7.includes(R.pais ?? '')) continue;
+      let comp: CompLiga | null = null;
+      for (const t of temporadas) { const x = t.comps.find((y) => y.id === R.id); if (x instanceof CompLiga) { comp = x; break; } }
+      if (!comp || !comp.jogos.some((j) => j.r)) continue;
+      const tab = comp.classificacaoActual(), lider = tab[0].clube, ant = this.lideres.get(R.id), chave = `${R.id}@${comp.jogos[0]?.diaAbs ?? 0}`;
+      const jornadas = Math.max(0, ...comp.jogos.filter((j) => j.r).map((j) => j.ronda));
+      if (comp.terminada() && !this.campeoes.has(chave)) {
+        this.campeoes.add(chave);
+        this.add(dia, 'noticia', { cat: 'liga_estrangeira', titulo: `Campeão: ${R.nome}`, texto: `${w.clubes[lider].nome} é campeão da ${R.nome} (${tab[0].pts} pontos, ${tab[0].pts - (tab[1]?.pts ?? 0)} de vantagem).`, ligacao: { ecra: 'classificacao', comp: R.id }, ambito: 'int' });
+      } else if (!comp.terminada() && ant !== undefined && ant !== lider && jornadas >= IA.lideranca_jornada) {
+        this.add(dia, 'noticia', { cat: 'liga_estrangeira', titulo: `Novo líder: ${R.nome}`, texto: `${w.clubes[lider].nome} passa para o 1.º lugar da ${R.nome} (${tab[0].pts} pontos, à frente do ${w.clubes[tab[1]?.clube ?? lider].nome} com ${tab[1]?.pts ?? 0}) à ${jornadas}.ª jornada.`, ligacao: { ecra: 'classificacao', comp: R.id }, ambito: 'int' });
+      }
+      this.lideres.set(R.id, lider);
+      const daSemana = feitos.filter((j) => j.comp === R.id);
+      if (daSemana.length) for (const x of destaquesJogos(w, daSemana, R.nome)) if (x.cat === 'surpresa' || x.cat === 'hat_trick') surpresas.push(x);
+    }
+    for (const x of surpresas.slice(0, IA.surpresas_top7)) this.add(dia, 'destaque', { ...x, ambito: 'int' });
+    const S = w.selecoes;
+    if (S) {
+      const jogos = S.comps.flatMap((cp) => [...cp.grupos.flatMap((g) => g.jogos), ...cp.ko.flatMap((k) => k.jogos), ...cp.soltos].map((j) => ({ j, cp })))
+        .filter(({ j }) => j.gc !== undefined && j.dia >= segunda && j.dia <= dia);
+      if (jogos.length) {
+        const f = (e: string) => S.forca.get(e) ?? 0, nm = (e: string) => S.nomes.get(e) ?? e;
+        jogos.sort((a, b) => f(b.j.casa) + f(b.j.fora) - f(a.j.casa) - f(a.j.fora) || a.j.dia - b.j.dia);
+        const txt = jogos.slice(0, IA.selecoes_resultados).map(({ j, cp }) => `${nm(j.casa)} ${j.gc}–${j.gf} ${nm(j.fora)}${j.pen ? ` (${nm(j.pen)} nos penáltis)` : ''} [${cp.nome}]`).join(' · ');
+        this.add(dia, 'noticia', { cat: 'selecoes', titulo: 'Jogos das selecções', texto: `${txt}${jogos.length > IA.selecoes_resultados ? ` (e mais ${jogos.length - IA.selecoes_resultados})` : ''}.`, ligacao: null, ambito: 'int' });
+      }
+      const ns = S.noticias.filter((n) => n.dia >= segunda && n.dia <= dia).sort((a, b) => (S.forca.get(b.codigo) ?? 0) - (S.forca.get(a.codigo) ?? 0) || a.dia - b.dia).slice(0, IA.selecoes_noticias);
+      for (const n of ns) this.add(dia, 'noticia', { cat: 'selecoes', titulo: `Selecções: ${S.nomes.get(n.codigo) ?? n.codigo}`, texto: n.texto, ligacao: null, ambito: 'int' });
+    }
+    // --- Mercado: transferências do top 7 (fora da minha liga, já no relatório) e posição no top 50 mundial da janela.
+    const M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
+    const regs = (w.mercado?.registo ?? []).filter((r) => r.dia >= segunda && r.dia <= dia && r.tipo !== 'pre_contrato' && r.tipo !== 'emprestimo' && r.fee >= IA.mercado_fee_min
+      && !clubes.has(r.para) && !(r.de >= 0 && clubes.has(r.de)) && (top7(r.para) || top7(r.de))).sort((a, b) => b.fee - a.fee).slice(0, IA.mercado_max);
+    const tops = new Map<string, ReturnType<typeof topJanela>['top']>();
+    for (const r of regs) {
+      const jan = janelaDe(r.dia)?.chave, top = jan ? (tops.get(jan) ?? (tops.set(jan, topJanela(w, jan).top), tops.get(jan)!)) : [];
+      const pos = top.indexOf(r) + 1;
+      this.add(dia, 'noticia', { cat: 'mercado', titulo: 'Mercado internacional', texto: `${st.nomes[r.jogador]}: ${r.de >= 0 ? w.clubes[r.de].nome : 'livre'} → ${w.clubes[r.para].nome}, ${M(r.fee)}${pos ? ` (n.º ${pos} do top 50 mundial da janela)` : ''}.`, ligacao: { ecra: 'jogador', id: st.ids[r.jogador] }, ambito: 'merc' });
+    }
+    const emCurso = (w.mercado?.negocios ?? []).filter((n) => !this.rumores.has(n.id) && n.estado !== 'concluido' && n.estado !== 'falhou' && n.tipo !== 'pre_contrato'
+      && top7(n.comprador) && !clubes.has(n.comprador) && st.ovrNat(n.jogador) >= IA.rumor_ovr).sort((a, b) => st.ovrNat(b.jogador) - st.ovrNat(a.jogador) || a.id - b.id).slice(0, IA.rumores_internacionais);
+    for (const n of emCurso) {
+      this.rumores.add(n.id);
+      this.add(dia, 'rumor', { cat: 'rumor', titulo: 'Rumor internacional', texto: `O ${w.clubes[n.comprador].nome} estará interessado em ${st.nomes[n.jogador]}${n.vendedor >= 0 ? ` (${w.clubes[n.vendedor].nome})` : ''}. Nada confirmado.`, ligacao: { ecra: 'jogador', id: st.ids[n.jogador] }, ambito: 'merc' });
+    }
   }
 
   ultimoId(): number { return this.seq; }

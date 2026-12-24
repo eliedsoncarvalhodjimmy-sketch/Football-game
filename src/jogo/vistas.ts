@@ -7,7 +7,8 @@ import { previsaoTreino } from '../players/treinoPosicao.ts';
 import { fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
 import type { World } from '../engine/world.ts';
-import type { PlayerStore } from '../players/store.ts';
+import { N_CAT_COMP, type PlayerStore } from '../players/store.ts';
+import type { Temporada } from '../engine/season/temporada.ts';
 import { ATRIBUTOS, N_ATR, IDX, OCULTOS, type GrupoAtributo, type IdAtributo } from '../config/atributos.ts';
 import { MARCADORES, type IdAccao, type TipoMarcador } from '../config/accoes.ts';
 import { valorAccao, escolherMarcador } from '../match/accoes.ts';
@@ -16,7 +17,7 @@ import { ESTILOS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
 import { ESTADO } from '../config/estado.ts';
 import { Rng } from '../core/rng.ts';
-import { escolherOnze, condicaoActual, disponivel, limiarRotacao } from '../match/onze.ts';
+import { escolherOnze, condicaoActual, fadigaActual, ritmoActual, tectoCondicao, disponivel, limiarRotacao } from '../match/onze.ts';
 import { TAB_FAM } from '../match/ratings.ts';
 import { FAMILIARIDADE } from '../config/papeis.ts';
 import { orientacaoOnze, type TipoOrientacao } from '../balneario/orientacoes.ts';
@@ -41,6 +42,8 @@ export interface LinhaJogador {
   j: number; id: string; nome: string; pos: Posicao; idade: number; ovr: number; pais: string;
   jogos: number; titular: number; golos: number; assist: number; amarelos: number; vermelhos: number;
   papel: string; adequacao: number; moral: number; forma: number[]; condicao: number;
+  /** 24/12/2026: fadiga acumulada (0–100), ritmo de jogo (0–100) e condição máxima possível hoje. */
+  fadiga: number; ritmo: number; tectoCondicao: number;
   fimContrato: number | null; salario: number; estado: 'apto' | 'lesionado' | 'suspenso'; estadoTexto: string;
   rosto: string; escalao: Escalao; valor?: number; numero?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
   /** Formado na academia do clube onde está (selo «Jovem da Academia», 21/12/2026). */
@@ -71,6 +74,8 @@ export interface VistaJogador {
   papel?: string | null;
   potencial: [number, number];
   minutos: number; notaMedia: number | null; lesoesEpoca: number;
+  /** Época por competição (24/12/2026) e o total (inclui a selecção). */
+  porComp: { comp: string; jogos: number; minutos: number; golos: number; assist: number | null; nota: number | null }[];
   valor: number | null;
   meu: boolean;
   /** Despromoção possível (só no clube do utilizador; 18/12/2026): escalão de destino. */
@@ -156,7 +161,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
   return {
     j, id: st.ids[j], nome: st.nomes[j], pos, idade, ovr: st.ovrNat(j), pais,
     jogos: st.eJogos[j], titular: st.eTitular[j], golos: st.eGolos[j], assist: st.eAssist[j], amarelos: st.eAmarelos[j], vermelhos: st.eVermelhos[j],
-    papel: PAPEIS[papel]?.nome ?? '', adequacao: Math.round(st.adequacao(j, papel)), moral: st.moral[j], forma, condicao: Math.round(condicaoActual(st, j, dia)),
+    papel: PAPEIS[papel]?.nome ?? '', adequacao: Math.round(st.adequacao(j, papel)), moral: st.moral[j], forma, condicao: Math.round(condicaoActual(st, j, dia)), fadiga: Math.round(fadigaActual(st, j, dia)), ritmo: Math.round(ritmoActual(st, j, dia)), tectoCondicao: Math.round(tectoCondicao(st, j, dia)),
     fimContrato: st.fimContrato[j] > 0 ? anoDe(st.fimContrato[j]) : null, salario: st.salario[j],
     estado: les ? 'lesionado' : susp ? 'suspenso' : 'apto',
     estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${st.indisponivelAte[j] - dia} dias`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',
@@ -212,7 +217,7 @@ function despromoverVista(w: World, j: number, dia: number, meu: boolean): { des
   return alvo ? { despromover: alvo, despromoverMotivo: d.motivo } : {};
 }
 
-export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: number): VistaJogador {
+export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: number, t?: Temporada | null): VistaJogador {
   const st = w.jogadores!;
   const linha = linhaJogador(w, j, dia, escalaoDe(w, j));
   const c = st.clube[j];
@@ -269,7 +274,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
       return em && d ? { emprestimo: { dono: d.nome, coresDono: d.cores, ate: new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }), clausula: em.opcao > 0 ? `${em.obrigacao ? 'obrigação' : 'opção'} de compra por ${Math.round(em.opcao / 1e5) / 10} M€` : null } } : {};
     })(),
     ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null } } : {}),
-    minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], valor, meu, scouting, mercado, ...despromoverVista(w, j, dia, meu),
+    minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], porComp: estatPorComp(w, j, t ?? null), valor, meu, scouting, mercado, ...despromoverVista(w, j, dia, meu),
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     accoes, ocultos, marcador,
     carreira: carreiraJogador(w, j),
@@ -281,6 +286,31 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
       };
     })() : null,
   };
+}
+
+const NOME_CAT_COMP = ['Liga', 'Taça', 'Supertaça', 'Competições continentais'];
+/** Estatísticas da época por competição: liga, taça, supertaça e continental (nome da prova em que o clube jogou),
+ *  «Outras» para o que não cabe nelas (ou o que veio de gravações anteriores a 24/12/2026) e a selecção. */
+function estatPorComp(w: World, j: number, t: Temporada | null): VistaJogador['porComp'] {
+  const st = w.jogadores!, c = st.clube[j], out: VistaJogador['porComp'] = [];
+  const nomes: (string | null)[] = [null, null, null, null];
+  if (t && c >= 0) for (const g of t.jogos) {
+    if (g.casa !== c && g.fora !== c) continue;
+    const k = t.catComp(g.comp);
+    if (k < 0 || nomes[k]) continue;
+    const base = g.comp.replace(/_(pe|ko)$/, '');
+    nomes[k] = t.comps.find((x) => x.id === g.comp)?.nome ?? t.continentais.get(base)?.nome ?? t.comps.find((x) => x.id === base)?.nome ?? null;
+  }
+  let sj = 0, sm = 0, sg = 0, sa = 0, sn = 0;
+  for (let k = 0; k < N_CAT_COMP; k++) {
+    const i = j * N_CAT_COMP + k, n = st.kJogos[i];
+    sj += n; sm += st.kMinutos[i]; sg += st.kGolos[i]; sa += st.kAssist[i]; sn += st.kNotas[i];
+    if (n) out.push({ comp: nomes[k] ?? NOME_CAT_COMP[k], jogos: n, minutos: st.kMinutos[i], golos: st.kGolos[i], assist: st.kAssist[i], nota: r1(st.kNotas[i] / n / 10) });
+  }
+  const oj = st.eJogos[j] - sj;
+  if (oj > 0) out.push({ comp: 'Outras', jogos: oj, minutos: Math.max(0, st.eMinutos[j] - sm), golos: Math.max(0, st.eGolos[j] - sg), assist: Math.max(0, st.eAssist[j] - sa), nota: r1((st.eNotas[j] - sn) / oj / 10) });
+  if (st.eSelJogos[j]) out.push({ comp: `Selecção (${st.paises[st.pais[j]] ?? ''})`, jogos: st.eSelJogos[j], minutos: 0, golos: st.eSelGolos[j], assist: null, nota: null });
+  return out;
 }
 
 const epocaTxt = (a: number) => `${a}/${String((a + 1) % 100).padStart(2, '0')}`;

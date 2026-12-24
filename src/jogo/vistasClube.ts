@@ -135,6 +135,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
   const linha = (j: number): LinhaMercado => {
     const l = linhaMercado(w, cUtil, j, dia);
     if (meu) { const o = st.ovrNat(j); l.ovr = [o, o]; l.conh = 100; }
+    l.jogos = st.eJogos[j]; l.golos = st.eGolos[j]; l.assist = st.eAssist[j];
     return l;
   };
   const ordem = (a: LinhaMercado, b: LinhaMercado) => POSICOES.indexOf(a.pos as (typeof POSICOES)[number]) - POSICOES.indexOf(b.pos as (typeof POSICOES)[number]) || b.ovr[0] + b.ovr[1] - a.ovr[0] - a.ovr[1];

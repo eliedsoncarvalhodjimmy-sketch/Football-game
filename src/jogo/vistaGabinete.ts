@@ -157,7 +157,7 @@ export interface VistaReunioes {
   adjunto: PessoaVista | null;
   /** Director comercial (vendas de camisolas); sem ele, o financeiro. */
   comercial: PessoaVista | null;
-  /** Chefe de desenvolvimento juvenil (relatório quinzenal; 18/12/2026); sem ele, o treinador do Sub-21. */
+  /** Chefe de desenvolvimento juvenil (relatório mensal; 18/12/2026, mensal desde 24/12); sem ele, o treinador do Sub-21. */
   juvenil: PessoaVista | null;
   mensagens: MensagemVista[];
   /** Há uma sugestão táctica do presidente à espera do próximo jogo. */

@@ -5,6 +5,7 @@ import { IDX_PAPEL, IDX_POS, PAPEIS_DA_POSICAO, FAMILIARIDADE, N_POS } from '../
 import { FORMACAO_POR_ID, type Formacao } from '../config/tacticas.ts';
 import { TREINADORES as T } from '../config/treinadores.ts';
 import { ESTADO } from '../config/estado.ts';
+import { CONDICAO as C, GESTAO_PLANTEL as GP } from '../config/condicao.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { factorRecuperacao } from './efeitos.ts';
 import type { Rng } from '../core/rng.ts';
@@ -31,13 +32,40 @@ export interface EscolhaOnze {
 }
 
 /** Condição física actual (com a recuperação desde o último jogo). */
-export function condicaoActual(st: PlayerStore, j: number, dia: number): number {
+/** Dia a partir do qual o jogador recupera: o do último jogo ou, se se lesionou nele, o do regresso (24/12/2026). */
+export function inicioRecuperacao(st: PlayerStore, j: number): number {
   const ult = st.ultimoJogo[j];
-  if (!ult) return st.condicao[j];
+  return ult && st.lesaoTipo[j] > 0 && st.indisponivelAte[j] - st.lesaoDias[j] === ult ? st.indisponivelAte[j] : ult;
+}
+
+export function condicaoActual(st: PlayerStore, j: number, dia: number): number {
+  const ult = inicioRecuperacao(st, j);
+  const tecto = tectoCondicao(st, j, dia);
+  if (!ult) return Math.min(st.condicao[j], tecto);
   // Forma física natural (Prompt 13): recupera mais depressa ou mais devagar.
   // Clube (18/12/2026): fisioterapeuta, preparador físico, departamento médico e intensidade do treino.
+  // Moral (24/12/2026): um jogador feliz recupera um pouco melhor.
   const fc = st.recupClube[st.clube[j]] || 1;
-  return Math.min(100, st.condicao[j] + Math.max(0, dia - ult) * ESTADO.recuperacao_por_dia * factorRecuperacao(st.atr[j * N_ATR + IDX.ffn]) * fc);
+  const fm = 1 + C.moral * (st.moral[j] - ESTADO.moral_inicial);
+  return Math.min(tecto, Math.max(st.condicao[j], Math.min(100, st.condicao[j] + Math.max(0, dia - ult) * ESTADO.recuperacao_por_dia * factorRecuperacao(st.atr[j * N_ATR + IDX.ffn]) * fc * fm)));
+}
+
+/** Fadiga acumulada hoje (24/12/2026): a do último jogo, a descer exponencialmente. */
+export function fadigaActual(st: PlayerStore, j: number, dia: number): number {
+  const ult = st.ultimoJogo[j], f = st.fadiga?.[j] ?? 0;
+  return ult && dia > ult ? f * Math.exp(-(dia - ult) / C.fadiga_tau) : f;
+}
+
+/** Ritmo de jogo hoje (24/12/2026): desce depois de `ritmo_folga` dias sem jogar. */
+export function ritmoActual(st: PlayerStore, j: number, dia: number): number {
+  const ult = inicioRecuperacao(st, j);
+  // Sem jogar, o treino segura o ritmo em `ritmo_treino` (só uma lesão o leva abaixo disso).
+  return ult ? Math.max(Math.min(st.ritmo[j], C.ritmo_treino), st.ritmo[j] - Math.max(0, dia - ult - C.ritmo_folga) * C.ritmo_perda_dia) : st.ritmo[j];
+}
+
+/** Condição máxima possível hoje: a fadiga acumulada e a falta de ritmo não deixam chegar aos 100%. */
+export function tectoCondicao(st: PlayerStore, j: number, dia: number): number {
+  return 100 - fadigaActual(st, j, dia) * C.fadiga_tecto - Math.max(0, C.ritmo_tecto.abaixo - ritmoActual(st, j, dia)) * C.ritmo_tecto.por_ponto;
 }
 
 /** Limiar de rotação do treinador (condição abaixo da qual poupa), pela gestão de pessoas. */
@@ -144,7 +172,9 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
 
 /** Orientações do presidente aceites pelo treinador (18/12/2026; só no clube do utilizador): peso de cada jogador na
  *  escolha e esquema táctico (sempre, ou em parte: entra nas opções com um bónus ao valor do plano). */
-export interface OrientacaoOnze { peso?: (j: number) => number; formacao?: string; bonusFormacao?: number }
+export interface OrientacaoOnze { peso?: (j: number) => number; formacao?: string; bonusFormacao?: number;
+  /** Importância do jogo (0–1; 24/12/2026): muda o limiar de rotação, dá ritmo aos jovens e testa a 2.ª formação. */
+  importancia?: number }
 
 export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, dia: number, rng: Rng, forcar?: Plano, cache?: CacheRatings, orient?: OrientacaoOnze): EscolhaOnze {
   let cand = plantel.filter((j) => st.clube[j] >= 0 && disponivel(st, j, dia));
@@ -152,11 +182,18 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const fo = orient?.formacao && FORMACAO_POR_ID[orient.formacao] ? orient.formacao : undefined;
   const planoOrient = fo ? planoDe(fo, fo === t.formacoes[0] ? t.papeis : {}) : undefined;
   if (!forcar && planoOrient && !orient!.bonusFormacao) forcar = planoOrient;
+  // Jogo de baixa importância (24/12/2026): às vezes o treinador testa a 2.ª formação.
+  const imp = orient?.importancia, baixa = imp !== undefined && imp < GP.baixa;
+  if (baixa && !forcar && t.formacoes.length > 1 && rng.next() < GP.formacao_teste) forcar = planoDe(t.formacoes[1]);
   const planos = forcar ? [forcar] : planosDoTreinador(t);
   if (!forcar && planoOrient && !planos.some((p) => p.formacao.id === fo)) planos.push(planoOrient);
   const condicoes = Float32Array.from(cand, (j) => condicaoActual(st, j, dia));
-  const limiar = limiarRotacao(t);
-  const pesos = orient?.peso ? Float32Array.from(cand, (j) => orient.peso!(j)) : undefined;
+  // Gestão do plantel (24/12/2026): nos jogos menos importantes o treinador poupa mais cedo (limiar mais alto), dá ritmo
+  // aos jovens e a quem joga pouco e às vezes testa a 2.ª formação; nos decisivos joga com os melhores mesmo cansados.
+  const limiar = limiarRotacao(t) + (imp === undefined ? 0 : (GP.referencia - imp) * GP.limiar_por_importancia);
+  const pesos = orient?.peso || imp !== undefined ? Float32Array.from(cand, (j) => (orient?.peso ? orient.peso(j) : 1)
+    * (baixa && (st.idade(j, dia) <= GP.idade_jovem || ritmoActual(st, j, dia) < GP.ritmo_baixo) ? 1 + GP.bonus_ritmo : 1)
+    * (imp !== undefined ? 1 - GP.poupar * (1 - imp) * Math.min(1, fadigaActual(st, j, dia) / GP.fadiga_ref) : 1)) : undefined;
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
   const avaliar = (p0: Plano, jogadores?: number[]) => {
     const js = jogadores ?? preencher(st, cand, p0, dia, condicoes, limiar, pesos).jogadores;

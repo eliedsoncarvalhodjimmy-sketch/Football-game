@@ -73,6 +73,7 @@ function receitaEuropa(e: Economia, c: number): number {
 
 export function projectar(e: Economia, c: number, dia: number, cen: Cenarios = {}): Projeccao {
   const s = e.clubes;
+  // Custos operacionais + outros salários (CUSTOS_CLUBE) e, em média, viagens, bónus, multas e imposto sobre o lucro.
   const imposto = DP.outros_por_pais[e.w.clubes[c].pais] ?? DP.outros_padrao;
   let receitaAno = s.receitaPrevista[c] + receitaEuropa(e, c);
   let despesaAno = e.despesaAnual(c) - e.dividas.jurosAnuais(c);
