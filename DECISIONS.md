@@ -2991,3 +2991,4 @@ cerca de 6,5 dos 10 asiáticos.
     - O peso de marcador por papel passou para `src/config/motor.ts` (`PESO_MARCADOR_PAPEL`): menos nos pontas-de-lança e extremos, mais nos centrais e médios.
     - O reforço dos goleadores reais da 1.ª época baixou de 4× para 2,5× no máximo.
     - Depois disto, o melhor marcador de cada equipa faz em média 30% dos golos dela (como no real).
+- Teste da direcção (DD fraco × forte): a comparação passa a usar a mediana de pago/valor e recebido/valor por negócio. A soma era dominada por poucas estrelas vendidas com prémio de jóia/insubstituível (alheio ao DD) e invertia com qualquer recalibração. A regra testada não muda: o DD forte paga menos e recebe mais.

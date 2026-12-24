@@ -23,13 +23,13 @@ async function epocaFracoForte() {
   const grupo = new Map<number, 'fraco' | 'forte'>();
   cs.forEach((c, i) => { grupo.set(c, i % 2 ? 'fraco' : 'forte'); for (const a of ATRIBUTOS_DD) dr.dd(c)!.atributos[a] = i % 2 ? 4 : 18; });
   new Simulador(v).simularEpoca();
-  const r = { fraco: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0 }, forte: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0 } };
+  const r = { fraco: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0, rc: [] as number[], rv: [] as number[] }, forte: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0, rc: [] as number[], rv: [] as number[] } };
   for (const n of v.mercado!.concluidos) {
     if (n.tipo !== 'transferencia' || n.vendedor < 0 || n.comprador < 0 || !(n.oferta > 0)) continue;
     const val = valorMercado(v, n.jogador, n.dia, v.economia!.inflacao);
     const gc = grupo.get(n.comprador), gv = grupo.get(n.vendedor);
-    if (gc) { r[gc].compras++; r[gc].pago += n.oferta; r[gc].vCompras += val; }
-    if (gv) { r[gv].vendas++; r[gv].recebido += n.oferta; r[gv].vVendas += val; }
+    if (gc) { r[gc].compras++; r[gc].pago += n.oferta; r[gc].vCompras += val; r[gc].rc.push(n.oferta / val); }
+    if (gv) { r[gv].vendas++; r[gv].recebido += n.oferta; r[gv].vVendas += val; r[gv].rv.push(n.oferta / val); }
   }
   return r;
 }
@@ -117,8 +117,10 @@ describe('direcção dos clubes', () => {
 
   it('DD fraco (4) contra DD forte (18), no mesmo mundo: o forte paga menos nas compras e recebe mais nas vendas', async () => {
     const r = await epocaFracoForte();
-    const q = (x: typeof r.forte) => ({ compra: x.pago / x.vCompras, venda: x.recebido / x.vVendas });
-    console.log(`fraco: ${r.fraco.compras} compras (pago/valor ${q(r.fraco).compra.toFixed(3)}), ${r.fraco.vendas} vendas (recebido/valor ${q(r.fraco).venda.toFixed(3)}) · forte: ${r.forte.compras} compras (${q(r.forte).compra.toFixed(3)}), ${r.forte.vendas} vendas (${q(r.forte).venda.toFixed(3)})`);
+    // Mediana por negócio (a soma era dominada por meia dúzia de estrelas com prémio de jóia/insubstituível, alheio ao DD).
+    const med = (xs: number[]) => { const o = [...xs].sort((a, b) => a - b); return o[o.length >> 1]; };
+    const q = (x: typeof r.forte) => ({ compra: med(x.rc), venda: med(x.rv) });
+    console.log(`fraco: ${r.fraco.compras} compras (mediana pago/valor ${q(r.fraco).compra.toFixed(3)}), ${r.fraco.vendas} vendas (mediana recebido/valor ${q(r.fraco).venda.toFixed(3)}) · forte: ${r.forte.compras} compras (${q(r.forte).compra.toFixed(3)}), ${r.forte.vendas} vendas (${q(r.forte).venda.toFixed(3)})`);
     expect(r.fraco.compras).toBeGreaterThan(20);
     expect(r.forte.compras).toBeGreaterThan(20);
     expect(q(r.forte).compra).toBeLessThan(q(r.fraco).compra);
