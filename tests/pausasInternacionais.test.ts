@@ -22,10 +22,13 @@ describe('pausas internacionais', () => {
     const base = Math.floor(Date.UTC(w.epoca, 6, 1) / 864e5), b = base - ((new Date(base * 864e5).getUTCDay() + 6) % 7);
     const janela = new Set<number>();
     for (const f of JANELAS_FIFA) for (let k = 0; k < f.dias; k++) janela.add(b + f.semana * 7 + k);
+    // Divisões no arranque: com a época de 51 semanas, as 51 semanas já incluem a passagem de época (subidas e descidas).
+    const topo0 = new Set<number>();
+    for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && !w.ligas[w.liga[c]].regras.jogam_nas_paragens && /1$/.test(w.ligas[w.liga[c]].regras.id)) topo0.add(c);
     const todos = new Set<JogoR>();
     for (let k = 0; k < 51; k++) { sim.simularSemana(); for (const t of sim.temporadas.values()) for (const j of t.jogos) todos.add(j); }
     expect(todos.size).toBeGreaterThan(10000);
-    const topo = (c: number) => w.liga[c] >= 0 && !w.ligas[w.liga[c]].regras.jogam_nas_paragens && /1$/.test(w.ligas[w.liga[c]].regras.id);
+    const topo = (c: number) => topo0.has(c);
     const maus = [...todos].filter((j) => j.diaAbs !== undefined && janela.has(j.diaAbs) && (topo(j.casa) || topo(j.fora)));
     expect(maus.map((j) => `${j.comp} ${new Date(j.diaAbs! * 864e5).toISOString().slice(0, 10)}`)).toEqual([]);
   }, 1_800_000);

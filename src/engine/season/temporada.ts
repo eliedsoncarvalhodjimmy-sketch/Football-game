@@ -14,7 +14,7 @@ import { planearTacas } from './tacas.ts';
 import type { Competicao, JogoR } from '../competitions/base.ts';
 import { CompLiga } from '../competitions/liga.ts';
 import { MataMata, type RondaCfg, type Slot } from '../competitions/matamata.ts';
-import { diasJanelaNaSemana, foraDaJanela } from '../../config/competicoesSelecoes.ts';
+import { diasJanelaNaSemana } from '../../config/competicoesSelecoes.ts';
 import { Taca } from '../competitions/taca.ts';
 import { Supertaca } from '../competitions/supertaca.ts';
 import { supertacasDaEpoca } from './supertacas.ts';
@@ -164,7 +164,7 @@ export class Temporada {
       const slots: Slot[] = m.playoffs.filter(fdsLivre).map(fds);
       for (const s of [...m.playoffs].reverse()) {
         if (slots.length >= n) break;
-        const dias = [...foraDaJanela(s, [2])];
+        const dias = [2].filter((d) => !diasJanelaNaSemana(s).includes(d));
         if (dias.length) slots.push({ semana: s, ranhura: 'meio', dias });
       }
       if (n > slots.length) throw new Error(`${id}: play-off com ${n} rondas não cabe no calendário`);
