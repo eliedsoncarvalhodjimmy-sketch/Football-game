@@ -70,11 +70,14 @@ describe('uma época de ligas juvenis', () => {
     const liga = L.ligas.find((x) => x.pais === 'ESP' && x.esc === 'sub21')!;
     for (const c of liga.clubes.slice(0, 6)) {
       // 19/12/2026: os promovidos à equipa A (continuam no clube) contam; os que saíram do clube levam os seus golos.
+      // 24/12/2026: quem muda entre Sub-18 e Sub-21 leva os golos da época; compara-se o total dos dois escalões do clube.
+      const l18 = L.ligaDe(c, 'sub18');
+      const gm = liga.tabela.get(c)!.gm + (l18?.tabela.get(c)?.gm ?? 0);
       const promovidos = w.plantel[c].filter((j) => !w.academia!.sub18[c].includes(j)).reduce((a, j) => a + L.golos[j], 0);
-      const golos = L.estatisticas(c, 'sub21').reduce((a, x) => a + x.golos, 0) + promovidos;
+      const golos = L.estatisticas(c, 'sub21').reduce((a, x) => a + x.golos, 0) + L.estatisticas(c, 'sub18').reduce((a, x) => a + x.golos, 0) + promovidos;
       // Jogadores que saíram do escalão entretanto levam os seus golos: no máximo igual.
-      expect(golos).toBeLessThanOrEqual(liga.tabela.get(c)!.gm);
-      expect(golos).toBeGreaterThanOrEqual(liga.tabela.get(c)!.gm - 3);
+      expect(golos).toBeLessThanOrEqual(gm);
+      expect(golos).toBeGreaterThanOrEqual(gm - 3);
     }
   }, 240000);
 });

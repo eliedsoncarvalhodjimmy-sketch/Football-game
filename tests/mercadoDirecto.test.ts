@@ -17,6 +17,8 @@ let w: World, sim: Simulador, cUtil: number;
 /** Negócios reais vistos em cada semana (id → jogador, comprador). */
 const vistos = new Map<number, { j: number; c: number }>();
 const hwgPorSemana: number[] = [];
+/** Critério do "Here we go!" avaliado na própria semana (o OVR muda depois com a idade). */
+const hwgCriterio: boolean[] = [];
 const tempos: { segunda: number; ms: number; janela: boolean }[] = [];
 let negUtil = -1, pedidoAntes = 0;
 
@@ -31,7 +33,9 @@ beforeAll(async () => {
     for (const n of w.mercado!.negocios) vistos.set(n.id, { j: n.jogador, c: n.comprador });
     const antes = ro.itens.filter((x) => x.fase === 'here_we_go').length;
     orig(segunda);
-    hwgPorSemana.push(ro.itens.filter((x) => x.fase === 'here_we_go').length - antes);
+    const novos = ro.itens.filter((x) => x.fase === 'here_we_go').slice(antes);
+    hwgPorSemana.push(novos.length);
+    for (const x of novos) hwgCriterio.push(ro.hereWeGo(x.jogador, x.para, x.dia));
   };
   const m = w.mercado!;
   while (sim.segunda < dia1Ago(2026) + 77) {
@@ -87,7 +91,8 @@ describe('jornalista de mercado', () => {
   it('Here we go!: só pelo critério (OVR > 84 ou jovem de potencial enorme num clube grande) e com máximo por semana', () => {
     const st = w.jogadores!, ro = w.romano!;
     const hwg = ro.itens.filter((x) => x.fase === 'here_we_go');
-    for (const x of hwg) expect(ro.hereWeGo(x.jogador, x.para, x.dia)).toBe(true);
+    expect(hwgCriterio.length).toBe(hwg.length);
+    for (const ok of hwgCriterio) expect(ok).toBe(true);
     expect(Math.max(0, ...hwgPorSemana)).toBeLessThanOrEqual(ROMANO.hwg_max_semana);
     console.log(`Here we go!: ${hwg.length} (${hwg.map((x) => `${st.nomes[x.jogador]} ${st.ovrNat(x.jogador)}`).join('; ')})`);
   });
