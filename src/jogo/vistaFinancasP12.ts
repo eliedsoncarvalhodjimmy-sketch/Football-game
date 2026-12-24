@@ -1,5 +1,6 @@
 // Vista do ecrã de Finanças do Prompt 12 (Bloco 5): visão geral, receitas e despesas, transacções, projecções e dívidas,
 // mais o painel da Direcção. Tudo já calculado (o ecrã só desenha); os totais saem do livro de transacções do clube.
+import { balanco, type Balanco, type BalancoAnual } from '../economia/balanco.ts';
 import type { World } from '../engine/world.ts';
 import { RUBRICAS, RECEITAS, N_RUB, CAT_FINANCIAMENTO, type Transaccao } from '../club/store.ts';
 import { DEF_CREDOR, CREDORES, RENEGOCIACAO as R, ECRA_FINANCAS as EF, CARTEIRA, type Credor } from '../config/dividas.ts';
@@ -67,6 +68,9 @@ export interface VistaFinancasP12 {
     partes: { cat: string; nome: string; epoca: number; anterior: number | null }[];
     ancora: { nome: string; metodo: string; aConfirmar: boolean; total: number; comercial: number | null; matchday: number | null; tv: number | null; ano: string; fonte: string; confianca: string } | null;
   };
+  /** Balanço (24/12/2026): semana anterior (segunda a domingo) e total da época; histórico dos fechos a 10 de Junho. */
+  balanco: Balanco | null;
+  balancosEpoca: BalancoAnual[];
   direccao: { meta: string; directiva: { nivel: string; valor: number; texto: string }; capacidade: number; verbaPedida: boolean; verbaTexto: string; accionista: string | null };
 }
 
@@ -158,6 +162,8 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
       director: dirM ? { nome: dirM.nome, nivel: dirM.nivel, modo, recomendacao: conselho.resumo, reputacao: Math.round(g.reputacaoDirector.get(dirM.id) ?? 50), confianca: Math.round(g.confiancaDirector.get(c) ?? 50) } : null,
     },
     receitas, despesas, premiosComp, financiamento,
+    balanco: s.livroClube === c ? (() => { const seg = dia - ((new Date(dia * 864e5).getUTCDay() + 6) % 7); return balanco(s.livro, s.inicioLivro, seg - 7, seg); })() : null,
+    balancosEpoca: s.livroClube === c ? [...s.balancosEpoca].reverse() : [],
     meses: [...porMes].sort(([a], [b]) => a.localeCompare(b)).map(([mes, x]) => ({ mes, receitas: Math.round(x.receitas), despesas: Math.round(x.despesas) })),
     livro: doLivro.slice().reverse().map((t) => ({ dia: data(t.dia), mes: mesDe(t.dia), cat: t.cat, nome: NOME_CAT[t.cat] ?? t.cat, valor: Math.round(t.valor * 100) / 100, texto: t.texto, receita: t.valor >= 0 })),
     projeccoes,

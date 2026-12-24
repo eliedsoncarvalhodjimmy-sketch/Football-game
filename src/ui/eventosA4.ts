@@ -117,6 +117,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   }
   if (await eventoFin(el, alvo)) return true;
   if (d.tabc) { U.comp.tab = d.tabc; if (d.tabc === 'Rankings') void X.carregarVista(); else X.desenharVista(alvo); return true; }
+  if (d.escBalanco) { UI_ESCRITORIO.balanco = d.escBalanco; X.desenharVista(alvo); return true; }
   if (d.escEpoca) { UI_ESCRITORIO.epoca = d.escEpoca === '*' ? '' : d.escEpoca; X.desenharVista(alvo); return true; }
   if (d.rankAmb) { U.comp.rank = d.rankAmb as UiComp['rank']; void X.carregarVista(); return true; }
   if (d.rankPer) { U.comp.periodo = d.rankPer as UiComp['periodo']; void X.carregarVista(); return true; }

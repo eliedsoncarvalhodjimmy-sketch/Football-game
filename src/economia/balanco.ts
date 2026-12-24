@@ -1,0 +1,57 @@
+// Balanço (24/12/2026, pedido do utilizador): receitas e despesas por rubrica, com os prémios por competição, subtotal,
+// impostos e total. Lido do livro de transacções do clube do utilizador: a semana anterior e o total da época (Finanças);
+// a 10 de Junho, depois do imposto, o balanço da época fica guardado no histórico (Escritório).
+import type { Transaccao } from '../club/store.ts';
+
+export interface LinhaBalanco { id: string; nome: string; semana: number; epoca: number; sub?: boolean }
+export interface Balanco {
+  receitas: LinhaBalanco[];
+  despesas: LinhaBalanco[];
+  totalReceitas: [number, number];
+  totalDespesas: [number, number];
+  subtotal: [number, number];
+  impostos: [number, number];
+  total: [number, number];
+}
+/** Balanço guardado no fecho do ano económico (10 de Junho). */
+export interface BalancoAnual { epoca: string; dia: number; linhas: { id: string; nome: string; valor: number; sub?: boolean; tipo: 'receita' | 'despesa' }[]; receitas: number; despesas: number; impostos: number; total: number }
+
+const RECEITAS: [string, string][] = [
+  ['bilheteira', 'Bilheteira e sócios'], ['tv', 'Direitos de transmissão (TV)'], ['comercial', 'Patrocínios, camisolas e comercial'],
+  ['transferencias', 'Transferências de jogadores'], ['premios', 'Prémios de competição'], ['outras', 'Outras receitas'],
+];
+const DESPESAS: [string, string][] = [
+  ['salarios', 'Salários dos jogadores'], ['bonus', 'Prémios de jogo e de títulos aos jogadores'], ['staff', 'Treinador e equipa técnica'],
+  ['outros_salarios', 'Outros salários (administração, comercial, loja)'], ['aquisicoes', 'Aquisições de jogadores'], ['agentes', 'Agentes e intermediários'],
+  ['manutencao', 'Manutenção do estádio e instalações'], ['obras', 'Obras'], ['operacionais', 'Custos operacionais (energia, segurança, seguros, marketing)'],
+  ['viagens', 'Viagens e alojamento'], ['juros', 'Juros'], ['multas', 'Multas'], ['indemnizacoes', 'Indemnizações'],
+];
+
+/** Balanço de dois períodos do livro: a semana [s0, s1) e a época (transacções com seq > `inicioSeq`). */
+export function balanco(livro: readonly Transaccao[], inicioSeq: number, s0: number, s1: number): Balanco {
+  const ep = livro.filter((t) => t.seq > inicioSeq), sem = ep.filter((t) => t.dia >= s0 && t.dia < s1);
+  const soma = (l: readonly Transaccao[], cat: string, texto?: string) => l.reduce((a, t) => a + (t.cat === cat && (texto === undefined || (t.texto || 'Outros prémios') === texto) ? t.valor : 0), 0);
+  const r = (x: number) => Math.round(x);
+  const receitas: LinhaBalanco[] = [];
+  for (const [id, nome] of RECEITAS) {
+    if (id !== 'premios') { receitas.push({ id, nome, semana: r(soma(sem, id)), epoca: r(soma(ep, id)) }); continue; }
+    const comps = [...new Set(ep.filter((t) => t.cat === 'premios').map((t) => t.texto || 'Outros prémios'))];
+    receitas.push({ id, nome, semana: r(soma(sem, id)), epoca: r(soma(ep, id)) });
+    for (const comp of comps.sort((a, b) => soma(ep, 'premios', b) - soma(ep, 'premios', a))) receitas.push({ id: `premios:${comp}`, nome: comp, semana: r(soma(sem, 'premios', comp)), epoca: r(soma(ep, 'premios', comp)), sub: true });
+  }
+  const despesas: LinhaBalanco[] = DESPESAS.map(([id, nome]) => ({ id, nome, semana: r(-soma(sem, id)), epoca: r(-soma(ep, id)) }));
+  const tot = (l: LinhaBalanco[]): [number, number] => [l.filter((x) => !x.sub).reduce((a, x) => a + x.semana, 0), l.filter((x) => !x.sub).reduce((a, x) => a + x.epoca, 0)];
+  const tr = tot(receitas), td = tot(despesas);
+  const sub: [number, number] = [tr[0] - td[0], tr[1] - td[1]];
+  const imp: [number, number] = [r(-soma(sem, 'impostos')), r(-soma(ep, 'impostos'))];
+  return { receitas, despesas, totalReceitas: tr, totalDespesas: td, subtotal: sub, impostos: imp, total: [sub[0] - imp[0], sub[1] - imp[1]] };
+}
+
+/** O balanço da época para guardar no histórico (só as linhas com valor). */
+export function balancoAnual(b: Balanco, epoca: string, dia: number): BalancoAnual {
+  const linhas = [
+    ...b.receitas.filter((x) => x.epoca || (x.id === 'premios' && b.receitas.some((y) => y.sub && y.epoca))).map((x) => ({ id: x.id, nome: x.nome, valor: x.epoca, sub: x.sub, tipo: 'receita' as const })),
+    ...b.despesas.filter((x) => x.epoca).map((x) => ({ id: x.id, nome: x.nome, valor: x.epoca, tipo: 'despesa' as const })),
+  ];
+  return { epoca, dia, linhas, receitas: b.totalReceitas[1], despesas: b.totalDespesas[1], impostos: b.impostos[1], total: b.total[1] };
+}

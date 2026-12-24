@@ -5,6 +5,7 @@ import { HISTORICO_CLUBE } from '../config/economia.ts';
 import { DESCOBERTO } from '../config/divida.ts';
 import { N_F as N_P22 } from '../economia/adeptos22.ts';
 import { N23 } from '../economia/infra23.ts';
+import type { BalancoAnual } from '../economia/balanco.ts';
 
 export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras'] as const;
 // 24/12/2026: custos operacionais, outros salários, viagens e bónus (no fim, para as gravações antigas: `migrarRubricas`).
@@ -49,6 +50,8 @@ export class ClubStore {
   inicioLivro = 0;
   seqLivro = 0;
   livro: Transaccao[] = [];
+  /** Balanços de fim de época (24/12/2026): guardados a 10 de Junho, depois do imposto (clube do utilizador). */
+  balancosEpoca: BalancoAnual[] = [];
   caixa = new Float64Array(0);
   dividaBanco = new Float64Array(0);
   dividaDono = new Float64Array(0);

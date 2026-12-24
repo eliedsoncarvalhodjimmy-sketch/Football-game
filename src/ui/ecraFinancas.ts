@@ -4,9 +4,9 @@ import type { VistaFinancas } from '../jogo/vistasA4.ts';
 import type { ContratoUi, VistaFinancasP12 } from '../jogo/vistaFinancasP12.ts';
 import { amortizarContrato, totalAPagar } from '../economia/dividas.ts';
 import { penalizacaoLiquidacao } from '../economia/liquidacao.ts';
-import { esc, fM } from './ecras.ts';
+import { esc, fE, fM } from './ecras.ts';
 
-export const TABS_FIN = ['Visão geral', 'Receitas e despesas', 'Receita', 'Transacções', 'Projecções', 'Dívidas'] as const;
+export const TABS_FIN = ['Visão geral', 'Balanço', 'Receita', 'Transacções', 'Projecções', 'Dívidas'] as const;
 export type TabFin = (typeof TABS_FIN)[number];
 
 export interface UiFin {
@@ -196,14 +196,34 @@ function htmlCamisolas(v: VistaFinancas): string {
       <div><span class="cam-n muted">Sem nome (só o emblema)</span><span class="cam-b"><i style="width:${Math.max(2, Math.round((100 * k.semNome) / Math.max(1, k.top[0]?.unidades ?? 1, k.semNome)))}%;background:var(--fraco)"></i></span><span class="num cam-v">${curto(k.semNome)} <small class="muted">${Math.round((100 * k.semNome) / totTop)}%</small></span></div></div></section>`;
 }
 
+/** Tabela do balanço (24/12/2026): receitas, despesas, subtotal, impostos e total; `cols` = colunas de valores. */
+export function tabelaBalanco(titulos: string[], receitas: { nome: string; v: number[]; sub?: boolean; cab?: boolean }[], despesas: { nome: string; v: number[] }[], tot: { rec: number[]; desp: number[]; sub: number[]; imp: number[]; total: number[] }): string {
+  const f = (x: number) => `${x < 0 ? '−' : ''}${fE(Math.abs(x))}`;
+  const cel = (v: number[], cls = '') => v.map((x) => `<td class="r num ${cls}">${f(x)}</td>`).join('');
+  const n = titulos.length + 1;
+  return `<div class="tab-wrap"><table class="tab-balanco"><thead><tr><th></th>${titulos.map((t) => `<th class="r">${t}</th>`).join('')}</tr></thead><tbody>
+    <tr class="bal-cab rec"><td colspan="${n}">Receitas</td></tr>
+    ${receitas.map((x) => `<tr class="rec ${x.sub ? 'bal-sub' : ''}"><td>${x.sub ? '— ' : ''}${esc(x.nome)}</td>${x.cab ? `<td colspan="${n - 1}"></td>` : cel(x.v)}</tr>`).join('')}
+    <tr class="bal-tot rec"><td>Total de receitas</td>${cel(tot.rec)}</tr>
+    <tr class="bal-cab desp"><td colspan="${n}">Despesas</td></tr>
+    ${despesas.map((x) => `<tr class="desp"><td>${esc(x.nome)}</td>${cel(x.v)}</tr>`).join('')}
+    <tr class="bal-tot desp"><td>Total de despesas</td>${cel(tot.desp)}</tr>
+    <tr class="bal-subt"><td>Subtotal</td>${cel(tot.sub)}</tr>
+    <tr><td>Impostos</td>${cel(tot.imp)}</tr>
+    <tr class="bal-final"><td>Total (subtotal − impostos)</td>${cel(tot.total)}</tr></tbody></table></div>`;
+}
+
 function receitasDespesas(p: VistaFinancasP12): string {
-  const rec = p.receitas.reduce((a, x) => a + x.valor, 0);
+  const rec = p.receitas.reduce((a, x) => a + x.valor, 0), b = p.balanco;
+  const tabela = b ? tabelaBalanco(['Semana anterior', 'Total da época'],
+    b.receitas.filter((x) => x.epoca || x.semana || (x.id === 'premios' && b.receitas.some((y) => y.sub))).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca], sub: x.sub, cab: x.id === 'premios' && b.receitas.some((y) => y.sub) })),
+    b.despesas.filter((x) => x.epoca || x.semana).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca] })),
+    { rec: b.totalReceitas, desp: b.totalDespesas, sub: b.subtotal, imp: b.impostos, total: b.total }) : '<div class="rot">Sem livro de transacções.</div>';
   return `<div class="grelha">
+    <section class="c s12"><h2>Balanço</h2>${tabela}
+      <div class="rot" style="margin-top:8px">A semana anterior vai de segunda a domingo. O imposto sobre o lucro paga-se a 10 de Junho, no fecho do ano económico; o balanço da época fica guardado no Escritório. As viagens dependem da distância, do país e do conforto; há imprevistos. As multas por incidentes são raras e mais comuns em dérbis e eliminatórias.</div></section>
     <section class="c s6"><h2>Receitas da época</h2>${anel(p.receitas, 'Receitas por categoria')}</section>
     <section class="c s6"><h2>Despesas da época</h2>${anel(p.despesas, 'Despesas por categoria')}</section>
-    <section class="c s6"><h2>Prémios por competição</h2>${p.premiosComp.length ? `<div class="tab-wrap"><table><thead><tr><th>Época</th><th>Competição</th><th class="r">Valor</th></tr></thead><tbody>${p.premiosComp.map((x) => `<tr><td class="muted">${x.epoca}</td><td>${esc(x.comp)}</td><td class="r">${fM(x.valor)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="rot">Ainda sem prémios registados (a maior parte paga-se no fim de cada competição).</div>'}</section>
-    <section class="c s6"><h2>Despesas detalhadas</h2>${p.despesas.length ? [...p.despesas].sort((a, b) => b.valor - a.valor).map((x) => `<div class="linha-kv"><span class="muted">${esc(x.nome)}</span><span>${fM(x.valor)}</span></div>`).join('') : '<div class="rot">—</div>'}
-      <div class="rot" style="margin-top:8px">O imposto sobre o lucro da época paga-se a 10 de Junho. As viagens dependem da distância, do país e do conforto (com pouco conforto os jogadores chegam mais cansados); há imprevistos. As multas por incidentes são raras, mais nos dérbis e nos jogos a eliminar.</div></section>
     <section class="c s12"><h2>Por mês</h2>${barrasMes(p.meses)}</section>
     <section class="c s7"><h2>Da receita ao ${p.geral.resultado >= 0 ? 'lucro' : 'prejuízo'}</h2>${cascata(rec, p.despesas)}</section>
     <section class="c s5"><h2>Financiamento e dívida <span class="rot" style="text-transform:none;letter-spacing:0">fora do resultado</span></h2>${p.financiamento.length ? p.financiamento.map((x) => `<div class="linha-kv"><span class="muted">${esc(x.nome)}</span><span style="color:${cor(x.valor)}">${sinal(x.valor)}</span></div>`).join('') : '<div class="rot">Sem empréstimos, capital nem amortizações nesta época.</div>'}
@@ -372,6 +392,6 @@ export function htmlFinancasP12(v: VistaFinancas, ui: UiFin, transfRasc: number 
   const corS = v.saude === 'Crise' ? 'mau' : v.saude === 'Apertada' ? 'aviso' : 'bom';
   const cab = `<div class="topo"><h1>Finanças</h1><span class="sub">Época ${esc(v.epoca)}</span><div class="direita"><span class="chip ${corS}"><span class="pt"></span>${v.saude}</span>${v.fairPlay !== null ? `<span class="chip ${v.fairPlay >= 100 ? 'mau' : v.fairPlay >= 85 ? 'aviso' : ''}"><span class="pt"></span>Fair play: ${v.fairPlay}% do limite</span>` : ''}</div></div>
     <div class="tabs-fin" role="tablist">${TABS_FIN.map((t) => `<button role="tab" aria-selected="${t === ui.tab}" data-fin-tab="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  const corpo = ui.tab === 'Receitas e despesas' ? receitasDespesas(p) : ui.tab === 'Receita' ? receitaAncora(p, !!ui.ancora) : ui.tab === 'Transacções' ? transaccoes(p, ui.filtro) : ui.tab === 'Projecções' ? projeccoes(p, ui.cen) : ui.tab === 'Dívidas' ? dividas(p, ui) : geral(v, p, transfRasc);
+  const corpo = ui.tab === 'Balanço' ? receitasDespesas(p) : ui.tab === 'Receita' ? receitaAncora(p, !!ui.ancora) : ui.tab === 'Transacções' ? transaccoes(p, ui.filtro) : ui.tab === 'Projecções' ? projeccoes(p, ui.cen) : ui.tab === 'Dívidas' ? dividas(p, ui) : geral(v, p, transfRasc);
   return cab + corpo;
 }

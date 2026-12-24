@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import type { BalancoAnual } from '../economia/balanco.ts';
 import { fichaEstadio, blocosClube, recomendacoes, orcamentoProjecto, orcamentoBloco, proximaObra, obraEmCurso, coberturaScouting } from '../economia/infra23Motor.ts';
 import { maxOlheiros, tectoOlheiro } from '../economia/infra23.ts';
 import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
@@ -448,6 +449,8 @@ export interface VistaEscritorio {
   renovacoes: { id: string; nome: string; pos: string; idade: number; ovr: number; salario: number; fim: number; pedido: number; descontente: boolean; negociacao: number | null; valor: number }[];
   /** Histórico de transferências do clube por época (21/12/2026), da mais recente para a mais antiga. */
   historico: { epoca: string; linhas: LinhaHistTransf[] }[];
+  /** Balanços de fim de época (24/12/2026): o fecho do ano económico a 10 de Junho, do mais recente para o mais antigo. */
+  balancos: BalancoAnual[];
   /** O que a academia do clube gerou (jogadores formados no clube). */
   academia: { noPlantel: number; noPlantelIds: string[]; vendidos: number; receitas: number; emprestados: number };
 }
@@ -496,7 +499,7 @@ export function vistaEscritorio(w: World, c: number, dia: number, nome: string, 
   const vendAc = reg.filter((x) => x.de === c && x.tipo !== 'emprestimo' && x.tipo !== 'pre_contrato' && fc[x.jogador] === c);
   const academia = { noPlantel: formados.length, noPlantelIds: formados.map((j) => st.ids[j]),
     vendidos: vendAc.length, receitas: vendAc.reduce((t, x) => t + x.fee, 0), emprestados: [...m.contratos.emprestimo].filter(([j, em]) => em.dono === c && fc[j] === c).length };
-  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, titulos, compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), academia };
+  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, titulos, compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), balancos: e.clubes.livroClube === c ? [...e.clubes.balancosEpoca].reverse() : [], academia };
 }
 
 export { rotuloEpoca };

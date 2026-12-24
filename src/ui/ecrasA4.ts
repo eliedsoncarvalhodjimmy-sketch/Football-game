@@ -1,5 +1,6 @@
 // Ecrãs da Parte A4 (desenho do protótipo, dados reais do motor): Staff, Finanças e Conselho, Infraestruturas,
 // Competições e Escritório. Só HTML; os eventos são ligados em eventosA4.ts.
+import { tabelaBalanco } from './ecraFinancas.ts';
 import type { VistaMembroStaff, VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
@@ -246,13 +247,25 @@ export function htmlEscritorio(v: VistaEscritorio) {
       ${kpi('€', 'Capital injectado pelos accionistas', fE(v.injeccoes))}
       ${kpi(svg('plantel'), 'Melhor marcador numa época', k?.melhorMarcador ? esc(k.melhorMarcador.nome) : '—', k?.melhorMarcador ? `${k.melhorMarcador.golos} golos em ${k.melhorMarcador.jogos} jogos · ${k.melhorMarcador.epoca}` : '')}</section>
     ${htmlHistTransf(v)}
+    ${htmlBalancos(v)}
     <section class="c s12"><h2>Renovações de contrato<span class="rot" style="margin-left:10px;text-transform:none;letter-spacing:0;font-weight:400">Os contratos que acabam e não renovas saem a custo zero no fim da época.</span></h2>
       <div class="tab-wrap"><table><thead><tr><th>Jogador</th><th>Pos.</th><th class="r">Idade</th><th class="r">OVR</th><th class="r">Salário</th><th class="r">Fim</th><th class="r">Pede (estimado)</th><th class="r">Valor</th><th class="r"></th></tr></thead><tbody>${v.renovacoes.map((x) => `<tr class="clic" data-jogador="${x.id}"><td><b>${esc(x.nome)}</b>${x.descontente ? ' <span class="chip mau">descontente</span>' : ''}</td><td>${x.pos}</td><td class="r">${x.idade}</td><td class="r"><span class="ovr ${x.ovr >= 75 ? 'qa' : x.ovr >= 68 ? 'qb' : x.ovr >= 60 ? 'qc' : 'qd'}">${x.ovr}</span></td><td class="r">${fM(x.salario)}/ano</td><td class="r">${x.fim}</td><td class="r">${fM(x.pedido)}/ano</td><td class="r">${fM(x.valor)}</td><td class="r">${x.negociacao !== null ? `<button class="btn" data-neg-abrir="${x.negociacao}">Ver negociação</button>` : `<button class="btn prim" data-negociar="${x.id}:renovacao">Renovar</button>`}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Nenhum contrato a acabar nos próximos 2 anos.</td></tr>'}</tbody></table></div></section>
   </div>`;
 }
 
+/** Balanços de fim de época (24/12/2026): o fecho do ano económico (10 de Junho) de cada época, com o selo da época. */
+function htmlBalancos(v: VistaEscritorio): string {
+  if (!v.balancos.length) return '<section class="c s12"><h2>Balanços de fim de época</h2><div class="rot">O primeiro balanço fica guardado a 10 de Junho, no fecho do ano económico.</div></section>';
+  const b = v.balancos.find((x) => x.epoca === UI_ESCRITORIO.balanco) ?? v.balancos[0];
+  const filtro = `<div class="seg" role="group">${v.balancos.map((x) => `<button data-esc-balanco="${esc(x.epoca)}" class="${x.epoca === b.epoca ? 'on' : ''}">${esc(x.epoca)}</button>`).join('')}</div>`;
+  const rec = b.linhas.filter((x) => x.tipo === 'receita'), desp = b.linhas.filter((x) => x.tipo === 'despesa'), sub = b.receitas - b.despesas;
+  const tabela = tabelaBalanco(['Valores (€)'], rec.map((x) => ({ nome: x.nome, v: [x.valor], sub: x.sub, cab: x.id === 'premios' && rec.some((y) => y.sub) })), desp.map((x) => ({ nome: x.nome, v: [x.valor] })),
+    { rec: [b.receitas], desp: [b.despesas], sub: [sub], imp: [b.impostos], total: [b.total] });
+  return `<section class="c s12"><h2>Balanços de fim de época <span class="chip info" style="margin-left:8px">Época ${esc(b.epoca)}</span></h2>${filtro}<div style="margin-top:10px">${tabela}</div><div class="rot" style="margin-top:6px">Fecho do ano económico a ${new Date(b.dia * 864e5).toLocaleDateString('pt-PT')}.</div></section>`;
+}
+
 /** Filtro do histórico de transferências do Escritório ('' = todas as épocas). */
-export const UI_ESCRITORIO = { epoca: '' };
+export const UI_ESCRITORIO = { epoca: '', balanco: '' };
 
 const TIPO_HIST: Record<string, [string, string]> = { contratacao: ['Contratação', 'bom'], venda: ['Venda', 'mau'], emp_chegada: ['Empréstimo (chegada)', ''], emp_saida: ['Empréstimo (saída)', ''] };
 export const SELO_ACADEMIA = '<span class="chip selo-academia" title="Formado na academia do clube">Jovem da Academia</span>';

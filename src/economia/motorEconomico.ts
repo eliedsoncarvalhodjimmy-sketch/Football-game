@@ -15,6 +15,7 @@ import { cfgSupertaca, type CfgSupertaca } from '../config/supertacas.ts';
 import type { Premio, RegrasLiga } from '../data/types.ts';
 import { CORTES_CRISE, DESCOBERTO, DIVIDA_INICIAL as DI, RECUPERACAO } from '../config/divida.ts';
 import { INFLACAO } from '../config/valor.ts';
+import { balanco, balancoAnual } from './balanco.ts';
 import { CUSTOS_CLUBE as CC } from '../config/economia.ts';
 import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, HISTORICO_CLUBE, CONTRATOS as K } from '../config/economia.ts';
 import { RECEITAS_CLUBE as RC } from '../config/receitas.ts';
@@ -408,6 +409,11 @@ export class Economia {
       if (lucro <= 0) continue;
       s.diaLivro = dia;
       s.lancar(c, 'impostos', lucro * (T.por_pais[w.clubes[c].pais] ?? T.padrao), 'Imposto sobre o lucro da época');
+    }
+    // Fecho do ano económico: o balanço da época do clube do utilizador fica no histórico (Escritório).
+    if (s.livroClube >= 0) {
+      const a = new Date(dia * 864e5).getUTCFullYear() - 1, ep = `${a}/${String((a + 1) % 100).padStart(2, '0')}`;
+      if (!s.balancosEpoca.some((x) => x.epoca === ep)) s.balancosEpoca.push(balancoAnual(balanco(s.livro, s.inicioLivro, dia, dia), ep, dia));
     }
   }
 
