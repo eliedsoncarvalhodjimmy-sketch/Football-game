@@ -12,6 +12,7 @@ import { baseDias } from './calendar/datas.ts';
 import type { JogoR } from './competitions/base.ts';
 import { evoluirMes, parteMinutosPorOrdem } from '../players/evolucao.ts';
 import { MOTOR } from '../config/motor.ts';
+import { CALENDARIO } from '../config/calendario.ts';
 import { atribuirPremios } from '../premios/premios.ts';
 import { CALENDARIO_PREMIOS } from '../config/premios.ts';
 import { EVOLUCAO } from '../config/evolucao.ts';
@@ -86,7 +87,7 @@ export class Simulador {
         if (r.done) p.it = null; else p.dia = r.value;
       }
       out.push(...p.t.jogos.slice(n0));
-      if (d === 6 && p.t.semana >= 52) this.fechar(p.g, p.t);
+      if (d === 6 && p.t.semana >= CALENDARIO.semanas_por_epoca) this.fechar(p.g, p.t);
     }
     // Shortlist do utilizador: o conhecimento sobe todos os dias (14/12/2026), não só no fecho da semana.
     this.w.mercado?.util?.observarShortlist(this.segunda + d, 1);
@@ -183,9 +184,10 @@ export class Simulador {
     for (const [g, t] of [...this.temporadas]) {
       const local = Math.round((this.segunda - t.base) / 7);
       if (local < 0) continue; // ainda não começou (ex.: ano civil antes de Janeiro de 2027)
-      while (t.semana < Math.min(local, 52)) t.simularSemana(); // segurança: não salta semanas
-      if (local < 52 && t.semana === local) this.semanaPassos.push({ g, t, it: t.passosSemana(), dia: -1, ini: t.jogos.length });
-      else if (t.semana >= 52) this.fechar(g, t);
+      const N = CALENDARIO.semanas_por_epoca;
+      while (t.semana < Math.min(local, N)) t.simularSemana(); // segurança: não salta semanas
+      if (local < N && t.semana === local) this.semanaPassos.push({ g, t, it: t.passosSemana(), dia: -1, ini: t.jogos.length });
+      else if (t.semana >= N) this.fechar(g, t);
     }
   }
 

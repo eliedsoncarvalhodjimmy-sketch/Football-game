@@ -156,13 +156,19 @@ export class Temporada {
       if (n > m.playoffs.length) throw new Error(`${id}: play-off com ${n} rondas não cabe no calendário`);
       return Array.from({ length: n }, (_, k) => ({ maos: 1, slots: [fds(m.playoffs[k])], neutra: k === n - 1 }));
     };
-    // Play-off de campeão (primeira divisão, 21/12/2026): nunca no fim-de-semana de uma janela FIFA (a de Junho); se
-    // faltarem fins-de-semana, a 1.ª ronda joga-se a meio da semana (quarta) antes do primeiro livre.
+    // Play-off de campeão (primeira divisão, 21/12/2026): nunca no fim-de-semana de uma janela FIFA (a de Junho) nem no
+    // das finais continentais (24/12/2026: os play-offs acabam a 20/6 e há clubes nas duas); se faltarem fins-de-semana,
+    // juntam-se quartas-feiras fora das janelas (das mais tardias para as mais cedo), por ordem do calendário.
     const rondasCampeao = (id: string) => (n: number): RondaCfg[] => {
-      const livres = m.playoffs.filter((s) => !diasJanelaNaSemana(s).some((d) => (CALENDARIO.dias.fds as readonly number[]).includes(d)));
-      const slots: Slot[] = livres.map(fds);
-      if (n > slots.length && livres.length) slots.unshift({ semana: livres[0], ranhura: 'meio', dias: [...foraDaJanela(livres[0], [2])] });
+      const fdsLivre = (s: number) => s !== m.continentais.final && !diasJanelaNaSemana(s).some((d) => (CALENDARIO.dias.fds as readonly number[]).includes(d));
+      const slots: Slot[] = m.playoffs.filter(fdsLivre).map(fds);
+      for (const s of [...m.playoffs].reverse()) {
+        if (slots.length >= n) break;
+        const dias = [...foraDaJanela(s, [2])];
+        if (dias.length) slots.push({ semana: s, ranhura: 'meio', dias });
+      }
       if (n > slots.length) throw new Error(`${id}: play-off com ${n} rondas não cabe no calendário`);
+      slots.sort((a, b) => a.semana - b.semana || (a.ranhura === 'meio' ? -1 : 1) - (b.ranhura === 'meio' ? -1 : 1));
       return Array.from({ length: n }, (_, k) => ({ maos: 1, slots: [slots[slots.length - n + k]], neutra: k === n - 1 }));
     };
     for (const [id, mm] of this.playoffsCampeao) {
@@ -214,7 +220,7 @@ export class Temporada {
         const b = baseDias(ano, outro);
         for (const s of semanas) {
           const local = Math.round((b + s * 7 - this.base) / 7);
-          if (local >= 0 && local < 52) out.add(local);
+          if (local >= 0 && local < CALENDARIO.semanas_por_epoca) out.add(local);
         }
       }
     }

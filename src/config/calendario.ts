@@ -1,5 +1,6 @@
-// Calendário: 52 semanas por época, a contar da semana (segunda-feira) que
-// contém o início da época (1 de Julho). Cada semana tem duas ranhuras:
+// Calendário: a contar da semana (segunda-feira) que contém o 1 de Julho (semana 0). Desde 24/12/2026 a época fecha ao
+// fim de 51 semanas: a transição é na segunda-feira da semana de 23–24 de Junho (21/6/2027) e a semana 0 da época
+// seguinte continua a ser a de 1 de Julho (os dias de permeio são da época nova, sem jogos oficiais). Cada semana tem duas ranhuras:
 // fim-de-semana (sábado/domingo) e meio da semana (terça a quinta).
 // As paragens de selecções batem com as janelas FIFA de 2026/27 (config/competicoesSelecoes.ts JANELAS_FIFA).
 
@@ -37,7 +38,10 @@ export interface ModeloCalendario {
 export const CALENDARIO = {
   /** Dia (mês-dia) em que começa cada época. */
   inicio_epoca: '07-01',
-  semanas_por_epoca: 52,
+  semanas_por_epoca: 51,
+  /** Época de gestão (24/12/2026): a partir de 21 de Junho (mês 0-based) já se planeia a época seguinte — a transição é
+   *  na semana de 23 de Junho; reunião de objectivos a 28, planeamento de mercado a 30, mercado a 1 de Julho. */
+  inicio_gestao: { mes: 5, dia: 21 },
   dias: {
     fds: [5, 6], // sábado, domingo (0 = segunda)
     meio: [1, 2], // terça, quarta (liga e taça)
@@ -62,8 +66,9 @@ export const CALENDARIO = {
         meias_grupos: [40, 41],
       },
       final_taca: 47,
-      // Play-offs (subida, barragem, campeão) depois de todas as finais, para não haver choques.
-      playoffs: [49, 50, 51],
+      // Play-offs (subida, barragem, campeão) até 20 de Junho (24/12/2026: a época fecha a 21/6). O play-off de campeão
+      // não usa o fim-de-semana das finais continentais (há clubes nas duas).
+      playoffs: [48, 49, 50],
     } as ModeloCalendario,
     // Ligas de ano civil (NOR1, URU1, BRA1, BRA2, ARG1, USA1, KOR1, COL1, ECU1) e a Libertadores (CLI) jogaram aqui
     // Fevereiro–Novembro (decisão do utilizador, 13/11/2026). Migradas para "ago_mai" (decisão do utilizador,
