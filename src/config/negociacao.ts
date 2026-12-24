@@ -47,6 +47,11 @@ export const IA_MERCADO = {
   /** Um livre não entra acima do 11.º melhor + x (os livres não são reforços de borla). */
   livre_acima: 1,
   livre_dias_maximo: 400,
+  /** Estrelas livres (24/12/2026): excepção ao livre_acima. Os melhores livres (top n do mundo, OVR natural) são
+   *  conhecidos de todos; cada clube da IA, com a probabilidade semanal dada, aborda o melhor que lhe fique pelo menos x
+   *  pontos acima do 11.º melhor (o jogador decide nos termos, pelo salário e pelo prestígio). Sem isto, um jogador de
+   *  topo sem contrato ficava 400 dias livre e deixava o futebol. */
+  estrela_livre: { top: 12, chance: 0.5, idade_max: 33, acima_nivel: 3 },
   /** Poder de compra do clube (Prompt 6, fecho, decisão do utilizador): depende do clube (receita, dono, dívida), não da
    *  liga. Por receita prevista do clube (o primeiro escalão com receita ≥ x):
    *    janela: orçamento-base = janela × receita × (0,5 + ambição), mais as vendas da janela; tecto: nunca passa tecto × receita;

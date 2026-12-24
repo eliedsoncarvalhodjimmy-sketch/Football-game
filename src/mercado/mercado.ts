@@ -355,11 +355,32 @@ export class Mercado {
    *  do nível do clube; a ambição pesa, ser da casa e a idade atenuam. */
   recusaRenovar(j: number, c: number, dia: number) {
     const w = this.w, st = w.jogadores!, R = FC.recusa;
-    const nivel = 35 + 0.6 * w.reputacao[c];
-    let p = clamp((st.ovrNat(j) - nivel - R.margem) / R.escala, 0, R.maximo) * (R.base_ambicao + (1 - R.base_ambicao) * st.oculto(j, 'amb') / 20);
+    const nivel = 35 + 0.6 * w.reputacao[c], topo = 35 + 0.6 * this.reputacaoTopo(dia);
+    let p = clamp((Math.min(st.ovrNat(j), topo) - nivel - R.margem) / R.escala, 0, R.maximo) * (R.base_ambicao + (1 - R.base_ambicao) * st.oculto(j, 'amb') / 20);
     if (this.contratos.formadoClube[j] === c) p *= R.formado;
     if (st.idade(j, dia) >= R.veterano_idade) p *= R.veterano;
     return p;
+  }
+
+  /** Reputação do n-ésimo clube do mundo (FC.recusa.topo_n), guardada por dia. */
+  private repTopo = { dia: -1, v: 0 };
+  reputacaoTopo(dia: number): number {
+    if (this.repTopo.dia !== dia) {
+      const r = Array.from(this.w.reputacao).sort((a, b) => b - a);
+      this.repTopo = { dia, v: r[Math.min(r.length - 1, FC.recusa.topo_n - 1)] ?? 0 };
+    }
+    return this.repTopo.v;
+  }
+
+  /** Melhores livres do mundo (IA.estrela_livre.top, por OVR natural), guardados por semana. */
+  private topoLivres = { dia: -1, js: [] as number[] };
+  livresTopo(segunda: number): number[] {
+    if (this.topoLivres.dia !== segunda) {
+      const st = this.w.jogadores!;
+      const js = this.todosLivres().filter((j) => st.clube[j] === -3).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).slice(0, IA.estrela_livre.top);
+      this.topoLivres = { dia: segunda, js };
+    }
+    return this.topoLivres.js;
   }
 
   /** Probabilidade de aceitar um pré-contrato: x, ou y se for muito procurado (vários clubes interessados, ou estrela
@@ -1345,7 +1366,9 @@ export class Mercado {
         if (-sc.parcelas.ligacao + sc.parcelas.salario - this.contratos.descontentamento[j] / IA.renovacao_descontentamento + IA.renovacao_ficar + rng.normal(0, 0.3) > 0) {
           st.salario[j] = sal;
           const [a0, a1] = CONTRATO.anos(st.idade(j, dia));
-          st.fimContrato[j] = fimDeEpoca(w, c, dia + 60, rng.int(a0, a1));
+          // Uma renovação nunca encurta o contrato: no mínimo, mais uma época além do fim actual (24/12/2026).
+          const novo = fimDeEpoca(w, c, dia + 60, rng.int(a0, a1));
+          st.fimContrato[j] = novo > st.fimContrato[j] ? novo : fimDeEpoca(w, c, st.fimContrato[j] + 1, 1);
           this.definirEstatuto(j, i, dia);
           this.bonus(j);
           // A cláusula revê-se na renovação: pode entrar, sair ou mudar de valor (21/12/2026).
@@ -1406,6 +1429,12 @@ export class Mercado {
       // profundidade só desaparece quando o plano recalculado já tem gente que chegue).
       const feitos = this.reforcosJanela.get(c) ?? [];
       const nec = plano.necessidades.filter((n) => n.motivo === 'profundidade' || !feitos.includes(n.pos));
+      // Estrelas livres (24/12/2026): conhecidas de todos; o clube aborda a melhor que o reforce (mesmo sem necessidade).
+      const EL = IA.estrela_livre;
+      if (aleatorio(`${w.semente}|estrela-livre|${c}|${segunda}`) < EL.chance) {
+        const alvo = this.livresTopo(segunda).filter((j) => st.clube[j] === -3 && st.idade(j, segunda) <= EL.idade_max && st.ovrNat(j) >= plano.nivel + EL.acima_nivel);
+        if (alvo.length) this.abrir('livre', alvo[0], c, segunda + 1, 0, 0, rng);
+      }
       if (!nec.length) continue; // sem necessidade não se compra (acabou o "comprar o melhor possível")
       const nivel = plano.nivel;
       // Livres: a qualquer momento, quando falta gente numa posição (profundidade) ou o plantel está curto.

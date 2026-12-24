@@ -106,7 +106,9 @@ export const FIM_CONTRATO = {
   /** Estrela acima do nível do clube (35 + 0,6 × reputação) recusa renovar para procurar um desafio maior:
    *  p = clamp((OVR − nível − margem)/escala, 0, máximo) × (base + (1 − base) × ambição/20); × formado se é da casa,
    *  × veterano a partir da idade indicada. */
-  recusa: { margem: 3, escala: 6, maximo: 0.95, base_ambicao: 0.55, formado: 0.85, veterano_idade: 31, veterano: 0.5 },
+  /** topo_n (24/12/2026): o "clube mais forte" mede-se contra o n-ésimo clube do mundo em reputação — acima do nível
+   *  desse clube não há desafio maior, e um clube perto do topo não perde as estrelas por ambição. */
+  recusa: { margem: 3, escala: 6, maximo: 0.95, base_ambicao: 0.55, formado: 0.85, veterano_idade: 31, veterano: 0.5, topo_n: 5 },
   /** Pré-contrato: o jogador aceita um pré-contrato de outro clube em x dos casos; se for muito procurado (≥ n clubes
    *  interessados ou OVR ≥ nível do clube + margem), em y. */
   pre_contrato_aceita: 0.5, pre_contrato_procurado: 0.85, procurado_interessados: 2, procurado_margem: 4,
