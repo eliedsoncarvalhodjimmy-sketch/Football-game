@@ -1,7 +1,7 @@
 // Supertaças (pedido do utilizador, 18/12/2026): no início da época, o campeão da liga contra o vencedor da taça
 // principal da época anterior (se for o mesmo clube, entra o vice da liga). Excepções com o formato a quatro (Espanha,
 // Itália, Turquia, Grécia, Arábia Saudita): campeão e vice da liga, vencedor e finalista da taça, meias-finais e final em
-// campo neutro, noutra altura da época. A Supertaça Europeia junta os vencedores da Liga dos Campeões e da Liga Europa.
+// campo neutro, noutra altura da época. A UEFA Super Cup (Supertaça Europeia) junta os vencedores da Liga dos Campeões e da Liga Europa.
 // Semanas contadas desde a segunda-feira da semana de 1 de Julho (calendário "ago_mai"; 1.ª jornada na semana 5).
 // Prémios em euros por ronda jogada (a última é a final) e o extra do vencedor; pagos no dia do jogo. Valores
 // "estimado" quando não há fonte pública fiável (a receita destas provas é sobretudo bilheteira e direitos do
@@ -65,7 +65,7 @@ export const SUPERTACAS: { nacionais: CfgSupertaca[]; europeia: CfgSupertaca & {
     { id: 'ECU-SUP', nome: 'Supercopa Ecuador', liga: 'ECU1', formato: 'final', rondas: AGOSTO, neutra: true,
       premios: { rondas_eur: [150000], campeao_extra_eur: 150000, confianca: 'estimado', fonte: 'FEF; estimado' } },
   ],
-  europeia: { id: 'UESC', nome: 'Supertaça Europeia', liga: '', de: ['UCL', 'UEL'], formato: 'final', rondas: [{ semana: 6, dias: [2] }], neutra: true,
+  europeia: { id: 'UESC', nome: 'UEFA Super Cup', liga: '', de: ['UCL', 'UEL'], formato: 'final', rondas: [{ semana: 6, dias: [2] }], neutra: true,
     premios: { rondas_eur: [4000000], campeao_extra_eur: 1000000, confianca: 'A', fonte: 'UEFA: €4 M por participante, +€1 M ao vencedor' } },
   /** Bónus no alvo da reputação do vencedor (a taça vale 2, o título 2). O peso do título nos prémios individuais está em
    *  config/premios.ts (titulos.supertaca). */

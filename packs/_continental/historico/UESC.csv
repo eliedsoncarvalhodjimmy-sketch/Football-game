@@ -1,0 +1,52 @@
+# Histórico UESC (UEFA Super Cup), jogada no arranque de cada época (Agosto). Fonte: UEFA (lista oficial de vencedores, desde 1973; em 1974, 1981 e 1985 não se jogou).
+epoca,campeao,vice,final,formato_final,sede,semifinalista_1,semifinalista_2,era,nota,origem
+1973–74,Ajax,Milan,0 – 1 6 – 0,duas_maos,,,,UEFA Super Cup,,real
+1975–76,Dínamo de Kiev,Bayern de Munique,1 – 0 2 – 0,duas_maos,,,,UEFA Super Cup,,real
+1976–77,Anderlecht,Bayern de Munique,1 – 2 4 – 1,duas_maos,,,,UEFA Super Cup,,real
+1977–78,Liverpool,Hamburgo,1 – 1 6 – 0,duas_maos,,,,UEFA Super Cup,,real
+1978–79,Anderlecht,Liverpool,3 – 1 1 – 2,duas_maos,,,,UEFA Super Cup,,real
+1979–80,Nottingham Forest,Barcelona,1 – 0 1 – 1,duas_maos,,,,UEFA Super Cup,,real
+1980–81,Valencia,Nottingham Forest,1 – 2 1 – 0,duas_maos,,,,UEFA Super Cup,golos fora,real
+1982–83,Aston Villa,Barcelona,0 – 1 3 – 0 (pro),duas_maos,,,,UEFA Super Cup,,real
+1983–84,Aberdeen,Hamburgo,0 – 0 2 – 0,duas_maos,,,,UEFA Super Cup,,real
+1984–85,Juventus,Liverpool,2 – 0,jogo_unico,Stadio Comunale,,,UEFA Super Cup,,real
+1986–87,Steaua Bucareste,Dínamo de Kiev,1 – 0,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+1987–88,Porto,Ajax,1 – 0 1 – 0,duas_maos,,,,UEFA Super Cup,,real
+1988–89,Mechelen,PSV Eindhoven,3 – 0 0 – 1,duas_maos,,,,UEFA Super Cup,,real
+1989–90,Milan,Barcelona,1 – 1 1 – 0,duas_maos,,,,UEFA Super Cup,,real
+1990–91,Milan,Sampdoria,1 – 1 2 – 0,duas_maos,,,,UEFA Super Cup,,real
+1991–92,Manchester United,Estrela Vermelha,1 – 0,jogo_unico,Old Trafford,,,UEFA Super Cup,,real
+1992–93,Barcelona,Werder Bremen,1 – 1 2 – 1,duas_maos,,,,UEFA Super Cup,,real
+1993–94,Parma,Milan,0 – 1 2 – 0 (pro),duas_maos,,,,UEFA Super Cup,,real
+1994–95,Milan,Arsenal,0 – 0 2 – 0,duas_maos,,,,UEFA Super Cup,,real
+1995–96,Ajax,Real Zaragoza,1 – 1 4 – 0,duas_maos,,,,UEFA Super Cup,,real
+1996–97,Juventus,Paris Saint-Germain,6 – 1 3 – 1,duas_maos,,,,UEFA Super Cup,,real
+1997–98,Barcelona,Borussia Dortmund,2 – 0 1 – 1,duas_maos,,,,UEFA Super Cup,,real
+1998–99,Chelsea,Real Madrid,1 – 0,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+1999–00,Lazio,Manchester United,1 – 0,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2000–01,Galatasaray,Real Madrid,2 – 1 (golo de ouro),jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2001–02,Liverpool,Bayern de Munique,3 – 2,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2002–03,Real Madrid,Feyenoord,3 – 1,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2003–04,Milan,Porto,1 – 0,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2004–05,Valencia,Porto,2 – 1,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2005–06,Liverpool,CSKA Moscou,3 – 1 (pro),jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2006–07,Sevilla,Barcelona,3 – 0,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2007–08,Milan,Sevilla,3 – 1,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2008–09,Zenit,Manchester United,2 – 1,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2009–10,Barcelona,Shakhtar Donetsk,1 – 0 (pro),jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2010–11,Atlético de Madrid,Internazionale,2 – 0,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2011–12,Barcelona,Porto,2 – 0,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2012–13,Atlético de Madrid,Chelsea,4 – 1,jogo_unico,Stade Louis II,,,UEFA Super Cup,,real
+2013–14,Bayern de Munique,Chelsea,2 – 2 (pro) 5 – 4 (pen),jogo_unico,Eden Arena,,,UEFA Super Cup,,real
+2014–15,Real Madrid,Sevilla,2 – 0,jogo_unico,Cardiff City Stadium,,,UEFA Super Cup,,real
+2015–16,Barcelona,Sevilla,5 – 4 (pro),jogo_unico,Boris Paichadze,,,UEFA Super Cup,,real
+2016–17,Real Madrid,Sevilla,3 – 2 (pro),jogo_unico,Lerkendal,,,UEFA Super Cup,,real
+2017–18,Real Madrid,Manchester United,2 – 1,jogo_unico,Philip II Arena,,,UEFA Super Cup,,real
+2018–19,Atlético de Madrid,Real Madrid,4 – 2 (pro),jogo_unico,A. Le Coq Arena,,,UEFA Super Cup,,real
+2019–20,Liverpool,Chelsea,2 – 2 (pro) 5 – 4 (pen),jogo_unico,Vodafone Park,,,UEFA Super Cup,,real
+2020–21,Bayern de Munique,Sevilla,2 – 1 (pro),jogo_unico,Puskás Aréna,,,UEFA Super Cup,,real
+2021–22,Chelsea,Villarreal,1 – 1 (pro) 6 – 5 (pen),jogo_unico,Windsor Park,,,UEFA Super Cup,,real
+2022–23,Real Madrid,Eintracht Frankfurt,2 – 0,jogo_unico,Estádio Olímpico de Helsínquia,,,UEFA Super Cup,,real
+2023–24,Manchester City,Sevilla,1 – 1 5 – 4 (pen),jogo_unico,Georgios Karaiskakis,,,UEFA Super Cup,,real
+2024–25,Real Madrid,Atalanta,2 – 0,jogo_unico,Estádio Nacional de Varsóvia,,,UEFA Super Cup,,real
+2025–26,Paris Saint-Germain,Tottenham,2 – 2 4 – 3 (pen),jogo_unico,Stadio Friuli,,,UEFA Super Cup,,real
