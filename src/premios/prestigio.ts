@@ -22,7 +22,7 @@ export class Prestigio {
 
   /** Regista os selos de um prémio do jogo (vencedor, top 3, restantes finalistas). */
   registar(p: LinhaPremio) {
-    const dia = Prestigio.dia(p.ano);
+    const dia = p.dia ?? Prestigio.dia(p.ano);
     const fin = p.finalistas ?? (p.idx !== null ? [{ idx: p.idx }] : []);
     // Nomeação garantida (ex.: GR na Bola de Ouro, por completude da lista): sem selo nem prestígio, como ficou decidido.
     fin.forEach((f, i) => { if (f.idx >= 0 && !('garantido' in f && f.garantido)) this.juntar(f.idx, { premio: p.premio, ano: p.ano, lugar: i === 0 ? 'vencedor' : i < 3 ? 'top3' : 'finalista', dia }); });

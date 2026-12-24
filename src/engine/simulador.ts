@@ -13,7 +13,7 @@ import type { JogoR } from './competitions/base.ts';
 import { evoluirMes, parteMinutosPorOrdem } from '../players/evolucao.ts';
 import { MOTOR } from '../config/motor.ts';
 import { CALENDARIO } from '../config/calendario.ts';
-import { atribuirPremios } from '../premios/premios.ts';
+import { atribuirPremios, diaCerimonia, nomesCompeticoes } from '../premios/premios.ts';
 import { CALENDARIO_PREMIOS } from '../config/premios.ts';
 import { EVOLUCAO } from '../config/evolucao.ts';
 
@@ -104,12 +104,34 @@ export class Simulador {
     this.w.gabinete?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
     // Balneário (18/12/2026): queixas, folga, bónus do capitão e prazos dos pedidos.
     this.w.balneario?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
+    // Prémios individuais (Prompt 27): calculados e publicados no fim da véspera da cerimónia; a janela seguinte abre a
+    // seguir (1 de Agosto, ou depois da cerimónia se esta foi adiada).
+    this.premiosDoDia(this.segunda + d);
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));
     this.diaSemana = 0; this.semanaPassos = []; this.semanaPronta = false;
     this.fechoSemana(todos, this.semanaTAntes);
     return out;
+  }
+
+  /** Fim do dia `d`: se amanhã é a cerimónia, atribui os prémios do ano (com os jogos de hoje); se amanhã abre a janela
+   *  (1 de Agosto, ou o dia da cerimónia quando esta passou para Agosto), abre-a. Gravações de antes (cálculo a 29 de
+   *  Julho): se a cerimónia já passou sem prémios e a janela ainda é a do ano, calcula-os já. */
+  private premiosDoDia(d: number) {
+    const jp = this.w.janelaPremios, st = this.w.jogadores;
+    if (!jp || !st) return;
+    const am = d + 1, x = new Date(am * 864e5), ano = x.getUTCFullYear();
+    const abreA = Math.floor(Date.UTC(ano, CALENDARIO_PREMIOS.inicio.mes - 1, CALENDARIO_PREMIOS.inicio.dia) / 864e5);
+    const cer = diaCerimonia(this.w, ano);
+    // No 1.º Verão do mundo ainda não houve janela (os prémios desse ano são os reais, do histórico): nada a calcular.
+    const feito = this.w.historico?.premiosJogo.some((p) => p.ano === ano) ?? true;
+    if (jp.inicio >= 0 && jp.inicio < abreA - 300 && !feito && am >= cer) {
+      const t = this.temporadas.get('ago_mai');
+      const aviso = atribuirPremios(this.w, this.historico.filter((r) => r.epoca === ano - 1), ano, { dia: am, nomes: nomesCompeticoes(this.w, t?.comps) });
+      if (aviso) this.avisosPremios.push(aviso);
+    }
+    if (am === Math.max(abreA, cer)) jp.abrir(am);
   }
 
   /** O jogo de hoje do clube `c` ainda por jogar (o lote da semana já decidido), com a temporada dele. */
@@ -193,20 +215,12 @@ export class Simulador {
 
   private fechoSemana(out: JogoR[], tAntes: Temporada | undefined) {
     const st = this.w.jogadores;
-    // Prémios individuais (Prompt 8): a 29 de Julho, com a janela de avaliação (1/8 a 28/7) e os títulos das épocas que
-    // fecharam nela; depois, a 1 de Agosto, abre a janela seguinte. Correm depois do fecho das épocas desta semana.
+    // NXGN 50 (Prompt 16), uma vez por ano. Os prémios individuais e a abertura da janela correm no fim de cada dia
+    // (premiosDoDia, Prompt 27).
     const jp = this.w.janelaPremios;
     if (jp && st) for (let d = this.segunda; d < this.segunda + 7; d++) {
-      const x = new Date(d * 864e5), m = x.getUTCMonth() + 1, dd = x.getUTCDate(), ano = x.getUTCFullYear();
-      // No 1.º Verão do mundo ainda não houve janela (os prémios desse ano são os reais, do histórico): nada a calcular.
-      if (m === CALENDARIO_PREMIOS.anuncio_finalistas.mes && dd === CALENDARIO_PREMIOS.anuncio_finalistas.dia && jp.inicio >= 0) {
-        const regs = this.historico.filter((r) => r.epoca === ano - 1);
-        const aviso = atribuirPremios(this.w, regs, ano);
-        if (aviso) this.avisosPremios.push(aviso);
-      }
-      // NXGN 50 (Prompt 16): antes de abrir a janela nova, com os minutos da época que acabou.
+      const x = new Date(d * 864e5), m = x.getUTCMonth() + 1, dd = x.getUTCDate();
       if (m === NXGN.mes && dd === NXGN.dia) this.w.nxgn?.publicar(d);
-      if (m === CALENDARIO_PREMIOS.inicio.mes && dd === CALENDARIO_PREMIOS.inicio.dia) jp.abrir(d);
     }
     this.w.pretemporada?.semana(this.segunda, this.temporadas.get('ago_mai'));
     this.w.economia?.semana(this.segunda, out);

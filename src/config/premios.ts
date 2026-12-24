@@ -1,16 +1,18 @@
 // Prémios individuais anuais (pedido do utilizador): Melhor do Mundo (Bola de Ouro), Melhor guarda-redes, Golden Boy (melhor sub-21).
-// Período de avaliação (Prompt 8, decisão do utilizador): 1 de Agosto a 28 de Julho, para todas as ligas; finalistas a
-// 29 de Julho (depois do fim do período); cerimónia a 30 de Julho. O prémio tem o nome do ano da cerimónia
-// (Bola de Ouro 2028: 01/08/2027 a 28/07/2028).
+// Período de avaliação (Prompt 27, substitui o Prompt 8): 1 de Agosto a 19 de Julho, para todas as ligas; cálculo no fim
+// de 19 de Julho (com os jogos desse dia) e cerimónia a 20 de Julho. Se uma final de selecções calhar a 19 de Julho ou
+// depois, a cerimónia passa para 3 dias depois dessa final e o período acaba na véspera. O prémio tem o nome do ano da
+// cerimónia (Bola de Ouro 2028: 01/08/2027 a 19/07/2028).
 
 export const CALENDARIO_PREMIOS = {
-  /** Período de avaliação (mês 1–12, dia). */
+  /** Período de avaliação (mês 1–12, dia). O fim real é sempre a véspera da cerimónia. */
   inicio: { mes: 8, dia: 1 },
-  fim: { mes: 7, dia: 28 },
-  anuncio_finalistas: { mes: 7, dia: 29 },
-  cerimonia: { mes: 7, dia: 30 },
-  /** Ordem da cerimónia; cada etapa tem botão de saltar. */
-  ordem: ['golden_boy', 'guarda_redes', 'melhor_do_mundo'] as const,
+  fim: { mes: 7, dia: 19 },
+  cerimonia: { mes: 7, dia: 20 },
+  /** Final de selecções a 19 de Julho ou depois: a cerimónia passa para x dias depois dessa final. */
+  dias_apos_final: 3,
+  /** Ordem da cerimónia (Prompt 27): Lev Yashin, Golden Boy e, no fim, a Bola de Ouro. */
+  ordem: ['guarda_redes', 'golden_boy', 'melhor_do_mundo'] as const,
 };
 
 export const FINALISTAS = { melhor_do_mundo: 30, golden_boy: 30, guarda_redes: 5 };
@@ -98,8 +100,9 @@ export const JURI = {
   unanimidade: 0.8,
 };
 
-/** Na cerimónia, do 30.º ao 4.º lugar com intervalo curto; o top 3 com suspense. */
-export const CERIMONIA = { intervalo_ms: 450, suspense_ms: 1800 };
+/** Ordem da revelação (vista da votação): do último ao 4.º, um cartão de cada vez; o top 3 com suspense. Os tempos da
+ *  cutscene da cerimónia (Prompt 27) estão em config/cerimonia.ts; estes são os mesmos, em ms. */
+export const CERIMONIA = { intervalo_ms: 4000, suspense_ms: 5000 };
 
 /** Janela dos prémios (Prompt 8, Bloco A): categorias de competição (índice nos contadores por categoria) e a sua
  *  correspondência com os pesos dos títulos (PONTUACAO.titulos). */

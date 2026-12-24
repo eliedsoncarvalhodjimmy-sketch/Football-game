@@ -1,5 +1,6 @@
 // Prémios individuais anuais (config/premios.ts): Melhor do Mundo (Bola de Ouro), Golden Boy (melhor sub-21) e Melhor
-// guarda-redes. Calculados a 29 de Julho com a janela de avaliação (1 de Agosto a 28 de Julho; Prompt 8, Bloco A).
+// guarda-redes. Calculados no fim da véspera da cerimónia (20 de Julho, ou 3 dias depois de uma final de selecções que
+// acabe a 19 de Julho ou depois; Prompt 27) com a janela de avaliação que abriu a 1 de Agosto.
 // Bloco B: pontuação por componentes (desempenho corrigido pela liga e pelos adversários, resultados colectivos, classe,
 // fama, aura) e um júri simulado que vota; cada candidato guarda a decomposição e os pontos do júri.
 import { Rng } from '../core/rng.ts';
@@ -9,9 +10,10 @@ import {
   DESEMPENHO as DS, COLECTIVO as CO, VISIBILIDADE_LIGA as VL, CLASSE as CL, FAMA, AURA, VIES_POSICAO, GUARDA_REDES as GRC, JURI,
 } from '../config/premios.ts';
 import { IDX_CAT } from './janela.ts';
+import { COMPETICOES_SELECOES as COMP_SEL } from '../config/competicoesSelecoes.ts';
 import type { World } from '../engine/world.ts';
 import type { RegistoEpoca } from '../engine/history.ts';
-import type { LinhaPremio } from '../historico/historico.ts';
+import type { LinhaPremio, FotoNomeado } from '../historico/historico.ts';
 
 export const GRUPO: Record<string, string> = { GR: 'GR', DC: 'DEF', DD: 'DEF', DE: 'DEF', ALD: 'DEF', ALE: 'DEF', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'AVA', EE: 'AVA', PL: 'AVA' };
 
@@ -75,7 +77,8 @@ const desvio = (a: number[], m: number) => Math.max(1e-6, Math.sqrt(media(a.map(
 export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, opc: { viesPosicao?: boolean; todos?: Map<string, Componentes> } = {}): Record<IdPremio, ResultadoPremio> | null {
   const st = w.jogadores!, jp = w.janelaPremios;
   const inicio = Math.floor(Date.UTC(ano - 1, CAL.inicio.mes - 1, CAL.inicio.dia) / 864e5);
-  if (!jp || jp.inicio < 0 || jp.inicio > inicio) return null;
+  // A janela pode abrir uns dias depois de 1 de Agosto quando a cerimónia anterior foi adiada por uma final de selecções.
+  if (!jp || jp.inicio < 0 || jp.inicio > inicio + 14) return null;
   const vies = opc.viesPosicao ?? VIES_POSICAO.ligado;
   // 1. Jogadores com minutos suficientes para a referência das médias (metade do mínimo) e os seus números por 90.
   const ref = Math.min(EL.minutos_minimos_golden_boy, EL.minutos_minimos) / 2;
@@ -232,18 +235,78 @@ function votar(w: World, premio: IdPremio, lista: Candidato[], ano: number, gara
   return { candidatos: fin, votacao: { boletins, unanime: !!fin[0] && fin[0].primeiros >= JURI.unanimidade * boletins, margem: fin.length > 1 ? fin[0].pontos - fin[1].pontos : 0, porPais } };
 }
 
-/** Atribui os prémios do ano `ano` (cerimónia a 30 de Julho) e regista-os no histórico (com a decomposição e os votos).
- *  Com a janela incompleta não atribui nada e devolve o aviso. */
-export function atribuirPremios(w: World, regs: RegistoEpoca[], ano: number): string | null {
+const DIA = (ano: number, mes: number, dia: number) => Math.floor(Date.UTC(ano, mes - 1, dia) / 864e5);
+
+/** Dia da cerimónia do ano `ano` (Prompt 27): 20 de Julho; se uma final de selecções (Mundial, continentais, Liga das
+ *  Nações) calhar a 19 de Julho ou depois, 3 dias depois dessa final. O período de avaliação acaba na véspera. */
+export function diaCerimonia(w: World, ano: number): number {
+  const base = DIA(ano, CAL.cerimonia.mes, CAL.cerimonia.dia), limite = DIA(ano, CAL.inicio.mes, CAL.inicio.dia) + 14;
+  let dia = base;
+  for (const c of w.selecoes?.comps ?? []) {
+    const peso = COMP_SEL[c.tipo]?.peso;
+    if (peso !== 'mundial' && peso !== 'continental' && peso !== 'nacoes') continue;
+    if (c.fim >= base - 1 && c.fim < limite) dia = Math.max(dia, c.fim + CAL.dias_apos_final);
+  }
+  return dia;
+}
+
+/** Nome de uma competição pelo id (ligas, taças, supertaças, continentais), para os títulos dos nomeados. */
+export type NomeComp = (id: string) => string;
+export function nomesCompeticoes(w: World, extra?: Iterable<{ id: string; nome: string }>): NomeComp {
+  const m = new Map<string, string>();
+  for (const l of w.ligas) m.set(l.regras.id, l.regras.nome ?? l.regras.id);
+  for (const c of w.continental?.competicoes ?? []) m.set(c.id, c.nome);
+  for (const x of extra ?? []) m.set(x.id, x.nome);
+  return (id) => m.get(id) ?? id;
+}
+
+/** Títulos que o jogador ganhou na janela: os dos clubes em que jogou nessa competição (minutos > 0) e os das selecções
+ *  (provas oficiais terminadas na janela em que jogou). */
+export function titulosDoJogador(w: World, regs: RegistoEpoca[], j: number, ano: number, nome: NomeComp): string[] {
+  const jp = w.janelaPremios, st = w.jogadores!, out: string[] = [];
+  const jogou = (cat: number, clube: number) => !!jp && jp.participacao(j, cat, clube) > 0;
+  for (const reg of regs) {
+    for (const [id, c] of Object.entries(reg.campeoes)) if (jogou(IDX_CAT.liga, c)) out.push(nome(id));
+    for (const [id, t] of Object.entries(reg.tacas)) if (t.vencedor >= 0 && jogou(IDX_CAT.taca, t.vencedor)) out.push(nome(id));
+    for (const [id, t] of Object.entries(reg.supertacas ?? {})) if (t.vencedor >= 0 && jogou(IDX_CAT.supertaca, t.vencedor)) out.push(nome(id));
+    for (const [id, x] of Object.entries(reg.continentais)) if (jogou(IDX_CAT[CATEGORIA_CONTINENTAL[id] ?? 'continental_3'], x.vencedor)) out.push(nome(id));
+  }
+  const eq = st.paises[st.pais[j]];
+  for (const c of w.selecoes?.comps ?? []) {
+    const peso = COMP_SEL[c.tipo]?.peso;
+    if (!c.terminada || c.vencedor !== eq || !c.jogosJog.get(j) || (peso !== 'mundial' && peso !== 'continental' && peso !== 'nacoes')) continue;
+    if (w.selecoes!.anoPremio(c.fim) === ano) out.push(c.nome);
+  }
+  return [...new Set(out)];
+}
+
+/** Fotografia compacta de um nomeado (estatísticas da janela, clube e idade à data da cerimónia). */
+export function fotoNomeado(w: World, regs: RegistoEpoca[], j: number, ano: number, dia: number, nome: NomeComp): FotoNomeado {
+  const st = w.jogadores!, sel = w.selecoes?.estat.get(ano)?.get(j);
+  const pos = POSICOES[st.posNat[j]];
+  const f: FotoNomeado = {
+    i: Math.floor(st.idade(j, dia)), p: pos, n: st.paises[st.pais[j]] ?? '', c: st.clube[j],
+    j: st.wJogos[j] + (sel?.jogos ?? 0), g: st.wGolos[j] + (sel?.golos ?? 0), a: st.wAssist[j] + (sel?.assist ?? 0),
+    t: titulosDoJogador(w, regs, j, ano, nome),
+  };
+  if (pos === 'GR') f.gr = [st.wSemSofrer[j], Math.max(0, st.wRematesSofridos[j] - st.wDefesas[j]), st.wDefesas[j], st.wPenaltisDefendidos[j]];
+  return f;
+}
+
+/** Atribui os prémios do ano `ano` e regista-os no histórico (com a decomposição, os votos e a fotografia de cada
+ *  nomeado). Corre no fim da véspera da cerimónia (`dia`): nada é publicado antes. Com a janela incompleta não atribui
+ *  nada e devolve o aviso. */
+export function atribuirPremios(w: World, regs: RegistoEpoca[], ano: number, opc: { dia?: number; nomes?: NomeComp } = {}): string | null {
   if (!w.jogadores || !w.historico) return null;
   const res = calcularPremios(w, titulosDaJanela(regs), ano);
   if (!res) return `Prémios ${ano}: janela de avaliação incompleta (não abriu a 1 de Agosto de ${ano - 1}); não há prémios este ano.`;
-  for (const k of Object.keys(res) as IdPremio[]) {
+  const dia = opc.dia ?? diaCerimonia(w, ano), nome = opc.nomes ?? nomesCompeticoes(w);
+  for (const k of CAL.ordem) {
     const v = res[k].candidatos[0];
     if (!v) continue;
     const linha: LinhaPremio = {
-      ano, premio: k, jogador: v.jogador, clube: v.clube, nota: '', fonte: 'jogo', idx: v.idx,
-      finalistas: res[k].candidatos.map((x) => ({ jogador: x.jogador, clube: x.clube, pontos: x.pontos, idx: x.idx, comp: x.comp, primeiros: x.primeiros, garantido: x.garantido })),
+      ano, premio: k, jogador: v.jogador, clube: v.clube, nota: '', fonte: 'jogo', idx: v.idx, dia,
+      finalistas: res[k].candidatos.map((x) => ({ jogador: x.jogador, clube: x.clube, pontos: x.pontos, idx: x.idx, comp: x.comp, primeiros: x.primeiros, garantido: x.garantido, f: fotoNomeado(w, regs, x.idx, ano, dia, nome) })),
       votacao: res[k].votacao,
     };
     w.historico.registarPremio(linha);
