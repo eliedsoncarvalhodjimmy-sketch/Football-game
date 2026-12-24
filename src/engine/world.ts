@@ -131,6 +131,8 @@ export class World {
   balneario: import('../balneario/balneario.ts').Balneario | null = null;
   /** Prompt 28: sedes das finais da UEFA (dados simples; criado no arranque, ou no 1.º dia de uma gravação antiga). */
   finais: import('../competicoes/finaisUefa/estado.ts').EstadoFinais | null = null;
+  /** Projecção das classificações (24/12/2026): fotografia de 1 de Agosto (ligas) e 1 de Setembro (Europa), por competição. */
+  projecoes: Record<string, import('../competicoes/projecao.ts').ProjecaoComp> = {};
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
   fonte: 'gerado' | 'fm27' = DATA_SOURCE;
   assinaturaFm27 = '';

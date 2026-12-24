@@ -1035,7 +1035,7 @@ export class Sessao {
     if (p.ecra === 'editorEntidade') return { ecra: 'editorEntidade', dados: fichaEntidade(w, p.alvo, p.id, dia, this.registo?.edicoes?.[p.alvo]?.[p.id]) };
     if (p.ecra === 'editorJogador') return { ecra: 'editorJogador', dados: vistaEditorJogador(w, p.id, dia, this.registo?.edicoes ?? null, p.previa ?? null, this.clube >= 0) };
     if (p.ecra === 'competicoes') {
-      const d = vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp);
+      const d = vistaCompeticoes(w, this.clube, this.temporada(), this.sim!.historico, p.comp, dia);
       // Rankings da carreira (18/12/2026): só quando o separador está aberto (percorre os jogadores todos).
       if (p.rank) d.rankings = vistaRankings(w, this.clube, d.sel, p.rank.ambito, p.rank.periodo);
       return { ecra: 'competicoes', dados: d };

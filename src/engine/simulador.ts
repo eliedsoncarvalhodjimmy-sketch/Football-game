@@ -2,6 +2,7 @@
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
 import { diaFinais } from '../competicoes/finaisUefa/motor.ts';
+import { diaProjecoes } from '../competicoes/projecao.ts';
 import { JOVEM_TITULAR, ANCORA_EVOLUCAO } from '../config/academia.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { EFEITOS_TREINADOR } from '../config/treinadores.ts';
@@ -110,6 +111,8 @@ export class Simulador {
     this.premiosDoDia(this.segunda + d);
     // Prompt 28: sedes das finais UEFA (concurso, retiradas, inspecção, semana da final, Caminho, balanço).
     diaFinais(this.w, this.segunda + d, this.temporadas.get('ago_mai'));
+    // Projecção das classificações (24/12/2026): fotografia a 1 de Agosto (ligas) e a 1 de Setembro (Europa).
+    diaProjecoes(this.w, this.segunda + d, this.temporadas.get('ago_mai'), this.historico);
     if (++this.diaSemana < 7) return out;
     // Fecho da semana com os jogos da semana toda, pela ordem das temporadas (como antes).
     const todos = this.semanaPassos.flatMap((p) => p.t.jogos.slice(p.ini));

@@ -6,6 +6,7 @@ import { esc, fE, fM } from './ecras.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 import { LOGOS } from '../config/logos.ts';
+import { PROJECAO } from '../config/projecao.ts';
 import { htmlSeletorComp, nomeClube } from './ecraClube.ts';
 
 const corN = (v: number) => (v >= 15 ? 'qa' : v >= 13 ? 'qb' : v >= 11 ? 'qc' : 'qd');
@@ -181,7 +182,9 @@ export interface UiComp { comp: string; tab: string; premio: string; pesq: strin
   /** Rankings da carreira (18/12/2026): âmbito e período. */
   rank?: 'liga' | 'pais' | 'mundo'; periodo?: 'carreira' | 'epoca';
   /** Fase escolhida nas continentais ('' = fase de liga ou a primeira). */
-  fase?: string }
+  fase?: string;
+  /** Tabela (24/12/2026): vista clássica ou "Plantel e projecção", e o clube com o porquê da projecção aberto. */
+  vistaTab?: 'class' | 'proj'; projDet?: string }
 const ZONA_TL: Record<string, string> = { oitavos: 'ucl', po_ko: 'playoff', ucl: 'ucl', uel: 'uel', uecl: 'uecl', cont: 'ucl', sobe: 'ucl', po_sobe: 'uel', po_desce: 'playoff', desce: 'desc' };
 
 export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
@@ -220,12 +223,37 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
       <div class="el-par">${lado(e.idA, e.a, e.coresA, e.apurado === 'a')}${e.agregado ? `<b class="num el-agr">${e.agregado}</b>` : '<span class="muted">vs</span>'}${lado(e.idB, e.b, e.coresB, e.apurado === 'b')}</div>
       <div class="el-maos">${e.jogos.map((j, k) => `<span>${e.jogos.length > 1 ? `${k + 1}.ª mão` : 'Jogo único'} · ${j.data}${j.res ? ` · <b>${j.res}</b>` : ' · por jogar'}</span>`).join('')}${e.apurado ? `<span class="chip bom">Apurado: ${esc(e.apurado === 'a' ? e.a : e.b)}</span>` : ''}</div></div>`).join('') || '<div class="rot">Ainda por sortear.</div>'}</section>`;
   }
-  if (v.tabela) return cab + filtroF + `<section class="tabela-liga">
+  if (v.tabela && ui.vistaTab === 'proj') return cab + filtroF + segTabela(ui) + htmlTabelaProjecao(v, ui);
+  if (v.tabela) return cab + filtroF + segTabela(ui) + `<section class="tabela-liga">
     <div class="tl-linha tl-cab"><span class="tl-pos">Pos</span><span class="tl-clube"></span><span>J</span><span>V</span><span>E</span><span>D</span><span class="tl-g">GM</span><span class="tl-g">GS</span><span>DG</span><span class="tl-pts">Pts</span></div>
     ${v.tabela.map((t) => `<div class="tl-linha ${t.meu ? 'meu' : ''}"><span class="tl-pos z-${ZONA_TL[t.zona] ?? 'nada'}">${String(t.pos).padStart(2, '0')}</span><span class="tl-clube clube-lig" data-clube="${esc(t.id)}" role="link" tabindex="0">${escudo(t.cores, 22)}<b>${esc(t.clube)}</b></span><span>${t.j}</span><span>${t.v}</span><span>${t.e}</span><span>${t.d}</span><span class="tl-g">${t.gm}</span><span class="tl-g">${t.gs}</span><span>${t.gm - t.gs > 0 ? '+' : ''}${t.gm - t.gs}</span><span class="tl-pts">${t.pts}</span></div>`).join('')}
   </section>${v.faseLiga ? `<div class="tl-leg"><span><i class="z-ucl"></i>${v.faseLiga.directos[0]}.º–${v.faseLiga.directos[1]}.º: oitavos-de-final</span><span><i class="z-playoff"></i>${v.faseLiga.playoff[0]}.º–${v.faseLiga.playoff[1]}.º: play-off</span><span><i class="z-nada"></i>Eliminados</span></div>` : ''}`;
   if (taca && !v.fases.length) return cab + `<section class="c"><div class="rot">${v.tipoSel === 'supertaca' ? 'Supertaça sem participantes nesta época.' : 'A taça ainda não começou: as eliminatórias aparecem aqui à medida que são sorteadas.'}</div></section>`;
   return cab + filtroF + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa, 20)} – ${nomeClube(x.idFora, x.fora, x.coresFora, 20)}</span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
+}
+
+/** Alternador da tabela (24/12/2026): Classificação | Plantel e projecção. */
+const segTabela = (ui: UiComp) => `<div class="filtros"><div class="seg" role="group" aria-label="Vista da tabela"><button data-vtab="class" class="${ui.vistaTab !== 'proj' ? 'on' : ''}">Classificação</button><button data-vtab="proj" class="${ui.vistaTab === 'proj' ? 'on' : ''}">Plantel e projecção</button></div></div>`;
+
+/** Vista "Plantel e projecção": posição projectada (fixa desde a data da projecção) contra a actual, tamanho do plantel,
+ *  nacionais, idade média e folha salarial actual. Tocar na projecção mostra o porquê (três ordens e a nota). */
+function htmlTabelaProjecao(v: VistaCompeticoes, ui: UiComp): string {
+  const p = v.projecao!, n = v.tabela!.length;
+  const dec = (x: number) => x.toFixed(1).replace('.', ',');
+  const ord = (x: number) => `${x}.º`;
+  const linhas = v.tabela!.map((t) => {
+    const d = t.proj ? t.proj.pos - t.pos : 0;
+    const seta = !t.proj ? '' : d > 0 ? `<small class="pj-d pj-bom" title="${d} acima da projecção">▲${d}</small>` : d < 0 ? `<small class="pj-d pj-mau" title="${-d} abaixo da projecção">▼${-d}</small>` : '<small class="pj-d">=</small>';
+    const det = t.proj && ui.projDet === t.id ? `<div class="pj-det"><b>${esc(t.clube)} — ${ord(t.proj.pos)} projectado</b>
+      <div class="pj-barra"><span style="flex:${PROJECAO.pesos.forca * 100}" class="pj-f"></span><span style="flex:${PROJECAO.pesos.ultima * 100}" class="pj-u"></span><span style="flex:${PROJECAO.pesos.folha * 100}" class="pj-s"></span></div>
+      Força do plantel e treinador (${PROJECAO.pesos.forca * 100}%): <b>${ord(t.proj.rf)}</b> · ${p.europa ? 'Ranking UEFA' : 'Última posição'} (${PROJECAO.pesos.ultima * 100}%): <b>${ord(t.proj.ru)}</b> · Folha salarial (${PROJECAO.pesos.folha * 100}%): <b>${ord(t.proj.rs)}</b> → nota ${dec(t.proj.nota)} → <b>${ord(t.proj.pos)}</b> de ${n}</div>` : '';
+    return `<div class="tl-linha tl-pl ${t.meu ? 'meu' : ''}"><span class="tl-pos z-${ZONA_TL[t.zona] ?? 'nada'}">${String(t.pos).padStart(2, '0')}</span><span class="tl-clube clube-lig" data-clube="${esc(t.id)}" role="link" tabindex="0">${escudo(t.cores, 22)}<b>${esc(t.clube)}</b></span><span class="pj${t.proj ? ' clic' : ''}"${t.proj ? ` data-proj-det="${esc(t.id)}" role="button" tabindex="0" title="Porquê esta projecção"` : ''}><b>${t.proj ? ord(t.proj.pos) : '—'}</b>${seta}</span><span>${t.jog}</span><span>${t.nac}</span><span>${dec(t.idade)}</span><span class="tl-folha">${dec(t.folha / 1e6)} M€</span></div>${det}`;
+  }).join('');
+  const nota = p.feita
+    ? `Projecção feita a ${esc(p.data)}: fica fixa toda a época. Toca na projecção de um clube para ver o porquê.`
+    : `Projecção a ${esc(p.data)}: até lá a coluna Proj. fica vazia.`;
+  return `<section class="tabela-liga"><div class="tl-linha tl-cab tl-pl"><span class="tl-pos">Pos</span><span class="tl-clube"></span><span title="Posição projectada">Proj.</span><span title="Jogadores da equipa principal">Jog.</span><span title="${p.europa ? 'Jogadores do país do clube' : 'Jogadores do país da liga'}">Nac.</span><span title="Idade média">Idade</span><span class="tl-folha" title="Folha salarial anual actual">Folha</span></div>${linhas}</section>
+    <div class="rot" style="margin:8px 2px">${nota} Folha salarial actual (anual, equipa principal): muda com as transferências, a projecção não. Nac. = jogadores do país ${p.europa ? 'do clube' : 'da liga'}. Pesos: força do plantel e treinador ${PROJECAO.pesos.forca * 100}%, ${p.europa ? 'ranking UEFA de clubes' : 'última posição'} ${PROJECAO.pesos.ultima * 100}%, folha salarial ${PROJECAO.pesos.folha * 100}%.</div>`;
 }
 
 // ---------------------------------------------------------------- Escritório

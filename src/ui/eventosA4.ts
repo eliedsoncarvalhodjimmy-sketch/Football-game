@@ -22,7 +22,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'fasec', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'fasec', 'vtab', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -124,6 +124,8 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.rankAmb) { U.comp.rank = d.rankAmb as UiComp['rank']; void X.carregarVista(); return true; }
   if (d.rankPer) { U.comp.periodo = d.rankPer as UiComp['periodo']; void X.carregarVista(); return true; }
   if (d.fasec) { U.comp.fase = d.fasec; X.desenharVista(alvo); return true; }
+  if (d.vtab) { U.comp.vistaTab = d.vtab as UiComp['vistaTab']; X.desenharVista(alvo); return true; }
+  if (d.projDet) { U.comp.projDet = U.comp.projDet === d.projDet ? '' : d.projDet; X.desenharVista(alvo); return true; }
   if (d.verCerimonia) { void X.verCerimonia(Number(d.verCerimonia)); return true; }
   if (d.premio) { U.comp.premio = d.premio; X.desenharVista(alvo); return true; }
   return false;

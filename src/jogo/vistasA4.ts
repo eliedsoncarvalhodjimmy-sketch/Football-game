@@ -25,6 +25,8 @@ import { Supertaca } from '../engine/competitions/supertaca.ts';
 import { cfgSupertaca } from '../config/supertacas.ts';
 import { vencedor } from '../engine/competitions/base.ts';
 import { POSICOES } from '../config/papeis.ts';
+import { massaSalarial } from '../economia/contratos.ts';
+import { PROJECAO } from '../config/projecao.ts';
 import { NOME_CARGO, CARGOS, type Cargo } from '../config/staff.ts';
 import { ATRIBUTOS_STAFF, EFEITOS_CARGOS, CARGO_POR_ID, NOME_DEPARTAMENTO, type Departamento } from '../config/cargos.ts';
 import { NOME_ATRIBUTO_TREINADOR, ATRIBUTOS_TREINADOR } from '../config/treinadores.ts';
@@ -305,7 +307,13 @@ export interface VistaCompeticoes {
   sel: string;
   /** Tipo da competição escolhida (liga, taca, supertaca, continental, ...). */
   tipoSel: string;
-  tabela: { pos: number; id: string; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; gm: number; gs: number; pts: number; zona: string }[] | null;
+  tabela: { pos: number; id: string; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; gm: number; gs: number; pts: number; zona: string;
+    /** Vista "Plantel e projecção" (24/12/2026): jogadores da equipa principal, nacionais, idade média, folha anual actual. */
+    jog: number; nac: number; idade: number; folha: number;
+    /** Projecção (fotografia fixa) e as três ordens; null antes da data da projecção. */
+    proj: { pos: number; rf: number; ru: number; rs: number; nota: number } | null }[] | null;
+  /** Estado da projecção da competição da tabela: data (feita ou prevista) e se é europeia. */
+  projecao: { data: string; feita: boolean; europa: boolean } | null;
   jogos: { ronda: string; data: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean }[];
   calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
   marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
@@ -332,7 +340,7 @@ export interface EliminatoriaV {
 /** Nome da fase a eliminar pelo nº de eliminatórias da ronda. */
 const NOME_RONDA_KO: Record<number, string> = { 1: 'Final', 2: 'Meias-finais', 4: 'Quartos-de-final', 8: 'Oitavos-de-final', 16: '16 avos-de-final' };
 
-export function vistaCompeticoes(w: World, c: number, t: Temporada | null, registos: Parameters<NonNullable<World['historico']>['competicao']>[1], sel?: string): VistaCompeticoes {
+export function vistaCompeticoes(w: World, c: number, t: Temporada | null, registos: Parameters<NonNullable<World['historico']>['competicao']>[1], sel?: string, dia = t ? t.base + t.semana * 7 : 0): VistaCompeticoes {
   const st = w.jogadores!;
   // Grupo de cada competição no selector: o país do pacote (ligas, taças e play-offs) ou "Continentais".
   const grupoDe = (id: string, tipo: string) => {
@@ -350,14 +358,29 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   if (comp instanceof CompLiga) {
     const li = w.ligas.findIndex((l) => l.regras.id === id);
     const z = li >= 0 ? zonasLiga(w, li) : [];
-    tabela = comp.classificacaoActual().map((x, i) => ({ pos: i + 1, id: w.clubes[x.clube].id, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, gm: x.gm, gs: x.gs, pts: x.pts, zona: z[i] ?? '' }));
+    tabela = comp.classificacaoActual().map((x, i) => ({ pos: i + 1, id: w.clubes[x.clube].id, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, gm: x.gm, gs: x.gs, pts: x.pts, zona: z[i] ?? '', jog: 0, nac: 0, idade: 0, folha: 0, proj: null }));
   }
   let faseLiga: VistaCompeticoes['faseLiga'] = null;
   if (comp instanceof FaseLigaUEFA) {
     const dir = comp.cfg.directos_oitavos as [number, number], po = comp.cfg.playoff as [number, number];
     faseLiga = { directos: dir, playoff: po };
     tabela = comp.classificacaoActual().map((x, i) => ({ pos: i + 1, id: w.clubes[x.clube].id, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, gm: x.gm, gs: x.gs, pts: x.pts,
-      zona: i + 1 >= dir[0] && i + 1 <= dir[1] ? 'oitavos' : i + 1 >= po[0] && i + 1 <= po[1] ? 'po_ko' : '' }));
+      zona: i + 1 >= dir[0] && i + 1 <= dir[1] ? 'oitavos' : i + 1 >= po[0] && i + 1 <= po[1] ? 'po_ko' : '', jog: 0, nac: 0, idade: 0, folha: 0, proj: null }));
+  }
+  // Plantel e projecção (24/12/2026): estatísticas do plantel principal (actuais) e a fotografia da projecção.
+  let projecao: VistaCompeticoes['projecao'] = null;
+  if (tabela && t) {
+    const europa = comp instanceof FaseLigaUEFA, pj = w.projecoes?.[id];
+    const feita = !!pj && pj.epoca === t.ano;
+    const dt = europa ? PROJECAO.data_europa : PROJECAO.data_ligas;
+    projecao = { data: dataPt(feita ? pj!.dia : Math.floor(Date.UTC(t.ano, dt.mes - 1, dt.dia) / 864e5)), feita, europa };
+    const porClube = new Map(feita ? pj!.linhas.map((l) => [l.c, l]) : []);
+    for (const r of tabela) {
+      const k = w.clubes.findIndex((x) => x.id === r.id);
+      Object.assign(r, plantelResumo(w, k, dia));
+      const l = porClube.get(k);
+      r.proj = l ? { pos: l.proj, rf: l.rf, ru: l.ru, rs: l.rs, nota: l.nota } : null;
+    }
   }
   const res = (j: JogoR) => (j.r ? `${j.r.gc}–${j.r.gf}${j.r.pen ? ` (${j.r.pen[0]}–${j.r.pen[1]} g.p.)` : ''}` : '');
   const dataJ = (j: JogoR) => dataPt(j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0));
@@ -400,7 +423,16 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const comps2: VistaCompeticoes['comps'] = [...comps];
   for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: cfgSupertaca(x)?.nome ?? x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));
-  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, marcadores, assistentes, historico, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga };
+  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, marcadores, assistentes, historico, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
+}
+
+/** Plantel principal de um clube: jogadores, nacionais (do país do clube), idade média e folha salarial anual. */
+export function plantelResumo(w: World, c: number, dia: number): { jog: number; nac: number; idade: number; folha: number } {
+  const st = w.jogadores;
+  if (!st || c < 0) return { jog: 0, nac: 0, idade: 0, folha: 0 };
+  const pl = w.plantel[c].filter((j) => st.clube[j] === c), pais = w.clubes[c].pais;
+  const idade = pl.length ? pl.reduce((a, j) => a + st.idade(j, dia), 0) / pl.length : 0;
+  return { jog: pl.length, nac: pl.filter((j) => st.paises[st.pais[j]] === pais).length, idade: Math.round(idade * 10) / 10, folha: Math.round(massaSalarial(w, c)) };
 }
 
 /** Eliminatórias das fases a eliminar de uma continental (ids `<id>_pe` e `<id>_ko`) ou das rondas de uma taça (`[id]`, com

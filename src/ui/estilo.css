@@ -206,6 +206,18 @@ td.r, th.r { text-align: right; }
   .tl-pos { font-size: 17px; } .tl-pts { font-size: 16px; } .tl-clube { padding: 0 6px; gap: 6px; } .tl-clube .escudo { width: 18px; height: 18px; flex: none; }
   .tl-botoes { grid-template-columns: 1fr 1fr; } .tl-ciclo { grid-column: 1 / -1; } .tl-btn { font-size: 12px; }
 }
+/* Tabela: vista Plantel e projecção (24/12/2026). */
+.tl-linha.tl-pl { grid-template-columns: 44px minmax(0, 1fr) 70px 54px 48px 58px 92px; }
+.pj { display: flex; gap: 6px; align-items: baseline; justify-content: center; } .pj b { font-family: var(--f-num); font-size: 17px; }
+.pj.clic { cursor: pointer; } .pj-d { font-size: 11px; color: var(--suave); } .pj-bom { color: var(--bom, #4caf50); } .pj-mau { color: var(--mau, #ef5350); }
+.tl-folha { font-weight: 600; }
+.pj-det { background: var(--cartao); border-radius: 6px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+.pj-barra { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0; } .pj-f { background: #5c8df6; } .pj-u { background: #f2c200; } .pj-s { background: #4caf50; }
+@media (max-width: 640px) {
+  .tl-linha.tl-pl { grid-template-columns: 34px minmax(0, 1fr) 46px 34px 30px 36px 58px; font-size: 12.5px; }
+  .pj { flex-direction: column; gap: 0; align-items: center; } .pj b { font-size: 15px; } .tl-folha { font-size: 12px; }
+  .tl-cab.tl-pl { font-size: 9.5px; letter-spacing: 0; }
+}
 .neg-foto { position: relative; aspect-ratio: 736/240; border-radius: 10px; overflow: hidden; }
 .neg-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
 .neg-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,13,16,.85) 0%, rgba(11,13,16,.35) 55%, rgba(11,13,16,0) 100%); }
