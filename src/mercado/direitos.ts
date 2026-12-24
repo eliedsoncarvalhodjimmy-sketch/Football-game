@@ -5,7 +5,9 @@
 //
 // Regras (decisões do utilizador):
 //   - venda futura: % sobre o PREÇO da venda seguinte; soma das % activas por jogador ≤ 50%; paga UMA vez — na venda
-//     seguinte com preço todas as cláusulas pagam e extinguem-se; caduca ao fim de 5 anos sem venda;
+//     seguinte com preço todas as cláusulas pagam e extinguem-se; não caduca com o tempo (24/12/2026): vale enquanto o
+//     jogador for do clube que o comprou (o devedor; emprestado continua a ser dele) — se sair desse clube sem venda
+//     (rescisão, fim de contrato, livre), a cláusula deixa de existir;
 //   - recompra: preço fixo (1,3–2,0 × o preço pago), válida 1–2 anos; quando o vendedor aceita uma oferta de outro clube,
 //     o titular é notificado e tem 3–5 dias para a exercer; recusada (ou sem resposta), o direito extingue-se;
 //   - o dinheiro dos beneficiários sai do valor da transferência (o vendedor recebe o líquido), nas mesmas datas das
@@ -25,8 +27,11 @@ export interface Direito {
   /** Venda futura: fracção do preço (0,1–0,25). Recompra: preço fixo (€). */
   pct: number;
   preco: number;
-  /** Válido até este dia. */
+  /** Válido até este dia (recompra; a venda futura não caduca com o tempo). */
   ate: number;
+  /** Venda futura: clube que deve a % (o comprador). Só uma venda deste clube a paga; se o jogador sair dele sem
+   *  venda, a cláusula extingue-se. Gravações antigas não o têm: fixa-se no dono actual na primeira limpeza. */
+  devedor?: number;
   /** Dia em que nasceu e o preço da transferência de origem. */
   desde: number;
   origem: number;
@@ -70,7 +75,7 @@ export class Direitos {
   }
 
   /** Acrescenta um direito (a venda futura é cortada ao que sobra do limite de 50%; abaixo do mínimo não nasce). */
-  criar(j: number, tipo: TipoDireito, clube: number, valor: number, dia: number, origem: number, anos: number): Direito | null {
+  criar(j: number, tipo: TipoDireito, clube: number, valor: number, dia: number, origem: number, anos: number, devedor = this.w.jogadores!.clube[j]): Direito | null {
     let pct = 0, preco = 0;
     if (tipo === 'venda_futura') {
       if (this.recebeu.has(`${j}|${clube}`)) return null; // já recebeu por este jogador: perdeu o direito para sempre
@@ -80,7 +85,9 @@ export class Direitos {
       if (this.recompra(j, dia)) return null; // uma recompra de cada vez
       preco = Math.round(valor / 10000) * 10000;
     }
-    const d: Direito = { id: ++this.seq, tipo, clube, pct, preco, ate: dia + Math.round(anos * 365), desde: dia, origem };
+    const d: Direito = tipo === 'venda_futura'
+      ? { id: ++this.seq, tipo, clube, pct, preco, ate: dia, desde: dia, origem, devedor }
+      : { id: ++this.seq, tipo, clube, pct, preco, ate: dia + Math.round(anos * 365), desde: dia, origem };
     const l = this.porJogador.get(j) ?? [];
     l.push(d);
     this.porJogador.set(j, l);
@@ -98,10 +105,11 @@ export class Direitos {
     const out: Partilha[] = [];
     const ds = this.de(j);
     for (const d of ds) {
-      if (d.ate < dia) continue; // caducado (contado na limpeza semanal)
+      if (d.tipo === 'recompra' && d.ate < dia) continue; // caducado (contado na limpeza semanal)
       if (this.extintos.has(d.id)) { if (this.verificar) this.erros.push(`direito ${d.id} pago duas vezes`); continue; }
       this.extintos.add(d.id);
       if (d.tipo !== 'venda_futura' || d.clube === comprador || d.clube === vendedor) continue;
+      if (d.devedor !== undefined && d.devedor !== vendedor) { this.contar(d, dia, (c) => c.caducados++); continue; } // só vale no clube que o comprou
       if (this.recebeu.has(`${j}|${d.clube}`)) { if (this.verificar) this.erros.push(`jogador ${j}: o clube ${d.clube} voltaria a receber`); continue; }
       this.recebeu.add(`${j}|${d.clube}`);
       out.push({ clube: d.clube, fraccao: d.pct, direito: d.id });
@@ -122,11 +130,15 @@ export class Direitos {
     if (!exerce) { this.extintos.add(d.id); this.porJogador.set(j, this.de(j).filter((x) => x !== d)); }
   }
 
-  /** Limpeza semanal: os direitos que passaram da validade caducam. */
-  caducar(dia: number) {
+  /** Limpeza semanal: as recompras que passaram da validade caducam; as vendas futuras cujo jogador já não é do
+   *  devedor (saiu sem venda) extinguem-se. `dono(j)`: clube dono do jogador (o que o emprestou, se estiver emprestado). */
+  caducar(dia: number, dono: (j: number) => number = (j) => this.w.jogadores!.clube[j]) {
     for (const [j, ds] of this.porJogador) {
       const vivos = ds.filter((d) => {
-        if (d.ate >= dia) return true;
+        if (d.tipo === 'venda_futura') {
+          d.devedor ??= dono(j); // gravação antiga
+          if (d.devedor === dono(j)) return true;
+        } else if (d.ate >= dia) return true;
         this.extintos.add(d.id);
         this.contar(d, dia, (c) => c.caducados++);
         return false;

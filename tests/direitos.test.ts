@@ -92,7 +92,7 @@ describe('direitos futuros (Prompt 6, Bloco A)', () => {
     expect(recebido(titular) - r1).toBeCloseTo(0.5e6, -2);
   });
 
-  it('o titular que compra o jogador não se paga a si próprio; os direitos caducam ao fim da validade', () => {
+  it('o titular que compra o jogador não se paga a si próprio; a recompra caduca ao fim da validade, a venda futura não', () => {
     const vend = clube('SCO1', 2), titular = clube('SCO1', 0);
     const j = jovem(vend);
     m.direitos.criar(j, 'venda_futura', titular, 0.2, dia0, 1e6, 5);
@@ -102,9 +102,63 @@ describe('direitos futuros (Prompt 6, Bloco A)', () => {
     expect(recebido(titular)).toBe(r0);
     expect(m.direitos.de(j)).toEqual([]);
     const k = jovem(clube('SCO1', 4));
+    m.direitos.criar(k, 'recompra', titular, 5e6, dia0, 5e6, 1);
     m.direitos.criar(k, 'venda_futura', titular, 0.2, dia0, 1e6, 1);
     m.direitos.caducar(dia0 + 400);
-    expect(m.direitos.de(k)).toEqual([]);
+    expect(m.direitos.de(k).map((d) => d.tipo)).toEqual(['venda_futura']);
+  });
+
+  // 24/12/2026 (utilizador): a % de venda futura paga-se ainda que passem vários anos, mas só vale para o clube com
+  // quem se negociou (o comprador); se o jogador sair desse clube, a cláusula deixa de existir.
+  it('venda futura: paga 8 anos depois, também com o jogador emprestado pelo meio; só a venda do comprador a paga', () => {
+    const formador = clube('BEL1', 0), comprador = clube('BEL1', 6), emprestimo = clube('BEL1', 9), grande = clube('ENG1', 1);
+    const j = jovem(formador);
+    vender(j, formador, comprador, 3e6, dia0, { util: { ...VISTA, vendaFutura: 25 } });
+    expect(m.direitos.de(j)[0].devedor).toBe(comprador);
+    // Emprestado durante uma época: continua a ser do comprador, a cláusula fica.
+    m.contratos.emprestimo.set(j, { dono: comprador, ate: dia0 + 3 * 365, salarioReceptor: 0.5, opcao: 0, obrigacao: false, minutos: 0 });
+    w.jogadores!.clube[j] = emprestimo;
+    for (let a = 1; a <= 8; a++) m.direitos.caducar(dia0 + a * 365, (x) => m.contratos.emprestimo.get(x)?.dono ?? w.jogadores!.clube[x]);
+    expect(m.direitos.de(j).length).toBe(1);
+    m.contratos.emprestimo.delete(j);
+    w.jogadores!.clube[j] = comprador;
+    const r0 = recebido(formador);
+    vender(j, comprador, grande, 40e6, dia0 + 8 * 365);
+    expect(recebido(formador) - r0).toBeCloseTo(10e6, -2);
+    expect(m.direitos.de(j)).toEqual([]);
+    expect(m.direitos.erros).toEqual([]);
+  });
+
+  it('venda futura: o jogador sai do comprador sem venda (rescisão/livre) → a cláusula extingue-se e a venda seguinte não paga', () => {
+    const formador = clube('SUI1', 0), comprador = clube('SUI1', 5), novo = clube('SUI1', 3), grande = clube('GER1', 2);
+    const j = jovem(formador);
+    vender(j, formador, comprador, 2e6, dia0, { util: { ...VISTA, vendaFutura: 20 } });
+    w.jogadores!.clube[j] = novo; // saiu livre do comprador e assinou pelo novo clube
+    m.direitos.caducar(dia0 + 2 * 365, (x) => m.contratos.emprestimo.get(x)?.dono ?? w.jogadores!.clube[x]);
+    expect(m.direitos.de(j)).toEqual([]);
+    const r0 = recebido(formador), v0 = recebido(novo);
+    vender(j, novo, grande, 15e6, dia0 + 3 * 365);
+    expect(recebido(formador)).toBe(r0);
+    expect(recebido(novo) - v0).toBeCloseTo(15e6, -2);
+    // Mesmo sem passar pela limpeza semanal: uma venda que não é do comprador não paga.
+    const k = jovem(clube('SUI1', 1));
+    vender(k, clube('SUI1', 1), comprador, 2e6, dia0, { util: { ...VISTA, vendaFutura: 20 } });
+    w.jogadores!.clube[k] = novo;
+    const r1 = recebido(clube('SUI1', 1));
+    vender(k, novo, grande, 10e6, dia0 + 30);
+    expect(recebido(clube('SUI1', 1))).toBe(r1);
+  });
+
+  it('venda futura de uma gravação antiga (sem devedor): fica do dono actual na primeira limpeza e paga na venda dele', () => {
+    const titular = clube('AUT1', 0), dono = clube('AUT1', 4), grande = clube('ITA1', 3);
+    const j = jovem(dono);
+    const d = m.direitos.criar(j, 'venda_futura', titular, 0.1, dia0, 1e6, 5)!;
+    delete d.devedor;
+    m.direitos.caducar(dia0 + 7);
+    expect(d.devedor).toBe(dono);
+    const r0 = recebido(titular);
+    vender(j, dono, grande, 20e6, dia0 + 6 * 365);
+    expect(recebido(titular) - r0).toBeCloseTo(2e6, -2);
   });
 
   it('recompra: o titular é notificado quando o vendedor aceita; exerce ao preço fixo (o outro negócio cai) ou recusa (segue e o direito extingue-se)', () => {

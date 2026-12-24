@@ -1041,7 +1041,7 @@ export class Mercado {
         s.lancar(para, 'agentes', n.util ? n.util.agente : CONTRATO.agentes * fee);
         // Direitos novos: os do utilizador (a % que acordou) ou os que o vendedor (IA) pediu na negociação.
         if (n.util) {
-          if (n.util.vendaFutura > 0) this.direitos.criar(j, 'venda_futura', de, n.util.vendaFutura / 100, n.dia, fee, DIREITOS.venda_futura.validade_anos);
+          if (n.util.vendaFutura > 0) this.direitos.criar(j, 'venda_futura', de, n.util.vendaFutura / 100, n.dia, fee, 0, para);
           const t = n.util.troca;
           if (t !== null && !n.util.trocaEntregue && st.clube[t] === para) {
             this.mover(t, para, de, n.dia);
@@ -1051,8 +1051,8 @@ export class Mercado {
         } else if (n.direitosPlano && !n.deRecompra) {
           const pl = n.direitosPlano;
           if (pl.vendaFutura > 0) {
-            const d = this.direitos.criar(j, 'venda_futura', de, pl.vendaFutura, n.dia, fee, DIREITOS.venda_futura.validade_anos);
-            if (d) n.rondas.push({ dia: n.dia, texto: `cláusula de venda futura: ${Math.round(100 * d.pct)}% da próxima venda para o ${w.clubes[de].nome} (até ${data(d.ate)})` });
+            const d = this.direitos.criar(j, 'venda_futura', de, pl.vendaFutura, n.dia, fee, 0, para);
+            if (d) n.rondas.push({ dia: n.dia, texto: `cláusula de venda futura: ${Math.round(100 * d.pct)}% da próxima venda pelo ${w.clubes[para].nome} para o ${w.clubes[de].nome}` });
           }
           if (pl.recompra > 0) {
             const d = this.direitos.criar(j, 'recompra', de, fee * pl.recompra, n.dia, fee, pl.anosRecompra);
@@ -1221,7 +1221,7 @@ export class Mercado {
     const planosNovos = this.recrutamento.semana(segunda + 7);
     const cu = w.motor?.clubeUtilizador ?? -1;
     if (cu >= 0 && planosNovos.includes(cu) && !w.gabinete?.objectivosPendentes(segunda + 7)) w.gabinete?.planoRecrutamento(segunda + 7);
-    this.direitos.caducar(segunda);
+    this.direitos.caducar(segunda, (j) => this.contratos.emprestimo.get(j)?.dono ?? w.jogadores!.clube[j]);
     // Prompt 16, Bloco D: o jornalista de mercado lê os estados reais da semana (antes de se apagarem os que caíram).
     w.romano?.semana(segunda);
     this.negocios = this.negocios.filter((n) => n.estado !== 'concluido' && n.estado !== 'falhou');

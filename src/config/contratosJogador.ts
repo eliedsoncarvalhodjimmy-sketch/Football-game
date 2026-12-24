@@ -61,7 +61,6 @@ export const DIREITOS = {
     pct: [0.1, 0.25] as [number, number],
     /** Soma das percentagens activas sobre o mesmo jogador (decisão do utilizador). */
     limite: 0.5,
-    validade_anos: 5,
   },
   recompra: {
     pesos: { reputacao: 1.2, idade: 1.8, sem_lugar: 0.6, potencial: 1.6, arquetipo: 1.2, preco_baixo: 0.6 },
