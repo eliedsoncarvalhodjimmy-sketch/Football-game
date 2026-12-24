@@ -36,6 +36,15 @@
     "volumeBase": 1
   },
   {
+    "id": "cut_cerimonia",
+    "ficheiro": "cut_cerimonia.mp3",
+    "categoria": "cutscene",
+    "duracao": 37.146,
+    "peso": 594799,
+    "loop": true,
+    "volumeBase": 1
+  },
+  {
     "id": "mus_gestao_1",
     "ficheiro": "mus_gestao_1.mp3",
     "categoria": "musica",

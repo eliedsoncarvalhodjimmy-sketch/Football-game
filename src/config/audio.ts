@@ -21,6 +21,8 @@ export const AUDIO = {
   },
   /** Competição → id no catálogo (Bloco 3). Alargar a outra competição é só acrescentar aqui. */
   cutscenes: { champions: 'cut_champions', europa: 'cut_europa' } as Record<string, string>,
+  /** Prompt 27: música da cerimónia dos prémios (em ciclo durante toda a cerimónia). */
+  cerimonia: 'cut_cerimonia',
   /** Lotação (0–1) abaixo da qual o estádio soa mais vazio (Bloco 3). */
   lotacao_vazia_abaixo: 0.25,
   /** Jogos importantes (europeus) soam mais alto (Bloco 3): ambiente ×(1 + isto). */

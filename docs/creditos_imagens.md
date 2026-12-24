@@ -38,3 +38,19 @@ gerados no Higgsfield), basta pôr ficheiros com os mesmos nomes.
 | `motion/fechado.webp` | Negócio fechado | protótipo (cena 4) | sem licença — uso privado |
 | `motion/apresentacao.webp` | Apresentação (grandes contratações) | protótipo (cena 4); falta uma fotografia própria | sem licença — uso privado |
 | `motion/divida.webp` | Renegociação de dívida | `img/sala-conselho.jpg` | sem licença — uso privado |
+
+## Cerimónia da Bola de Ouro (Prompt 27)
+
+Fotografias de referência do troféu fornecidas pelo utilizador no protótipo `FutCEO cerimonia Bola de Ouro.html`, guardadas
+em `assets/premios-fonte/` (**fora do repositório**) e copiadas para `premios/` só no build com os dados reais (APK). No
+modo gerado e no repositório não existem: a cerimónia desenha os troféus em código (SVG). **São imagens de imprensa sem
+licença, uso privado: têm de ser substituídas por imagens próprias ou licenciadas antes de qualquer publicação.** Os
+troféus do Golden Boy e do Lev Yashin são sempre desenhados em código.
+
+| Ficheiro | Momento | Origem | Licença |
+|---|---|---|---|
+| `premios/abertura.jpg` | Abertura e título da Bola de Ouro (troféu com o letreiro) | protótipo | sem licença — uso privado |
+| `premios/transicao.jpg` | Transição "o momento mais alto da noite" (a mala do troféu) | protótipo | sem licença — uso privado |
+| `premios/vencedor.jpg` | Revelação do vencedor (troféu em grande plano) | protótipo | sem licença — uso privado |
+| `premios/suspense.jpg` | Suspense (troféu com o rosto tapado) | protótipo | sem licença — uso privado |
+| `premios/maos.jpg` | Quadro-resumo (troféu nas mãos, rosto tapado) | protótipo | sem licença — uso privado |

@@ -18,5 +18,10 @@ docs/relatorios/privado/
 logos/
 # Prompt 16: fotos do anunciante de transferências (pessoa real, uso privado). No modo gerado usa-se uma silhueta.
 romano/
+# Prompt 27: fotografias de referência da Bola de Ouro (imagens de imprensa, uso privado; substituir antes de qualquer
+# publicação — docs/creditos_imagens.md). Só entram no build com os dados reais; no gerado o troféu é desenhado em código.
+assets/premios-fonte/
 dummy-non-existing-folder/
 data/validacao/
+# Música da cerimónia (Prompt 27): extraída do protótipo, sem licença conhecida — só no aparelho, fora do repositório.
+public/audio/cut_cerimonia.mp3

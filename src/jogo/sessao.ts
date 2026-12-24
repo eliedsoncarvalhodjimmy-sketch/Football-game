@@ -1,6 +1,7 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { vistaCerimonia, type VistaCerimonia } from './vistaCerimonia.ts';
 import type { EscolhaPlaneamento } from '../gabinete/planeamento.ts';
 import { maxOlheiros, tectoOlheiro, G as G23, N23 } from '../economia/infra23.ts';
 import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcamentoProjecto, iniciarProjecto, fecharSectores, reconciliar23 } from '../economia/infra23Motor.ts';
@@ -188,7 +189,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string }
+  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -196,7 +197,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
@@ -290,6 +291,8 @@ export interface Resumo {
   notificacoes: number;
   /** "Here we go!" novos (notificação). */
   hereWeGo: { n: number; texto: string };
+  /** Cerimónia dos prémios hoje (Prompt 27): o ano, para a interface abrir a cutscene ao chegar ao dia; null nos outros dias. */
+  cerimonia: number | null;
   jogo2d: { chave: string; texto: string; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } | null } | null;
 }
 
@@ -1041,6 +1044,7 @@ export class Sessao {
       if (c < 0) throw new Error('Clube desconhecido.');
       return { ecra: 'clube', dados: vistaClube(w, this.clube, c, dia, this.temporada()) };
     }
+    if (p.ecra === 'cerimonia') return { ecra: 'cerimonia', dados: vistaCerimonia(w, p.ano, this.clube) };
     if (p.ecra === 'calendario') return { ecra: 'calendario', dados: vistaCalendario(w, this.clube, dia, this.temporada()) };
     const j = w.jogadores!.idx(p.jogador);
     if (j === undefined) throw new Error('Jogador desconhecido.');
@@ -1393,6 +1397,7 @@ export class Sessao {
       semanas: this.registo?.semanas ?? 0,
       notificacoes: [...this.marcasAtencao().keys()].filter((k) => !this.notifLidas.has(k)).length,
       imprensaNovos: (w.imprensa?.itens ?? []).filter((x) => x.id > this.imprensaLida).length + (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && (!x.errado || x.caiu)).length,
+      cerimonia: w.historico?.premiosJogo.find((p) => p.dia === this.hoje)?.ano ?? null,
       hereWeGo: (() => { const h = (w.romano?.itens ?? []).filter((x) => x.id > this.romanoLido && x.fase === 'here_we_go'); return { n: h.length, texto: h.length ? h[h.length - 1].texto : '' }; })(),
       jogo2d: this.ultimoJogo2D ? { chave: this.ultimoJogo2D.chave, texto: `${w.clubes[this.ultimoJogo2D.casa].nome} ${this.ultimoJogo2D.resumo.golos[0]}–${this.ultimoJogo2D.resumo.golos[1]} ${w.clubes[this.ultimoJogo2D.fora].nome}`, cutscene: this.infoCutscene(this.ultimoJogo2D.chave) } : null,
     };

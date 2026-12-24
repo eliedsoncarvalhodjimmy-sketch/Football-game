@@ -9,6 +9,7 @@ qualquer publicação do jogo.**
 | `amb_estadio_cheio.mp3` | Fornecido pelo utilizador | sem licença — uso privado | desconhecido | — |
 | `amb_imprensa.mp3` | Fornecido pelo utilizador | sem licença — uso privado | desconhecido | — |
 | `cut_champions.mp3` | Intro oficial da UEFA Champions League | sem licença — uso privado (oficial/comercial) | UEFA | — |
+| `cut_cerimonia.mp3` | Abertura da cerimónia dos prémios, fornecida pelo utilizador no protótipo (Prompt 27); em ciclo durante a cerimónia | sem licença — uso privado | desconhecido | — |
 | `cut_europa.mp3` | Intro oficial da UEFA Europa League | sem licença — uso privado (oficial/comercial) | UEFA | — |
 | `mus_menu.mp3` | Música comercial | sem licença — uso privado | desconhecido | — |
 | `mus_gestao_1.mp3` | Música comercial | sem licença — uso privado | desconhecido | — |

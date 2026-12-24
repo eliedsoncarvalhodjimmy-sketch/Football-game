@@ -39,6 +39,8 @@ import { montarDadosReais } from './dadosReais.ts';
 import { exportarGravacao, escolherGravacaoParaImportar } from './gravacoesFicheiro.ts';
 import { htmlDefinicoesCutscene, ligarDefinicoesCutscene } from './ecraCutscene.ts';
 import { htmlCreditosAudio } from './ecraCreditosAudio.ts';
+import { abrirCerimonia } from '../cutscene/cerimonia/ecra.ts';
+import { cerimoniaVista } from '../cutscene/cerimonia/progresso.ts';
 import { abrirCutscene } from './cutscene.ts';
 import { criarCenaEuropeia, carregarImagensCompeticao, libertarImagensCompeticao } from '../cutscene/cena.ts';
 import { carregarEscudosReais, libertarEscudosReais } from '../cutscene/escudosReais.ts';
@@ -358,7 +360,7 @@ const UI: { plantel: UiPlantel; jogador: string | null; membroStaff?: string; pa
   reunioes: uiReunioesInicial(),
 };
 ligarReunioes({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), irTactica: () => { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } });
-ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null,
+ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), verCerimonia: (ano) => abrirCerimoniaAno(ano, true), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null,
   irPara: (ecra, membro) => { if (membro) UI.membroStaff = membro; E.ecra = ecra; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); } });
 ligarA3({
   UI, ecra: () => E.ecra, definirEcra: (e) => { E.ecra = e; }, comando: (c) => comando(c), carregarVista: () => carregarVista(),
@@ -494,6 +496,18 @@ let filmeAberto: { chave: string; receber(p: PedacoFilme): void } | null = null;
 let proxVisto = -1;
 /** Chave do jogo europeu cuja cutscene já passou ao chegar ao dia (não repete ao jogar). */
 let cenaVista = '';
+/** Prompt 27: cerimónias dos prémios já abertas nesta sessão (a vista guarda as vistas de vez no aparelho). */
+const cerimoniasAbertas = new Set<number>();
+/** Abre a cerimónia do ano `ano` (por cima de tudo); resolve quando o utilizador a fecha. `rever`: começa do início. */
+async function abrirCerimoniaAno(ano: number, rever = false): Promise<boolean> {
+  const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'cerimonia', ano } });
+  if (v.vista.ecra !== 'cerimonia' || !v.vista.dados) return false;
+  const dados = v.vista.dados;
+  if (!rever && cerimoniaVista(dados.chave)) return false;
+  calAberto?.fechar();
+  await new Promise<void>((ok) => { abrirCerimonia(dados, ok, { audio, escudo: (c, w) => escudo(c, w), base: import.meta.env.BASE_URL, doInicio: rever }); });
+  return true;
+}
 
 // ---------------------------------------------------------------- simulação dia a dia (calendário)
 
@@ -628,6 +642,11 @@ async function simularDias(ate = Infinity) {
       if (motorVazio) throw new MotorParou('O motor recomeçou.');
       const r0 = E.resumo!;
       if (SIM.parar || r0.dia >= SIM.ate) break;
+      // Dia da cerimónia dos prémios (Prompt 27): abre ao chegar ao dia, antes de seguir; a simulação pára aí.
+      if (r0.cerimonia && !cerimoniasAbertas.has(r0.cerimonia)) {
+        cerimoniasAbertas.add(r0.cerimonia);
+        if (await abrirCerimoniaAno(r0.cerimonia)) break;
+      }
       if (r0.jogoHoje && SIM.autorizado !== r0.dia) {
         SIM.jogo = r0.jogoHoje;
         // Dia de jogo europeu (18/12/2026): a cutscene abre logo ao chegar ao dia, antes de "Jogar" (e não repete ao jogar).
@@ -930,6 +949,7 @@ function ligarConteudo(alvo: HTMLElement) {
     if (await eventoA4(el, alvo)) return;
     if (await eventoReunioes(el, alvo)) return;
     if (d.promover) { ev.stopPropagation(); return promover(d.promover, d.nome ?? '', d.para ?? ''); }
+    if (d.verNomeacoes) { const s = document.getElementById('nomeacoes-jog'); if (s) { s.hidden = !s.hidden; if (!s.hidden) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); } el.closest('details')?.removeAttribute('open'); return; }
     if (d.despromover) { ev.stopPropagation(); return despromover(d.despromover, d.nome ?? '', d.para ?? ''); }
     if (d.titular) {
       const [k, id] = d.titular.split(':');

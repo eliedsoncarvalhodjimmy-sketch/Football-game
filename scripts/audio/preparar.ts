@@ -25,6 +25,8 @@ const CATALOGO: Record<string, Definicao> = {
   mus_partida: { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 },
   cut_champions: { categoria: 'cutscene', loop: false, lufs: -14, pesoMaximo: 1024 * 1024 },
   cut_europa: { categoria: 'cutscene', loop: false, lufs: -14, pesoMaximo: 1024 * 1024 },
+  // Prompt 27: abertura da cerimónia dos prémios (em ciclo durante a cerimónia).
+  cut_cerimonia: { categoria: 'cutscene', loop: true, lufs: -16, pesoMaximo: 2 * 1024 * 1024 },
 };
 /** Prompt 11B: música de gestão é qualquer `mus_gestao_N` (N = 1, 2, …), sem lista fixa — juntar uma faixa nova é
  *  só pôr o ficheiro na pasta de origem e voltar a correr este script. */

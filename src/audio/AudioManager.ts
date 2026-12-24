@@ -244,6 +244,64 @@ export class AudioManager {
     this.tocarNoCanal('musica', id, false, 1, aoAcabar);
   }
 
+  // ---------------------------------------------------------------- cerimónia dos prémios (Prompt 27)
+
+  /** Música da cerimónia (`cut_cerimonia`) em ciclo no canal das cutscenes; a música e o ambiente baixam primeiro.
+   *  Sem ficheiro: silêncio (os sons sintetizados continuam a tocar, se houver Web Audio). */
+  tocarCerimonia() {
+    this.fadeCanal('musica', 0, AUDIO.fade.cutscene_entrada_ms);
+    this.fadeCanal('ambiente', 0, AUDIO.fade.cutscene_entrada_ms);
+    this.fadeCanal('cutscene', this.def.volume.cutscene, 10);
+    if (this.catalogo.obter(AUDIO.cerimonia)) this.tocarNoCanal('cutscene', AUDIO.cerimonia, true);
+  }
+
+  /** Volume da música da cerimónia (fracção do volume do canal): baixa nos momentos de suspense. */
+  volumeCerimonia(f: number, ms = 350) { this.fadeCanal('cutscene', this.def.volume.cutscene * clamp01(f), ms); }
+
+  /** Pausa/retoma o som da cerimónia (o contexto inteiro: a cerimónia ocupa o ecrã todo). */
+  pausarCerimonia(sim: boolean) {
+    if (this.ctx) void (sim ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+    for (const el of this.elementos()) { if (sim) el.pause(); else if (!this.def.silenciado) void el.play().catch(() => {}); }
+  }
+
+  /** Fecho da cerimónia: corta a música e devolve a música de gestão e o ambiente. */
+  pararCerimonia() { this.terminarCutscene(); }
+
+  /** Sons sintetizados da cerimónia dos prémios (Prompt 27, como no protótipo): toque, rufar e aplausos. Vão para o
+   *  mestre com o volume do canal das cutscenes, sem o abaixamento da música no suspense. Sem Web Audio: nada. */
+  private sint: GainNode | null = null;
+  private ruido: AudioBuffer | null = null;
+  somCerimonia(k: 'tick' | 'rufar' | 'win' | 'gala' | null, dur: number) {
+    this.pararSomCerimonia();
+    if (!k || k === 'gala') return;
+    try {
+      this.garantirContexto();
+      const ctx = this.ctx, m = this.mestre;
+      if (!ctx || !m) return;
+      const bus = ctx.createGain();
+      bus.gain.value = this.def.volume.cutscene;
+      bus.connect(m);
+      this.sint = bus;
+      const tom = (f: number, t: number, d: number, v: number, tipo: OscillatorType = 'sine') => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), n = ctx.currentTime + t;
+        o.type = tipo; o.frequency.value = f;
+        g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v, n + Math.min(0.3, d / 4)); g.gain.exponentialRampToValueAtTime(0.001, n + d);
+        o.connect(g).connect(bus); o.start(n); o.stop(n + d + 0.05);
+      };
+      const chiado = (t: number, d: number, v: number, f: number) => {
+        if (!this.ruido) { this.ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const x = this.ruido.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
+        const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(), n = ctx.currentTime + t;
+        s.buffer = this.ruido; s.loop = true; b.type = 'bandpass'; b.frequency.value = f;
+        g.gain.setValueAtTime(0.001, n); g.gain.exponentialRampToValueAtTime(v, n + Math.min(0.15, d / 3)); g.gain.exponentialRampToValueAtTime(0.001, n + d);
+        s.connect(b).connect(g).connect(bus); s.start(n); s.stop(n + d);
+      };
+      if (k === 'tick') { tom(523, 0, 0.7, 0.03); tom(784, 0.1, 0.9, 0.02); }
+      if (k === 'rufar') { const D = Math.min(dur, 6); for (let t = 0; t < D; t += 0.075) chiado(t, 0.07, 0.04 + 0.25 * t / D, 180); tom(55, 0, D, 0.12, 'sawtooth'); }
+      if (k === 'win') { [262, 330, 392, 523, 659].forEach((f, i) => tom(f, i * 0.1, 3, 0.09, 'sawtooth')); chiado(0.2, 5, 0.22, 1500); for (let t = 0.3; t < 4; t += 0.05) chiado(t + Math.random() * 0.04, 0.05, 0.08, 2500); }
+    } catch { /* o som é opcional */ }
+  }
+  pararSomCerimonia() { try { this.sint?.disconnect(); } catch { /* já desligado */ } this.sint = null; }
+
   /** Pára tudo imediatamente (ex.: ao sair do jogo). */
   parar() { for (const c of CANAIS) this.pararCanal(c); }
 
