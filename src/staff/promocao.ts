@@ -26,7 +26,7 @@ export function treinadorDoStaff(w: World, c: number, m: MembroStaff): Treinador
   return {
     id: m.id, nome: m.nome, pais: m.pais ?? w.clubes[c].pais, clube: -1, perfil: perfil.id, atributos, formacoes, instrucoes: { ...perfil.instrucoes }, papeis: { ...perfil.papeis },
     origem: m.origem, idade: m.idade, reputacao: Math.max(1, Math.min(100, Math.round(MT.reputacao_clube * w.reputacao[c] * 0.8 + MT.reputacao_atributos * (med - 10)))),
-    carreira: [], ...(m.exJogador ? { exJogador: m.exJogador } : {}),
+    carreira: [], daCasa: c, ...(m.exJogador ? { exJogador: m.exJogador } : {}),
   } as Treinador;
 }
 

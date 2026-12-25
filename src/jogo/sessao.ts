@@ -1,6 +1,7 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { iniciarCoesao } from '../equipa/entrosamento.ts';
 import { sedeDoJogo, escolherCandidatura, desistirSede } from '../competicoes/finaisUefa/motor.ts';
 import { vistaCerimonia, type VistaCerimonia } from './vistaCerimonia.ts';
 import type { EscolhaPlaneamento } from '../gabinete/planeamento.ts';
@@ -1188,6 +1189,8 @@ export class Sessao {
     w.economia?.ia?.garantirEstilos();
     // 25/12/2026: o chefe de desenvolvimento juvenil passa a ter filosofia de jogo.
     w.economia?.staff?.garantirEstilos();
+    // 25/12/2026: entrosamento das equipas (gravações antigas: medido pelo tempo do treinador no clube).
+    if (!w.coesao && w.jogadores) iniciarCoesao(w, this.hoje);
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();

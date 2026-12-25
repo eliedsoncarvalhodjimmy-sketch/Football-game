@@ -2,6 +2,7 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
+import { entradaJunior } from '../equipa/entrosamento.ts';
 import { nivelBloco23, fraccaoVizinhos } from '../economia/infra23Motor.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
@@ -487,9 +488,10 @@ export class Academia {
    *  só o recebia na abertura da época seguinte e ficava semanas no plantel sem salário nem contrato). */
   promover(j: number, dia: number, foraDaCurva = false, motivo = 'nivel') {
     const st = this.w.jogadores!;
-    const c = st.clube[j];
+    const c = st.clube[j], doSub21 = this.escalao[j] === ESC.sub21;
     this.tirar(j);
     this.w.plantel[c].push(j);
+    entradaJunior(this.w, j, c, doSub21);
     // Contrato do FM27 a acabar (os juniores trazem o seu): sobe com o primeiro contrato profissional, como os outros.
     if (!st.salario[j] || st.fimContrato[j] <= dia + 45) {
       const m = this.w.mercado;

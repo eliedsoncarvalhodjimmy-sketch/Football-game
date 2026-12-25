@@ -1,5 +1,6 @@
 // Ecrãs da Parte A2 (desenho do protótipo, dados reais do motor): Início, Plantel, Ficha do jogador e Táctica.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
+import { htmlEntrosamento } from './ecrasA4.ts';
 import type { Resumo, Zona } from '../jogo/sessao.ts';
 import type { VistaPlantel, VistaJogador, VistaTactica, LinhaJogador } from '../jogo/vistas.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
@@ -296,6 +297,7 @@ export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number
       ${pendente ? '<div class="chip info" style="margin-top:10px"><span class="pt"></span>Sugestão enviada: o treinador decide no próximo jogo</div>' : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-repor="1">Repor o plano do treinador</button>${pendente ? '<button class="btn" data-cancelar="1">Retirar sugestão</button>' : ''}<button class="btn prim" data-enviar="1">Enviar sugestão</button></div>
     </section>
+    ${v.entrosamento ? `<section class="c s12"><h2>Entrosamento da equipa <span class="rot">(onze previsto)</span></h2>${htmlEntrosamento(v.entrosamento)}</section>` : ''}
     <section class="c s12"><h2>Orientações ao treinador</h2>
       <div class="rot">Orientações para todos os jogos, até as retirares. O treinador aceita, aceita em parte ou recusa, conforme a vossa relação e a autoridade dele; cada pedido gasta capital e pode criar conflito.</div>
       <div class="ori-linha"><select id="ori-jog" aria-label="Jogador">${v.plantel.map((p) => `<option value="${p.id}">${p.pos} ${esc(p.nome)} (${p.ovr})</option>`).join('')}</select><button class="btn" data-ori-add="jogador">Utilizar mais</button></div>

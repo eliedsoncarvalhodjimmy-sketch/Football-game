@@ -3,6 +3,7 @@
 // → termos pessoais → exames → registo; rivais e leilão; falhas por rival, lesão, orçamento ou falta de tempo.
 // A IA nunca percorre todos os jogadores: usa índices por grupo de posições (ordenados por OVR), listados, livres e
 // contratos a acabar, e escolhe de amostras curtas. (O nevoeiro de informação chega no Bloco B.)
+import { entradaReforco } from '../equipa/entrosamento.ts';
 import { ESC } from '../academia/academia.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { Rng, hash32 } from '../core/rng.ts';
@@ -1110,7 +1111,7 @@ export class Mercado {
       const escJ = this.escalaoJovemEntrada(j, para, n.tipo);
       k.assinou[j] = n.dia;
       if (de >= 0) this.mover(j, de, para, n.dia);
-      else { st.clube[j] = para; w.plantel[para].push(j); k.chegada[j] = n.dia; const g = this.livres.get(this.grupo(j))!; const i = g.indexOf(j); if (i >= 0) g.splice(i, 1); }
+      else { st.clube[j] = para; w.plantel[para].push(j); k.chegada[j] = n.dia; entradaReforco(w, j, -1, para); const g = this.livres.get(this.grupo(j))!; const i = g.indexOf(j); if (i >= 0) g.splice(i, 1); }
       if (escJ && w.academia) { w.plantel[para] = w.plantel[para].filter((x) => x !== j); w.academia.entrarEscalao(j, para, escJ, n.dia); }
       if (de >= 0) this.recalcularFolha(de);
       this.recalcularFolha(para);
@@ -1161,7 +1162,7 @@ export class Mercado {
     w.plantel[de] = w.plantel[de].filter((x) => x !== j);
     w.plantel[para].push(j);
     st.clube[j] = para;
-    st.entrosamento[j] = 30;
+    entradaReforco(w, j, de, para);
     this.contratos.chegada[j] = dia;
   }
 
@@ -1720,7 +1721,13 @@ export class Mercado {
     this.contratos.emprestimo.delete(j);
     st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);
     // Com recompra de outro clube, o titular é notificado (o negócio espera na fila); senão conclui já.
-    if (this.notificarRecompra(n, 'concluir')) this.negocios.push(n); else this.concluir(n, rng);
+    if (this.notificarRecompra(n, 'concluir')) this.negocios.push(n);
+    else {
+      // Já cá jogava: mantém o entrosamento e o tempo de casa.
+      const ent = st.entrosamento[j], ch = this.contratos.chegada[j];
+      this.concluir(n, rng);
+      if (st.clube[j] === c) { st.entrosamento[j] = ent; this.contratos.chegada[j] = ch; }
+    }
   }
 
   /** A obrigação de compra cumpre-se sempre (é contratual): sem olhar ao caixa nem à proibição de contratar. */

@@ -1,5 +1,6 @@
 // Estado do mundo em estruturas compactas. Os clubes são indexados por um
 // inteiro (0..N-1); os atributos usados na simulação vivem em arrays tipados.
+import { iniciarCoesao } from '../equipa/entrosamento.ts';
 import { novoEstadoFinais } from '../competicoes/finaisUefa/sedes.ts';
 import { definirRostosFm27 } from '../players/rostosFm27.ts';
 import { JanelaPremios } from '../premios/janela.ts';
@@ -31,7 +32,7 @@ import { gerarTreinadores, aplicarTreinadoresCsv } from '../coaches/gerador.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
-import { iniciarArranqueReal, definirEstilosReais, type ArranqueReal } from './arranqueReal.ts';
+import { iniciarArranqueReal, definirEstilosReais, definirDesdeReais, type ArranqueReal } from './arranqueReal.ts';
 import { definirFotosEditadas, quarentenaFotos } from '../players/fotosEditadas.ts';
 import { definirSelecoesFm27 } from '../players/selecoesNacionais.ts';
 import { coresComEscudo } from '../data/escudos.ts';
@@ -131,6 +132,8 @@ export class World {
   balneario: import('../balneario/balneario.ts').Balneario | null = null;
   /** Prompt 28: sedes das finais da UEFA (dados simples; criado no arranque, ou no 1.º dia de uma gravação antiga). */
   finais: import('../competicoes/finaisUefa/estado.ts').EstadoFinais | null = null;
+  /** Entrosamento das equipas (25/12/2026; dados simples: criado no arranque, ou na 1.ª vez numa gravação antiga). */
+  coesao: import('../equipa/entrosamento.ts').EstadoCoesao | null = null;
   /** Projecção das classificações (24/12/2026): fotografia de 1 de Agosto (ligas) e 1 de Setembro (Europa), por competição. */
   projecoes: Record<string, import('../competicoes/projecao.ts').ProjecaoComp> = {};
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
@@ -265,6 +268,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   if (op.jogadores !== false && d.fm27) quarentenaFotos((id) => w.jogadores?.idx(id) !== undefined);
   // Arranque realista da 1.ª época (relatório do utilizador; privado, só no fm27).
   definirEstilosReais(d.fm27?.arranque?.estilos);
+  definirDesdeReais(d.fm27?.arranque?.desde);
   if (op.jogadores !== false && d.fm27?.arranque) w.arranqueReal = iniciarArranqueReal(w, d.fm27.arranque);
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);
   if (op.jogadores !== false) w.selecoes = new MundoSelecoes(w, diaInicioMundo());
@@ -274,6 +278,8 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   w.prestigio.registarReais(w.historico.premiosReais, w.epoca);
   // Prompt 28: calendário das sedes das finais UEFA (reais e o resto do horizonte).
   w.finais = novoEstadoFinais(w, diaInicioMundo());
+  // Entrosamento: tempo do treinador no clube e resultados recentes.
+  if (op.jogadores !== false) iniciarCoesao(w, diaInicioMundo());
   return w;
 }
 

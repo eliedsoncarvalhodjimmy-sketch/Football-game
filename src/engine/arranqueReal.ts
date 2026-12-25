@@ -12,6 +12,8 @@ export interface DadosArranque {
   marcadores: { nome: string; clube: string; golos: number; j: number }[];
   /** Estilo e esquema por treinador real (pelo nome completo): clubes, livres e seleccionadores (19/12/2026). */
   estilos?: { treinador: string; perfil: string; formacao: string }[];
+  /** Desde quando cada treinador real está no clube actual (nome normalizado → AAAA-MM-DD; 25/12/2026). */
+  desde?: Record<string, string>;
   /** Escrito pela calibração: momento por clube e multiplicador por goleador ("nome|clube"). */
   calibracao?: { clubes: Record<string, number>; marcadores: Record<string, number> };
 }
@@ -75,6 +77,13 @@ let estilosReais = new Map<string, { perfil: string; formacao: string }>();
 export function definirEstilosReais(l: DadosArranque['estilos'] | null | undefined) {
   estilosReais = new Map((l ?? []).map((x) => [normNome(x.treinador), { perfil: x.perfil, formacao: x.formacao }]));
 }
+/** Início de cada treinador real no clube (fm27); vazio no modo gerado. */
+let desdeReais = new Map<string, number>();
+export function definirDesdeReais(d: DadosArranque['desde'] | null | undefined) {
+  desdeReais = new Map(Object.entries(d ?? {}).map(([n, x]) => [normNome(n), dia(x)]));
+}
+export const desdeReal = (nome: string): number | undefined => desdeReais.get(normNome(nome));
+
 /** Dá a um treinador real o estilo da lista (pelo nome completo). Devolve se mudou. */
 export function aplicarEstiloReal(tr: ComEstilo & { nome: string }): boolean {
   const e = estilosReais.get(normNome(tr.nome));

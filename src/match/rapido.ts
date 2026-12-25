@@ -4,6 +4,7 @@
 // dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { aplicarEstilos, estiloDe } from './estilos.ts';
+import { entrosamentoOnze, efeitoEntrosamento } from '../equipa/entrosamento.ts';
 import { Rng } from '../core/rng.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { IDX_PAPEL, POSICOES } from '../config/papeis.ts';
@@ -59,14 +60,13 @@ export function formaEpoca(w: World, c: number, dia?: number): number {
 /** Modificadores de uma equipa para um jogo (cada um com limite; total limitado a ±15%). */
 export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador, e: EscolhaOnze, dia: number): { total: number; parcelas: Record<string, number> } {
   const js = e.onze.jogadores;
-  let moral = 0, forma = 0, nForma = 0, cond = 0, ent = 0;
+  let moral = 0, forma = 0, nForma = 0, cond = 0;
   for (const j of js) {
     moral += st.moral[j];
     for (let k = 0; k < 5; k++) { const n = st.forma[j * 5 + k]; if (n) { forma += n / 10; nForma++; } }
     cond += condicaoActual(st, j, dia);
-    ent += st.entrosamento[j];
   }
-  moral /= js.length; cond /= js.length; ent /= js.length;
+  moral /= js.length; cond /= js.length;
   const fm = nForma ? forma / nForma : M.forma.referencia;
   const a = t.atributos;
   const sm = w.economia?.staff;
@@ -78,7 +78,8 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
     moral: clamp((moral - M.moral.referencia) * M.moral.por_ponto, -M.moral.limite, M.moral.limite),
     forma: clamp((fm - M.forma.referencia) * M.forma.por_ponto, -M.forma.limite, M.forma.limite),
     cansaco: -clamp((M.cansaco.limiar - cond) * M.cansaco.por_ponto, 0, M.cansaco.limite),
-    entrosamento: clamp((ent - M.entrosamento.referencia) * M.entrosamento.por_ponto, -M.entrosamento.limite, M.entrosamento.limite),
+    // 25/12/2026: táctica, química, filosofia e resultados (src/equipa/entrosamento.ts).
+    entrosamento: efeitoEntrosamento(entrosamentoOnze(w, c, js, dia).total),
     // Treinador (com o adjunto a atenuar as fraquezas e o analista a somar um pouco), dentro do limite da parcela.
     // Liderança do capitão (o maior do onze), Prompt 13: soma à moral, dentro do limite total.
     lideranca: factorLideranca(Math.max(...js.map((j) => st.atr[j * N_ATR + IDX.lid]))),
@@ -323,9 +324,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
       st.condicao[j] = Math.round(Math.max(RL.minimo, RL.base - dl * RL.por_dia));
       st.ritmo[j] = Math.max(0, Math.round(st.ritmo[j] - dl * CONDICAO.ritmo_perda_dia));
     }
-    // Adaptabilidade (Prompt 13): aprende a táctica (entrosamento) e as posições em que joga mais depressa.
+    // Adaptabilidade (Prompt 13): aprende as posições em que joga mais depressa (a táctica, na semana: semanaCoesao).
     const fa = factorAdaptabilidade(st.oculto(j, 'adp'));
-    st.entrosamento[j] = Math.min(100, st.entrosamento[j] + Math.round(3 * fa));
     const ip = POS_IDX.indexOf(p.pos as (typeof POS_IDX)[number]);
     if (ip >= 0 && st.fam[j * POS_IDX.length + ip] < 18 && rng.chance(0.05 * fa * (p.minutos / 90))) st.fam[j * POS_IDX.length + ip]++;
     const dm = E.moral_por_resultado * res * (res < 0 ? 1 - (t.atributos.gestao - 10) * ET.derrota_por_gestao : 1) - E.moral_reversao * (st.moral[j] - refMoral);

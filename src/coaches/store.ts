@@ -41,4 +41,6 @@ export interface Treinador {
   selecao?: string;
   /** Ex-jogador (id do jogador que se reformou e passou a treinador: a mesma pessoa; DECISIONS 278). */
   exJogador?: string;
+  /** Promovido do staff deste clube a treinador principal (conhece o plantel: src/equipa/entrosamento.ts). */
+  daCasa?: number;
 }

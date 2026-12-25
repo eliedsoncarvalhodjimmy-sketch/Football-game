@@ -1,5 +1,6 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
+import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
 import { PREMIOS_HISTORICO } from '../config/historico.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
 import { numerosDoClube, numeroDe } from '../players/numeros.ts';
@@ -129,6 +130,7 @@ export interface VistaTactica {
   estilos: { id: IdEstilo; nome: string; ideia: string; esquemas: string[]; valoriza: string; risco: string; adequacao: number; instrucoes: Instrucoes }[];
   formacao: string; instrucoes: Instrucoes; caixas: CaixaTactica[]; fora: string[];
   notas: { plantel: number; onze: number; profundidade: number }; dinamica: 'Positiva' | 'Estável' | 'Negativa';
+  entrosamento?: VistaEntrosamento;
   sugestaoPendente: { formacao?: string; instrucoes?: Partial<Instrucoes>; onze?: number[] } | null;
   ultimaDecisao: { decisao: string; pedidas: number; aplicadas: number } | null;
   formacoes: string[];
@@ -424,6 +426,7 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
     notas: { plantel: media(plantel), onze: media(o.jogadores), profundidade: media(segundos) },
     dinamica: moral >= 14 ? 'Positiva' : moral >= 11 ? 'Estável' : 'Negativa',
     sugestaoPendente: sug ? { ...sug } : null,
+    entrosamento: vistaEntrosamento(w, c, dia, o.jogadores),
     ultimaDecisao: m.ultimaDecisao ? { decisao: m.ultimaDecisao.decisao, pedidas: m.ultimaDecisao.pedidas, aplicadas: m.ultimaDecisao.aplicadas } : null,
     treino: vistaTreino(w, c, dia, plantel),
     orientacoes: m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'),

@@ -1,5 +1,7 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
+import { mesesParaIdeias } from '../equipa/entrosamento.ts';
 import type { BalancoAnual } from '../economia/balanco.ts';
 import { encaixeEstilo, type Encaixe } from '../config/filosofiaJogo.ts';
 import { fichaEstadio, blocosClube, recomendacoes, orcamentoProjecto, orcamentoBloco, proximaObra, obraEmCurso, coberturaScouting } from '../economia/infra23Motor.ts';
@@ -72,13 +74,14 @@ export interface VistaRenov { pode: string | null; pedido: { salario: number; an
   hist: { dia: string; salario: number; anos: number; premio: number; resposta: RespostaRenov; pedido: { salario: number; anos: number; premio: number } }[] }
 export interface VistaStaff {
   departamentos: { nome: string; sub: string; membros: MembroVista[] }[];
+  entrosamento?: VistaEntrosamento;
   treinador: { filosofia?: VistaFilosofia; id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; ovr: number; atributos: [string, number][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number; renov: VistaRenov;
     /** Conhecimento táctico por fase, com o mínimo do estilo do treinador e o que se perde abaixo dele. */
     ct: { fase: string; valor: number; min: number | null; queda: string }[] };
   custo: number; orcamento: number;
   livres: (MembroVista & { salarioPedido: number })[];
   /** Livres e seleccionadores que o clube pode tentar (`selecao`: nome da selecção; `indemnizacao` à federação). */
-  treinadoresLivres: { filosofia?: VistaFilosofia; foto?: string | null; rosto?: string; id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; ovr: number; atributos: [string, number][]; salario: number; aceita: number; selecao?: string; indemnizacao?: number }[];
+  treinadoresLivres: { /** Meses (estimativa) para passar as ideias a este plantel. */ meses: number; filosofia?: VistaFilosofia; foto?: string | null; rosto?: string; id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; ovr: number; atributos: [string, number][]; salario: number; aceita: number; selecao?: string; indemnizacao?: number }[];
   vagas: Record<string, { tem: number; max: number }>;
   /** Pesquisa por nome ou cargo (16/12/2026): treinadores livres e staff livre que batem com o termo (todos, não só os melhores). */
   pesquisa?: { termo: string; treinadoresLivres: VistaStaff['treinadoresLivres']; livres: VistaStaff['livres'] };
@@ -138,7 +141,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
   const bate = (...t: string[]) => t.some((x) => chaveNome(x).includes(termo));
   const vistaT = (x: (typeof mt.livres)[number]) => ({
     ...(x.selecao ? { selecao: w.selecoes!.nomes.get(x.selecao) ?? x.selecao, indemnizacao: Math.round((x.salario ?? 0) * SELECCIONADORES.indemnizacao_anos) } : {}),
-    foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), rosto: rostoPessoa(w, x.id, x.pais, x.idade, -1), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), filosofia: vistaFilosofia(w, c, x.perfil, x.formacoes[0]), formacao: x.formacoes[0], ovr: ovrTreinador(x), atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
+    foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), rosto: rostoPessoa(w, x.id, x.pais, x.idade, -1), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), filosofia: vistaFilosofia(w, c, x.perfil, x.formacoes[0]), meses: mesesParaIdeias(w, c, x), formacao: x.formacoes[0], ovr: ovrTreinador(x), atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
   });
   const porRep = (a: { reputacao?: number }, b: { reputacao?: number }) => (b.reputacao ?? 0) - (a.reputacao ?? 0);
   const treinadoresLivres = [...[...mt.livres].sort(porRep).slice(0, 25), ...sels].map(vistaT);
@@ -148,7 +151,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
     livres: sm.livres.filter((m) => bate(m.nome, NOME_CARGO[m.cargo] ?? m.cargo)).sort((a, b) => b.nivel - a.nivel).slice(0, 40).map((m) => ({ ...vista(m, -1), salarioPedido: Math.round(sm.salario(c, m.cargo, m.nivel, receita)) })),
   } : undefined;
   return {
-    departamentos: deps,
+    departamentos: deps, entrosamento: vistaEntrosamento(w, c, dia),
     treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), filosofia: vistaFilosofia(w, c, t.perfil, t.formacoes[0]), formacoes: t.formacoes, ovr: ovrTreinador(t), atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },

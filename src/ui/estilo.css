@@ -1147,6 +1147,10 @@ body.ed-aberto { overflow: hidden; }
 .ped-bonus input { max-width: 180px; }
 .ped-barra { position: relative; height: 18px; border-radius: 9px; background: var(--linha, #ddd); overflow: hidden; min-width: 160px; flex: 1; }
 .ped-barra i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; transition: width .2s; }
+.entro { display: grid; gap: 8px; margin-top: 8px; }
+.entro-l { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(90px, 1fr) 28px; gap: 10px; align-items: center; }
+.entro-l .ped-barra { min-width: 0; height: 10px; }
+.entro-l > b { text-align: right; }
 .ped-barra span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 18px; font-weight: 600; }
 .cap-c { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #f2c94c; color: #111; font-size: 10px; font-weight: 800; vertical-align: middle; }
 .cap-box { display: grid; gap: 8px; margin-bottom: 10px; }

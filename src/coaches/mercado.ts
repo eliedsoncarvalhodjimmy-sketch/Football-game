@@ -1,7 +1,8 @@
 // Mercado de treinadores (Prompt 3, Bloco C): contratos, reserva de livres, contratação, despedimentos, reforma.
-import { aplicarEstiloReal } from '../engine/arranqueReal.ts';
+import { aplicarEstiloReal, desdeReal } from '../engine/arranqueReal.ts';
 import { Rng } from '../core/rng.ts';
 import { MERCADO_TREINADORES as MT, DESPEDIMENTO as DP } from '../config/mercadoTreinadores.ts';
+import { sincronizarCoesao } from '../equipa/entrosamento.ts';
 import { gerarTreinador } from './gerador.ts';
 import { reformaSe, idadeLimite } from '../pessoas/carreira.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
@@ -76,6 +77,9 @@ export class MercadoTreinadores {
     t.clube = c;
     t.moral = 70;
     t.carreira ??= [{ clube: c, desde: dia - rng.int(0, 3) * 365 }];
+    // Treinador real no arranque: a data verdadeira de chegada ao clube, quando se conhece (25/12/2026).
+    const real = t.origem === 'real' && t.carreira.length === 1 ? desdeReal(t.nome) : undefined;
+    if (real !== undefined && real <= dia && t.carreira[0].clube === c && t.carreira[0].ate === undefined) t.carreira[0].desde = real;
     this.contrato(t, c, dia, rng);
     // Contrato real (FM27): o salário e o fim do save; a cláusula segue a regra do jogo sobre os anos que faltam.
     if (t.contratoReal) {
@@ -195,9 +199,8 @@ export class MercadoTreinadores {
     (t.carreira ??= []).push({ clube: c, desde: dia });
     w.motor!.treinadores[c] = t;
     w.motor!.cache.limpar();
-    // Táctica nova: o entrosamento do plantel desce.
-    const st = w.jogadores;
-    if (st) for (const j of w.plantel[c]) if (st.clube[j] === c) st.entrosamento[j] = Math.round(st.entrosamento[j] * 0.6);
+    // Ideias novas: aproveita-se parte do trabalho anterior, pela filosofia e flexibilidade dele (25/12/2026).
+    if (w.jogadores && w.coesao) sincronizarCoesao(w, c, dia);
     this.e.ia.novoTreinador(c, dia);
     if (w.motor!.clubeUtilizador === c && w.motor!.relacao) w.motor!.definirClubeUtilizador(c);
     this.e.registar(dia, c, 'treinador_contratado', `contrata ${t.nome} (${t.perfil}, reputação ${t.reputacao}, ${((t.salario ?? 0) / 1e6).toFixed(2)} M€/ano até ${new Date((t.contratoFim ?? dia) * 864e5).getUTCFullYear()})`, t.salario);

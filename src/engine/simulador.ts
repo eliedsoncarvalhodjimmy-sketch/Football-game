@@ -1,6 +1,7 @@
 // Ponto de entrada do motor. O mundo avança semana a semana por data real
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
+import { semanaCoesao } from '../equipa/entrosamento.ts';
 import { diaFinais } from '../competicoes/finaisUefa/motor.ts';
 import { diaProjecoes } from '../competicoes/projecao.ts';
 import { JOVEM_TITULAR, ANCORA_EVOLUCAO } from '../config/academia.ts';
@@ -228,6 +229,7 @@ export class Simulador {
       const x = new Date(d * 864e5), m = x.getUTCMonth() + 1, dd = x.getUTCDate();
       if (m === NXGN.mes && dd === NXGN.dia) this.w.nxgn?.publicar(d);
     }
+    semanaCoesao(this.w, this.segunda, out);
     this.w.pretemporada?.semana(this.segunda, this.temporadas.get('ago_mai'));
     this.w.economia?.semana(this.segunda, out);
     this.w.mercado?.semana(this.segunda, out);

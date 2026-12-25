@@ -108,7 +108,8 @@ export const MODIFICADORES = {
    *  limite 8% → 10%, para a condição pesar a sério). */
   cansaco: { limiar: 90, por_ponto: 0.006, limite: 0.1 },
   /** Entrosamento (0–100) do onze com a táctica. */
-  entrosamento: { referencia: 70, por_ponto: 0.0015, limite: 0.05 },
+  /** 25/12/2026: referência = média do mundo no novo modelo (src/config/entrosamento.ts); 10 pontos valem 2,5% da força. */
+  entrosamento: { referencia: 66, por_ponto: 0.0025, limite: 0.05 },
   /** Treinador: qualidade táctica, motivação e adequação da táctica ao plantel. */
   treinador: { tactica: 0.003, motivacao: 0.002, adequacao: 0.03, limite: 0.05 },
   /** Forma da época do clube (o "choque de forma" da Fase 1, σ em fracção da força). Fica fora do limite total:
