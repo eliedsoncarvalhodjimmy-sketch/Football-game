@@ -40,9 +40,15 @@ function alvoPosicao(regras: RegrasLiga, pos: number, n: number): number {
 }
 
 /** Alvo de reputação com o património (25/12/2026): abaixo dele, sobe uma fracção da diferença (só os grandes). */
-export function alvoComPatrimonio(alvo: number, patrimonio: number): number {
+export function alvoComPatrimonio(alvo: number, patrimonio: number, topoMundo = false): number {
   const H = REPUTACAO.historia;
-  return alvo >= patrimonio ? alvo : alvo + H.peso_max * clamp((patrimonio - H.de) / (H.ate - H.de), 0, 1) * (patrimonio - alvo);
+  const peso = topoMundo ? REPUTACAO.topo_mundo.peso : H.peso_max * clamp((patrimonio - H.de) / (H.ate - H.de), 0, 1);
+  return alvo >= patrimonio ? alvo : alvo + peso * (patrimonio - alvo);
+}
+
+/** Índices dos clubes com mais reputação (em caso de empate no último lugar, o de índice menor). */
+export function topoDoMundo(reputacao: ArrayLike<number>, n = REPUTACAO.topo_mundo.clubes): Set<number> {
+  return new Set(Array.from(reputacao, (r, x) => [r, x] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n).map((x) => x[1]));
 }
 
 /** Pontos por jogo nas últimas `epocas` épocas nesta liga (inclui a actual). */
@@ -207,12 +213,14 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
   };
   // Património (25/12/2026): a história dos grandes amortece as épocas más (o alvo fica entre o desempenho e o
   // património); o património acompanha devagar a reputação. Sem valor (gravações antigas): a reputação inicial.
-  const H = REPUTACAO.historia, inicial = hist[0]?.repAntes;
+  const H = REPUTACAO.historia, inicial = historico[0]?.repAntes;
+  // O topo do mundo fixa-se no primeiro fecho de época (de qualquer calendário) com a reputação do início da carreira.
+  if (!w.clubes.some((k) => k.topoMundo)) for (const x of topoDoMundo(inicial ?? reg.repAntes)) if (w.clubes[x]) w.clubes[x].topoMundo = true;
   for (const [x, a] of alvo) {
     const k = w.clubes[x], pat = (k.patrimonio ??= Math.max(w.reputacao[x], inicial?.[x] ?? 0));
-    const t = alvoComPatrimonio(a + (bonus.get(x) ?? 0), pat);
+    const t = alvoComPatrimonio(a + (bonus.get(x) ?? 0), pat, k.topoMundo);
     novaRep(x, clamp(REPUTACAO.alfa * (t - w.reputacao[x]), -REPUTACAO.max_variacao, REPUTACAO.max_variacao));
-    k.patrimonio = Math.round((pat + H.memoria * (w.reputacao[x] - pat)) * 10) / 10;
+    k.patrimonio = Math.round((pat + (k.topoMundo ? REPUTACAO.topo_mundo.memoria : H.memoria) * (w.reputacao[x] - pat)) * 10) / 10;
   }
   // Clubes de ligas do outro calendário com bónus continental (ex.: noruegueses na UEFA): só o bónus.
   for (const [x, b] of bonus) if (!alvo.has(x) && w.liga[x] >= 0) novaRep(x, clamp(REPUTACAO.alfa * b, -REPUTACAO.max_variacao, REPUTACAO.max_variacao));

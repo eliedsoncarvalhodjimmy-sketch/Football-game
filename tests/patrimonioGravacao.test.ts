@@ -1,7 +1,7 @@
 // 25/12/2026: património da reputação (os grandes não caem por uma época má) e crescimento da base de jogadores
 // aos poucos (a gravação leva a capacidade inteira).
 import { describe, expect, it } from 'vitest';
-import { alvoComPatrimonio } from '../src/engine/season/rollover.ts';
+import { alvoComPatrimonio, topoDoMundo } from '../src/engine/season/rollover.ts';
 import { REPUTACAO } from '../src/config/reputacao.ts';
 import { PlayerStore } from '../src/players/store.ts';
 import { CRESCIMENTO } from '../src/config/estado.ts';
@@ -24,6 +24,25 @@ describe('património da reputação', () => {
       pat += H.memoria * (rep - pat);
     }
     expect(rep).toBeGreaterThan(91);
+  });
+
+  it('o top 20 inicial do mundo aguenta em qualquer liga: 5 épocas com alvo muito abaixo e perde menos de 2 pontos', () => {
+    const T = REPUTACAO.topo_mundo;
+    const corre = (ini: number, alvo: number, topo: boolean) => {
+      let rep = ini, pat = ini;
+      for (let k = 0; k < 5; k++) {
+        rep += Math.max(-REPUTACAO.max_variacao, Math.min(REPUTACAO.max_variacao, REPUTACAO.alfa * (alvoComPatrimonio(alvo, pat, topo) - rep)));
+        pat += (topo ? T.memoria : H.memoria) * (rep - pat);
+      }
+      return rep;
+    };
+    // Ajax/Boca: 88 numa liga cujo campeão vale ~75.
+    expect(88 - corre(88, 72, true)).toBeLessThan(2);
+    expect(88 - corre(88, 72, false)).toBeGreaterThan(1.9);
+    const reps = Array.from({ length: 60 }, (_, i) => 40 + i * 0.5);
+    const topo = topoDoMundo(reps);
+    expect(topo.size).toBe(T.clubes);
+    expect(Math.min(...[...topo].map((x) => reps[x]))).toBe(reps[40]);
   });
 });
 

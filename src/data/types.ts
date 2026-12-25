@@ -159,6 +159,8 @@ export interface Clube {
   reputacao: number;
   /** Património (25/12/2026; reputação de longo prazo, src/engine/season/rollover.ts): amortece as épocas más. */
   patrimonio?: number;
+  /** Entre os clubes com mais reputação do mundo no início da carreira (REPUTACAO.topo_mundo). */
+  topoMundo?: boolean;
   estadio: string;
   capacidade: number;
   /** Liga actual (id). */
