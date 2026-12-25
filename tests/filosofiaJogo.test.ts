@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { CARGOS_COM_ESTILO, afinidadeEstilo } from '../src/config/filosofiaJogo.ts';
+import { htmlFilosofia } from '../src/ui/ecrasA4.ts';
 import { ESTILOS_IDS } from '../src/config/estilos.ts';
 
 describe('Filosofia de jogo do clube', () => {
@@ -21,6 +22,20 @@ describe('Filosofia de jogo do clube', () => {
     }
     expect(iguais / comClube).toBeGreaterThan(0.95);
     expect(staffIg / staffT).toBeGreaterThan(0.6);
+    // 25/12/2026: todos têm filosofia (assistente, Sub-21, Sub-18 e chefe de desenvolvimento juvenil) e o ecrã mostra-a.
+    for (const m of [...sm.porClube.flat(), ...sm.livres]) if (m && CARGOS_COM_ESTILO.includes(m.cargo)) expect(ESTILOS_IDS).toContain(m.estilo?.estilo);
+    const juv = w.clubes.map((_, k) => k).filter((k) => w.liga[k] >= 0).map((k) => sm.membros(k, 'chefe_juvenil')[0]?.estilo?.estilo === ia.estilo[k]);
+    expect(juv.filter(Boolean).length / juv.length).toBeGreaterThan(0.6);
+    const vs = a.vista({ ecra: 'staff' });
+    if (vs.ecra !== 'staff') throw new Error();
+    expect(vs.dados.treinador.filosofia?.encaixe).toBe('mesmo');
+    const chefe = vs.dados.departamentos.flatMap((d) => d.membros).find((m) => m.cargoId === 'chefe_juvenil')!;
+    expect(htmlFilosofia(chefe.filosofia)).toContain('Filosofia');
+    // Gravação antiga (sem filosofia no chefe juvenil): fica com uma, sempre a mesma, sem mexer nos outros.
+    const mb = sm.membros(c, 'chefe_juvenil')[0], adj = sm.membros(c, 'treinador_assistente')[0].estilo;
+    delete mb.estilo; sm.garantirEstilos(); const e1 = mb.estilo; delete mb.estilo; sm.garantirEstilos();
+    expect(mb.estilo).toEqual(e1); expect(e1).toBeDefined();
+    expect(sm.membros(c, 'treinador_assistente')[0].estilo).toBe(adj);
     // O mesmo estilo pesa mais do que um estilo próximo, e este mais do que um distante.
     expect(afinidadeEstilo('tiki_taka', 'tiki_taka')).toBeGreaterThan(afinidadeEstilo('tiki_taka', 'futebol_total'));
     expect(afinidadeEstilo('tiki_taka', 'futebol_total')).toBeGreaterThan(afinidadeEstilo('tiki_taka', 'catenaccio'));

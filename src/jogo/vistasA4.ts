@@ -1,6 +1,7 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
 import type { BalancoAnual } from '../economia/balanco.ts';
+import { encaixeEstilo, type Encaixe } from '../config/filosofiaJogo.ts';
 import { fichaEstadio, blocosClube, recomendacoes, orcamentoProjecto, orcamentoBloco, proximaObra, obraEmCurso, coberturaScouting } from '../economia/infra23Motor.ts';
 import { maxOlheiros, tectoOlheiro } from '../economia/infra23.ts';
 import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
@@ -58,20 +59,26 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 
 // ---------------------------------------------------------------- Staff
 
-export interface MembroVista { foto?: string | null; rosto?: string; id: string; cargo: string; cargoId: string; nome: string; idade: number; nivel: number; atributos: [string, number][]; salario: number; fim: number; extra: string; indemnizacao: number; renov?: VistaRenov; promover?: ('principal' | 'assistente')[] }
+/** Filosofia de jogo de um treinador ou do chefe juvenil e como encaixa na do clube (null: sem clube para comparar). */
+export interface VistaFilosofia { estilo: string; esquema: string; ideia: string; encaixe: Encaixe | null }
+export function vistaFilosofia(w: World, c: number, estilo: string | undefined, esquema: string | undefined): VistaFilosofia | undefined {
+  const e = estilo ? ESTILO_POR_ID[estilo as IdEstilo] : undefined, doClube = c >= 0 ? w.economia?.ia?.estilo?.[c] : undefined;
+  return e ? { estilo: e.nome, esquema: esquema ?? '', ideia: e.ideia, encaixe: doClube ? encaixeEstilo(doClube, e.id) : null } : undefined;
+}
+export interface MembroVista { filosofia?: VistaFilosofia; foto?: string | null; rosto?: string; id: string; cargo: string; cargoId: string; nome: string; idade: number; nivel: number; atributos: [string, number][]; salario: number; fim: number; extra: string; indemnizacao: number; renov?: VistaRenov; promover?: ('principal' | 'assistente')[] }
 /** Renovação negociada (15/12/2026): `pode` = porque não se pode negociar agora (null = pode); o pedido é o da negociação
  *  aberta ou o que a pessoa pediria ao abrir. */
 export interface VistaRenov { pode: string | null; pedido: { salario: number; anos: number; premio: number }; exigidoPorAnos: number[]; tensao: number | null; estado: 'aberta' | 'aceite' | 'rompida' | null;
   hist: { dia: string; salario: number; anos: number; premio: number; resposta: RespostaRenov; pedido: { salario: number; anos: number; premio: number } }[] }
 export interface VistaStaff {
   departamentos: { nome: string; sub: string; membros: MembroVista[] }[];
-  treinador: { id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; ovr: number; atributos: [string, number][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number; renov: VistaRenov;
+  treinador: { filosofia?: VistaFilosofia; id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; ovr: number; atributos: [string, number][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number; renov: VistaRenov;
     /** Conhecimento táctico por fase, com o mínimo do estilo do treinador e o que se perde abaixo dele. */
     ct: { fase: string; valor: number; min: number | null; queda: string }[] };
   custo: number; orcamento: number;
   livres: (MembroVista & { salarioPedido: number })[];
   /** Livres e seleccionadores que o clube pode tentar (`selecao`: nome da selecção; `indemnizacao` à federação). */
-  treinadoresLivres: { foto?: string | null; rosto?: string; id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; ovr: number; atributos: [string, number][]; salario: number; aceita: number; selecao?: string; indemnizacao?: number }[];
+  treinadoresLivres: { filosofia?: VistaFilosofia; foto?: string | null; rosto?: string; id: string; nome: string; idade: number; reputacao: number; estilo: string; formacao: string; ovr: number; atributos: [string, number][]; salario: number; aceita: number; selecao?: string; indemnizacao?: number }[];
   vagas: Record<string, { tem: number; max: number }>;
   /** Pesquisa por nome ou cargo (16/12/2026): treinadores livres e staff livre que batem com o termo (todos, não só os melhores). */
   pesquisa?: { termo: string; treinadoresLivres: VistaStaff['treinadoresLivres']; livres: VistaStaff['livres'] };
@@ -112,7 +119,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
     rosto: rostoPessoa(w, m.id, m.pais, m.idade, dono),
     id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, cargoId: m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel,
     atributos: Object.entries(m.atributos).filter(([k]) => k !== 'estilo').map(([k, v]) => [ATRIBUTOS_STAFF[k as keyof typeof ATRIBUTOS_STAFF]?.split(' (')[0].split(':')[0] ?? k, v as number]),
-    salario: Math.round(m.salario), fim: anoDe(m.contratoFim), extra: m.estilo ? `${ESTILO_POR_ID[m.estilo.estilo]?.nome ?? ''} · ${m.estilo.esquema}` : m.area ? `Área: ${m.area}` : '',
+    salario: Math.round(m.salario), fim: anoDe(m.contratoFim), extra: m.area ? `Área: ${m.area}` : '', filosofia: vistaFilosofia(w, c, m.estilo?.estilo, m.estilo?.esquema),
     indemnizacao: Math.round(Math.max(0, (m.contratoFim - dia) / 365) * m.salario * STAFF_UTILIZADOR.indemnizacao),
     ...(dono === c ? { renov: vistaRenov(w, c, m.id, dia), promover: destinosPromocao(m) } : {}),
   });
@@ -131,7 +138,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
   const bate = (...t: string[]) => t.some((x) => chaveNome(x).includes(termo));
   const vistaT = (x: (typeof mt.livres)[number]) => ({
     ...(x.selecao ? { selecao: w.selecoes!.nomes.get(x.selecao) ?? x.selecao, indemnizacao: Math.round((x.salario ?? 0) * SELECCIONADORES.indemnizacao_anos) } : {}),
-    foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), rosto: rostoPessoa(w, x.id, x.pais, x.idade, -1), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), formacao: x.formacoes[0], ovr: ovrTreinador(x), atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
+    foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), rosto: rostoPessoa(w, x.id, x.pais, x.idade, -1), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), filosofia: vistaFilosofia(w, c, x.perfil, x.formacoes[0]), formacao: x.formacoes[0], ovr: ovrTreinador(x), atributos: atrT(x), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
   });
   const porRep = (a: { reputacao?: number }, b: { reputacao?: number }) => (b.reputacao ?? 0) - (a.reputacao ?? 0);
   const treinadoresLivres = [...[...mt.livres].sort(porRep).slice(0, 25), ...sels].map(vistaT);
@@ -142,7 +149,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
   } : undefined;
   return {
     departamentos: deps,
-    treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), formacoes: t.formacoes, ovr: ovrTreinador(t), atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
+    treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), filosofia: vistaFilosofia(w, c, t.perfil, t.formacoes[0]), formacoes: t.formacoes, ovr: ovrTreinador(t), atributos: atrT(t), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
     custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas, ...(pesq ? { pesquisa: pesq } : {}),
@@ -629,7 +636,7 @@ function vistaStaffDeFora(w: World, c: number, id: string, dia: number): VistaMe
     foto: fotoPessoa('staff', mb.id, mb.exJogador) ?? fotoPorNome(mb.nome, mb.origem), rosto: rostoPessoa(w, mb.id, mb.pais, mb.idade, o),
     id: mb.id, cargo: NOME_CARGO[mb.cargo] ?? mb.cargo, cargoId: mb.cargo, nome: mb.nome, idade: mb.idade, nivel: mb.nivel,
     atributos: [], salario: Math.round(mb.salario), fim: o >= 0 ? anoDe(mb.contratoFim) : 0,
-    extra: mb.estilo ? `${ESTILO_POR_ID[mb.estilo.estilo]?.nome ?? ''} · ${mb.estilo.esquema}` : mb.area ? `Área: ${mb.area}` : '', indemnizacao: 0,
+    extra: mb.area ? `Área: ${mb.area}` : '', filosofia: vistaFilosofia(w, o >= 0 ? o : c, mb.estilo?.estilo, mb.estilo?.esquema), indemnizacao: 0,
   };
   const ef = EFEITOS_CARGOS[mb.cargo] ?? {};
   const atributos = Object.entries(mb.atributos).filter(([k]) => k !== 'estilo').map(([k, v]) => ({ nome: (ATRIBUTOS_STAFF as Record<string, string>)[k]?.split(' (')[0] ?? k, v: v as number, efeito: (ef as Record<string, string>)[k]?.replace(/ \(já existe[^)]*\)/, '') ?? '' }));
@@ -686,7 +693,7 @@ function vistaPerfilTreinador(w: World, c: number, id: string, dia: number): Vis
   const m: MembroVista = {
     foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, a.clube),
     id: `tr:${t.id}`, cargo: sel ? `Seleccionador · ${sel}` : 'Treinador principal', cargoId: 'treinador', nome: t.nome, idade: t.idade ?? 50, nivel: ovrTreinador(t),
-    atributos: [], salario: Math.round(t.salario ?? 0), fim: a.clube >= 0 || sel ? anoDe(t.contratoFim ?? dia) : 0, extra: '', indemnizacao: 0,
+    atributos: [], salario: Math.round(t.salario ?? 0), fim: a.clube >= 0 || sel ? anoDe(t.contratoFim ?? dia) : 0, extra: '', filosofia: vistaFilosofia(w, a.clube >= 0 ? a.clube : sel ? -1 : c, t.perfil, t.formacoes[0]), indemnizacao: 0,
   };
   const atributos = ATRIBUTOS_TREINADOR.map((k) => ({ nome: NOME_ATRIBUTO_TREINADOR[k], v: t.atributos[k], efeito: '' }));
   const nomeClube = (k: number) => w.clubes[k]?.nome ?? '—';

@@ -1,3 +1,4 @@
+import { vistaFilosofia, type VistaFilosofia } from './vistasA4.ts';
 import { ovrTreinador } from '../coaches/ovr.ts';
 // Ficha de qualquer clube (aberta das Competições) e o calendário do clube do utilizador (botão ao lado da gravação).
 // Só leitura: nada aqui muda o estado do motor. Num clube que não é o do utilizador, os jogadores vêm com o nevoeiro do
@@ -38,7 +39,7 @@ export interface VistaClube {
   forma: ('V' | 'E' | 'D')[];
   ultimos: JogoClube[]; proximos: JogoClube[];
   plantel: { principal: LinhaMercado[]; sub21: LinhaMercado[]; sub18: LinhaMercado[] };
-  staff: { id: string; cargo: string; nome: string; idade: number; nivel: number }[];
+  staff: { id: string; cargo: string; nome: string; idade: number; nivel: number; filosofia?: VistaFilosofia }[];
   /** Prompt 16 A: direcção (presidente, director desportivo e histórico). */
   direccao: VistaDireccao;
   /** Proibição de contratar e restrição do fair play (18/12/2026). */
@@ -170,7 +171,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
       sub21: doClube(ac?.sub21[c]).map(linha).sort(ordem),
       sub18: doClube(ac?.sub18[c]).map(linha).sort(ordem),
     },
-    staff: (e?.staff.porClube[c] ?? []).map((m) => ({ id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel })),
+    staff: (e?.staff.porClube[c] ?? []).map((m) => ({ id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel, filosofia: vistaFilosofia(w, c, m.estilo?.estilo, m.estilo?.esquema) })),
     direccao: vistaDireccao(w, c),
     restricoes: restricoesMercado(w, c),
   };

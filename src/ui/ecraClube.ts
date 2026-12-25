@@ -1,6 +1,7 @@
 // Ficha de qualquer clube (aberta das Competições), selector de competições com logos e pesquisa de clubes, e o
 // calendário do clube do utilizador (modal do protótipo, botão ao lado da gravação). Só HTML e o modal; os cliques
 // da ficha e do selector são ligados em app.ts (delegação por data-*).
+import { htmlFilosofia } from './ecrasA4.ts';
 import type { VistaClube, VistaCalendario, JogoClube } from '../jogo/vistasClube.ts';
 import type { VistaCompeticoes } from '../jogo/vistasA4.ts';
 import type { LinhaMercado } from '../jogo/vistasA3.ts';
@@ -75,7 +76,7 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
   if (ui.tab === 'staff') {
     const t = v.treinador;
     return cab + `<div class="grelha">${t ? `<section class="c s12"><h2>Treinador principal</h2><div class="linha-kv"><span class="clic" data-membro-staff="tr:${esc(t.id)}" role="link" tabindex="0" title="Ver o perfil"><b style="font-size:17px">${esc(t.nome)}</b> <span class="ovr ${corN(t.ovr)}">${t.ovr}</span><div class="rot">${t.idade} anos · ${esc(t.estilo)}${t.formacao ? ` · ${esc(t.formacao)}` : ''}</div></span></div></section>` : ''}
-      <section class="c s12"><h2>Equipa técnica e departamentos<span class="chip" style="margin-left:8px">${v.staff.length}</span></h2>${v.staff.length ? `<div class="tab-wrap"><table><thead><tr><th>Cargo</th><th>Nome</th><th class="r">Idade</th><th class="r">Nível</th></tr></thead><tbody>${v.staff.map((m) => `<tr><td class="muted">${esc(m.cargo)}</td><td><b class="clic" data-membro-staff="${esc(m.id)}" role="link" tabindex="0" title="Ver o perfil">${esc(m.nome)}</b></td><td class="r">${m.idade}</td><td class="r"><span class="ovr ${corN(m.nivel)}">${m.nivel}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="rot">Sem staff registado.</div>'}</section></div>`;
+      <section class="c s12"><h2>Equipa técnica e departamentos<span class="chip" style="margin-left:8px">${v.staff.length}</span></h2>${v.staff.length ? `<div class="tab-wrap"><table><thead><tr><th>Cargo</th><th>Nome</th><th class="r">Idade</th><th class="r">Nível</th></tr></thead><tbody>${v.staff.map((m) => `<tr><td class="muted">${esc(m.cargo)}${m.filosofia ? `<div style="margin-top:4px">${htmlFilosofia(m.filosofia)}</div>` : ''}</td><td><b class="clic" data-membro-staff="${esc(m.id)}" role="link" tabindex="0" title="Ver o perfil">${esc(m.nome)}</b></td><td class="r">${m.idade}</td><td class="r"><span class="ovr ${corN(m.nivel)}">${m.nivel}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="rot">Sem staff registado.</div>'}</section></div>`;
   }
   const kv = (k: string, val: string) => `<div class="linha-kv"><span class="muted">${k}</span><span>${val}</span></div>`;
   const dr = v.direccao, p = dr.presidente, d = dr.dd;

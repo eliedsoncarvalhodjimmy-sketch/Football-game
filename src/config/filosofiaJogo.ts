@@ -27,11 +27,16 @@ export const FILOSOFIA_JOGO = {
   staff_mesmo_estilo: 0.75,
 };
 
-/** Cargos do staff técnico que têm estilo. */
-export const CARGOS_COM_ESTILO = ['treinador_assistente', 'treinador_sub21', 'treinador_sub18'];
+/** Cargos do staff com estilo/filosofia (25/12/2026: também o chefe de desenvolvimento juvenil, que define a da formação). */
+export const CARGOS_COM_ESTILO = ['treinador_assistente', 'treinador_sub21', 'treinador_sub18', 'chefe_juvenil'];
+
+/** Proximidade entre dois estilos: o mesmo, da mesma família ou distantes. */
+export type Encaixe = 'mesmo' | 'proximo' | 'distante';
+export function encaixeEstilo(a: string | undefined, b: string | undefined): Encaixe {
+  if (a && a === b) return 'mesmo';
+  return a && b && FAMILIAS_ESTILO.some((f) => f.includes(a) && f.includes(b)) ? 'proximo' : 'distante';
+}
 
 export function afinidadeEstilo(clube: string | undefined, perfil: string): number {
-  const A = FILOSOFIA_JOGO.afinidade;
-  if (!clube || clube === perfil) return clube ? A.mesmo : 1;
-  return FAMILIAS_ESTILO.some((f) => f.includes(clube) && f.includes(perfil)) ? A.proximo : A.distante;
+  return clube ? FILOSOFIA_JOGO.afinidade[encaixeEstilo(clube, perfil)] : 1;
 }

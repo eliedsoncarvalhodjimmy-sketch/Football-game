@@ -85,8 +85,9 @@ export class IAClubes {
   alinharStaff(c: number) {
     const w = this.w, e = this.estilo?.[c] as IdEstilo | undefined;
     if (!e || !ESTILO_POR_ID[e]) return;
-    const rng = Rng.de(w.semente, 'estilo-staff', w.clubes[c].id);
-    for (const m of this.e.staff?.porClube[c] ?? []) if (CARGOS_COM_ESTILO.includes(m.cargo) && m.estilo && m.origem !== 'manual' && rng.chance(FJ.staff_mesmo_estilo)) {
+    // O chefe de desenvolvimento juvenil (25/12/2026) sorteia à parte, para não mudar o dos treinadores.
+    const rng = Rng.de(w.semente, 'estilo-staff', w.clubes[c].id), rj = Rng.de(w.semente, 'estilo-staff-juvenil', w.clubes[c].id);
+    for (const m of this.e.staff?.porClube[c] ?? []) if (CARGOS_COM_ESTILO.includes(m.cargo) && m.estilo && m.origem !== 'manual' && (m.cargo === 'chefe_juvenil' ? rj : rng).chance(FJ.staff_mesmo_estilo)) {
       const antigo = m.estilo;
       m.estilo = { estilo: e, esquema: antigo.estilo === e ? antigo.esquema : ESTILO_POR_ID[e].esquemas[0] };
     }

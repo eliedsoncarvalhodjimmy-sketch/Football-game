@@ -43,7 +43,7 @@ const OLHEIRO: AtributoStaff[] = ['avaliacao', 'scout_quantidade', 'adaptabilida
 
 export interface CargoDef { id: string; num: number; nome: string; departamento: Departamento; atributos: AtributoStaff[]; quantos: [number, number] }
 export const CARGOS_STAFF: CargoDef[] = [
-  { id: 'chefe_juvenil', num: 1, nome: 'Chefe de Desenvolvimento Juvenil', departamento: 'academia', atributos: ['avaliacao_potencial', 'avaliacao_habilidade', 'trabalho_jovens', 'determinacao', 'disciplina', 'motivacao'], quantos: [1, 1] },
+  { id: 'chefe_juvenil', num: 1, nome: 'Chefe de Desenvolvimento Juvenil', departamento: 'academia', atributos: ['estilo', 'avaliacao_potencial', 'avaliacao_habilidade', 'trabalho_jovens', 'determinacao', 'disciplina', 'motivacao'], quantos: [1, 1] },
   { id: 'treinador_sub21', num: 2, nome: 'Treinador Sub-21', departamento: 'academia', atributos: TREINADOR, quantos: [1, 1] },
   { id: 'treinador_sub18', num: 3, nome: 'Treinador Sub-18', departamento: 'academia', atributos: TREINADOR, quantos: [1, 1] },
   { id: 'chefe_recrutamento', num: 5, nome: 'Chefe de Recrutamento', departamento: 'recrutamento', atributos: OLHEIRO, quantos: [1, 1] },
@@ -85,7 +85,7 @@ export const EFEITOS_CARGOS: Record<string, Partial<Record<AtributoStaff, string
   treinador_gr: { treino_gr: '+ evolução dos guarda-redes (já existe)' },
   preparador_fisico: { condicao_fisica: 'recuperação de condição entre jogos e cansaço no fim dos jogos', prevencao_lesoes: '− taxa de lesões (já existe)' },
   fisioterapeuta: { fisioterapia: '− dias de lesão (já existe)', recuperacao_lesoes: '− risco de recaída', prevencao_lesoes: '− taxa de lesões' },
-  chefe_juvenil: { avaliacao_potencial: 'precisão do potencial dos prospectos', trabalho_jovens: 'evolução dos juniores (já existe: coordenador)', avaliacao_habilidade: 'precisão do OVR dos juniores' },
+  chefe_juvenil: { estilo: 'filosofia da formação: os juniores sobem já adaptados a ela', avaliacao_potencial: 'precisão do potencial dos prospectos', trabalho_jovens: 'evolução dos juniores (já existe: coordenador)', avaliacao_habilidade: 'precisão do OVR dos juniores' },
   treinador_sub21: { treino: 'evolução do sub-21', trabalho_jovens: 'evolução do sub-21', estilo: 'os juniores chegam já adaptados a este estilo' },
   treinador_sub18: { treino: 'evolução do sub-18', trabalho_jovens: 'evolução do sub-18' },
   chefe_recrutamento: { avaliacao: 'precisão dos relatórios (intervalos mais estreitos)', scout_quantidade: 'jogadores observados por semana', adaptabilidade: 'menos perda de qualidade fora da região de origem' },

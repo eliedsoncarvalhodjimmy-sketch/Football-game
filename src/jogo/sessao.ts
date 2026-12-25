@@ -1186,6 +1186,8 @@ export class Sessao {
     w.academia?.juventude.garantir();
     // 19/12/2026: filosofia de jogo dos clubes (gravações antigas: o estilo do treinador principal actual).
     w.economia?.ia?.garantirEstilos();
+    // 25/12/2026: o chefe de desenvolvimento juvenil passa a ter filosofia de jogo.
+    w.economia?.staff?.garantirEstilos();
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();

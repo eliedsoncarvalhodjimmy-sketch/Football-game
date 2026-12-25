@@ -21,7 +21,7 @@ export interface MembroStaff {
   nivel: number;
   /** Atributos do cargo (1–20); "estilo" fica em `estilo`. */
   atributos: Partial<Record<AtributoStaff, number>>;
-  /** Treinadores (assistente, sub-21, sub-18): estilo e esquema preferidos. */
+  /** Treinadores (assistente, sub-21, sub-18) e chefe de desenvolvimento juvenil: estilo (filosofia) e esquema preferidos. */
   estilo?: { estilo: IdEstilo; esquema: string };
   /** Director Financeiro: tipo de credor onde tem contactos fortes. */
   contactosTipo?: 'banca' | 'estado' | 'laboral' | 'futebol';
@@ -70,7 +70,8 @@ export class StaffMundo {
     const m: MembroStaff = { id: `st${++this.seq}`, nome: nomePessoa(pais, rng), cargo, nivel, atributos, salario: c >= 0 ? this.salario(c, cargo, nivel, receita) : 0,
       contratoFim: dia + rng.int(S.anos[0], S.anos[1]) * 365, clube: c, idade: rng.int(28, 64), origem: 'gerado' };
     if (cargo === 'diretor_financeiro') m.contactosTipo = (['banca', 'estado', 'laboral', 'futebol'] as const)[extra.int(0, 3)];
-    if (CARGO_POR_ID[cargo].atributos.includes('estilo')) {
+    if (cargo === 'chefe_juvenil') m.estilo = this.estiloChefeJuvenil(m.id, c);
+    else if (CARGO_POR_ID[cargo].atributos.includes('estilo')) {
       let e = ESTILOS_IDS[rng.int(0, ESTILOS_IDS.length - 1)];
       const ex = rng.int(0, 2);
       // Filosofia de jogo (19/12/2026): quem o clube contrata para o staff técnico tem, na maioria, o estilo do clube.
@@ -80,6 +81,20 @@ export class StaffMundo {
     }
     if (cargo === 'coach') m.area = AREAS_COACH[rng.int(0, AREAS_COACH.length - 1)];
     return m;
+  }
+
+  /** Filosofia do chefe de desenvolvimento juvenil (25/12/2026): na maioria a do clube; gerador próprio, para não mudar a
+   *  sequência do resto do mundo gerado. */
+  estiloChefeJuvenil(id: string, c: number): { estilo: IdEstilo; esquema: string } {
+    const rng = Rng.de(this.w.semente, 'estilo-chefe-juvenil', id);
+    const doClube = c >= 0 ? this.w.economia?.ia?.estilo?.[c] as IdEstilo | undefined : undefined;
+    const e = doClube && ESTILO_POR_ID[doClube] && rng.chance(FJ.staff_mesmo_estilo) ? doClube : ESTILOS_IDS[rng.int(0, ESTILOS_IDS.length - 1)];
+    return { estilo: e, esquema: ESTILO_POR_ID[e].esquemas[rng.int(0, 2)] };
+  }
+
+  /** Gravações antigas: dá filosofia a quem tem um cargo com estilo e ainda não a tem (não mexe em quem já tem). */
+  garantirEstilos() {
+    for (const ms of [...this.porClube, this.livres]) for (const m of ms ?? []) if (!m.estilo && CARGOS_COM_ESTILO.includes(m.cargo)) m.estilo = this.estiloChefeJuvenil(m.id, m.clube);
   }
 
   /** Filosofia de jogo: bónus (em níveis) de um treinador do staff com o estilo do clube. */
@@ -291,6 +306,7 @@ export function aplicarStaffCsv(sm: StaffMundo, w: World, linhas: Record<string,
     m.confirmados = [...(l.nome ? ['nome'] : []), ...(l.idade ? ['nascimento'] : []), 'cargo', ...(Number(l.salario) ? ['salario'] : []), ...(Number.isFinite(fim) ? ['contratoFim'] : []),
       ...CARGO_POR_ID[cargo].atributos.filter((a) => Number(l[a]) > 0).map((a) => `atr:${a}`)];
     if (antigo?.estilo) m.estilo = antigo.estilo;
+    else if (cargo === 'chefe_juvenil') m.estilo = sm.estiloChefeJuvenil(m.id, c);
     if (cargo === 'coach') m.area = (AREAS_COACH as readonly string[]).includes(l.area) ? (l.area as MembroStaff['area']) : antigo?.area;
     if (cargo === 'diretor_financeiro') m.contactosTipo = (['banca', 'estado', 'laboral', 'futebol'] as const).find((t) => t === l.contactos_tipo) ?? 'banca';
     if (i >= 0) ms[i] = m; else ms.push(m);
