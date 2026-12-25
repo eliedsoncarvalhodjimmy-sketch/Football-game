@@ -32,8 +32,10 @@ export const INTAKE = {
   potencial_por_nivel: 0.15,
   nivel_referencia: 65,
   /** Âncora por liga (como a reposição ancorada do Prompt 2): se o OVR médio da liga derivou d pontos face ao início,
-   *  o intake dos seus clubes tem potencial − ganho × d (d limitado a ±maximo). Mantém a qualidade das ligas em décadas. */
-  ancora: { ganho: 3, maximo: 8 },
+   *  o intake dos seus clubes tem potencial − ganho × d (d limitado a ±maximo). Mantém a qualidade das ligas em décadas.
+   *  25/12/2026: só mexe na massa — inteira até PA `massa`, a cair até zero no PA `elite`: um talento de topo não perde
+   *  (nem ganha) potencial pela liga onde nasce, e um jovem empurrado para cima nunca passa o potencial do PA `tecto_subida`. */
+  ancora: { ganho: 3, maximo: 8, massa: 58, elite: 78, tecto_subida: 68 },
   /** uso: o uso da academia do arquétipo (formador 0,9 … comprador de estrelas 0,2): os formadores investem na prospecção de jovens. */
   pesos: { reputacao: 3, academia: 3, coordenador: 2, recrutamento: 1, pais: 3, uso: 7 },
   desvio: 7,

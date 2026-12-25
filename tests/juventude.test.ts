@@ -7,8 +7,9 @@ import { mundo } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
 import { Juventude, draftar, type ClubeDraft } from '../src/academia/juventude.ts';
 import { lerCsvJuventude } from '../src/academia/csvJuventude.ts';
-import { CFG, HERANCA, quotaHeranca } from '../src/academia/classeNacional.ts';
+import { CFG, HERANCA, quotaHeranca, paParaPotencial, potencialParaPa, tabelaPaises, universo } from '../src/academia/classeNacional.ts';
 import { Rng } from '../src/core/rng.ts';
+import { INTAKE } from '../src/config/academia.ts';
 import DADOS from '../src/config/juventude/dados.json';
 
 const SEMENTES = [2026, 7, 4242];
@@ -267,4 +268,37 @@ describe('Prompt 24 — intake completo, diáspora e elegibilidade (5 épocas)',
     expect(painel.some((p) => p.semInfo)).toBe(true);
     expect(painel.some((p) => !p.semInfo && p.top.length > 0)).toBe(true);
   });
+});
+
+describe('25/12/2026 — intake realista', () => {
+  it('a dimensão do país pesa menos do que as academias; o Brasil não domina os melhores e os clubes britânicos não captam estrangeiros menores', async () => {
+    const w = await mundo(2026), jv = w.academia!.juventude!, tab = tabelaPaises([]);
+    expect(universo(tab.get('BRA')!, 1) / universo(tab.get('FRA')!, 1)).toBeLessThan(1.5);
+    expect(universo(tab.get('NGA')!, 1)).toBeLessThan(universo(tab.get('ESP')!, 1));
+    const UK = CFG.captacao.menores_estrangeiro.fechados, top = new Map<string, number>(); let n = 0, fora = 0;
+    for (let k = 0; k < 6; k++) {
+      const { cands, r } = jv.draftAno(Math.floor(Date.UTC(2027 + k, 5, 15) / 864e5));
+      cands.forEach((y, i) => {
+        if (y.pa >= 80) { n++; top.set(y.pais, (top.get(y.pais) ?? 0) + 1); }
+        const c = r.clube[i]; if (c < 0) return;
+        const pc = w.clubes[c].pais; if (pc !== y.pais && UK.includes(pc) !== UK.includes(y.pais)) fora++;
+      });
+    }
+    expect(fora).toBe(0);
+    expect((top.get('BRA') ?? 0) / n).toBeLessThan(0.25);
+    expect((top.get('NGA') ?? 0) / n).toBeLessThan(0.06);
+  }, 300_000);
+
+  it('a âncora da liga mexe na massa e não na elite; a escala dos dados reais chega ao topo e é invertível', async () => {
+    const w = await mundo(2026), ac = w.academia!, c = w.clubes.findIndex((_, k) => w.liga[k] >= 0), d = Math.floor(Date.UTC(2027, 5, 15) / 864e5);
+    const orig = ac.derivaLiga.bind(ac);
+    const pot = (pa: number, deriva: number) => { ac.derivaLiga = () => deriva; return ac.jovemDoModelo(c, pa, new Rng(1), d).pot; };
+    try {
+      for (const x of [-8, 8]) for (const pa of [INTAKE.ancora.elite, 85, 92]) expect(pot(pa, x)).toBe(pot(pa, 0));
+      expect(pot(45, 4)).toBeLessThan(pot(45, 0)); expect(pot(45, -4)).toBeGreaterThan(pot(45, 0));
+      for (let pa = 40; pa < 90; pa++) for (const x of [-8, 0, 8]) expect(pot(pa + 1, x)).toBeGreaterThanOrEqual(pot(pa, x));
+    } finally { ac.derivaLiga = orig; }
+    expect(paParaPotencial(77.2, true)).toBeCloseTo(75); expect(paParaPotencial(88.5, true)).toBeCloseTo(93);
+    for (const p of [50, 65, 80, 90]) expect(paParaPotencial(potencialParaPa(p, true), true)).toBeCloseTo(p);
+  }, 120_000);
 });

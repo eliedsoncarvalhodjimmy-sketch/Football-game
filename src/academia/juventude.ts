@@ -6,7 +6,7 @@ import { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Academia } from './academia.ts';
 import { ESC } from './academia.ts';
-import { INTAKE as I, ESCALA_TABELA_FM } from '../config/academia.ts';
+import { INTAKE as I } from '../config/academia.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import { CONFEDERACAO_FM } from '../config/paisesFm.ts';
 import { COMPETICOES_SELECOES } from '../config/competicoesSelecoes.ts';
@@ -109,16 +109,16 @@ export function draftar(cands: Candidato[], clubes: ClubeDraft[], tab: Map<strin
     ab.length = 0; pe.length = 0; ut.length = 0;
     let utilizador = false;
     // Menores estrangeiros (FIFA art. 19): sair do país aos 15–16 é a excepção (a família muda-se; dentro da UEFA, mais fácil).
-    const ME = C.menores_estrangeiro, base = tab.get(y.pais)?.conf === 'UEFA' ? ME.uefa : ME.outros;
+    const ME = C.menores_estrangeiro, uefa = tab.get(y.pais)?.conf === 'UEFA', base = uefa ? ME.uefa : ME.outros, fechado = ME.fechados.includes(y.pais);
     const el = clamp((y.pa - ME.elite_pa[0]) / (ME.elite_pa[1] - ME.elite_pa[0]), 0, 1);
-    const exportavel = rng.chance(base + (Math.max(base, ME.elite_max) - base) * el);
+    const exportavel = rng.chance(base + (Math.max(base, uefa ? ME.elite_max : ME.elite_max_outros) - base) * el);
     for (let k = 0; k < clubes.length; k++) {
       if (res.sobra[k] <= 0) continue;
       const cl = clubes[k], tp = t[k];
       if (tp >= 2 && cl.rep < C.estrangeiro_taxa_min_reputacao) continue;
       const cob = coberturaPais(cl, tp), [m0, m1] = C.cobertura_mult as [number, number];
       const prox = tp === 0 ? 1 : Math.min(1, proxTipo[tp] + C.residencia_por_nivel * clamp(cl.qRes, 0, 10));
-      if (tp > 0 && !exportavel) continue;
+      if (tp > 0 && (!exportavel || ME.fechados.includes(cl.pais) !== fechado)) continue;
       if (!rng.chance(Math.min(1, A.prob_reparar * prox * (m0 + (m1 - m0) * cob)))) continue;
       const vista = y.pa + rng.normal(0, ruidoPercebido(precisaoScout(cl.scout, cob, 1, true)));
       if (vista < A.base + A.por_reputacao * cl.rep) continue;
@@ -237,8 +237,7 @@ export class Juventude {
   /** PA do modelo (base) — para os jogadores anteriores ao Prompt 24, o equivalente ao potencial. */
   paBase(j: number): number {
     if (this.pa[j]) return this.pa[j];
-    const st = this.w.jogadores!, v = this.w.fm27 ? (st.pot[j] - ESCALA_TABELA_FM.a) / ESCALA_TABELA_FM.b : st.pot[j];
-    return clamp(Math.round(potencialParaPa(v) / factorRealizacao(0.5)), J.classe.pa.min, J.classe.pa.max);
+    return clamp(Math.round(potencialParaPa(this.w.jogadores!.pot[j], !!this.w.fm27) / factorRealizacao(0.5)), J.classe.pa.min, J.classe.pa.max);
   }
   /** Selecção que representa (ou representará, se a decisão estiver pendente). */
   selecaoDe(j: number): string { return this.cod(this.escolha[j] ?? 0) || this.w.jogadores!.paises[this.w.jogadores!.pais[j]] || ''; }

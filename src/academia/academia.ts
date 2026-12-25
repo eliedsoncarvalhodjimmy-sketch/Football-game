@@ -310,11 +310,10 @@ export class Academia {
   /** Prompt 24: PA do modelo (já com a realização) → potencial e OVR aos 18 na escala do mundo (nós da escala; âncora da
    *  liga; no fm27, a escala dos juniores reais). c < 0: jovem fora do mundo (sem âncora). */
   jovemDoModelo(c: number, pa: number, rng: Rng, dia?: number): { pot: number; ovr18: number } {
-    const fm = (v: number) => (this.w.fm27 ? ESCALA_TABELA_FM.a + ESCALA_TABELA_FM.b * v : v);
-    const v = paParaPotencial(pa), [d0, d1] = CFG24.ovr18.distancia_tabela as [number, number];
-    const sh = c >= 0 && dia !== undefined ? I.ancora.ganho * this.derivaLiga(c, dia) : 0;
-    const pot = Math.round(fm(v) - sh);
-    const ovr18 = Math.min(pot - 1, Math.round(fm(v - 2 * (d0 + rng.next() * (d1 - d0))) - sh));
+    const fm = !!this.w.fm27, [d0, d1] = CFG24.ovr18.distancia_tabela as [number, number], X = I.ancora, base = paParaPotencial(pa, fm);
+    const sh = c >= 0 && dia !== undefined ? X.ganho * this.derivaLiga(c, dia) * clamp((X.elite - pa) / (X.elite - X.massa), 0, 1) : 0;
+    const p0 = sh < 0 ? Math.min(base - sh, Math.max(base, paParaPotencial(X.tecto_subida, fm))) : base - sh;
+    const pot = Math.round(p0), ovr18 = Math.min(pot - 1, Math.round(p0 - 2 * (fm ? ESCALA_TABELA_FM.b : 1) * (d0 + rng.next() * (d1 - d0))));
     return { pot: clamp(pot, 1, 99), ovr18: clamp(ovr18, 1, this.teto) };
   }
 

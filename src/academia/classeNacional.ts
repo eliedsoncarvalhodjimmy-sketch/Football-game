@@ -77,7 +77,8 @@ export function tabelaDiaspora(edicoes?: Map<string, number>): Map<string, Map<s
 
 /** Universo esperado da classe (média do Poisson). */
 export function universo(p: PaisJuv, fGeracao: number): number {
-  return Math.max(C.media_minima, p.bolsa * C.fraccao_bolsa * C.k_calibracao * fGeracao);
+  const U = C.universo;
+  return Math.max(C.media_minima, U.k * Math.pow(p.bolsa / U.bolsa_referencia, U.elasticidade) * ((U.confederacao as Record<string, number>)[p.conf] ?? 0.3) * fGeracao);
 }
 
 /** Factor de geração: z(t) = φ·z(t−1) + √(1−φ²)·N(0,1); factor = exp(σ·z). */
@@ -149,15 +150,15 @@ export function vagasIntake(qCampos: number, qResidencia: number, reputacao: num
 }
 
 /** PA do modelo (já com a realização) → potencial na escala do jogo (interpolação pelos nós da configuração). */
-export function paParaPotencial(pa: number): number {
-  const n = J.escala.nos as [number, number][];
+export function paParaPotencial(pa: number, fm = false): number {
+  const n = (fm ? J.escala.nos_fm : J.escala.nos) as [number, number][];
   if (pa <= n[0][0]) return n[0][1];
   for (let i = 1; i < n.length; i++) if (pa <= n[i][0]) { const [a, x] = n[i - 1], [b, y] = n[i]; return x + ((y - x) * (pa - a)) / (b - a); }
   return n[n.length - 1][1];
 }
 /** Inversa (migração: jogadores que já existem recebem o PA do modelo equivalente ao seu potencial). */
-export function potencialParaPa(pot: number): number {
-  const n = J.escala.nos as [number, number][];
+export function potencialParaPa(pot: number, fm = false): number {
+  const n = (fm ? J.escala.nos_fm : J.escala.nos) as [number, number][];
   if (pot <= n[0][1]) return n[0][0];
   for (let i = 1; i < n.length; i++) if (pot <= n[i][1]) { const [a, x] = n[i - 1], [b, y] = n[i]; return a + ((b - a) * (pot - x)) / Math.max(1e-9, y - x); }
   return n[n.length - 1][0];

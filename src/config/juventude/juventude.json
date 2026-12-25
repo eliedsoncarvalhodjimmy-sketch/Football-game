@@ -1,8 +1,13 @@
 {
   "_nota": "Prompt 24: classe nacional anual + captação pelos clubes. Todos os números editáveis; os valores do utilizador (editor) têm prioridade.",
   "classe": {
-    "fraccao_bolsa": 0.01,
-    "k_calibracao": 0.8,
+    "universo": {
+      "k": 212,
+      "bolsa_referencia": 10000,
+      "elasticidade": 0.4,
+      "confederacao": { "UEFA": 1, "CONMEBOL": 0.55, "CAF": 0.3, "AFC": 0.4, "CONCACAF": 0.4, "OFC": 0.3 },
+      "nota": "25/12/2026: jovens com formação a sério por ano = k × (bolsa ÷ referência)^elasticidade × confederação. A bolsa em bruto dava 40% dos melhores ao Brasil e 9% à Nigéria; a dimensão conta, mas as academias (a qualidade juvenil e a confederação) contam mais."
+    },
     "media_minima": 0.6,
     "geracao": {
       "persistencia": 0.15,
@@ -19,11 +24,11 @@
       "graus_liberdade": 5,
       "truncar": [
         -2,
-        2.85
+        2.95
       ],
       "min": 30,
       "max": 99,
-      "nota": "cauda: t de Student com 5 graus de liberdade truncada a [−2; 2,85] (o prompt sugere 4 e [−2; 4,2]; com esses valores a cauda dava ~60 jovens ≥90 por ano, fora das bandas de raridade). k = 0,8 dá ~2900–3000 jovens de PA ≥55 a entrar nos clubes do jogo por época (antes: 3006)."
+      "nota": "cauda: t de Student com 5 graus de liberdade truncada a [−2; 2,95] (o prompt sugere 4 e [−2; 4,2]; com esses valores a cauda dava ~60 jovens ≥90 por ano, fora das bandas de raridade). k = 0,8 dá ~2900–3000 jovens de PA ≥55 a entrar nos clubes do jogo por época (antes: 3006)."
     },
     "historico_anos": 12,
     "histograma": {
@@ -87,9 +92,9 @@
       "campos": 0.2,
       "oportunidade": 0.3,
       "dinheiro": 0.25,
-      "proximidade": 0.15
+      "proximidade": 0.05
     },
-    "temperatura": 0.08,
+    "temperatura": 0.04,
     "ruido_pa": {
       "precisao_baixa": 12,
       "precisao_alta": 3
@@ -109,12 +114,15 @@
     "cobertura_fora_confederacao": 0.6,
     "menores_estrangeiro": {
       "uefa": 0.35,
-      "outros": 0.08,
+      "outros": 0.03,
       "elite_pa": [
         70,
         85
       ],
-      "elite_max": 0.95,
+      "elite_max": 0.7,
+      "elite_max_outros": 0.15,
+      "fechados": ["ENG", "SCO", "WAL", "NIR"],
+      "fechados_nota": "25/12/2026: desde a saída da UE, os clubes britânicos não registam estrangeiros menores de 18 anos, nem os jovens britânicos saem; entre as nações britânicas, sim.",
       "nota": "FIFA art. 19: aos 15–16 a transferência internacional de menores é a excepção (a família muda-se; dentro da UE/EEE, 16–18). Probabilidade de o jovem poder sair do país; os de elite (PA 72→88) sobem linearmente até elite_max."
     },
     "cobertura_minima_info": 0.45,
@@ -147,6 +155,8 @@
   },
   "escala": {
     "nota": "PA do modelo × realização → potencial na escala do jogo (modo gerado; o fm27 aplica ainda ESCALA_TABELA_FM). Nós por emparelhamento de quantis (p0,1…p99,9) com o intake do jogo antes do Prompt 24 (3 intakes, semente 2026): a distribuição do potencial dos jovens que entram no jogo mantém-se; a raridade lê-se no PA do modelo.",
+    "nos_fm": [[24, 26.4], [37.8, 38.3], [42.6, 43.9], [45.6, 48.9], [48.1, 54], [50.5, 57], [54, 59.5], [58, 62], [63, 65.5], [71, 70], [77.2, 75], [81.2, 80], [85, 85], [86.5, 88], [87.2, 90], [88.5, 93], [91, 95], [95, 97]],
+    "nos_fm_nota": "25/12/2026, modo fm27: PA × realização → potencial, por quantis das coortes reais dos 16 aos 27 anos (por ano: ~108 com potencial ≥ 75, 41 ≥ 80, 13 ≥ 85, 6 ≥ 88, 4 ≥ 90, 1 ≥ 93). Com a escala anterior, nenhum jovem do jogo passava de 83.",
     "nos": [
       [
         24,
