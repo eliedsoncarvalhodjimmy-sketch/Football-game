@@ -201,7 +201,7 @@ export function passoMes(x: Float64Array, o: number, c: CtxMes): { eventos: numb
   const sobe = x[o + F.EST] > x[o + F.EST0] + 0.1 ? L.camisolas_estrela : L.camisolas[1];
   const desce = x[o + F.CLAUS_DESC] ? L.camisolas_descida : L.camisolas[0];
   x[o + F.CAM] = ini > 0 ? clamp(u, ini * (1 + desce), ini * (1 + sobe)) : u;
-  const unidades = x[o + F.CAM] * SAZ[c.mes];
+  const unidades = x[o + F.CAM] * SAZ[c.mes] * (1 + E22.camisolas.desempenho * (sF - 0.5));
   const royalties = royaltiesAno(x, o, unidades);
   x[o + F.CAM_EPOCA] += unidades; x[o + F.ROY_EPOCA] += royalties;
   return { eventos: ev, royalties, unidades };
@@ -222,6 +222,23 @@ export interface CtxAno {
 }
 
 export interface FechoAno { eventos: number; bonus: number; renovado: { tipo: 'principal' | 'secundarios' | 'equipamento'; valor: number; anos: number }[] }
+
+/** Dimensão da base de adeptos: aproxima-se todos os anos do que a reputação actual do clube permite (E22.base). As bases do
+ *  ano 0 recompõem-se dos valores de referência guardados (C_REF, LOC0 e FANS0), por isso vale também nas gravações antigas. */
+export function crescerBase(x: Float64Array, o: number, rep: number) {
+  const B = E22.base, P = E22.camisolas.peso, d = rep - x[o + F.REP0];
+  const c0 = x[o + F.C_REF], n0 = Math.max(0, x[o + F.LOC0] - 0.3 * c0), g0 = Math.max(0, x[o + F.FANS0] - P.nucleo * n0 - P.casuais * c0);
+  if (!(c0 > 0) || !(x[o + F.REP0] > 0)) return;
+  const andar = (i: number, ini: number, b: { declive: number; k: number }) => {
+    const alvo = ini * clamp(Math.exp(b.declive * d), B.razao[0], B.razao[1]);
+    x[o + i] += (alvo - x[o + i]) * b.k;
+  };
+  andar(F.BR, c0 / 0.8, B.casuais);
+  andar(F.BL, n0 / (0.9 + (0.2 * E22.satisfacao.inicial) / 100), B.nucleo);
+  // Globais: o prestígio, as estrelas e a Europa já mexem no alvo mensal; a base recompõe-se do prestígio do ano 0 (F0).
+  const s0 = clamp((x[o + F.F0] / factorRenovacao(x[o + F.REP0], 0, 1, 1) - 1) / E22.comercial.peso_prestigio, 0, 1);
+  andar(F.BG, g0 / ((0.5 + 0.5 * s0) * (1 + x[o + F.EST0]) * (1 + 0.25 * x[o + F.EUR_REF])), B.globais);
+}
 
 /** Fecho da época de um clube: prestígio, satisfação, sócios, lugares anuais, fila, preços, camisolas, contratos. */
 export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio): FechoAno {
@@ -355,6 +372,7 @@ export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio):
     }
   }
   for (const r of renovado) r.valor = x[o + (r.tipo === 'principal' ? F.PRINC : r.tipo === 'secundarios' ? F.SEC : F.KIT)];
+  crescerBase(x, o, c.rep);
   // Início da época seguinte (limites anuais).
   x[o + F.N_INI] = x[o + F.N]; x[o + F.C_INI] = x[o + F.C]; x[o + F.G_INI] = x[o + F.G];
   x[o + F.CAM_INI] = x[o + F.CAM]; x[o + F.SOC_INI] = x[o + F.SOC];

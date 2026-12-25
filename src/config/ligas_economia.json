@@ -851,11 +851,13 @@
     {
      "tipo": "posicao",
      "peso": 0.25,
-     "razao": 4
+     "razao": 4,
+     "expoente": 2.5
     },
     {
      "tipo": "social",
-     "peso": 0.25
+     "peso": 0.25,
+     "expoente": 14
     }
    ],
    "tecto_razao": 3.5,
@@ -1003,7 +1005,8 @@
     },
     {
      "tipo": "audiencia",
-     "peso": 0.2
+     "peso": 0.2,
+     "expoente": 9
     }
    ],
    "paraquedas": {
@@ -1144,7 +1147,8 @@
     {
      "tipo": "historico",
      "peso": 0.43,
-     "razao": 2.6
+     "razao": 2.6,
+     "expoente": 3
     },
     {
      "tipo": "jovens",
@@ -1352,7 +1356,8 @@
     },
     {
      "tipo": "social",
-     "peso": 0.209
+     "peso": 0.209,
+     "expoente": 12
     },
     {
      "tipo": "jovens",

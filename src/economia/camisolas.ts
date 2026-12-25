@@ -1,10 +1,10 @@
 // Vendas de camisolas do clube do utilizador (17/12/2026). Todas as segundas: unidades da semana = unidades/ano ÷ 52 ×
 // sazonalidade do mês × forma da equipa × (1 + efeito das contratações estrela). Repartidas pelos jogadores pela
-// popularidade (OVR, golos, assistências, idade, chegada recente); uma parte vende-se sem nome. Determinístico (sem sorteio).
+// popularidade (OVR, golos, assistências, idade, chegada recente, número novo, grande forma); uma parte vende-se sem nome. Determinístico (sem sorteio).
 // Nos clubes com as finanças das folhas (origem 'real'), a receita comercial dos adeptos já inclui a média das camisolas:
 // o motor troca essa média pela venda real da semana (a economia fica igual em média). Nos clubes gerados é só informação.
 import { CAMISOLAS as K } from '../config/camisolas.ts';
-import { F, N_F, precoRealCamisola } from './adeptos22.ts';
+import { F, N_F, precoRealCamisola, scoreEstrela } from './adeptos22.ts';
 import { E22 } from '../config/economia22.ts';
 import type { World } from '../engine/world.ts';
 
@@ -44,6 +44,11 @@ export class VendasCamisolas {
   faturacao = 0;
   receita = 0;
   meses: MesCamisolas[] = [];
+  /** Dia em que cada jogador mudou de número (25/12/2026). */
+  numeroMudou = new Map<number, number>();
+  /** Receita (€) das vendas a mais por números novos, jogadores em grande forma e reforços que não são estrela mundial, por
+   *  pagar no fim do mês com os royalties (as estrelas já estão nas unidades por ano). */
+  extraPorPagar = 0;
 
   /** Vendas da semana do clube c; devolve a receita do clube (€). */
   semana(w: World, c: number, segunda: number): number {
@@ -72,7 +77,6 @@ export class VendasCamisolas {
       if (b > 0) { extra.set(j, b); boost += b; }
     }
     const base = (unidadesAno(w, c) / 52) * SAZ12[mes] * forma;
-    const total = Math.round(base * (1 + boost));
     // Popularidade.
     const P = K.popularidade, melhor = ovr(onze[0]);
     const pop = plantel.map((j) => {
@@ -82,6 +86,24 @@ export class VendasCamisolas {
       return Math.exp(P.por_ovr * (ovr(j) - melhor)) * est * fi * (1 + P.novo * novo(j));
     });
     const somaPop = pop.reduce((s, x) => s + x, 0);
+    // Número novo e jogador em grande forma (25/12/2026): vendas a mais, na medida da parte que o jogador já vende.
+    let aMais = 0;
+    for (const j of plantel) { const b = extra.get(j) ?? 0; if (b && !scoreEstrela(ovr(j))) aMais += b; }
+    plantel.forEach((j, i) => {
+      const parte = ((1 - K.sem_nome) * pop[i]) / somaPop, dia = this.numeroMudou.get(j);
+      let b = 0;
+      if (dia !== undefined) {
+        const f = 1 - (segunda - dia) / 7 / K.numero.semanas;
+        if (f <= 0) this.numeroMudou.delete(j);
+        else b += K.numero.impacto * Math.min(1, f) * (K.numero.iconicos.includes(st.numero[j]) ? K.numero.iconico : 1);
+      }
+      let sn = 0, nn = 0;
+      for (let k = 0; k < 5; k++) { const n = st.forma[j * 5 + k]; if (n) { sn += n / 10; nn++; } }
+      if (nn >= 3) b += Math.min(K.em_forma.maximo, K.em_forma.por_ponto * Math.max(0, sn / nn - K.em_forma.nota));
+      if (b > 0) { extra.set(j, (extra.get(j) ?? 0) + b * parte); boost += b * parte; aMais += b * parte; }
+    });
+    const total = Math.round(base * (1 + boost));
+    this.extraPorPagar += base * aMais * receitaPorUnidade(w, c);
     const baseNome = base * (1 - K.sem_nome);
     const us = plantel.map((j, i) => Math.round(baseNome * pop[i] / somaPop + base * (extra.get(j) ?? 0)));
     const vendidas = us.reduce((s, u) => s + u, 0);

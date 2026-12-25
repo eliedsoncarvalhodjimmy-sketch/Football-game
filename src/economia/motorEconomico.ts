@@ -357,6 +357,12 @@ export class Economia {
     return clamp((this.staff?.porClube[c] ? this.staff.factorTaxaLesao(c) : 1) * inst, 1 - STAFF_EF.limite, 1 + STAFF_EF.limite) * this.intensidade(c).lesoes;
   }
 
+  /** Custos operacionais dos clubes grandes (25/12/2026): × 1 a CUSTOS_CLUBE.porte.mult pela receita prevista. */
+  porteOperacional(c: number): number {
+    const P = CC.porte, [a, b] = P.receita;
+    return 1 + (P.mult - 1) * Math.min(1, Math.max(0, (this.clubes.receitaPrevista[c] - a) / (b - a)));
+  }
+
   receber(c: number, r: Rubrica, valor: number, texto = '') {
     if (valor <= 0) return;
     const s = this.clubes;
@@ -364,7 +370,7 @@ export class Economia {
     // 24/12/2026: os «impostos e outros custos» repartem-se em custos operacionais e outros salários (CUSTOS_CLUBE); o
     // imposto sobre o lucro paga-se uma vez por ano (10 de Junho).
     const f = valor * (DP.outros_por_pais[this.w.clubes[c].pais] ?? DP.outros_padrao);
-    s.lancar(c, 'operacionais', f * CC.operacionais);
+    s.lancar(c, 'operacionais', f * CC.operacionais * this.porteOperacional(c));
     s.lancar(c, 'outros_salarios', f * CC.outros_salarios);
   }
 
@@ -1161,6 +1167,8 @@ export class Economia {
       const r = passoMes(x, o, { mes, ano, rep: w.reputacao[c], forma: s.forma[c] || x[o + F.FORMA_ESP], saude: s.administracaoAte[c] ? 3 : s.saude[c], estrelaAlvo: this.estrelaAlvo(c), precoRel: this.precoRelativo(c) });
       s.adeptos[c] = x[o + F.N] + x[o + F.C] + x[o + F.G];
       if (r.royalties > 0) this.receber(c, 'comercial', r.royalties);
+      // Clube do utilizador: vendas a mais por números novos, jogadores em grande forma e reforços (25/12/2026).
+      if (c === (w.motor?.clubeUtilizador ?? -1) && this.camisolas.extraPorPagar > 0) { this.receber(c, 'comercial', this.camisolas.extraPorPagar); this.camisolas.extraPorPagar = 0; }
       const q = this.quotasAno(c) / 12;
       if (q > 0) this.receber(c, 'bilheteira', q);
       if (r.eventos) this.eventos22(dia, c, r.eventos);

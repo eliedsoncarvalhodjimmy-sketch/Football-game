@@ -6,7 +6,7 @@ import { proibicaoContratar } from './proibicao.ts';
 import { Rng } from '../core/rng.ts';
 import { DIVIDA as DV, ADMINISTRACAO as AD, RECUPERACAO as RJ, PONTOS_CAIXA as PC, FAIR_PLAY_AVISO as FPA, INJECCAO_MAXIMA, INJECCAO_MASSA, DIVIDA_INICIAL as DI } from '../config/divida.ts';
 import { liquidar, penalizacaoLiquidacao } from '../economia/liquidacao.ts';
-import { DEF_CREDOR, GERACAO_DIVIDA, ATRASOS as ATR } from '../config/dividas.ts';
+import { DEF_CREDOR, juroPorte, GERACAO_DIVIDA, ATRASOS as ATR } from '../config/dividas.ts';
 import { DONOS as DN, VENDA as VD, EVENTOS_RAROS as ER } from '../config/donos.ts';
 import { CONTRATOS as K } from '../config/economia.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
@@ -121,7 +121,7 @@ export function cobrirFalta(e: Economia, c: number, dia: number, rng: Rng) {
         if (v > 0) {
           s.mover(c, v, 'emprestimos', 'empréstimo bancário');
           // Juro mensal pela saúde (saudável, apertado, crise) dentro do intervalo do banco.
-          const [j0, j1] = DEF_CREDOR.banco.juro, j = j0 + ((j1 - j0) * Math.min(2, saude)) / 2;
+          const [j0, j1] = DEF_CREDOR.banco.juro, j = juroPorte(s.receitaPrevista[c]) * (j0 + ((j1 - j0) * Math.min(2, saude)) / 2);
           e.dividas.emprestar(s, c, 'banco', v, dia, j);
           evento(e, { dia, clube: c, tipo: 'emprestimo_banco', texto: `empréstimo bancário a ${(100 * j).toFixed(2).replace('.', ',')}%/mês`, valor: v });
         }

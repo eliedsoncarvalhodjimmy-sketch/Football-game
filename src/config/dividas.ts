@@ -25,6 +25,13 @@ export interface DefCredor {
   falha: string;
 }
 
+/** Juro do banco pelo tamanho do clube (25/12/2026): quem tem mais receita financia-se mais barato (o primeiro escalão com
+ *  receita ≥ x). Grandes ~3–5%/ano; médios ~5–8%; pequenos 8–14%. Vale nos contratos novos e nas carreiras novas. */
+export const JURO_PORTE: { receita: number; factor: number }[] = [
+  { receita: 500e6, factor: 0.38 }, { receita: 200e6, factor: 0.48 }, { receita: 80e6, factor: 0.6 }, { receita: 25e6, factor: 0.78 }, { receita: 0, factor: 1 },
+];
+export const juroPorte = (receita: number) => (JURO_PORTE.find((x) => receita >= x.receita) ?? JURO_PORTE[JURO_PORTE.length - 1]).factor;
+
 export const DEF_CREDOR: Record<Credor, DefCredor> = {
   dono: { nome: 'Dono', juro: [0, 0.003], prazo_max: 120, base: 75, dificuldade: 0.8, limiar_contra: 30, resposta: [3, 7], saude: [0, -5, -10], pesa: 'confiança e ambição do dono', falha: 'menos injecções; pode vender o clube' },
   banco: { nome: 'Banco', juro: [0.007, 0.012], prazo_max: 180, base: 73, dificuldade: 1, limiar_contra: 20, resposta: [7, 14], saude: [0, -8, -15], pesa: 'saúde financeira, receitas, garantias e histórico', falha: 'juro de mora; penhora das receitas de TV' },
@@ -270,6 +277,8 @@ export const ANGARIACAO = {
   euros_min: 5,
   euros_max: 100,
   multiplicador_50_1: 2,
+  /** 25/12/2026: uma campanha nunca dá mais do que isto × a receita anual (dava centenas de M€ a clubes com muitos adeptos). */
+  tecto_receita: 0.15,
   intervalo_dias: 365,
   segunda_espera_dias: 90,
   segunda_factor: 0.6,

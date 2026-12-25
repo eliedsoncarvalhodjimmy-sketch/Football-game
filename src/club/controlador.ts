@@ -59,6 +59,9 @@ export function factorCustoInfra(indice: number): number {
   return Math.max(CUSTO_INFRA_RIQUEZA.minimo, Math.pow(indice / 100, CUSTO_INFRA_RIQUEZA.expoente));
 }
 
+/** Despesas que não contam como custo corrente fixo: os próprios salários, os investimentos e o imposto sobre o lucro. */
+const FORA_DO_CORRENTE = new Set(['salarios', 'aquisicoes', 'obras', 'impostos', 'indemnizacoes', 'multas']);
+
 export class ControladorIA implements ClubController {
   readonly tipo = 'ia' as const;
 
@@ -82,7 +85,7 @@ export class ControladorIA implements ClubController {
       const relObras = ctx.euforia && !ctx.crise ? (['euforia'] as const) : (['crise'] as const);
       if (mt.decidir(c, 'obras', dia, ctx, relObras, 1, relObras[0] === 'euforia' ? 'acelera as obras' : 'adia as obras').desvia) fObras = relObras[0] === 'euforia' ? DESVIOS.efeito.obras_euforia : DESVIOS.efeito.obras_crise;
     }
-    const alvo = arrisca ? Math.min(massa, limite + 0.05) : Math.min(massa, limite - 0.03);
+    const alvo = Math.min(arrisca ? Math.min(massa, limite + 0.05) : Math.min(massa, limite - 0.03), this.salariosSustentaveis(e, c) + (arrisca ? F.salarios_sustentaveis.risco : 0));
     const amb = (d ? d.atributos.ambicao / 10 : 1) * (arq?.infra ?? 1);
     // Inércia: os orçamentos não variam mais de 25% por época, excepto em eventos (dono novo, subida, descida).
     const lim = (novo: number, antigo: number) => (!antigo || e.ia?.evento[c] ? novo : Math.max(antigo * (1 - LIMITE_ORCAMENTOS), Math.min(antigo * (1 + LIMITE_ORCAMENTOS), novo)));
@@ -92,6 +95,17 @@ export class ControladorIA implements ClubController {
       infra: lim(F.orcamento_infra * receita * amb * fObras, s.orcInfra[c]),
       staff: e.custoStaffPrevisto(c, receita),
     };
+  }
+
+  /** Fracção da receita corrente que sobra para salários depois dos outros custos correntes da última época fechada
+   *  (25/12/2026). Sem balanço ainda (1.ª época), não limita. */
+  private salariosSustentaveis(e: Economia, c: number): number {
+    const S = F.salarios_sustentaveis, b = e.clubes.balancos[c]?.at(-1);
+    const receita = b ? b.receita - (b.receitas.transferencias ?? 0) : 0;
+    if (!b || receita <= 0) return Infinity;
+    let fixos = 0;
+    for (const r in b.despesas) if (!FORA_DO_CORRENTE.has(r)) fixos += b.despesas[r];
+    return Math.max(S.minimo, 1 - fixos / receita - S.margem);
   }
 
   renovar(w: World, e: Economia, c: number, p: PedidoRenovacao, folha: number): boolean {

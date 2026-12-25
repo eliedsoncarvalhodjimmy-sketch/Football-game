@@ -27,6 +27,10 @@ export const E22 = {
     /** Um evento raro (chegada de uma superestrela) pode ultrapassar o tecto do comercial uma vez em 5 anos por clube. */
     raro_anos: 5,
   },
+  /** Dimensão da base de adeptos (25/12/2026, pedido do utilizador): o tamanho que o clube pode ter segue a reputação actual.
+   *  Alvo = base do ano 0 × e^(declive × (reputação − reputação do ano 0)), entre `razao`; em cada fecho de época anda
+   *  `k` do caminho: com 0,35, ~70% em 3 épocas e ~90% em 5 (crescer ou decair leva 3 a 5 anos). O núcleo local anda mais devagar. */
+  base: { casuais: { declive: 0.045, k: 0.35 }, nucleo: { declive: 0.02, k: 0.12 }, globais: { declive: 0.05, k: 0.25 }, razao: [0.35, 4] as [number, number] },
   /** Reputação: < pequeno = clube pequeno; ≥ gigante = gigante (limites dos globais). */
   reputacao: { pequeno: 60, gigante: 88, global: 85 },
   /** Partilha inicial das camadas (fracções da base de adeptos existente): globais = a + b·((rep−r0)/(100−r0))^e. */
@@ -67,6 +71,8 @@ export const E22 = {
   hospitalidade: { min: 0.08, max: 0.25, r0: 70 },
   /** Camisolas: royalty, quota das camisolas no retalho, preço realizado, authentic, elasticidade, sazonalidade (jan…dez). */
   camisolas: {
+    /** Desempenho desta época (25/12/2026): forma acima ou abaixo do esperado soma ou tira até x às vendas do mês. */
+    desempenho: 0.2,
     royalty: 0.1, quota_retalho: 0.35, preco_realizado: 0.78, authentic_peso: 0.08, authentic_extra: 45, elasticidade: 0.6, expoente_fas: 0.8,
     /** Lançamento em julho (≈25%), pré-época (jul–ago) e Natal ≈ 55% das vendas anuais. */
     sazonalidade: [0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 3.0, 2.0, 0.8, 0.8, 0.8, 2.2],

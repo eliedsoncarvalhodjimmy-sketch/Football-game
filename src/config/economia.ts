@@ -137,6 +137,10 @@ export const FINANCAS_INICIAIS = {
   orcamento_infra: 0.04,
   /** Massa salarial alvo da IA (fracção da receita prevista), abaixo do limite do fair play. */
   massa_salarial_alvo: 0.65,
+  /** Orçamento salarial que o clube aguenta (25/12/2026): 1 − os outros custos correntes da última época (operação, staff, manutenção,
+   *  juros, viagens... em fracção da receita corrente) − a margem para reforços e obras; nunca abaixo do mínimo. Quem arrisca o
+   *  fair play aceita mais `risco`. */
+  salarios_sustentaveis: { margem: 0.05, minimo: 0.42, risco: 0.07 },
   /** Orçamento de transferências: fracção da caixa acima da reserva (só o valor; usado no Prompt 4). */
   transferencias_fraccao_caixa: 0.5,
   /** Reserva de caixa: meses de despesas. */
@@ -179,6 +183,9 @@ export const HISTORICO_CLUBE = { anos: 10 };
  */
 export const CUSTOS_CLUBE = {
   operacionais: 0.75, outros_salarios: 0.1,
+  /** 25/12/2026: os clubes grandes têm lojas, digressões, museu, eventos e digital: os custos operacionais sobem com a receita
+   *  prevista, de ×1 (até receita[0]) a ×mult (a partir de receita[1]). */
+  porte: { receita: [150e6, 800e6] as [number, number], mult: 1.5 },
   imposto: { mes: 5, dia: 10, por_pais: { ENG: 0.25, ESP: 0.25, GER: 0.3, ITA: 0.24, FRA: 0.25, POR: 0.21, NED: 0.258, BRA: 0.34, ARG: 0.35, USA: 0.21, KSA: 0.2 } as Record<string, number>, padrao: 0.25 },
   viagens: {
     nacional: 45_000, internacional: 220_000, paises_grandes: ['BRA', 'USA', 'ARG', 'RUS', 'MEX', 'KSA', 'CHN'], factor_pais_grande: 2.2,

@@ -11,7 +11,7 @@ import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO,
 import { CONHECIMENTO } from '../config/scouting.ts';
 import { ESTATUTOS, EMPRESTIMOS, CONTRATO, FIM_CONTRATO } from '../config/contratosJogador.ts';
 import { lesaoGrave } from './emprestados.ts';
-import { mudarNumero } from '../players/numeros.ts';
+import { mudarNumero, numeroDe } from '../players/numeros.ts';
 import { NUMEROS } from '../config/numeros.ts';
 import { valorMercado, precoPedido } from './valor.ts';
 import { planearDireitos } from './direitos.ts';
@@ -846,11 +846,21 @@ export class MercadoUtilizador {
   pedidosNumero = new Map<number, number>();
   pedidoNumero(j: number, n: number, dono: number, dia: number) {
     this.pedidosNumero.set(j, n);
-    this.avisar(dia, `${this.st.nomes[j]} pede a camisola ${n}, que é de ${this.st.nomes[dono]}. Decide na ficha do jogador (Acções › Mudar número).`);
+    this.avisar(dia, `${this.st.nomes[j]} pede a camisola ${n}, que é de ${this.st.nomes[dono]}. Decide na ficha do jogador (Acções › Mudar número), enquanto a janela estiver aberta.`);
   }
   /** Muda o número de j (comando do utilizador): quem o tinha perde moral; quem recebe o número que pediu ganha. */
-  mudarNumero(j: number, n: number, dia: number) {
+  /** 25/12/2026: só com a janela de transferências aberta. */
+  impedimentoNumero(dia: number): string | null {
+    return this.m.janelaAberta(this.clube, dia) ? null : 'Os números só mudam com a janela de transferências aberta.';
+  }
+  mudarNumero(j: number, n: number, dia: number, comJanela = false) {
+    const imp = comJanela ? this.impedimentoNumero(dia) : null;
+    if (imp) throw new Error(imp);
+    const antes = numeroDe(this.w, j);
     const dono = mudarNumero(this.w, this.clube, j, n, dia);
+    // As camisolas com o número novo vendem mais nas primeiras semanas (25/12/2026).
+    const cam = this.w.economia?.camisolas;
+    if (cam && antes !== n) { cam.numeroMudou.set(j, dia); if (dono >= 0) cam.numeroMudou.set(dono, dia); }
     if (this.pedidosNumero.get(j) === n) { this.st.moral[j] = Math.min(20, this.st.moral[j] + NUMEROS.ganho_pedido); this.pedidosNumero.delete(j); }
     if (dono >= 0) this.avisar(dia, `${this.st.nomes[j]} fica com a camisola ${n}; ${this.st.nomes[dono]} muda para a ${this.st.numero[dono]} e não gostou.`);
   }

@@ -3,7 +3,7 @@
 // Os saldos agregados antigos (dividaBanco, dividaDono) continuam a ser os do motor: ficam sincronizados com os contratos
 // (e um valor mexido por fora — financas.csv, testes, perdões — é reconciliado nos contratos). Lógica pura e determinística.
 import { Rng } from '../core/rng.ts';
-import { DEF_CREDOR, DIVIDA_GERADA, GERACAO_DIVIDA as G, ATRASOS, type Credor } from '../config/dividas.ts';
+import { DEF_CREDOR, juroPorte, DIVIDA_GERADA, GERACAO_DIVIDA as G, ATRASOS, type Credor } from '../config/dividas.ts';
 import { DIVIDA_INICIAL as DI } from '../config/divida.ts';
 import type { ClubStore } from '../club/store.ts';
 
@@ -155,7 +155,7 @@ export class Dividas {
     const receita = Math.max(1, s.receitaPrevista[c]);
     const lista: ContratoDivida[] = (this.porClube[c] = []);
     const fragil = s.dividaBanco[c] > G.fragil_banco * receita;
-    const juro = (cr: Credor) => { const [a, b] = DEF_CREDOR[cr].juro; return fragil ? a + (b - a) * (0.6 + 0.4 * rng.next()) : a + (b - a) * 0.6 * rng.next(); };
+    const juro = (cr: Credor) => { const [a, b] = DEF_CREDOR[cr].juro; return (cr === 'banco' ? juroPorte(receita) : 1) * (fragil ? a + (b - a) * (0.6 + 0.4 * rng.next()) : a + (b - a) * 0.6 * rng.next()); };
     const aMeio = (k: ContratoDivida) => {
       // Contrato já a meio: o original era maior e a prestação original é a do original.
       const f = G.ja_pago[0] + (G.ja_pago[1] - G.ja_pago[0]) * rng.next();

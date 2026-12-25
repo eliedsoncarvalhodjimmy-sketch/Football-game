@@ -10,6 +10,12 @@ export const CAMISOLAS = {
   popularidade: { por_ovr: 0.3, por_golo: 0.06, por_assist: 0.03, max_estatisticas: 2.5, idade_jovem: 21, idade_veterano: 33, factor_jovem: 0.8, factor_veterano: 0.85, novo: 0.6 },
   /** Contratação estrela: vendas a mais do clube = impacto × (OVR − média do onze) / 5 (até `maximo`), a cair até 0 em `semanas_novo`. */
   estrela: { impacto: 0.6, maximo: 1.5, semanas_novo: 8 },
+  /** Número novo (25/12/2026): durante `semanas`, a cair até 0, o jogador vende mais `impacto` × a sua parte das vendas; um
+   *  número icónico pesa `iconico` × mais. */
+  numero: { impacto: 0.9, semanas: 8, iconicos: [7, 9, 10] as readonly number[], iconico: 1.5 },
+  /** Jogador em grande forma (média das últimas notas acima de `nota`): mais `por_ponto` × a sua parte por ponto acima, até
+   *  `maximo`. É uma venda a mais do clube, não só uma repartição diferente. */
+  em_forma: { nota: 7.2, por_ponto: 0.6, maximo: 0.6 },
   /** Jogadores no top do relatório. */
   top: 5,
 } as const;

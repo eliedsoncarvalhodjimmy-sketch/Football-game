@@ -6,6 +6,7 @@
 import type { World } from '../engine/world.ts';
 import { NUMEROS as N } from '../config/numeros.ts';
 import { POSICOES } from '../config/papeis.ts';
+import { Rng } from '../core/rng.ts';
 
 /** Membros do clube: equipa principal (por OVR) e depois a academia. */
 function membros(w: World, c: number): { j: number; academia: boolean }[] {
@@ -81,9 +82,25 @@ export function mudarNumero(w: World, c: number, j: number, n: number, dia: numb
   return dono;
 }
 
+/** Números que vagaram (25/12/2026): na IA, uma vez por ano e com a janela aberta, um dos melhores do plantel troca o seu
+ *  número pelo melhor número clássico da posição que esteja livre. Devolve quantos mudaram. */
+export function herdarNumeros(w: World, c: number, dia: number): number {
+  const st = w.jogadores!, H = N.heranca, rng = Rng.de(w.semente, 'numeros', w.clubes[c].id, dia);
+  const res = numerosDoClube(w, c), usados = new Set(res.values());
+  for (const j of (w.plantel[c] ?? []).filter((x) => st.clube[x] === c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).slice(0, H.herdeiros)) {
+    const cl = N.por_posicao[POSICOES[st.posNat[j]]] ?? [], i = cl.indexOf(res.get(j) ?? 0);
+    const livre = (i < 0 ? cl : cl.slice(0, i)).find((n) => n <= 11 && !usados.has(n));
+    if (livre === undefined || !rng.chance(H.prob)) continue;
+    mudarNumero(w, c, j, livre, dia);
+    return 1;
+  }
+  return 0;
+}
+
 /** Grava os números do clube. As estrelas que chegaram pedem o número que usavam: na IA ficam com ele; no clube do
- *  utilizador (`pedido`), fica o pedido. */
-export function fixarNumeros(w: World, c: number, dia: number, pedido?: (j: number, n: number, dono: number) => void) {
+ *  utilizador (`pedido`), fica o pedido. Trocas entre jogadores só com a janela aberta (`aberta`, 25/12/2026): fora dela
+ *  quem chega (livre, promovido) fica com um número que esteja disponível. */
+export function fixarNumeros(w: World, c: number, dia: number, pedido?: (j: number, n: number, dono: number) => void, aberta = true) {
   const st = w.jogadores!;
   const novos = membros(w, c).filter((m) => st.numeroClube[m.j] !== c + 1);
   if (!novos.length) return;
@@ -96,6 +113,6 @@ export function fixarNumeros(w: World, c: number, dia: number, pedido?: (j: numb
     // Estrela que chega e cujo número está ocupado por alguém do clube.
     if (dono === undefined || m.academia || ordem(w, c, m.j) >= N.estrela_ordem || st.numeroClube[dono] !== c + 1) continue;
     if (pedido) pedido(m.j, quer, dono);
-    else { mudarNumero(w, c, m.j, quer, dia); st.moral[m.j] = Math.min(20, st.moral[m.j] + N.ganho_pedido); }
+    else if (aberta) { mudarNumero(w, c, m.j, quer, dia); st.moral[m.j] = Math.min(20, st.moral[m.j] + N.ganho_pedido); }
   }
 }

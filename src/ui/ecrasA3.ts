@@ -339,15 +339,15 @@ function htmlNxgn(v: VistaScouting, ui: UiAcademia) {
 // ---------------------------------------------------------------- Ficha de jogador (acções do mercado)
 
 /** Mudar o número da camisola (17/12/2026): os números ocupados mostram quem os tem (perde moral se lho tirares). */
-function htmlMudarNumero(id: string, x: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number }) {
+function htmlMudarNumero(id: string, x: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number; fechada?: string | null }) {
   const dono = new Map(x.ocupados.map((o) => [o.n, o.nome]));
   const sel = x.pedido ?? x.actual;
   const ops = Array.from({ length: 99 }, (_, k) => k + 1).map((n) => `<option value="${n}" ${n === sel ? 'selected' : ''}>${n}${n === x.actual ? ' (actual)' : dono.has(n) ? ` · ${esc(dono.get(n)!)}` : ''}${n === x.pedido ? ' · pedido' : ''}</option>`).join('');
-  return `<div class="menu-num">${x.pedido ? `<span class="chip aviso">Pede o n.º ${x.pedido}</span>` : ''}<select data-num-sel="${id}" aria-label="Número da camisola">${ops}</select><button class="btn" data-mudar-numero="${id}">Mudar número</button></div>`;
+  return `<div class="menu-num">${x.pedido ? `<span class="chip aviso">Pede o n.º ${x.pedido}</span>` : ''}<select data-num-sel="${id}" aria-label="Número da camisola" ${x.fechada ? 'disabled' : ''}>${ops}</select><button class="btn" data-mudar-numero="${id}" ${x.fechada ? `disabled title="${esc(x.fechada)}"` : ''}>Mudar número</button>${x.fechada ? `<span class="rot">${esc(x.fechada)}</span>` : ''}</div>`;
 }
 
 export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null, id: string, meu: boolean, janelaAberta = true,
-  numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number }) {
+  numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number; fechada?: string | null }) {
   if (!m) return '';
   // Renovação (15/12/2026): abre a negociação dos termos com o agente (a mesma do Escritório), nunca renova de imediato.
   const renov = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`

@@ -4,7 +4,12 @@ import LIGAS_JSON from '../config/ligas_economia.json';
 import AJUSTE_JSON from '../config/ajuste_salarial.json';
 
 export type TipoComponente = 'igual' | 'posicao' | 'facility' | 'historico' | 'audiencia' | 'social' | 'vitorias' | 'top_n' | 'jovens' | 'interesse';
-export interface Componente { tipo: TipoComponente; peso: number; razao?: number; n?: number }
+export interface Componente {
+  tipo: TipoComponente; peso: number; razao?: number; n?: number;
+  /** Inclinação (25/12/2026): os pesos elevados a isto (audiência e social: 2 por defeito; posição e histórico: 1). Quem tem
+   *  muito mais audiência recebe muito mais, como na realidade; as chaves (percentagens) ficam iguais. */
+  expoente?: number;
+}
 export interface Contrato { duracao_anos: 3 | 5 | number; proxima_renegociacao: number; variacao_min: number; variacao_max: number; forcar_variacao: number | null; pote_seguinte_eur?: number }
 export interface Paraquedas {
   tipo: 'pct_base' | 'valor' | 'pool' | 'italia' | 'pct_quota_max' | 'pct_pote' | 'nenhum' | 'generico';
@@ -50,10 +55,10 @@ function pesosComponente(c: Componente, es: EntradaDistribuicao[]): number[] {
   const n = es.length;
   switch (c.tipo) {
     case 'igual': return es.map(() => 1);
-    case 'posicao': { const pos = rankPor(es, (e) => -e.posicao); return es.map((e) => linear(pos.get(e.clube)!, n, c.razao ?? 4)); }
-    case 'historico': { const r = rankPor(es, (e) => e.historico); return es.map((e) => linear(r.get(e.clube)!, n, c.razao ?? 3)); }
+    case 'posicao': { const pos = rankPor(es, (e) => -e.posicao); return es.map((e) => linear(pos.get(e.clube)!, n, c.razao ?? 4) ** (c.expoente ?? 1)); }
+    case 'historico': { const r = rankPor(es, (e) => e.historico); return es.map((e) => linear(r.get(e.clube)!, n, c.razao ?? 3) ** (c.expoente ?? 1)); }
     case 'facility': { const r = rankPor(es, (e) => e.audiencia); return es.map((e) => linear(r.get(e.clube)!, n, c.razao ?? 2.8)); }
-    case 'audiencia': case 'social': case 'interesse': return es.map((e) => Math.max(1, e.audiencia) ** 2);
+    case 'audiencia': case 'social': case 'interesse': return es.map((e) => Math.max(1, e.audiencia) ** (c.expoente ?? 2));
     case 'vitorias': { const w = es.map((e) => 3 * e.vitorias + e.empates); return w.some((x) => x > 0) ? w : es.map(() => 1); }
     case 'top_n': { const pos = rankPor(es, (e) => -e.posicao); return es.map((e) => (pos.get(e.clube)! <= (c.n ?? 6) ? 1 : 0)); }
     case 'jovens': { const w = es.map((e) => Math.max(0, e.jovens)); return w.some((x) => x > 0) ? w : es.map(() => 1); }

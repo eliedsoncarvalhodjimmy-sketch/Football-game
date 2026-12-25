@@ -18,4 +18,8 @@ export const NUMEROS = {
   importante_ordem: 11,
   antiguidade: 1, antiguidade_anos: 2,
   ganho_pedido: 2,
+  /** 25/12/2026 (pedido do utilizador): os números só mudam com a janela aberta (utilizador e IA). Na IA, todos os anos, na
+   *  primeira semana de `mes` (0 = Janeiro), um dos `herdeiros` melhores do plantel fica com o melhor número clássico da
+   *  posição que tenha ficado livre, com esta probabilidade. */
+  heranca: { mes: 7, herdeiros: 5, prob: 0.5 },
 };
