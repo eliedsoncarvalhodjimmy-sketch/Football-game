@@ -56,7 +56,10 @@ export const IA_MERCADO = {
    *  até `idade_max` anos. O clube não as deixa sair por crise, tenta renovar todos os meses dos 2 últimos anos
    *  (`chance_penultimo` no penúltimo), oferece pelo menos `oferta` × o salário pedido e a vontade de ficar soma `ficar`. */
   estrela_grande: { reputacao: 80, top: 8, idade_max: 31, chance_penultimo: 0.5, oferta: 1.1, ficar: 1.0 },
-  estrela_livre: { top: 12, chance: 0.5, idade_max: 33, acima_nivel: 3, margem_prestigio: 6 },
+  estrela_livre: { top: 12, chance: 0.5, idade_max: 33, acima_nivel: 3, margem_prestigio: 6,
+    /** 25/12/2026: a estrela mundial (OVR a menos de `margem` do nível do 5.º clube do mundo) até `idade` anos só vai para uma liga com
+     *  força desportiva a menos de `forca` da mais forte (as 5 grandes); depois dessa idade aceita qualquer liga. */
+    liga: { margem: 6, idade: 30, forca: 20 } },
   /** Poder de compra do clube (Prompt 6, fecho, decisão do utilizador): depende do clube (receita, dono, dívida), não da
    *  liga. Por receita prevista do clube (o primeiro escalão com receita ≥ x):
    *    janela: orçamento-base = janela × receita × (0,5 + ambição), mais as vendas da janela; tecto: nunca passa tecto × receita;

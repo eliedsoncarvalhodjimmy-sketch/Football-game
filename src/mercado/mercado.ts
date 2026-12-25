@@ -1427,6 +1427,7 @@ export class Mercado {
     // não é comprado para lateral ou trinco de reserva (os plantéis não acumulam centrais e médios).
     const natural = (j: number, n: Necessidade) => st.fam[j * N_POS + IDX_POS[n.pos]] >= FAMILIARIDADE.natural;
     const serve = (j: number, n: Necessidade) => n.urgencia >= PLANO_PLANTEL.urgencia.titular_em_falta && n.motivo === 'profundidade' ? st.fam[j * N_POS + IDX_POS[n.pos]] >= FAMILIARIDADE.competente : natural(j, n);
+    const fd = (c: number) => w.ligas[w.liga[c]].regras.forca_desportiva ?? 0, fdTopo = Math.max(...w.ligas.map((l) => l.regras.forca_desportiva ?? 0));
     for (let c = 0; c < w.clubes.length; c++) {
       if (w.liga[c] < 0) continue;
       if (e.controlador(c).tipo === 'utilizador') continue; // o utilizador decide (Prompt 5)
@@ -1442,8 +1443,10 @@ export class Mercado {
       if (aleatorio(`${w.semente}|estrela-livre|${c}|${segunda}`) < EL.chance) {
         // Só clubes à altura: nível do clube (35 + 0,6 × reputação) a menos de x pontos do da estrela (ou do topo do mundo).
         const nivelC = 35 + 0.6 * w.reputacao[c], topo = 35 + 0.6 * this.reputacaoTopo(segunda);
+        const ligaForte = fd(c) >= fdTopo - EL.liga.forca;
         const alvo = this.livresTopo(segunda).filter((j) => st.clube[j] === -3 && st.idade(j, segunda) <= EL.idade_max && st.ovrNat(j) >= plano.nivel + EL.acima_nivel
-          && nivelC >= Math.min(st.ovrNat(j), topo) - EL.margem_prestigio);
+          && nivelC >= Math.min(st.ovrNat(j), topo) - EL.margem_prestigio
+          && (ligaForte || st.idade(j, segunda) > EL.liga.idade || st.ovrNat(j) < topo - EL.liga.margem));
         if (alvo.length) this.abrir('livre', alvo[0], c, segunda + 1, 0, 0, rng);
       }
       if (!nec.length) continue; // sem necessidade não se compra (acabou o "comprar o melhor possível")

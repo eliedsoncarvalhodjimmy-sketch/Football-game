@@ -46,6 +46,9 @@ describe('renovações e estrelas livres (24/12/2026)', () => {
     expect(st.ovrNat(j)).toBeGreaterThanOrEqual(m.planos.obter(st.clube[j], sim.segunda).nivel);
     // E num clube à altura (não no primeiro pequeno que aparece).
     expect(35 + 0.6 * w.reputacao[st.clube[j]]).toBeGreaterThanOrEqual(Math.min(st.ovrNat(j), 35 + 0.6 * m.reputacaoTopo(sim.segunda)) - IA.estrela_livre.margem_prestigio);
+    // Até aos 30 anos, uma estrela mundial só vai para uma liga do topo (25/12/2026: nunca Boca ou River aos 23).
+    const forca = (c: number) => w.ligas[w.liga[c]].regras.forca_desportiva, max = Math.max(...w.ligas.map((l) => l.regras.forca_desportiva));
+    expect(forca(st.clube[j])).toBeGreaterThanOrEqual(max - IA.estrela_livre.liga.forca);
     // Quem ficou no mesmo clube nunca viu o fim do contrato recuar.
     let recuou = 0;
     for (const [x, [c, f]] of antes) if (st.clube[x] === c && st.fimContrato[x] < f) recuou++;
