@@ -1,4 +1,5 @@
 // Valor de mercado e preço pedido (Prompt 4, Bloco A). Todos os factores limitados e em config/valor.ts.
+import { soPelaClausula } from './politicaClube.ts';
 import { VALOR as V, PRECO as P } from '../config/valor.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { JUNIORES as J } from '../config/academia.ts';
@@ -138,6 +139,8 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   preco *= (absurdo ? premio : Math.min(P.premios.maximo, 1 + (premio - 1) * P.premios.peso)) * (f.talento ?? 1);
   preco = Math.min(P.preco_maximo, clamp(preco, P.razao[0] * valor, (absurdo ? T.razao_maxima : P.razao[1]) * valor));
   if (!absurdo) preco = tectoCaro(valor, preco);
+  // Só vende pela cláusula quem conta para a equipa (política do clube).
+  if (soPelaClausula(w, m, j, dia)) preco = Math.max(preco, m.contratos.clausula[j]);
   return { valor, preco: Math.round(preco / 10000) * 10000, factores: f };
 }
 

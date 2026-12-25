@@ -6,6 +6,8 @@
 import { entradaReforco } from '../equipa/entrosamento.ts';
 import { ESC } from '../academia/academia.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
+import { conhecerElegiveis, elegivel, recusaPolitica, soPelaClausula, temPolitica } from './politicaClube.ts';
+import { POLITICA_BASCA } from '../config/politicaClube.ts';
 import { Rng, hash32 } from '../core/rng.ts';
 import { exJogador } from '../pessoas/carreira.ts';
 import { DEADLINE } from '../config/romano.ts';
@@ -324,6 +326,7 @@ export class Mercado {
     const pref = this.preferenciaClausula(j, c, dia);
     if (st.ovrNat(j) >= top3 && w.economia?.ia?.arquetipo[c] !== 'vendedor') mult *= X.chave;
     else if (pref === 'quer') mult = Math.max(X.minimo, mult * X.saida);
+    if (temPolitica(w, c)) mult = Math.max(mult, POLITICA_BASCA.clausula_minimo);
     return Math.round((valorMercado(w, j, dia, w.economia!.inflacao) * mult) / 100000) * 100000;
   }
 
@@ -342,8 +345,10 @@ export class Mercado {
     if (w.reputacao[c] >= X.grande_reputacao) p *= X.grande_factor;
     const max = comum ? CL.maximo_tradicao : CL.maximo_plantel;
     const com = this.plantel(c).filter((x) => x !== j && this.contratos.clausula[x] > 0).length;
-    if (com >= max && !temAgora) return 0;
-    return rng.chance(Math.min(1, p)) ? this.valorClausula(j, c, dia, rng) : 0;
+    // Clube que só vende pela cláusula (config/politicaClube.ts): todos os contratos a têm.
+    const sempre = temPolitica(w, c);
+    if (com >= max && !temAgora && !sempre) return 0;
+    return rng.chance(sempre ? 1 : Math.min(1, p)) ? this.valorClausula(j, c, dia, rng) : 0;
   }
 
   /** Cláusula de um contrato novo da IA (no arranque e nas contratações). */
@@ -360,6 +365,7 @@ export class Mercado {
     let p = clamp((Math.min(st.ovrNat(j), topo) - nivel - R.margem) / R.escala, 0, R.maximo) * (R.base_ambicao + (1 - R.base_ambicao) * st.oculto(j, 'amb') / 20);
     if (this.contratos.formadoClube[j] === c) p *= R.formado;
     if (st.idade(j, dia) >= R.veterano_idade) p *= R.veterano;
+    if (temPolitica(w, c)) p *= POLITICA_BASCA.recusa_renovar;
     return p;
   }
 
@@ -486,7 +492,9 @@ export class Mercado {
   }
 
   /** Amostra de livres do grupo (a lista pode ser longa): até n, ao acaso. */
-  private amostraLivres(g: string, n: number, rng: Rng): number[] {
+  private amostraLivres(g: string, n: number, rng: Rng, c: number): number[] {
+    // Clube com política de origem: vê todos os elegíveis, que são poucos.
+    if (temPolitica(this.w, c)) return (this.livres.get(g) ?? []).filter((j) => elegivel(this.w, c, j));
     const a = this.livres.get(g) ?? [];
     if (a.length <= n) return a;
     const out: number[] = [];
@@ -500,7 +508,7 @@ export class Mercado {
     const out: { j: number; est: number }[] = [];
     for (const j of sc.conhecidos(c)) {
       const d = st.clube[j];
-      if (d < 0 || d === c || w.liga[d] < 0 || this.grupo(j) !== g || this.contratos.emprestimo.has(j)) continue;
+      if (d < 0 || d === c || w.liga[d] < 0 || !elegivel(w, c, j) || this.grupo(j) !== g || this.contratos.emprestimo.has(j)) continue;
       const id = st.idade(j, dia);
       if (id < i0 || id > i1) continue;
       if (sc.nivel(c, j, dia) < CONHECIMENTO.minimo_alvo) continue;
@@ -545,6 +553,8 @@ export class Mercado {
 
   /** Regras de entrada de um negócio: vaga no escalão jovem de destino ou, na equipa principal, as regras de inscrição. */
   inscricaoEntrada(j: number, c: number, tipo: TipoNegocio | undefined, util: boolean): string | null {
+    const pol = recusaPolitica(this.w, c, j);
+    if (pol) return pol;
     const esc = this.escalaoJovemEntrada(j, c, tipo);
     if (esc) return this.w.academia!.vagaEscalao(c, esc);
     return this.podeInscrever(j, c, util ? undefined : tipo);
@@ -564,6 +574,8 @@ export class Mercado {
   /** Pode o clube inscrever o jogador? (tamanho do plantel, mínimo de nacionais, máximo de estrangeiros) */
   /** `tipo`: negócio da IA (a lista cheia só trava livres e empréstimos); sem tipo (utilizador), trava tudo. */
   podeInscrever(j: number, c: number, tipo?: TipoNegocio): string | null {
+    const pol = recusaPolitica(this.w, c, j);
+    if (pol) return pol;
     const w = this.w;
     const l = w.liga[c];
     if (l < 0) return null;
@@ -624,7 +636,7 @@ export class Mercado {
     // Recém-contratado (19/12/2026): só se vende depois de 6 meses de contrato.
     if ((tipo === 'transferencia' || tipo === 'clausula') && this.vendivelEm(j) > dia) return null;
     // Proibição de contratar (src/club/proibicao.ts): o clube não abre negócios de entrada.
-    if (proibicaoContratar(this.w.economia, comprador)) return null;
+    if (proibicaoContratar(this.w.economia, comprador) || recusaPolitica(this.w, comprador, j)) return null;
     const vend = tipo === 'livre' ? -1 : st.clube[j];
     // Deadline Day: nos últimos dias da janela a IA entra em pânico e paga mais (oferta e lance máximo).
     if (tipo === 'transferencia' && this.janelaAberta(comprador, dia) && this.fimJanela(comprador, dia) - dia <= DEADLINE.panico_dias) {
@@ -906,9 +918,11 @@ export class Mercado {
     const pp = pontuarProposta(w, this, j, { clube: comprador, salario, minutos, emprestimo: tipo === 'emprestimo' }, dia);
     // Ir para os Sub-21/Sub-18 pesa contra, excepto num clube mais prestigiado do que o actual (os juniores de um grande atraem).
     const actual = st.clube[j], penJovem = esc && !(actual >= 0 && w.reputacao[comprador] > w.reputacao[actual]) ? IV.escalao_jovem : 0;
-    const total = pp.total - penJovem;
+    // Clube da terra (política do clube): pesa a favor.
+    const casa = temPolitica(w, comprador) ? POLITICA_BASCA.interesse_casa : 0;
+    const total = pp.total - penJovem + casa;
     // O que o clube comprador desperta (sem o salário e a ligação ao clube actual, que se tratam nos termos pessoais).
-    const clube = IV.parcelas_clube.reduce((a, k) => a + (pp.parcelas[k] ?? 0), 0) - penJovem;
+    const clube = IV.parcelas_clube.reduce((a, k) => a + (pp.parcelas[k] ?? 0), 0) - penJovem + casa;
     const quer = this.contratos.descontentamento[j] >= DECISAO.pede_saida || this.contratos.listado[j] === 2 || total >= DECISAO.limiar + IV.margem_quer_ir;
     return { total, clube, semEspaco: esc > 0 || estatuto === 'suplente', quer };
   }
@@ -949,6 +963,7 @@ export class Mercado {
     const contra = () => ({ contra: Math.round((n.oferta + N.contra * (n.pedido - n.oferta)) / 10000) * 10000 });
     const base: 'aceitar' | 'recusar' | { contra: number } = n.idolo ? 'recusar' : n.oferta >= n.pedido ? 'aceitar' : n.oferta >= limiar * n.pedido ? contra() : 'recusar';
     if (c < 0 || n.tipo !== 'transferencia') return base;
+    if (soPelaClausula(w, this, j, dia)) return n.oferta >= n.pedido ? 'aceitar' : 'recusar'; // só pela cláusula
     // O jogador quer sair: o vendedor não trava a venda pelo contexto.
     if (base === 'aceitar' && n.pressao) return base;
     // Prompt 18: desvios por contexto.
@@ -1196,6 +1211,7 @@ export class Mercado {
     const mes = new Date(segunda * 864e5).getUTCMonth();
     if (mes === 4 || mes === 10) { this.gastoJanela.clear(); this.vendasJanela.clear(); this.ficaJanela.clear(); }
     // IA: novas abordagens (compras e empréstimos na janela; livres sempre que faltam jogadores).
+    conhecerElegiveis(w, segunda);
     this.emprestimosAMeio(segunda);
     this.devolucoesPorLesao(segunda);
     this.abordagens(segunda, rng);
@@ -1444,7 +1460,7 @@ export class Mercado {
         // Só clubes à altura: nível do clube (35 + 0,6 × reputação) a menos de x pontos do da estrela (ou do topo do mundo).
         const nivelC = 35 + 0.6 * w.reputacao[c], topo = 35 + 0.6 * this.reputacaoTopo(segunda);
         const ligaForte = fd(c) >= fdTopo - EL.liga.forca;
-        const alvo = this.livresTopo(segunda).filter((j) => st.clube[j] === -3 && st.idade(j, segunda) <= EL.idade_max && st.ovrNat(j) >= plano.nivel + EL.acima_nivel
+        const alvo = this.livresTopo(segunda).filter((j) => st.clube[j] === -3 && elegivel(w, c, j) && st.idade(j, segunda) <= EL.idade_max && st.ovrNat(j) >= plano.nivel + EL.acima_nivel
           && nivelC >= Math.min(st.ovrNat(j), topo) - EL.margem_prestigio
           && (ligaForte || st.idade(j, segunda) > EL.liga.idade || st.ovrNat(j) < topo - EL.liga.margem));
         if (alvo.length) this.abrir('livre', alvo[0], c, segunda + 1, 0, 0, rng);
@@ -1459,7 +1475,7 @@ export class Mercado {
         this.propostasAgentes(c, g, segunda, rng);
         const sc = this.scouting;
         const semTitular = urgente?.texto.includes('titular');
-        const cand = this.amostraLivres(g, IA.amostra_livres, rng).filter((j) => serve(j, n) && (semTitular || this.livreConhecido(c, j, segunda)))
+        const cand = this.amostraLivres(g, IA.amostra_livres, rng, c).filter((j) => serve(j, n) && (semTitular || this.livreConhecido(c, j, segunda)))
           .map((j) => ({ j, est: sc.estimarOVR(c, j, segunda).estimado })).filter((x) => x.est >= n.nivelMin - (semTitular ? 12 : IA.livre_falta_margem) && x.est <= nivel + IA.livre_acima);
         const melhor = cand.sort((a, b) => b.est - a.est)[0]?.j;
         if (melhor !== undefined) this.abrir('livre', melhor, c, segunda + rng.int(0, 4), 0, 0, rng);
@@ -1560,7 +1576,7 @@ export class Mercado {
         }
         // Livres conhecidos que servem a necessidade: sem custo de transferência, preferidos.
         const sc = this.scouting;
-        for (const j of this.amostraLivres(g, IA.amostra_livres, rng)) {
+        for (const j of this.amostraLivres(g, IA.amostra_livres, rng, c)) {
           if (!serve(j, n) || !this.livreConhecido(c, j, segunda)) continue;
           const id = st.idade(j, segunda);
           if (id < i0 - 2 || id > i1 + 3) continue;
@@ -1678,7 +1694,7 @@ export class Mercado {
     for (let k = 0; k < P.colocar_amostra; k++) {
       const d = emJogo[rng.int(0, emJogo.length - 1)];
       // Quem luta pela permanência não quer jovens emprestados (quer jogadores feitos).
-      if (d === c || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.janelaAberta(d, segunda + 3)) continue;
+      if (d === c || !elegivel(w, d, j) || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.janelaAberta(d, segunda + 3)) continue;
       // Prompt 18, Bloco 3: os empréstimos ficam do mesmo lado do mundo (Europa ou fora dela).
       if (europeia(this.atractividade.regiao[d] ?? 'outra') !== europeia(this.atractividade.regiao[c] ?? 'outra')) continue;
       const n = this.planos.porClube.get(d)?.necessidades.find((x) => x.motivo === 'profundidade' && st.fam[j * NP + IDX_POS[x.pos]] >= FAMILIARIDADE.natural && st.ovrNat(j) >= x.nivelMin);

@@ -5,6 +5,7 @@
 import { entradaJunior } from '../equipa/entrosamento.ts';
 import { nivelBloco23, fraccaoVizinhos } from '../economia/infra23Motor.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
+import { elegivel, marcarJovem, temPolitica } from '../mercado/politicaClube.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
 import { escalaoEditado, fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { PLANO_PLANTEL } from '../config/negociacao.ts';
@@ -227,6 +228,7 @@ export class Academia {
 
   private paisIntake(c: number, rng: Rng): string {
     const pais = this.w.clubes[c].pais;
+    if (temPolitica(this.w, c)) return pais;
     // Prompt 23: a residência define o raio de recrutamento (0–20% de vizinhos; 10% num clube típico).
     const e = this.w.economia;
     if (!rng.chance(e && c < e.clubes.n ? fraccaoVizinhos(e, c) : I.vizinhos)) return pais;
@@ -356,6 +358,7 @@ export class Academia {
     this.ovrInicio[j] = st.ovrNat(j);
     this.entrada[j] = Math.max(dia - Math.round((idade - CO.idade_inicio) * 365), st.nasc[j] + CO.idade_inicio * 365);
     if (this.w.mercado) this.w.mercado.contratos.formadoClube[j] = c;
+    marcarJovem(this.w, j, c, pais, !!paisNome);
     return j;
   }
 
@@ -957,7 +960,7 @@ export class Academia {
       let melhor = -1, mv = -Infinity;
       for (const j of sc.conhecidos(c)) {
         const d = st.clube[j];
-        if (d < 0 || d === c || this.escalao[j] !== ESC.sub18 || (soDestaques && !this.destaques.has(j))) continue;
+        if (d < 0 || d === c || this.escalao[j] !== ESC.sub18 || (soDestaques && !this.destaques.has(j)) || !elegivel(w, c, j)) continue;
         if (w.reputacao[c] < w.reputacao[d] + AL.diferenca_reputacao) continue;
         const a = st.idade(j, dia);
         if (a < AL.idade[0] || a >= AL.idade[1] + 1) continue;

@@ -6,6 +6,8 @@
 // vender e emprestar continuam.
 import { PROIBICAO_CONTRATAR as P } from '../config/divida.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
+import { POLITICA_BASCA } from '../config/politicaClube.ts';
+import { temPolitica } from '../mercado/politicaClube.ts';
 import type { World } from '../engine/world.ts';
 
 export interface Proibicao { motivo: 'insolvencia' | 'divida_clubes'; texto: string; ate: string }
@@ -31,6 +33,7 @@ export function proibicaoContratar(e: Economia | null | undefined, c: number): P
 /** Avisos de mercado de um clube (ficha do clube e ecrã do mercado): proibição de contratar e restrição do fair play. */
 export function restricoesMercado(w: World, c: number): string[] {
   const out: string[] = [];
+  if (temPolitica(w, c)) out.push(`${POLITICA_BASCA.nome}. Não vende quem conta para a equipa: remete para a cláusula de rescisão.`);
   const p = proibicaoContratar(w.economia, c);
   if (p) out.push(`${p.texto} Dura ${p.ate}. Vender e emprestar continuam possíveis.`);
   const mg = w.mercado?.margemRestricaoFfp(c);

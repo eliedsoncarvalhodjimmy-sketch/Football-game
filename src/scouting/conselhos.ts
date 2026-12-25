@@ -2,6 +2,7 @@
 // O olheiro "vê" o OVR com um erro que depende da qualidade do departamento (avaliação dos olheiros e do chefe) e do
 // conhecimento do jogador; os conselhos decidem-se pelo que ele vê, e por isso podem estar errados. Cada conselho guarda
 // se acertou (pelos valores reais) só para os testes e o relatório: a vista nunca o mostra.
+import { elegivel } from '../mercado/politicaClube.ts';
 import { hash32 } from '../core/rng.ts';
 import { CONSELHOS as K } from '../config/conselhos.ts';
 import { VALOR as V } from '../config/valor.ts';
@@ -69,7 +70,7 @@ export class Conselhos {
     const precoDe = (j: number) => precos.get(j) ?? precos.set(j, precoPedido(w, this.m, j, c, dia, 1).preco).get(j)!;
     for (const j of sc.conhecidos(c)) {
       const cl = st.clube[j];
-      if (cl < 0 || cl === c) continue;
+      if (cl < 0 || cl === c || !elegivel(w, c, j)) continue;
       const conh = sc.nivel(c, j, dia);
       if (conh < K.conhecimento_minimo) continue;
       const g = grupoPos(st.posNat[j]), real = st.ovrNat(j), vis = this.visto(c, j, q, conh, ano);
@@ -109,7 +110,7 @@ export class Conselhos {
       const va = this.visto(c, a, q, sc.nivel(c, a, dia), ano);
       let melhor = -1, mv = -Infinity, mp = 0;
       for (const j of sc.conhecidos(c)) {
-        if (j === a || st.clube[j] < 0 || st.clube[j] === c || st.posNat[j] !== st.posNat[a]) continue;
+        if (j === a || st.clube[j] < 0 || st.clube[j] === c || !elegivel(w, c, j) || st.posNat[j] !== st.posNat[a]) continue;
         if (Math.abs(st.idade(j, dia) - ia) > K.alternativa_idade || st.adequacao(j, papel) < adA - K.alternativa_adequacao) continue;
         const conh = sc.nivel(c, j, dia);
         if (conh < K.conhecimento_minimo) continue;

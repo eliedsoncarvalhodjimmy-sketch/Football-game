@@ -6,6 +6,7 @@ import { N_PAPEIS } from '../config/papeis.ts';
 import { PLANTEL_FM, ACADEMIA_FM, ESTATUTO_FM_LISTADO, CONTRATO_ESTIMADO } from '../config/fm27.ts';
 import { ESTATUTOS } from '../config/contratosJogador.ts';
 import { MARCA_FM, type PlayerStore } from '../players/store.ts';
+import { definirBascosReais } from '../mercado/politicaClube.ts';
 import { Rng } from '../core/rng.ts';
 import { fimDeEpoca } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
@@ -38,7 +39,7 @@ export function linhaDoFm(r: Record<string, string>): boolean { return !!r.fm_ui
 /** Cria os jogadores das linhas do FM27 (players.csv do overlay). Os principais entram no plantel; os outros ficam à espera da academia. */
 export function carregarJogadoresFm(w: World, st: PlayerStore, linhas: Record<string, string>[], dia: number, assinatura: string): EstadoFm27 {
   const est: EstadoFm27 = { assinatura, comDados: new Uint8Array(w.clubes.length), secundarios: new Map(), descemSub21: new Set(), contratos: [], ajustes: [] };
-  const idxClube = new Map(w.clubes.map((c, i) => [c.id, i]));
+  const idxClube = new Map(w.clubes.map((c, i) => [c.id, i])), bascos: string[] = [];
   for (const r of linhas) {
     const c = idxClube.get(r.clube);
     if (c === undefined) continue;
@@ -78,6 +79,7 @@ export function carregarJogadoresFm(w: World, st: PlayerStore, linhas: Record<st
     let m = 0;
     for (const k of (r.marcas ?? '').split(';').filter(Boolean)) m |= MARCA_FM[k as keyof typeof MARCA_FM] ?? 0;
     st.marcaFm[i] = m;
+    if (m & MARCA_FM.basco) bascos.push(r.id);
     st.salario[i] = Number(r.salario) || 0;
     // Calendário único (Agosto–Maio): um contrato real que acaba a meio da época (ex.: Dezembro, ano civil) estende-se
     // até 30/06; os contratos só acabam na passagem de época (DECISIONS).
@@ -90,6 +92,7 @@ export function carregarJogadoresFm(w: World, st: PlayerStore, linhas: Record<st
     if (r.equipa === 'principal') w.plantel[c].push(i);
     else { const a = est.secundarios.get(c) ?? []; a.push(i); est.secundarios.set(c, a); }
   }
+  definirBascosReais(bascos);
   ajustarPlantelPrincipal(w, st, est, dia);
   return est;
 }

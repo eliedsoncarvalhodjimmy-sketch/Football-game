@@ -2,6 +2,7 @@
 // Cada clube só conhece os jogadores que os seus scouts viram, os que jogaram contra si e os que lhe foram propostos.
 // O conhecimento (0–100) decai com o tempo; cada atributo aparece como intervalo que estreita com as observações; os
 // ocultos aparecem tarde e o potencial é o último e o mais impreciso. O motor continua a usar os valores reais.
+import { elegivel, temPolitica } from '../mercado/politicaClube.ts';
 import { precisaoScout } from '../economia/infra23.ts';
 import { coberturaScouting } from '../economia/infra23Motor.ts';
 import { Rng, hash32 } from '../core/rng.ts';
@@ -194,7 +195,8 @@ export class Scouting {
     const n0 = this.nivel(c, j, dia), x = K.decrescente_a_partir;
     const n = Math.min(100, linear ? n0 + Math.round(ganho) : Math.round(n0 + ganho * (n0 <= x ? 1 : Math.pow((100 - n0) / (100 - x), 0.7))));
     m.set(j, n * 65536 + Math.max(0, Math.min(65535, dia - this.base)));
-    if (m.size > K.maximo_por_clube) {
+    // O clube com política de origem não esquece os elegíveis (são todos os que pode contratar).
+    if (m.size > K.maximo_por_clube && !(temPolitica(this.w, c) && elegivel(this.w, c, j))) {
       // Esquece o menos conhecido (amostra de 30, para não ordenar tudo).
       let pior = -1, pv = Infinity, k = 0;
       for (const [x, v] of m) { if (++k > 30) break; const nv = Math.floor(v / 65536); if (nv < pv) { pv = nv; pior = x; } }

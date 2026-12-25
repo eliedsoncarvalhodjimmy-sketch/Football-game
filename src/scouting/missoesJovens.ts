@@ -5,6 +5,7 @@
 // Os nomes vêm das academias do jogo (Sub-18 e Sub-21 dos clubes desse país) e de clubes locais fora do jogo (gerados no
 // relatório, fora do mundo até serem contratados).
 import { proibicaoContratar } from '../club/proibicao.ts';
+import { elegivel, marcarJovem, recusaPolitica } from '../mercado/politicaClube.ts';
 import { Rng } from '../core/rng.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
@@ -142,7 +143,7 @@ export class MissoesJovens {
     const fora = CONFEDERACAO_PAIS[m.pais] !== CONFEDERACAO_PAIS[w.clubes[m.clube].pais];
     const larg = Math.max(M.largura_min, (M.largura_base - aval / M.largura_divisor) * (fora ? 1 + Math.max(0, 10 - adapt) * M.fora_regiao_por_ponto : 1));
     const grupo = GRUPO_POS[m.posicao];
-    const okPos = (j: number) => !vistos.has(j) && (!grupo || grupo.includes(POSICOES[st.posNat[j]]));
+    const okPos = (j: number) => !vistos.has(j) && elegivel(w, m.clube, j) && (!grupo || grupo.includes(POSICOES[st.posNat[j]]));
     // Candidatos das academias do jogo (Sub-18 e Sub-21 dos clubes do país), 15–18 anos, fora do próprio clube.
     const cand: number[] = [];
     for (let c = 0; c < w.clubes.length; c++) {
@@ -174,6 +175,7 @@ export class MissoesJovens {
     const idade = M.idade[0] + rng.next() * (M.idade[1] - M.idade[0] + 0.9);
     const pos = rng.pick(POS_GERAR[m.posicao]) as (typeof POSICOES)[number];
     const j = this.ac.juventude.jovemDoPais(m.pais, dia, rng, idade, pos, `m${m.clube}_${m.id}_${++this.seq}`);
+    marcarJovem(this.w, j, m.clube, m.pais);
     this.externos.set(j, { clubeLocal: localClube(m.pais, j), ate: dia + M.validade_dias });
     return j;
   }
@@ -206,6 +208,8 @@ export class MissoesJovens {
     if (!this.missoes.some((m) => m.clube === c && m.nomes.some((x) => x.jogador === j))) return 'não está num relatório do clube';
     const pb = proibicaoContratar(w.economia, c);
     if (pb) return `${pb.texto} Dura ${pb.ate}`;
+    const pol = recusaPolitica(w, c, j);
+    if (pol) return pol;
     if (st.clube[j] >= 0) {
       if (!this.ac.escalao[j]) return 'já não está num escalão de formação';
       return this.ac.transferirJovem(j, c, dia);

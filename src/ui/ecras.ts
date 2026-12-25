@@ -7,7 +7,7 @@ import type { Instrucoes } from '../config/tacticas.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 import { acoesJogador } from './ecrasA3.ts';
-import { SELO_ACADEMIA } from './ecrasA4.ts';
+import { SELO_ACADEMIA, SELO_BASCO } from './ecrasA4.ts';
 import { destaqueDoPapel } from '../config/destaquePapel.ts';
 import type { IdAtributo } from '../config/atributos.ts';
 
@@ -183,7 +183,7 @@ export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
   return `<div class="topo"><h1>Ficha do jogador</h1>${sc ? `<span class="sub">Conhecimento do scouting: <span class="chip ${sc.conhecimento >= 80 ? 'bom' : sc.conhecimento >= 50 ? 'aviso' : 'mau'}">${sc.conhecimento}%</span>${sc.vies ? ` · o olheiro ${esc(sc.vies)}` : ''}</span>` : ''}<div class="direita" style="display:flex;gap:8px;flex-wrap:wrap">${acoesJogador(v.mercado, p.id, v.meu, true, v.numeros ? { ...v.numeros, actual: v.numero } : undefined)}${v.despromover ? (v.despromoverMotivo ? `<span class="chip aviso" title="Não se pode despromover agora">↓ ${v.despromover}: ${esc(v.despromoverMotivo)}</span>` : `<button class="btn" data-despromover="${p.id}" data-nome="${esc(p.nome)}" data-para="o ${v.despromover}" title="Desce de escalão: a moral cai">↓ ${v.despromover}</button>`) : ''}<button class="btn" data-voltar="1">‹ Voltar</button></div></div>
   <div class="grelha">
     <section class="c s12 hero-jog">
-      <div class="hj-cab"><div class="hj-nome"><b>${esc(partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1].toUpperCase()}` : p.nome.toUpperCase())}</b><span>${esc(p.nome)} · ${esc(v.pais)} · ${v.peso} kg · ${v.alturaGerada ? `<span title="Altura gerada (a partir da impulsão e da posição)">${v.altura} cm*</span>` : `${v.altura} cm`} · ${p.idade} anos</span>${p.academia ? SELO_ACADEMIA : ''}</div>${v.numero ? `<span class="hj-num" title="Número da camisola">${v.numero}</span>` : ''}<span class="hj-pos">${p.pos}</span>
+      <div class="hj-cab"><div class="hj-nome"><b>${esc(partes.length > 1 ? `${partes[0][0]}. ${partes[partes.length - 1].toUpperCase()}` : p.nome.toUpperCase())}</b><span>${esc(p.nome)} · ${esc(v.pais)} · ${v.peso} kg · ${v.alturaGerada ? `<span title="Altura gerada (a partir da impulsão e da posição)">${v.altura} cm*</span>` : `${v.altura} cm`} · ${p.idade} anos</span>${p.academia ? SELO_ACADEMIA : ''}${p.basco ? SELO_BASCO : ''}</div>${v.numero ? `<span class="hj-num" title="Número da camisola">${v.numero}</span>` : ''}<span class="hj-pos">${p.pos}</span>
         <span class="hj-pe" title="Pé preferido: ${v.pe} · esquerdo ${v.peEsq}/20 · direito ${v.peDir}/20">${v.pe[0]}</span><span class="hj-moral" title="Moral ${p.moral}/20">${p.moral}</span><span class="hj-ovr" style="background:${ovrCor}${sc ? ';font-size:22px' : ''}">${ovrTxt}</span></div>
       <div class="hj-corpo">
         <div class="hj-avatar">${rosto(p.rosto, 220)}</div>

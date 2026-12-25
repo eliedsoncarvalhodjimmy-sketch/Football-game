@@ -9,7 +9,7 @@ import { OVR_FM } from '../config/fm27.ts';
 export const ORIGEM_JOGADOR = ['gerado', 'real', 'manual'] as const;
 export type OrigemJogador = (typeof ORIGEM_JOGADOR)[number];
 /** Bits de PlayerStore.marcaFm (Prompt 13). */
-export const MARCA_FM = { salario_estimado: 1, valor_estimado: 2, contrato_estimado: 4, nacionalidade_por_confirmar: 8, gerado: 16, excedente: 32, reserva: 64 } as const;
+export const MARCA_FM = { salario_estimado: 1, valor_estimado: 2, contrato_estimado: 4, nacionalidade_por_confirmar: 8, gerado: 16, excedente: 32, reserva: 64, /** Basco ou formado no País Basco (config/politicaClube.ts). */ basco: 128 } as const;
 
 /** Pesos de cada papel como vector denso normalizado (soma 1). */
 export const PESOS_PAPEL: Float32Array[] = PAPEIS.map((p) => {

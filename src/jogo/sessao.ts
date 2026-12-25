@@ -2,6 +2,7 @@
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
 import { iniciarCoesao } from '../equipa/entrosamento.ts';
+import { garantirMarcas } from '../mercado/politicaClube.ts';
 import { sedeDoJogo, escolherCandidatura, desistirSede } from '../competicoes/finaisUefa/motor.ts';
 import { vistaCerimonia, type VistaCerimonia } from './vistaCerimonia.ts';
 import type { EscolhaPlaneamento } from '../gabinete/planeamento.ts';
@@ -1191,6 +1192,8 @@ export class Sessao {
     w.economia?.staff?.garantirEstilos();
     // 25/12/2026: entrosamento das equipas (gravações antigas: medido pelo tempo do treinador no clube).
     if (!w.coesao && w.jogadores) iniciarCoesao(w, this.hoje);
+    // 25/12/2026: política do Athletic (gravações antigas: marca os jogadores bascos).
+    garantirMarcas(w);
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();

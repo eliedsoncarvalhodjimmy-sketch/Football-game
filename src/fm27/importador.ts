@@ -42,6 +42,8 @@ export interface RelatorioImportacao {
   livres: { retirados: RetiradosLivres; lista: RetiradosLivres; foraNaExtracao?: RetiradosLivres };
 }
 
+/** Nacionalidade basca: a extração do FM27 traz-na sem nome (só o número). Marca os elegíveis (config/politicaClube.ts). */
+const BASCO_FM = /(^|[;,\s])id 200($|[;,\s])/;
 const PES = ['direito', 'esquerdo', 'ambos'];
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -273,6 +275,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
         dono = externos.get(r.clube_dono)!;
       }
     }
+    if (BASCO_FM.test(r.outras_nacionalidades ?? '')) marcas.push('basco');
     const linha: (string | number)[] = [
       `fm${r.fm_uid}`, r.nome, r.data_nascimento, pais, clube, j.posNat, j.secundarias.join(';'), PES[j.pe], potencialDePa(j.pa, ovr),
       ...Array.from(j.atr.subarray(0, N_ATR)), ...Array.from(j.ocu), j.peEsq, j.peDir,

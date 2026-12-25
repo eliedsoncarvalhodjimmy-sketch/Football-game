@@ -3,6 +3,7 @@
 // Tudo determinístico (sem sorteios): as respostas dependem só do estado do mundo e das propostas, por isso os comandos
 // gravados reproduzem as mesmas negociações ao carregar.
 import { proibicaoContratar } from '../club/proibicao.ts';
+import { elegivel, recusaPolitica, soPelaClausula } from './politicaClube.ts';
 import type { Direito } from './direitos.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { fimDeEpoca, fimEmprestimo, tectoSalario } from '../economia/contratos.ts';
@@ -180,6 +181,7 @@ export class MercadoUtilizador {
     // Proibição de contratar (insolvência ou dívida a clubes e atletas: src/club/proibicao.ts).
     const pb = proibicaoContratar(w.economia, c);
     if (pb) throw new Error(`${pb.texto} Dura ${pb.ate}. Podes vender e emprestar.`);
+    { const pol = recusaPolitica(w, c, j); if (pol) throw new Error(`Não o podes contratar: ${pol}.`); }
     const insc = m.inscricaoEntrada(j, c, tipo, true);
     if (insc) throw new Error(`Não o podes inscrever: ${insc}.`);
     if (tipo === 'clausula') this.verificarFfp(m.contratos.clausula[j]);
@@ -209,7 +211,7 @@ export class MercadoUtilizador {
     }
     if (tipo === 'transferencia') {
       const pp = precoPedido(w, m, j, c, dia, m.interessados(j).length + 1);
-      n.pedido = it?.quer ? r4(pp.preco * (1 - IV.desconto_pressao)) : pp.preco; n.piso = r4(n.pedido * NC.piso);
+      n.pedido = it?.quer ? r4(pp.preco * (1 - IV.desconto_pressao)) : pp.preco; n.piso = r4(n.pedido * (soPelaClausula(w, m, j, dia) ? 1 : NC.piso));
       n.fala = `${vn}: "${it?.quer ? `${st.nomes[j]} quer sair e pressiona-nos. ` : ''}Pedimos ${fE(n.pedido)} à vista."`;
     } else if (tipo === 'emprestimo') {
       n.fala = `${vn}: "Emprestamos se pagarem pelo menos ${Math.round(this.salarioExigido(j) * 100)}% do salário."`;
@@ -291,6 +293,7 @@ export class MercadoUtilizador {
   pertoDoFim(j: number, dia: number) { const f = this.st.fimContrato[j]; return f > dia && (f - dia) / 30 <= CONTRATO.pre_contrato_meses; }
   private abrirPreContrato(j: number, dia: number): NegUtilizador {
     const w = this.w, st = this.st, m = this.m, c = this.clube, vend = st.clube[j];
+    { const pol = recusaPolitica(w, c, j); if (pol) throw new Error(`Não o podes contratar: ${pol}.`); }
     if (vend < 0) throw new Error('O jogador não tem clube.');
     if (m.contratos.emprestimo.has(j)) throw new Error('O jogador está emprestado.');
     if (!this.pertoDoFim(j, dia)) throw new Error(`Só há pré-contrato nos últimos ${CONTRATO.pre_contrato_meses} meses de contrato.`);
@@ -359,7 +362,7 @@ export class MercadoUtilizador {
    *  com potencial para lá chegar; nunca acima da idade máxima. */
   interessaTroca(t: number, d: number, dia: number): boolean {
     const st = this.st, X = NC.exige, idade = st.idade(t, dia);
-    if (idade > X.troca_idade_maxima) return false;
+    if (idade > X.troca_idade_maxima || !elegivel(this.w, d, t)) return false;
     const top = this.m.plantel(d).map((x) => st.ovrNat(x)).sort((a, b) => b - a).slice(0, 18);
     const media = top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0;
     return st.ovrNat(t) >= media - X.troca_ovr_margem || (idade <= X.troca_idade_jovem && st.pot[t] >= media);

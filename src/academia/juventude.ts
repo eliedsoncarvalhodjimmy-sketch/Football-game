@@ -2,6 +2,8 @@
 // PA decrescente) + realização, diáspora, elegibilidade e pool exterior. Substitui o intake por clube do Prompt 4 §3.3
 // (6–12 por clube pela tabela) e a atribuição de potencial por clube do Prompt 7, Bloco C.
 // Determinístico: cada país tem o seu fluxo (semente, país, ano); o draft tem o do ano.
+import { POLITICA_BASCA } from '../config/politicaClube.ts';
+import { temPolitica } from '../mercado/politicaClube.ts';
 import { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Academia } from './academia.ts';
@@ -39,6 +41,8 @@ export interface ClubeDraft {
   c: number; pais: string; conf: string; rep: number; repLiga: number; qCampos: number; qRes: number;
   /** Cobertura do departamento de scouting (0–1) e nível de quem avalia os jovens (1–20). */
   cob: number; scout: number; dinheiro: number; vagas: number; utilizador: boolean;
+  /** Só capta jovens deste país (política de origem do clube). */
+  soPais?: string;
 }
 export interface ResultadoDraft {
   /** Clube que captou cada candidato (−1: ninguém). */
@@ -115,6 +119,7 @@ export function draftar(cands: Candidato[], clubes: ClubeDraft[], tab: Map<strin
     for (let k = 0; k < clubes.length; k++) {
       if (res.sobra[k] <= 0) continue;
       const cl = clubes[k], tp = t[k];
+      if (cl.soPais && cl.soPais !== y.pais) continue;
       if (tp >= 2 && cl.rep < C.estrangeiro_taxa_min_reputacao) continue;
       const cob = coberturaPais(cl, tp), [m0, m1] = C.cobertura_mult as [number, number];
       const prox = tp === 0 ? 1 : Math.min(1, proxTipo[tp] + C.residencia_por_nivel * clamp(cl.qRes, 0, 10));
@@ -300,7 +305,7 @@ export class Juventude {
       c, pais: w.clubes[c].pais, conf: CONFEDERACAO_PAIS[w.clubes[c].pais] ?? '', rep: w.reputacao[c], repLiga: l >= 0 ? w.ligas[l].regras.forca_desportiva : 30,
       qCampos: ok ? nivelBloco23(e!, c, 4) : 5, qRes: ok ? nivelBloco23(e!, c, 5) : 5, cob: ok ? coberturaScouting(e!, c) : 0.65,
       scout: e?.staff.atr(c, 'chefe_juvenil', 'avaliacao_potencial', 10) ?? 10, dinheiro: clamp(indiceRiqueza(w, c) / 100, 0, 1),
-      vagas: this.vagas(c, dia), utilizador: e?.controlador(c).tipo === 'utilizador',
+      vagas: this.vagas(c, dia), utilizador: e?.controlador(c).tipo === 'utilizador', soPais: temPolitica(w, c) ? POLITICA_BASCA.pais : undefined,
     };
   }
 

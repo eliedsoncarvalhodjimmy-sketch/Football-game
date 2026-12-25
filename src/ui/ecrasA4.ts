@@ -308,6 +308,7 @@ function htmlBalancos(v: VistaEscritorio): string {
 export const UI_ESCRITORIO = { epoca: '', balanco: '' };
 
 const TIPO_HIST: Record<string, [string, string]> = { contratacao: ['Contratação', 'bom'], venda: ['Venda', 'mau'], emp_chegada: ['Empréstimo (chegada)', ''], emp_saida: ['Empréstimo (saída)', ''] };
+export const SELO_BASCO = '<span class="chip selo-academia" title="Basco ou formado no País Basco: o Athletic Club pode contratá-lo">Basco</span>';
 export const SELO_ACADEMIA = '<span class="chip selo-academia" title="Formado na academia do clube">Jovem da Academia</span>';
 
 /** Histórico de transferências por época (21/12/2026): contratações, vendas e empréstimos, com resumo e filtro. */

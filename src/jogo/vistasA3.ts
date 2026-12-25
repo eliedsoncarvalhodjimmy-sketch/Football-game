@@ -2,6 +2,7 @@
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { restricoesMercado } from '../club/proibicao.ts';
+import { elegivel } from '../mercado/politicaClube.ts';
 import { rostoPackJogador } from './rostosPack.ts';
 import { tectoSalario, fimEmprestimo } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
@@ -84,7 +85,8 @@ function janela(w: World, c: number, dia: number) {
 export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   const st = w.jogadores!, m = w.mercado!, e = w.economia!, sc = m.scouting, u = m.util;
   const ordenar = (a: LinhaMercado, b: LinhaMercado) => b.ovr[0] + b.ovr[1] - a.ovr[0] - a.ovr[1];
-  const fora = (j: number) => st.clube[j] !== c;
+  // Política de origem do clube (config/politicaClube.ts): só aparecem os que ele pode contratar.
+  const fora = (j: number) => st.clube[j] !== c && elegivel(w, c, j);
   const listados = m.todosListados().filter((j) => fora(j) && st.clube[j] >= 0).map((j) => {
     const l = linhaMercado(w, c, j, dia);
     l.preco = precoPedido(w, m, j, c, dia, 1).preco;
@@ -97,7 +99,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
     l.emprestimoSalario = Math.min(1, NEG_EMPRESTIMO.salario_base + (top.includes(j) ? NEG_EMPRESTIMO.salario_titular : 0));
     return l;
   }).sort(ordenar).slice(0, LIMITE_LISTA);
-  const livres = m.todosLivres().map((j) => {
+  const livres = m.todosLivres().filter(fora).map((j) => {
     const l = linhaMercado(w, c, j, dia);
     l.salario = u ? u.pedidoLivre(j, dia) : Math.round(Math.min(tectoSalario(w, c), salarioPedido(w, j, m.salarioMercado(j, c, dia), dia)) / 1000) * 1000;
     l.semanasLivre = Math.max(0, Math.floor((dia - m.contratos.livreDesde[j]) / 7));

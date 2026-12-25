@@ -1,5 +1,6 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
+import { basco, clubesComPolitica } from '../mercado/politicaClube.ts';
 import { vistaEntrosamentoPlantel, type VistaEntrosamentoPlantel } from './vistaEntrosamento.ts';
 import { PREMIOS_HISTORICO } from '../config/historico.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
@@ -50,6 +51,8 @@ export interface LinhaJogador {
   rosto: string; escalao: Escalao; valor?: number; numero?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
   /** Formado na academia do clube onde está (selo «Jovem da Academia», 21/12/2026). */
   academia?: boolean;
+  /** Basco ou formado no País Basco: o Athletic Club pode contratá-lo (25/12/2026; só com esse clube no mundo). */
+  basco?: boolean;
 }
 
 /** Emprestado a outro clube (17/12/2026): o que fez desde que saiu (jogos, minutos, golos, assistências, lesões, OVR). */
@@ -175,6 +178,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
       { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }),
     escalao,
     ...(c >= 0 && w.mercado?.contratos.formadoClube[j] === c ? { academia: true } : {}),
+    ...(clubesComPolitica(w).size && basco(w, j) ? { basco: true } : {}),
     ...(escalao !== 'principal' && ac ? { potencial: potencialEstimado(st, j), conselho: TEXTO_CONSELHO[ac.conselho(j, dia)] ?? '', evolucao: st.ovrNat(j) - (ac.ovrInicio[j] || st.ovrNat(j)) } : {}),
   };
 }
