@@ -16,11 +16,11 @@ import { CompLiga } from '../competitions/liga.ts';
 import { MataMata, type RondaCfg, type Slot } from '../competitions/matamata.ts';
 import { diasJanelaNaSemana } from '../../config/competicoesSelecoes.ts';
 import { Taca } from '../competitions/taca.ts';
-import { Supertaca } from '../competitions/supertaca.ts';
-import { supertacasDaEpoca } from './supertacas.ts';
+import { Supertaca, type RondaSupertaca } from '../competitions/supertaca.ts';
+import { adiarSupertacas, supertacasDaEpoca } from './supertacas.ts';
 import { FaseLigaUEFA, type Equipa } from '../competitions/leaguePhase.ts';
 import { GruposEliminatorias } from '../competitions/groups.ts';
-import { modelo } from '../calendar/scheduler.ts';
+import { modelo, semanasMeioLiga } from '../calendar/scheduler.ts';
 import { jogoRapido, prolongamento, penaltis } from '../match/quickSim.ts';
 import { MOTOR } from '../../config/motor.ts';
 import { SIMULACAO_ONZE } from '../../config/simulacao.ts';
@@ -81,11 +81,12 @@ export class Temporada {
     this.pacotes = w.pacotes.filter((p) => w.ligas[p.ligas[0]].regras.epoca.calendario === grupo);
     // Supertaças: participantes da época anterior; as semanas a meio da semana em que jogam ficam fora das taças do país.
     const comUEFA = (w.continental?.competicoes ?? []).some((c) => c.tipo === 'fase_liga' && (c.calendario ?? 'ago_mai') === grupo);
-    const sups = supertacasDaEpoca(w, new Set(this.pacotes.map((p) => w.ligas[p.ligas[0]].regras.id)), comUEFA);
+    const sups = supertacasDaEpoca(w, new Set(this.pacotes.map((p) => w.ligas[p.ligas[0]].regras.id)), comUEFA).map((x) => ({ ...x, rondas: x.cfg.rondas as RondaSupertaca[] }));
     const semanasSup = (p: PacoteInfo) => {
       const clubes = new Set(p.ligas.flatMap((li) => w.ligas[li].clubes));
-      return sups.filter((x) => x.participantes.some((c) => clubes.has(c))).flatMap((x) => x.cfg.rondas.filter((r) => r.dias.every((d) => d < 5)).map((r) => r.semana));
+      return sups.filter((x) => x.participantes.some((c) => clubes.has(c))).flatMap((x) => x.rondas.filter((r) => r.dias.every((d) => d < 5)).map((r) => r.semana));
     };
+    const ligasDe = new Map<PacoteInfo, CompLiga[]>();
     for (const p of this.pacotes) {
       // Fins-de-semana das finais continentais do outro calendário em que o pacote tem vagas (ex.: final da
       // Liga dos Campeões Asiática num sábado de Junho, com a K League a decorrer): sem jornadas de liga.
@@ -96,6 +97,12 @@ export class Temporada {
         this.ligas.set(l.regras.id, c);
         return c;
       });
+      ligasDe.set(p, ligas);
+    }
+    // Quem vem de uma divisão com jornadas a meio da semana (ex.: vencedor da taça da 2.ª divisão) joga a supertaça noutra semana.
+    adiarSupertacas(sups, [...this.ligas.values()].flatMap((c) => c.jogos.filter((j) => j.ranhura === 'meio')), semanasMeioLiga(m));
+    for (const p of this.pacotes) {
+      const ligas = ligasDe.get(p)!;
       ligas.forEach((c, i) => {
         const r = c.regras;
         const rng = Rng.de(w.semente, 'playoffs', r.id, ep);
@@ -137,7 +144,7 @@ export class Temporada {
       this.ordemAcesso.set(`${cfg.id}_PO`, q.map((x) => x.clube).sort((a, b) => this.forcaContinental(b) - this.forcaContinental(a)));
       this.acesso.set(`${cfg.id}_PO`, new MataMata(`${cfg.id}_PO`, `${cfg.nome} (play-off de acesso)`, 'continental', () => null, () => [], Rng.de(w.semente, 'acesso', cfg.id, ep)));
     }
-    for (const { cfg, participantes } of sups) this.supertacas.set(cfg.id, new Supertaca(cfg.id, cfg.nome, participantes, cfg.rondas, cfg.neutra, Rng.de(w.semente, 'supertaca', cfg.id, ep)));
+    for (const { cfg, participantes, rondas } of sups) this.supertacas.set(cfg.id, new Supertaca(cfg.id, cfg.nome, participantes, rondas, cfg.neutra, Rng.de(w.semente, 'supertaca', cfg.id, ep)));
     this.religar();
     this.comps = [...this.ligas.values(), ...this.playoffsCampeao.values(), ...this.playoffsSubida.values(), ...this.barragens.values(), ...this.tacas.values(), ...this.supertacas.values(), ...this.acesso.values(), ...this.continentais.values()];
   }

@@ -17,7 +17,7 @@ export class Supertaca implements Competicao {
   fase = new Map<number, number>();
   jogos: JogoR[] = [];
 
-  constructor(public id: string, public nome: string, public participantes: number[], private rondas: RondaSupertaca[], private neutra: boolean, private rng: Rng) {
+  constructor(public id: string, public nome: string, public participantes: number[], readonly rondas: RondaSupertaca[], private neutra: boolean, private rng: Rng) {
     const p = participantes;
     if (p.length === 4) this.jogos.push(this.jogo(1, p[0], p[3]), this.jogo(1, p[1], p[2]));
     else if (p.length === 2) this.jogos.push(this.jogo(this.nRondas, p[0], p[1]));

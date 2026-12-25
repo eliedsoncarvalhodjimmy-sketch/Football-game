@@ -3,6 +3,7 @@ import { SUPERTACAS, type CfgSupertaca } from '../../config/supertacas.ts';
 import type { World } from '../world.ts';
 import type { RegistoEpoca } from '../history.ts';
 import type { Temporada } from './temporada.ts';
+import type { RondaSupertaca } from '../competitions/supertaca.ts';
 
 /**
  * 1.ª época: a classificação da última época real do histórico (campeão, vice, 3.º, 4.º, quando o nome existe no mundo),
@@ -82,4 +83,27 @@ export function supertacasDaEpoca(w: World, ligas: Set<string>, comUEFA: boolean
     if (p.length >= 2) out.push({ cfg, participantes: p });
   }
   return out;
+}
+
+/**
+ * Supertaças a meio da semana em que um participante já joga para a sua liga (as divisões de baixo têm jornadas à terça e à
+ * quarta) ou outra supertaça passam para a semana livre seguinte. `livres`: semanas de meio da semana sem continentais nem
+ * selecções, por ordem. Sem semana livre, fica a data do config. Altera `rondas`.
+ */
+export function adiarSupertacas(sups: { participantes: number[]; rondas: RondaSupertaca[] }[], jogosMeio: { casa: number; fora: number; semana: number }[], livres: number[]) {
+  const quem = new Set(sups.flatMap((s) => s.participantes)), ocupadas = new Map<number, Set<number>>();
+  const marcar = (c: number, s: number) => { let x = ocupadas.get(c); if (!x) ocupadas.set(c, (x = new Set())); x.add(s); };
+  for (const j of jogosMeio) for (const c of [j.casa, j.fora]) if (quem.has(c)) marcar(c, j.semana);
+  for (const x of sups) {
+    // As outras supertaças dos mesmos clubes, na data em que estão neste momento.
+    const outras = new Set(sups.filter((y) => y !== x && y.participantes.some((c) => x.participantes.includes(c))).flatMap((y) => y.rondas.map((r) => r.semana)));
+    const cheia = (s: number) => x.participantes.some((c) => ocupadas.get(c)?.has(s));
+    let anterior = -1;
+    x.rondas = x.rondas.map((r) => {
+      let s = r.semana;
+      if (r.dias.every((d) => d < 5) && (cheia(s) || s <= anterior)) s = livres.find((l) => l > Math.max(r.semana, anterior) && !cheia(l) && !outras.has(l)) ?? s;
+      anterior = s;
+      return s === r.semana ? r : { ...r, semana: s };
+    });
+  }
 }

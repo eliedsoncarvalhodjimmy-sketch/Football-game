@@ -80,7 +80,7 @@ export function datasCurso(w: World, c: number, dia: number, t: Temporada | null
   for (const k of COMPS_FINAL) { const a = anoFinal(k, ano), s = w.finais?.sedes.find((x) => x.comp === k && x.ano === a && x.estado !== 'retirada'); add(diaFinal(k, a), 'jogos', `Final: ${NOME_COMP_FINAL[k]}`, s ? `${s.nome}, ${s.cidade}.` : 'Em campo neutro.'); }
   add(base + CALENDARIO.modelos.ago_mai.final_taca * 7 + 5, 'jogos', 'Fim-de-semana das finais das taças nacionais', 'Jogo único: taça, prémio e, em muitos países, lugar na Europa.');
   const sup = SUPERTACAS.nacionais.find((x) => x.liga === minha);
-  if (sup) { const r = sup.rondas.at(-1)!; add(base + r.semana * 7 + r.dias[0], 'jogos', sup.nome, sup.formato === 'final' ? 'Campeão da liga contra o vencedor da taça.' : 'Final da supertaça a quatro.'); }
+  if (sup) { const r = (t?.supertacas.get(sup.id)?.rondas ?? sup.rondas).at(-1)!; add(base + r.semana * 7 + r.dias[0], 'jogos', sup.nome, sup.formato === 'final' ? 'Campeão da liga contra o vencedor da taça.' : 'Final da supertaça a quatro.'); }
   // Contas.
   const T = CUSTOS_CLUBE.imposto, taxa = T.por_pais[w.clubes[c]?.pais ?? ''] ?? T.padrao;
   add(na(T.mes, T.dia), 'contas', 'Balanço anual e imposto sobre o lucro', `Fecha o ano económico. Se as receitas passarem as despesas, pagas ${pct(taxa)} do lucro.`);
