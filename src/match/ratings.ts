@@ -37,7 +37,13 @@ export interface RatingsEquipa {
  * Duas partes: a das acções sem pé e a das acções com pé (passes, cruzamentos, remates), multiplicada pelo
  * factor do pé fraco do jogador — o mesmo valor que o motor detalhado e o 2D usam em cada acção.
  */
-interface PesoRating { semPe: Float32Array; comPe: Float32Array }
+interface PesoRating { semPe: PesosEsparsos; comPe: PesosEsparsos }
+/** Só os pesos positivos (atributos em `ka`/`wa`, ocultos em `ko`/`wo`), pela ordem original: a mesma soma sem percorrer os zeros. */
+interface PesosEsparsos { ka: Int32Array; wa: Float64Array; ko: Int32Array; wo: Float64Array }
+const esparsos = (w: ArrayLike<number>): PesosEsparsos => {
+  const ks = Array.from(w, (_, k) => k).filter((k) => w[k] > 0), a = ks.filter((k) => k < N_ATR), o = ks.filter((k) => k >= N_ATR);
+  return { ka: Int32Array.from(a), wa: Float64Array.from(a, (k) => w[k]), ko: Int32Array.from(o, (k) => k - N_ATR), wo: Float64Array.from(o, (k) => w[k]) };
+};
 const PESOS_DENSOS: Record<string, PesoRating> = Object.fromEntries(
   Object.entries(COMPOSICAO_RATING).map(([k, comp]) => {
     const semPe = new Float32Array(N_ATR + N_OCU), comPe = new Float32Array(N_ATR + N_OCU);
@@ -49,10 +55,10 @@ const PESOS_DENSOS: Record<string, PesoRating> = Object.fromEntries(
       const alvo = lado === 'at' && def.pe ? comPe : semPe;
       for (let i = 0; i < w.length; i++) alvo[i] += (w[i] * p) / total;
     }
-    return [k, { semPe, comPe }];
+    return [k, { semPe: esparsos(semPe), comPe: esparsos(comPe) }];
   }),
 );
-const SEM_PE_BP = BOLAS_PARADAS_RATING.accoes.map((a) => pesosDensos(ACCOES[a].ataque));
+const SEM_PE_BP = BOLAS_PARADAS_RATING.accoes.map((a) => esparsos(pesosDensos(ACCOES[a].ataque)));
 const COM_PE_BP = BOLAS_PARADAS_RATING.accoes.map((a) => !!(ACCOES[a] as { pe?: boolean }).pe);
 /** Contribuições normalizadas: todos os papéis de campo somam o mesmo (o papel distribui a influência, não a aumenta). */
 const CONTRIB_NORM: Record<string, Partial<Record<Rating, number>>> = Object.fromEntries(
@@ -63,6 +69,7 @@ const CONTRIB_NORM: Record<string, Partial<Record<Rating, number>>> = Object.fro
   }),
 );
 const CONTRIB_IDX: Partial<Record<Rating, number>>[] = PAPEIS.map((p) => CONTRIB_NORM[p.id] ?? {});
+const CONTRIB_LISTA = CONTRIB_IDX.map((c) => (Object.entries(c) as [Rating, number][]).filter(([k]) => k !== 'bolas_paradas'));
 const F9 = IDX_PAPEL.pl_f9;
 const INTERIORES = new Set([IDX_PAPEL.mc_b2b, IDX_PAPEL.mo_che, IDX_PAPEL.mc_cri]);
 
@@ -75,11 +82,12 @@ const REFERENCIA: Record<Rating, number> = (() => {
   return ref;
 })();
 
-function produto(st: PlayerStore, j: number, w: Float32Array): number {
+function produto(st: PlayerStore, j: number, w: PesosEsparsos): number {
   const a = j * N_ATR, o = j * N_OCU;
+  const { ka, wa, ko, wo } = w, atr = st.atr, ocu = st.ocu;
   let s = 0;
-  for (let k = 0; k < N_ATR; k++) if (w[k] > 0) s += w[k] * st.atr[a + k];
-  for (let k = 0; k < N_OCU; k++) if (w[N_ATR + k] > 0) s += w[N_ATR + k] * st.ocu[o + k];
+  for (let k = 0; k < ka.length; k++) s += wa[k] * atr[a + ka[k]];
+  for (let k = 0; k < ko.length; k++) s += wo[k] * ocu[o + ko[k]];
   return s;
 }
 
@@ -124,14 +132,14 @@ export function calcularRatings(st: PlayerStore, onze: Onze): RatingsEquipa {
     const pos = POSICOES.indexOf(onze.formacao.lugares[s].pos);
     const f = factorLugar(st, j, pos, papel);
     factores.push(f);
-    const c = { ...CONTRIB_IDX[papel] };
+    let lista = CONTRIB_LISTA[papel];
     if (sinergia > 0 && INTERIORES.has(papel)) {
+      const c = { ...CONTRIB_IDX[papel] };
       c.finalizacao = (c.finalizacao ?? 0) + SINERGIA_FALSO9.finalizacao_interiores * sinergia;
       c.criacao = (c.criacao ?? 0) + SINERGIA_FALSO9.criacao_combinacao * sinergia;
+      lista = (Object.entries(c) as [Rating, number][]).filter(([k]) => k !== 'bolas_paradas');
     }
-    for (const [k, v] of Object.entries(c) as [Rating, number][]) {
-      if (k !== 'bolas_paradas') r[k] += v * pontuacao(st, j, k) * f;
-    }
+    for (const [k, v] of lista) r[k] += v * pontuacao(st, j, k) * f;
     if (onze.formacao.lugares[s].pos !== 'GR') maxBpa = Math.max(maxBpa, pontuacaoBolasParadas(st, j) * f);
   });
   for (const k of RATINGS) if (k !== 'bolas_paradas') r[k] /= REFERENCIA[k];
