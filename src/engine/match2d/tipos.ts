@@ -14,7 +14,7 @@ export type AccaoSemBola = 'MANTER_POSICAO' | 'OFERECER_APOIO' | 'DAR_LARGURA' |
 
 export type Intensidade = 'andar' | 'trote' | 'corrida' | 'sprint';
 
-export interface JogadorBase2D { id: string; nome: string; numero: number; pos: string; papel: string; attrs: Partial<Record<IdAtributo, number>>; /** Ocultos (Prompt 13: consistência, jogo sujo, jogos importantes, pressão...) e pés 1–20; sem eles, 10 e 8/20. */ ocultos?: Partial<Record<string, number>>; peFraco?: number; peForte?: number; /** Condição física à entrada (0–1; por defeito 1). */ condicao?: number;
+export interface JogadorBase2D { id: string; nome: string; numero: number; pos: string; papel: string; attrs: Partial<Record<IdAtributo, number>>; /** Ocultos (Prompt 13: consistência, jogo sujo, jogos importantes, pressão...) e pés 1–20; sem eles, 10 e 8/20. */ ocultos?: Partial<Record<string, number>>; peFraco?: number; peForte?: number; /** Condição física à entrada (0–1; por defeito 1). */ condicao?: number; /** Suplente jovem: entra primeiro nos jogos decididos (25/12/2026). */ jovem?: boolean;
   /** Aparência para o ecrã 3D (cores da pele e do cabelo do rosto do jogador; cabelo null = careca). Só desenho. */
   aparencia?: { pele: string; cabelo: string | null; tipoCabelo?: string; /** m */ altura?: number; /** 0,9–1,1 */ constituicao?: number } }
 

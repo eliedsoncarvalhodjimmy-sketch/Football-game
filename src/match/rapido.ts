@@ -2,16 +2,20 @@
 // detalhado → golos esperados (fórmula da Fase 1) → Poisson com Dixon-Coles. Depois distribui
 // marcadores, assistências, remates, cartões, lesões, notas e minutos, e actualiza o estado
 // dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
+import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
+import { maxTrocas, pesoTreinador, sector, situacao, troca } from './criterio.ts';
+import { DECISAO } from '../config/decisaoJogador.ts';
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { aplicarEstilos, estiloDe } from './estilos.ts';
 import { entrosamentoOnze, efeitoEntrosamento } from '../equipa/entrosamento.ts';
 import { Rng } from '../core/rng.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
-import { IDX_PAPEL, POSICOES } from '../config/papeis.ts';
+import { IDX_PAPEL, PAPEIS_DA_POSICAO, POSICOES } from '../config/papeis.ts';
 import { PESO_MARCADOR_PAPEL } from '../config/motor.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
 import { ESTADO as E } from '../config/estado.ts';
 import { CONDICAO } from '../config/condicao.ts';
+import { BANCO } from '../config/criterioTreinador.ts';
 import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
 import { CANSACO_INSTRUCOES } from '../config/tacticas.ts';
 import { RAPIDO } from '../config/motor.ts';
@@ -85,6 +89,9 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
     lideranca: factorLideranca(Math.max(...js.map((j) => st.atr[j * N_ATR + IDX.lid]))),
     treinador: clamp((tac - 10) * M.treinador.tactica + (mot - 10) * M.treinador.motivacao + ((e.ajuste - 1) / 0.1) * M.treinador.adequacao + analista, -M.treinador.limite, M.treinador.limite),
   };
+  // Titulares descontentes rendem menos (25/12/2026).
+  const desc = w.mercado?.contratos.descontentamento;
+  if (desc) { let x = 0; for (const j of js) x += Math.max(0, (desc[j] ?? 0) - DECISAO.moral_descontente) / (100 - DECISAO.moral_descontente); if (x) p.insatisfacao = -x * DECISAO.rendimento; }
   // Pré-temporada do clube do utilizador (src/gabinete/pretemporada.ts): só entra quando não é zero.
   const pre = w.pretemporada?.parcela(c, dia) ?? 0;
   if (pre) p.pretemporada = pre;
@@ -94,15 +101,25 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
   return { total, parcelas: p };
 }
 
+const IDX_GR = POSICOES.indexOf('GR');
+
 export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c], usarSugestao = true, importancia?: number): Lado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[c];
   // Orientações do presidente aceites pelo treinador (18/12/2026; só no clube do utilizador).
   // Importância do jogo (24/12/2026): gestão do plantel por todos os treinadores.
   const o0 = c === w.motor!.clubeUtilizador ? orientacaoOnze(w, c, dia) : undefined;
-  const orient = importancia === undefined ? o0 : { ...(o0 ?? {}), importancia };
+  // 25/12/2026: a forma, a moral, as promessas e a continuidade também contam (src/match/criterio.ts).
+  const criterio = pesoTreinador(w, importancia), po = o0?.peso;
+  const orient = { ...(o0 ?? {}), peso: po ? (j: number) => po(j) * criterio(j) : criterio, ...(importancia === undefined ? {} : { importancia }) };
   const sug = usarSugestao && c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng, orient) : null;
   const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache, orient);
+  // O banco tem sempre um guarda-redes: sem outro disponível no plantel, sobe o melhor júnior (25/12/2026).
+  if (plantel === w.plantel[c] && w.academia && !escolha.banco.some((j) => st.posNat[j] === IDX_GR)) {
+    let gr = -1;
+    for (const j of w.academia.jovens(c)) if (st.posNat[j] === IDX_GR && st.indisponivelAte[j] <= dia && (gr < 0 || st.ovrNat(j) > st.ovrNat(gr))) gr = j;
+    if (gr >= 0) { if (escolha.banco.length >= BANCO.lugares) escolha.banco.pop(); escolha.banco.push(gr); }
+  }
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia);
   const corr = w.motor!.correcao[c] ?? 0;
@@ -187,17 +204,29 @@ export function planoSubstituicoes(rng: Rng, banco: number): number[] {
 }
 
 /** Participações (titulares e suplentes) com os minutos, incluindo as substituições automáticas do treinador. */
-export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia: number, rng: Rng): Participacao[] {
+export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia: number, rng: Rng, dif = 0): Participacao[] {
   const e = lado.escolha;
   const lst: Participacao[] = e.onze.jogadores.map((j, s) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: duracao, titular: true }));
   // Substituições: os jogadores de campo mais cansados saem, do intervalo em diante (máximo 5).
   const minutosSub = planoSubstituicoes(rng, e.banco.length), nSubs = minutosSub.length;
   const cansados = lst.filter((p) => p.pos !== 'GR').sort((a, b) => condicaoActual(st, a.j, dia) - condicaoActual(st, b.j, dia) || rng.next() - 0.5);
   const banco = [...e.banco];
-  for (let k = 0; k < nSubs && k < cansados.length; k++) {
-    const sai = cansados[k];
-    const grupo = (pos: string) => (pos === 'GR' ? 'G' : ['DC', 'DD', 'DE', 'ALD', 'ALE'].includes(pos) ? 'D' : ['MDC', 'MC', 'MO'].includes(pos) ? 'M' : 'A');
-    const ix = banco.findIndex((b) => grupo(POSICOES[st.posNat[b]]) === grupo(sai.pos) && POSICOES[st.posNat[b]] !== 'GR');
+  // 25/12/2026: a perder entra um avançado, a ganhar por um fecha-se, com o jogo decidido entram os jovens e quem joga menos.
+  const feitas: Record<string, number> = {};
+  for (let k = 0; k < nSubs && cansados.length; k++) {
+    const grupo = (b: number) => sector(POSICOES[st.posNat[b]]), sit = situacao(dif, minutosSub[k]);
+    const tr = (feitas[sit] ?? 0) < maxTrocas(sit) ? troca(sit) : null;
+    const ixT = tr ? banco.findIndex((b) => grupo(b) === tr.entra) : -1, ixS = ixT >= 0 ? cansados.findIndex((p) => sector(p.pos) === tr!.sai) : -1;
+    if (ixS >= 0) {
+      const sai = cansados.splice(ixS, 1)[0], entra = banco.splice(ixT, 1)[0], pn = st.posNat[entra];
+      feitas[sit] = (feitas[sit] ?? 0) + 1;
+      sai.minutos = minutosSub[k];
+      lst.push({ j: entra, papel: PAPEIS_DA_POSICAO[POSICOES[pn]].reduce((a, r) => (st.adequacao(entra, r) > st.adequacao(entra, a) ? r : a)), pos: POSICOES[pn], minutos: duracao - minutosSub[k], titular: false });
+      continue;
+    }
+    const sai = cansados.shift()!, mesmos = banco.map((b, i) => i).filter((i) => grupo(banco[i]) === sector(sai.pos) && grupo(banco[i]) !== 'G');
+    const ix = !mesmos.length ? -1 : sit !== 'decidido' ? mesmos[0]
+      : mesmos.reduce((a, i) => { const v = (x: number) => (st.idade(banco[x], dia) <= SUBSTITUICOES.idade_jovem ? 0 : 1e6) + st.eMinutos[banco[x]]; return v(i) < v(a) ? i : a; });
     const entra = ix >= 0 ? banco.splice(ix, 1)[0] : banco.find((b) => POSICOES[st.posNat[b]] !== 'GR');
     if (entra === undefined) break;
     if (ix < 0) banco.splice(banco.indexOf(entra), 1);
@@ -252,7 +281,7 @@ function marcadorArranque(w: World, j: number, dia: number): number {
 export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela, golosProl = 0, catComp = -1, intensidade = 1): ResumoLado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[lado.clube];
-  const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng);
+  const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng, golos - sofridos);
   const r: ResumoLado = { participantes: parts.map((x) => x.j), golos, remates: 0, marcadores: [], assistencias: [], amarelos: [], vermelhos: [], lesoes: [] };
   // Pesos de cada participante, calculados uma vez por jogo.
   const pRemate = new Map<number, number>(), pGolo = new Map<number, number>(), pAssist = new Map<number, number>(), pCartao = new Map<number, number>();

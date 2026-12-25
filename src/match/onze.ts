@@ -8,6 +8,7 @@ import { ESTADO } from '../config/estado.ts';
 import { CONDICAO as C, GESTAO_PLANTEL as GP } from '../config/condicao.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { factorRecuperacao } from './efeitos.ts';
+import { escolherBanco } from './criterio.ts';
 import type { Rng } from '../core/rng.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { Treinador } from '../coaches/store.ts';
@@ -209,7 +210,7 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const limiar = limiarRotacao(t) + (imp === undefined ? 0 : (GP.referencia - imp) * GP.limiar_por_importancia);
   const pesos = orient?.peso || imp !== undefined ? Float32Array.from(cand, (j) => (orient?.peso ? orient.peso(j) : 1)
     * (baixa && (st.idade(j, dia) <= GP.idade_jovem || ritmoActual(st, j, dia) < GP.ritmo_baixo) ? 1 + GP.bonus_ritmo : 1)
-    * (imp !== undefined ? 1 - GP.poupar * (1 - imp) * Math.min(1, fadigaActual(st, j, dia) / GP.fadiga_ref) : 1)) : undefined;
+    * (imp !== undefined ? 1 - GP.poupar * (1 - imp) ** 2 * Math.min(1, fadigaActual(st, j, dia) / GP.fadiga_ref) : 1)) : undefined;
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
   const linhas = new Map<number, Float64Array>();
   const avaliar = (p0: Plano, jogadores?: number[]) => {
@@ -243,7 +244,7 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
     if (rng.next() < p) { escolhido = melhor; mudou = true; }
   }
   const usados = new Set(escolhido.jogadores);
-  const banco = cand.filter((j) => !usados.has(j)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 9);
+  const banco = escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia);
   return {
     onze: { formacao: escolhido.p.formacao, papeis: escolhido.p.papeis, jogadores: escolhido.jogadores, instrucoes: t.instrucoes },
     plano: escolhido.p, mudou, ajuste: escolhido.valor / melhor.valor, banco,

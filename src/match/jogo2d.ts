@@ -6,6 +6,8 @@
 //     estatísticas da época (registarLado) usa em vez do sorteio do modo rápido.
 // Os modificadores do modo rápido (moral, forma, treinador, forma da época, correcção da deriva) e a vantagem de jogar
 // em casa entram como um factor sobre os atributos: a força relativa das equipas é a mesma nos dois modos.
+import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
+import { maxTrocas, situacao, troca } from './criterio.ts';
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { ctTreinador } from '../coaches/ct.ts';
 import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
@@ -131,7 +133,7 @@ export function equipa2D(w: World, lado: Lado, factor: number, dia: number): Jog
 /** Suplentes do Motor2D (posição natural; ao entrar ficam com o lugar, a posição e o papel de quem sai). */
 function banco2D(w: World, lado: Lado, factor: number, dia: number): JogadorBase2D[] {
   const st = w.jogadores!, num = numeros2D(w, lado);
-  return lado.escolha.banco.map((j, k) => jogadorBase2D(w, j, factor, dia, num(j, 12 + k), POSICOES[st.posNat[j]], 'nenhum'));
+  return lado.escolha.banco.map((j, k) => ({ ...jogadorBase2D(w, j, factor, dia, num(j, 12 + k), POSICOES[st.posNat[j]], 'nenhum'), ...(st.idade(j, dia) <= SUBSTITUICOES.idade_jovem ? { jovem: true } : {}) }));
 }
 
 /** Marcadores de bolas paradas fixados pelo utilizador no seu clube (ids do Motor2D); os outros clubes: o melhor pela acção. */
@@ -250,8 +252,22 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   const T = TACTICA_JOGO, mudancas = [0, 0], jogadoresAntes = [11, 11], ja = [new Set<string>(), new Set<string>()];
   const tacticas: { e: 0 | 1; min: number; de: string; para: string; motivo: string }[] = [];
   const restam = (e: number) => plano[e].length - feitas[e] - pendentes.filter((x) => x.e === e).length > 0 || (feitas[e] + pendentes.filter((x) => x.e === e).length < max && bancos[e].length > pendentes.filter((x) => x.e === e).length);
-  const escolher = (e: number, pos: string) => {
+  // 25/12/2026: as substituições seguem o resultado (src/match/criterio.ts): quem sai e quem entra.
+  const trocas = [{} as Record<string, number>, {} as Record<string, number>];
+  const situ = (e: number) => situacao(s.estat.golos[e] - s.estat.golos[1 - e], s.tick / 600);
+  const trocaDe = (e: number) => { const x = situ(e), tr = (trocas[e][x] ?? 0) < maxTrocas(x) ? troca(x) : null; return tr && bancos[e].some((p) => grupo(p.pos) === tr.entra) ? tr : null; };
+  const maisCansado = <P extends { pos: string; condicao: number }>(e: number, js: P[]): P | undefined => {
+    const o = [...js].sort((a, b) => a.condicao - b.condicao), tr = trocaDe(e);
+    return (tr && o.find((j) => grupo(j.pos) === tr.sai)) || o[0];
+  };
+  const escolher = (e: number, pos: string, lesao = false) => {
     const b = bancos[e];
+    if (!lesao && pos !== 'GR') {
+      const tr = trocaDe(e), x = situ(e);
+      if (tr && tr.sai === grupo(pos)) { trocas[e][x] = (trocas[e][x] ?? 0) + 1; return b.splice(b.findIndex((p) => grupo(p.pos) === tr.entra), 1)[0]; }
+      const jv = x === 'decidido' ? b.findIndex((p) => p.jovem && grupo(p.pos) === grupo(pos)) : -1;
+      if (jv >= 0) return b.splice(jv, 1)[0];
+    }
     let k = pos === 'GR' ? b.findIndex((x) => x.pos === 'GR') : b.findIndex((x) => x.pos === pos);
     if (k < 0 && pos !== 'GR') k = b.findIndex((x) => x.pos !== 'GR' && grupo(x.pos) === grupo(pos));
     if (k < 0 && pos !== 'GR') k = b.findIndex((x) => x.pos !== 'GR');
@@ -278,7 +294,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
       for (const x of pendentes.splice(0)) {
         const k = slots[x.e].indexOf(x.sai);
         if (k < 0 || !s.jogadores.some((j) => j.id === x.sai)) continue;
-        const b = escolher(x.e, posSlot[x.e][k]);
+        const b = escolher(x.e, posSlot[x.e][k], x.lesao);
         if (!b) { if (x.lesao) m.lesao(x.sai, true); continue; }
         if (!m.substituir(x.sai, b)) continue;
         const min = Math.min(90, Math.floor(s.tick / 600) + 1);
@@ -319,7 +335,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
         while (plano[e].length && plano[e][0] <= minuto && restam(e)) {
           plano[e].shift();
           const ja = new Set(pendentes.map((x) => x.sai));
-          const c = s.jogadores.filter((j) => j.equipa === e && j.pos !== 'GR' && !ja.has(j.id) && !entrou.has(j.id)).sort((a, b) => a.condicao - b.condicao)[0];
+          const c = maisCansado(e, s.jogadores.filter((j) => j.equipa === e && j.pos !== 'GR' && !ja.has(j.id) && !entrou.has(j.id)));
           if (c && bancos[e].length > pendentes.filter((x) => x.e === e).length) pendentes.push({ e, sai: c.id, lesao: false });
         }
       }
@@ -369,7 +385,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
       const js = s.jogadores.filter((j) => j.equipa === x.e);
       if (!x.golo) {
         if (!restam(x.e)) continue;
-        const c = js.filter((j) => j.pos !== 'GR' && !entrou.has(j.id)).sort((a, b) => a.condicao - b.condicao)[0];
+        const c = maisCansado(x.e, js.filter((j) => j.pos !== 'GR' && !entrou.has(j.id)));
         if (!c) continue;
         // O motor reaproveita o objecto de quem sai para quem entra: guardar o id antes de substituir.
         const sai = c.id, k = slots[x.e].indexOf(sai), b = k >= 0 ? escolher(x.e, posSlot[x.e][k]) : null;

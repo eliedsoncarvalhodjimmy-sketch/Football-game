@@ -56,6 +56,6 @@ export const GESTAO_PLANTEL = {
   proximo_dias: 4, proximo_importante: 0.15,
   referencia: 0.7, limiar_por_importancia: 22,
   baixa: 0.5, idade_jovem: 21, bonus_ritmo: 0.1, ritmo_baixo: 50, formacao_teste: 0.25,
-  /** Poupar os mais usados: peso × (1 − poupar × (1 − importância) × min(1, fadiga ÷ fadiga_ref)) (não no guarda-redes). */
-  poupar: 0.28, fadiga_ref: 30,
+  /** Poupar os mais usados (25/12/2026: menos na liga, mais nas taças — a parte da importância vai ao quadrado): peso × (1 − poupar × (1 − importância)² × min(1, fadiga ÷ fadiga_ref)) (não no guarda-redes). */
+  poupar: 0.5, fadiga_ref: 30,
 };
