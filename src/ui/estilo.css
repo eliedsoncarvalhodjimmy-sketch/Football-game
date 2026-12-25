@@ -1359,3 +1359,29 @@ body.ed-aberto { overflow: hidden; }
 #cerimonia .cer-row small svg,#cerimonia .cer-row small img,#cerimonia .cer-row small .cer-esc{width:12px!important;height:12px!important;display:inline-block;vertical-align:-2px;margin:0}
 #cerimonia .cer-escudo svg,#cerimonia .cer-escudo img{width:30px!important;height:30px!important;display:block}
 #cerimonia .cer-beams{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+
+/* Curso de Gestor (25/12/2026) */
+.curso-topo { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
+.curso-grelha { align-items: start; }
+.curso-prox { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.curso-prox > div { background: var(--cartao-2); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+.curso-prox small { color: var(--suave); }
+.curso-mes { margin: 18px 0 4px; font-size: 14px; color: var(--suave); }
+.curso-mes::first-letter { text-transform: uppercase; }
+.curso-data { display: grid; grid-template-columns: 74px 1fr auto; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--linha); }
+.curso-data time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.curso-data time small { display: block; font-weight: 400; color: var(--suave); font-size: 12px; }
+.curso-data div { display: grid; gap: 2px; min-width: 0; }
+.curso-data div span { color: var(--suave); font-size: 13px; line-height: 1.45; }
+.curso-data.passou { opacity: .5; }
+.curso-tema { font-style: normal; font-size: 12px; color: var(--suave); white-space: nowrap; }
+.curso-tema::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--info); }
+.curso-tema.t-mercado::before { background: var(--bom); } .curso-tema.t-premios::before { background: var(--aviso); } .curso-tema.t-contas::before { background: var(--mau); } .curso-tema.t-gestao::before { background: var(--texto); } .curso-tema.t-selecoes::before { background: var(--suave); }
+.curso-licao summary { display: flex; gap: 12px; align-items: center; cursor: pointer; list-style: none; min-height: 44px; }
+.curso-licao summary::-webkit-details-marker { display: none; }
+.curso-licao summary span:last-child { display: grid; }
+.curso-licao summary small { color: var(--suave); }
+.curso-n { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--cartao-2); display: grid; place-items: center; font-family: var(--f-num); font-weight: 600; }
+.curso-licao details[open] .curso-n { background: var(--acento); color: var(--acento-2); }
+.curso-licao dl { margin: 12px 0; } .curso-licao dt { font-weight: 600; margin-top: 10px; } .curso-licao dd { margin: 2px 0 0; color: var(--suave); line-height: 1.5; }
+@media (max-width: 760px) { .curso-data { grid-template-columns: 62px 1fr; } .curso-tema { grid-column: 2; } }

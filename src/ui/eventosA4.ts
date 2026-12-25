@@ -1,4 +1,5 @@
 // Eventos dos ecrãs da A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório).
+import { UI_CURSO } from './ecraCurso.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import { UI_ESCRITORIO, type UiStaff, type UiComp } from './ecrasA4.ts';
 import type { UiFin, TabFin } from './ecraFinancas.ts';
@@ -22,7 +23,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'fasec', 'vtab', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -119,6 +120,8 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   }
   if (await eventoFin(el, alvo)) return true;
   if (d.tabc) { U.comp.tab = d.tabc; if (d.tabc === 'Rankings') void X.carregarVista(); else X.desenharVista(alvo); return true; }
+  if (d.cursoTab) { UI_CURSO.tab = d.cursoTab as typeof UI_CURSO.tab; X.desenharVista(alvo); return true; }
+  if (d.cursoTema !== undefined) { UI_CURSO.tema = d.cursoTema; X.desenharVista(alvo); return true; }
   if (d.escBalanco) { UI_ESCRITORIO.balanco = d.escBalanco; X.desenharVista(alvo); return true; }
   if (d.escEpoca) { UI_ESCRITORIO.epoca = d.escEpoca === '*' ? '' : d.escEpoca; X.desenharVista(alvo); return true; }
   if (d.rankAmb) { U.comp.rank = d.rankAmb as UiComp['rank']; void X.carregarVista(); return true; }

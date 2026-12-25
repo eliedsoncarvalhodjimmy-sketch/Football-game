@@ -49,7 +49,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
     const sel = alvo.querySelector<HTMLSelectElement>(`[data-num-sel="${d.mudarNumero}"]`);
     const n = Number(sel?.value ?? 0), txt = sel?.selectedOptions[0]?.textContent ?? '';
     const dono = txt.includes(' · ') && !txt.includes('(actual)') ? txt.split(' · ')[1].trim() : '';
-    if (n && (!dono || dono === 'pedido' || confirm(`O ${n} é de ${dono}: fica com outro número e a moral dele desce. Continuar?`)) && (await X.comando({ tipo: 'mudarNumero', jogador: d.mudarNumero, numero: n }))) void X.carregarVista();
+    if (n && (!dono || dono === 'pedido' || confirm(`O ${n} é de ${dono}: fica com outro número e a moral dele desce. Continuar?`)) && (await X.comando({ tipo: 'mudarNumero', jogador: d.mudarNumero, numero: n, janela: true }))) void X.carregarVista();
     return true;
   }
   if (d.devolver) { if (confirm('Devolver o jogador ao clube dono? O empréstimo acaba já.') && (await X.comando({ tipo: 'devolverEmprestado', jogador: d.devolver }))) void X.carregarVista(); return true; }

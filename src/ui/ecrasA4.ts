@@ -276,6 +276,7 @@ export function htmlEscritorio(v: VistaEscritorio) {
   const mc = v.compras[0], mv = v.vendas[0];
   const pctV = k && k.jogos ? Math.round((k.v / k.jogos) * 100) : 0;
   return `<section class="banner-mercado banner-esc"><img src="./img/escritorio.jpg" alt=""><div class="bm-topo">${escudo(v.cores, LOGOS.tamanho_ficha, ' escudo-ficha')}<h1>Escritório</h1><span>A carreira de ${esc(v.nome)} · Presidente do ${esc(v.clube)} desde ${v.desde}</span></div></section>
+  <div class="curso-topo"><button class="btn prim" data-ir="curso">Curso de Gestor</button><span class="rot">Datas importantes, finanças, mercado e tudo o que deves saber para gerir o clube.</span></div>
   <div class="grelha">
     <section class="c s12"><h2>Resultados</h2><div class="car-res">${kpi(svg('classificacao'), 'Jogos', k?.jogos ?? 0)}${kpi('V', 'Vitórias', k?.v ?? 0, `${pctV}%`)}${kpi('E', 'Empates', k?.e ?? 0)}${kpi('D', 'Derrotas', k?.d ?? 0)}${kpi(svg('taca'), 'Títulos', v.titulos.length, v.titulos.length ? v.titulos.map((x) => `${x.comp} ${x.epoca}`).join(' · ') : 'ainda à espera do primeiro')}</div>
       ${k ? `<div class="rot" style="margin-top:8px">Golos: ${k.gm} marcados, ${k.gs} sofridos${k.maiorVitoria ? ` · maior vitória: ${esc(k.maiorVitoria.texto)}` : ''}</div>` : ''}</section>

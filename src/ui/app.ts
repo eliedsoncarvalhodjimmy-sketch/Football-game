@@ -38,6 +38,7 @@ import { lerCamada, guardarCamada } from '../storage/edicoes.ts';
 import { montarDadosReais } from './dadosReais.ts';
 import { exportarGravacao, escolherGravacaoParaImportar } from './gravacoesFicheiro.ts';
 import { htmlDefinicoesCutscene, ligarDefinicoesCutscene } from './ecraCutscene.ts';
+import { htmlCurso } from './ecraCurso.ts';
 import { htmlFinais, htmlDefinicoesFinais, ligarDefinicoesFinais } from './ecraFinais.ts';
 import { htmlCreditosAudio } from './ecraCreditosAudio.ts';
 import { abrirCerimonia } from '../cutscene/cerimonia/ecra.ts';
@@ -372,7 +373,7 @@ function ecraJogo() {
   const r = E.resumo!;
   document.documentElement.style.setProperty('--acento', r.clube.cores[0]);
   document.documentElement.style.setProperty('--acento-2', r.clube.cores[1]);
-  const activo = E.ecra === 'clube' || (E.ecra === 'jogador' && UI.voltar === 'clube') ? UI.clube.voltar : E.ecra === 'jogador' ? (UI.voltar === 'jogador' ? 'plantel' : UI.voltar) : E.ecra === 'negociacao' ? (['escritorio', 'mercado'].includes(UI.voltar) ? UI.voltar : 'mercado') : E.ecra === 'membroStaff' ? 'staff' : E.ecra;
+  const activo = E.ecra === 'clube' || (E.ecra === 'jogador' && UI.voltar === 'clube') ? UI.clube.voltar : E.ecra === 'jogador' ? (UI.voltar === 'jogador' ? 'plantel' : UI.voltar) : E.ecra === 'negociacao' ? (['escritorio', 'mercado'].includes(UI.voltar) ? UI.voltar : 'mercado') : E.ecra === 'membroStaff' ? 'staff' : E.ecra === 'curso' ? 'escritorio' : E.ecra;
   const nav = (k: string, t: string) => `<a class="nav ${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}${t}</a>`;
   raiz().innerHTML = `<div class="app">
     <nav class="lateral" aria-label="Navegação principal"><div class="marca">${escudo(r.clube.cores)}<div><b>FutCEO</b><small>${esc(r.clube.nome)}</small></div></div>
@@ -766,7 +767,7 @@ async function abrirNotificacoes() {
 function conteudoSincrono(r: Resumo): string | null {
   if (E.ecra === 'inicio') return htmlInicio(r);
   if (E.ecra === 'definicoes') return `<div class="topo"><h1>Definições</h1></div>${htmlDefinicoes(audio)}${htmlDefinicoesCutscene()}${htmlDefinicoesFinais()}${htmlDefinicoesMotion()}${htmlDefinicoesEditor()}${htmlRegistoErros()}${htmlCreditosAudio()}`;
-  if (['reunioes', 'plantel', 'jogador', 'membroStaff', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes', 'finais'].includes(E.ecra)) return null;
+  if (['reunioes', 'plantel', 'jogador', 'membroStaff', 'mercado', 'negociacao', 'academia', 'staff', 'financas', 'infra', 'classificacao', 'escritorio', 'clube', 'imprensa', 'selecoes', 'finais', 'curso'].includes(E.ecra)) return null;
   const [, t, parte] = ECRAS.find((x) => x[0] === E.ecra)!;
   return `<div class="topo"><h1>${t}</h1></div><section class="c em-breve"><h2>Em construção</h2><div>Este ecrã chega na parte ${parte} do Bloco A. O desenho é o do protótipo.</div></section>`;
 }
@@ -774,7 +775,7 @@ function conteudoSincrono(r: Resumo): string | null {
 async function carregarVista() {
   await logosProntos;
   const ecra = E.ecra;
-  const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'finais' ? { ecra: 'finais' } : ecra === 'selecoes' ? { ecra: 'selecoes', ...(UI.selecoes.comp ? { comp: UI.selecoes.comp } : {}) } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff', ...(UI.staff.pesquisa ? { pesquisa: UI.staff.pesquisa } : {}) } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
+  const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'finais' ? { ecra: 'finais' } : ecra === 'curso' ? { ecra: 'curso' } : ecra === 'selecoes' ? { ecra: 'selecoes', ...(UI.selecoes.comp ? { comp: UI.selecoes.comp } : {}) } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff', ...(UI.staff.pesquisa ? { pesquisa: UI.staff.pesquisa } : {}) } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}), ...(UI.comp.tab === 'Rankings' ? { rank: { ambito: UI.comp.rank ?? 'liga', periodo: UI.comp.periodo ?? 'carreira' } } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'membroStaff' ? { ecra: 'membroStaff', id: UI.membroStaff! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
     : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
@@ -799,6 +800,7 @@ function desenharVista(alvo: HTMLElement) {
   if (v.ecra === 'reunioes') alvo.innerHTML = htmlReunioes(v.dados, UI.reunioes);
   else if (v.ecra === 'selecoes') alvo.innerHTML = htmlSelecoes(v.dados, UI.selecoes);
   else if (v.ecra === 'finais') alvo.innerHTML = htmlFinais(v.dados);
+  else if (v.ecra === 'curso') alvo.innerHTML = htmlCurso(v.dados);
   else if (v.ecra === 'imprensa') { alvo.innerHTML = htmlImprensa(v.dados, UI.imprensa); actualizarBadgeImprensa(0); }
   else if (v.ecra === 'clube') alvo.innerHTML = htmlClube(v.dados, UI.clube);
   else if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
