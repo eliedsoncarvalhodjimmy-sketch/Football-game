@@ -39,6 +39,12 @@ function alvoPosicao(regras: RegrasLiga, pos: number, n: number): number {
   return piso + (tecto - piso) * ((1 - lambda) * curva(u) + lambda * media);
 }
 
+/** Alvo de reputação com o património (25/12/2026): abaixo dele, sobe uma fracção da diferença (só os grandes). */
+export function alvoComPatrimonio(alvo: number, patrimonio: number): number {
+  const H = REPUTACAO.historia;
+  return alvo >= patrimonio ? alvo : alvo + H.peso_max * clamp((patrimonio - H.de) / (H.ate - H.de), 0, 1) * (patrimonio - alvo);
+}
+
 /** Pontos por jogo nas últimas `epocas` épocas nesta liga (inclui a actual). */
 function mediaPontos(clube: number, liga: string, epocas: number, actual: { pts: number; pj: number }, hist: RegistoEpoca[]): number {
   let pts = actual.pts, pj = actual.pj;
@@ -199,8 +205,14 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
     w.reputacao[x] = clamp(Math.round((w.reputacao[x] + delta) * 10) / 10, 1, 100);
     w.clubes[x].reputacao = w.reputacao[x];
   };
+  // Património (25/12/2026): a história dos grandes amortece as épocas más (o alvo fica entre o desempenho e o
+  // património); o património acompanha devagar a reputação. Sem valor (gravações antigas): a reputação inicial.
+  const H = REPUTACAO.historia, inicial = hist[0]?.repAntes;
   for (const [x, a] of alvo) {
-    novaRep(x, clamp(REPUTACAO.alfa * (a + (bonus.get(x) ?? 0) - w.reputacao[x]), -REPUTACAO.max_variacao, REPUTACAO.max_variacao));
+    const k = w.clubes[x], pat = (k.patrimonio ??= Math.max(w.reputacao[x], inicial?.[x] ?? 0));
+    const t = alvoComPatrimonio(a + (bonus.get(x) ?? 0), pat);
+    novaRep(x, clamp(REPUTACAO.alfa * (t - w.reputacao[x]), -REPUTACAO.max_variacao, REPUTACAO.max_variacao));
+    k.patrimonio = Math.round((pat + H.memoria * (w.reputacao[x] - pat)) * 10) / 10;
   }
   // Clubes de ligas do outro calendário com bónus continental (ex.: noruegueses na UEFA): só o bónus.
   for (const [x, b] of bonus) if (!alvo.has(x) && w.liga[x] >= 0) novaRep(x, clamp(REPUTACAO.alfa * b, -REPUTACAO.max_variacao, REPUTACAO.max_variacao));

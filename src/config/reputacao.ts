@@ -16,6 +16,10 @@ export const REPUTACAO = {
     taca_vencedor: 2,
     taca_finalista: 1,
   },
+  /** Património (25/12/2026): se o alvo do desempenho ficar abaixo do património do clube, sobe uma fracção da
+   *  diferença — `peso_max` a partir de património `ate`, nada abaixo de `de`, linear entre os dois. O património
+   *  aproxima-se `memoria` por ano da reputação (uma década má acaba por o baixar; a subida não é travada). */
+  historia: { peso_max: 0.8, de: 65, ate: 88, memoria: 0.05 },
   /** Bónus continental = pontos da fase × prestígio da competição. */
   continental_fase: { liga: 0.5, grupos: 0.5, playoff: 1, oitavos: 1.5, quartos: 2, meias: 3, final: 4, vencedor: 5 } as Record<string, number>,
   continental_prestigio: { UCL: 1, UEL: 0.6, UECL: 0.4, CLI: 0.9, ACLE: 0.7 } as Record<string, number>,

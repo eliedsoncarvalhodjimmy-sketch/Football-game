@@ -364,7 +364,7 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
     if (ch === 'nome') { const t = txt(v, 'Nome'); acoes.push(() => { k.nome = t; }); }
     else if (ch === 'nome_curto') { const t = txt(v, 'Nome curto').slice(0, 12); acoes.push(() => { k.nome_curto = t; }); }
     else if (ch === 'cor1' || ch === 'cor2') { const t = cor(v, ch === 'cor1' ? 'Cor principal' : 'Cor secundária'); cores ??= [k.cores[0], k.cores[1]]; cores[ch === 'cor1' ? 0 : 1] = t; }
-    else if (ch === 'reputacao') { const n = num(v, 'Reputação', 1, 100); acoes.push(() => { w.reputacao[c] = n; k.reputacao = n; }); }
+    else if (ch === 'reputacao') { const n = num(v, 'Reputação', 1, 100); acoes.push(() => { w.reputacao[c] = n; k.reputacao = n; k.patrimonio = n; }); }
     else if (ch === 'filosofia') { if (!(ESTILOS_IDS as readonly string[]).includes(String(v)) || !eco?.ia) throw new Error('Estilo desconhecido.'); acoes.push(() => { eco!.ia.mudarEstilo(c, String(v), dia, 'editor'); }); }
     else if (ch === 'estadio') { const t = txt(v, 'Estádio'); acoes.push(() => { k.estadio = t; }); }
     else if (ch === 'capacidade') { const n = Math.round(num(v, 'Capacidade', 0, L.capacidade)); acoes.push(() => { k.capacidade = n; if (s) s.capacidade[c] = n; }); }

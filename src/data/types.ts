@@ -157,6 +157,8 @@ export interface Clube {
   cidade: string;
   cores: Cores;
   reputacao: number;
+  /** Património (25/12/2026; reputação de longo prazo, src/engine/season/rollover.ts): amortece as épocas más. */
+  patrimonio?: number;
   estadio: string;
   capacidade: number;
   /** Liga actual (id). */
