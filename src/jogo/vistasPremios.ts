@@ -43,6 +43,10 @@ export interface SelosJogador {
   contagem: Record<string, { vencedor: number; top3: number; finalista: number }>;
 }
 
+/** Ordem dos selos no mesmo ano: vencedor primeiro e, com o mesmo lugar, o prémio mais importante. */
+const LUGAR = { vencedor: 0, top3: 1, finalista: 2 } as const;
+const ORDEM = Object.keys(PREMIOS_HISTORICO);
+
 /** Selos do jogador para a ficha (prémios do jogo e reais recentes ligados ao jogador), com o prestígio no dia. */
 export function selosJogador(w: World, j: number, dia: number): SelosJogador {
   const p = w.prestigio;
@@ -52,7 +56,7 @@ export function selosJogador(w: World, j: number, dia: number): SelosJogador {
     marcaPreco: Math.round(((p?.marca(j, dia) ?? 1) - 1) * 1000) / 10,
     salario: Math.round(((p?.salario(j, dia) ?? 1) - 1) * 1000) / 10,
     conhecidoDeTodos: (p?.conhecimentoMinimo(j, dia) ?? 0) >= PRESTIGIO.conhecimento_minimo,
-    selos: [...xs].sort((a, b) => b.ano - a.ano).map((s) => ({ premio: s.premio, nome: PREMIOS_HISTORICO[s.premio as keyof typeof PREMIOS_HISTORICO]?.nome ?? s.premio, ano: s.ano, lugar: s.lugar })),
+    selos: [...xs].sort((a, b) => b.ano - a.ano || LUGAR[a.lugar] - LUGAR[b.lugar] || ORDEM.indexOf(a.premio) - ORDEM.indexOf(b.premio)).map((s) => ({ premio: s.premio, nome: PREMIOS_HISTORICO[s.premio as keyof typeof PREMIOS_HISTORICO]?.nome ?? s.premio, ano: s.ano, lugar: s.lugar })),
     contagem: p?.contagem(j) ?? {},
   };
 }

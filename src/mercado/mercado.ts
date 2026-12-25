@@ -1775,7 +1775,7 @@ export class Mercado {
     const w = this.w, st = w.jogadores!, e = w.economia!, P = PLANO_PLANTEL, O = P.oferecer, NP = POS_NOMES.length;
     const emJogo: number[] = [];
     for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && e.controlador(c).tipo !== 'utilizador') emJogo.push(c);
-    const custos = new Map<number, number>();
+    const custos = new Map<number, number>(), reserva = new Map<number, number>();
     // Quem pode receber alguém hoje (janela, saúde, lugar no plantel): igual para todos os jogadores oferecidos.
     const recebe = new Uint8Array(w.clubes.length);
     for (const d of emJogo) {
@@ -1805,14 +1805,18 @@ export class Mercado {
           const PC = this.poderCompra(d), R = e.clubes.receitaPrevista[d];
           if (custos.get(d) === undefined) custos.set(d, this.custoPlantel(d, segunda));
           if (custos.get(d)! + this.salarioMercado(j, d, segunda) > IA.psr.custo_plantel_max * R) continue;
-          const orc = Math.min(PC.negocio * R, PC.tecto * R - (this.gastoJanela.get(d) ?? 0), Math.max(0, e.clubes.caixa[d]) + folgaFinanciamento(e, d));
+          // Como nas compras: só a caixa acima da reserva (mais a folga de financiamento) e menos quando as finanças apertam.
+          if (reserva.get(d) === undefined) reserva.set(d, (IA.reserva_meses / 12) * e.despesaAnual(d));
+          const orc = Math.min(PC.negocio * R, (PC.tecto * R - (this.gastoJanela.get(d) ?? 0)) * (IA.prudencia_saude[Math.min(3, e.clubes.saude[d])] ?? 0), Math.max(0, e.clubes.caixa[d] - reserva.get(d)!) + folgaFinanciamento(e, d));
           if (orc <= 0 || this.inscricaoEntrada(j, d, 'transferencia', false)) continue;
           const pe = precoEsperado(w, this, j, d, segunda, ordem).preco;
           if (pe <= orc) { mv = v; melhor = d; preco = pe; }
         }
         if (melhor < 0) continue;
         this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
-        const n = this.abrir('transferencia', j, melhor, segunda + rng.int(0, 4), Math.round((preco * O.preco) / 1e4) * 1e4, Math.round((preco * 1.05) / 1e4) * 1e4, rng);
+        // O director desportivo do comprador negoceia também o que lhe oferecem.
+        const dd = e.direccao?.ddN(melhor, 'negociacao') ?? 0;
+        const n = this.abrir('transferencia', j, melhor, segunda + rng.int(0, 4), Math.round((preco * O.preco * (1 - EFEITO_DD.oferta_inicial * dd)) / 1e4) * 1e4, Math.round((preco * 1.05 * (1 - EFEITO_DD.lance_maximo * dd)) / 1e4) * 1e4, rng);
         if (n) n.porque = `oferecido pelo ${w.clubes[c].nome}`;
       }
     }
