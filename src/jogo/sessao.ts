@@ -11,6 +11,7 @@ import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcame
 import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
 import { vistaFinais, type VistaFinais } from './vistaFinais.ts';
 import { vistaCurso, type VistaCurso } from './vistaCurso.ts';
+import { chamados } from '../match/criterio.ts';
 import { Juventude } from '../academia/juventude.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
@@ -620,7 +621,7 @@ export class Sessao {
       case 'sugerir': {
         if (cmd.formacao && !FORMACAO_POR_ID[cmd.formacao]) throw new Error('Formação desconhecida.');
         const onze = cmd.onze?.map(idx);
-        if (onze && (onze.length !== 11 || new Set(onze).size !== 11 || onze.some((j) => !w.plantel[c].includes(j)))) throw new Error('O onze tem de ter 11 jogadores da equipa principal.');
+        if (onze && (onze.length !== 11 || new Set(onze).size !== 11 || onze.some((j) => !w.plantel[c].includes(j) && !chamados(w, c, dia, w.plantel[c]).includes(j)))) throw new Error('O onze tem de ter 11 jogadores da equipa principal ou jovens chamados para o jogo.');
         m.sugestao = { ...(cmd.formacao ? { formacao: cmd.formacao } : {}), ...(cmd.instrucoes ? { instrucoes: cmd.instrucoes } : {}), ...(onze ? { onze } : {}) };
         break;
       }

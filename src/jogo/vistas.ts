@@ -21,6 +21,7 @@ import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
 import { ESTADO } from '../config/estado.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze, condicaoActual, fadigaActual, ritmoActual, tectoCondicao, disponivel, limiarRotacao } from '../match/onze.ts';
+import { chamados } from '../match/criterio.ts';
 import { TAB_FAM } from '../match/ratings.ts';
 import { FAMILIARIDADE } from '../config/papeis.ts';
 import { orientacaoOnze, type TipoOrientacao } from '../balneario/orientacoes.ts';
@@ -128,8 +129,10 @@ const ACCOES_FICHA_GR: [string, IdAccao, 'at' | 'def'][] = [
 export const NOME_MARCADOR: Record<TipoMarcador, string> = { penaltis: 'Penáltis', livres: 'Livres directos', cantos: 'Cantos', lancamentos: 'Lançamentos longos' };
 
 /** `ovr`: rendimento na posição da caixa (com a familiaridade); `ovrs`: o mesmo em cada posição (para arrastar). */
-export interface CaixaTactica { pos: Posicao; x: number; y: number; jogadores: { j: number; id: string; nome: string; idade: number; ovr: number; ovrs: Partial<Record<Posicao, number>>; pos: Posicao; lesionado: boolean }[] }
+export interface CaixaTactica { pos: Posicao; x: number; y: number; jogadores: { j: number; id: string; nome: string; idade: number; ovr: number; ovrs: Partial<Record<Posicao, number>>; pos: Posicao; lesionado: boolean; /** Júnior chamado para o jogo (25/12/2026). */ jovem?: 'Sub-21' | 'Sub-18' }[] }
 export interface VistaTactica {
+  /** Jovens chamados por faltarem jogadores na equipa principal. */
+  chamados: string[];
   treinador: { nome: string; idade: number | null; estilo: IdEstilo | null; estiloNome: string; formacoes: string[]; adaptabilidade: number; gestao: number };
   relacao: { capital: number; autoridade: number; conflito: number; nivel: string } | null;
   estilos: { id: IdEstilo; nome: string; ideia: string; esquemas: string[]; valoriza: string; risco: string; adequacao: number; instrucoes: Instrucoes }[];
@@ -367,16 +370,19 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
   // Onze previsto: o do treinador (semente própria: não mexe no estado do mundo).
   const fv = formacaoVer ?? sug?.formacao;
   const forcar = fv && FORMACAO_POR_ID[fv] ? { formacao: FORMACAO_POR_ID[fv], papeis: FORMACAO_POR_ID[fv].lugares.map((l) => IDX_PAPEL[l.papel]) } : undefined;
-  const esc = escolherOnze(st, plantel, t, dia, Rng.de(w.semente, 'previsao', dia), forcar, undefined, orientacaoOnze(w, c, dia));
+  // Faltam jogadores: os jovens chamados entram nas escolhas, como no dia do jogo.
+  const ch = c === m.clubeUtilizador ? chamados(w, c, dia, plantel) : [], comJovens = [...plantel, ...ch];
+  const escalao = (j: number) => (w.academia!.sub21[c].includes(j) ? 'Sub-21' as const : 'Sub-18' as const);
+  const esc = escolherOnze(st, comJovens, t, dia, Rng.de(w.semente, 'previsao', dia), forcar, undefined, orientacaoOnze(w, c, dia));
   const o = esc.onze;
   const lado = { escolha: esc } as unknown as Lado;
   // Caixas por lugar: titular + até 2 alternativas da mesma posição (os do banco primeiro, depois o resto).
   const usados = new Set(o.jogadores);
-  const restantes = plantel.filter((j) => !usados.has(j)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
+  const restantes = comJovens.filter((j) => !usados.has(j)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
   // Rendimento na posição (19/12/2026): o OVR da posição com a penalização da familiaridade (o MO a DD já não mostra 71).
   const ovrEf = (j: number, p: Posicao) => { const k = POSICOES.indexOf(p); return Math.round(st.ovrPos(j, k) * (st.posNat[j] === k ? 1 : TAB_FAM[st.fam[j * N_POS + k]])); };
   const posFormacao = [...new Set(o.formacao.lugares.map((l) => l.pos))];
-  const item = (j: number, p: Posicao) => ({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: ovrEf(j, p), ovrs: Object.fromEntries(posFormacao.map((q) => [q, ovrEf(j, q)])) as Partial<Record<Posicao, number>>, pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia) });
+  const item = (j: number, p: Posicao) => ({ j, id: st.ids[j], nome: st.nomes[j], idade: Math.floor(st.idade(j, dia)), ovr: ovrEf(j, p), ovrs: Object.fromEntries(posFormacao.map((q) => [q, ovrEf(j, q)])) as Partial<Record<Posicao, number>>, pos: POSICOES[st.posNat[j]], lesionado: !disponivel(st, j, dia), ...(ch.includes(j) ? { jovem: escalao(j) } : {}) });
   const caixas: CaixaTactica[] = o.formacao.lugares.map((l, k) => {
     const tit = o.jogadores[k];
     // Campo vertical (baliza própria em baixo); a largura é afastada do centro para as caixas não se sobreporem.
@@ -436,6 +442,7 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
     orientacoes: m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'),
       ...(x.j !== undefined ? { jogador: st.ids[x.j] } : {}), ...(x.formacao ? { formacao: x.formacao } : {}),
       texto: x.tipo === 'jogador' ? `Utilizar mais ${st.nomes[x.j!]}` : x.tipo === 'jovens' ? 'Apostar mais nos jovens' : x.tipo === 'academia' ? 'Apostar nos jovens da academia' : `Jogar em ${x.formacao}` })),
+    chamados: ch.map((j) => `${st.nomes[j]} (${POSICOES[st.posNat[j]]}, ${escalao(j)})`),
     formacaoTreinador: t.formacoes[0], instrucoesTreinador: { ...t.instrucoes, passe: t.instrucoes.passe ?? 0 },
     formacoes: Object.keys(FORMACAO_POR_ID).filter((f) => f !== '4-3-3F9'),
     plantel: plantel.map((j) => ({ j, id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), disponivel: disponivel(st, j, dia) })).sort((a, b) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr),

@@ -8,6 +8,7 @@
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze, condicaoActual } from '../match/onze.ts';
+import { chamados } from '../match/criterio.ts';
 import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -371,8 +372,8 @@ export class Gabinete {
     const { j, dia } = prox;
     const tr = w.motor!.treinadores[c];
     const adv = j.casa === c ? j.fora : j.casa;
-    const pl = plantelUtil(w, c);
-    const e = escolherOnze(st, pl, tr, dia, Rng.de(w.semente, 'antevisao', w.clubes[c].id, dia), undefined, undefined, orientacaoOnze(w, c, dia));
+    const pl = plantelUtil(w, c), ch = chamados(w, c, dia, pl);
+    const e = escolherOnze(st, [...pl, ...ch], tr, dia, Rng.de(w.semente, 'antevisao', w.clubes[c].id, dia), undefined, undefined, orientacaoOnze(w, c, dia));
     const onze = e.onze.jogadores;
     const nosso = mediaOnze(w, c), deles = mediaOnze(w, adv);
     const dif = nosso - deles;
@@ -384,6 +385,7 @@ export class Gabinete {
     linhas.push(`Proponho o ${e.onze.formacao.id}${e.mudou ? ` (em vez do ${tr.formacoes[0]}, que encaixa pior neste plantel)` : ''}${j.casa === c ? ', em casa' : ', fora'}.`);
     const lesionados = pl.filter((x) => st.indisponivelAte[x] > dia || st.suspensao[x] > 0).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 3);
     if (lesionados.length) linhas.push(`Não posso contar com ${lesionados.map((x) => `${st.nomes[x]}${st.suspensao[x] > 0 ? ' (castigado)' : ''}`).join(', ')}.`);
+    if (ch.length) linhas.push(`Faltam-me opções na equipa principal: chamo ${ch.map((x) => `${st.nomes[x]} (${w.academia!.sub21[c].includes(x) ? 'Sub-21' : 'Sub-18'})`).join(', ')} só para este jogo.`);
     const descanso = pl.filter((x) => !onze.includes(x) && !lesionados.includes(x) && st.indisponivelAte[x] <= dia && condicaoActual(st, x, dia) < G.treinador.cansado)
       .sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 2);
     if (descanso.length) linhas.push(`${descanso.map((x) => st.nomes[x]).join(' e ')} ${descanso.length > 1 ? 'estão cansados e ficam' : 'está cansado e fica'} no banco.`);
@@ -395,7 +397,7 @@ export class Gabinete {
   private analise(j: JogoR, dia: number) {
     const w = this.w, st = w.jogadores!, c = this.c, r = j.r!;
     const casa = j.casa === c, gm = casa ? r.gc : r.gf, gs = casa ? r.gf : r.gc;
-    const jogaram = plantelUtil(w, c).filter((x) => st.ultimoJogo[x] === dia);
+    const jogaram = [...plantelUtil(w, c), ...(w.academia?.jovens(c) ?? [])].filter((x) => st.ultimoJogo[x] === dia);
     const nota = (x: number) => st.forma[x * 5 + 4] / 10;
     const ord = [...jogaram].sort((a, b) => nota(b) - nota(a) || a - b);
     const linhas: string[] = [];

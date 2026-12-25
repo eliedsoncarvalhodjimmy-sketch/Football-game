@@ -8,7 +8,8 @@ import type { Rng } from '../core/rng.ts';
 import type { Treinador } from './store.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { CacheRatings } from '../match/ratings.ts';
-import { escolherOnze, planoDe, preencher, type EscolhaOnze, type OrientacaoOnze } from '../match/onze.ts';
+import { escolherBanco } from '../match/criterio.ts';
+import { disponivel, escolherOnze, planoDe, preencher, type EscolhaOnze, type OrientacaoOnze } from '../match/onze.ts';
 
 export interface RelacaoTreinador {
   /** Capital do utilizador junto do treinador (0–100). */
@@ -88,7 +89,8 @@ export function probabilidades(t: Treinador, r: RelacaoTreinador, n: number) {
  */
 export function sugerir(st: PlayerStore, plantel: number[], t: Treinador, r: RelacaoTreinador, sug: Sugestao, dia: number, rng: Rng, cache?: CacheRatings, orient?: OrientacaoOnze): ResultadoSugestao {
   const dele = escolherOnze(st, plantel, t, dia, rng, undefined, cache, orient);
-  const alts = alteracoes(sug, dele);
+  // Só entra quem pode jogar este jogo (inscritos e jovens chamados).
+  const alts = alteracoes(sug.onze ? { ...sug, onze: sug.onze.filter((j) => plantel.includes(j)) } : sug, dele);
   const pedidas = alts.reduce((s, a) => s + peso(a), 0);
   const p = probabilidades(t, r, pedidas);
   if (!pedidas) return { decisao: 'aceita', pedidas: 0, aplicadas: 0, probabilidades: p, escolha: dele, nivelConflito: nivelConflito(r) };
@@ -128,7 +130,7 @@ function aplicarAlteracoes(st: PlayerStore, plantel: number[], t: Treinador, del
   return {
     onze: { formacao: plano.formacao, papeis: plano.papeis, jogadores, instrucoes },
     plano, mudou: dele.mudou, ajuste: dele.ajuste,
-    banco: plantel.filter((j) => !usados.has(j) && st.clube[j] >= 0).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 9),
+    banco: escolherBanco(st, plantel.filter((j) => !usados.has(j) && st.clube[j] >= 0 && disponivel(st, j, dia)), Math.min(...jogadores.map((j) => st.ovrNat(j))), dia),
   };
 }
 

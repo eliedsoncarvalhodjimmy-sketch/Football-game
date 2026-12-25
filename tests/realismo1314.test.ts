@@ -7,14 +7,18 @@ import { Simulador } from '../src/engine/simulador.ts';
 import { MercadoUtilizador } from '../src/mercado/mercadoUtilizador.ts';
 import { PLANO_PLANTEL } from '../src/config/negociacao.ts';
 import { DECISAO } from '../src/config/decisaoJogador.ts';
-import { BANCO, CRITERIO_ONZE as K } from '../src/config/criterioTreinador.ts';
+import { BANCO, CHAMADA, CRITERIO_ONZE as K } from '../src/config/criterioTreinador.ts';
 import { FINANCAS_INICIAIS as F } from '../src/config/economia.ts';
 import { ControladorIA } from '../src/club/controlador.ts';
-import { escolherBanco, pesoTreinador, situacao, troca, sector } from '../src/match/criterio.ts';
+import { chamados, escolherBanco, pesoTreinador, situacao, troca, sector } from '../src/match/criterio.ts';
 import { N_ATR, IDX } from '../src/config/atributos.ts';
 import { POSICOES } from '../src/config/papeis.ts';
 import { numeroDe } from '../src/players/numeros.ts';
 import { vistaCurso } from '../src/jogo/vistaCurso.ts';
+import { vistaTactica } from '../src/jogo/vistas.ts';
+import { prepararLado } from '../src/match/rapido.ts';
+import { plantelLiga } from '../src/regras/listaLiga.ts';
+import { Rng } from '../src/core/rng.ts';
 import { htmlCurso, UI_CURSO } from '../src/ui/ecraCurso.ts';
 
 let w: World, sim: Simulador, c: number, dia: number;
@@ -140,5 +144,37 @@ describe('Curso de Gestor', () => {
     expect(htmlCurso(v)).toContain('De onde vem o dinheiro');
     UI_CURSO.tab = 'datas';
     expect(htmlCurso(v)).not.toMatch(/undefined|NaN/);
+  });
+});
+
+describe('jovens chamados por faltarem jogadores', () => {
+  it('com a equipa completa ninguém sobe; com lesões e castigos os melhores juniores completam o onze e o banco só nesse jogo', () => {
+    const st = w.jogadores!, ac = w.academia!;
+    for (const k of [c, w.ligaPorId('ENG1').clubes[0]]) {
+      const pl = plantelLiga(w, k, dia), antes = [...st.indisponivelAte], castigo = [...st.suspensao];
+      for (const j of [...pl, ...ac.jovens(k)]) { st.indisponivelAte[j] = 0; st.suspensao[j] = 0; }
+      const cheio = chamados(w, k, dia, pl);
+      for (const j of cheio) expect(pl.filter((x) => sector(POSICOES[st.posNat[x]]) === sector(POSICOES[st.posNat[j]])).length).toBeLessThan(CHAMADA.minimos[sector(POSICOES[st.posNat[j]])]);
+      // Fica com 9 disponíveis e sem guarda-redes: metade lesionados, metade castigados.
+      const fora = [...pl].sort((a, b) => (st.posNat[a] === 0 ? 0 : 1) - (st.posNat[b] === 0 ? 0 : 1) || a - b).slice(0, pl.length - 9);
+      fora.forEach((j, i) => { if (i % 2) st.suspensao[j] = 1; else st.indisponivelAte[j] = dia + 30; });
+      const sub = [ac.sub21[k].length, ac.sub18[k].length], ch = chamados(w, k, dia, pl);
+      expect(ch.length).toBeGreaterThanOrEqual(CHAMADA.total - 9);
+      const e = prepararLado(w, k, dia, Rng.de(1), pl).escolha, todos = [...e.onze.jogadores, ...e.banco];
+      expect(todos.length).toBe(CHAMADA.total);
+      expect(new Set(todos).size).toBe(todos.length);
+      expect(todos.some((j) => fora.includes(j))).toBe(false);
+      expect(e.banco.some((j) => st.posNat[j] === 0)).toBe(true);
+      expect(st.posNat[e.onze.jogadores[0]]).toBe(0);
+      if (k === c) {
+        const v = vistaTactica(w, k, dia);
+        expect(v.chamados.length).toBe(chamados(w, k, dia, w.plantel[k]).length);
+        expect(v.caixas.flatMap((x) => x.jogadores).filter((x) => x.jovem).length).toBe(v.chamados.length);
+      }
+      // Continuam no escalão deles.
+      expect([ac.sub21[k].length, ac.sub18[k].length]).toEqual(sub);
+      expect(ch.every((j) => !w.plantel[k].includes(j) && ac.escalao[j] > 0)).toBe(true);
+      antes.forEach((v, j) => { st.indisponivelAte[j] = v; }); castigo.forEach((v, j) => { st.suspensao[j] = v; });
+    }
   });
 });

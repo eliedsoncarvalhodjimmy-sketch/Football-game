@@ -3,7 +3,7 @@
 // marcadores, assistências, remates, cartões, lesões, notas e minutos, e actualiza o estado
 // dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
 import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
-import { maxTrocas, pesoTreinador, sector, situacao, troca } from './criterio.ts';
+import { chamados, maxTrocas, pesoTreinador, sector, situacao, troca } from './criterio.ts';
 import { DECISAO } from '../config/decisaoJogador.ts';
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { aplicarEstilos, estiloDe } from './estilos.ts';
@@ -15,7 +15,6 @@ import { PESO_MARCADOR_PAPEL } from '../config/motor.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
 import { ESTADO as E } from '../config/estado.ts';
 import { CONDICAO } from '../config/condicao.ts';
-import { BANCO } from '../config/criterioTreinador.ts';
 import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
 import { CANSACO_INSTRUCOES } from '../config/tacticas.ts';
 import { RAPIDO } from '../config/motor.ts';
@@ -101,8 +100,6 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
   return { total, parcelas: p };
 }
 
-const IDX_GR = POSICOES.indexOf('GR');
-
 export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c], usarSugestao = true, importancia?: number): Lado {
   const st = w.jogadores!;
   const t = w.motor!.treinadores[c];
@@ -112,14 +109,12 @@ export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel
   // 25/12/2026: a forma, a moral, as promessas e a continuidade também contam (src/match/criterio.ts).
   const criterio = pesoTreinador(w, importancia), po = o0?.peso;
   const orient = { ...(o0 ?? {}), peso: po ? (j: number) => po(j) * criterio(j) : criterio, ...(importancia === undefined ? {} : { importancia }) };
+  // Faltam jogadores (lesões, castigos, inscrição): sobem jovens dos Sub-21/Sub-18 só para este jogo (a pré-temporada, sem
+  // sugestões, já traz os jovens dela).
+  const ch = usarSugestao ? chamados(w, c, dia, plantel) : [];
+  if (ch.length) plantel = [...plantel, ...ch];
   const sug = usarSugestao && c === w.motor!.clubeUtilizador ? w.motor!.consumirSugestao(st, plantel, dia, rng, orient) : null;
   const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache, orient);
-  // O banco tem sempre um guarda-redes: sem outro disponível no plantel, sobe o melhor júnior (25/12/2026).
-  if (plantel === w.plantel[c] && w.academia && !escolha.banco.some((j) => st.posNat[j] === IDX_GR)) {
-    let gr = -1;
-    for (const j of w.academia.jovens(c)) if (st.posNat[j] === IDX_GR && st.indisponivelAte[j] <= dia && (gr < 0 || st.ovrNat(j) > st.ovrNat(gr))) gr = j;
-    if (gr >= 0) { if (escolha.banco.length >= BANCO.lugares) escolha.banco.pop(); escolha.banco.push(gr); }
-  }
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia);
   const corr = w.motor!.correcao[c] ?? 0;
@@ -329,7 +324,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   }
   // Os suspensos que não jogaram cumprem um jogo de castigo.
   const jogaram = new Set(parts.map((p) => p.j));
-  for (const j of w.plantel[lado.clube]) if (st.suspensao[j] > 0 && !jogaram.has(j) && !r.vermelhos.includes(j)) st.suspensao[j]--;
+  for (const L of [w.plantel[lado.clube], w.academia?.sub21[lado.clube], w.academia?.sub18[lado.clube]]) if (L) for (const j of L) if (st.suspensao[j] > 0 && !jogaram.has(j) && !r.vermelhos.includes(j)) st.suspensao[j]--;
   // Lesões, condição, notas, moral, forma, entrosamento, estatísticas.
   const res = golos > sofridos ? 1 : golos < sofridos ? -1 : 0;
   const refMoral = E.moral_inicial + (t.atributos.gestao - 10) * ET.moral_por_gestao;

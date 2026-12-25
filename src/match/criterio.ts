@@ -1,6 +1,6 @@
 // Critérios do treinador no onze, no banco e nas substituições (25/12/2026; números em src/config/criterioTreinador.ts).
 // Funções puras: só leitura do estado, sem sorteios.
-import { BANCO as B, CRITERIO_ONZE as K, SUBSTITUICOES as S } from '../config/criterioTreinador.ts';
+import { BANCO as B, CHAMADA as CH, CRITERIO_ONZE as K, SUBSTITUICOES as S } from '../config/criterioTreinador.ts';
 import { ESTATUTOS } from '../config/contratosJogador.ts';
 import { MINUTOS } from '../config/minutos.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -27,6 +27,24 @@ export function pesoTreinador(w: World, importancia = 0.7): (j: number) => numbe
     if (st.eJogos[j] >= C.jogos && st.eTitular[j] >= C.minimo * st.eJogos[j]) v += C.valor * importancia;
     return v;
   };
+}
+
+/** Jovens do Sub-21 e do Sub-18 chamados para completar a equipa principal num jogo (vazio quando ela chega). */
+export function chamados(w: World, c: number, dia: number, plantel: number[]): number[] {
+  const st = w.jogadores!, ac = w.academia;
+  if (!ac) return [];
+  const apto = (j: number) => st.clube[j] === c && st.indisponivelAte[j] <= dia && st.suspensao[j] === 0;
+  const sec = (j: number) => sector(POSICOES[st.posNat[j]]);
+  const n: Record<string, number> = { G: 0, D: 0, M: 0, A: 0 };
+  let total = 0;
+  for (const j of plantel) if (apto(j)) { n[sec(j)]++; total++; }
+  if (total >= CH.total && n.G >= CH.minimos.G && n.D >= CH.minimos.D && n.M >= CH.minimos.M && n.A >= CH.minimos.A) return [];
+  const dentro = new Set(plantel), r: number[] = [];
+  const cand = ac.jovens(c).filter((j) => apto(j) && !dentro.has(j) && st.idade(j, dia) >= CH.idade_min).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b);
+  const junta = (j: number) => { r.push(j); n[sec(j)]++; total++; };
+  for (const j of cand) if (n[sec(j)] < CH.minimos[sec(j)]) junta(j);
+  for (const j of cand) { if (total >= CH.total) break; if (sec(j) !== 'G' && !r.includes(j)) junta(j); }
+  return r;
 }
 
 /** Banco: um guarda-redes, os mínimos por sector, um jovem promissor e os melhores que sobram (por OVR). */
