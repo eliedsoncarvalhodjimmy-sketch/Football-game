@@ -1343,8 +1343,10 @@ export class Mercado {
         if (anos > FC.anos_conversa || anos < 0 || this.contratos.preContrato[j] >= 0) continue;
         // Renova quem tem lugar no plano (titular ou profundidade) e os jovens de potencial; não os excedentes.
         let quer = (plano.lugar.has(j) && !plano.excedentes.some((x) => x.j === j)) || (st.idade(j, dia) <= 23 && st.pot[j] >= st.ovrNat(j) + 5);
+        const EG = IA.estrela_grande, grande = w.reputacao[c] >= EG.reputacao && i < EG.top && st.idade(j, dia) <= EG.idade_max;
+        if (grande) quer = true;
         // Prompt 18: renova quem o plano dispensava (euforia, título) ou deixa sair quem queria (crise).
-        if (st.idade(j, dia) <= 34 && i < 25) {
+        if (!grande && st.idade(j, dia) <= 34 && i < 25) {
           const mt = e.ia.mente, ctx = mt.contextos(c, dia);
           const fim = st.fimContrato[j];
           if (!quer && mt.decidirUmaVez(`r${j}|${fim}|n`, fim, c, 'renovar', dia, ctx, ['euforia', 'titulo', 'mudanca'], j, `renova ${st.nomes[j]}, que o plano dispensava`).desvia) quer = true;
@@ -1352,18 +1354,19 @@ export class Mercado {
         }
         // Quem não vai ser renovado é posto à venda no último ano (melhor do que sair a custo zero).
         if (!quer || st.idade(j, dia) > 34) { if (anos <= 1 && !doUtilizador && !this.contratos.listado[j] && st.idade(j, dia) <= 33) this.contratos.listado[j] = 1; continue; }
-        if (anos > 1) { if (aleatorio(`${w.semente}|renovar-cedo|${j}|${dia}`) >= FC.chance_penultimo) continue; }
-        else if (!rng.chance(FC.chance_ultimo)) continue;
+        if (anos > 1) { if (aleatorio(`${w.semente}|renovar-cedo|${j}|${dia}`) >= (grande ? EG.chance_penultimo : FC.chance_penultimo)) continue; }
+        else if (!grande && !rng.chance(FC.chance_ultimo)) continue;
         // Estrela acima do nível do clube: quer um desafio maior e não renova (no último ano, o clube põe-no à venda).
         if (this.querSair(j, c, dia)) { this.estat.renovRecusadas++; if (anos <= 1 && !this.contratos.listado[j]) this.contratos.listado[j] = 1; continue; }
         // A oferta não desce abaixo de x × o salário actual (o clube quer mantê-lo).
-        const sal = Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(salarioPedido(w, j, this.salarioMercado(j, c, dia), dia), IA.renovacao_minimo_actual * st.salario[j])) / 1000) * 1000;
+        const pedido = salarioPedido(w, j, this.salarioMercado(j, c, dia), dia) * (grande ? EG.oferta : 1);
+        const sal = Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(pedido, IA.renovacao_minimo_actual * st.salario[j])) / 1000) * 1000;
         const folga = e.clubes.orcSalarios[c] - e.clubes.folha[c] + st.salario[j];
         // Sem folga salarial só se deixa sair quem pede um aumento grande (os outros renovam-se ao salário pedido).
         if (sal > folga && i >= 11 && sal > st.salario[j] * IA.renovacao_aumento_sem_folga) { this.estat.renovSemFolga++; continue; }
         const sc = pontuarProposta(w, this, j, { clube: c, salario: sal, minutos: CONTRATO.minutos_prometidos[this.contratos.nomeEstatuto(j)] }, dia);
         // Ficar: a ligação conta a favor, o descontentamento contra.
-        if (-sc.parcelas.ligacao + sc.parcelas.salario - this.contratos.descontentamento[j] / IA.renovacao_descontentamento + IA.renovacao_ficar + rng.normal(0, 0.3) > 0) {
+        if (-sc.parcelas.ligacao + sc.parcelas.salario - this.contratos.descontentamento[j] / IA.renovacao_descontentamento + IA.renovacao_ficar + (grande ? EG.ficar : 0) + rng.normal(0, 0.3) > 0) {
           st.salario[j] = sal;
           const [a0, a1] = CONTRATO.anos(st.idade(j, dia));
           // Uma renovação nunca encurta o contrato: no mínimo, mais uma época além do fim actual (24/12/2026).

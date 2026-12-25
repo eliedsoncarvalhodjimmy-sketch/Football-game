@@ -52,6 +52,10 @@ export const IA_MERCADO = {
    *  pontos acima do 11.º melhor, se o clube estiver à altura (nível 35 + 0,6 × reputação a menos de
    *  margem_prestigio do OVR da estrela, ou do 5.º clube do mundo) (o jogador decide nos termos, pelo salário e pelo prestígio). Sem isto, um jogador de
    *  topo sem contrato ficava 400 dias livre e deixava o futebol. */
+  /** Estrelas dos grandes clubes (25/12/2026): clube com reputação ≥ `reputacao`, entre os `top` melhores do plantel e
+   *  até `idade_max` anos. O clube não as deixa sair por crise, tenta renovar todos os meses dos 2 últimos anos
+   *  (`chance_penultimo` no penúltimo), oferece pelo menos `oferta` × o salário pedido e a vontade de ficar soma `ficar`. */
+  estrela_grande: { reputacao: 80, top: 8, idade_max: 31, chance_penultimo: 0.5, oferta: 1.1, ficar: 1.0 },
   estrela_livre: { top: 12, chance: 0.5, idade_max: 33, acima_nivel: 3, margem_prestigio: 6 },
   /** Poder de compra do clube (Prompt 6, fecho, decisão do utilizador): depende do clube (receita, dono, dívida), não da
    *  liga. Por receita prevista do clube (o primeiro escalão com receita ≥ x):

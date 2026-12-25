@@ -2,6 +2,7 @@
 //   1. uma renovação da IA nunca encurta o contrato;
 //   2. "quero um clube mais forte" mede-se contra o n-ésimo clube do mundo (perto do topo não há desafio maior);
 //   3. as estrelas livres são conhecidas de todos e um clube à altura que reforcem aborda-as (não ficam 400 dias livres).
+// 25/12/2026: 4. as estrelas dos grandes clubes renovam quase sempre (o clube insiste e paga o que pedem).
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import { Simulador } from '../src/engine/simulador.ts';
@@ -49,5 +50,20 @@ describe('renovações e estrelas livres (24/12/2026)', () => {
     let recuou = 0;
     for (const [x, [c, f]] of antes) if (st.clube[x] === c && st.fimContrato[x] < f) recuou++;
     expect(recuou).toBe(0);
+  }, 180000);
+
+  it('estrelas dos grandes clubes no último ano: quase todas renovam (ou são vendidas) em 2 meses', () => {
+    const m = w.mercado!, st = w.jogadores!, EG = IA.estrela_grande;
+    const dia0 = sim.segunda + sim.diaSemana;
+    const alvo: [number, number, number][] = [];
+    for (let c = 0; c < w.clubes.length; c++) {
+      if (w.liga[c] < 0 || w.reputacao[c] < EG.reputacao || m.util?.clube === c) continue;
+      const pl = w.plantel[c].filter((j) => st.clube[j] === c && !m.contratos.emprestimo.has(j)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 5);
+      for (const j of pl) if (st.idade(j, dia0) <= EG.idade_max - 1 && m.contratos.preContrato[j] < 0) { st.fimContrato[j] = dia0 + 300; alvo.push([j, c, st.fimContrato[j]]); }
+    }
+    expect(alvo.length).toBeGreaterThan(10);
+    for (let d = 0; d < 63; d++) sim.simularDia();
+    const sairiam = alvo.filter(([j, c, f]) => st.clube[j] === c && st.fimContrato[j] <= f).length;
+    expect(sairiam / alvo.length).toBeLessThanOrEqual(0.1);
   }, 180000);
 });
