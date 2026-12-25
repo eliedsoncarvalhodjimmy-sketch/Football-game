@@ -2,7 +2,7 @@
 // Índice do jogador = posição nos arrays. Os textos (id, nome) vivem em arrays à parte.
 import { N_ATR, N_OCU, ATRIBUTOS, IDX_OCU, type IdOculto } from '../config/atributos.ts';
 import { N_POS, N_PAPEIS, PAPEIS, POSICOES, PAPEIS_DA_POSICAO, IDX_POS, type Posicao } from '../config/papeis.ts';
-import { ESTADO } from '../config/estado.ts';
+import { ESTADO, CRESCIMENTO } from '../config/estado.ts';
 import { PESOS_OVR, GRUPO_OVR, ESCALA_OVR } from '../config/ovr.ts';
 import { OVR_FM } from '../config/fm27.ts';
 
@@ -248,7 +248,8 @@ export class PlayerStore {
 
   /** Acrescenta um jogador (atributos já preenchidos depois com `atr`). Devolve o índice. */
   novo(id: string, nome: string, pais: string): number {
-    if (this.n === this.cap) this.crescer(this.cap * 2);
+    // Cresce aos poucos (25/12/2026): duplicar deixava até metade da capacidade vazia, e a gravação leva-a toda.
+    if (this.n === this.cap) this.crescer(this.cap + Math.max(CRESCIMENTO.minimo, Math.ceil(this.cap * CRESCIMENTO.fraccao)));
     const i = this.n++;
     this.ids[i] = id;
     this.nomes[i] = nome;

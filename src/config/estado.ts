@@ -27,3 +27,7 @@ export const ESTADO = {
   amarelos_suspensao: 5,
   jogos_vermelho: 1,
 };
+
+/** Base de jogadores (25/12/2026): ao encher, a capacidade cresce esta fracção (mínimo de lugares), em vez de duplicar.
+ *  A gravação leva a capacidade inteira; duplicar deixava até metade vazia (+60 MB numa carreira de 4 épocas). */
+export const CRESCIMENTO = { fraccao: 0.125, minimo: 4096 };
