@@ -77,7 +77,7 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, principal: { n
 
 const ENCAIXE: Record<string, [string, string]> = { mesmo: ['bom', 'é a do clube'], proximo: ['info', 'próxima da do clube'], distante: ['aviso', 'diferente da do clube'] };
 /** Filosofia de jogo (estilo · esquema), com a cor de como encaixa na do clube. */
-/** Entrosamento da equipa (25/12/2026): total e as quatro componentes (Staff e Táctica). */
+/** Entrosamento da equipa (25/12/2026): total e as quatro componentes (Plantel → Entrosamento e Staff). */
 export const htmlEntrosamento = (e?: VistaEntrosamento) => (e ? `<div class="linha-kv" style="align-items:center"><span><b class="num" style="font-size:28px">${e.total}</b><span class="rot">/100</span> <span class="chip ${e.cor}">${esc(e.nivel)}</span></span><span class="rot">Efeito no jogo: <b>${e.efeito > 0 ? '+' : ''}${String(e.efeito).replace('.', ',')}%</b></span></div>
   <div class="entro">${e.partes.map((p) => `<div class="entro-l" title="${esc(p.ajuda)}"><span>${esc(p.nome)} <span class="rot">${p.peso}%</span></span><div class="ped-barra" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.valor}" aria-label="${esc(p.nome)}"><i style="width:${p.valor}%;background:var(${p.valor >= 70 ? '--bom' : p.valor >= 50 ? '--aviso' : '--mau'})"></i></div><b class="num">${p.valor}</b></div>`).join('')}</div>
   <div class="rot" style="margin-top:8px">${esc(e.treinador.nome)} está no clube há ${esc(e.treinador.tempo)}; passa as ideias ${esc(e.treinador.ritmo)}. Ideias ${esc(e.treinador.ideias)}.</div>` : '');

@@ -85,13 +85,13 @@ export function htmlInicio(r: Resumo) {
 
 // ---------------------------------------------------------------- Plantel
 
-export interface UiPlantel { tab: 'principal' | 'tactica' | 'sub21' | 'sub18' | 'emprestados'; filtro: string; pesquisa: string }
+export interface UiPlantel { tab: 'principal' | 'tactica' | 'sub21' | 'sub18' | 'emprestados' | 'entrosamento'; filtro: string; pesquisa: string }
 const GRUPOS: Record<string, (p: LinhaJogador) => boolean> = {
   Todos: () => true, GR: (p) => p.pos === 'GR', Defesas: (p) => ['DC', 'DD', 'DE', 'ALD', 'ALE'].includes(p.pos), Médios: (p) => ['MDC', 'MC', 'MO'].includes(p.pos), Avançados: (p) => ['ED', 'EE', 'PL'].includes(p.pos),
 };
 
 export function cabecalhoPlantel(n: { principal: number; sub21: number; sub18: number; emprestados?: number }, ui: UiPlantel) {
-  const tabs: [UiPlantel['tab'], string][] = [['principal', 'Equipa principal'], ['tactica', 'Táctica'], ['sub21', `Sub-21 (${n.sub21})`], ['sub18', `Sub-18 (${n.sub18})`], ['emprestados', `Emprestados${n.emprestados !== undefined ? ` (${n.emprestados})` : ''}`]];
+  const tabs: [UiPlantel['tab'], string][] = [['principal', 'Equipa principal'], ['tactica', 'Táctica'], ['entrosamento', 'Entrosamento'], ['sub21', `Sub-21 (${n.sub21})`], ['sub18', `Sub-18 (${n.sub18})`], ['emprestados', `Emprestados${n.emprestados !== undefined ? ` (${n.emprestados})` : ''}`]];
   return `<section class="banner-mercado banner-plantel"><img src="./img/plantel.jpg" alt=""><div class="bm-topo"><h1>Plantel</h1><span>${n.principal} na equipa principal · ${n.sub21} no Sub-21 · ${n.sub18} no Sub-18</span></div></section>
     <div class="filtros"><div class="seg" role="group" aria-label="Secções do plantel">${tabs.map(([k, t]) => `<button data-tabp="${k}" class="${k === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
 }
@@ -106,6 +106,15 @@ export function htmlPlantel(v: VistaPlantel, ui: UiPlantel) {
     return `${cab}<section class="c"><h2>Emprestados a outros clubes</h2><div class="tab-wrap"><table><thead><tr><th>Nome</th><th>Nac.</th><th>Pos.</th><th class="r">Idade</th><th>Clube</th><th class="r">Até</th><th class="r">J</th><th class="r">Min.</th><th class="r">G</th><th class="r">A</th><th>Lesões</th><th class="r">OVR</th><th class="r">Evolução</th><th class="r">Salário pago</th><th>Cláusula</th></tr></thead><tbody>
       ${v.emprestados.map((p) => { const d = p.ovr - p.ovr0; return `<tr class="clic" data-jogador="${p.id}"><td><span class="nome-av">${rosto(p.rosto, 28)}<b>${esc(p.nome)}</b></span></td><td class="muted">${esc(p.pais)}</td><td>${p.pos}</td><td class="r">${p.idade}</td><td>${escudo(p.cores, 16)} ${esc(p.clube)}</td><td class="r">${p.ate}</td><td class="r">${p.jogos}</td><td class="r">${p.minutos}</td><td class="r">${p.golos}</td><td class="r">${p.assist}</td><td>${p.lesaoDias > 0 ? `<span class="chip mau">Lesionado · ${p.lesaoDias} dias</span>` : p.lesoes ? `<span class="chip aviso">${p.lesoes} (recuperado)</span>` : '<span class="chip bom">Sem lesões</span>'}</td><td class="r"><span class="ovr ${corOvr(p.ovr)}">${p.ovr}</span></td><td class="r" style="color:${d > 0 ? 'var(--bom)' : d < 0 ? 'var(--mau)' : 'var(--suave)'}">${d > 0 ? '+' : ''}${d}</td><td class="r">${p.salarioPago}%</td><td class="muted">${esc(p.clausula)}</td></tr>`; }).join('') || '<tr><td colspan="15" class="muted">Nenhum jogador emprestado.</td></tr>'}</tbody></table></div>
       <div class="rot" style="margin-top:8px">Números desde o início do empréstimo (na época actual). O treinador adjunto manda o relatório no início de cada mês.</div></section>`;
+  }
+  // Entrosamento (25/12/2026): a equipa (quatro componentes) e o que cada jogador já domina das ideias do treinador.
+  if (ui.tab === 'entrosamento') {
+    const e = v.entrosamento;
+    if (!e) return `${cab}<section class="c"><div class="rot">O entrosamento aparece quando a equipa tiver treinador.</div></section>`;
+    return `${cab}<div class="grelha"><section class="c s12"><h2>Entrosamento da equipa <span class="rot">(onze habitual)</span></h2>${htmlEntrosamento(e.equipa)}</section>
+      <section class="c s12"><h2>O que cada componente mede</h2>${e.equipa.partes.map((p) => `<div style="margin:6px 0"><b>${esc(p.nome)}</b> <span class="rot">${p.peso}%</span><div class="rot">${esc(p.ajuda)}</div></div>`).join('')}</section>
+      <section class="c s12"><h2>Jogador a jogador</h2><div class="tab-wrap"><table><thead><tr><th>Nome</th><th>Domina as tácticas</th><th>Pos.</th><th class="r" title="Até onde pode chegar com este treinador e a moral actual">Tecto</th><th class="r">Anos no clube</th><th class="r">Moral</th></tr></thead><tbody>
+      ${[true, false].map((tit) => `<tr><td colspan="6" class="rot">${tit ? 'Titulares habituais' : 'Restantes'}</td></tr>${e.jogadores.filter((p) => p.titular === tit).map((p) => `<tr class="clic" data-jogador="${p.id}"><td><span class="nome-av">${rosto(p.rosto, 28)}<b>${esc(p.nome)}</b></span></td><td><div class="entro-j"><div class="ped-barra"><i style="width:${p.tactica}%;background:var(${p.tactica >= 70 ? '--bom' : p.tactica >= 50 ? '--aviso' : '--mau'})"></i></div><b class="num">${p.tactica}</b></div></td><td>${p.pos}</td><td class="r">${p.tecto}</td><td class="r">${String(p.anos).replace('.', ',')}</td><td class="r">${p.moral}</td></tr>`).join('')}`).join('')}</tbody></table></div></section></div>`;
   }
   if (ui.tab === 'sub21' || ui.tab === 'sub18') {
     const lista = ui.tab === 'sub21' ? v.sub21 : v.sub18;
@@ -297,7 +306,6 @@ export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number
       ${pendente ? '<div class="chip info" style="margin-top:10px"><span class="pt"></span>Sugestão enviada: o treinador decide no próximo jogo</div>' : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-repor="1">Repor o plano do treinador</button>${pendente ? '<button class="btn" data-cancelar="1">Retirar sugestão</button>' : ''}<button class="btn prim" data-enviar="1">Enviar sugestão</button></div>
     </section>
-    ${v.entrosamento ? `<section class="c s12"><h2>Entrosamento da equipa <span class="rot">(onze previsto)</span></h2>${htmlEntrosamento(v.entrosamento)}</section>` : ''}
     <section class="c s12"><h2>Orientações ao treinador</h2>
       <div class="rot">Orientações para todos os jogos, até as retirares. O treinador aceita, aceita em parte ou recusa, conforme a vossa relação e a autoridade dele; cada pedido gasta capital e pode criar conflito.</div>
       <div class="ori-linha"><select id="ori-jog" aria-label="Jogador">${v.plantel.map((p) => `<option value="${p.id}">${p.pos} ${esc(p.nome)} (${p.ovr})</option>`).join('')}</select><button class="btn" data-ori-add="jogador">Utilizar mais</button></div>

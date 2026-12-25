@@ -7,6 +7,7 @@ import { ENTROSAMENTO as E } from '../src/config/entrosamento.ts';
 import { ATRIBUTOS_TREINADOR } from '../src/config/treinadores.ts';
 import { entrosamentoOnze, iniciarCoesao, mesesParaIdeias, onzeHabitual, quimica, semanaCoesao, sincronizarCoesao, velocidadeTreinador, efeitoEntrosamento, alvoResultado } from '../src/equipa/entrosamento.ts';
 import { htmlEntrosamento } from '../src/ui/ecrasA4.ts';
+import { htmlPlantel } from '../src/ui/ecras.ts';
 import type { Treinador } from '../src/coaches/store.ts';
 
 const a = new Sessao(fontePacotes());
@@ -32,11 +33,16 @@ describe('Entrosamento da equipa', () => {
     w.arranqueReal = { momento: new Map([[c, -0.2]]) } as never; const baixo = (iniciarCoesao(w, d), w.coesao!.clubes[c]!.resultados);
     w.arranqueReal = ar; w.coesao = JSON.parse(r0); w.jogadores!.entrosamento.set(ent0);
     expect(alto).toBeGreaterThan(E.resultados.neutro + 15); expect(baixo).toBeLessThan(E.resultados.neutro - 15);
-    for (const p of [{ ecra: 'staff' }, { ecra: 'tactica' }] as const) {
-      const v = a.vista(p); if (v.ecra !== 'staff' && v.ecra !== 'tactica') throw new Error();
-      expect(v.dados.entrosamento!.partes.length).toBe(4);
-      expect(htmlEntrosamento(v.dados.entrosamento)).toContain('Aceitação das tácticas');
-    }
+    // Staff (treinador principal) e Plantel → Entrosamento (com a lista dos jogadores).
+    const vs = a.vista({ ecra: 'staff' }), vp = a.vista({ ecra: 'plantel' });
+    if (vs.ecra !== 'staff' || vp.ecra !== 'plantel') throw new Error();
+    expect(vs.dados.entrosamento!.partes.length).toBe(4);
+    expect(htmlEntrosamento(vs.dados.entrosamento)).toContain('Aceitação das tácticas');
+    expect(vp.dados.entrosamento!.equipa).toEqual(vs.dados.entrosamento);
+    expect(vp.dados.entrosamento!.jogadores.length).toBe(vp.dados.principal.length);
+    expect(vp.dados.entrosamento!.jogadores.filter((x) => x.titular).length).toBe(11);
+    const h = htmlPlantel(vp.dados, { tab: 'entrosamento', filtro: 'Todos', pesquisa: '' });
+    expect(h).toContain('data-tabp="entrosamento" class="on"'); expect(h).toContain('Jogador a jogador');
     expect(Object.values(E.pesos).reduce((x, y) => x + y, 0)).toBeCloseTo(1);
   }, 120_000);
 

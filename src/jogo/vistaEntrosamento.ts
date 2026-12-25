@@ -1,6 +1,6 @@
 // Vista do entrosamento da equipa (25/12/2026): total, as quatro componentes e o que o treinador ainda tem para passar.
 import { ENTROSAMENTO as E } from '../config/entrosamento.ts';
-import { entrosamentoOnze, onzeHabitual, semanasAteIdeias, velocidadeTreinador, efeitoEntrosamento } from '../equipa/entrosamento.ts';
+import { entrosamentoOnze, onzeHabitual, semanasAteIdeias, velocidadeTreinador, efeitoEntrosamento, tectoTactica, anosNoClube } from '../equipa/entrosamento.ts';
 import type { World } from '../engine/world.ts';
 
 export interface VistaEntrosamento {
@@ -10,12 +10,27 @@ export interface VistaEntrosamento {
   treinador: { nome: string; tempo: string; ideias: string; ritmo: string };
 }
 
+/** Separador "Entrosamento" do Plantel: a equipa e cada jogador da equipa principal. */
+export interface VistaEntrosamentoPlantel {
+  equipa: VistaEntrosamento;
+  jogadores: { id: string; nome: string; pos: string; rosto: string; titular: boolean; tactica: number; tecto: number; anos: number; moral: number }[];
+}
+export function vistaEntrosamentoPlantel(w: World, c: number, dia: number, linhas: { id: string; nome: string; pos: string; rosto: string }[]): VistaEntrosamentoPlantel | undefined {
+  const equipa = vistaEntrosamento(w, c, dia), st = w.jogadores!, t = w.motor?.treinadores[c];
+  if (!equipa || !t) return undefined;
+  const onze = new Set(onzeHabitual(w, c)), de = new Map(w.plantel[c].map((j) => [st.ids[j], j]));
+  return { equipa, jogadores: linhas.flatMap((l) => {
+    const j = de.get(l.id);
+    return j === undefined ? [] : [{ id: l.id, nome: l.nome, pos: l.pos, rosto: l.rosto, titular: onze.has(j), tactica: st.entrosamento[j], tecto: Math.round(tectoTactica(w, c, t, j)), anos: Math.round(anosNoClube(w, j, dia) * 10) / 10, moral: st.moral[j] }];
+  }).sort((a, b) => Number(b.titular) - Number(a.titular) || b.tactica - a.tactica) };
+}
+
 const duracao = (dias: number) => (dias < 45 ? `${Math.max(0, Math.round(dias / 7))} semanas` : dias < 700 ? `${Math.round(dias / 30.4)} meses` : `${Math.floor(dias / 365)} anos`);
 
-export function vistaEntrosamento(w: World, c: number, dia: number, onze?: number[]): VistaEntrosamento | undefined {
+export function vistaEntrosamento(w: World, c: number, dia: number): VistaEntrosamento | undefined {
   const t = w.motor?.treinadores[c], e = w.coesao?.clubes[c];
   if (!t || !e || !w.jogadores) return undefined;
-  const js = onze?.length ? onze : onzeHabitual(w, c);
+  const js = onzeHabitual(w, c);
   if (!js.length) return undefined;
   const x = entrosamentoOnze(w, c, js, dia), n = E.niveis.find(([m]) => x.total >= m)!, sem = semanasAteIdeias(w, c, dia), v = velocidadeTreinador(w, c, t), P = E.pesos;
   const parte = (nome: string, valor: number, peso: number, ajuda: string) => ({ nome, valor: Math.round(valor), peso: Math.round(peso * 100), ajuda });

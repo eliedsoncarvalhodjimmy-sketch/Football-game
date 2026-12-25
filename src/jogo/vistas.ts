@@ -1,6 +1,6 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
-import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
+import { vistaEntrosamentoPlantel, type VistaEntrosamentoPlantel } from './vistaEntrosamento.ts';
 import { PREMIOS_HISTORICO } from '../config/historico.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
 import { numerosDoClube, numeroDe } from '../players/numeros.ts';
@@ -57,7 +57,9 @@ export interface LinhaEmprestado { id: string; nome: string; pos: Posicao; idade
   jogos: number; minutos: number; golos: number; assist: number; lesoes: number; lesaoDias: number; ovr: number; ovr0: number; salarioPago: number; clausula: string }
 export interface VistaPlantel { clube: string; cores: [string, string]; principal: LinhaJogador[]; sub21: LinhaJogador[]; sub18: LinhaJogador[]; maxSub: number; emprestados: LinhaEmprestado[];
   /** 18/12/2026: capitão (id; escolhido pelo presidente ou pelo treinador) e satisfação dele com o presidente; pedidos por responder. */
-  capitao: { id: string; nome: string; escolhido: boolean; satisfacao: number; pendentes: number } | null }
+  capitao: { id: string; nome: string; escolhido: boolean; satisfacao: number; pendentes: number } | null;
+  /** 25/12/2026: separador Entrosamento. */
+  entrosamento?: VistaEntrosamentoPlantel }
 
 export interface VistaJogador {
   linha: LinhaJogador;
@@ -130,7 +132,6 @@ export interface VistaTactica {
   estilos: { id: IdEstilo; nome: string; ideia: string; esquemas: string[]; valoriza: string; risco: string; adequacao: number; instrucoes: Instrucoes }[];
   formacao: string; instrucoes: Instrucoes; caixas: CaixaTactica[]; fora: string[];
   notas: { plantel: number; onze: number; profundidade: number }; dinamica: 'Positiva' | 'Estável' | 'Negativa';
-  entrosamento?: VistaEntrosamento;
   sugestaoPendente: { formacao?: string; instrucoes?: Partial<Instrucoes>; onze?: number[] } | null;
   ultimaDecisao: { decisao: string; pedidas: number; aplicadas: number } | null;
   formacoes: string[];
@@ -203,7 +204,7 @@ export function vistaPlantel(w: World, c: number, dia: number): VistaPlantel {
   });
   const b = w.balneario && w.balneario.c === c ? w.balneario : null, cap = b ? b.capitaoActual(dia) : -1;
   const capitao = b && cap >= 0 ? { id: st.ids[cap], nome: st.nomes[cap], escolhido: b.capitao >= 0 && st.clube[b.capitao] === c, satisfacao: Math.round(b.satisfacao), pendentes: b.pedidos.filter((p) => p.estado === 'aberto').length } : null;
-  return { clube: w.clubes[c].nome, cores: w.clubes[c].cores, principal, sub21: jov(ac?.sub21[c], 'sub21'), sub18: jov(ac?.sub18[c], 'sub18'), maxSub: 30, emprestados, capitao };
+  return { clube: w.clubes[c].nome, cores: w.clubes[c].cores, principal, sub21: jov(ac?.sub21[c], 'sub21'), sub18: jov(ac?.sub18[c], 'sub18'), maxSub: 30, emprestados, capitao, entrosamento: vistaEntrosamentoPlantel(w, c, dia, principal) };
 }
 
 export function escalaoDe(w: World, j: number): Escalao {
@@ -426,7 +427,6 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
     notas: { plantel: media(plantel), onze: media(o.jogadores), profundidade: media(segundos) },
     dinamica: moral >= 14 ? 'Positiva' : moral >= 11 ? 'Estável' : 'Negativa',
     sugestaoPendente: sug ? { ...sug } : null,
-    entrosamento: vistaEntrosamento(w, c, dia, o.jogadores),
     ultimaDecisao: m.ultimaDecisao ? { decisao: m.ultimaDecisao.decisao, pedidas: m.ultimaDecisao.pedidas, aplicadas: m.ultimaDecisao.aplicadas } : null,
     treino: vistaTreino(w, c, dia, plantel),
     orientacoes: m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'),
