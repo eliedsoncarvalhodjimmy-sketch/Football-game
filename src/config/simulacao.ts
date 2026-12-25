@@ -41,8 +41,9 @@ export const SIMULACAO = {
 // em 1,278 (com 1,31 o gerado passava os 12,5 % de jogos com 5+ golos nas épocas). rho −0,01 → 0: as ligas do fm27, mais
 // equilibradas, deixavam o 0-0 em 8,71 % nas 6 sementes (faixa até 8,7 %).
 // 25/12/2026 (realismo): as vitórias por 4 ou mais eram 10% (reais: 6,3%) e as duas marcavam em 47% (reais: 55%).
-export const SIMULACAO_ONZE = { ...SIMULACAO, base: 1.278, casa: 1.17, rho: 0, empate_fator: 1.19, margem_limiar: 3, margem_fator: 0.75, goleada_fator: 0.65 };
+// Base 1,278 → 1,32 (e GOLOS_LIGA ÷ 1,033, para as cinco grandes ligas ficarem iguais): o corte das goleadas tirava golos às outras ligas (2,48 por jogo; reais ~2,6).
+export const SIMULACAO_ONZE = { ...SIMULACAO, base: 1.32, casa: 1.17, rho: 0, empate_fator: 1.19, margem_limiar: 3, margem_fator: 0.75, goleada_fator: 0.65 };
 
 /** Golos por liga (25/12/2026): a Bundesliga tem mais golos do que as outras e a LaLiga menos (10 697 jogos reais das cinco
  *  grandes ligas, 2019/20 a 2024/25). Multiplica os golos esperados dos jogos entre dois clubes da mesma liga. */
-export const GOLOS_LIGA: Record<string, number> = { ENG1: 1.04, ESP1: 0.96, ITA1: 1.03, GER1: 1.25, FRA1: 1.03 };
+export const GOLOS_LIGA: Record<string, number> = { ENG1: 1.007, ESP1: 0.93, ITA1: 0.997, GER1: 1.21, FRA1: 0.997 };
