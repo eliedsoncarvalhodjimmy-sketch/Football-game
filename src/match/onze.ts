@@ -101,8 +101,9 @@ export function preferenciaPosicao(st: PlayerStore, j: number, pos: number): num
   return f >= P.quase ? P.f_quase : f >= FAMILIARIDADE.competente ? P.f_competente : T.aversao_desconfortavel;
 }
 
-/** Preenche um plano com os melhores jogadores disponíveis (escolha gulosa por lugar). */
-export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array, limiar?: number, pesos?: Float32Array): { jogadores: number[]; valor: number } {
+/** Preenche um plano com os melhores jogadores disponíveis (escolha gulosa por lugar). `linhas` guarda o valor dos mesmos
+ *  candidatos em cada posição e papel entre planos (só vale com os mesmos candidatos, condições, limiar e pesos). */
+export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, dia: number, condicoes?: Float32Array, limiar?: number, pesos?: Float32Array, linhas?: Map<number, Float64Array>): { jogadores: number[]; valor: number } {
   const n = candidatos.length;
   const usados = new Uint8Array(n);
   const jogadores: number[] = new Array(11);
@@ -125,18 +126,25 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
   const GR = IDX_POS.GR;
   // Valor de cada candidato em cada lugar (−1: não pode, GR só na baliza).
   const V = lugares.map((l, s) => {
-    const pos = IDX_POS[l.pos], papel = plano.papeis[s], querGR = pos === GR;
-    return Float64Array.from(candidatos, (j, k) => {
-      if (querGR !== (st.posNat[j] === GR)) return -1;
+    const pos = IDX_POS[l.pos], papel = plano.papeis[s], querGR = pos === GR, chave = papel * N_POS + pos;
+    const feita = linhas?.get(chave);
+    if (feita) return feita;
+    const v = new Float64Array(n);
+    for (let k = 0; k < n; k++) {
+      const j = candidatos[k];
+      if (querGR !== (st.posNat[j] === GR)) { v[k] = -1; continue; }
       // Na baliza o treinador escolhe o melhor guarda-redes, não o mais talhado para o papel; o papel adapta-se depois.
       const pp = querGR ? melhorPapelGR(st, j) : papel;
-      return st.adequacao(j, pp) * factorLugar(st, j, pos, pp) * (querGR ? 1 : rot[k]) * preferenciaPosicao(st, j, pos);
-    });
+      v[k] = st.adequacao(j, pp) * factorLugar(st, j, pos, pp) * (querGR ? 1 : rot[k]) * preferenciaPosicao(st, j, pos);
+    }
+    linhas?.set(chave, v);
+    return v;
   });
   const em = new Int32Array(11).fill(-1), fixo = new Uint8Array(11);
   for (const s of ordem) {
+    const Vs = V[s];
     let melhor = -1, mv = -1;
-    for (let k = 0; k < n; k++) if (!usados[k] && V[s][k] > mv) { mv = V[s][k]; melhor = k; }
+    for (let k = 0; k < n; k++) if (!usados[k] && Vs[k] > mv) { mv = Vs[k]; melhor = k; }
     if (melhor < 0) { // sem jogador adequado (plantel curto): qualquer um
       melhor = usados.indexOf(0);
       if (melhor < 0) melhor = 0;
@@ -147,21 +155,29 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
   }
   // Melhoria local (18/12/2026): a escolha gulosa punha um médio criativo na ala e deixava o extremo no banco. Trocas
   // entre lugares, entradas do banco e "este passa para ali e entra um do banco" até não haver ganho.
-  const val = (s: number, k: number) => (fixo[s] ? -1 : V[s][k]);
+  // `act[s]`: valor de quem está no lugar s.
+  const act = new Float64Array(11);
+  for (let s = 0; s < 11; s++) act[s] = fixo[s] ? -1 : V[s][em[s]];
   for (let volta = 0, mudou = true; mudou && volta < 6; volta++) {
     mudou = false;
     for (let a = 0; a < 11; a++) {
       if (fixo[a]) continue;
+      const Va = V[a];
       for (let b = a + 1; b < 11; b++) {
-        if (fixo[b] || V[a][em[b]] < 0 || V[b][em[a]] < 0) continue;
-        if (V[a][em[b]] + V[b][em[a]] > val(a, em[a]) + val(b, em[b]) + 1e-9) { const t = em[a]; em[a] = em[b]; em[b] = t; mudou = true; }
+        if (fixo[b]) continue;
+        const ab = Va[em[b]], ba = V[b][em[a]];
+        if (ab < 0 || ba < 0) continue;
+        if (ab + ba > act[a] + act[b] + 1e-9) { const t = em[a]; em[a] = em[b]; em[b] = t; act[a] = ab; act[b] = ba; mudou = true; }
       }
       for (let k = 0; k < n; k++) {
         if (usados[k]) continue;
-        if (V[a][k] > val(a, em[a]) + 1e-9) { usados[em[a]] = 0; usados[k] = 1; em[a] = k; mudou = true; continue; }
+        const ak = Va[k], ea = em[a], aa = act[a];
+        if (ak > aa + 1e-9) { usados[ea] = 0; usados[k] = 1; em[a] = k; act[a] = ak; mudou = true; continue; }
+        if (ak < 0) continue;
         for (let b = 0; b < 11; b++) {
-          if (b === a || fixo[b] || V[b][em[a]] < 0 || V[a][k] < 0) continue;
-          if (V[b][em[a]] + V[a][k] > val(a, em[a]) + val(b, em[b]) + 1e-9) { usados[em[b]] = 0; usados[k] = 1; em[b] = em[a]; em[a] = k; mudou = true; break; }
+          if (b === a || fixo[b]) continue;
+          const ba = V[b][ea];
+          if (ba >= 0 && ba + ak > aa + act[b] + 1e-9) { usados[em[b]] = 0; usados[k] = 1; em[b] = ea; em[a] = k; act[b] = ba; act[a] = ak; mudou = true; break; }
         }
       }
     }
@@ -195,8 +211,9 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
     * (baixa && (st.idade(j, dia) <= GP.idade_jovem || ritmoActual(st, j, dia) < GP.ritmo_baixo) ? 1 + GP.bonus_ritmo : 1)
     * (imp !== undefined ? 1 - GP.poupar * (1 - imp) * Math.min(1, fadigaActual(st, j, dia) / GP.fadiga_ref) : 1)) : undefined;
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
+  const linhas = new Map<number, Float64Array>();
   const avaliar = (p0: Plano, jogadores?: number[]) => {
-    const js = jogadores ?? preencher(st, cand, p0, dia, condicoes, limiar, pesos).jogadores;
+    const js = jogadores ?? preencher(st, cand, p0, dia, condicoes, limiar, pesos, linhas).jogadores;
     // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
     const s = p0.formacao.lugares.findIndex((l) => l.pos === 'GR'), rg = s >= 0 ? melhorPapelGR(st, js[s]) : -1;
     const p = rg < 0 || rg === p0.papeis[s] ? p0 : { ...p0, papeis: p0.papeis.map((x, i) => (i === s ? rg : x)) };

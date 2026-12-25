@@ -62,9 +62,9 @@ const GERAIS: IdAtributo[] = ['tec', 'pas', 'dec', 'pos', 'vel', 'res', 'for', '
 export function perfilPlantel(w: World, c: number, estilo: string): number {
   const st = w.jogadores!, e = ESTILO_POR_ID[estilo as IdEstilo], F = E.filosofia;
   if (!e) return 0;
-  const js = w.plantel[c].filter((j) => st.clube[j] === c && st.posNat[j] !== 0).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).slice(0, F.jogadores);
+  const js = w.plantel[c].filter((j) => st.clube[j] === c && st.posNat[j] !== 0).map((j) => ({ j, o: st.ovrNat(j) })).sort((a, b) => b.o - a.o || a.j - b.j).slice(0, F.jogadores).map((x) => x.j);
   if (!js.length) return 0;
-  const media = (as: readonly IdAtributo[]) => { let s = 0; for (const j of js) for (const a of as) s += st.atr[j * N_ATR + IDX[a]]; return s / (js.length * as.length); };
+  const media = (as: readonly IdAtributo[]) => { let s = 0; for (const a of as) { const k = IDX[a]; for (const j of js) s += st.atr[j * N_ATR + k]; } return s / (js.length * as.length); };
   let s = 0, p = 0;
   for (const v of e.valorizados) { s += v.peso * media(v.atributos); p += v.peso; }
   return clamp((s / p - media(GERAIS)) / F.escala_plantel, -1, 1);
