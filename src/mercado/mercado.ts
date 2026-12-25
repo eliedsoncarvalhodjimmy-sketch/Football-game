@@ -1432,7 +1432,10 @@ export class Mercado {
       // Estrelas livres (24/12/2026): conhecidas de todos; o clube aborda a melhor que o reforce (mesmo sem necessidade).
       const EL = IA.estrela_livre;
       if (aleatorio(`${w.semente}|estrela-livre|${c}|${segunda}`) < EL.chance) {
-        const alvo = this.livresTopo(segunda).filter((j) => st.clube[j] === -3 && st.idade(j, segunda) <= EL.idade_max && st.ovrNat(j) >= plano.nivel + EL.acima_nivel);
+        // Só clubes à altura: nível do clube (35 + 0,6 × reputação) a menos de x pontos do da estrela (ou do topo do mundo).
+        const nivelC = 35 + 0.6 * w.reputacao[c], topo = 35 + 0.6 * this.reputacaoTopo(segunda);
+        const alvo = this.livresTopo(segunda).filter((j) => st.clube[j] === -3 && st.idade(j, segunda) <= EL.idade_max && st.ovrNat(j) >= plano.nivel + EL.acima_nivel
+          && nivelC >= Math.min(st.ovrNat(j), topo) - EL.margem_prestigio);
         if (alvo.length) this.abrir('livre', alvo[0], c, segunda + 1, 0, 0, rng);
       }
       if (!nec.length) continue; // sem necessidade não se compra (acabou o "comprar o melhor possível")

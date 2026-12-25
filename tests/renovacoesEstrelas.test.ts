@@ -1,11 +1,12 @@
 // 24/12/2026 (teste de 5 épocas com os dados reais): estrelas que acabavam sem clube.
 //   1. uma renovação da IA nunca encurta o contrato;
 //   2. "quero um clube mais forte" mede-se contra o n-ésimo clube do mundo (perto do topo não há desafio maior);
-//   3. as estrelas livres são conhecidas de todos e um clube que reforcem aborda-as (não ficam 400 dias livres).
+//   3. as estrelas livres são conhecidas de todos e um clube à altura que reforcem aborda-as (não ficam 400 dias livres).
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { FIM_CONTRATO as FC } from '../src/config/contratosJogador.ts';
+import { IA_MERCADO as IA } from '../src/config/negociacao.ts';
 import type { World } from '../src/engine/world.ts';
 
 let w: World, sim: Simulador;
@@ -42,6 +43,8 @@ describe('renovações e estrelas livres (24/12/2026)', () => {
     for (let d = 0; d < 7 * 6 && st.clube[j] < 0; d++) sim.simularDia();
     expect(st.clube[j]).toBeGreaterThanOrEqual(0);
     expect(st.ovrNat(j)).toBeGreaterThanOrEqual(m.planos.obter(st.clube[j], sim.segunda).nivel);
+    // E num clube à altura (não no primeiro pequeno que aparece).
+    expect(35 + 0.6 * w.reputacao[st.clube[j]]).toBeGreaterThanOrEqual(Math.min(st.ovrNat(j), 35 + 0.6 * m.reputacaoTopo(sim.segunda)) - IA.estrela_livre.margem_prestigio);
     // Quem ficou no mesmo clube nunca viu o fim do contrato recuar.
     let recuou = 0;
     for (const [x, [c, f]] of antes) if (st.clube[x] === c && st.fimContrato[x] < f) recuou++;
