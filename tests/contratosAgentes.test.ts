@@ -17,14 +17,17 @@ beforeAll(async () => {
 }, 120000);
 
 describe('cláusulas de rescisão por contexto', () => {
-  it('sem cláusula obrigatória (nem em Espanha): só uma minoria tem, e quase nenhuma nos clubes grandes', () => {
+  // 25/12/2026 (pedido do utilizador): em Espanha quase todos os contratos têm cláusula; nas outras ligas a regra não muda.
+  it('fora de Espanha só uma minoria tem cláusula, e quase nenhuma nos clubes grandes; em Espanha quase todos', () => {
     const m = w.mercado!, k = m.contratos;
-    let out = 0, outCom = 0, gr = 0, grCom = 0;
+    let out = 0, outCom = 0, gr = 0, grCom = 0, esp = 0, espCom = 0;
     for (const l of w.ligas) for (const c of l.clubes) for (const j of m.plantel(c)) {
+      if (m.clausulaUniversal(c)) { if (c !== a.clube) { esp++; if (k.clausula[j] > 0) espCom++; } continue; }
       out++; if (k.clausula[j] > 0) outCom++;
       if (w.reputacao[c] >= CLAUSULAS.contexto.grande_reputacao) { gr++; if (k.clausula[j] > 0) grCom++; }
     }
     expect(outCom / out).toBeLessThan(0.15);
+    expect(espCom / esp).toBeGreaterThan(0.8);
     if (gr > 50) expect(grCom / gr).toBeLessThan(0.08);
   });
 

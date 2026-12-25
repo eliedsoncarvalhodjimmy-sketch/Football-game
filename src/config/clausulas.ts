@@ -1,7 +1,12 @@
 // Cláusulas de rescisão (Prompt 4, Bloco A): contextuais, não universais (valores aprovados pelo utilizador).
 export const CLAUSULAS = {
   /** Costume por liga: probabilidade base por contrato. */
-  costume: { comum: 0.3, rara: 0.05 },
+  costume: { comum: 0.3, rara: 0.05, universal: 0.95 },
+  /** Espanha (25/12/2026, aprovado pelo utilizador; antes, a 21/12, tinha sido retirada): quase todos os contratos têm
+   *  cláusula, alta (x a y × o valor), sem limite por plantel. As que o agente pede como porta de saída ficam mais baixas. */
+  ligas_universal: ['ESP1', 'ESP2'], universal_multiplo: [2.5, 6] as [number, number],
+  /** Renovação da IA: o jogador queria uma cláusula e o clube não a deu → pede mais x de salário. */
+  recusada_salario: 0.06,
   /** 21/12/2026: a cláusula obrigatória em Espanha foi retirada a pedido do utilizador; as cláusulas do CSV destas ligas
    *  (que vinham dessa obrigação) não se carregam: decide-se pelo contexto, como nas outras. */
   sem_clausula_csv: ['ESP1', 'ESP2'],

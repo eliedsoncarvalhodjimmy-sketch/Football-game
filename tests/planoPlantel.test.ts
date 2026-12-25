@@ -64,8 +64,8 @@ describe('plano de plantel (Prompt 6, Bloco B)', () => {
   it('a profundidade não tem tecto: um clube que vende muitos quer repor todas as posições sem gente', () => {
     const st = w.jogadores!, c = w.ligaPorId('NED1').clubes[5];
     const guardado = [...w.plantel[c]];
-    // Vende (tira) os 14 melhores: ficam várias posições sem gente.
-    const tirar = m.plantel(c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 14);
+    // Vende (tira) os 18 melhores: ficam várias posições sem gente (18 e não 14 desde que o plano normal vai até 7 alvos).
+    const tirar = m.plantel(c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 18);
     for (const j of tirar) st.clube[j] = -2;
     w.plantel[c] = w.plantel[c].filter((j) => st.clube[j] === c);
     const p = m.planos.calcular(c, dia);

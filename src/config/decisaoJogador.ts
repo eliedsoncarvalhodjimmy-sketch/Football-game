@@ -17,6 +17,14 @@ export const DECISAO = {
   falta_minutos: 6,
   pede_saida: 70,
   moral_por_descontentamento: 0.05,
+  /** 25/12/2026: abaixo disto (e sem falta de minutos acumulada) o jogador retira o pedido de saída. */
+  retira_pedido: 40,
+  /** Descontente a partir daqui (a moral desce; rende menos); abaixo, a moral volta 1 por mês ao valor de referência. */
+  moral_descontente: 40, moral_referencia: 13,
+  /** Influente: um dos `top` melhores do plantel ou liderança ≥ x; com descontentamento ≥ y tira 1 à moral dos colegas por mês (até ao mínimo). */
+  influente_top: 3, influente_lideranca: 15, influente_minimo: 60, contagio_minimo: 9,
+  /** Rendimento da equipa: cada titular descontente tira até x da força (com descontentamento 100). */
+  rendimento: 0.004,
 };
 
 /** Interesse do jogador numa venda (19/12/2026, pedido do utilizador): o clube vendedor recusa quando o jogador não quer ir

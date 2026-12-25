@@ -37,6 +37,9 @@ export interface Relatorio {
   vies: string | null;
 }
 
+/** Viés de cada olheiro (grupo de posições e desvio), pelo id. */
+const VIES = new Map<string, { g: string; x: number }>();
+
 export class Scouting {
   /** Conhecimento por clube: jogador → nível × 65536 + dia da última observação (relativo). */
   conh: Map<number, number>[] = [];
@@ -128,8 +131,10 @@ export class Scouting {
     const g = grupoPos(this.w.jogadores!.posNat[j]);
     let s = 0, n = 0;
     for (const m of sm.porClube[c] ?? []) if (m.cargo === 'olheiro' || m.cargo === 'chefe_recrutamento' || m.cargo === 'olheiro_jovens') {
-      const h = hash32(m.id.length, ...[...m.id].map((x) => x.charCodeAt(0)));
-      if (['GR', 'DEF', 'MED', 'AVA'][h % 4] === g) { s += S.vies_desvio * gauss(h, 1, 3); n++; }
+      // Só depende do id do olheiro: guarda-se (25/12/2026; era metade do custo de estimar um jogador).
+      let v = VIES.get(m.id);
+      if (!v) { const h = hash32(m.id.length, ...[...m.id].map((x) => x.charCodeAt(0))); v = { g: ['GR', 'DEF', 'MED', 'AVA'][h % 4], x: S.vies_desvio * gauss(h, 1, 3) }; if (VIES.size > 20000) VIES.clear(); VIES.set(m.id, v); }
+      if (v.g === g) { s += v.x; n++; }
     }
     return n ? s / n : 0;
   }

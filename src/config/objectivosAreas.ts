@@ -38,7 +38,7 @@ export const OBJ_AREAS = {
   /** Financeiro: lucro no fecho (fracção da receita); dívida (redução %); adeptos (%); facturação no longo prazo. */
   financeiro: { lucro: [0, 0.03, 0.08], divida: [10, 20, 35], adeptos: [5, 10, 15], faturacao_longo: [1.2, 1.35, 1.55] },
   /** Planeamento de Mercado (30 de Junho): sem decisão em `prazo_dias`, fica o plano do chefe de recrutamento. */
-  planeamento: { mes: 5, dia: 30, prazo_dias: 7, max_posicoes: 5, max_vendas: 4, idade_venda: 31, valor_fraccao: 0.5 },
+  planeamento: { mes: 5, dia: 30, prazo_dias: 7, max_posicoes: 9, max_vendas: 6, idade_venda: 31, valor_fraccao: 0.5 },
   /** Confiança (0–100): faixas para o texto do Resumo. */
   confianca: { alta: 75, estavel: 50 },
 } as const;

@@ -19,7 +19,7 @@ export const GABINETE = {
   plural_zona: { GR: 'guarda-redes', DC: 'centrais', LAT: 'laterais', MED: 'médios', EXT: 'extremos', PL: 'pontas-de-lança' } as Record<string, string>,
   /** Necessidades: qualidade (titulares da zona abaixo da média do onze por mais de `qualidade` pontos), profundidade
    *  (menos de titulares × `profundidade` jogadores, mínimo +1) e sucessão (melhor da zona com `sucessao_idade`+ anos). */
-  necessidades: { qualidade: 3, profundidade: 1.6, sucessao_idade: 32, maximo: 3 },
+  necessidades: { qualidade: 3, profundidade: 1.6, sucessao_idade: 32, maximo: 5 },
   /** Alvos do recrutamento: 3 por necessidade, idade até `idade_max`, nível ≥ titular actual + `ganho_min` (qualidade
    *  e sucessão) ou ≥ média do onze − `margem_profundidade`; preço até `orcamento_mult` × orçamento de transferências
    *  (mínimo `preco_minimo`); sem ninguém, até `acima_orcamento` × esse valor, com aviso. */

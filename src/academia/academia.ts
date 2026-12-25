@@ -771,6 +771,8 @@ export class Academia {
     const anos = Math.max(1, Math.round(CJ.ate_idade - st.idade(j, dia + 60)));
     st.fimContrato[j] = fimDeEpocaContrato(w, c, dia + 60, anos);
     if (m) { m.contratos.aumentoJogos[j] = CONTRATO_J.jovem_aumento_jogos; m.contratos.chegada[j] ||= dia; }
+    // Onde quase todos os contratos têm cláusula (Espanha), o primeiro contrato profissional também a leva (25/12/2026; só a IA).
+    if (m && m.clausulaUniversal(c) && w.economia?.controlador(c).tipo !== 'utilizador') { const cl = m.decidirClausula(j, c, dia); m.contratos.clausula[j] = cl; m.contratos.clausulaDesde[j] = cl > 0 ? dia : 0; }
   }
 
   /** Massa salarial dos juniores com contrato (paga todos os meses pela economia do clube). */

@@ -100,12 +100,13 @@ export function salarioPedido(w: World, j: number, base: number, dia: number): n
 }
 
 /** Descontentamento mensal: minutos abaixo do prometido sobem-no; a moral desce com ele; acima do limiar pede para sair. */
-export function actualizarDescontentamento(w: World, m: Mercado, j: number, parteMinutos: number) {
+export function actualizarDescontentamento(w: World, m: Mercado, j: number, parteMinutos: number, parado = false) {
   const st = w.jogadores!;
   const prometido = minutosEsperados(w, m, j);
   const prof = st.oculto(j, 'prof');
   let d = m.contratos.descontentamento[j];
-  if (parteMinutos < prometido - 0.15) d += D.falta_minutos * (1.5 - prof / 20);
+  if (parado) d -= 1; // férias ou lesão: não conta contra o clube
+  else if (parteMinutos < prometido - 0.15) d += D.falta_minutos * (1.5 - prof / 20);
   else d -= 4;
   d = Math.max(0, Math.min(100, d));
   m.contratos.descontentamento[j] = d;

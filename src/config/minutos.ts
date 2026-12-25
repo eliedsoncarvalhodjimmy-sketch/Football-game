@@ -4,6 +4,9 @@
 export const MINUTOS = {
   /** Minutos de um titular habitual por mês (a mesma referência da evolução). */
   referencia_mes: 330,
+  /** 25/12/2026: minutos de um mês cheio para as promessas do contrato; um mês em que a equipa jogou menos de `mes_com_jogos`
+   *  minutos (férias) não conta, nem o mês de quem esteve lesionado (regressou há menos de `lesao_conta` dias). */
+  referencia_contrato: 380, mes_com_jogos: 180, lesao_conta: 25,
   /** Necessidade (fracção desejada) por idade; jovens de potencial alto até aos 23; a ambição soma x por ponto acima de 10. */
   necessidade: { sub21: 0.85, ate23: 0.65, ate23_potencial: 0.8, ate27: 0.55, ate31: 0.45, veterano: 0.3 },
   potencial_alto: 8,

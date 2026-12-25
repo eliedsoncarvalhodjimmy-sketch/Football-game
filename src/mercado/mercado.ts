@@ -6,6 +6,7 @@
 import { entradaReforco } from '../equipa/entrosamento.ts';
 import { ESC } from '../academia/academia.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
+import { entradasJanela, falhouHaPouco, podeSair, precoEsperado } from './alvos.ts';
 import { conhecerElegiveis, elegivel, recusaPolitica, soPelaClausula, temPolitica } from './politicaClube.ts';
 import { POLITICA_BASCA } from '../config/politicaClube.ts';
 import { Rng, hash32 } from '../core/rng.ts';
@@ -21,14 +22,15 @@ import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contr
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
 import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES, RIVAL_DIRECTO } from '../config/negociacao.ts';
 import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
-import { PlanosPlantel, type Necessidade } from './planoPlantel.ts';
+import { PlanosPlantel, type Necessidade, type PlanoClube } from './planoPlantel.ts';
 import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import { foraDaListaLiga } from '../regras/listaLiga.ts';
 import { VALOR, PRECO } from '../config/valor.ts';
 import { Contratos, type Emprestimo } from './contratos.ts';
 import { baseEmprestimo, lesaoGrave } from './emprestados.ts';
-import { fixarNumeros } from '../players/numeros.ts';
+import { fixarNumeros, herdarNumeros } from '../players/numeros.ts';
+import { NUMEROS } from '../config/numeros.ts';
 import { Scouting } from '../scouting/conhecimento.ts';
 import { PROMOCAO, JUNIORES } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
@@ -36,7 +38,7 @@ import type { JogoR } from '../engine/competitions/base.ts';
 import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
 import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal, tectoCaroJogador } from './valor.ts';
 import { saoRivais } from '../match/rapido.ts';
-import { aceita, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
+import { aceita, minutosEsperados, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
 import { salarioMercado, indiceRiqueza, fimDeEpoca, fimEmprestimo, emprestimoAMeio, tectoSalario } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -54,6 +56,7 @@ import { MINUTOS as MIN } from '../config/minutos.ts';
 import { Atractividade, europeia } from './atractividade.ts';
 import { ATRACTIVIDADE as ATR } from '../config/atractividade.ts';
 import { DECISAO, INTERESSE_VENDA as IV } from '../config/decisaoJogador.ts';
+import { IDX, N_ATR } from '../config/atributos.ts';
 
 export type TipoNegocio = 'transferencia' | 'livre' | 'emprestimo' | 'clausula' | 'pre_contrato' | 'formacao';
 export type EstadoNegocio = 'oferta' | 'recompra' | 'termos' | 'exames' | 'registo' | 'concluido' | 'falhou';
@@ -120,6 +123,8 @@ const K_MIN = 22;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const data = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
 const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.round(x / 1e3)} mil €`);
+
+const JANELAS = new WeakMap<object, { dia: number; liga: boolean[] }>();
 
 export class Mercado {
   contratos = new Contratos();
@@ -279,6 +284,13 @@ export class Mercado {
   janelaAberta(c: number, dia: number): boolean {
     const l = this.w.liga[c];
     if (l < 0) return true;
+    // As janelas são regras fixas da liga: a conta do dia serve para todos os clubes dela (memória fora da gravação).
+    let m = JANELAS.get(this);
+    if (!m || m.dia !== dia) JANELAS.set(this, m = { dia, liga: [] });
+    return m.liga[l] ??= this.janelaDaLiga(l, dia);
+  }
+
+  private janelaDaLiga(l: number, dia: number): boolean {
     const r = this.w.ligas[l].regras;
     const jan = r.janelas_transferencias;
     const d = new Date(dia * 864e5);
@@ -303,16 +315,20 @@ export class Mercado {
   }
   private cacheFimJanela = new Map<number, number>();
 
+  /** Liga em que quase todos os contratos têm cláusula (Espanha). */
+  clausulaUniversal(c: number): boolean { const l = this.w.liga[c]; return l >= 0 && CL.ligas_universal.includes(this.w.ligas[l].regras.id); }
+
   /** O que o agente pensa de uma cláusula neste contrato (21/12/2026): «quer» uma porta de saída (jovem ambicioso de
    *  potencial acima do clube, ou estrela acima do nível do clube), «evita»-a (jogador feito ao nível do clube, ou clube
    *  grande), ou é-lhe indiferente. */
   preferenciaClausula(j: number, c: number, dia: number): 'quer' | 'evita' | 'neutro' {
     const w = this.w, st = w.jogadores!, X = CL.contexto;
     const nivel = 35 + 0.6 * w.reputacao[c], idade = st.idade(j, dia), ovr = st.ovrNat(j);
-    if (w.reputacao[c] >= X.grande_reputacao && ovr < nivel + X.estrela_margem) return 'evita';
+    const uni = this.clausulaUniversal(c);
+    if (!uni && w.reputacao[c] >= X.grande_reputacao && ovr < nivel + X.estrela_margem) return 'evita';
     if (idade <= X.jovem_idade && st.pot[j] >= nivel + X.jovem_margem && st.oculto(j, 'amb') >= X.jovem_ambicao) return 'quer';
     if (ovr >= nivel + X.estrela_margem) return 'quer';
-    if (idade >= X.feito_idade && ovr <= nivel + X.feito_margem) return 'evita';
+    if (!uni && idade >= X.feito_idade && ovr <= nivel + X.feito_margem) return 'evita';
     return 'neutro';
   }
 
@@ -321,7 +337,8 @@ export class Mercado {
   valorClausula(j: number, c: number, dia: number, rng: Rng) {
     const w = this.w, st = w.jogadores!, X = CL.contexto;
     const jovem = st.idade(j, dia) <= 21 ? clamp((st.pot[j] - st.ovrNat(j)) / 20, 0, 1) : 0;
-    let mult = (CL.multiplo[0] + (CL.multiplo[1] - CL.multiplo[0]) * (0.3 * rng.next() + 0.7 * jovem)) * (w.prestigio?.marca(j, dia) ?? 1);
+    const MU = this.clausulaUniversal(c) ? CL.universal_multiplo : CL.multiplo;
+    let mult = (MU[0] + (MU[1] - MU[0]) * (0.3 * rng.next() + 0.7 * jovem)) * (w.prestigio?.marca(j, dia) ?? 1);
     const top3 = this.plantel(c).map((x) => st.ovrNat(x)).sort((a, b) => b - a)[2] ?? 0;
     const pref = this.preferenciaClausula(j, c, dia);
     if (st.ovrNat(j) >= top3 && w.economia?.ia?.arquetipo[c] !== 'vendedor') mult *= X.chave;
@@ -337,6 +354,7 @@ export class Mercado {
     const id = l >= 0 ? w.ligas[l].regras.id : '';
     const rng = Rng.de(w.semente, 'clausula', j, c, dia);
     const comum = CL.ligas_comum.includes(id), X = CL.contexto;
+    if (this.clausulaUniversal(c) && !temPolitica(w, c)) return rng.chance(CL.costume.universal) ? this.valorClausula(j, c, dia, rng) : 0;
     let p = comum ? CL.costume.comum : CL.costume.rara;
     const pref = this.preferenciaClausula(j, c, dia);
     if (pref === 'quer') p += X.quer; else if (pref === 'evita') p *= X.evita;
@@ -1216,6 +1234,7 @@ export class Mercado {
     this.devolucoesPorLesao(segunda);
     this.abordagens(segunda, rng);
     this.colocarEmprestimos(segunda, rng);
+    this.oferecerExcedentes(segunda, Rng.de(w.semente, 'oferecer', segunda));
   }
 
   /** Sorte de cada negócio na semana (a mesma sequência que quando a semana corria de uma vez). */
@@ -1265,7 +1284,9 @@ export class Mercado {
     this.negocios = this.negocios.filter((n) => n.estado !== 'concluido' && n.estado !== 'falhou');
     this.util?.semana(segunda);
     // Números das camisolas de quem chegou (17/12/2026): no clube do utilizador, as estrelas pedem e ele decide.
-    for (let c = 0; c < w.clubes.length; c++) fixarNumeros(w, c, segunda, this.util && c === this.util.clube ? (j, n, dono) => this.util!.pedidoNumero(j, n, dono, segunda) : undefined);
+    for (let c = 0; c < w.clubes.length; c++) fixarNumeros(w, c, segunda, this.util && c === this.util.clube ? (j, n, dono) => this.util!.pedidoNumero(j, n, dono, segunda) : undefined, this.janelaAberta(c, segunda));
+    // 25/12/2026: uma vez por ano, com a janela aberta, os melhores da IA ficam com os números clássicos que vagaram.
+    { const d = new Date(segunda * 864e5); if (d.getUTCMonth() === NUMEROS.heranca.mes && d.getUTCDate() <= 7) for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && c !== this.util?.clube && this.janelaAberta(c, segunda)) herdarNumeros(w, c, segunda); }
     // 25/12/2026: guarda 1000 livres e 1000 dos outros; sem isto, as centenas de livres por semana apagavam as transferências pagas (e o porquê delas).
     if (this.concluidos.length > 4000) {
       const livres = new Set(this.concluidos.filter((n) => n.tipo === 'livre').slice(-1000)), pagos = new Set(this.concluidos.filter((n) => n.tipo !== 'livre').slice(-1000));
@@ -1302,9 +1323,13 @@ export class Mercado {
       const rng = Rng.de(w.semente, 'mercado-mes', w.clubes[c].id, dia);
       const pl = this.plantel(c).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
       // Prompt 18, Bloco 2: minutos do mês fechado (guardados no dia 1; o contador do mês já vai no dia 8).
-      const mn = this.minutos, comJogos = pl.some((x) => mn.ultimo[x] > 0), doUtil = this.util?.clube === c;
+      // 25/12/2026: os minutos medem-se face aos que a equipa jogou no mês; as férias e as lesões não contam contra o clube.
+      const mn = this.minutos, refMes = pl.reduce((a, x) => Math.max(a, mn.ultimo[x]), 0), comJogos = refMes >= MIN.mes_com_jogos, doUtil = this.util?.clube === c;
       pl.forEach((j, i) => {
-        if (i < 30) actualizarDescontentamento(w, this, j, Math.min(1, mn.ultimo[j] / 380));
+        const parado = !comJogos || st.indisponivelAte[j] > dia - MIN.lesao_conta;
+        if (i < 30) actualizarDescontentamento(w, this, j, Math.min(1, mn.ultimo[j] / Math.min(MIN.referencia_contrato, Math.max(1, refMes))), parado);
+        // Estatuto revisto uma vez por ano (fecho da janela de Verão): o jogador sabe o lugar que tem no plantel.
+        if (mes === 8 && !doUtil) this.definirEstatuto(j, i, dia);
         // Prompt 18, Bloco 3: o clube perdeu a Europa (queda do peso continental desde Abril): em Agosto, os melhores
         // ficam descontentes (mais os ambiciosos) e podem pedir para sair.
         if (mes === 7 && i < ATR.perda_europa_top && !doUtil && at.abril[c] - at.europa[c] >= ATR.perda_europa_queda && st.idade(j, dia) <= 31) {
@@ -1312,7 +1337,7 @@ export class Mercado {
           ct.descontentamento[j] = Math.min(100, ct.descontentamento[j] + (ATR.perda_europa_descontentamento * st.oculto(j, 'amb')) / 10);
           if (ct.descontentamento[j] >= DECISAO.pede_saida && ct.listado[j] === 0) ct.listado[j] = 2;
         }
-        const r = mn.actualizar(j, dia, comJogos);
+        const r = mn.actualizar(j, dia, comJogos, refMes, parado);
         // Jovem com défice persistente pede saída (ou empréstimo); o utilizador recebe o aviso com a sugestão.
         if (r.pedeSaida && st.idade(j, dia) <= 23 && this.contratos.listado[j] === 0 && !doUtil) this.contratos.listado[j] = 2;
         if (doUtil && r.semMinutos >= MIN.aviso_meses && r.semMinutos % MIN.aviso_meses === 0 && mn.necessidade(j, dia) >= MIN.condicao_necessidade)
@@ -1320,7 +1345,7 @@ export class Mercado {
         // Empréstimo com minutos mínimos: promessa quebrada baixa a moral e a relação entre os clubes.
         const em = this.contratos.emprestimo.get(j);
         if (em && em.minutos > 0 && comJogos) {
-          if (mn.parteUltimo(j) < em.minutos - MIN.promessa_falha) mn.promessaFalhada[j]++; else mn.promessaFalhada[j] = 0;
+          if (mn.parteUltimo(j, refMes) < em.minutos - MIN.promessa_falha) mn.promessaFalhada[j]++; else mn.promessaFalhada[j] = 0;
           if (mn.promessaFalhada[j] >= MIN.promessa_meses) {
             mn.promessaFalhada[j] = 0;
             st.moral[j] = Math.max(1, st.moral[j] - MIN.promessa_moral);
@@ -1336,6 +1361,7 @@ export class Mercado {
       // não encaixa no sistema); mais as intenções da IA do clube e a venda forçada.
       const doUtilizador = this.util?.clube === c;
       const plano = this.planos.calcular(c, dia);
+      this.reverInsatisfacao(c, pl, plano, dia, mes, doUtilizador);
       if (!doUtilizador) for (const x of plano.excedentes) if (!this.contratos.listado[x.j]) this.contratos.listado[x.j] = 1;
       if (!doUtilizador) for (const j of e.controlador(c).listarParaVenda?.(w, e, c) ?? []) if (st.clube[j] === c && !this.contratos.listado[j]) this.contratos.listado[j] = 1;
       // Clube-vendedor (Prompt 18, Bloco 3): antes da janela de Verão põe à venda o jovem de potencial mais valioso fora dos
@@ -1381,8 +1407,10 @@ export class Mercado {
         if (this.querSair(j, c, dia)) { this.estat.renovRecusadas++; if (anos <= 1 && !this.contratos.listado[j]) this.contratos.listado[j] = 1; continue; }
         // A oferta não desce abaixo de x × o salário actual (o clube quer mantê-lo).
         const pedido = salarioPedido(w, j, this.salarioMercado(j, c, dia), dia) * (grande ? EG.oferta : 1);
-        const sal = Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(pedido, IA.renovacao_minimo_actual * st.salario[j])) / 1000) * 1000;
         const folga = e.clubes.orcSalarios[c] - e.clubes.folha[c] + st.salario[j];
+        let sal = Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(pedido, IA.renovacao_minimo_actual * st.salario[j])) / 1000) * 1000;
+        // Um titular renova-se mesmo sem folga, mas com um aumento contido (25/12/2026): senão a folha subia todos os anos.
+        if (i < 11 && sal > folga) sal = Math.min(sal, Math.round(Math.max(folga, st.salario[j] * IA.renovacao_titular_sem_folga[grande ? 1 : 0]) / 1000) * 1000);
         // Sem folga salarial só se deixa sair quem pede um aumento grande (os outros renovam-se ao salário pedido).
         if (sal > folga && i >= 11 && sal > st.salario[j] * IA.renovacao_aumento_sem_folga) { this.estat.renovSemFolga++; continue; }
         const sc = pontuarProposta(w, this, j, { clube: c, salario: sal, minutos: CONTRATO.minutos_prometidos[this.contratos.nomeEstatuto(j)] }, dia);
@@ -1398,11 +1426,40 @@ export class Mercado {
           // A cláusula revê-se na renovação: pode entrar, sair ou mudar de valor (21/12/2026).
           const cl = this.decidirClausula(j, c, dia, this.contratos.clausula[j] > 0);
           this.contratos.clausula[j] = cl; this.contratos.clausulaDesde[j] = cl > 0 ? dia : 0;
+          // Queria uma cláusula e o clube não a deu: compensa-se no salário (25/12/2026).
+          if (!cl && this.preferenciaClausula(j, c, dia) === 'quer') st.salario[j] = Math.round((sal * (1 + CL.recusada_salario)) / 1000) * 1000;
           this.estat.renovacoes++;
         } else this.estat.renovRecusadas++;
       }
       this.recalcularFolha(c);
     }
+  }
+
+  /** Insatisfação (25/12/2026): o pedido de saída retira-se quando o motivo desaparece; quem está à venda e voltou a ter
+   *  lugar sai da lista depois do fecho da janela; a moral de quem não está descontente volta aos poucos ao normal; e um
+   *  jogador influente muito descontente arrasta o balneário. */
+  private reverInsatisfacao(c: number, pl: number[], plano: PlanoClube, dia: number, mes: number, doUtil: boolean) {
+    const st = this.w.jogadores!, k = this.contratos, D = DECISAO;
+    let contagia = -1;
+    for (const [i, j] of pl.entries()) {
+      const d = k.descontentamento[j];
+      if (k.listado[j] === 2 && d < D.retira_pedido && (j >= this.minutos.cap || this.minutos.defice[j] < MIN.defice_moral)) k.listado[j] = 0;
+      if (!doUtil && k.listado[j] === 1 && (mes === 1 || mes === 8) && plano.lugar.has(j) && !plano.excedentes.some((x) => x.j === j)) k.listado[j] = 0;
+      if (d < D.moral_descontente) { const dif = D.moral_referencia - st.moral[j]; if (Math.abs(dif) >= 2) st.moral[j] += Math.sign(dif); }
+      if (d >= D.influente_minimo && contagia < 0 && (i < D.influente_top || st.atr[j * N_ATR + IDX.lid] >= D.influente_lideranca)) contagia = j;
+    }
+    if (contagia < 0) return;
+    for (const j of pl) if (j !== contagia && st.moral[j] > D.contagio_minimo) st.moral[j]--;
+    if (doUtil) this.util!.avisar(dia, `${st.nomes[contagia]} está muito insatisfeito e tem peso no balneário: a moral do plantel desceu.`);
+  }
+
+  /** Porque é que o jogador está insatisfeito ou quer sair (texto curto), ou nulo. */
+  motivoInsatisfacao(j: number, dia: number): string | null {
+    const st = this.w.jogadores!, k = this.contratos, c = st.clube[j], d = k.descontentamento[j], def = j < this.minutos.cap ? this.minutos.defice[j] : 0;
+    if (c < 0 || (k.listado[j] !== 2 && d < DECISAO.moral_descontente)) return null;
+    const pede = k.listado[j] === 2 ? (st.idade(j, dia) <= 23 ? 'pede para ser emprestado ou vendido' : 'pede para sair') : 'está insatisfeito';
+    const pouco = def >= MIN.defice_moral || this.minutos.parteUltimo(j) < minutosEsperados(this.w, this, j) - 0.15;
+    return `${pede}: ${pouco ? 'joga pouco' : this.querSair(j, c, dia) ? 'quer um clube mais forte' : 'o clube ficou aquém do que esperava'}`;
   }
 
   /** Fim da janela, último recurso: os excedentes do plano que não se venderam (com o preço a descer) nem emprestaram.
@@ -1453,7 +1510,11 @@ export class Mercado {
       // As necessidades ainda por cobrir nesta janela (uma contratação para a posição cobre a qualidade e a sucessão; a
       // profundidade só desaparece quando o plano recalculado já tem gente que chegue).
       const feitos = this.reforcosJanela.get(c) ?? [];
-      const nec = plano.necessidades.filter((n) => n.motivo === 'profundidade' || !feitos.includes(n.pos));
+      // 25/12/2026: os alvos da janela acabam quando o clube já contratou os que planeou (no Inverno, uma parte deles).
+      const mesJ = new Date(segunda * 864e5).getUTCMonth(), quer = plano.alvos ?? PLANO_PLANTEL.necessidades_max;
+      const faltam = (mesJ >= 4 ? quer : Math.max(1, Math.round(quer * PLANO_PLANTEL.alvos.inverno))) - entradasJanela(this, c, segunda) - this.negocios.filter((n) => n.comprador === c && n.estado !== 'falhou' && n.estado !== 'concluido').length;
+      let vagas = Math.max(0, faltam);
+      const nec = plano.necessidades.filter((n) => n.motivo === 'profundidade' || (!feitos.includes(n.pos) && vagas-- > 0));
       // Estrelas livres (24/12/2026): conhecidas de todos; o clube aborda a melhor que o reforce (mesmo sem necessidade).
       const EL = IA.estrela_livre;
       if (aleatorio(`${w.semente}|estrela-livre|${c}|${segunda}`) < EL.chance) {
@@ -1559,13 +1620,21 @@ export class Mercado {
           if (orc < 0.02 * s.receitaPrevista[c]) continue;
         }
         // Compra: candidatos que servem a posição, na faixa de nível e de idade da necessidade, dentro do orçamento.
-        const cand = this.alvos(c, g, alvoMin, alvoMax, i0, i1, segunda, rng).filter((x) => serve(x.j, n));
+        const possivel = (x: { j: number }) => serve(x.j, n) && this.cabePosicao(c, x.j) && !falhouHaPouco(this, c, x.j, segunda) && podeSair(w, this, x.j, c, segunda, this.ordem.get(x.j) ?? 99);
+        const cand = this.alvos(c, g, alvoMin, alvoMax, i0, i1, segunda, rng);
         // Plano de recrutamento (18/12/2026): os do perfil planeado para a posição primeiro (ordem estável, sem sorteios).
         const prio = this.recrutamento.prioridade(c, n.pos);
         if (prio) { const dentro = (j: number) => { const a = st.idade(j, segunda); return a >= prio.idade[0] && a <= prio.idade[1] ? 1 : 0; }; cand.sort((x, y) => dentro(y.j) - dentro(x.j)); }
         let melhor = -1, mv = -Infinity, mp = 0;
-        for (const { j, est } of cand.slice(0, nCand)) {
-          const pp = precoPedido(w, this, j, c, segunda, 1);
+        let vistos = 0;
+        const avaliar = (lista: { j: number; est: number }[]) => { for (const x of lista) {
+          if (vistos >= nCand) break;
+          const { j, est } = x;
+          if (!possivel(x)) continue;
+          // Só quem se pode inscrever (25/12/2026): antes o negócio caía no registo.
+          if (this.inscricaoEntrada(j, c, 'transferencia', false)) continue;
+          vistos++;
+          const pp = precoEsperado(w, this, j, c, segunda, this.ordem.get(j) ?? 99);
           const clau = this.contratos.clausula[j];
           const custo = Math.min(pp.preco, clau > 0 ? clau : Infinity);
           if (custo > orcN || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
@@ -1573,11 +1642,15 @@ export class Mercado {
           const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] || this.oferecidoAgente.has(j) ? 2 : 0) + (natural(j, n) ? bNatural : 0)
             + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0) + (w.academia?.destaques.has(j) ? JUNIORES.destaques.interesse : 0);
           if (v > mv) { mv = v; melhor = j; mp = custo; }
-        }
+        } };
+        avaliar(cand);
+        // Ninguém do nível pedido ao alcance: aposta num jovem um pouco abaixo (25/12/2026).
+        const AP = PLANO_PLANTEL.alvos.aposta;
+        if (melhor < 0 && n.motivo !== 'profundidade') { vistos = 0; avaliar(this.alvos(c, g, alvoMin - AP.nivel, alvoMin - 1, 17, AP.idade, segunda, rng)); }
         // Livres conhecidos que servem a necessidade: sem custo de transferência, preferidos.
         const sc = this.scouting;
         for (const j of this.amostraLivres(g, IA.amostra_livres, rng, c)) {
-          if (!serve(j, n) || !this.livreConhecido(c, j, segunda)) continue;
+          if (!serve(j, n) || !this.livreConhecido(c, j, segunda) || !this.cabePosicao(c, j)) continue;
           const id = st.idade(j, segunda);
           if (id < i0 - 2 || id > i1 + 3) continue;
           const est = sc.estimarOVR(c, j, segunda).estimado;
@@ -1587,7 +1660,7 @@ export class Mercado {
         }
         if (melhor < 0) continue;
         if (st.clube[melhor] === -3) { this.abrir('livre', melhor, c, segunda + rng.int(0, 4), 0, 0, rng); continue; }
-        const pp = precoPedido(w, this, melhor, c, segunda, this.interessados(melhor).length + 1);
+        const pp = precoEsperado(w, this, melhor, c, segunda, this.ordem.get(melhor) ?? 99);
         const clau = this.contratos.clausula[melhor];
         if (clau > 0 && clau <= pp.preco && clau <= orcN) { const nc = this.abrir('clausula', melhor, c, segunda + rng.int(0, 4), clau, clau, rng); if (nc && n.estrela) nc.estrela = true; continue; }
         // Pré-contrato: jogador nos últimos 6 meses de contrato (sem custo de transferência).
@@ -1607,6 +1680,17 @@ export class Mercado {
         if (nt) nt.porque = `${ddc ? `DD ${ddc.nome}` : 'direcção'}: ${n.texto}`;
       }
     }
+  }
+
+  /** Há lugar para mais um jogador da posição natural de j? (25/12/2026: nem reforços nem excedentes a mais no mesmo sítio;
+   *  contam os negócios já em curso.) */
+  private cabePosicao(c: number, j: number): boolean {
+    const st = this.w.jogadores!, p = st.posNat[j];
+    let n = 0;
+    for (const x of this.w.plantel[c] ?? []) if (st.posNat[x] === p && st.clube[x] === c) n++;
+    if (n < PLANO_PLANTEL.max_mesma_posicao - 2) return true;
+    for (const x of this.negocios) if (x.comprador === c && x.estado !== 'falhou' && x.estado !== 'concluido' && st.posNat[x.jogador] === p) n++;
+    return n < PLANO_PLANTEL.max_mesma_posicao;
   }
 
   /** Poder de compra do clube pela sua receita (escalões em IA_MERCADO.poder_compra): o clube, não a liga. */
@@ -1681,6 +1765,55 @@ export class Mercado {
         this.scouting.conhecer(d, j, CONHECIMENTO.ganho_proposta, segunda);
         const ne = this.abrir('emprestimo', j, d, segunda + ru.int(0, 4), 0, 0, ru);
         if (ne) ne.emprestimo = this.termosEmprestimo(j, segunda, ru);
+      }
+    }
+  }
+
+  /** Quem tem excedentes ou jogadores que pediram para sair oferece-os (25/12/2026): cada semana de janela, até
+   *  `por_semana` por clube da IA, a clubes ao acaso que os podem inscrever e pagar e onde eles teriam lugar. */
+  private oferecerExcedentes(segunda: number, rng: Rng) {
+    const w = this.w, st = w.jogadores!, e = w.economia!, P = PLANO_PLANTEL, O = P.oferecer, NP = POS_NOMES.length;
+    const emJogo: number[] = [];
+    for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && e.controlador(c).tipo !== 'utilizador') emJogo.push(c);
+    const custos = new Map<number, number>();
+    // Quem pode receber alguém hoje (janela, saúde, lugar no plantel): igual para todos os jogadores oferecidos.
+    const recebe = new Uint8Array(w.clubes.length);
+    for (const d of emJogo) {
+      if (e.clubes.saude[d] >= 2 || !this.janelaAberta(d, segunda + 3)) continue;
+      const plano = this.planos.porClube.get(d);
+      if (plano && (this.plantel(d).length < P.plantel_max || plano.necessidades.some((n) => n.motivo === 'profundidade'))) recebe[d] = 1;
+    }
+    const ocupado = new Set(this.negocios.filter((n) => n.estado !== 'falhou' && n.estado !== 'concluido').map((n) => n.jogador));
+    for (const c of emJogo) {
+      if (!this.janelaAberta(c, segunda + 3)) continue;
+      const lista = this.plantel(c).filter((j) => this.contratos.listado[j] > 0 && !ocupado.has(j) && !this.contratos.emprestimo.has(j) && (this.contratos.listado[j] === 2 || st.idade(j, segunda) > P.colocar_idade_excedente));
+      for (let k = 0; k < O.por_semana && lista.length; k++) {
+        const j = lista.splice(rng.int(0, lista.length - 1), 1)[0], ordem = this.ordem.get(j) ?? 99;
+        if (!podeSair(w, this, j, -1, segunda, 99)) continue; // o próprio clube não o pode largar agora
+        let melhor = -1, mv = -Infinity, preco = 0;
+        for (let q = 0; q < O.amostra; q++) {
+          const d = emJogo[rng.int(0, emJogo.length - 1)];
+          if (d === c || !recebe[d] || w.reputacao[d] > w.reputacao[c] + O.reputacao_acima || !elegivel(w, d, j)) continue;
+          const plano = this.planos.porClube.get(d)!;
+          if (!this.cabePosicao(d, j) || falhouHaPouco(this, d, j, segunda) || !podeSair(w, this, j, d, segunda, ordem)) continue;
+          const falta = plano.necessidades.some((n) => st.fam[j * NP + IDX_POS[n.pos]] >= FAMILIARIDADE.natural && st.ovrNat(j) >= n.nivelMin);
+          const exp = this.minutos.expectativaDestino(j, d, segunda);
+          if (!falta && exp < MIN.destino.titular) continue;
+          // O preço é a conta mais cara: só se faz para um destino melhor do que o que já se tem.
+          const v = exp * 3 + (falta ? 2 : 0) + w.reputacao[d] / 50 + rng.next();
+          if (v <= mv) continue;
+          const PC = this.poderCompra(d), R = e.clubes.receitaPrevista[d];
+          if (custos.get(d) === undefined) custos.set(d, this.custoPlantel(d, segunda));
+          if (custos.get(d)! + this.salarioMercado(j, d, segunda) > IA.psr.custo_plantel_max * R) continue;
+          const orc = Math.min(PC.negocio * R, PC.tecto * R - (this.gastoJanela.get(d) ?? 0), Math.max(0, e.clubes.caixa[d]) + folgaFinanciamento(e, d));
+          if (orc <= 0 || this.inscricaoEntrada(j, d, 'transferencia', false)) continue;
+          const pe = precoEsperado(w, this, j, d, segunda, ordem).preco;
+          if (pe <= orc) { mv = v; melhor = d; preco = pe; }
+        }
+        if (melhor < 0) continue;
+        this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
+        const n = this.abrir('transferencia', j, melhor, segunda + rng.int(0, 4), Math.round((preco * O.preco) / 1e4) * 1e4, Math.round((preco * 1.05) / 1e4) * 1e4, rng);
+        if (n) n.porque = `oferecido pelo ${w.clubes[c].nome}`;
       }
     }
   }

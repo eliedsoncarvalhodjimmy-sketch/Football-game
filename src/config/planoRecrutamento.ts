@@ -5,7 +5,7 @@
 
 export const PLANO_RECRUTAMENTO = {
   /** Prioridades no máximo. */
-  maximo: 3,
+  maximo: 9,
   /** Idades-alvo por perfil. */
   idade: { jovem: [17, 23], rendimento: [24, 31] } as Record<'jovem' | 'rendimento', [number, number]>,
   /** Perfil de base pelo arquétipo (o resto decide-se pelo contexto). */

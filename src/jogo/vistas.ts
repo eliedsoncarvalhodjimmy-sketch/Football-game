@@ -68,7 +68,7 @@ export interface VistaJogador {
   linha: LinhaJogador;
   /** Número da camisola (17/12/2026) e, no clube do utilizador, quem tem cada número e o número que pede. */
   numero: number;
-  numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null };
+  numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null; fechada?: string | null };
   /** Prompt 24: formação, elegibilidade (selecções), passaportes, quem o captou e as alternativas (se estivemos na corrida). */
   formacao24?: { formacao: string; elegibilidade: string | null; passaportes: string[]; captadoPor: string | null; alternativas: string[] } | null;
   clube: string; cores: [string, string]; pais: string; altura: number; peso: number; pe: string;
@@ -94,7 +94,7 @@ export interface VistaJogador {
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
   /** Emprestado (19/12/2026): o clube dono, até quando e a cláusula de compra. */
   emprestimo?: { dono: string; coresDono: [string, string]; ate: string; clausula: string | null };
-  mercado: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null;
+  mercado: { /** Motivo do descontentamento ou do pedido de saída. */ insatisfeito?: string; listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
   /** Prompt 27: nomeações aos prémios do jogo (posição final e ano), do mais recente para o mais antigo. */
@@ -263,7 +263,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   const fixos = meu ? w.motor!.marcadores : {};
   const marcador = (Object.keys(MARCADORES) as TipoMarcador[]).filter((t) => fixos[t] === j).map((t) => NOME_MARCADOR[t]);
   const pot: [number, number] = scouting && m ? (() => { const p = m.scouting.estimarPotencial(clubeUtilizador, j, dia); return [p.min, p.max] as [number, number]; })() : potencialEstimado(st, j);
-  const mercado: VistaJogador['mercado'] = m ? { listado: m.contratos.listado[j] > 0, shortlist: !!m.util?.shortlist.includes(j), negociacao: m.util?.activa(j)?.id ?? null, clausula: m.contratos.clausula[j] || 0, livre: c === -3,
+  const mercado: VistaJogador['mercado'] = m ? { ...(m.motivoInsatisfacao(j, dia) ? { insatisfeito: m.motivoInsatisfacao(j, dia)! } : {}), listado: m.contratos.listado[j] > 0, shortlist: !!m.util?.shortlist.includes(j), negociacao: m.util?.activa(j)?.id ?? null, clausula: m.contratos.clausula[j] || 0, livre: c === -3,
     emprestavel: c >= 0 && !meu && !m.contratos.emprestimo.has(j),
     ...(m.contratos.emprestimo.has(j) ? { emprestado: true } : {}),
     ...(m.vendivelEm(j) > dia ? { vendivelEm: new Date(m.vendivelEm(j) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }) } : {}),
@@ -283,7 +283,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
       const em = m?.contratos.emprestimo.get(j), d = em ? w.clubes[em.dono] : undefined;
       return em && d ? { emprestimo: { dono: d.nome, coresDono: d.cores, ate: new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }), clausula: em.opcao > 0 ? `${em.obrigacao ? 'obrigação' : 'opção'} de compra por ${Math.round(em.opcao / 1e5) / 10} M€` : null } } : {};
     })(),
-    ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null } } : {}),
+    ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null, fechada: m?.util?.impedimentoNumero(dia) ?? null } } : {}),
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], porComp: estatPorComp(w, j, t ?? null), valor, meu, scouting, mercado, ...despromoverVista(w, j, dia, meu),
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     nomeacoes: nomeacoesJogador(w, j),

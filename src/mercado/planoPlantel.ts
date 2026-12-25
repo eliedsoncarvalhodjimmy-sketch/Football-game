@@ -13,6 +13,7 @@ import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
 import { foraDaListaLiga } from '../regras/listaLiga.ts';
+import { saidasEpoca } from './alvos.ts';
 
 const N_POS = POSICOES.length;
 const ZONA: Record<Posicao, 'GR' | 'DEF' | 'LAT' | 'MED' | 'EXT' | 'PL'> = { GR: 'GR', DC: 'DEF', DD: 'LAT', DE: 'LAT', ALD: 'LAT', ALE: 'LAT', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'EXT', EE: 'EXT', PL: 'PL' };
@@ -40,6 +41,8 @@ export interface PlanoClube {
   /** Posição no plano de cada jogador (titular ou profundidade); quem não tem lugar fica de fora. */
   lugar: Map<number, { pos: Posicao; titular: boolean; nivel: number }>;
   necessidades: Necessidade[];
+  /** Quantos jogadores o clube quer contratar por época (sem contar a falta de gente). */
+  alvos?: number;
   /** Todas as necessidades calculadas (antes do corte pelo número aceite). */
   todas: Necessidade[];
   excedentes: { j: number; motivo: string }[];
@@ -157,10 +160,24 @@ export class PlanosPlantel {
     const extra = pd ? Math.round(pd.reforcos * pd.autonomia * (1 + (e.ia?.pressao?.[c] ?? 0) * 0.5) / 2) : 0;
     // Um clube abaixo do nível da sua liga (luta pela permanência) aceita mais uma necessidade.
     const extraRico = m.poderCompra(c).necessidades;
-    const base = P.necessidades_base + extraRico + (media < liga - P.abaixo_da_liga ? 1 : 0);
+    // 25/12/2026: o número de alvos depende do arquétipo, da riqueza, da ambição, do treinador, das finanças e das saídas.
+    const A = P.alvos, saude = Math.min(3, e.clubes.saude[c]);
+    const saidas = Math.floor(saidasEpoca(m, c, dia) / A.saidas);
+    const chegou = t?.carreira?.at(-1)?.desde;
+    const novoTreinador = chegou !== undefined && dia - chegou < A.treinador_novo ? 1 : 0;
+    const base = (A.arquetipo[arq ?? ''] ?? A.outro) - 1 + extraRico + (amb >= A.ambicao_alta ? 1 : amb <= A.ambicao_baixa ? -1 : 0) + novoTreinador
+      + (media < liga - P.abaixo_da_liga ? 1 : 0) + A.saude[saude];
+    const maxAlvos = saude >= 2 ? 1 : Math.min(A.max_absoluto, Math.max(1, Math.min(P.necessidades_max, base + extra)) + saidas);
     // A profundidade (posição sem gente) entra sempre; o tecto só limita a qualidade e a sucessão.
     const prof = ordenadas.filter((n) => n.motivo === 'profundidade');
-    const resto = ordenadas.filter((n) => n.motivo !== 'profundidade').slice(0, Math.max(0, Math.min(P.necessidades_max + extraRico, base + extra) - prof.length));
+    // Faltam alvos: melhora as posições mais fracas do onze (um reforço por posição).
+    for (const [pos] of [...titulares].filter(([p]) => !porPos.has(p)).map(([p]) => [p, Math.min(Infinity, ...(ocupados.get(p) ?? []).filter((j) => lugar.get(j)!.titular).map((j) => lugar.get(j)!.nivel))] as [Posicao, number]).sort((a, b) => a[1] - b[1])) {
+      if (ordenadas.length >= maxAlvos) break;
+      const act = Math.min(...(ocupados.get(pos) ?? []).filter((j) => lugar.get(j)!.titular).map((j) => lugar.get(j)!.nivel));
+      if (!Number.isFinite(act) || act > alvo + P.melhoria) continue;
+      ordenadas.push({ pos, motivo: 'qualidade', urgencia: A.urgencia_melhoria, nivelMin: Math.round(act + A.melhoria_minima), idade: idadeArq, pedido: false, texto: `${pos}: melhorar a posição` });
+    }
+    const resto = ordenadas.filter((n) => n.motivo !== 'profundidade').slice(0, Math.max(0, maxAlvos - prof.length));
     const necessidades = [...prof.map((n) => ({ ...n })), ...resto.map((n, i) => ({ ...n, pedido: prof.length + i >= base }))].sort((a, b) => b.urgencia - a.urgencia);
     // Estrela (Bloco C): o comprador rico concentra a janela num reforço grande (um por janela).
     const E = P.estrela, PC = m.poderCompra(c), rep = w.reputacao[c];
@@ -210,7 +227,7 @@ export class PlanosPlantel {
     const maxVender = Math.max(0, pl.length - 22);
     excedentes.sort((a, b) => st.ovrNat(a.j) - st.ovrNat(b.j));
     excedentes.unshift(...fora.map((j) => ({ j, motivo: 'fora da lista de inscrição da liga' })));
-    const plano: PlanoClube = { dia, formacao, estilo, nivel: media, lugar, necessidades, todas: ordenadas, excedentes: excedentes.slice(0, maxVender), emprestar, insubstituiveis };
+    const plano: PlanoClube = { alvos: maxAlvos, dia, formacao, estilo, nivel: media, lugar, necessidades, todas: ordenadas, excedentes: excedentes.slice(0, maxVender), emprestar, insubstituiveis };
     this.porClube.set(c, plano);
     this.sujos.delete(c);
     return plano;

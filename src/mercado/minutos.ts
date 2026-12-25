@@ -40,7 +40,8 @@ export class MinutosJogadores {
   }
 
   /** Fracção de minutos do último mês fechado. */
-  parteUltimo(j: number): number { return j < this.cap ? Math.min(1, this.ultimo[j] / K.referencia_mes) : 0; }
+  /** `ref`: minutos que a equipa jogou nesse mês (sem ele, um mês cheio). */
+  parteUltimo(j: number, ref: number = K.referencia_mes): number { return j < this.cap ? Math.min(1, this.ultimo[j] / Math.max(1, Math.min(K.referencia_mes, ref))) : 0; }
 
   /** Necessidade de minutos (fracção desejada): máxima nos sub-21 e jovens de potencial alto, baixa nos veteranos. */
   necessidade(j: number, dia: number): number {
@@ -92,19 +93,20 @@ export class MinutosJogadores {
   }
 
   /** Mês (dia 8): expectativa (plano misturado com a realidade), défice, moral, pedido de saída e meses sem jogar. */
-  actualizar(j: number, dia: number, comJogos: boolean): { pedeSaida: boolean; semMinutos: number } {
+  actualizar(j: number, dia: number, comJogos: boolean, ref: number = K.referencia_mes, parado = false): { pedeSaida: boolean; semMinutos: number } {
     const st = this.w.jogadores!;
     this.garantir(j + 1);
-    const real = this.parteUltimo(j);
+    const real = this.parteUltimo(j, ref);
     const plano = this.expectativaPlano(j, dia);
     const exp = comJogos ? (1 - K.peso_realidade) * plano + K.peso_realidade * real : plano;
     this.expectativa[j] = exp;
     const nec = this.necessidade(j, dia);
     const anos = (st.fimContrato[j] - dia) / 365;
     const falta = Math.max(0, nec - (comJogos ? real : exp)) * (anos >= 0 && anos < 1 ? K.defice_contrato : 1);
-    const d = clamp(this.defice[j] * K.defice_esquecimento + falta, 0, K.defice_max);
+    // Férias e lesões não contam: o défice fica como estava (25/12/2026).
+    const d = parado ? this.defice[j] : clamp(this.defice[j] * K.defice_esquecimento + falta, 0, K.defice_max);
     this.defice[j] = d;
-    if (d >= K.defice_moral) st.moral[j] = Math.max(1, st.moral[j] - 1);
+    if (!parado && d >= K.defice_moral) st.moral[j] = Math.max(1, st.moral[j] - 1);
     if (comJogos) this.mesesSem[j] = real < K.sem_minutos && nec >= 0.6 ? Math.min(255, this.mesesSem[j] + 1) : 0;
     return { pedeSaida: d >= K.defice_pede_saida, semMinutos: this.mesesSem[j] };
   }

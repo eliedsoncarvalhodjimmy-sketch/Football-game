@@ -25,13 +25,15 @@ export const IA_MERCADO = {
   /** Tamanho alvo do plantel (a composição sai do plano de plantel: PLANO_PLANTEL). */
   tamanho_alvo: 25,
   /** Abordagens por necessidade por semana de janela (probabilidade). */
-  prob_abordagem: 0.7,
+  prob_abordagem: 0.85,
   /** Candidatos avaliados por necessidade (listas curtas por posição). */
   candidatos: 40,
   /** Renovação: tendência a ficar quando o clube oferece o salário pedido (somada à ligação e ao salário). */
   renovacao_ficar: 1.0,
   /** Sem folga no orçamento salarial, renova-se na mesma se o pedido não passar de x × o salário actual. */
   renovacao_aumento_sem_folga: 1.15,
+  /** Titulares sem folga salarial (25/12/2026): o clube oferece no máximo x × o salário actual (estrela de um grande: y). */
+  renovacao_titular_sem_folga: [1.12, 1.3] as [number, number],
   /** A oferta de renovação é pelo menos x × o salário actual. */
   renovacao_minimo_actual: 0.95,
   /** Peso do descontentamento na renovação: − descontentamento / x. */
@@ -82,7 +84,7 @@ export const IA_MERCADO = {
   /** Clubes com reputação < 60: probabilidade de pedir um empréstimo em cada tentativa. */
   prob_emprestimo: 0.45,
   /** Oferta inicial = fracção do preço pedido. */
-  oferta_inicial: [0.65, 0.85] as [number, number],
+  oferta_inicial: [0.75, 0.92] as [number, number],
 };
 
 /**
@@ -114,7 +116,21 @@ export const PLANO_PLANTEL = {
   melhoria: 4,
   /** Necessidades de qualidade e sucessão aceites por janela: base + pedidos do treinador (reforços × autonomia), até ao
    *  máximo. As de profundidade (posição sem gente, p. ex. depois de vender 10) ficam fora do tecto: repor não é opcional. */
-  necessidades_base: 2, necessidades_max: 4,
+  necessidades_base: 2, necessidades_max: 7,
+  /** Quantos alvos por janela (25/12/2026, pedido do utilizador): 1 a `necessidades_max`, mais 1 por cada `saidas` jogadores
+   *  da equipa principal que saíram na época (até `max_absoluto`). Parte do arquétipo; soma a riqueza (poder_compra.necessidades), a ambição
+   *  (≥ alta: +1; ≤ baixa: −1), um treinador há menos de `treinador_novo` dias (quer jogadores para o seu esquema: +1), estar
+   *  abaixo do nível da liga (+1) e os pedidos do treinador; as finanças tiram (apertado −1; crise ou administração: só 1).
+   *  Quando o plano não tem tantas falhas, os alvos que faltam melhoram as posições mais fracas (`melhoria_minima` pontos). */
+  alvos: {
+    arquetipo: { comprador_estrelas: 4, magnata_impaciente: 5, vendedor: 4, tradicional: 3, analitico: 3, formador: 2 } as Record<string, number>, outro: 3,
+    ambicao_alta: 0.7, ambicao_baixa: 0.35, treinador_novo: 120, saude: [0, -1, -9, -9], saidas: 2, max_absoluto: 11, melhoria_minima: 1, urgencia_melhoria: 0.08,
+    /** Na janela de Inverno, só esta parte dos alvos. */
+    inverno: 0.35,
+    /** Sem ninguém do nível pedido ao alcance (quem está no topo tem poucos acima dele), aposta num jovem até `idade` anos e
+     *  até `nivel` pontos abaixo. */
+    aposta: { nivel: 5, idade: 23 },
+  },
   /** Idades-alvo dos reforços por arquétipo (a sucessão procura sempre 18–26). */
   idade_alvo: { formador: [17, 24], vendedor: [17, 24], analitico: [20, 27], comprador_estrelas: [22, 31], magnata_impaciente: [22, 31], outro: [20, 30] } as Record<string, [number, number]>,
   /** Veteranos: ligas que compram jogadores mais velhos (idade máxima dos reforços) e clubes a lutar pelo título (nível
@@ -130,7 +146,14 @@ export const PLANO_PLANTEL = {
   /** Validade do plano com a janela aberta (dias); fora dela, um mês. */
   validade_janela_dias: 14,
   /** Tentativas de compra por semana: as x necessidades mais urgentes, mais todas as de profundidade (até y). */
-  tentativas_semana: 2, tentativas_max: 5,
+  tentativas_semana: 4, tentativas_max: 7,
+  /** Um negócio falhado com um jogador não se repete durante x dias: o clube passa ao alvo seguinte. */
+  sem_repetir_dias: 45,
+  /** Excedentes com mais idade do que `colocar_idade_excedente`: por semana de janela, o clube oferece até x a y clubes ao acaso; aceita quem precisa
+   *  dele ou onde ele jogaria, a z × o preço pedido. */
+  oferecer: { por_semana: 2, amostra: 24, preco: 0.9, reputacao_acima: 5 },
+  /** Ninguém compra nem recebe mais um jogador de uma posição natural em que já tem x (25/12/2026). */
+  max_mesma_posicao: 5,
   /** Clube com o nível dos titulares x pontos abaixo da média da liga: +1 necessidade (luta pela permanência). */
   abaixo_da_liga: 3,
   /** Um jogador não encaixa no sistema (descontente do treinador): nível no sistema < OVR − x. */
