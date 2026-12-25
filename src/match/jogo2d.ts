@@ -21,7 +21,7 @@ import { Motor2D, type Config2D } from '../engine/match2d/Motor2D.ts';
 import { condicaoActual } from './onze.ts';
 import type { JogadorBase2D, Evento2D } from '../engine/match2d/tipos.ts';
 import type { World } from '../engine/world.ts';
-import { probLesaoJogo, xgJogo, type Lado } from './rapido.ts';
+import { planoSubstituicoes, probLesaoJogo, xgJogo, type Lado } from './rapido.ts';
 
 const TICKS_90 = 54000;
 
@@ -241,8 +241,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   const bancos = (cfg.bancos ?? [[], []]).map((b) => [...b]);
   const max = RAPIDO.substituicoes_max;
   const plano = bancos.map((b) => {
-    const n = Math.min(max, b.length, RAPIDO.substituicoes_media + (rng.chance(0.3) ? 1 : 0) - (rng.chance(0.15) ? 1 : 0));
-    return Array.from({ length: n }, () => rng.int(RAPIDO.minuto_sub[0], RAPIDO.minuto_sub[1])).sort((a, b) => a - b);
+    return planoSubstituicoes(rng, b.length).sort((x, y) => x - y);
   });
   const feitas = [0, 0], pendentes: { e: 0 | 1; sai: string; lesao: boolean }[] = [];
   const lesionados = new Set<string>(), entrou = new Map<string, number>(), saiu = new Map<string, number>();
@@ -330,7 +329,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
       for (; lidoFilme < m.registo.length; lidoFilme++) {
         const x = m.registo[lidoFilme];
         if (!EVENTOS_FILME.has(x.tipo)) continue;
-        if (x.tipo === 'penalti') penaltiFilme = x.tick + 150;
+        if (x.tipo === 'remate') penaltiFilme = x.subtipo === 'PENALTI' ? x.tick + SALTAR_2D.penalti_ticks : -1;
         // Golo: o outro é quem assistiu; o subtipo diz se foi autogolo ou de penálti.
         if (x.tipo === 'golo') { const g = autoriaGolo(m.registo, lidoFilme); evs.push([x.tick, 'golo', x.equipa, x.jogador ?? '', g.assistencia ?? '', g.autogolo ? 'AUTOGOLO' : x.tick <= penaltiFilme ? 'PENALTI' : '']); }
         else evs.push([x.tick, x.tipo, x.equipa, x.jogador ?? '', x.outro ?? '', x.subtipo ?? '']);
@@ -473,7 +472,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   let penaltiAte = -1;
   for (let i = 0; i < m.registo.length; i++) {
     const x = m.registo[i], j = idx(x.jogador);
-    if (x.tipo === 'penalti') penaltiAte = x.tick + 150;
+    if (x.tipo === 'remate') penaltiAte = x.subtipo === 'PENALTI' ? x.tick + SALTAR_2D.penalti_ticks : -1;
     if (x.tipo === 'golo') {
       const g = autoriaGolo(m.registo, i);
       L.push(g.autogolo ? { min: minDe(x.tick), e: x.equipa, tipo: 'autogolo', j } : { min: minDe(x.tick), e: x.equipa, tipo: 'golo', j, a: g.assistencia ? idx(g.assistencia) : undefined, penalti: x.tick <= penaltiAte || undefined });

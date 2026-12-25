@@ -7,7 +7,7 @@ export const JOGO_2D = {
   activo: true,
   peso_modificadores: 1,
   /** Força relativa: os atributos multiplicam por (2 × força / (força + força do adversário)) ^ amplificacao. */
-  amplificacao: 0.8,
+  amplificacao: 0.1,
   vantagem_casa: 0.13,
   /** Os clubes reais marcam menos no motor 2D do que no modo rápido (atributos de finalização mais baixos do que nos
    *  plantéis de teste): estes atributos multiplicam por isto para as médias de golos baterem. */
@@ -69,11 +69,13 @@ export const SALTAR_2D = {
   golos_base: 1.35, xg_max: 3.2, expoente_inferioridade: 1.5, peso_jogo_max: 0.7, minimo_jogado: 0.05,
   /** Estatísticas do resto do jogo (19/12/2026): ritmo típico de uma equipa por 90 minutos no motor 2D (medido em jogos
    *  completos), misturado com o do próprio jogo; passes pela posse esperada. */
-  tipico: { passes: 370, certos: 285, faltas: 24, cantos: 5.4, forasDeJogo: 1.6 } as Record<string, number>,
+  tipico: { passes: 370, certos: 285, faltas: 12, cantos: 5.4, forasDeJogo: 1.6 } as Record<string, number>,
   posse_por_xg: 0.6, posse_limites: [0.3, 0.7] as [number, number], a_baliza: 0.35,
-  amarelos_90: 2.2, peso_cartao: { GR: 0.2, DC: 1.3, DD: 1.2, DE: 1.2, ALD: 1.1, ALE: 1.1, MDC: 1.4, MC: 1.0, MO: 0.8, ED: 0.7, EE: 0.7, PL: 0.7 } as Record<string, number>,
+  amarelos_90: 1.9, peso_cartao: { GR: 0.2, DC: 1.3, DD: 1.2, DE: 1.2, ALD: 1.1, ALE: 1.1, MDC: 1.4, MC: 1.0, MO: 0.8, ED: 0.7, EE: 0.7, PL: 0.7 } as Record<string, number>,
   peso_marcador: { PL: 6, EE: 3, ED: 3, MO: 3, MC: 1.5, MDC: 0.7, ALD: 0.6, ALE: 0.6, DE: 0.5, DD: 0.5, DC: 0.6, GR: 0 } as Record<string, number>,
   peso_marcador_outros: 1,
+  /** Um golo até x ticks depois do remate de penálti é golo de penálti. */
+  penalti_ticks: 40,
   prob_assistencia: 0.7, xg_golo: 0.3, xg_por_remate: 0.16, xg_sem_golo: 0.6,
   /** Ticks por bloco no worker (entre blocos, o worker ouve o «Saltar»). */
   bloco_ticks: 900,

@@ -20,7 +20,7 @@ import { passagem } from '../premios/janela.ts';
 import { pesoArranque } from '../engine/arranqueReal.ts';
 import { N_CAT, N_CAT_COMP } from '../players/store.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
-import { SIMULACAO_ONZE } from '../config/simulacao.ts';
+import { GOLOS_LIGA, SIMULACAO_ONZE } from '../config/simulacao.ts';
 import { escolherOnze, condicaoActual, fadigaActual, ritmoActual, type EscolhaOnze } from './onze.ts';
 import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import { pontuacao, type RatingsEquipa } from './ratings.ts';
@@ -129,6 +129,8 @@ export function saoRivais(w: World, a: number, b: number): boolean {
 export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng): [number, number] {
   let [l, m] = golosEsperados(casa.forcaAtaque, casa.forcaDefesa, fora.forcaAtaque, fora.forcaDefesa, neutro, SIMULACAO_ONZE);
   if (!neutro) l *= 1 + M.casa.estadio_cheio * Math.min(1, w.clubes[casa.clube].capacidade / 40000);
+  const lg = w.liga[casa.clube];
+  if (lg >= 0 && lg === w.liga[fora.clube]) { const g = GOLOS_LIGA[w.ligas[lg].regras.id] ?? 1; l *= g; m *= g; }
   // Prompt 23: relvado, estado do estádio e pista (pequeno).
   if (!neutro && w.economia && casa.clube < w.economia.clubes.n) l *= modificadorCasa(w.economia.clubes.p23, casa.clube * N23);
   if (saoRivais(w, casa.clube, fora.clube)) {
@@ -178,12 +180,18 @@ function escolherPonderado(rng: Rng, itens: Participacao[], peso: (p: Participac
   return null;
 }
 
+/** Minutos das substituições planeadas de uma equipa (algumas ao intervalo; no máximo as que o banco permite). */
+export function planoSubstituicoes(rng: Rng, banco: number): number[] {
+  const R = RAPIDO, n = Math.min(R.substituicoes_max, banco, R.substituicoes_media + (rng.chance(R.sub_mais) ? 1 : 0) - (rng.chance(R.sub_menos) ? 1 : 0));
+  return Array.from({ length: Math.max(0, n) }, () => (rng.chance(R.sub_intervalo) ? 46 : rng.int(R.minuto_sub[0], R.minuto_sub[1])));
+}
+
 /** Participações (titulares e suplentes) com os minutos, incluindo as substituições automáticas do treinador. */
 export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia: number, rng: Rng): Participacao[] {
   const e = lado.escolha;
   const lst: Participacao[] = e.onze.jogadores.map((j, s) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: duracao, titular: true }));
-  // Substituições: os jogadores de campo mais cansados saem entre os 60 e os 80 minutos (máximo 5).
-  const nSubs = Math.min(RAPIDO.substituicoes_max, e.banco.length, RAPIDO.substituicoes_media + (rng.chance(0.3) ? 1 : 0) - (rng.chance(0.15) ? 1 : 0));
+  // Substituições: os jogadores de campo mais cansados saem, do intervalo em diante (máximo 5).
+  const minutosSub = planoSubstituicoes(rng, e.banco.length), nSubs = minutosSub.length;
   const cansados = lst.filter((p) => p.pos !== 'GR').sort((a, b) => condicaoActual(st, a.j, dia) - condicaoActual(st, b.j, dia) || rng.next() - 0.5);
   const banco = [...e.banco];
   for (let k = 0; k < nSubs && k < cansados.length; k++) {
@@ -193,7 +201,7 @@ export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia:
     const entra = ix >= 0 ? banco.splice(ix, 1)[0] : banco.find((b) => POSICOES[st.posNat[b]] !== 'GR');
     if (entra === undefined) break;
     if (ix < 0) banco.splice(banco.indexOf(entra), 1);
-    const minuto = rng.int(RAPIDO.minuto_sub[0], RAPIDO.minuto_sub[1]);
+    const minuto = minutosSub[k];
     sai.minutos = minuto;
     lst.push({ j: entra, papel: sai.papel, pos: sai.pos, minutos: duracao - minuto, titular: false });
   }

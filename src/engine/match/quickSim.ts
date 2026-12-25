@@ -28,6 +28,8 @@ export function sortearGolos(l: number, m: number, rng: Rng, rho = SIMULACAO.rho
     const t = x + y;
     if (x === y && x > 0) w *= S.empate_fator;
     if (t > S.goleada_limiar) w *= Math.pow(S.goleada_fator, t - S.goleada_limiar);
+    const d = Math.abs(x - y);
+    if (d > S.margem_limiar) w *= Math.pow(S.margem_fator, d - S.margem_limiar);
     if (rng.next() * tmax <= w) return [x, y];
   }
 }

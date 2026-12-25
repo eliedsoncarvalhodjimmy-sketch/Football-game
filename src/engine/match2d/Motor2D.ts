@@ -66,7 +66,6 @@ const alturaAgora = (j: Jogador2D, tick: number) => {
 /** Dentro da própria grande área (absoluto)? */
 const naPropriaArea = (j: Jogador2D, p = j.p) => { const q = paraEquipa(j.equipa, p); return q.x < 16.5 && Math.abs(q.y - C.largura / 2) < 20.15; };
 /** Faltas longe da baliza (o atacante antes de x do seu referencial) escalam por CARTOES.escala_faltas; perto dela não (bolas paradas). */
-const escalaFalta = (c: Jogador2D) => (paraEquipa(c.equipa, c.p).x < CARTOES.zona_perigo_x ? CARTOES.escala_faltas : 1);
 const naAreaAdversaria = (j: Jogador2D, p = j.p) => { const q = paraEquipa(j.equipa, p); return q.x > C.comprimento - 16.5 && Math.abs(q.y - C.largura / 2) < 20.15; };
 /** Tempo (s de jogo) até recomeçar cada bola parada: os tempos reais (a bola está fora de jogo ~35 dos 95 minutos);
  *  no ecrã passam em avanço rápido (modelo FM). */
@@ -581,7 +580,7 @@ export class Motor2D {
     const alvo = { x: Math.max(0.5, Math.min(C.comprimento - 0.5, c.p.x + ux * 1.5 - uy * lado * f.lateral)), y: Math.max(0.5, Math.min(C.largura - 0.5, c.p.y + uy * 1.5 + ux * lado * f.lateral)) };
     this.ev('finta', c.equipa, c, d, { ...alvo }, 'FAKE_REMATE');
     if (this.r(`fakeok|${d.id}`) >= pDef) {
-      d.ultrapassadoAte = s.tick + Math.round((FINTA.comprou_s + 0.4) / TICK_S); d.v = { x: 0, y: 0 };
+      d.ultrapassadoAte = s.tick + Math.round((FINTA.comprou_s + 0.4) / TICK_S); // trava no movimento, com a travagem possível
       s.estat.dribles[c.equipa]++;
       this.ev('drible', c.equipa, c, d, undefined, 'FAKE_REMATE:COMPROU');
     }
@@ -675,12 +674,11 @@ export class Motor2D {
           d.ultrapassadoAte += Math.round(FINTA.comprou_s / TICK_S);
           const vx = cd.alvo.x - c.p.x, vy = cd.alvo.y - c.p.y, l = hyp(vx, vy) || 1;
           d.p = { x: d.p.x - (vy / l) * FINTA.comprou_m * (this.r(`lado|${d.id}`) < 0.5 ? 1 : -1), y: d.p.y + (vx / l) * FINTA.comprou_m * (this.r(`lado|${d.id}`) < 0.5 ? 1 : -1) };
-          d.v = { x: 0, y: 0 };
         }
         s.estat.dribles[c.equipa]++;
         this.ev('drible', c.equipa, c, d, undefined, cd.finta ? `${cd.finta}${comprou ? ':COMPROU' : ''}` : undefined);
         // Batido pela finta, o defensor pode derrubá-lo (falta táctica ou por trás).
-        if (f && this.r(`faltafinta|${d.id}`) < FINTA.falta_batido * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
+        if (f && this.r(`faltafinta|${d.id}`) < FINTA.falta_batido * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * this.escalaFalta(d, c)) { this.falta(d, c); return; }
       }
     }
     // Desarmes: quem está a menos de 1,5 m e pode (uma tentativa a cada 0,5 s, conforme a Agressividade).
@@ -712,17 +710,17 @@ export class Motor2D {
       const ganhou = this.r(`desarme|${d.id}`) < pDef;
       if (d4) this.registarGesto('D4', c, !ganhou, d);
       // Protecção perdida: muitas vezes é falta (o defensor entra por trás).
-      if (d4 && ganhou && this.r(`d4falta|${d.id}`) < RECEPCAO_GESTO.d4_falta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
+      if (d4 && ganhou && this.r(`d4falta|${d.id}`) < RECEPCAO_GESTO.d4_falta * this.escalaFalta(d, c)) { this.falta(d, c); return; }
       if (ganhou) {
         // Mesmo um desarme certo pode ser falta (sobretudo de trás ou de lado, e com Agressividade alta).
-        if (this.r(`faltaok|${d.id}`) < DUELO.falta_desarme_certo * (deCostas ? 2 : 1) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
+        if (this.r(`faltaok|${d.id}`) < DUELO.falta_desarme_certo * (deCostas ? 2 : 1) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) * this.escalaFalta(d, c)) { this.falta(d, c); return; }
         this.desarmeCerto(d, c); return;
       }
       // Falhou: fica ultrapassado; pode ter feito falta.
       const [u0, u1] = DUELO.ultrapassado_s;
       d.ultrapassadoAte = s.tick + Math.round((u0 + (u1 - u0) * this.r(`ultra|${d.id}`)) / TICK_S);
       const pFalta = (DUELO.falta_base + DUELO.falta_falhou) * factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des'));
-      if (this.r(`falta|${d.id}`) < pFalta * (naGrandeArea(d.equipa, c.p) ? CARTOES.falta_area : 1) * (d.amarelos ? CARTOES.com_amarelo : 1) * escalaFalta(c)) { this.falta(d, c); return; }
+      if (this.r(`falta|${d.id}`) < pFalta * this.escalaFalta(d, c)) { this.falta(d, c); return; }
       return;
     }
   }
@@ -738,6 +736,15 @@ export class Motor2D {
     b.dono = null; b.v = { x: Math.cos(ang) * v, y: Math.sin(ang) * v }; b.z = 0; b.vz = 0; b.ultimo = d.id; b.equipaUltima = d.equipa; b.tickUltimo = s.tick;
     b.passe = null; b.remate = null; s.conducao = null;
     this.versaoBola++;
+  }
+
+  /** Quanto a zona, o amarelo e as faltas já feitas pela equipa mexem na probabilidade de falta de d sobre c. */
+  private escalaFalta(d: Jogador2D, c: Jogador2D): number {
+    const s = this.estado, K = CARTOES;
+    const zona = naGrandeArea(d.equipa, c.p) ? K.falta_area : paraEquipa(c.equipa, c.p).x < K.zona_perigo_x ? K.escala_faltas : K.escala_perigo;
+    // Uma equipa com faltas a mais para o tempo de jogo passa a conter-se (árbitro e treinador avisam).
+    const excesso = s.estat.faltas[d.equipa] - (K.contencao_folga + (K.contencao_90 * s.tick) / 54000);
+    return zona * (d.amarelos ? K.com_amarelo : 1) * (excesso > 0 ? Math.max(K.contencao_min, 1 - excesso * K.contencao_por_falta) : 1);
   }
 
   /** Falta: livre para a equipa do portador no sítio (as bolas paradas completas e os cartões são da Fase 5). */
@@ -1408,6 +1415,17 @@ export class Motor2D {
     this.darBola(j, !!passe && !adversario, passe && !adversario ? q : undefined, { vel, alta: !!passe?.aereo || b.z > 0.3 });
   }
 
+  /** Um remate que entra depois de tocar no guarda-redes, no poste ou num defesa é golo de quem rematou, não autogolo. */
+  private rematadorDesviado(marcou: Equipa): string | undefined {
+    const s = this.estado;
+    for (let i = this.registo.length - 1; i >= 0 && s.tick - this.registo[i].tick <= REMATE.desvio_ticks; i--) {
+      const x = this.registo[i];
+      if (x.tipo === 'remate' && x.equipa === marcou) return x.jogador;
+      if (x.tipo !== 'defesa' && x.tipo !== 'poste' && x.tipo !== 'bloqueio' && x.tipo !== 'mau_toque') return undefined;
+    }
+    return undefined;
+  }
+
   /** Bola fora: golo, lançamento, pontapé de baliza ou canto (reposição sem teletransporte: quem repõe vai lá). */
   private foraDoCampo() {
     const s = this.estado, b = s.bola;
@@ -1417,7 +1435,7 @@ export class Motor2D {
       const marcou: Equipa = b.p.x > C.comprimento ? 0 : 1;
       s.estat.golos[marcou]++;
       if (b.remate) s.estat.aBaliza[marcou]++;
-      const autor = this.jog(b.remate?.de ?? b.ultimo);
+      const autor = this.jog(b.remate?.de ?? this.rematadorDesviado(marcou) ?? b.ultimo);
       this.ev('golo', marcou, autor);
       const sofreu = outra(marcou);
       const pl = s.jogadores.filter((j) => j.equipa === sofreu && j.chave !== 'GR').sort((x, y) => paraEquipa(sofreu, y.ancora).x - paraEquipa(sofreu, x.ancora).x)[0];

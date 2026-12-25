@@ -58,13 +58,16 @@ export const CARTOES = {
   // longe da baliza (antes de zona_perigo_x) passam a ×escala_faltas (as de perto ficam: dão os livres e penáltis dos golos),
   // o amarelo por falta ×1,35 e o árbitro é mais brando com quem já tem amarelo (amarelo_com_amarelo).
   escala_faltas: 0.3, zona_perigo_x: 70, amarelo_com_amarelo: 0.3,
-  amarelo_base: 0.0325, amarelo_tactica: 0.195, amarelo_agr: 0.0087, amarelo_por_tras: 0.087,
+  // 25/12/2026 (realismo): a equipa dominada chegava às 30–40 faltas. Perto da baliza ×escala_perigo; acima de
+  // `contencao_folga` + `contencao_90` por 90 minutos, cada falta a mais tira `contencao_por_falta` (até `contencao_min`).
+  escala_perigo: 0.9, contencao_90: 11, contencao_folga: 2, contencao_por_falta: 0.15, contencao_min: 0.15,
+  amarelo_base: 0.03, amarelo_tactica: 0.18, amarelo_agr: 0.0087, amarelo_por_tras: 0.087,
   /** Ocasião clara: o atacante (referencial dele) com x acima disto, |y − 34| abaixo e nenhum outro defensor mais perto da baliza. */
   ocasiao_x: 80, ocasiao_largura: 12, vermelho_ocasiao: 0.025, vermelho_violento: 0.002,
   /** Ataque prometedor (para o amarelo táctico): atacante de frente com x acima disto ou equipa em transição. */
   promissor_x: 55,
   /** Na própria área o defensor arrisca muito menos a falta (dá penálti): a probabilidade multiplica por isto. */
-  falta_area: 0.009,
+  falta_area: 0.007,
   /** Quem já tem amarelo arrisca menos: a probabilidade de falta multiplica por isto (e o árbitro é mais brando no segundo). */
   com_amarelo: 0.5,
 };

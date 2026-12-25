@@ -43,7 +43,7 @@ export const PORTADOR = {
   proteger_max_s: 2,
   /** Remate: valor = xG − x × V(origem) (decisão 190). Com 0,75 havia ~5 remates de pé por equipa (reais: ~10);
    *  DECISIONS 247. */
-  remate_desconto_v: 0.66,
+  remate_desconto_v: 0.45, // 25/12/2026: 0,66 → 0,45 (havia ~8 remates por equipa; reais 12)
   /** Cruzamento rasteiro (atraso, tenso ao primeiro poste): com a linha pelo chão livre (folga ≥ x s) e a menos de y m,
    *  sai rasteiro; DECISIONS 247. */
   cruz_rasteiro_folga: 0.25, cruz_rasteiro_m: 22,
@@ -123,8 +123,10 @@ export const REMATE = {
   /** Altura pretendida na linha de golo (m, uniforme) e erro vertical (m por rad de erro e por m de distância). Antes
    *  a subida era aleatória (0,5–4 m/s) e todos os remates cruzavam a linha abaixo de 1 m (decisão 229). */
   z_alvo: [0.15, 1.9] as [number, number], erro_vertical: 0.35,
+  /** Um remate que entra até x ticks depois, desviado pelo guarda-redes, pelo poste ou por um defesa, é de quem rematou. */
+  desvio_ticks: 15,
   /** Erro do ângulo (rad): (base + por ponto abaixo de 20) × (1 + d ÷ 30) × (1 + pressão). */
-  erro_base: 0.102, erro_ponto: 0.009, pressao: 0.7,
+  erro_base: 0.084, erro_ponto: 0.009, pressao: 0.7,
   /** O erro do remate cresce com a distância: × (1 + d / erro_dist_m). */
   erro_dist_m: 27,
   /** Aponta a x m para dentro do poste do lado oposto ao guarda-redes. */
@@ -151,7 +153,7 @@ export const GR = {
   /** Antes de reagir, só o corpo chega à bola (m); o mergulho leva x s a chegar ao alcance máximo. */
   corpo_m: 0.6, mergulho_s: 0.27,
   /** P(defender um remate que passa ao alcance) = base − 0,75 × d/alcance − (v − 20)/35 + (Reflexos − 10)/40. */
-  defesa_base: 1.3,
+  defesa_base: 1.12, // 25/12/2026: 1,3 → 1,12 (defendia 72% dos remates à baliza; reais 67%)
   /** Defesa: qualidade = (Reflexos + Pega) ÷ 40 − (velocidade − 20) ÷ 40; agarra se passar o sorteio, senão desvia. */
   agarrar_folga: 0.25,
   /** Ao desviar, a bola vai para trás da linha de fundo (canto) nesta fracção das vezes. */

@@ -5,8 +5,8 @@
 export const ARRANQUE_REAL = {
   /** Data a partir da qual o momento começa a desvanecer (a data do relatório vem do ficheiro; esta é a de reserva). */
   data_reserva: '2026-12-18',
-  /** Até quando desvanece (depois disto, só a forma sorteada da época). */
-  fim: '2027-03-31',
+  /** Até quando desvanece (depois disto, só a forma sorteada da época). 25/12/2026: 31/3 → 31/1 (pesava quase a época toda). */
+  fim: '2027-01-31',
   /** Limite do momento (fracção da força; a forma sorteada fica em ±0,2). */
   limite: 0.32,
   /** Multiplicador do peso de marcador dos goleadores listados (limites). */

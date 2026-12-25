@@ -21,9 +21,10 @@ export const RAPIDO = {
   /** 18/12/2026: ~3,4 por jogo (era 3,7; o utilizador achou demasiados). */
   amarelos_por_equipa: 1.7,
   vermelhos_por_equipa: 0.06,
-  substituicoes_media: 3,
+  // 25/12/2026 (realismo): média 3 → 4 por equipa (mais ou menos uma com estas probabilidades), algumas ao intervalo.
+  substituicoes_media: 4, sub_mais: 0.35, sub_menos: 0.2, sub_intervalo: 0.1,
   substituicoes_max: 5,
-  minuto_sub: [58, 82] as [number, number],
+  minuto_sub: [56, 86] as [number, number],
   penalti_base: 0.76,
 };
 
