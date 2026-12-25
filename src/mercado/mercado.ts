@@ -1250,7 +1250,11 @@ export class Mercado {
     this.util?.semana(segunda);
     // Números das camisolas de quem chegou (17/12/2026): no clube do utilizador, as estrelas pedem e ele decide.
     for (let c = 0; c < w.clubes.length; c++) fixarNumeros(w, c, segunda, this.util && c === this.util.clube ? (j, n, dono) => this.util!.pedidoNumero(j, n, dono, segunda) : undefined);
-    if (this.concluidos.length > 4000) this.concluidos = this.concluidos.slice(-2000);
+    // 25/12/2026: guarda 1000 livres e 1000 dos outros; sem isto, as centenas de livres por semana apagavam as transferências pagas (e o porquê delas).
+    if (this.concluidos.length > 4000) {
+      const livres = new Set(this.concluidos.filter((n) => n.tipo === 'livre').slice(-1000)), pagos = new Set(this.concluidos.filter((n) => n.tipo !== 'livre').slice(-1000));
+      this.concluidos = this.concluidos.filter((n) => livres.has(n) || pagos.has(n));
+    }
   }
 
   /** Mensal: índices, listagens, descontentamento, renovações e pré-contratos. */
