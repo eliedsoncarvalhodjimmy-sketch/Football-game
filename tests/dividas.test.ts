@@ -1,7 +1,7 @@
 import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 12, Blocos 1 e 2: dívida por contratos e renegociação.
 import { describe, expect, it } from 'vitest';
-import { mundo } from './helpers.ts';
+import { ateJulho, mundo } from './helpers.ts';
 import { Economia } from '../src/economia/motorEconomico.ts';
 import { construirMundo } from '../src/engine/world.ts';
 import { dados } from './helpers.ts';
@@ -406,7 +406,7 @@ describe('Bloco 4: liquidação antecipada e carteira pessoal', () => {
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[6].id, { nome: 'Teste', perfilDono: 'dono-banca' });
-    a.avancar();
+    ateJulho(a);
     const e = a.w!.economia!, c = a.clube;
     expect(e.carteira!.saldo).toBeGreaterThan(1e9);
     a.comando({ tipo: 'salarioPresidente', anual: 0 });

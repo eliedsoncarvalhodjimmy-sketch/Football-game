@@ -13,12 +13,13 @@ import { DESPROMOCAO, ESCALOES } from '../src/config/academia.ts';
 import { ESC } from '../src/academia/academia.ts';
 import { vistaMercado } from '../src/jogo/vistasA3.ts';
 import type { Negocio } from '../src/mercado/mercado.ts';
+import { ateJulho } from './helpers.ts';
 
 async function sessao() {
   const a = new Sessao(fontePacotes());
   const paises = await a.novoMundo(2026);
   a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[2].id, { nome: 'Teste', perfilDono: 'dono-banca' });
-  a.avancar(); // Julho: janela aberta
+  ateJulho(a); // Julho: janela aberta
   return a;
 }
 

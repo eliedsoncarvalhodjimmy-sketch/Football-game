@@ -19,6 +19,7 @@ import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEdi
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
 import { entidadeGerada, existeEntidade, fichaEntidade, listaEntidades, type AlvoEntidade, type CamposPlanos, type FichaEntidade, type FiltrosEntidade } from '../editor/entidades.ts';
 import { idReal } from '../players/fotosEditadas.ts';
+import { MUNDO } from '../config/mundo.ts';
 import { diaInicioMundo } from '../engine/world.ts';
 import { limparRuntime } from '../editor/runtime.ts';
 import { editarComHistorico, reporOriginais, retirarDaCamada, juntarRegisto, pesquisarRegisto, editadosDe, plano, nomeCampo, originais, aplicarCamadaComHistorico, camadaActual, type Alteracao, type AlvoEditor } from '../editor/historico.ts';
@@ -239,6 +240,8 @@ export interface RegistoJogo {
   semente: number;
   clube: string; // id do clube (estável entre gerações do mesmo mundo)
   perfil: { nome: string; perfilDono: string };
+  /** Primeiro dia da carreira (26/12/2026: 23 de Junho). Sem o campo (gravações antigas): segunda-feira da semana de 1 de Julho. */
+  inicio?: string;
   semanas: number;
   /** Dias já simulados da semana seguinte às `semanas` completas (simulação dia a dia; 0 ou ausente = nenhum). */
   dias?: number;
@@ -419,9 +422,12 @@ export class Sessao {
     })).filter((p) => p.ligas.length);
   }
 
-  /** Começa o jogo com o clube escolhido: o utilizador passa a controlar o clube (Presidente). */
-  comecar(clubeId: string, perfil: RegistoJogo['perfil']) {
+  /** Começa o jogo com o clube escolhido: o utilizador passa a controlar o clube (Presidente). `inicio`: o primeiro dia
+   *  (null nas gravações antigas, que começaram na segunda-feira da semana de 1 de Julho). */
+  comecar(clubeId: string, perfil: RegistoJogo['perfil'], inicio: string | null = MUNDO.inicio_carreira) {
     const w = this.w!;
+    if (inicio) this.sim?.comecarEm(Math.round(Date.parse(`${inicio}T00:00:00Z`) / 864e5));
+    const dia0 = this.sim ? this.hoje : 0;
     const c = w.idx(clubeId);
     this.clube = c;
     w.motor?.definirClubeUtilizador(c);
@@ -433,18 +439,18 @@ export class Sessao {
       // Carteira pessoal do Presidente: a fortuna do perfil de partida ou, sem ela, a do dono do clube.
       const dono = w.economia.donos[c];
       const f = PERFIS_DONO.find((x) => x.id === perfil.perfilDono)?.fortuna ?? (dono ? fortuna(dono) : 0);
-      abrirCarteira(w.economia, c, f, this.sim?.segunda ?? 0);
+      abrirCarteira(w.economia, c, f, dia0);
       abrirLivro(w.economia.clubes, c);
       // Prompt 16 A: o presidente do clube passa a ser o utilizador; o DD actual mantém-se até o utilizador decidir.
-      w.economia.direccao.garantirClube(c, this.sim?.segunda ?? 0);
-      w.economia.direccao.presidenteUtilizador(c, perfil.nome || 'Presidente', this.sim?.segunda ?? 0);
+      w.economia.direccao.garantirClube(c, dia0);
+      w.economia.direccao.presidenteUtilizador(c, perfil.nome || 'Presidente', dia0);
     }
     if (w.mercado) w.mercado.util = new MercadoUtilizador(w, w.mercado, c);
     if (w.jogadores) w.treinoPosicao = new TreinoPosicao(w, c);
-    if (w.motor && w.jogadores) { w.pretemporada = new PreTemporada(w, c); w.pretemporada.preparar(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai'));
-      w.gabinete = new Gabinete(w, c); w.gabinete.inicio(this.sim?.segunda ?? 0, this.sim?.temporadas.get('ago_mai'));
+    if (w.motor && w.jogadores) { w.pretemporada = new PreTemporada(w, c); w.pretemporada.preparar(dia0, this.sim?.temporadas.get('ago_mai'));
+      w.gabinete = new Gabinete(w, c); w.gabinete.inicio(dia0, this.sim?.temporadas.get('ago_mai'));
       w.balneario = new Balneario(w, c); }
-    this.registo = { ...this.registo!, clube: clubeId, perfil, jogos2d: {} };
+    this.registo = { ...this.registo!, clube: clubeId, perfil, ...(inicio ? { inicio } : {}), dias: this.sim?.diaSemana ?? 0, jogos2d: {} };
     this.ligarJogo2d();
     // Simulação dia a dia: a semana arranca já (dias dos jogos decididos), antes de qualquer comando do utilizador.
     this.sim?.prepararSemana();
@@ -1154,7 +1160,7 @@ export class Sessao {
     if (serve === 'outra') {
       prog('reconstrucao', 0.1, 'Versão nova: a adaptar o estado gravado');
       await this.novoMundo(r.semente, (x, f, t) => prog(x, 0.1 * f, t), r.edicoes);
-      this.comecar(r.clube, r.perfil);
+      this.comecar(r.clube, r.perfil, r.inicio ?? null);
       modelos = recolherModelos(this.raizEstado());
       this.w = null; this.sim = null;
     }
@@ -1312,7 +1318,7 @@ export class Sessao {
     }
     if (!est) {
       await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes);
-      this.comecar(r.clube, r.perfil);
+      this.comecar(r.clube, r.perfil, r.inicio ?? null);
       this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };
     }
     this.semanasRestauradas = k0;
@@ -1334,13 +1340,14 @@ export class Sessao {
     this.reconstruindoAte = n;
     try {
       for (let k = k0; k < n; k++) {
-        for (let d = 0; d < 7; d++) { aplicarAte(k, d); this.avancarDia(); }
+        // A 1.ª semana de uma carreira começada a meio da semana só tem os dias desde o início.
+        for (let d = this.sim!.diaSemana; d < 7; d++) { aplicarAte(k, d); this.avancarDia(); }
         if (k % 4 === 0 || k === n - 1) prog('reconstrucao', 0.3 + (0.7 * (k + 1 - k0)) / Math.max(1, n - k0), `A reconstruir a carreira: semana ${k + 1} de ${n}`);
       }
     } finally { this.reconstruindoAte = -1; }
     // Semana a meio (simulação dia a dia).
     const nd = Math.max(0, Math.min(6, r.dias ?? 0));
-    for (let d = 0; d < nd; d++) { aplicarAte(n, d); this.avancarDia(); }
+    for (let d = this.sim!.diaSemana; d < nd; d++) { aplicarAte(n, d); this.avancarDia(); }
     aplicarAte(n, nd);
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, dias: nd, comandos: validos, jogos2d: this.registo!.jogos2d };
     this.imprensaLida = r.imprensaLida ?? 0;

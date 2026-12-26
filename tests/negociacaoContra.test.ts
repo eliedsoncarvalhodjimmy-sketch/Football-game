@@ -11,12 +11,13 @@ import { vistaNegociacao } from '../src/jogo/vistasA3.ts';
 import { vistaJogador } from '../src/jogo/vistas.ts';
 import { htmlNegociacao, rascunhoInicial } from '../src/ui/ecrasA3.ts';
 import { ESC } from '../src/academia/academia.ts';
+import { ateJulho } from './helpers.ts';
 
 async function sessao() {
   const a = new Sessao(fontePacotes());
   const paises = await a.novoMundo(2026);
   a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[2].id, { nome: 'Teste', perfilDono: 'dono-banca' });
-  a.avancar();
+  ateJulho(a);
   a.w!.economia!.clubes.caixa[a.clube] = 5e8;
   return a;
 }

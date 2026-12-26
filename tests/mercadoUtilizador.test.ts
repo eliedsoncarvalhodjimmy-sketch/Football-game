@@ -5,6 +5,7 @@ import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { avaliarJogador } from '../src/mercado/mercadoUtilizador.ts';
 import { NEG_JOGADOR } from '../src/config/negociacaoUtilizador.ts';
+import { ateJulho } from './helpers.ts';
 
 const fonte = () => fontePacotes();
 
@@ -26,7 +27,7 @@ describe('mercado do utilizador', () => {
     const paises = await a.novoMundo(2026);
     const clube = paises.find((p) => p.id === 'por')!.ligas[0].clubes[2];
     a.comecar(clube.id, { nome: 'Teste', perfilDono: 'dono-banca' });
-    a.avancar(); // a janela de Verão abre em Julho
+    ateJulho(a); // a janela de Verão abre em Julho
     const w = a.w!, st = w.jogadores!, m = w.mercado!, c = a.clube;
     // Alvo: o 5.º melhor de outro clube da mesma liga.
     const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!;

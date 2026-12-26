@@ -6,13 +6,14 @@ import { F, N_F } from '../src/economia/adeptos22.ts';
 import { prepararPropostas, bonusTermos } from '../src/economia/patrociniosUtil.ts';
 import { PROPOSTAS_PATROCINIO as PP } from '../src/config/patrocinios.ts';
 import type { World } from '../src/engine/world.ts';
+import { ateJulho } from './helpers.ts';
 
 let a: Sessao, w: World, c: number;
 beforeAll(async () => {
   a = new Sessao(fontePacotes());
   const paises = await a.novoMundo(2026);
   a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[0].id, { nome: 'Teste', perfilDono: 'dono-banca' });
-  a.avancar();
+  ateJulho(a);
   w = a.w!;
   c = w.motor!.clubeUtilizador;
 }, 120000);

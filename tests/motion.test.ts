@@ -12,6 +12,7 @@ import { detectarMomentos, instantaneo, type Momento } from '../src/ui/motion/mo
 import { lerModoMotion, gravarModoMotion, deveMostrarMotion } from '../src/ui/motion/definicoes.ts';
 import { cenaNegociacao, cenaDivida, htmlCena } from '../src/ui/motion/cenas.ts';
 import { corDestaque } from '../src/ui/motion/leitor.ts';
+import { ateJulho } from './helpers.ts';
 
 let a: Sessao;
 const vistas: DadosMotionNeg[] = [];
@@ -22,7 +23,7 @@ beforeAll(async () => {
   const paises = await a.novoMundo(2026);
   const clube = paises.find((p) => p.id === 'por')!.ligas[0].clubes[2];
   a.comecar(clube.id, { nome: 'Teste', perfilDono: 'dono-banca' });
-  a.avancar(); // janela de Verão
+  ateJulho(a); // janela de Verão
   const w = a.w!, st = w.jogadores!, m = w.mercado!, c = a.clube;
   const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!;
   const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[4];

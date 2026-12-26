@@ -20,3 +20,8 @@ export async function mundo(semente = 2026): Promise<World> {
 
 /** Mundo com os dados do FM27 (modo fm27 e importação feita): os testes do mundo fictício verificam então as regras do modo. */
 export const COM_FM27 = DATA_SOURCE === 'fm27' && temImportacaoFm27();
+
+/** Avança uma carreira nova (começa a 23 de Junho) semana a semana até 6 de Julho: janela de Verão aberta. */
+export function ateJulho(a: { hoje: number; avancar(): unknown }): void {
+  while (a.hoje < Date.UTC(2026, 6, 6) / 864e5) a.avancar();
+}

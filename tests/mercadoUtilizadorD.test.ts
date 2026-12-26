@@ -10,6 +10,7 @@ import { Rng } from '../src/core/rng.ts';
 import { NEG_CLUBE } from '../src/config/negociacaoUtilizador.ts';
 import { vistaMercado } from '../src/jogo/vistasA3.ts';
 import type { Negocio } from '../src/mercado/mercado.ts';
+import { ateJulho } from './helpers.ts';
 
 const fonte = () => fontePacotes();
 
@@ -18,7 +19,7 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[2].id, { nome: 'Teste', perfilDono: 'dono-banca' });
-    a.avancar(); // Julho: janela aberta
+    ateJulho(a); // Julho: janela aberta
     const w = a.w!, st = w.jogadores!, m = w.mercado!, u = m.util!, c = a.clube;
     const dia = a.sim!.segunda;
     expect(NEG_CLUBE.venda_futura_opcoes).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
@@ -59,7 +60,7 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[2].id, { nome: 'Teste', perfilDono: 'dono-banca' });
-    a.avancar();
+    ateJulho(a);
     const w = a.w!, st = w.jogadores!, m = w.mercado!, c = a.clube;
     w.economia!.clubes.caixa[c] = Math.max(w.economia!.clubes.caixa[c], 5e8);
     const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!;

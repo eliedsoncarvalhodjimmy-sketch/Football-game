@@ -37,7 +37,7 @@ describe('Pré-temporada', () => {
     const w = a.w!, st = w.jogadores!, c = a.clube;
     const ent0 = w.plantel[c].reduce((s, j) => s + st.entrosamento[j], 0);
     const caixa0 = w.economia!.clubes.caixa[c];
-    for (let k = 0; k < 6; k++) a.avancar();
+    for (let k = 0; k < 7; k++) a.avancar();
     const p = w.pretemporada!.plano(w.pretemporada!.t!.ano)!;
     expect(p.estado).toBe('aprovado');
     expect(p.amigaveis.every((x) => x.resultado)).toBe(true);
@@ -65,7 +65,7 @@ describe('Pré-temporada', () => {
 
   it('sem resposta, o plano do treinador é adoptado no 1.º amigável', async () => {
     const a = await sessao();
-    for (let k = 0; k < 2; k++) a.avancar();
+    for (let k = 0; k < 3; k++) a.avancar();
     const w = a.w!, p = w.pretemporada!.plano(w.pretemporada!.t!.ano)!;
     expect(p.estado).toBe('automatico');
     expect(p.amigaveis.some((x) => x.resultado)).toBe(true);

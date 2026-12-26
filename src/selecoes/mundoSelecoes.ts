@@ -19,7 +19,7 @@ import { IDX_POS } from '../config/papeis.ts';
 import { gerarTreinador } from '../coaches/gerador.ts';
 import { nomePessoa } from '../players/nomesPessoas.ts';
 import type { Treinador } from '../coaches/store.ts';
-import type { World } from '../engine/world.ts';
+import { diaInicioMundo, type World } from '../engine/world.ts';
 
 const DIA_MS = 864e5;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
@@ -151,7 +151,8 @@ export class MundoSelecoes {
   /** Um dia do mundo: prepara a época, faz o que está agendado (convocatórias, sorteios) e joga os jogos do dia. */
   dia(d: number) {
     const Y = this.epocaDe(d);
-    if (!this.preparadas.has(Y)) this.prepararEpoca(Y);
+    // A época anterior à do mundo (carreira a começar a 23 de Junho) já passou: não se prepara.
+    if (!this.preparadas.has(Y) && Y >= this.epocaDe(diaInicioMundo())) this.prepararEpoca(Y);
     const ag = this.agenda.get(d);
     if (ag) { this.agenda.delete(d); for (const f of ag) this.executar(f); }
     for (const c of this.comps) if (!c.terminada && c.passo !== undefined && c.passo <= d) this.avancar(c, d);

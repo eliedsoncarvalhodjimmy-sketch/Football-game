@@ -3,6 +3,7 @@ import { fontePacotes } from '../src/data/fonteNode.ts';
 import { describe, expect, it } from 'vitest';
 import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
+import { ateJulho } from './helpers.ts';
 
 const fonte = () => fontePacotes();
 
@@ -11,7 +12,7 @@ describe('vistas da A3', () => {
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[4].id, { nome: 'Teste', perfilDono: 'dono-banca' });
-    a.avancar();
+    ateJulho(a);
     const vm = a.vista({ ecra: 'mercado' });
     if (vm.ecra !== 'mercado') throw new Error();
     expect(vm.dados.janela.aberta).toBe(true);
@@ -34,9 +35,11 @@ describe('vistas da A3', () => {
     // Negociação aberta: vista própria.
     // Um conhecido cujo clube aceita negociar (19/12/2026: o clube pode recusar vender se o jogador não quiser vir).
     const mm = a.w!.mercado!, uc = mm.util!.clube, hoje = mm.hoje, stj = a.w!.jogadores!;
-    const alvo = vm.dados.conhecidos.find((k) => { const j = stj.ids.indexOf(k.id); const it = mm.interesseJogador(j, uc, hoje, 'transferencia'); return !mm.recusaVenda(it, j, uc, hoje); }) ?? outro;
-    a.comando({ tipo: 'negociar', jogador: alvo.id, negocio: 'transferencia' });
-    const id = a.w!.mercado!.util!.negs[0].id;
+    const alvos = vm.dados.conhecidos.filter((k) => { const j = stj.ids.indexOf(k.id); return stj.clube[j] >= 0 && stj.clube[j] !== uc && !mm.recusaVenda(mm.interesseJogador(j, uc, hoje, 'transferencia'), j, uc, hoje); });
+    // Também pode recusar por o jogador ser intocável: passa ao seguinte.
+    const aberta = () => mm.util!.negs.find((n) => n.fase === 'clube');
+    for (const k of alvos) { if (aberta()) break; try { a.comando({ tipo: 'negociar', jogador: k.id, negocio: 'transferencia' }); } catch { /* não se pode negociar este */ } }
+    const id = aberta()!.id;
     const vn = a.vista({ ecra: 'negociacao', id });
     if (vn.ecra !== 'negociacao') throw new Error();
     expect(vn.dados.neg.pedido).toBeGreaterThan(0);

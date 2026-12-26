@@ -86,12 +86,12 @@ describe('estado gravado', () => {
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[2].id, { nome: 'T', perfilDono: 'dono-banca' });
     let n = 0;
     a.aoFimSemana = () => { const g = a.estadoGravado()!; try { void gravarEstado(chaveEstado(a.registo!.semente, a.registo!.clube), g.estado); n++; } finally { g.repor(); } };
-    for (let k = 0; k < 6; k++) for (let d = 0; d < 7; d++) a.avancarDia();
-    expect(n).toBe(6);
+    for (let k = 0; k < 7; k++) a.avancar();
+    expect(n).toBe(7);
     expect(Object.keys(a.registo!.jogos2d ?? {}).length).toBeGreaterThan(0);
     const b = new Sessao(fontePacotes());
     await b.carregar(JSON.parse(JSON.stringify(a.registo)));
-    expect(b.semanasRestauradas).toBe(6);
+    expect(b.semanasRestauradas).toBe(7);
     expect(typeof b.w!.motor!.jogo2d).toBe('function');
     expect(b.ultimoJogo2D?.chave).toBe(a.ultimoJogo2D?.chave);
   }, 600000);

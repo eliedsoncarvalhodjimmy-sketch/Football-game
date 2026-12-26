@@ -49,6 +49,15 @@ export class Simulador {
     if (w.economia) w.economia.temporadas = this.temporadas;
   }
 
+  /** Carreira nova (26/12/2026): começa em `dia`, antes da semana 0 (transição de época, sem jogos oficiais). Só antes de
+   *  simular o primeiro dia. */
+  comecarEm(dia: number) {
+    if (this.diaSemana || this.semanaPronta || dia >= this.segunda) return;
+    const atraso = Math.ceil((this.segunda - dia) / 7);
+    this.segunda -= 7 * atraso;
+    this.diaSemana = dia - this.segunda;
+  }
+
   /** Época do calendário de Agosto–Maio (compatibilidade com testes e relatórios). */
   get temporada(): Temporada {
     return this.temporadas.get('ago_mai')!;

@@ -2,6 +2,8 @@
 export const MUNDO = {
   /** Data de início do mundo (1.º dia da 1.ª época). */
   inicio: '2026-07-01',
+  /** Primeiro dia de uma carreira nova (26/12/2026): a transição de época, como nas épocas seguintes. */
+  inicio_carreira: '2026-06-23',
   /** Semente por defeito dos CLI. */
   semente_padrao: 2026,
   /** "teste" gera nomes fictícios marcados como dados de teste; "gerado" é para o jogo real. */
