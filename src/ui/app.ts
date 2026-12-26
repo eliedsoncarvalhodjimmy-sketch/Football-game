@@ -43,7 +43,7 @@ import { htmlCurso } from './ecraCurso.ts';
 import { htmlFinais, htmlDefinicoesFinais, ligarDefinicoesFinais } from './ecraFinais.ts';
 import { htmlCreditosAudio } from './ecraCreditosAudio.ts';
 import { abrirCerimonia } from '../cutscene/cerimonia/ecra.ts';
-import { cerimoniaVista } from '../cutscene/cerimonia/progresso.ts';
+import { cerimoniaVista, esquecerCerimonias } from '../cutscene/cerimonia/progresso.ts';
 import { abrirCutscene } from './cutscene.ts';
 import { criarCenaEuropeia, carregarImagensCompeticao, libertarImagensCompeticao } from '../cutscene/cena.ts';
 import { carregarEscudosReais, libertarEscudosReais } from '../cutscene/escudosReais.ts';
@@ -297,6 +297,8 @@ async function comecarCarreira() {
   E.ranhura = await ranhuraLivre(E.conta!, INTERFACE.ranhuras);
   if (E.ranhura === null) { alert('Não há ranhuras livres: apaga uma carreira.'); await ecraCarreiras(); return; }
   E.resumo = r.resumo; E.registo = r.registo; E.ecra = 'inicio';
+  // Carreira nova nesta ranhura: as cerimónias da que cá esteve antes não contam.
+  esquecerCerimonias(prefixoCerimonia()); cerimoniasAbertas.clear();
   motorVazio = false;
   await gravar(false);
   entrarGestao();
@@ -311,6 +313,8 @@ async function continuar(g: Gravacao) {
   try {
     const r = await pedir<'estado'>({ tipo: 'carregar', registo: g.registo }, c.progresso);
     E.resumo = r.resumo; E.registo = r.registo; E.ranhura = g.ranhura; E.ecra = 'inicio';
+    // O último jogo da gravação já passou: não volta a abrir no Continuar seguinte.
+    jogoVisto = r.resumo.jogo2d?.chave ?? jogoVisto;
     motorVazio = false;
     entrarGestao();
     ecraJogo();
@@ -357,7 +361,7 @@ const UI: { plantel: UiPlantel; jogador: string | null; membroStaff?: string; pa
   reunioes: uiReunioesInicial(),
 };
 ligarReunioes({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), irTactica: () => { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } });
-ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), verCerimonia: (ano) => abrirCerimoniaAno(ano, true), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null,
+ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), verCerimonia: (ano) => abrirCerimoniaAno(ano, true).catch((e) => { registarErro('cerimónia', (e as Error).message); alert(`Não foi possível abrir a cerimónia: ${(e as Error).message}`); }), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null,
   irPara: (ecra, membro) => { if (membro) UI.membroStaff = membro; E.ecra = ecra; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); } });
 ligarA3({
   UI, ecra: () => E.ecra, definirEcra: (e) => { E.ecra = e; }, comando: (c) => comando(c), carregarVista: () => carregarVista(),
@@ -460,7 +464,7 @@ async function depoisDoDia(r: Resumo): Promise<boolean> {
   if (filmeActual?.chave === j2d.chave) { filmeActual.terminar(dados); filmeActual = null; return true; }
   jogoVisto = j2d.chave;
   calAberto?.fechar();
-  const abrirEcraDoJogo = () => { abrirCentroJogo(dados, () => ecraJogo(), audio); };
+  const abrirEcraDoJogo = () => { abrirCentroJogo(dados, fechouJogo, audio); };
   if (dados.dadosCutscene && j2d.chave !== cenaVista && devoAbrirCutscene(j2d.cutscene, dados.dadosCutscene, lerFrequenciaCutscene())) {
     await abrirCutsceneEuropeia(dados.dadosCutscene, dados.escudoCasaId, dados.escudoForaId, abrirEcraDoJogo, dados.cores);
   } else {
@@ -481,7 +485,7 @@ ouvirFilme((parte) => {
   filmeAberto = { chave: parte.chave, receber: (p) => (centro ? centro.receber(p) : pend.push(p)) };
   filmeActual = { chave: parte.chave, terminar: (v) => (centro ? centro.terminar(v) : (fim = v)) };
   const abrir = () => {
-    centro = new CentroJogo(parte.info, parte.cab, () => ecraJogo(), audio, () => { void pedir({ tipo: 'saltarJogo' }); });
+    centro = new CentroJogo(parte.info, parte.cab, fechouJogo, audio, () => { void pedir({ tipo: 'saltarJogo' }); });
     for (const p of pend.splice(0)) centro.receber(p);
     if (fim) centro.terminar(fim);
   };
@@ -493,17 +497,43 @@ let filmeAberto: { chave: string; receber(p: PedacoFilme): void } | null = null;
 let proxVisto = -1;
 /** Chave do jogo europeu cuja cutscene já passou ao chegar ao dia (não repete ao jogar). */
 let cenaVista = '';
-/** Prompt 27: cerimónias dos prémios já abertas nesta sessão (a vista guarda as vistas de vez no aparelho). */
-const cerimoniasAbertas = new Set<number>();
+/** Prompt 27: cerimónias dos prémios já abertas nesta sessão, pela chave (a vista guarda as vistas de vez no aparelho). */
+const cerimoniasAbertas = new Set<string>();
+/** Prefixo das cerimónias da carreira aberta (conta e ranhura): as de outra carreira nunca contam como vistas nesta. */
+const prefixoCerimonia = () => `${E.conta ?? ''}/${E.ranhura ?? 0}|`;
 /** Abre a cerimónia do ano `ano` (por cima de tudo); resolve quando o utilizador a fecha. `rever`: começa do início. */
-async function abrirCerimoniaAno(ano: number, rever = false): Promise<boolean> {
+async function abrirCerimoniaAno(ano: number, rever = false, manterCal = false): Promise<boolean> {
   const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'cerimonia', ano } });
   if (v.vista.ecra !== 'cerimonia' || !v.vista.dados) return false;
-  const dados = v.vista.dados;
-  if (!rever && cerimoniaVista(dados.chave)) return false;
-  calAberto?.fechar();
-  await new Promise<void>((ok) => { abrirCerimonia(dados, ok, { audio, escudo: (c, w) => escudo(c, w), base: import.meta.env.BASE_URL, doInicio: rever }); });
+  const dados = { ...v.vista.dados, chave: prefixoCerimonia() + v.vista.dados.chave };
+  if (!rever && (cerimoniasAbertas.has(dados.chave) || cerimoniaVista(dados.chave))) return false;
+  if (document.querySelector('#cerimonia')) return false;
+  // Já tentada: se falhar a meio, a simulação segue (revê-se em Histórico → Prémios).
+  cerimoniasAbertas.add(dados.chave);
+  if (!manterCal) calAberto?.fechar();
+  void manterEcra(true);
+  try {
+    await new Promise<void>((ok) => { abrirCerimonia(dados, ok, { audio, escudo: (c, w) => escudo(c, w), base: import.meta.env.BASE_URL, doInicio: rever, aoErro: (m) => registarErro('cerimónia', m) }); });
+  } finally { if (!SIM.aCorrer) void manterEcra(false); }
   return true;
+}
+
+/** Fecho do centro de jogo: volta ao ecrã. Se o jogo foi na véspera da cerimónia, o dia já é o dela: abre logo a seguir. */
+function fechouJogo() {
+  ecraJogo();
+  if (!SIM.aCorrer) void cerimoniaDoDia().catch(() => { /* o motor parou: a carreira reabre-se no próximo Continuar */ });
+}
+
+/** Dia da cerimónia dos prémios: abre-a ao chegar ao dia. Uma falha nela nunca pára a simulação (a do motor sim: a
+ *  carreira reabre-se e a cerimónia volta a tentar abrir). */
+async function cerimoniaDoDia(manterCal = false): Promise<boolean> {
+  const ano = E.resumo?.cerimonia;
+  if (!ano) return false;
+  try { return await abrirCerimoniaAno(ano, false, manterCal); } catch (e) {
+    if (e instanceof MotorParou) throw e;
+    registarErro('cerimónia', (e as Error).message);
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------- simulação dia a dia (calendário)
@@ -638,12 +668,9 @@ async function simularDias(ate = Infinity) {
       // O motor recomeçou entre dois dias (sem pedido pendente): a carreira tem de voltar a abrir-se primeiro.
       if (motorVazio) throw new MotorParou('O motor recomeçou.');
       const r0 = E.resumo!;
-      if (SIM.parar || r0.dia >= SIM.ate) break;
       // Dia da cerimónia dos prémios (Prompt 27): abre ao chegar ao dia, antes de seguir; a simulação pára aí.
-      if (r0.cerimonia && !cerimoniasAbertas.has(r0.cerimonia)) {
-        cerimoniasAbertas.add(r0.cerimonia);
-        if (await abrirCerimoniaAno(r0.cerimonia)) break;
-      }
+      if (await cerimoniaDoDia()) break;
+      if (SIM.parar || r0.dia >= SIM.ate) break;
       if (r0.jogoHoje && SIM.autorizado !== r0.dia) {
         SIM.jogo = r0.jogoHoje;
         // Dia de jogo europeu (18/12/2026): a cutscene abre logo ao chegar ao dia, antes de "Jogar" (e não repete ao jogar).
@@ -659,13 +686,13 @@ async function simularDias(ate = Infinity) {
       actualizarBadgeNotif(r.resumo.notificacoes);
       UI.rascunho = null; UI.formacaoVer = null;
       if (INTERFACE.gravacao_automatica_cada_dia || (r.registo.dias === 0 && r.registo.semanas % INTERFACE.gravacao_automatica_semanas === 0)) await gravar(true);
-      if (await depoisDoDia(r.resumo)) { jogoAberto = true; break; }
+      if (await depoisDoDia(r.resumo)) { jogoAberto = true; if (!document.querySelector('.centro-jogo, .cutscene')) await cerimoniaDoDia(); break; }
       if (calAberto) {
         const v = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'calendario' } });
         if (v.vista.ecra === 'calendario') calAberto?.actualizar(v.vista.dados);
       }
-      if (r.avisos.length) { SIM.avisos = r.avisos; break; }
-      if (!calAberto) break;
+      if (r.avisos.length) { SIM.avisos = r.avisos; await cerimoniaDoDia(true); break; }
+      if (!calAberto) { await cerimoniaDoDia(); break; }
       painelSim();
       // Pausa entre dias, em fatias de 100 ms: "Parar" e o fecho do calendário respondem logo.
       const fimPausa = Date.now() + (document.hidden ? INTERFACE.simulacao_dia_ms_escondida : INTERFACE.simulacao_dia_ms);

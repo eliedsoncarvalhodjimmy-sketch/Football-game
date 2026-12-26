@@ -4,12 +4,13 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { diaCerimonia } from '../src/premios/premios.ts';
-import { vistaCerimonia, type VistaCerimonia, type NomeadoVista } from '../src/jogo/vistaCerimonia.ts';
+import { bandeira, vistaCerimonia, type VistaCerimonia, type NomeadoVista } from '../src/jogo/vistaCerimonia.ts';
 import { guiao, inicioDoBloco, proximoBloco, type Passo } from '../src/cutscene/cerimonia/guiao.ts';
 import { htmlPasso } from '../src/cutscene/cerimonia/html.ts';
-import { passoGuardado, guardarPasso, marcarVista, cerimoniaVista, type Armazenamento } from '../src/cutscene/cerimonia/progresso.ts';
+import { passoGuardado, guardarPasso, marcarVista, cerimoniaVista, esquecerCerimonias, type Armazenamento } from '../src/cutscene/cerimonia/progresso.ts';
 import { nomeacoesJogador } from '../src/jogo/vistas.ts';
 import type { World } from '../src/engine/world.ts';
+import dadosJuventude from '../src/config/juventude/dados.json';
 
 const DIA = (a: number, m: number, d: number) => Math.floor(Date.UTC(a, m - 1, d) / 864e5);
 const iso = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
@@ -128,6 +129,18 @@ describe('cerimónia: guião (puro)', () => {
     const b = memoria(); b.setItem('futceo:cerimonia', '{x');
     expect(passoGuardado(v.chave, b)).toBe(0);
     expect(cerimoniaVista(v.chave, b)).toBe(false);
+    b.setItem('futceo:cerimonia', '{"chave":3,"passo":"x","vistas":[null,"a"]}');
+    expect(passoGuardado('3', b)).toBe(0);
+    expect(cerimoniaVista('a', b)).toBe(true);
+  });
+
+  it('carreira nova na mesma ranhura: esquece as cerimónias vistas da anterior, sem mexer nas das outras ranhuras', () => {
+    const a = memoria();
+    marcarVista('conta/1|x', a); marcarVista('conta/2|x', a); guardarPasso('conta/1|y', 9, a);
+    esquecerCerimonias('conta/1|', a);
+    expect(cerimoniaVista('conta/1|x', a)).toBe(false);
+    expect(passoGuardado('conta/1|y', a)).toBe(0);
+    expect(cerimoniaVista('conta/2|x', a)).toBe(true);
   });
 
   it('determinismo: a mesma vista dá o mesmo guião e o mesmo HTML; tempos dentro do pedido', () => {
@@ -198,9 +211,22 @@ describe('cerimónia: data, janela e dados do jogo', () => {
     expect(v.premios.map((p) => p.id)).toEqual(['guarda_redes', 'golden_boy', 'melhor_do_mundo']);
     expect(v.premios[2].lista[0].nome).toBe(w.historico!.premiosJogo.find((p) => p.ano === ano && p.premio === 'melhor_do_mundo')!.jogador);
     expect(JSON.stringify(vistaCerimonia(w, ano, 0))).toBe(JSON.stringify(v));
+    // Chave por carreira: a semente é igual em todas; outro clube ou outros resultados dão outra chave.
+    expect(vistaCerimonia(w, ano, 1)!.chave).not.toBe(v.chave);
+    const f0 = w.historico!.premiosJogo.find((p) => p.ano === ano && p.premio === 'melhor_do_mundo')!.finalistas![0];
+    f0.pontos++;
+    try { expect(vistaCerimonia(w, ano, 0)!.chave).not.toBe(v.chave); } finally { f0.pontos--; }
     // Perfil do jogador: o vencedor da Bola de Ouro tem a nomeação com o 1.º lugar e o ano.
     const idx = w.historico!.premiosJogo.find((p) => p.ano === ano && p.premio === 'melhor_do_mundo')!.finalistas![0].idx;
     expect(nomeacoesJogador(w, idx)).toContainEqual(expect.objectContaining({ premio: 'melhor_do_mundo', ano, lugar: 1 }));
+  });
+
+  it('todos os países dos jogadores têm bandeira, e a certa (Chipre não é a Grécia)', () => {
+    const st = w.jogadores!;
+    expect(st.paises.filter((p) => !bandeira(p))).toEqual([]);
+    expect(dadosJuventude.paises.filter((p) => !bandeira(p.codigo)).map((p) => p.codigo)).toEqual([]);
+    expect(bandeira('CYP')).toBe('\u{1F1E8}\u{1F1FE}');
+    expect(bandeira('GEO')).toBe('\u{1F1EC}\u{1F1EA}');
   });
 
   it('gravação antiga sem a fotografia e dados em falta: a cerimónia abre sem erro (ou não abre se não houver prémios)', () => {

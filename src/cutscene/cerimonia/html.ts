@@ -4,6 +4,7 @@ import type { Passo, Fundo } from './guiao.ts';
 import type { VistaCerimonia, NomeadoVista, PremioCerimonia } from '../../jogo/vistaCerimonia.ts';
 import { CERIMONIA_CUTSCENE as CC } from '../../config/cerimonia.ts';
 
+const EM = CC.emblema;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const NOME_POS: Record<string, string> = { GR: 'Guarda-redes', DC: 'Defesa central', DD: 'Lateral direito', DE: 'Lateral esquerdo', ALD: 'Ala direito', ALE: 'Ala esquerdo', MDC: 'Médio defensivo', MC: 'Médio centro', MO: 'Médio ofensivo', ED: 'Extremo direito', EE: 'Extremo esquerdo', PL: 'Ponta-de-lança' };
 
@@ -43,7 +44,7 @@ const pos = (p: NomeadoVista) => NOME_POS[p.pos] ?? p.pos;
 export function cartao(p: NomeadoVista, rotulo: string, escudo: FnEscudo = escudoSimples): string {
   const gr = p.gr;
   return `<div class="cer-card a${p.me ? ' me' : ''}"><div class="cer-rank cine"${rotulo.length > 3 ? ' style="font-size:28px"' : ''}>${rotulo}</div>
-    <div class="cer-cara">${av(p)}<span class="cer-band" title="${esc(p.pais)}">${p.bandeira || esc(p.pais)}</span><span class="cer-escudo">${escudo(p.cores, 30)}</span></div>
+    <div class="cer-cara">${av(p)}<span class="cer-band" title="${esc(p.pais)}">${p.bandeira || esc(p.pais)}</span><span class="cer-escudo">${escudo(p.cores, EM.cartao)}</span></div>
     <div class="cer-nome">${esc(p.nome)}</div>
     <div class="cer-meta">${p.idade !== null ? `${p.idade} anos · ` : ''}${esc(p.clube)} · ${esc(pos(p))}</div>
     <div class="cer-stats${gr ? ' gr' : ''}">${st(p.j, 'Jogos')}${st(p.g, 'Golos')}${st(p.a, 'Assist.')}${gr ? st(gr.cs, 'Sem sofrer') + st(gr.gs, 'Sofridos') + st(gr.df, 'Defesas') + st(gr.pen, 'Pen. def.') : ''}</div>
@@ -53,7 +54,7 @@ export function cartao(p: NomeadoVista, rotulo: string, escudo: FnEscudo = escud
 /** Linha compacta (ecrãs de 10 e pódios): posição, rosto, nome, idade, clube, posição em campo, J/G/A e títulos. */
 export function linha(p: NomeadoVista, atraso = 0, escudo: FnEscudo = escudoSimples, comLugar = true): string {
   return `<div data-k="${esc(p.k)}" class="cer-row a${p.me ? ' me' : ''}" style="animation-delay:${atraso}s">${comLugar ? `<span class="p">${p.lugar}</span>` : ''}${av(p)}
-    <div class="d"><div class="n">${p.bandeira ? `${p.bandeira} ` : ''}${esc(p.nome)}</div><small>${p.idade !== null ? `${p.idade} anos · ` : ''}${escudo(p.cores, 12)} ${esc(p.clube)}</small><small>${esc(pos(p))}${p.titulos.length ? ` · ${p.titulos.map(esc).join(', ')}` : ''}</small></div>
+    <div class="d"><div class="n">${p.bandeira ? `${p.bandeira} ` : ''}${esc(p.nome)}</div><small>${p.idade !== null ? `${p.idade} anos · ` : ''}${escudo(p.cores, EM.linha)} ${esc(p.clube)}</small><small>${esc(pos(p))}${p.titulos.length ? ` · ${p.titulos.map(esc).join(', ')}` : ''}</small></div>
     <div class="s">${p.j ?? '—'} J<br>${p.g ?? '—'} G · ${p.a ?? '—'} A<br>🏆 ${p.titulos.length}</div></div>`;
 }
 
@@ -70,7 +71,7 @@ export function htmlPasso(S: Passo, v: VistaCerimonia, escudo: FnEscudo = escudo
     case 'nomeados': {
       const az = [...L].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
       const muitos = az.length > 5;
-      return `<div class="in"><h2 class="cine">Os ${az.length} nomeados</h2><div class="cer-sub">${esc(pr?.nome ?? '')}</div><div class="${muitos ? 'cer-grid' : ''}">${az.map((p, i) => `<div data-k="${esc(p.k)}" data-nom="1" class="cer-row a${p.me ? ' me' : ''}" style="animation-delay:${(i * (muitos ? 0.08 : 0.4)).toFixed(2)}s">${av(p)}<div class="d"><div class="n">${p.bandeira ? `${p.bandeira} ` : ''}${esc(p.nome)}</div><small>${p.idade !== null ? `${p.idade} anos · ` : ''}${esc(pos(p))}</small><small>${escudo(p.cores, 12)} ${esc(p.clube)}</small></div></div>`).join('')}</div></div>`;
+      return `<div class="in"><h2 class="cine">Os ${az.length} nomeados</h2><div class="cer-sub">${esc(pr?.nome ?? '')}</div><div class="${muitos ? 'cer-grid' : ''}">${az.map((p, i) => `<div data-k="${esc(p.k)}" data-nom="1" class="cer-row a${p.me ? ' me' : ''}" style="animation-delay:${(i * (muitos ? 0.08 : 0.4)).toFixed(2)}s">${av(p)}<div class="d"><div class="n">${p.bandeira ? `${p.bandeira} ` : ''}${esc(p.nome)}</div><small>${p.idade !== null ? `${p.idade} anos · ` : ''}${esc(pos(p))}</small><small>${escudo(p.cores, EM.linha)} ${esc(p.clube)}</small></div></div>`).join('')}</div></div>`;
     }
     case 'lista': {
       const xs: NomeadoVista[] = [];
@@ -83,7 +84,7 @@ export function htmlPasso(S: Passo, v: VistaCerimonia, escudo: FnEscudo = escudo
       const dois = S.lugares.length === 2;
       // Ordem dos lugares no ecrã sem revelar nada: o 1.º nunca fica sempre no mesmo sítio.
       const ordem = dois ? ((em(1)?.nome ?? '') < (em(2)?.nome ?? '') ? [1, 2] : [2, 1]) : [2, 1, 3];
-      const slot = (l: number) => { const p = em(l); if (!p) return ''; return `<div class="cer-slot${dois ? ' dois' : ' pulse'}">${av(p)}<b>${dois ? `${esc(p.nome)}<br><small>${esc(p.clube)}</small>` : '?'}</b></div>`; };
+      const slot = (l: number) => { const p = em(l); if (!p) return ''; return `<div class="cer-slot${dois ? ' dois' : ' pulse'}">${av(p)}<b>${dois ? `${esc(p.nome)}<br><small>${escudo(p.cores, EM.linha)} ${esc(p.clube)}</small>` : '?'}</b></div>`; };
       return `<div class="in"><h2 class="cine">${esc(S.texto)}</h2><div class="cer-slots">${ordem.map(slot).join('')}</div></div>`;
     }
     case 'vence':

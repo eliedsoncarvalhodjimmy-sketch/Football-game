@@ -1305,7 +1305,7 @@ body.ed-aberto { overflow: hidden; }
 #cerimonia .cer-cara{position:relative;width:110px;margin:8px auto}
 #cerimonia .cer-cara .cer-av{width:104px;height:104px;margin:0 auto}
 #cerimonia .cer-band{position:absolute;left:-4px;bottom:0;font-size:24px;line-height:1}
-#cerimonia .cer-escudo{position:absolute;right:-6px;bottom:-2px}
+#cerimonia .cer-escudo{position:absolute;right:-14px;bottom:-4px;filter:drop-shadow(0 1px 3px #000)}
 #cerimonia .cer-esc{display:inline-block;border-radius:50%;vertical-align:middle;border:1px solid #fff4}
 #cerimonia .cer-nome{font-size:25px;font-weight:700}
 #cerimonia .cer-meta{font-size:13px;opacity:.82;margin-top:4px}
@@ -1316,7 +1316,7 @@ body.ed-aberto { overflow: hidden; }
 #cerimonia .cer-st span{font-size:10px;text-transform:uppercase;opacity:.7}
 #cerimonia .cer-tit{margin-top:11px;font-size:12px}
 #cerimonia .cer-tit i{display:inline-block;font-style:normal;border:1px solid #e8c15a77;border-radius:20px;padding:3px 9px;margin:2px}
-#cerimonia .cer-row{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;margin-bottom:5px;border-radius:11px;background:#120f09e0;border:1px solid #e8c15a33}
+#cerimonia .cer-row{min-width:0;display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;margin-bottom:5px;border-radius:11px;background:#120f09e0;border:1px solid #e8c15a33}
 #cerimonia .cer-row.me{background:#06222be8}
 #cerimonia .cer-row .p{width:24px;text-align:right;font-size:17px;color:var(--ac);font-weight:700;flex:none}
 #cerimonia .cer-row .cer-av{width:34px;height:34px}
@@ -1324,7 +1324,7 @@ body.ed-aberto { overflow: hidden; }
 #cerimonia .cer-row .n{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cerimonia .cer-row small{display:block;font-size:10.5px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cerimonia .cer-row .s{font-size:11px;text-align:right;flex:none;line-height:1.35}
-#cerimonia .cer-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 5px}
+#cerimonia .cer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 5px}
 #cerimonia .cer-grid .cer-row{gap:5px;padding:5px}
 #cerimonia .cer-grid .cer-av{width:28px;height:28px}
 #cerimonia .cer-grid .n{font-size:12px}
@@ -1356,8 +1356,8 @@ body.ed-aberto { overflow: hidden; }
 #cerimonia.calmo .cer-bg,#cerimonia.calmo .cer-beams,#cerimonia.calmo .a,#cerimonia.calmo .pulse,#cerimonia.calmo .dois{animation:none}
 #cerimonia.calmo .cer-flash,#cerimonia.calmo .cer-fx{display:none}
 @media (prefers-reduced-motion:reduce){#cerimonia .cer-bg,#cerimonia .cer-beams,#cerimonia .a,#cerimonia .pulse,#cerimonia .dois{animation:none}#cerimonia .cer-flash{display:none}}
-#cerimonia .cer-row small svg,#cerimonia .cer-row small img,#cerimonia .cer-row small .cer-esc{width:12px!important;height:12px!important;display:inline-block;vertical-align:-2px;margin:0}
-#cerimonia .cer-escudo svg,#cerimonia .cer-escudo img{width:30px!important;height:30px!important;display:block}
+#cerimonia .cer-row small svg,#cerimonia .cer-row small img,#cerimonia .cer-row small .cer-esc,#cerimonia .cer-slot small svg,#cerimonia .cer-slot small img,#cerimonia .cer-slot small .cer-esc{width:18px!important;height:18px!important;display:inline-block;vertical-align:-4px;margin:0;object-fit:contain}
+#cerimonia .cer-escudo svg,#cerimonia .cer-escudo img{width:40px!important;height:40px!important;display:block;object-fit:contain}
 #cerimonia .cer-beams{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 
 /* Curso de Gestor (25/12/2026) */

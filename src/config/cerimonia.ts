@@ -25,6 +25,8 @@ export const CERIMONIA_CUTSCENE = {
   subtitulos: { guarda_redes: 'Melhor guarda-redes', golden_boy: 'Os 30 melhores sub-21', melhor_do_mundo: 'O top 30' } as Record<string, string>,
   /** Volume da música (fracção do canal das cutscenes): normal, suspense, revelação, transição. */
   volume: { normal: 0.85, suspense: 0.22, vence: 0.6, transicao: 0.3 },
+  /** Emblema do clube (px): linhas e nomeados; cartão do jogador (o tamanho no ecrã está também em estilo.css). */
+  emblema: { linha: 18, cartao: 40 },
   /** Partículas na revelação (0 com prefers-reduced-motion). */
   particulas: { vencedor: 140, vencedor_bola: 320 },
   /** localStorage: o passo em que a cerimónia ia (retoma no mesmo bloco) e as cerimónias já vistas. */

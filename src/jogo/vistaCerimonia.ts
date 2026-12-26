@@ -4,9 +4,10 @@
 import { POSICOES } from '../config/papeis.ts';
 import { CALENDARIO_PREMIOS as CAL } from '../config/premios.ts';
 import { CERIMONIA_CUTSCENE as CC } from '../config/cerimonia.ts';
-import { ISO2_DE_FIFA } from '../players/nationalityPresets.ts';
+import { ISO2_BANDEIRA } from '../config/bandeiras.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { rostoPackJogador } from './rostosPack.ts';
+import { hash32 } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 
 export interface NomeadoVista {
@@ -27,7 +28,8 @@ export interface VistaCerimonia {
   ano: number; data: string;
   /** Pela ordem da cerimónia: Lev Yashin, Golden Boy, Bola de Ouro (os que existirem). */
   premios: PremioCerimonia[];
-  /** Chave da cerimónia (carreira e ano), para retomar e marcar como vista. */
+  /** Chave da cerimónia (clube, ano e resultados), para retomar e marcar como vista. A semente é a mesma em todas as
+   *  carreiras: sozinha dava por vista a cerimónia de uma carreira nova. */
   chave: string;
 }
 
@@ -35,7 +37,7 @@ export interface VistaCerimonia {
 export function bandeira(pais: string): string {
   const esp: Record<string, string> = { ENG: '\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}', SCO: '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', WAL: '\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}' };
   if (esp[pais]) return esp[pais];
-  const iso = ISO2_DE_FIFA[pais] ?? (pais.length === 2 ? pais : '');
+  const iso = ISO2_BANDEIRA[pais] ?? (pais.length === 2 ? pais : '');
   return /^[A-Z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '';
 }
 
@@ -66,5 +68,6 @@ export function vistaCerimonia(w: World, ano: number, c: number): VistaCerimonia
     }),
   })).filter((p) => p.lista.length);
   if (!premios.length) return null;
-  return { ano, data: new Date(dia * 864e5).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), premios, chave: `${w.semente}|${ano}` };
+  const chave = `${w.semente}|${w.clubes[c]?.id ?? ''}|${ano}|${hash32(...linhas.flatMap((p) => (p.finalistas ?? []).flatMap((x) => [x.idx, x.pontos]))).toString(36)}`;
+  return { ano, data: new Date(dia * 864e5).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), premios, chave };
 }
