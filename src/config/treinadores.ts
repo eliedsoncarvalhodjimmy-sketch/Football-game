@@ -120,5 +120,14 @@ export const OVR_TREINADOR: Record<AtributoTreinador, number> = { tactica: 0.26,
 export const NIVEL_REAL_TREINADOR = {
   versao: 2, base: 5.4, por_ca: 0.055, desvio: 0.8, jovens: -2,
   reputacao: { ca: 105, valor: 26, por_ca: 0.65, minimo: 12 },
-  elite: { ca: 150, atributos: 0.05, reputacao: 0.4 },
+  elite: { ca: 150, atributos: 0.08, reputacao: 0.4 },
+  /** Prestígio do cargo de seleccionador: + (base + por_ponto × (força da selecção − 60)), entre os limites, a pesar menos
+   *  perto do topo (× (100 − reputação) / escala). */
+  seleccao: { base: 5, por_ponto: 0.4, minimo: 3, maximo: 14, escala: 60 },
+  /** Treinadores de clube reais com CA conhecido (ficheiro privado): reputação = base + clube × reputação do clube +
+   *  por_ca × (CA − 100) + elite × (CA − 150). Os do topo (CA ≥ elite.ca) sobem no máximo `subida` pontos por atributo
+   *  até à escala acima (os atributos do save já vêm comprimidos); ninguém desce. */
+  clube: { base: 4, clube: 0.4, por_ca: 0.6, elite: 0.3, minimo: 5, subida: 2 },
+  /** Treinadores inventados num mundo com dados reais: tecto de nível e, os livres, de reputação. */
+  inventados: { ovr: 15, reputacao_livre: 55 },
 };

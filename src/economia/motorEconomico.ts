@@ -1463,7 +1463,7 @@ export class Economia {
     if (t.grupo === 'ago_mai') this.direccao.fecharEpoca(t.base + 51 * 7, t.ano, this.w.motor?.clubeUtilizador ?? -1);
     if (this.w.motor && this.w.jogadores) {
       this.ia.fecharEpoca(t, reg);
-      if (t.grupo === 'ago_mai') { const dia = t.base + 51 * 7; this.mercadoT.anual(dia); this.staff.repor(dia); }
+      if (t.grupo === 'ago_mai') { const dia = t.base + 51 * 7; this.mercadoT.anual(dia); this.staff.repor(dia); this.w.selecoes?.evoluirSeleccionadores(dia); }
     }
     if (t.grupo === 'ago_mai') {
       this.podarEventos(t.base + 51 * 7);

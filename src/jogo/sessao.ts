@@ -1215,6 +1215,7 @@ export class Sessao {
     if (w.mercado && 'valores' in w.mercado) delete (w.mercado as unknown as Record<string, unknown>).valores;
     // 26/12/2026: os seleccionadores reais com o nível antigo (inflacionado) passam à escala dos treinadores de clube.
     w.selecoes?.nivelSeleccionadoresReais();
+    w.economia?.mercadoT?.nivelReais();
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: e.meta.semanas, dias: 0, comandos: (r.comandos ?? []).slice(0, e.meta.nComandos), jogos2d: { ...(r.jogos2d ?? {}) } };
     this.sim!.prepararSemana();
   }

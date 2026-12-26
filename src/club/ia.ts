@@ -18,6 +18,8 @@ import { MenteClubes } from './desvios.ts';
 import { FILOSOFIA_JOGO as FJ, afinidadeEstilo, CARGOS_COM_ESTILO } from '../config/filosofiaJogo.ts';
 import { PERFIS } from '../config/treinadores.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
+import { NOME_CARGO } from '../config/staff.ts';
+import { evoluirAtributos, novaReputacao, textoEvolucao } from '../pessoas/evolucaoPessoas.ts';
 import type { Treinador } from '../coaches/store.ts';
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
@@ -201,6 +203,7 @@ export class IAClubes {
     const dia = t.base + 51 * 7;
     const ts = w.motor!.treinadores;
     const campeoes = new Set(Object.values(reg.campeoes));
+    const desempenho = new Map<number, number>();
     const continental = new Set(Object.values(reg.continentais).map((x) => x.vencedor));
     const subidos = new Set(reg.movimentos.filter((m) => m.via !== 'exterior' && e.nivelLiga(m.para) < e.nivelLiga(m.de)).map((m) => m.clube));
     const descidos = new Set(reg.movimentos.filter((m) => m.via !== 'exterior' && e.nivelLiga(m.para) > e.nivelLiga(m.de)).map((m) => m.clube));
@@ -215,8 +218,13 @@ export class IAClubes {
         let dr = (MT.reputacao_desempenho * (esperada - (i + 1)) * 20) / n;
         if (campeoes.has(c)) dr += MT.reputacao_titulo * (e.nivelLiga(id) === 1 ? 1 : 0.5);
         if (continental.has(c)) dr += MT.reputacao_titulo;
-        tr.reputacao = clamp(Math.round((tr.reputacao ?? 50) + clamp(dr, -MT.reputacao_max_variacao, MT.reputacao_max_variacao)), 1, 100);
+        dr = clamp(dr, -MT.reputacao_max_variacao, MT.reputacao_max_variacao);
+        tr.reputacao = novaReputacao(tr.reputacao ?? 50, dr);
         tr.idade = (tr.idade ?? 50) + 1;
+        // Atributos: mudam raramente, pelos resultados (26/12/2026). O staff segue o mesmo desempenho, por área.
+        desempenho.set(c, dr);
+        const ev = evoluirAtributos(tr.atributos, dr, tr.idade, Rng.de(w.semente, 'evolucao-treinador', w.clubes[c].id, t.ano));
+        if (ev.length && c === w.motor!.clubeUtilizador) w.mercado?.util?.avisar(dia, `O treinador ${tr.nome} ${ev[0][1] > 0 ? 'evoluiu' : 'baixou de nível'} com a época: ${textoEvolucao(ev)}.`);
         // Confiança: eventos.
         if (campeoes.has(c) || subidos.has(c) || continental.has(c)) this.mente.euforico(c, dia);
         if (campeoes.has(c)) this.confianca[c] += CF.titulo;
@@ -246,6 +254,9 @@ export class IAClubes {
       }
       // Staff: reformas (70–75); nos clubes da IA o cargo é reposto, no do utilizador fica vago.
       for (const m of e.staff.reformar(c, dia, w.motor!.clubeUtilizador !== c, rng)) e.registar(dia, c, 'staff', `${m.nome} (${m.cargo}) reforma-se aos ${m.idade} anos`);
+      // Staff: os atributos mudam raramente, pelo desempenho da área (26/12/2026).
+      const mudou = e.staff.evoluir(c, desempenho.get(c) ?? 0, t.ano);
+      if (c === w.motor!.clubeUtilizador) for (const [m, ev] of mudou) w.mercado?.util?.avisar(dia, `${m.nome} (${NOME_CARGO[m.cargo]}) ${ev[0][1] > 0 ? 'evoluiu' : 'baixou de nível'} com a época: ${textoEvolucao(ev)}.`);
       // Staff: renovações e melhoria de um cargo.
       // Clube do utilizador: só renovações e idade (as contratações de staff são dele).
       const novo = e.staff.epoca(c, dia, e.clubes.receitaPrevista[c], w.motor!.clubeUtilizador === c ? -Infinity : e.clubes.orcStaff[c] - e.custoTreinador(c), rng, (cl, v, origem) => {

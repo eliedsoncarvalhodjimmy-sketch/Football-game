@@ -8,7 +8,9 @@ import { Rng } from '../core/rng.ts';
 import { baseDias } from '../engine/calendar/datas.ts';
 import { rondasBerger } from '../engine/competitions/roundRobin.ts';
 import { SELECOES_NACIONAIS, CONVOCATORIA as CV } from '../config/selecoesNacionais.ts';
-import { aplicarNivelReal } from '../coaches/ovr.ts';
+import { aplicarNivelReal, comPrestigioSeleccao } from '../coaches/ovr.ts';
+import { EVOLUCAO_PESSOAS } from '../config/evolucaoPessoas.ts';
+import { evoluirAtributos, limitar, novaReputacao } from '../pessoas/evolucaoPessoas.ts';
 import { NIVEL_REAL_TREINADOR } from '../config/treinadores.ts';
 import { JANELAS_FIFA, TORNEIO_VERAO, CONFEDERACAO, SUSPENSAS, CICLO, COMPETICOES_SELECOES as COMP, JOGO_SELECOES as J, PREMIOS_SELECOES as PS, SELECCIONADORES as SC } from '../config/competicoesSelecoes.ts';
 import { PONTUACAO, CALENDARIO_PREMIOS } from '../config/premios.ts';
@@ -97,7 +99,7 @@ export class MundoSelecoes {
   /** Tarefas por dia (dados, não funções: o estado gravado de 18/12/2026 não guarda funções). */
   private agenda = new Map<number, Tarefa[]>();
   private compDe = new Map<string, CompSel>();
-  private aval = new Map<string, { pts: number; jogos: number; extra: number }>();
+  private aval = new Map<string, { pts: number; jogos: number; extra: number; visto?: { pts: number; jogos: number; extra: number } }>();
   private seq = 0;
 
   constructor(public w: World, dia: number) {
@@ -574,7 +576,7 @@ export class MundoSelecoes {
       t.nome = real.nome; if (real.idade) t.idade = real.idade; t.origem = 'real'; aplicarEstiloReal(t);
       // 21/12/2026: o nível do seleccionador real sai do CA (real ou estimado), não da força da selecção.
       const ca = real.CA ?? real.CA_estimado;
-      if (ca) aplicarNivelReal(t, ca, true, w.semente);
+      if (ca) { aplicarNivelReal(t, ca, true, w.semente); t.reputacao = comPrestigioSeleccao(t.reputacao!, this.forca.get(c) ?? 60); }
     }
     this.contrato(t, dia, rng);
     return t;
@@ -587,7 +589,26 @@ export class MundoSelecoes {
     for (const t of [...this.treinadores.values(), ...(this.w.motor?.treinadores ?? []), ...(this.w.economia?.mercadoT?.livres ?? [])]) {
       if (!t || t.origem !== 'real' || !t.id.startsWith('sel_') || t.nivelReal === NIVEL_REAL_TREINADOR.versao) continue;
       const v = ca.get(t.nome);
-      if (v) aplicarNivelReal(t, v, true, this.w.semente, true);
+      if (!v) continue;
+      aplicarNivelReal(t, v, true, this.w.semente, !t.selecao);
+      if (t.selecao) t.reputacao = comPrestigioSeleccao(t.reputacao!, this.forca.get(t.selecao) ?? 60);
+    }
+  }
+
+  /** Fecho da época (26/12/2026): idade, reputação e, raramente, atributos dos seleccionadores pelos resultados da época. */
+  evoluirSeleccionadores(dia: number) {
+    const E = EVOLUCAO_PESSOAS.seleccao;
+    for (const c of this.codigos) {
+      const t = this.treinadores.get(c);
+      if (!t) continue;
+      t.idade = (t.idade ?? 50) + 1;
+      const a = this.aval.get(c);
+      if (!a) continue;
+      const v = a.visto ?? { pts: 0, jogos: 0, extra: 0 }, jogos = a.jogos - v.jogos;
+      const s = limitar((jogos ? ((a.pts - v.pts) / jogos) * E.por_ponto * Math.min(1, jogos / E.jogos_cheios) : 0) + (a.extra - v.extra) * E.extra);
+      a.visto = { pts: a.pts, jogos: a.jogos, extra: a.extra };
+      t.reputacao = novaReputacao(t.reputacao ?? 50, s);
+      evoluirAtributos(t.atributos, s, t.idade, Rng.de(this.w.semente, 'evolucao-seleccionador', c, dia));
     }
   }
 
@@ -644,6 +665,7 @@ export class MundoSelecoes {
     if (t && mt) mt.livres = mt.livres.filter((x) => x !== t);
     t ??= this.novoTreinador(c, d, rng);
     t.selecao = c; t.clube = -1; t.estado = 'empregado'; t.moral = 70;
+    t.reputacao = novaReputacao(t.reputacao ?? 50, SC.reputacao_nomeacao);
     this.contrato(t, d, rng);
     this.treinadores.set(c, t);
     this.aval.set(c, { pts: 0, jogos: 0, extra: 0 });

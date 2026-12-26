@@ -1,5 +1,6 @@
 // Mercado de treinadores (Prompt 3, Bloco C): contratos, reserva de livres, contratação, despedimentos, reforma.
-import { aplicarEstiloReal, desdeReal } from '../engine/arranqueReal.ts';
+import { aplicarEstiloReal, desdeReal, nivelReal } from '../engine/arranqueReal.ts';
+import { limitarInventado, reputacaoClubeReal, subirAoNivelReal } from './ovr.ts';
 import { Rng } from '../core/rng.ts';
 import { MERCADO_TREINADORES as MT, DESPEDIMENTO as DP } from '../config/mercadoTreinadores.ts';
 import { sincronizarCoesao } from '../equipa/entrosamento.ts';
@@ -11,7 +12,7 @@ import type { Treinador } from './store.ts';
 import { treinadoresLivresEdicoes } from '../players/fotosEditadas.ts';
 import { STAFF_FM } from '../config/fm27.ts';
 import { PAIS_FM } from '../config/paisesFm.ts';
-import { ATRIBUTOS_TREINADOR } from '../config/treinadores.ts';
+import { ATRIBUTOS_TREINADOR, NIVEL_REAL_TREINADOR as NR } from '../config/treinadores.ts';
 import type { World } from '../engine/world.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
 
@@ -70,8 +71,27 @@ export class MercadoTreinadores {
     }
   }
 
+  /** Treinador real de clube com CA conhecido (26/12/2026): reputação pelo valor dele e do clube (não só pelo clube) e, no
+   *  topo, atributos à escala dos seleccionadores. `soSobe`: gravações antigas (a reputação ganha não se perde). */
+  private aoNivelReal(t: Treinador, c: number, soSobe = false) {
+    if (t.origem !== 'real' || t.id.startsWith('sel_') || t.nivelReal === NR.versao) return;
+    const n = nivelReal(t.nome);
+    if (!n) return;
+    subirAoNivelReal(t, n.ca);
+    if (c >= 0) { const r = reputacaoClubeReal(n, this.w.reputacao[c]); t.reputacao = soSobe ? Math.max(t.reputacao ?? 0, r) : r; }
+    t.nivelReal = NR.versao;
+  }
+
+  /** Gravações antigas: os treinadores reais de clube passam uma vez à calibração nova. */
+  nivelReais() {
+    (this.w.motor?.treinadores ?? []).forEach((t, c) => { if (t) this.aoNivelReal(t, c, true); });
+    for (const t of this.livres) this.aoNivelReal(t, -1);
+  }
+
   prepararEmpregado(t: Treinador, c: number, dia: number, rng: Rng) {
     if (t.reputacao === undefined) t.reputacao = clamp(Math.round(MT.reputacao_clube * this.w.reputacao[c] + MT.reputacao_atributos * (media(t) - 10) + rng.normal(0, MT.reputacao_ruido)), 1, 100);
+    this.aoNivelReal(t, c);
+    if (this.w.fonte === 'fm27' && t.origem === 'gerado') limitarInventado(t);
     if (t.idade === undefined) t.idade = rng.int(MT.idade[0], MT.idade[1]);
     t.estado = 'empregado';
     t.clube = c;
@@ -110,6 +130,8 @@ export class MercadoTreinadores {
       t.estado = 'livre';
       t.idade = rng.int(MT.idade_novos[0], MT.idade[1]);
       t.reputacao = clamp(Math.round(MT.reputacao_clube * w.reputacao[modelo] * (0.6 + 0.5 * rng.next()) + MT.reputacao_atributos * (media(t) - 10) + rng.normal(0, MT.reputacao_ruido)), 1, 100);
+      // Com dados reais, os inventados ficam abaixo dos grandes nomes (26/12/2026).
+      if (w.fonte === 'fm27') { limitarInventado(t); t.reputacao = Math.min(t.reputacao, NR.inventados.reputacao_livre); }
       t.moral = 70;
       t.carreira = [];
       this.livres.push(t);

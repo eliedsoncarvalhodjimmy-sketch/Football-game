@@ -9,6 +9,8 @@ import { FILOSOFIA_JOGO as FJ, CARGOS_COM_ESTILO } from '../config/filosofiaJogo
 import { nomePessoa } from '../players/nomesPessoas.ts';
 import { reformaSe } from '../pessoas/carreira.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
+import { EVOLUCAO_PESSOAS } from '../config/evolucaoPessoas.ts';
+import { evoluirAtributos } from '../pessoas/evolucaoPessoas.ts';
 import type { World } from '../engine/world.ts';
 import type { NegRenovStaff } from './renovacao.ts';
 import type { Treinador } from '../coaches/store.ts';
@@ -200,6 +202,38 @@ export class StaffMundo {
   /** Coordenação da academia: chefe de desenvolvimento juvenil (trabalho com jovens) e treinadores do sub-21 e sub-18 (treino). */
   coordenacaoAcademia(c: number): number {
     return 0.5 * this.atr(c, 'chefe_juvenil', 'trabalho_jovens', 10) + 0.25 * this.atr(c, 'treinador_sub21', 'treino', 10) + 0.25 * this.atr(c, 'treinador_sub18', 'treino', 10);
+  }
+
+  // ---------------------------------------------------------------- evolução (anual)
+
+  /** Desempenho da época por área (−8 a +8): resultados do clube, evolução dos jovens, finanças e receita. */
+  private desempenhoArea(c: number, cargo: Cargo, s: number): number {
+    const w = this.w, e = w.economia, P = EVOLUCAO_PESSOAS;
+    switch (cargo) {
+      case 'chefe_juvenil': case 'treinador_sub21': case 'treinador_sub18': case 'olheiro_jovens': return P.jovens_por_ponto * (w.academia?.evolucaoJovens(c) ?? 0);
+      case 'chefe_recrutamento': case 'olheiro': return P.staff.recrutamento * s;
+      case 'preparador_fisico': case 'fisioterapeuta': return P.staff.medico * s;
+      case 'diretor_financeiro': return e ? P.saude[e.clubes.saude[c]] ?? 0 : 0;
+      case 'diretor_comercial': {
+        const b = e?.clubes.balancos[c], a = b?.at(-1), o = b?.at(-2);
+        return a && o && o.receita > 0 ? P.receita_por_1pc * 100 * (a.receita / o.receita - 1 - P.receita_normal) : 0;
+      }
+      default: return P.staff.tecnico * s;
+    }
+  }
+
+  /** Fecho da época: cada membro pode (raramente) subir ou descer de atributos; o nível é a média. */
+  evoluir(c: number, s: number, ano: number): [MembroStaff, [string, number][]][] {
+    const out: [MembroStaff, [string, number][]][] = [];
+    for (const m of this.porClube[c] ?? []) {
+      const ev = evoluirAtributos(m.atributos, this.desempenhoArea(c, m.cargo, s), m.idade, Rng.de(this.w.semente, 'evolucao-staff', m.id, ano));
+      if (!ev.length) continue;
+      // O nível acompanha a média (parte do nível actual: nos reais pode não ser a média exacta).
+      const n = Object.keys(m.atributos).length, d = ev.reduce((t, x) => t + x[1], 0) / n;
+      if (Math.abs(d) >= 0.4) m.nivel = clamp(m.nivel + Math.sign(d), 1, 20);
+      out.push([m, ev]);
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- mercado (anual)

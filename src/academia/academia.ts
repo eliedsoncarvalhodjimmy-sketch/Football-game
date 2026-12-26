@@ -100,6 +100,8 @@ export class Academia {
   escalao = new Uint8Array(0);
   /** OVR no fim da última época (para a "evolução recente"). */
   ovrInicio = new Uint8Array(0);
+  /** Evolução média dos jovens de cada clube na última época (26/12/2026). */
+  evolucaoEpoca = new Map<number, number>();
   /** Dia em que entrou na academia do clube actual (anos de formação para a compensação). */
   entrada = new Int32Array(0);
   sub18: number[][] = [];
@@ -733,7 +735,18 @@ export class Academia {
       if (w.economia?.controlador(c).tipo === 'utilizador') this.excedente.set(c, { dia, jogadores: exc });
       else for (const j of exc) this.libertar(j, dia);
     }
-    for (const j of this.jovens(c)) this.ovrInicio[j] = st.ovrNat(j);
+    const js = this.jovens(c);
+    if (js.length) this.evolucaoEpoca.set(c, js.reduce((s, j) => s + st.ovrNat(j) - this.ovrInicio[j], 0) / js.length); else this.evolucaoEpoca.delete(c);
+    for (const j of js) this.ovrInicio[j] = st.ovrNat(j);
+  }
+
+  /** Evolução média (OVR) dos jovens do clube na última época, face à média do mundo (para a evolução do staff da formação). */
+  evolucaoJovens(c: number): number {
+    const v = this.evolucaoEpoca.get(c);
+    if (v === undefined) return 0;
+    let s = 0;
+    for (const x of this.evolucaoEpoca.values()) s += x;
+    return v - s / this.evolucaoEpoca.size;
   }
 
   /** Quem o gestor da academia propõe libertar para o Sub-18 voltar ao máximo (os de menor OVR + potencial; os mais velhos pesam menos). */

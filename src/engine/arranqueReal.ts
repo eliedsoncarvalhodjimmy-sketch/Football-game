@@ -3,6 +3,7 @@ import { ARRANQUE_REAL as A } from '../config/arranqueReal.ts';
 import { PERFIS } from '../config/treinadores.ts';
 import type { World } from './world.ts';
 import type { Treinador } from '../coaches/store.ts';
+import type { NivelConhecido } from '../coaches/ovr.ts';
 
 export interface DadosArranque {
   data: string;
@@ -14,6 +15,8 @@ export interface DadosArranque {
   estilos?: { treinador: string; perfil: string; formacao: string }[];
   /** Desde quando cada treinador real está no clube actual (nome normalizado → AAAA-MM-DD; 25/12/2026). */
   desde?: Record<string, string>;
+  /** Nível (CA) e, nos grandes nomes, reputação dos treinadores reais de clube (nome normalizado; 26/12/2026). */
+  niveis?: Record<string, NivelConhecido>;
   /** Escrito pela calibração: momento por clube e multiplicador por goleador ("nome|clube"). */
   calibracao?: { clubes: Record<string, number>; marcadores: Record<string, number> };
 }
@@ -82,6 +85,11 @@ let desdeReais = new Map<string, number>();
 export function definirDesdeReais(d: DadosArranque['desde'] | null | undefined) {
   desdeReais = new Map(Object.entries(d ?? {}).map(([n, x]) => [normNome(n), dia(x)]));
 }
+let niveisReais = new Map<string, NivelConhecido>();
+export function definirNiveisReais(d: DadosArranque['niveis'] | null | undefined) {
+  niveisReais = new Map(Object.entries(d ?? {}).map(([n, x]) => [normNome(n), x]));
+}
+export const nivelReal = (nome: string): NivelConhecido | undefined => niveisReais.get(normNome(nome));
 export const desdeReal = (nome: string): number | undefined => desdeReais.get(normNome(nome));
 
 /** Dá a um treinador real o estilo da lista (pelo nome completo). Devolve se mudou. */
