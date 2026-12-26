@@ -3,7 +3,7 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
 import { historicoTransferencias } from '../src/jogo/vistasA4.ts';
-import { linhaJogador } from '../src/jogo/vistas.ts';
+import { linhaJogador, vistaJogador } from '../src/jogo/vistas.ts';
 
 let w: World;
 const D = (y: number, m: number, d: number) => Math.floor(Date.UTC(y, m - 1, d) / 864e5);
@@ -30,14 +30,20 @@ describe('histórico de transferências', () => {
     expect(h[1].linhas[2]).toMatchObject({ nome: st.nomes[x], outro: w.clubes[o].nome, valor: 12e6 });
   });
 
-  it('selo «Jovem da Academia»: só para os formados no clube onde estão', () => {
+  it('selo «Jovem da Academia»: só para jogadores do clube do utilizador formados nele', () => {
     const m = w.mercado!, st = w.jogadores!, c = w.ligaPorId('POR1').clubes[0];
     const [j, k] = m.plantel(c);
     const fc = m.contratos.formadoClube, g = [fc[j], fc[k]];
     fc[j] = c; fc[k] = c === 0 ? 1 : 0;
-    const dia = D(2026, 7, 10);
+    const dia = D(2026, 7, 10), u = w.motor!.clubeUtilizador, outro = w.ligaPorId('ESP1').clubes[0];
+    w.motor!.clubeUtilizador = c;
     expect(linhaJogador(w, j, dia).academia).toBe(true);
     expect(linhaJogador(w, k, dia).academia).toBeUndefined();
+    // Formado no clube onde está, mas o clube não é o do utilizador: sem selo na linha e na ficha.
+    w.motor!.clubeUtilizador = outro;
+    expect(linhaJogador(w, j, dia).academia).toBeUndefined();
+    expect(vistaJogador(w, j, dia, outro).linha.academia).toBeUndefined();
+    w.motor!.clubeUtilizador = u;
     [fc[j], fc[k]] = g;
     expect(st.clube[j]).toBe(c);
   });
