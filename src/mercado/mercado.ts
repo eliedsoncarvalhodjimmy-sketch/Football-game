@@ -208,7 +208,7 @@ export class Mercado {
       });
       const semCsv = w.liga[c] >= 0 && CL.sem_clausula_csv.includes(w.ligas[w.liga[c]].regras.id);
       for (const j of pl) {
-        const v = semCsv ? 0 : csv.get(st.ids[j]);
+        const v = semCsv || this.semClausula(j, c) ? 0 : csv.get(st.ids[j]);
         if (v) { this.contratos.clausula[j] = v; this.contratos.clausulaDesde[j] = dia; }
       }
       for (const j of pl) if (!this.contratos.clausula[j]) this.talvezClausula(j, c, dia, rng);
@@ -318,6 +318,31 @@ export class Mercado {
   /** Liga em que quase todos os contratos têm cláusula (Espanha). */
   clausulaUniversal(c: number): boolean { const l = this.w.liga[c]; return l >= 0 && CL.ligas_universal.includes(this.w.ligas[l].regras.id); }
 
+  /** Titular ou reserva imediato (ou 1.º/2.º guarda-redes) de um dos principais clubes: contrato sem cláusula. */
+  semClausula(j: number, c: number): boolean {
+    const w = this.w, st = w.jogadores!, N = CL.nucleo;
+    if (w.reputacao[c] < N.reputacao || temPolitica(w, c)) return false;
+    const o = st.ovrNat(j), gr = st.posNat[j] === 0;
+    let n = 0, ng = 0;
+    for (const x of this.plantel(c)) {
+      if (x === j) continue;
+      const q = st.ovrNat(x);
+      if (q > o || (q === o && x < j)) { n++; if (gr && st.posNat[x] === 0) ng++; }
+    }
+    return n < N.jogadores || (gr && ng < N.guarda_redes);
+  }
+
+  /** Retira as cláusulas de quem está nesse grupo; `compensa`: com aumento de salário (não nas gravações antigas).
+   *  `ate`: só as cláusulas assinadas até esse dia. */
+  retirarClausulasNucleo(c: number, compensa: boolean, ate = Infinity) {
+    const k = this.contratos, st = this.w.jogadores!;
+    for (const j of this.plantel(c)) {
+      if (!k.clausula[j] || k.clausulaDesde[j] > ate || !this.semClausula(j, k.emprestimo.get(j)?.dono ?? c)) continue;
+      k.clausula[j] = 0; k.clausulaDesde[j] = 0;
+      if (compensa) st.salario[j] = Math.round((st.salario[j] * (1 + CL.recusada_salario)) / 1000) * 1000;
+    }
+  }
+
   /** O que o agente pensa de uma cláusula neste contrato (21/12/2026): «quer» uma porta de saída (jovem ambicioso de
    *  potencial acima do clube, ou estrela acima do nível do clube), «evita»-a (jogador feito ao nível do clube, ou clube
    *  grande), ou é-lhe indiferente. */
@@ -325,6 +350,7 @@ export class Mercado {
     const w = this.w, st = w.jogadores!, X = CL.contexto;
     const nivel = 35 + 0.6 * w.reputacao[c], idade = st.idade(j, dia), ovr = st.ovrNat(j);
     const uni = this.clausulaUniversal(c);
+    if (this.semClausula(j, c)) return 'evita';
     if (!uni && w.reputacao[c] >= X.grande_reputacao && ovr < nivel + X.estrela_margem) return 'evita';
     if (idade <= X.jovem_idade && st.pot[j] >= nivel + X.jovem_margem && st.oculto(j, 'amb') >= X.jovem_ambicao) return 'quer';
     if (ovr >= nivel + X.estrela_margem) return 'quer';
@@ -352,6 +378,7 @@ export class Mercado {
   decidirClausula(j: number, c: number, dia: number, temAgora = false): number {
     const w = this.w, l = w.liga[c];
     const id = l >= 0 ? w.ligas[l].regras.id : '';
+    if (this.semClausula(j, c)) return 0;
     const rng = Rng.de(w.semente, 'clausula', j, c, dia);
     const comum = CL.ligas_comum.includes(id), X = CL.contexto;
     if (this.clausulaUniversal(c) && !temPolitica(w, c)) return rng.chance(CL.costume.universal) ? this.valorClausula(j, c, dia, rng) : 0;
@@ -1362,6 +1389,7 @@ export class Mercado {
       const doUtilizador = this.util?.clube === c;
       const plano = this.planos.calcular(c, dia);
       this.reverInsatisfacao(c, pl, plano, dia, mes, doUtilizador);
+      if (!doUtilizador) this.retirarClausulasNucleo(c, true);
       if (!doUtilizador) for (const x of plano.excedentes) if (!this.contratos.listado[x.j]) this.contratos.listado[x.j] = 1;
       if (!doUtilizador) for (const j of e.controlador(c).listarParaVenda?.(w, e, c) ?? []) if (st.clube[j] === c && !this.contratos.listado[j]) this.contratos.listado[j] = 1;
       // Clube-vendedor (Prompt 18, Bloco 3): antes da janela de Verão põe à venda o jovem de potencial mais valioso fora dos

@@ -3,8 +3,12 @@ export const CLAUSULAS = {
   /** Costume por liga: probabilidade base por contrato. */
   costume: { comum: 0.3, rara: 0.05, universal: 0.95 },
   /** Espanha (25/12/2026, aprovado pelo utilizador; antes, a 21/12, tinha sido retirada): quase todos os contratos têm
-   *  cláusula, alta (x a y × o valor), sem limite por plantel. As que o agente pede como porta de saída ficam mais baixas. */
+   *  cláusula (menos o `nucleo` dos principais clubes), alta (x a y × o valor), sem limite por plantel. As que o agente pede como porta de saída ficam mais baixas. */
   ligas_universal: ['ESP1', 'ESP2'], universal_multiplo: [2.5, 6] as [number, number],
+  /** Principais clubes (26/12/2026, pedido do utilizador; em qualquer liga, também em Espanha): com reputação ≥ x, os
+   *  titulares e os reservas imediatos (os y melhores do plantel e os z melhores guarda-redes) não têm cláusula. Quem entra
+   *  nesse grupo com uma vê-a retirada, com o aumento de `recusada_salario`. Excepção: clubes com política própria (Athletic). */
+  nucleo: { reputacao: 75, jogadores: 22, guarda_redes: 2 },
   /** Renovação da IA: o jogador queria uma cláusula e o clube não a deu → pede mais x de salário. */
   recusada_salario: 0.06,
   /** 21/12/2026: a cláusula obrigatória em Espanha foi retirada a pedido do utilizador; as cláusulas do CSV destas ligas

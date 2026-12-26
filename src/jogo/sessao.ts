@@ -426,6 +426,8 @@ export class Sessao {
     this.clube = c;
     w.motor?.definirClubeUtilizador(c);
     iniciarNossaAcademia(w, c);
+    // Principais clubes sem cláusula nos titulares e reservas imediatos (o plantel ainda mudou depois dos contratos iniciais).
+    if (w.mercado) for (let k = 0; k < w.clubes.length; k++) if (w.liga[k] >= 0) w.mercado.retirarClausulasNucleo(k, false);
     if (w.economia) {
       w.economia.controladores[c] = new ControladorUtilizador();
       // Carteira pessoal do Presidente: a fortuna do perfil de partida ou, sem ela, a do dono do clube.
@@ -1206,6 +1208,9 @@ export class Sessao {
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();
+    // 26/12/2026: gravações de versões anteriores — os titulares e reservas imediatos dos principais clubes ficam sem
+    // cláusula. No clube do utilizador só saem as que vinham do início do jogo (as que ele negociou ficam).
+    if (modelos && w.mercado) for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) w.mercado.retirarClausulasNucleo(c, false, c === this.clube ? diaInicioMundo() : Infinity);
     // Gravações da 1.3.12 (Prompt 25 revertido): o objecto dos valores guardados deixa de existir.
     if (w.mercado && 'valores' in w.mercado) delete (w.mercado as unknown as Record<string, unknown>).valores;
     // 21/12/2026: os seleccionadores reais passam a ter o nível do CA (as gravações antigas tinham o da selecção).

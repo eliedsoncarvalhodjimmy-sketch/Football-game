@@ -20,15 +20,36 @@ describe('cláusulas de rescisão por contexto', () => {
   // 25/12/2026 (pedido do utilizador): em Espanha quase todos os contratos têm cláusula; nas outras ligas a regra não muda.
   it('fora de Espanha só uma minoria tem cláusula, e quase nenhuma nos clubes grandes; em Espanha quase todos', () => {
     const m = w.mercado!, k = m.contratos;
-    let out = 0, outCom = 0, gr = 0, grCom = 0, esp = 0, espCom = 0;
+    let nucleo = 0, nucleoCom = 0, out = 0, outCom = 0, gr = 0, grCom = 0, esp = 0, espCom = 0;
     for (const l of w.ligas) for (const c of l.clubes) for (const j of m.plantel(c)) {
-      if (m.clausulaUniversal(c)) { if (c !== a.clube) { esp++; if (k.clausula[j] > 0) espCom++; } continue; }
+      // 26/12/2026: titulares e reservas imediatos dos principais clubes, sem cláusula em qualquer liga.
+      if (c !== a.clube && m.semClausula(j, c)) { nucleo++; if (k.clausula[j] > 0) nucleoCom++; }
+      if (m.clausulaUniversal(c)) { if (m.semClausula(j, c)) continue; if (c !== a.clube) { esp++; if (k.clausula[j] > 0) espCom++; } continue; }
       out++; if (k.clausula[j] > 0) outCom++;
       if (w.reputacao[c] >= CLAUSULAS.contexto.grande_reputacao) { gr++; if (k.clausula[j] > 0) grCom++; }
     }
+    expect(nucleo).toBeGreaterThan(200);
+    expect(nucleoCom).toBe(0);
     expect(outCom / out).toBeLessThan(0.15);
     expect(espCom / esp).toBeGreaterThan(0.8);
     if (gr > 50) expect(grCom / gr).toBeLessThan(0.08);
+  });
+
+  it('principais clubes: a cláusula de um titular retira-se com aumento de salário; as assinadas depois da data ficam', () => {
+    const m = w.mercado!, st = w.jogadores!, k = m.contratos, dia = hoje();
+    const c = w.ligaPorId('ESP1').clubes.slice().sort((x, y) => w.reputacao[y] - w.reputacao[x])[0];
+    expect(w.reputacao[c]).toBeGreaterThanOrEqual(CLAUSULAS.nucleo.reputacao);
+    const [j, x] = m.plantel(c).filter((i) => m.semClausula(i, c) && !k.emprestimo.has(i)).slice(0, 2), s0 = st.salario[j], s1 = st.salario[x];
+    expect(m.preferenciaClausula(j, c, dia)).toBe('evita');
+    expect(m.decidirClausula(j, c, dia, true)).toBe(0);
+    k.clausula[j] = 9e7; k.clausulaDesde[j] = dia - 300; k.clausula[x] = 8e7; k.clausulaDesde[x] = dia;
+    m.retirarClausulasNucleo(c, true, dia - 200);
+    expect(k.clausula[j]).toBe(0); expect(st.salario[j]).toBeGreaterThan(s0);
+    expect(k.clausula[x]).toBe(8e7); expect(st.salario[x]).toBe(s1);
+    k.clausula[x] = 0; k.clausulaDesde[x] = 0; st.salario[j] = s0;
+    // Num clube pequeno espanhol, a regra de Espanha mantém-se.
+    const p = w.ligaPorId('ESP1').clubes.slice().sort((a1, b1) => w.reputacao[a1] - w.reputacao[b1])[0];
+    expect(m.plantel(p).some((i) => m.semClausula(i, p))).toBe(false);
   });
 
   it('o agente quer uma cláusula para quem está acima do clube e evita-a para quem está ao nível; a IA decide pelo contexto', () => {

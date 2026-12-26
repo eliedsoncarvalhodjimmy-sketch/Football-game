@@ -131,7 +131,7 @@ export function licoesCurso(w: World, c: number): LicaoCurso[] {
     { id: 'contratos', titulo: 'Contratos e cláusulas', resumo: 'Renovar a tempo e proteger os melhores.', atalho: { ecra: 'escritorio', nome: 'Escritório' }, pontos: [
       { t: 'Renovar a tempo', d: 'Os agentes só aceitam falar a dois anos do fim. No último ano o jogador vale menos e pede mais.' },
       { t: 'Pré-contrato', d: `Nos últimos ${CONTRATO.pre_contrato_meses} meses, um jogador pode assinar de graça por outro clube. Aproveita os dos outros e protege os teus.` },
-      { t: 'Cláusula de rescisão', d: 'Quem a paga leva o jogador sem te pedir licença. Em Espanha quase todos têm; noutros países negoceia-se. Retirá-la na renovação custa salário.' },
+      { t: 'Cláusula de rescisão', d: 'Quem a paga leva o jogador sem te pedir licença. Em Espanha quase todos têm; noutros países negoceia-se. Os titulares e reservas imediatos dos principais clubes não a têm. Retirá-la na renovação custa salário.' },
       { t: 'Estrutura salarial', d: `Um salário acima de ${CONTRATO.estrutura_limite.toLocaleString('pt-PT')}× o mais alto do plantel incomoda os outros titulares.` },
     ] },
     { id: 'balneario', titulo: 'Moral e balneário', resumo: 'Porque um jogador pede para sair.', atalho: { ecra: 'plantel', nome: 'Plantel' }, pontos: [

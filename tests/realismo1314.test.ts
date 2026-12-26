@@ -45,8 +45,10 @@ describe('mercado da IA', () => {
     expect(new Set(ns).size).toBeGreaterThan(3);
   });
 
-  it('em Espanha quase todos os contratos novos têm cláusula; em Inglaterra poucos', () => {
-    const parte = (id: string) => { let n = 0, s = 0; for (const k of w.ligaPorId(id).clubes) for (const j of w.mercado!.plantel(k)) { n++; if (w.mercado!.decidirClausula(j, k, dia) > 0) s++; } return s / n; };
+  // 26/12/2026 (pedido do utilizador): excepto os titulares e reservas imediatos dos principais clubes.
+  it('em Espanha quase todos os contratos novos têm cláusula, menos o núcleo dos principais clubes; em Inglaterra poucos', () => {
+    const m = w.mercado!;
+    const parte = (id: string) => { let n = 0, s = 0; for (const k of w.ligaPorId(id).clubes) for (const j of m.plantel(k)) { if (m.semClausula(j, k)) { expect(m.decidirClausula(j, k, dia)).toBe(0); continue; } n++; if (w.mercado!.decidirClausula(j, k, dia) > 0) s++; } return s / n; };
     expect(parte('ESP1')).toBeGreaterThan(0.85);
     expect(parte('ENG1')).toBeLessThan(0.3);
   });
