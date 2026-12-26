@@ -5,7 +5,7 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import { Simulador } from '../src/engine/simulador.ts';
-import { calcularPremios, titulosDaJanela, type Componentes } from '../src/premios/premios.ts';
+import { calcularPremios, titulosDaJanela, campeonatoDaJanela, type Componentes } from '../src/premios/premios.ts';
 import { DESEMPENHO, VIES_POSICAO, JURI, VISIBILIDADE_LIGA as VL } from '../src/config/premios.ts';
 import type { World } from '../src/engine/world.ts';
 
@@ -66,6 +66,40 @@ describe('pontuação dos prémios (Prompt 8, Bloco B)', () => {
     expect(ca && cb).toBeTruthy();
     // Sofre 25 golos a mais, mas a pontuação fica perto (as defesas a mais até lhe dão uma pequena vantagem).
     expect(cb!.desempenho).toBeGreaterThan(ca!.desempenho - 5);
+  });
+
+  // Pedido do utilizador (26/12/2026): no Lev Yashin a reputação e o desempenho desportivo do clube pesam muito.
+  it('a liga que conta é a da época avaliada, não a da época seguinte (subidas e descidas a 23 de Junho)', () => {
+    const camp = campeonatoDaJanela(w, regs), id = (l: number) => w.ligas[l].regras.id;
+    for (const reg of regs) for (const [liga, tab] of Object.entries(reg.tabelas)) for (const l of tab) expect(id(camp.get(l.clube)!.liga)).toBe(liga);
+    const mudaram = [...camp].filter(([c, e]) => e.liga !== w.liga[c]);
+    expect(mudaram.length).toBeGreaterThan(20);
+    // Quem subiu da 2.ª para uma das Big 5 fez a época na 2.ª: não leva o factor das Big 5.
+    const st = w.jogadores!, todos = new Map<string, Componentes>();
+    calcularPremios(w, titulosDaJanela(regs), 2027, { todos, campeonato: camp });
+    const subiram = new Set(mudaram.filter(([c, e]) => w.liga[c] >= 0 && VL.big5.includes(id(w.liga[c])) && !VL.big5.includes(id(e.liga))).map(([c]) => c));
+    const deles = [...todos].filter(([k]) => { const j = Number(k.split('|')[1]); return subiram.has(st.wClube[j * 2]) && st.wClube[j * 2 + 1] === -1; });
+    expect(deles.length).toBeGreaterThan(5);
+    for (const [, c] of deles) expect(c.visibilidade).toBeLessThan(1);
+  });
+
+  it('Lev Yashin: com o mesmo rendimento, ganha com folga o GR do clube grande e campeão; a parcela do clube só entra neste prémio', () => {
+    const st = w.jogadores!;
+    const camp = campeonatoDaJanela(w, regs), tabela = regs.map((r) => r.tabelas['ESP1']).find((x) => x?.length)!;
+    const pc = (c: number) => camp.get(c)!.pontos;
+    expect(tabela.every((l) => pc(l.clube) >= 0 && pc(l.clube) <= 100)).toBe(true);
+    const grs = tabela.flatMap((l) => w.plantel[l.clube].filter((j) => st.clube[j] === l.clube && st.posNat[j] === 0 && st.wMinutos[j] >= 2500 && st.wClube[j * 2] === l.clube && st.wClube[j * 2 + 1] === -1));
+    const valor = (j: number) => w.reputacao[st.clube[j]] + pc(st.clube[j]);
+    grs.sort((a, b) => valor(b) - valor(a));
+    const a = grs[0], b = grs[grs.length - 1];
+    copiar(a, b);
+    const todos = new Map<string, Componentes>();
+    calcularPremios(w, titulosDaJanela(regs), 2027, { todos, campeonato: camp });
+    const ca = todos.get(`guarda_redes|${a}`)!, cb = todos.get(`guarda_redes|${b}`)!;
+    expect(Math.abs(ca.desempenho - cb.desempenho)).toBeLessThan(1);
+    expect(ca.clube! - cb.clube!).toBeGreaterThan(15);
+    expect(ca.total).toBeGreaterThan(cb.total + 10);
+    expect(todos.get(`melhor_do_mundo|${a}`)!.clube).toBeUndefined();
   });
 
   it('viés de posição: o desempenho de um GR na Bola de Ouro × factor (ligado) ou × 1 (desligado)', () => {

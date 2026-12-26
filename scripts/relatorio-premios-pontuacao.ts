@@ -7,7 +7,7 @@ import { LocalFileSource } from '../src/data/LocalFileSource.ts';
 import { carregarDados } from '../src/data/load.ts';
 import { construirMundo } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
-import { calcularPremios, titulosDaJanela, GRUPO, type Candidato, type ResultadoPremio } from '../src/premios/premios.ts';
+import { calcularPremios, campeonatoDaJanela, titulosDaJanela, GRUPO, type Candidato, type ResultadoPremio } from '../src/premios/premios.ts';
 import { POSICOES } from '../src/config/papeis.ts';
 import { RAIZ_PACKS } from '../src/cli/args.ts';
 
@@ -17,11 +17,11 @@ const sim = new Simulador(w, true);
 const st = w.jogadores!;
 const tempos: number[] = [];
 while (new Date(sim.segunda * 864e5).toISOString().slice(0, 10) < '2027-07-19') { const t0 = performance.now(); sim.simularSemana(); tempos.push(performance.now() - t0); }
-const tit = titulosDaJanela(sim.historico.filter((r) => r.epoca === 2026));
+const regs = sim.historico.filter((r) => r.epoca === 2026), tit = titulosDaJanela(regs), campeonato = campeonatoDaJanela(w, regs);
 let t0 = performance.now();
-const res = calcularPremios(w, tit, 2027)!;
+const res = calcularPremios(w, tit, 2027, { campeonato })!;
 const tCalc = performance.now() - t0;
-const semVies = calcularPremios(w, tit, 2027, { viesPosicao: false })!;
+const semVies = calcularPremios(w, tit, 2027, { viesPosicao: false, campeonato })!;
 const L: string[] = [];
 const p = (...s: string[]) => L.push(...s);
 const liga = (c: Candidato) => w.ligas[w.liga[c.clubeIdx]]?.regras.id ?? '—';
@@ -60,7 +60,8 @@ linhaBig5(2026, res.melhor_do_mundo, w);
 for (const sem of [7, 11]) {
   const wx = construirMundo(dados, { semente: sem, modo: 'teste' }), sx = new Simulador(wx, true);
   while (new Date(sx.segunda * 864e5).toISOString().slice(0, 10) < '2027-07-19') sx.simularSemana();
-  linhaBig5(sem, calcularPremios(wx, titulosDaJanela(sx.historico.filter((r) => r.epoca === 2026)), 2027)!.melhor_do_mundo, wx);
+  const rx = sx.historico.filter((r) => r.epoca === 2026);
+  linhaBig5(sem, calcularPremios(wx, titulosDaJanela(rx), 2027, { campeonato: campeonatoDaJanela(wx, rx) })!.melhor_do_mundo, wx);
 }
 p('');
 const med = tempos.reduce((a, b) => a + b, 0) / tempos.length;

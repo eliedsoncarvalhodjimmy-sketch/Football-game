@@ -11,7 +11,7 @@ import { construirMundo } from '../src/engine/world.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import { VIES_POSICAO, CATEGORIAS, ELEGIBILIDADE } from '../src/config/premios.ts';
 import { POSICOES } from '../src/config/papeis.ts';
-import { GRUPO, calcularPremios, titulosDaJanela, type Componentes } from '../src/premios/premios.ts';
+import { GRUPO, calcularPremios, campeonatoDaJanela, titulosDaJanela, type Componentes } from '../src/premios/premios.ts';
 import { RAIZ_PACKS } from '../src/cli/args.ts';
 import type { LinhaPremio } from '../src/historico/historico.ts';
 
@@ -48,7 +48,7 @@ if (process.argv[2] !== '--relatorio') {
     if (p.premio === 'melhor_do_mundo') {
       // Todos os elegíveis da Bola de Ouro sem viés (para afinar as regras de posição fora do jogo): os 15 melhores de cada grupo.
       const todos = new Map<string, Componentes>();
-      calcularPremios(w, titulosDaJanela(sim.historico.filter((x) => x.epoca === p.ano - 1)), p.ano, { viesPosicao: false, todos });
+      calcularPremios(w, titulosDaJanela(sim.historico.filter((x) => x.epoca === p.ano - 1)), p.ano, { viesPosicao: false, todos, campeonato: campeonatoDaJanela(w, sim.historico.filter((x) => x.epoca === p.ano - 1)) });
       const xs = [...todos.entries()].filter(([k]) => k.startsWith('melhor_do_mundo|')).map(([k, c]) => { const idx = Number(k.split('|')[1]); const L = ligaDe(principal(idx)); return { idx, g: GRUPO[POSICOES[st.posNat[idx]]], liga: L?.id ?? '—', d: c.desempenho, col: c.colectivo, cla: c.classe, fa: c.fama, au: c.aura, vi: c.visibilidade }; });
       const pool: Pool['c'] = [];
       for (const g of ['AVA', 'MED', 'DEF', 'GR']) pool.push(...xs.filter((x) => x.g === g).sort((a, b) => b.d + b.col - a.d - a.col).slice(0, 15));

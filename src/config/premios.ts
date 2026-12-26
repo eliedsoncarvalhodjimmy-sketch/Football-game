@@ -50,7 +50,8 @@ export const COLECTIVO = {
   peso_competicao: { continental_1: 1, continental_2: 0.45, continental_3: 0.25 } as Record<string, number>,
   // Selecções: os pontos vêm do mundo das selecções (config/competicoesSelecoes.ts PREMIOS_SELECOES).
   /** Peso do colectivo no total (decisão do utilizador na PARAGEM B: metade do que era, para o campeão não encher o top 10). */
-  peso: { melhor_do_mundo: 0.5, guarda_redes: 0.25, golden_boy: 0.25 } as Record<string, number>,
+  /** Lev Yashin a 0,5 (era 0,25) a pedido do utilizador (26/12/2026): o desempenho do clube pesa muito. */
+  peso: { melhor_do_mundo: 0.5, guarda_redes: 0.5, golden_boy: 0.25 } as Record<string, number>,
 };
 
 /** Visibilidade das ligas (nota do utilizador): as Big 5 pesam sempre muito. Fora delas, o total × factor do prémio,
@@ -86,6 +87,15 @@ export const VIES_POSICAO = {
 /** Melhor guarda-redes: golos evitados (xG − golos) por 90, defesas por 90, penáltis defendidos, jogos sem sofrer
  *  acima do esperado pela defesa da equipa (xG sofrido por jogo), erros e nota nos jogos grandes. Pontos = base + escala × z. */
 export const GUARDA_REDES = { evitados_por_90: 1, defesas_por_90: 0.25, penalti: 0.4, sem_sofrer_acima: 0.5, erro: 0.6, grandes: 0.3, base: 50, escala: 15 };
+
+/** Clube do guarda-redes no Lev Yashin (pedido do utilizador, 26/12/2026: a reputação e o desempenho desportivo do clube
+ *  pesam muito). Pontos somados ao desempenho individual, pelos clubes da janela (cada um pela parte dos minutos):
+ *  reputação: por_ponto × (reputação − ref), entre ±tecto; campeonato: por_ponto × (% dos pontos ganhos − ref) × força
+ *  desportiva da liga / 100. Os títulos e as campanhas europeias entram pelo colectivo (COLECTIVO.peso). */
+export const CLUBE_GR = {
+  reputacao: { ref: 70, por_ponto: 1, tecto: 25 },
+  campeonato: { ref: 45, por_ponto: 0.6 },
+};
 
 /** Júri simulado: N jurados distribuídos pelos países das ligas (peso pela força desportiva da liga), cada um ordena os
  *  seus melhores com os pontos por posição; vieses pequenos e limitados (nacionalidade, liga, narrativa) e um ruído

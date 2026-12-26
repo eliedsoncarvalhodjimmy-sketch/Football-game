@@ -7,7 +7,7 @@ import { Rng } from '../core/rng.ts';
 import { POSICOES } from '../config/papeis.ts';
 import {
   PONTUACAO as PT, FINALISTAS, ELEGIBILIDADE as EL, GOLDEN_BOY, CALENDARIO_PREMIOS as CAL, CATEGORIAS, CATEGORIA_CONTINENTAL,
-  DESEMPENHO as DS, COLECTIVO as CO, VISIBILIDADE_LIGA as VL, CLASSE as CL, FAMA, AURA, VIES_POSICAO, GUARDA_REDES as GRC, JURI,
+  DESEMPENHO as DS, COLECTIVO as CO, VISIBILIDADE_LIGA as VL, CLASSE as CL, FAMA, AURA, VIES_POSICAO, GUARDA_REDES as GRC, CLUBE_GR as CGR, JURI,
 } from '../config/premios.ts';
 import { IDX_CAT } from './janela.ts';
 import { COMPETICOES_SELECOES as COMP_SEL } from '../config/competicoesSelecoes.ts';
@@ -17,7 +17,7 @@ import type { LinhaPremio, FotoNomeado } from '../historico/historico.ts';
 
 export const GRUPO: Record<string, string> = { GR: 'GR', DC: 'DEF', DD: 'DEF', DE: 'DEF', ALD: 'DEF', ALE: 'DEF', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'AVA', EE: 'AVA', PL: 'AVA' };
 
-export interface Componentes { desempenho: number; colectivo: number; classe: number; fama: number; aura: number; /** Factor da liga (1 nas Big 5). */ visibilidade: number; total: number }
+export interface Componentes { desempenho: number; colectivo: number; /** Reputação e campeonato do clube (só no Lev Yashin; 26/12/2026). */ clube?: number; classe: number; fama: number; aura: number; /** Factor da liga (1 nas Big 5). */ visibilidade: number; total: number }
 export interface Candidato {
   idx: number; jogador: string; clube: string; clubeIdx: number;
   /** Pontos do júri (a classificação final); `comp.total` é a pontuação antes do júri. */
@@ -53,6 +53,19 @@ export function titulosDaJanela(regs: RegistoEpoca[]): TituloJanela[] {
   return out;
 }
 
+/** Liga em que o clube jogou a época da janela (índice) e % dos pontos ganhos nela (0–100). */
+export interface EpocaClube { liga: number; pontos: number }
+/** Campeonato de cada clube na época da janela, das tabelas dos registos. Os prémios calculam-se a 19/20 de Julho, já depois
+ *  das subidas e descidas (23 de Junho): `w.liga` é a liga da época seguinte e não serve para avaliar a que acabou. */
+export function campeonatoDaJanela(w: World, regs: RegistoEpoca[]): Map<number, EpocaClube> {
+  const out = new Map<number, EpocaClube>(), idx = new Map(w.ligas.map((l, i) => [l.regras.id, i]));
+  for (const reg of regs) for (const [id, tab] of Object.entries(reg.tabelas)) {
+    const liga = idx.get(id);
+    if (liga !== undefined) for (const l of tab) if (l.pj) out.set(l.clube, { liga, pontos: (100 * l.pts) / (3 * l.pj) });
+  }
+  return out;
+}
+
 interface Base { j: number; g: string; liga: number; clube: number; min: number; z: number; zgr: number }
 
 /** Clube e liga principais do jogador na janela: a passagem com mais minutos. */
@@ -72,14 +85,16 @@ const media = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.leng
 const desvio = (a: number[], m: number) => Math.max(1e-6, Math.sqrt(media(a.map((x) => (x - m) ** 2))));
 
 /** Pontuação e votação dos três prémios do ano `ano` (janela 1/8 de ano − 1 a 28/7 de ano). `null` se a janela não
- *  estiver completa (não se inventa). `viesPosicao` liga/desliga o viés de posição da Bola de Ouro (por defeito, o config); `todos`, se dado, recebe a
+ *  estiver completa (não se inventa). `campeonato` (campeonatoDaJanela): a liga da época de cada clube
+ *  (sem ele, a actual) e o rendimento nela, para a parcela do clube do Lev Yashin. `viesPosicao` liga/desliga o viés de posição da Bola de Ouro (por defeito, o config); `todos`, se dado, recebe a
  *  decomposição de todos os elegíveis (chave `premio|jogador`), não só dos que vão a votos. */
-export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, opc: { viesPosicao?: boolean; todos?: Map<string, Componentes> } = {}): Record<IdPremio, ResultadoPremio> | null {
+export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, opc: { viesPosicao?: boolean; todos?: Map<string, Componentes>; campeonato?: Map<number, EpocaClube> } = {}): Record<IdPremio, ResultadoPremio> | null {
   const st = w.jogadores!, jp = w.janelaPremios;
   const inicio = Math.floor(Date.UTC(ano - 1, CAL.inicio.mes - 1, CAL.inicio.dia) / 864e5);
   // A janela pode abrir uns dias depois de 1 de Agosto quando a cerimónia anterior foi adiada por uma final de selecções.
   if (!jp || jp.inicio < 0 || jp.inicio > inicio + 14) return null;
   const vies = opc.viesPosicao ?? VIES_POSICAO.ligado;
+  const ligaDe = (c: number) => opc.campeonato?.get(c)?.liga ?? w.liga[c];
   // 1. Jogadores com minutos suficientes para a referência das médias (metade do mínimo) e os seus números por 90.
   const ref = Math.min(EL.minutos_minimos_golden_boy, EL.minutos_minimos) / 2;
   const B: Base[] = [];
@@ -88,15 +103,17 @@ export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, 
   for (let j = 0; j < st.n; j++) {
     if (st.clube[j] < 0 || st.wMinutos[j] < ref) continue;
     const c = principal(w, j);
-    if (c < 0 || w.liga[c] < 0) continue;
-    B.push({ j, g: GRUPO[POSICOES[st.posNat[j]]] ?? 'MED', liga: w.liga[c], clube: c, min: st.wMinutos[j], z: 0, zgr: 0 });
+    if (c < 0 || ligaDe(c) < 0) continue;
+    B.push({ j, g: GRUPO[POSICOES[st.posNat[j]]] ?? 'MED', liga: ligaDe(c), clube: c, min: st.wMinutos[j], z: 0, zgr: 0 });
   }
   // 2. Desempenho: z das métricas por 90 dentro de (liga, grupo), combinado pelos pesos do grupo, mais a força da liga,
   //    a dos adversários e os jogos grandes.
   const celulas = new Map<string, Base[]>();
   for (const b of B) { const k = `${b.liga}|${b.g}`; (celulas.get(k) ?? celulas.set(k, []).get(k)!).push(b); }
   const repLiga = new Map<number, number>();
-  for (let l = 0; l < w.ligas.length; l++) repLiga.set(l, media(w.ligas[l].clubes.map((c) => w.reputacao[c])));
+  const daLiga: number[][] = w.ligas.map(() => []);
+  for (let c = 0; c < w.clubes.length; c++) { const l = ligaDe(c); if (l >= 0) daLiga[l].push(w.reputacao[c]); }
+  daLiga.forEach((reps, l) => repLiga.set(l, media(reps)));
   for (const xs of celulas.values()) {
     const met = { nota: xs.map((b) => nota(b.j)), golos: xs.map((b) => por90(st.wGolos[b.j], b.j)), assist: xs.map((b) => por90(st.wAssist[b.j], b.j)) };
     const est = Object.fromEntries(Object.entries(met).map(([k, v]) => { const m = media(v); return [k, { m, s: desvio(v, m) }]; })) as Record<keyof typeof met, { m: number; s: number }>;
@@ -145,12 +162,28 @@ export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, 
     const ganhou = (a: number) => h.some((p) => p.premio === premio && p.ano === a && p.idx === j);
     return ganhou(ano - 1) ? AURA.ano_1 : ganhou(ano - 2) ? AURA.ano_2 : 0;
   };
+  // Clube do guarda-redes (só no Lev Yashin): reputação e rendimento no campeonato, pela parte dos minutos em cada clube.
+  const doClube = (c: number) => {
+    const rep = Math.max(-CGR.reputacao.tecto, Math.min(CGR.reputacao.tecto, CGR.reputacao.por_ponto * (w.reputacao[c] - CGR.reputacao.ref)));
+    const e = opc.campeonato?.get(c);
+    return rep + (e ? CGR.campeonato.por_ponto * (e.pontos - CGR.campeonato.ref) * w.ligas[e.liga].regras.forca_desportiva / 100 : 0);
+  };
+  const clubeGR = (b: Base) => {
+    let s = 0, tot = 0;
+    for (let k = 0; k < 2; k++) {
+      const c = st.wClube[b.j * 2 + k]; if (c < 0) continue;
+      let m = 0; for (let x = 0; x < CATEGORIAS.length; x++) m += st.wMinCat[(b.j * 2 + k) * CATEGORIAS.length + x];
+      s += m * doClube(c); tot += m;
+    }
+    return tot ? s / tot : doClube(b.clube);
+  };
   const cand = (b: Base, premio: IdPremio, desempenho: number, comFama: boolean): Candidato => {
     const col = (CO.peso[premio] ?? 0.5) * colectivo(b.j), cla = classe(b.j), fa = comFama ? fama(b.j) : 0, au = aura(premio, b.j);
+    const clu = premio === 'guarda_redes' ? clubeGR(b) : 0;
     const vi = visibilidade(b, premio);
-    const total = (desempenho + col + cla + fa) * vi * (1 + au);
+    const total = (desempenho + col + clu + cla + fa) * vi * (1 + au);
     const r1 = (x: number) => Math.round(x * 10) / 10;
-    const comp = { desempenho: r1(desempenho), colectivo: r1(col), classe: r1(cla), fama: r1(fa), aura: au, visibilidade: Math.round(vi * 1000) / 1000, total: r1(total) };
+    const comp = { desempenho: r1(desempenho), colectivo: r1(col), classe: r1(cla), fama: r1(fa), aura: au, visibilidade: Math.round(vi * 1000) / 1000, total: r1(total), ...(premio === 'guarda_redes' ? { clube: r1(clu) } : {}) };
     opc.todos?.set(`${premio}|${b.j}`, comp);
     return { idx: b.j, jogador: st.nomes[b.j], clube: w.clubes[st.clube[b.j]]?.nome ?? '', clubeIdx: st.clube[b.j], pontos: 0, primeiros: 0, comp };
   };
@@ -173,7 +206,7 @@ export function calcularPremios(w: World, titulos: TituloJanela[], ano: number, 
   }
   // Nomeação garantida (decisão do utilizador: tem de haver GR entre os 30, raríssimos): os 2 melhores GR do mundo pela
   // sua própria pontuação entram sempre na lista de nomeados da Bola de Ouro, sem qualquer ajuda no júri.
-  const grTop2 = B.filter((b) => b.g === 'GR' && b.min >= EL.minutos_minimos).map((b) => bo.find((c) => c.idx === b.j)).filter((c): c is Candidato => !!c).sort((a, b) => b.comp.total - a.comp.total).slice(0, 2).map((c) => c.idx);
+  const grTop2 = [...gr].sort((a, b) => b.comp.total - a.comp.total || a.idx - b.idx).filter((c) => bo.some((x) => x.idx === c.idx)).slice(0, 2).map((c) => c.idx);
   return { melhor_do_mundo: votar(w, 'melhor_do_mundo', bo, ano, grTop2), golden_boy: votar(w, 'golden_boy', gb, ano), guarda_redes: votar(w, 'guarda_redes', gr, ano) };
 }
 
@@ -298,7 +331,7 @@ export function fotoNomeado(w: World, regs: RegistoEpoca[], j: number, ano: numb
  *  nada e devolve o aviso. */
 export function atribuirPremios(w: World, regs: RegistoEpoca[], ano: number, opc: { dia?: number; nomes?: NomeComp } = {}): string | null {
   if (!w.jogadores || !w.historico) return null;
-  const res = calcularPremios(w, titulosDaJanela(regs), ano);
+  const res = calcularPremios(w, titulosDaJanela(regs), ano, { campeonato: campeonatoDaJanela(w, regs) });
   if (!res) return `Prémios ${ano}: janela de avaliação incompleta (não abriu a 1 de Agosto de ${ano - 1}); não há prémios este ano.`;
   const dia = opc.dia ?? diaCerimonia(w, ano), nome = opc.nomes ?? nomesCompeticoes(w);
   for (const k of CAL.ordem) {
