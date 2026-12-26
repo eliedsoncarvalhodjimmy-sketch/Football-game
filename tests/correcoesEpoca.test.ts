@@ -80,8 +80,9 @@ describe('estatísticas por competição', () => {
     expect(golosLiga).toBeGreaterThan(0);
     for (const x of v.marcadores) {
       expect(x.j).toBeNull();
-      const k = [...Array(st.n).keys()].find((q) => st.nomes[q] === x.nome && w.clubes[st.clube[q]]?.nome === x.clube);
-      if (k !== undefined) expect(x.g).toBeLessThanOrEqual(st.eGolos[k]);
+      // Pode haver dois jogadores com o mesmo nome no clube: conta o que marcou mais.
+      const ks = [...Array(st.n).keys()].filter((q) => st.nomes[q] === x.nome && w.clubes[st.clube[q]]?.nome === x.clube);
+      if (ks.length) expect(x.g).toBeLessThanOrEqual(Math.max(...ks.map((q) => st.eGolos[q])));
     }
     expect(v.marcadores.reduce((s, x) => s + x.g, 0)).toBeLessThanOrEqual(golosLiga);
     expect(t.jogos.filter((j) => j.ev).every((j) => Array.isArray(j.ev!.a))).toBe(true);

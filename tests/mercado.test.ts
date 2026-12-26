@@ -55,11 +55,14 @@ describe('contratos e cláusulas', () => {
   }, 60000);
 
   // 21/12/2026: a cláusula obrigatória em Espanha foi retirada a pedido do utilizador (regra mudada).
-  it('cláusulas: quase todos em Espanha (25/12/2026); nas outras ligas, no máximo 2 por plantel (3 nas ligas com tradição); valor 1,3–4 × o valor (1,3 quando é o agente a pedir)', () => {
+  it('cláusulas: quase todos em Espanha (25/12/2026), menos o núcleo dos principais clubes (26/12/2026); nas outras ligas, no máximo 2 por plantel (3 nas ligas com tradição); valor 1,3–4 × o valor (1,3 quando é o agente a pedir)', () => {
     const m = w.mercado!, k = m.contratos;
-    const esp = w.ligaPorId('ESP1').clubes[0];
-    const pl = m.plantel(esp);
-    expect(pl.filter((j) => k.clausula[j] > 0).length / pl.length).toBeGreaterThan(0.8);
+    // Principais clubes (reputação ≥ nucleo.reputacao): titulares e reservas imediatos sem cláusula; os outros mantêm a regra.
+    const N = CLAUSULAS.nucleo, parte = (c: number) => { const pl = m.plantel(c); return pl.filter((j) => k.clausula[j] > 0).length / pl.length; };
+    const esp = w.ligaPorId('ESP1').clubes, grandes = esp.filter((c) => w.reputacao[c] >= N.reputacao), outros = esp.filter((c) => w.reputacao[c] < N.reputacao);
+    expect(grandes.length).toBeGreaterThan(0); expect(outros.length).toBeGreaterThan(5);
+    for (const c of outros) expect(parte(c)).toBeGreaterThan(0.8);
+    for (const c of grandes) expect(parte(c)).toBeLessThan(0.3);
     for (const L of w.ligas) {
       if (CLAUSULAS.ligas_universal.includes(L.regras.id)) continue;
       const max = CLAUSULAS.ligas_comum.includes(L.regras.id) ? CLAUSULAS.maximo_tradicao : CLAUSULAS.maximo_plantel;
