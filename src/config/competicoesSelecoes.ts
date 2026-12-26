@@ -112,8 +112,10 @@ export const SELECCIONADORES = {
   prob_despedir: 0.5,
   /** Pontos de "crédito" ao ganhar um torneio (protege o seleccionador). */
   titulo: 1.2,
-  /** Reputação de um seleccionador pela força da selecção (OVR médio do onze): rep = (força − 55) × isto + 25. */
-  reputacao_por_ponto: 2.2,
+  /** Reputação de um seleccionador pela força da selecção (OVR médio do onze): rep = (força − 55) × isto + base. 26/12/2026: desceu
+   *  (2,2 e 25 punham as selecções médias a pedir treinadores do nível dos clubes grandes). */
+  reputacao_por_ponto: 1.8,
+  reputacao_base: 20,
   /** Um clube só tenta contratar seleccionadores com reputação até à sua + isto, e com esta probabilidade de aceitar
    *  se o clube for maior (reputação do clube − do treinador ≥ 0). */
   folga_clube: 8,

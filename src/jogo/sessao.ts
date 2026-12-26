@@ -1213,7 +1213,7 @@ export class Sessao {
     if (modelos && w.mercado) for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) w.mercado.retirarClausulasNucleo(c, false, c === this.clube ? diaInicioMundo() : Infinity);
     // Gravações da 1.3.12 (Prompt 25 revertido): o objecto dos valores guardados deixa de existir.
     if (w.mercado && 'valores' in w.mercado) delete (w.mercado as unknown as Record<string, unknown>).valores;
-    // 21/12/2026: os seleccionadores reais passam a ter o nível do CA (as gravações antigas tinham o da selecção).
+    // 26/12/2026: os seleccionadores reais com o nível antigo (inflacionado) passam à escala dos treinadores de clube.
     w.selecoes?.nivelSeleccionadoresReais();
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: e.meta.semanas, dias: 0, comandos: (r.comandos ?? []).slice(0, e.meta.nComandos), jogos2d: { ...(r.jogos2d ?? {}) } };
     this.sim!.prepararSemana();

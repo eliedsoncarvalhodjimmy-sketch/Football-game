@@ -12,14 +12,18 @@ export function ovrTreinador(t: Pick<Treinador, 'atributos'>): number {
   return clamp(Math.round(s / p), 1, 20);
 }
 
-/** Atributos e reputação a partir do CA (escala do FM). Determinístico pelo nome. Só sobe (nunca baixa um treinador). */
-export function aplicarNivelReal(t: Treinador, ca: number, seleccionador: boolean, semente: number) {
-  const rng = Rng.de(semente, 'nivel-real', t.nome);
+/** Atributos e reputação a partir do CA (escala do FM), na mesma escala dos treinadores de clube reais. Determinístico pelo
+ *  nome. `soBaixaReputacao` (gravações antigas): a reputação que já tenha descido na carreira não volta a subir. */
+export function aplicarNivelReal(t: Treinador, ca: number, seleccionador: boolean, semente: number, soBaixaReputacao = false) {
+  const rng = Rng.de(semente, 'nivel-real', t.nome), R = NR.reputacao;
   const fortes = PERFIS.find((p) => p.id === t.perfil)?.fortes ?? [];
-  const media = ca * NR.por_ca;
+  const elite = Math.max(0, ca - NR.elite.ca);
+  const media = NR.base + ca * NR.por_ca + elite * NR.elite.atributos;
   for (const a of ATRIBUTOS_TREINADOR) {
     const alvo = media + (fortes.includes(a) ? 1 : 0) + (a === 'jovens' && seleccionador ? NR.jovens : 0) + rng.normal(0, NR.desvio);
-    t.atributos[a] = Math.max(t.atributos[a] ?? 1, clamp(Math.round(alvo), 1, 20));
+    t.atributos[a] = clamp(Math.round(alvo), 1, 20);
   }
-  t.reputacao = Math.max(t.reputacao ?? 1, clamp(Math.round(ca * NR.reputacao_por_ca), 1, 100));
+  const rep = clamp(Math.round(R.valor + (ca - R.ca) * R.por_ca + elite * NR.elite.reputacao), R.minimo, 100);
+  t.reputacao = soBaixaReputacao ? Math.min(t.reputacao ?? 100, rep) : rep;
+  t.nivelReal = NR.versao;
 }

@@ -39,6 +39,8 @@ export interface Treinador {
   carreira?: { clube: number; desde: number; ate?: number; saida?: string }[];
   /** Seleccionador desta selecção (código FIFA), com clube = -1 (mundo das selecções, 15/12/2026). */
   selecao?: string;
+  /** Versão da calibração do nível dos seleccionadores reais (NIVEL_REAL_TREINADOR.versao, 26/12/2026). */
+  nivelReal?: number;
   /** Ex-jogador (id do jogador que se reformou e passou a treinador: a mesma pessoa; DECISIONS 278). */
   exJogador?: string;
   /** Promovido do staff deste clube a treinador principal (conhece o plantel: src/equipa/entrosamento.ts). */

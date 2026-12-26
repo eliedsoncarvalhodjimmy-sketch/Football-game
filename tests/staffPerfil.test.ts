@@ -26,16 +26,27 @@ describe('treinadores: OVR 1–20 e nível dos reais', () => {
     expect(v.treinadoresLivres.every((x) => x.ovr >= 1 && x.ovr <= 20)).toBe(true);
   });
 
-  it('um treinador real de topo (CA 190) fica com atributos de elite; nunca baixa ninguém', () => {
+  it('um treinador real de topo (CA 190) fica com atributos de elite; o nível segue a escala dos treinadores de clube', () => {
     const t = structuredClone(w.motor!.treinadores[c]);
     for (const k of Object.keys(t.atributos) as (keyof typeof t.atributos)[]) t.atributos[k] = 9;
     t.reputacao = 60;
     aplicarNivelReal(t, 190, true, w.semente);
     expect(ovrTreinador(t)).toBeGreaterThanOrEqual(17);
     expect(t.reputacao).toBeGreaterThanOrEqual(90);
-    const forte = structuredClone(t);
-    aplicarNivelReal(forte, 120, true, w.semente);
-    expect(forte.atributos).toEqual(t.atributos);
+    // 26/12/2026 (pedido do utilizador): um seleccionador mediano fica com nível mediano, também se antes estava inflacionado.
+    const mediano = structuredClone(t);
+    aplicarNivelReal(mediano, 120, true, w.semente);
+    expect(ovrTreinador(mediano)).toBeGreaterThanOrEqual(11);
+    expect(ovrTreinador(mediano)).toBeLessThanOrEqual(13);
+    expect(mediano.reputacao).toBeLessThanOrEqual(40);
+    const bom = structuredClone(t);
+    aplicarNivelReal(bom, 150, true, w.semente);
+    expect(ovrTreinador(bom)).toBeGreaterThan(ovrTreinador(mediano));
+    expect(ovrTreinador(bom)).toBeLessThanOrEqual(15);
+    // Gravação antiga: a reputação que já desceu na carreira não volta a subir.
+    bom.reputacao = 30;
+    aplicarNivelReal(bom, 150, true, w.semente, true);
+    expect(bom.reputacao).toBe(30);
   });
 });
 

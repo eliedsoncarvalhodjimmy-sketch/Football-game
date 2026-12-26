@@ -9,6 +9,7 @@ import { baseDias } from '../engine/calendar/datas.ts';
 import { rondasBerger } from '../engine/competitions/roundRobin.ts';
 import { SELECOES_NACIONAIS, CONVOCATORIA as CV } from '../config/selecoesNacionais.ts';
 import { aplicarNivelReal } from '../coaches/ovr.ts';
+import { NIVEL_REAL_TREINADOR } from '../config/treinadores.ts';
 import { JANELAS_FIFA, TORNEIO_VERAO, CONFEDERACAO, SUSPENSAS, CICLO, COMPETICOES_SELECOES as COMP, JOGO_SELECOES as J, PREMIOS_SELECOES as PS, SELECCIONADORES as SC } from '../config/competicoesSelecoes.ts';
 import { PONTUACAO, CALENDARIO_PREMIOS } from '../config/premios.ts';
 import { seleccionadoresFm27 } from '../players/selecoesNacionais.ts';
@@ -558,7 +559,7 @@ export class MundoSelecoes {
 
   // ------------------------------------------------------------------ seleccionadores
 
-  private repAlvo(c: string) { return clamp(Math.round(((this.forca.get(c) ?? 60) - 55) * SC.reputacao_por_ponto + 25), 1, 100); }
+  private repAlvo(c: string) { return clamp(Math.round(((this.forca.get(c) ?? 60) - 55) * SC.reputacao_por_ponto + SC.reputacao_base), 1, 100); }
 
   /** Um seleccionador novo (gerado ao nível da selecção; no início, o real quando o pacote fm27 o traz). */
   private novoTreinador(c: string, dia: number, rng: Rng, inicial = false): Treinador {
@@ -579,13 +580,14 @@ export class MundoSelecoes {
     return t;
   }
 
-  /** Gravações anteriores a 21/12/2026: os seleccionadores reais ainda com o nível da selecção sobem ao do CA. */
+  /** Gravações com o nível antigo (26/12/2026): os seleccionadores reais passam uma vez à escala dos treinadores de clube,
+   *  mesmo que entretanto estejam livres ou num clube. */
   nivelSeleccionadoresReais() {
-    for (const [c, t] of this.treinadores) {
-      if (t.origem !== 'real') continue;
-      const real = seleccionadoresFm27().find((s) => s.nacao === this.nomes.get(c) && s.nome === t.nome);
-      const ca = real?.CA ?? real?.CA_estimado;
-      if (ca) aplicarNivelReal(t, ca, true, this.w.semente);
+    const ca = new Map(seleccionadoresFm27().map((s) => [s.nome, s.CA ?? s.CA_estimado]));
+    for (const t of [...this.treinadores.values(), ...(this.w.motor?.treinadores ?? []), ...(this.w.economia?.mercadoT?.livres ?? [])]) {
+      if (!t || t.origem !== 'real' || !t.id.startsWith('sel_') || t.nivelReal === NIVEL_REAL_TREINADOR.versao) continue;
+      const v = ca.get(t.nome);
+      if (v) aplicarNivelReal(t, v, true, this.w.semente, true);
     }
   }
 

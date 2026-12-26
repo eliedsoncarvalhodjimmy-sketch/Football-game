@@ -112,7 +112,13 @@ export const INTERFERENCIA = {
  *  motivação, o treino e a gestão de pessoas pesam mais). */
 export const OVR_TREINADOR: Record<AtributoTreinador, number> = { tactica: 0.26, motivacao: 0.16, desenvolvimento: 0.15, gestao: 0.15, adaptabilidade: 0.12, disciplina: 0.08, jovens: 0.08 };
 
-/** Treinadores reais sem atributos no pacote (seleccionadores, 21/12/2026): os atributos saem do CA (escala do FM, 1–200),
- *  real ou estimado no pacote privado: média = CA × por_ca, ruído ± desvio, +1 nos fortes do estilo; o trabalho com
- *  jovens de um seleccionador fica `jovens` abaixo. Reputação = CA × reputacao_por_ca. */
-export const NIVEL_REAL_TREINADOR = { por_ca: 0.1, desvio: 0.8, jovens: -2, reputacao_por_ca: 0.5 };
+/** Treinadores reais sem atributos no pacote (seleccionadores): os atributos saem do CA (escala do FM, 1–200), real ou
+ *  estimado no pacote privado. Recalibrado a 26/12/2026 pela relação medida nos treinadores de clube reais (CA 117 → OVR 12,
+ *  145 → 14, 173 → 16; reputação 32, 52 e 70): média = base + CA × por_ca, ruído ± desvio, +1 nos fortes do estilo; acima de
+ *  `elite.ca` sobe mais depressa (os grandes nomes). O trabalho com jovens de um seleccionador fica `jovens` abaixo.
+ *  `versao`: as gravações com um nível de versão anterior são recalculadas uma vez ao carregar. */
+export const NIVEL_REAL_TREINADOR = {
+  versao: 2, base: 5.4, por_ca: 0.055, desvio: 0.8, jovens: -2,
+  reputacao: { ca: 105, valor: 26, por_ca: 0.65, minimo: 12 },
+  elite: { ca: 150, atributos: 0.05, reputacao: 0.4 },
+};
