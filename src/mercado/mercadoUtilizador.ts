@@ -209,6 +209,14 @@ export class MercadoUtilizador {
       this.negs.push(n);
       return n;
     }
+    // Cláusula de rescisão (26/12/2026): o clube não pode recusar, mas o jogador pode não ter interesse. Nada se paga.
+    const semInt = tipo === 'clausula' ? m.semInteresseClausula(j, c, dia) : null;
+    if (semInt) {
+      n.fase = 'rompeu'; n.fala = `${st.nomes[j]} não tem interesse em juntar-se ao ${w.clubes[c].nome}: ${semInt}.`;
+      n.historico.push({ dia, texto: `Ofereces a cláusula de rescisão (${fE(m.contratos.clausula[j])})` }, { dia, texto: `${st.nomes[j]} recusa: ${semInt}. A cláusula não é paga` });
+      this.negs.push(n);
+      return n;
+    }
     if (tipo === 'transferencia') {
       const pp = precoPedido(w, m, j, c, dia, m.interessados(j).length + 1);
       n.pedido = it?.quer ? r4(pp.preco * (1 - IV.desconto_pressao)) : pp.preco; n.piso = r4(n.pedido * (soPelaClausula(w, m, j, dia) ? 1 : NC.piso));

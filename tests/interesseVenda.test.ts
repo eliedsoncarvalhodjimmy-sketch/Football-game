@@ -60,4 +60,26 @@ it('o vendedor recusa quando o jogador não quer ir; quem quer sair pressiona (I
   expect(o.estado).toBe('falhou');
   expect(st.moral[meu]).toBeLessThan(moral0);
   expect(m.contratos.descontentamento[meu]).toBe(50 + IV.descontentamento_recusa);
+
+  // Cláusula paga (26/12/2026): o clube não pode recusar, mas o jogador pode não ter interesse (IA e utilizador).
+  const k = m.contratos, eq = m.plantel(grande).filter((x) => x !== estrela && k.nomeEstatuto(x) === 'titular').sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[0];
+  for (const x of [eq, j]) { k.clausula[x] = 5e7; k.clausulaDesde[x] = dia; k.descontentamento[x] = 0; k.listado[x] = 0; k.assinou[x] = 0; }
+  expect(m.semInteresseClausula(eq, pequeno, dia)).toBeTruthy();
+  const cl = m.abrir('clausula', eq, pequeno, dia, 5e7, 5e7, Rng.de(4, 'a'))!;
+  m.ronda(cl, Rng.de(4, 'b'));
+  expect(cl.estado).toBe('falhou');
+  expect(cl.motivo).toMatch(/não tem interesse em juntar-se/);
+  expect(st.clube[eq]).toBe(grande);
+  // A mesma resposta no dia seguinte do mesmo mês; quem pediu para sair não recusa.
+  k.listado[eq] = 2; expect(m.semInteresseClausula(eq, pequeno, dia)).toBeNull(); k.listado[eq] = 0;
+  // O utilizador recebe a recusa e não paga nada.
+  const rep = w.reputacao[u], caixa = w.economia!.clubes.caixa[u];
+  w.reputacao[u] = 30; w.economia!.clubes.caixa[u] = 1e9;
+  const nc = m.util!.abrir(eq, 'clausula', dia);
+  expect(nc.fase).toBe('rompeu');
+  expect(nc.fala).toMatch(/não tem interesse em juntar-se/);
+  expect(w.economia!.clubes.caixa[u]).toBe(1e9);
+  w.reputacao[u] = rep; w.economia!.clubes.caixa[u] = caixa;
+  // Um clube maior onde teria lugar: negoceia.
+  expect(m.interesseJogador(j, grande, dia, 'clausula').clube).toBeGreaterThan(0);
 }, 300000);

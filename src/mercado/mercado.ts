@@ -835,6 +835,15 @@ export class Mercado {
     }
     if (n.estado === 'recompra') return this.decidirRecompra(n, rng);
     if (n.estado === 'termos') {
+      // Cláusula paga: o clube não pode recusar, mas o jogador pode não querer ir (26/12/2026).
+      if (n.tipo === 'clausula' && !n.util && !n.interesseVisto) {
+        n.interesseVisto = true;
+        const mot = this.semInteresseClausula(n.jogador, n.comprador, n.dia);
+        if (mot) {
+          if (this.util && n.vendedor === this.util.clube) this.util.avisar(n.dia, `O ${cn} quis pagar a cláusula de rescisão de ${st.nomes[n.jogador]} (${M(n.oferta)}), mas o jogador não tem interesse: ${mot}.`);
+          return this.falhar(n, `${st.nomes[n.jogador]} não tem interesse em juntar-se ao ${cn}: ${mot}`);
+        }
+      }
       // Termos pessoais: o jogador decide (salário pedido no clube comprador, minutos pelo estatuto previsto).
       const ordem = this.plantel(n.comprador).filter((x) => st.ovrNat(x) > st.ovrNat(n.jogador)).length;
       n.estatuto = ordem < 11 ? 'titular' : ordem < 18 ? 'rotacao' : st.idade(n.jogador, n.dia) <= 21 ? 'promessa' : 'suplente';
@@ -951,7 +960,7 @@ export class Mercado {
 
   /** Interesse do jogador na mudança para `comprador` (19/12/2026): a pontuação da decisão do jogador com o salário que
    *  pediria (pelo menos o actual) e os minutos que espera lá (sem lugar na equipa principal se entrar no Sub-21/Sub-18). `quer`: quer sair. */
-  interesseJogador(j: number, comprador: number, dia: number, tipo: TipoNegocio): { total: number; clube: number; semEspaco: boolean; quer: boolean } {
+  interesseJogador(j: number, comprador: number, dia: number, tipo: TipoNegocio): { total: number; clube: number; semEspaco: boolean; quer: boolean; parcelas: Record<string, number> } {
     const w = this.w, st = w.jogadores!;
     const esc = this.escalaoJovemEntrada(j, comprador, tipo);
     const ordem = this.plantel(comprador).filter((x) => x !== j && st.ovrNat(x) > st.ovrNat(j)).length;
@@ -969,7 +978,21 @@ export class Mercado {
     // O que o clube comprador desperta (sem o salário e a ligação ao clube actual, que se tratam nos termos pessoais).
     const clube = IV.parcelas_clube.reduce((a, k) => a + (pp.parcelas[k] ?? 0), 0) - penJovem + casa;
     const quer = this.contratos.descontentamento[j] >= DECISAO.pede_saida || this.contratos.listado[j] === 2 || total >= DECISAO.limiar + IV.margem_quer_ir;
-    return { total, clube, semEspaco: esc > 0 || estatuto === 'suplente', quer };
+    return { total, clube, semEspaco: esc > 0 || estatuto === 'suplente', quer, parcelas: pp.parcelas };
+  }
+
+  /** Cláusula paga: o jogador pode não ter interesse no clube (26/12/2026). Devolve o motivo, ou null se aceita negociar.
+   *  A resposta é a mesma durante o mês (insistir no dia seguinte não a muda). */
+  semInteresseClausula(j: number, comprador: number, dia: number): string | null {
+    const w = this.w, st = w.jogadores!, k = this.contratos, X = IV.clausula;
+    if (k.descontentamento[j] >= DECISAO.pede_saida || k.listado[j] === 2) return null;
+    const it = this.interesseJogador(j, comprador, dia, 'clausula'), d = new Date(dia * 864e5);
+    const rng = Rng.de(w.semente, 'interesse-clausula', st.ids[j], comprador, d.getUTCFullYear() * 12 + d.getUTCMonth());
+    if (it.semEspaco && st.idade(j, dia) >= X.sem_espaco.idade && k.nomeEstatuto(j) === 'titular' && rng.chance(X.sem_espaco.prob)) return 'aqui é titular e lá não teria lugar';
+    if (it.quer || it.clube + rng.normal(0, DECISAO.ruido) >= -X.margem_recusa) return null;
+    const p = it.parcelas, MOTIVO: Record<string, string> = { prestigio: 'o clube está abaixo do actual', descida: 'o clube está abaixo do actual', projecto: 'o projecto desportivo não o convence', europa: 'quer jogar nas competições europeias', regiao: 'não quer mudar-se para essa liga', minutos: 'teria menos minutos' };
+    const pior = IV.parcelas_clube.reduce((a, b) => ((p[b] ?? 0) < (p[a] ?? 0) ? b : a));
+    return MOTIVO[pior] ?? 'a mudança não faz sentido para ele';
   }
 
   /** O clube vendedor recusa: o jogador não quer sair e o comprador não lhe desperta interesse (ou não tem lugar para ele). */

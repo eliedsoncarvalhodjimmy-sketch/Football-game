@@ -34,6 +34,10 @@ export const INTERESSE_VENDA = {
    *  O salário e a ligação ao clube actual ficam de fora: decidem-se nos termos pessoais, como antes. */
   margem_recusa: 1.0,
   parcelas_clube: ['prestigio', 'projecto', 'europa', 'regiao', 'minutos', 'descida'] as readonly string[],
+  /** Cláusula de rescisão paga (26/12/2026, pedido do utilizador): o clube não pode recusar, mas o jogador pode dizer que não
+   *  tem interesse. Margem mais apertada do que na venda, porque só ele decide; e um titular (≥ `idade`) que no comprador
+   *  não teria lugar recusa com esta probabilidade. Quem pediu para sair não recusa. */
+  clausula: { margem_recusa: 0.3, sem_espaco: { idade: 23, prob: 0.5 } },
   /** Penalização do interesse quando entra num escalão jovem do comprador (Sub-21/Sub-18): sem lugar na equipa principal. */
   escalao_jovem: 0.35,
   /** Quer sair: descontentamento ≥ DECISAO.pede_saida, pedido de saída, ou interesse ≥ limiar + margem (mudança de sonho). */

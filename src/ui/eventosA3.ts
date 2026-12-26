@@ -63,7 +63,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   }
   if (d.negociar) {
     const [id, tipo] = d.negociar.split(':');
-    if (tipo === 'clausula' && !confirm('Pagar a cláusula de rescisão? O clube não pode recusar; falta acertar o contrato com o jogador.')) return true;
+    if (tipo === 'clausula' && !confirm('Pagar a cláusula de rescisão? O clube não pode recusar, mas o jogador pode não ter interesse. Se aceitar, falta acertar o contrato com ele.')) return true;
     if (!(await X.comando({ tipo: 'negociar', jogador: id, negocio: tipo as 'transferencia' }))) return true;
     const vm = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'mercado' } });
     const n = vm.vista.ecra === 'mercado' ? vm.vista.dados.feitas.find((x) => x.jogador === id) : null;
