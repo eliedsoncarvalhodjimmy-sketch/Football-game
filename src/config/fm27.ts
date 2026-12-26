@@ -57,6 +57,9 @@ export const FICHEIROS_FM27 = {
   selecoes: 'selecoes_fm27.json',
   /** Arranque realista da 1.ª época (relatório do utilizador com tabelas, esquemas e goleadores); privado, opcional. */
   arranque: 'arranque_real.json',
+  /** Títulos reais dos clubes (Prompt 29) e a lista de clubes do save, que liga o fm_uid ao clube; privados, opcionais. */
+  titulos: 'titulos_clubes.csv',
+  clubes_fm27: 'futceo_clubes_fm27.csv',
   /** Pacotes gerados pelo importador (sobrepõem-se a packs/ no modo fm27). Fora do repositório. */
   overlay: 'packs-fm27',
   /** Pasta (dentro do overlay) com a assinatura dos ficheiros e os donos externos. */

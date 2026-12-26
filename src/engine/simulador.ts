@@ -242,7 +242,7 @@ export class Simulador {
     this.w.pretemporada?.semana(this.segunda, this.temporadas.get('ago_mai'));
     this.w.economia?.semana(this.segunda, out);
     this.w.mercado?.semana(this.segunda, out);
-    this.w.imprensa?.semana(this.segunda, out, this.temporadas.values());
+    this.w.imprensa?.semana(this.segunda, out, this.temporadas.values(), this.historico);
     this.segunda += 7;
     this.w.pretemporada?.preparar(this.segunda, this.temporadas.get('ago_mai'));
   }

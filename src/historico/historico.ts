@@ -146,6 +146,9 @@ export class HistoricoMundo {
     return [...(this.real.get(id) ?? []).filter((l) => !epJogo.has(l.epoca)), ...jogo].sort((a, b) => a.ano - b.ano || (a.fonte === 'real' ? -1 : 1));
   }
 
+  /** Todas as épocas da competição, sem o corte do início oficial (palmarés, Prompt 29). */
+  todas(id: string, registos: RegistoEpoca[]): LinhaHistorico[] { return this.completo(id, registos); }
+
   /** Ano a partir do qual a competição conta (ex.: Bundesliga 1963). */
   inicio(id: string): number { return INICIO_HISTORICO[id] ?? 0; }
 

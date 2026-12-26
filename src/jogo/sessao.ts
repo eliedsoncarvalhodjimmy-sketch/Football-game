@@ -38,6 +38,8 @@ import type { DataSource } from '../data/DataSource.ts';
 import { construirMundo, religarModulos, type World } from '../engine/world.ts';
 import { Simulador } from '../engine/simulador.ts';
 import { rotuloEpoca } from '../historico/historico.ts';
+import { vistaPalmares, type VistaPalmares } from '../historico/palmares.ts';
+import { cartoesClubes, type CartaoClube } from './escolhaClube.ts';
 import { ControladorUtilizador } from '../club/controladorUtilizador.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -202,7 +204,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
+  | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -210,7 +212,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
@@ -271,7 +273,7 @@ export interface AvisoDia { tipo: 'gabinete' | 'mercado' | 'negociacao' | 'prete
 /** Centro de notificações (16/12/2026): um aviso com a chave e se já foi lido. */
 export interface Notificacao extends AvisoDia { chave: string; lida: boolean }
 
-export interface ClubeEscolha { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
+export interface ClubeEscolha extends CartaoClube { idx: number; id: string; nome: string; cidade: string; cores: [string, string]; reputacao: number; estadio: string; capacidade: number; caixa: number | null }
 export interface LigaEscolha { id: string; nome: string; nivel: number; clubes: ClubeEscolha[] }
 export interface PaisEscolha { id: string; nome: string; ligas: LigaEscolha[] }
 
@@ -408,7 +410,7 @@ export class Sessao {
   /** Países, ligas e clubes para o ecrã de escolha do clube. */
   paises(): PaisEscolha[] {
     const w = this.w!;
-    const caixa = (c: number) => (w.economia ? Math.round(w.economia.clubes.caixa[c]) : null);
+    const caixa = (c: number) => (w.economia ? Math.round(w.economia.clubes.caixa[c]) : null), cartoes = cartoesClubes(w);
     return w.pacotes.map((p) => ({
       id: p.manifest.id, nome: p.manifest.nome,
       ligas: p.ligas.map((li) => {
@@ -416,7 +418,7 @@ export class Sessao {
         return { id: l.regras.id, nome: l.regras.nome, nivel: l.regras.nivel,
           clubes: [...l.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a]).map((c) => {
             const k = w.clubes[c];
-            return { idx: c, id: k.id, nome: k.nome, cidade: k.cidade, cores: k.cores, reputacao: Math.round(w.reputacao[c]), estadio: k.estadio, capacidade: k.capacidade, caixa: caixa(c) };
+            return { idx: c, id: k.id, nome: k.nome, cidade: k.cidade, cores: k.cores, reputacao: Math.round(w.reputacao[c]), estadio: k.estadio, capacidade: k.capacidade, caixa: caixa(c), ...cartoes.get(c)! };
           }) };
       }),
     })).filter((p) => p.ligas.length);
@@ -1067,7 +1069,12 @@ export class Sessao {
     if (p.ecra === 'clube') {
       const c = w.clubes.findIndex((k) => k.id === p.clube);
       if (c < 0) throw new Error('Clube desconhecido.');
-      return { ecra: 'clube', dados: vistaClube(w, this.clube, c, dia, this.temporada()) };
+      return { ecra: 'clube', dados: vistaClube(w, this.clube, c, dia, this.temporada(), this.sim!.historico) };
+    }
+    if (p.ecra === 'palmares') {
+      const c = w.clubes.findIndex((k) => k.id === p.clube);
+      if (c < 0) throw new Error('Clube desconhecido.');
+      return { ecra: 'palmares', dados: { clube: p.clube, nome: w.clubes[c].nome, palmares: vistaPalmares(w, c, this.sim!.historico, this.sim!.temporadas.get('ago_mai')) } };
     }
     if (p.ecra === 'cerimonia') return { ecra: 'cerimonia', dados: vistaCerimonia(w, p.ano, this.clube) };
     if (p.ecra === 'calendario') return { ecra: 'calendario', dados: vistaCalendario(w, this.clube, dia, this.temporada()) };

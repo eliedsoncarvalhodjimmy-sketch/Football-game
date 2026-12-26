@@ -17,6 +17,7 @@ import { iniciarLogos, ligarFalhasLogos, urlLogoClube } from './logos.ts';
 import { abrirCentroJogo, CentroJogo } from './centroJogo.ts';
 import type { PedacoFilme } from '../match/jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
+import { montarEscolhaClube } from './ecraEscolhaClube.ts';
 import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, JogoResumo, AvisoDia, Notificacao, VistaJogo2D } from '../jogo/sessao.ts';
 import type { VistaCalendario } from '../jogo/vistasClube.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
@@ -279,19 +280,13 @@ async function gerarMundo() {
 
 function ecraClube() {
   const d = E.rascunho;
-  const pais = E.paises.find((p) => p.id === E.pais) ?? E.paises[0];
-  const liga = pais.ligas.find((l) => l.id === E.liga) ?? pais.ligas[0];
-  E.liga = liga.id;
-  const el = painel(3, `<h2>Onde começar</h2><div class="rot">Escolhe o clube a comprar: qualquer clube está disponível (o património do perfil não limita a compra).</div>
-    <div class="esc-filtros"><label>País<select id="en-pais">${E.paises.map((p) => `<option value="${p.id}" ${p.id === pais.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
-      <label>Liga<select id="en-liga">${pais.ligas.map((l) => `<option value="${l.id}" ${l.id === liga.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label></div>
-    <div class="en-clubes">${liga.clubes.map((c) => `<button class="en-clube ${d.clube === c.id ? 'on' : ''}" data-clube="${c.id}">${escudo(c.cores, 26)}<span class="clube-info"><b>${esc(c.nome)}</b><small>${esc(c.cidade)} · reputação ${c.reputacao}${c.caixa !== null ? ` · caixa ${fM(c.caixa)}` : ''}</small><small>${esc(c.estadio)} · ${c.capacidade.toLocaleString('pt-PT')} lugares</small></span></button>`).join('')}</div>
-    <div class="en-nav"><button class="btn" id="en-voltar">‹ Voltar</button><button class="btn prim" id="en-fim" ${d.clube ? '' : 'disabled'}>Começar a carreira</button></div>`, true);
-  el.querySelector('#en-pais')!.addEventListener('change', (e) => { E.pais = (e.target as HTMLSelectElement).value; E.liga = ''; ecraClube(); });
-  el.querySelector('#en-liga')!.addEventListener('change', (e) => { E.liga = (e.target as HTMLSelectElement).value; ecraClube(); });
-  el.querySelectorAll<HTMLElement>('[data-clube]').forEach((b) => b.addEventListener('click', () => { d.clube = b.dataset.clube; ecraClube(); }));
-  el.querySelector('#en-voltar')!.addEventListener('click', ecraFoto);
-  el.querySelector('#en-fim')!.addEventListener('click', comecarCarreira);
+  montarEscolhaClube(raiz(), {
+    paises: E.paises, inicio: { pais: E.pais, liga: E.liga, clube: d.clube },
+    palmares: async (clube) => { const v = (await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'palmares', clube } })).vista; if (v.ecra !== 'palmares') throw new Error('sem resposta'); return v.dados.palmares; },
+    mudar: (x) => { E.pais = x.pais; E.liga = x.liga; d.clube = x.clube; },
+    escolher: (clube) => { d.clube = clube; void comecarCarreira(); },
+    voltar: ecraFoto,
+  });
 }
 
 async function comecarCarreira() {

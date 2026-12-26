@@ -10,6 +10,7 @@ import { MUNDO } from '../config/mundo.ts';
 import { importarFm27 } from '../fm27/importador.ts';
 import { RAIZ_REPO } from '../data/fonteNode.ts';
 import { ligarStaffAoMapa } from '../fm27/staff.ts';
+import { clubesDaCamada, converterTitulos } from '../fm27/titulos.ts';
 import { STAFF_SAVE } from '../dadosReais/importarZip.ts';
 
 const pasta = join(RAIZ_REPO, F.pasta);
@@ -34,6 +35,12 @@ if (existsSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'))) writeFileSync(
 // Seleccionadores das selecções (DECISIONS 282; privado): entram no pacote refeito.
 if (existsSync(join(pasta, F.selecoes))) writeFileSync(join(saida, '_fm27/selecoes.json'), JSON.stringify(JSON.parse(ler(F.selecoes))));
 if (existsSync(join(pasta, F.arranque))) writeFileSync(join(saida, '_fm27/arranque.json'), JSON.stringify(JSON.parse(ler(F.arranque))));
+// Títulos reais dos clubes (Prompt 29).
+if (existsSync(join(pasta, F.titulos)) && existsSync(join(pasta, F.clubes_fm27))) {
+  const x = converterTitulos(ler(F.titulos), clubesDaCamada(ficheiros), ler(F.clubes_fm27), ler(F.clubes_reais));
+  writeFileSync(join(saida, '_fm27/titulos.json'), JSON.stringify(x.indice));
+  console.log(`  títulos: ${x.relatorio.lidas} linhas, ${x.relatorio.clubesComTitulos} clubes com palmarés`);
+}
 console.log(`Importação FM27 (${Math.round(performance.now() - t0)} ms) → ${F.overlay}/  assinatura ${r.assinatura}`);
 console.log(`  leitura: ${Object.entries(r.leitura).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 console.log(`  clubes reais ${r.clubes.reais}; gerados ${JSON.stringify(r.clubes.gerados)}; sem FM27 ${r.clubes.semFm.length}; FM27 ignorados ${r.clubes.ignoradosFm.length}`);

@@ -3,6 +3,9 @@
 // transferências, negócios em curso (rumores, marcados como tal), lesões, eventos dos clubes e da direcção.
 // Não inventa factos. O tom sobre o clube do utilizador depende da forma, da posição e do objectivo (Prompt 5, secção 3).
 // Corre uma vez por semana, só com clube do utilizador; o custo é proporcional aos jogos da semana.
+import { MARCOS_PALMARES } from '../config/titulos.ts';
+import { marcosPalmares, type MarcoTitulo } from '../historico/palmares.ts';
+import type { RegistoEpoca } from '../engine/history.ts';
 import { MARCOS_CARREIRA } from '../config/carreira.ts';
 import { IMPRENSA_FEED as K, IMPRENSA_AMBITOS as IA, POSICAO_OBJECTIVO } from '../config/imprensaFeed.ts';
 import { janelaDe, topJanela } from './janelas.ts';
@@ -121,7 +124,7 @@ export class Imprensa {
   }
 
   /** Fim da semana: relatório, notícias, destaques da liga do utilizador e rumores. */
-  semana(segunda: number, jogados: JogoR[], temporadasIt: Iterable<Temporada>) {
+  semana(segunda: number, jogados: JogoR[], temporadasIt: Iterable<Temporada>, registos: RegistoEpoca[] = []) {
     const w = this.w, c = w.motor?.clubeUtilizador ?? -1, st = w.jogadores, temporadas = [...temporadasIt];
     // Marcos da carreira (18/12/2026): tiram-se todas as semanas (os que não interessam perdem-se).
     const marcos = w.carreiras?.marcos.splice(0) ?? [];
@@ -222,8 +225,23 @@ export class Imprensa {
         : { titulo: 'Marco', texto: `${nome}${cl ? ` (${cl})` : ''} marca o ${m.n}.º golo da carreira.` };
       this.add(m.dia, 'noticia', { cat: 'recorde', ...t, ligacao: { ecra: 'jogador', id: st.ids[m.j] } });
     }
+    this.palmares(segunda, dia, temporadas, registos, c);
     this.ambitos(segunda, dia, jogados, temporadas, c, clubes);
     if (this.itens.length > K.guardar_itens) this.itens.splice(0, this.itens.length - K.guardar_itens);
+  }
+
+  /** Marcos do palmarés (Prompt 29): 1.º título, fim de jejum e recordes, do meu país, do top 7 e das provas continentais. */
+  private palmares(segunda: number, dia: number, temporadas: Temporada[], registos: RegistoEpoca[], c: number) {
+    const w = this.w, pais = w.clubes[c].pais;
+    const interessa = (m: MarcoTitulo) => {
+      const l = w.ligas.find((x) => x.regras.id === m.id), k = w.clubes[m.clube].pais;
+      if (m.clube === c || k === pais) return true;
+      return l ? l.regras.nivel === 1 && IA.top7.includes(k) : IA.top7.includes(k) || !!w.continental?.competicoes.some((x) => x.id === m.id);
+    };
+    const peso = (m: MarcoTitulo) => m.peso + (m.clube === c ? 10 : w.clubes[m.clube].pais === pais ? 2 : 0);
+    const L = temporadas.flatMap((t) => marcosPalmares(w, segunda, dia, registos, t)).filter(interessa)
+      .sort((a, b) => peso(b) - peso(a) || w.reputacao[b.clube] - w.reputacao[a.clube] || a.clube - b.clube).slice(0, MARCOS_PALMARES.por_semana);
+    for (const m of L) this.add(m.dia, 'noticia', { cat: 'titulo', titulo: m.titulo, texto: m.texto, ligacao: { ecra: 'clube', id: w.clubes[m.clube].id }, ambito: w.clubes[m.clube].pais === pais ? 'nac' : 'int' });
   }
 
   /**

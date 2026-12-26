@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { competicoesDosTitulos, historicoDaCompeticao, rankingTitulos } from '../historico/palmares.ts';
 import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
 import { mesesParaIdeias } from '../equipa/entrosamento.ts';
@@ -329,8 +330,10 @@ export interface VistaCompeticoes {
   calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
   marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
   assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
-  historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string; coresCampeao: [string, string] | null; coresVice: [string, string] | null }[];
-  titulos: { clube: string; titulos: number; anteriores: number; vices: number; ultimo: string; cores: [string, string] | null }[];
+  historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string; coresCampeao: [string, string] | null; coresVice: [string, string] | null; grupo: string }[];
+  /** Épocas anteriores ao início oficial da competição (à parte da lista). */
+  historicoAntes: VistaCompeticoes['historico'];
+  titulos: { clube: string; titulos: number; anteriores: number; vices: number; ultimo: string; noJogo: number; cores: [string, string] | null }[];
   inicio: number | null;
   /** Fases a eliminar das continentais (play-off, oitavos, …): uma entrada por fase, com as eliminatórias já sorteadas. */
   fases: { nome: string; eliminatorias: EliminatoriaV[] }[];
@@ -362,8 +365,8 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   };
   const comps = t ? t.comps.map((x) => ({ id: x.id, nome: x.nome, tipo: x.tipo, grupo: grupoDe(x.id, x.tipo), minha: t.jogos.some((j) => j.comp === x.id && (j.casa === c || j.fora === c)) || (x instanceof CompLiga && x.clubes.includes(c))
     || (x instanceof Taca && w.liga[c] >= 0 && x.regras.participantes.includes(w.ligas[w.liga[c]].regras.id)) || (x instanceof Supertaca && x.participantes.includes(c)) })) : [];
-  const ligaMinha = w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.id : '';
-  const id = sel && (comps.some((x) => x.id === sel) || w.historico?.competicoes(registos).includes(sel)) ? sel : ligaMinha;
+  const ligaMinha = w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.id : '', soTitulos = competicoesDosTitulos(w);
+  const id = sel && (comps.some((x) => x.id === sel) || w.historico?.competicoes(registos).includes(sel) || soTitulos.some((x) => x.id === sel)) ? sel : ligaMinha;
   const comp = t?.comps.find((x) => x.id === id);
   let tabela: VistaCompeticoes['tabela'] = null;
   if (comp instanceof CompLiga) {
@@ -428,13 +431,18 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const h = w.historico;
   // Logos no histórico: o nome guardado procura o clube do mundo com o mesmo nome (sem par, fica só o texto).
   const coresDe = coresHistorico(w);
-  const historico = h ? h.competicao(id, registos).map((l) => ({ coresCampeao: coresDe(l.campeao), coresVice: coresDe(l.vice), epoca: l.epoca, campeao: l.campeao, vice: l.vice, terceiro: l.terceiro, marcador: l.melhorMarcador ? `${l.melhorMarcador}${l.clubeMarcador ? ` (${l.clubeMarcador})` : ''}${l.golos ? `, ${l.golos}` : ''}` : '', final: l.final, fonte: l.fonte })) : [];
-  const titulos = h ? h.titulos(id, registos).map((x) => ({ clube: x.clube, titulos: x.titulos, anteriores: x.anteriores, vices: x.vices, ultimo: x.epocas[0] ?? '', cores: coresDe(x.clube) })) : [];
+  // Prompt 29: o campeão vem da mesma fonte do palmarés (títulos reais e do jogo); o histórico que já existia dá o resto.
+  const campeoes = historicoDaCompeticao(w, id, registos, t), ini = INICIO_HISTORICO[id] ?? 0;
+  const coresCl = (c: number | null, n: string) => (c !== null ? w.clubes[c].cores : coresDe(n));
+  const historicoTodo = campeoes.map((l) => ({ coresCampeao: coresCl(l.clube, l.campeao), coresVice: coresDe(l.vice), epoca: l.epoca, campeao: l.campeao, vice: l.vice, terceiro: l.terceiro, marcador: l.melhorMarcador ? `${l.melhorMarcador}${l.clubeMarcador ? ` (${l.clubeMarcador})` : ''}${l.golos ? `, ${l.golos}` : ''}` : '', final: l.final, fonte: l.fonte, grupo: l.grupo, ano: l.ano }));
+  const historico = historicoTodo.filter((l) => l.ano >= ini), historicoAntes = historicoTodo.filter((l) => l.ano < ini);
+  const titulos = rankingTitulos(w, id, campeoes).map((x) => ({ clube: x.clube, titulos: x.titulos, anteriores: x.anteriores, vices: x.vices, ultimo: x.epocas[0] ?? '', noJogo: x.noJogo, cores: coresCl(x.idx, x.clube) }));
   const premios = h ? (Object.keys(PREMIOS_HISTORICO) as (keyof typeof PREMIOS_HISTORICO)[]).map((k) => ({ id: k, nome: PREMIOS_HISTORICO[k].nome, lista: h.premios(k).map((p) => ({ ano: p.ano, jogador: p.jogador, clube: p.clube, nota: p.nota, fonte: p.fonte, cores: coresDe(p.clube) })) })) : [];
   const comps2: VistaCompeticoes['comps'] = [...comps];
   for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: cfgSupertaca(x)?.nome ?? x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
+  for (const x of soTitulos) if (!comps2.some((y) => y.id === x.id)) comps2.push({ id: x.id, nome: x.nome, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));
-  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, marcadores, assistentes, historico, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
+  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, marcadores, assistentes, historico, historicoAntes, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
 }
 
 /** Plantel principal de um clube: jogadores, nacionais (do país do clube), idade média e folha salarial anual. */

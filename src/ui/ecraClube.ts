@@ -1,6 +1,7 @@
 // Ficha de qualquer clube (aberta das Competições), selector de competições com logos e pesquisa de clubes, e o
 // calendário do clube do utilizador (modal do protótipo, botão ao lado da gravação). Só HTML e o modal; os cliques
 // da ficha e do selector são ligados em app.ts (delegação por data-*).
+import { htmlPalmares } from './palmares.ts';
 import { htmlFilosofia } from './ecrasA4.ts';
 import type { VistaClube, VistaCalendario, JogoClube } from '../jogo/vistasClube.ts';
 import type { VistaCompeticoes } from '../jogo/vistasA4.ts';
@@ -51,7 +52,7 @@ export function htmlSeletorComp(v: VistaCompeticoes, ui: UiSeletor) {
 
 // ---------------------------------------------------------------- ficha do clube
 
-export interface UiClube { id: string; tab: 'geral' | 'plantel' | 'staff'; plantel: 'principal' | 'sub21' | 'sub18'; voltar: string }
+export interface UiClube { id: string; tab: 'geral' | 'plantel' | 'staff' | 'palmares'; plantel: 'principal' | 'sub21' | 'sub18'; voltar: string }
 
 const ROT_TIPO: Record<string, string> = { liga: 'Liga', taca: 'Taça', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', cont: 'Cont.', amig: 'Amigável' };
 const linhaJogo = (j: JogoClube) => `<div class="jogo-l"><span class="muted">${fData(j.dia)}<div class="rot">${esc(j.compNome)}</div></span><span>${j.casa ? 'vs' : '@'} ${nomeClube(j.advId, j.adv, j.advCores)}</span>${j.res ? `<span><b class="num" style="font-size:18px">${j.res}</b> <span class="res ${j.resultado}">${j.resultado}</span></span>` : `<span class="chip info">${ROT_TIPO[j.tipo] ?? ''}</span>`}</div>`;
@@ -62,7 +63,7 @@ function tabelaPlantel(l: LinhaMercado[], meu: boolean) {
 }
 
 export function htmlClube(v: VistaClube, ui: UiClube) {
-  const tabs: [UiClube['tab'], string][] = [['geral', 'Visão geral'], ['plantel', 'Plantéis'], ['staff', 'Staff']];
+  const tabs: [UiClube['tab'], string][] = [['geral', 'Visão geral'], ['plantel', 'Plantéis'], ['staff', 'Staff'], ['palmares', 'Palmarés']];
   const cab = `<div class="topo clube-topo"><button class="btn" data-clube-voltar="1">‹ Voltar</button>${escudo(v.cores, 56, ' escudo-ficha')}<div><h1>${esc(v.nome)}${v.meu ? ' <span class="chip bom">o teu clube</span>' : ''}</h1>
       <span class="sub">${v.liga ? `${urlLogoCompeticao(v.liga.id) ? logoCompeticao(v.liga.id, v.liga.nome, 20) : ''} ${esc(v.liga.nome)}${v.liga.pos ? ` · ${v.liga.pos}.º de ${v.liga.equipas}` : ''} · ` : ''}${esc(v.pais)}${v.cidade ? ` · ${esc(v.cidade)}` : ''}</span></div></div>
     <div class="filtros"><div class="seg" role="group" aria-label="Secções do clube">${tabs.map(([k, t]) => `<button data-tabclube="${k}" class="${k === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>
@@ -73,6 +74,7 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
     return cab + `<div class="filtros"><div class="seg" role="group" aria-label="Escalão">${esc2.map(([k, t]) => `<button data-plclube="${k}" class="${k === ui.plantel ? 'on' : ''}">${t}</button>`).join('')}</div>${v.meu ? '' : '<span class="muted">OVR e potencial: o que os teus olheiros sabem.</span>'}</div>
       <section class="c">${tabelaPlantel(v.plantel[ui.plantel], v.meu)}</section>`;
   }
+  if (ui.tab === 'palmares') return cab + htmlPalmares(v.palmares);
   if (ui.tab === 'staff') {
     const t = v.treinador;
     return cab + `<div class="grelha">${t ? `<section class="c s12"><h2>Treinador principal</h2><div class="linha-kv"><span class="clic" data-membro-staff="tr:${esc(t.id)}" role="link" tabindex="0" title="Ver o perfil"><b style="font-size:17px">${esc(t.nome)}</b> <span class="ovr ${corN(t.ovr)}">${t.ovr}</span><div class="rot">${t.idade} anos · ${esc(t.estilo)}${t.formacao ? ` · ${esc(t.formacao)}` : ''}</div></span></div></section>` : ''}

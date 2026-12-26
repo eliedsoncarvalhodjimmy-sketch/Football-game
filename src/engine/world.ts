@@ -20,6 +20,7 @@ import { registarReferencia } from '../players/evolucao.ts';
 import { Economia } from '../economia/motorEconomico.ts';
 import { Mercado } from '../mercado/mercado.ts';
 import { Academia } from '../academia/academia.ts';
+import { definirTitulos } from '../historico/palmares.ts';
 import { HistoricoMundo } from '../historico/historico.ts';
 import { Rng } from '../core/rng.ts';
 import { baseSupertacasInicial } from './season/supertacas.ts';
@@ -231,6 +232,7 @@ export function religarModulos(w: World, d: Dados) {
   definirFotosEditadas(d.fm27?.edicoes ?? null);
   definirRostosFm27(d.fm27?.rostos ?? null);
   definirSelecoesFm27(d.fm27?.selecoes ?? null);
+  definirTitulos(d.fm27?.titulos ?? null);
   if (w.jogadores && d.fm27) quarentenaFotos((id) => w.jogadores?.idx(id) !== undefined);
 }
 
@@ -253,6 +255,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   definirFotosEditadas(d.fm27?.edicoes ?? null);
   definirRostosFm27(d.fm27?.rostos ?? null);
   definirSelecoesFm27(d.fm27?.selecoes ?? null);
+  definirTitulos(d.fm27?.titulos ?? null);
   // FM27: clubes donos fora do mundo (só para o regresso dos emprestados), sem liga, sem plantel.
   if (d.fm27) {
     w.assinaturaFm27 = d.fm27.assinatura;

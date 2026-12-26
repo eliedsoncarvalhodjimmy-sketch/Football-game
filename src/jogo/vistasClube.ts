@@ -5,6 +5,8 @@ import { ovrTreinador } from '../coaches/ovr.ts';
 // scouting (OVR e potencial em intervalo), como no Mercado.
 import { restricoesMercado } from '../club/proibicao.ts';
 import type { World } from '../engine/world.ts';
+import type { RegistoEpoca } from '../engine/history.ts';
+import { vistaPalmares, type VistaPalmares } from '../historico/palmares.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
@@ -36,6 +38,8 @@ export interface VistaClube {
   /** Filosofia de jogo do clube (19/12/2026): estilo actual (id e nome) e as opções. */
   filosofia: { id: string; nome: string; opcoes: { id: string; nome: string }[] } | null;
   saude: string; valorPlantel: number; idadeMedia: number;
+  /** Prompt 29: títulos reais e os ganhos no jogo. */
+  palmares: VistaPalmares;
   forma: ('V' | 'E' | 'D')[];
   ultimos: JogoClube[]; proximos: JogoClube[];
   plantel: { principal: LinhaMercado[]; sub21: LinhaMercado[]; sub18: LinhaMercado[] };
@@ -130,7 +134,7 @@ function rondasPorSortear(t: Temporada, c: number, marcados: JogoR[]): JogoClube
   return out;
 }
 
-export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: Temporada | null): VistaClube {
+export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: Temporada | null, registos: RegistoEpoca[] = []): VistaClube {
   const st = w.jogadores!, k = w.clubes[c], e = w.economia, ac = w.academia;
   const meu = c === cUtil;
   const linha = (j: number): LinhaMercado => {
@@ -174,6 +178,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
     staff: (e?.staff.porClube[c] ?? []).map((m) => ({ id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel, filosofia: vistaFilosofia(w, c, m.estilo?.estilo, m.estilo?.esquema) })),
     direccao: vistaDireccao(w, c),
     restricoes: restricoesMercado(w, c),
+    palmares: vistaPalmares(w, c, registos, t),
   };
 }
 
