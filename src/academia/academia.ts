@@ -14,6 +14,7 @@ import { POSICOES, PAPEIS_DA_POSICAO, type Posicao } from '../config/papeis.ts';
 import { ATRIBUTOS, N_ATR, N_ATR_BASE, IDX } from '../config/atributos.ts';
 import { OVR_FM, ACADEMIA_FM } from '../config/fm27.ts';
 import { MARCA_FM } from '../players/store.ts';
+import { marcarNossaAcademia } from './nossaAcademia.ts';
 const IDX_IMP = IDX.imp;
 const ATR_BASE = Array.from({ length: N_ATR_BASE }, (_, k) => k);
 import { GERACAO_JOGADORES as G } from '../config/geracaoJogadores.ts';
@@ -358,6 +359,7 @@ export class Academia {
     this.ovrInicio[j] = st.ovrNat(j);
     this.entrada[j] = Math.max(dia - Math.round((idade - CO.idade_inicio) * 365), st.nasc[j] + CO.idade_inicio * 365);
     if (this.w.mercado) this.w.mercado.contratos.formadoClube[j] = c;
+    marcarNossaAcademia(this.w, j, c);
     marcarJovem(this.w, j, c, pais, !!paisNome);
     return j;
   }
@@ -864,6 +866,7 @@ export class Academia {
     this.entrada[j] = dia;
     this.ovrInicio[j] = st.ovrNat(j);
     if (this.w.mercado) { this.w.mercado.contratos.chegada[j] = dia; this.w.mercado.contratos.formadoClube[j] = c; }
+    marcarNossaAcademia(this.w, j, c);
     if (st.idade(j, dia) >= CJ.idade) this.contratoJunior(j, c, dia);
     const lista = esc === ESC.sub21 ? this.sub21 : this.sub18, max = esc === ESC.sub21 ? ESCALOES.sub21.maximo : ESCALOES.sub18.maximo;
     if (lista[c].length > max) { const pior = lista[c].filter((x) => x !== j).sort((a, b) => st.pot[a] - st.pot[b])[0]; if (pior !== undefined) this.libertar(pior, dia); }

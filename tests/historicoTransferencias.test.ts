@@ -4,6 +4,11 @@ import { mundo } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
 import { historicoTransferencias } from '../src/jogo/vistasA4.ts';
 import { linhaJogador, vistaJogador } from '../src/jogo/vistas.ts';
+import { Sessao } from '../src/jogo/sessao.ts';
+import { fontePacotes } from '../src/data/fonteNode.ts';
+import { migrarNossaAcademia } from '../src/academia/nossaAcademia.ts';
+import { ESC } from '../src/academia/academia.ts';
+import { Rng } from '../src/core/rng.ts';
 
 let w: World;
 const D = (y: number, m: number, d: number) => Math.floor(Date.UTC(y, m - 1, d) / 864e5);
@@ -30,21 +35,36 @@ describe('histórico de transferências', () => {
     expect(h[1].linhas[2]).toMatchObject({ nome: st.nomes[x], outro: w.clubes[o].nome, valor: 12e6 });
   });
 
-  it('selo «Jovem da Academia»: só para jogadores do clube do utilizador formados nele', () => {
-    const m = w.mercado!, st = w.jogadores!, c = w.ligaPorId('POR1').clubes[0];
-    const [j, k] = m.plantel(c);
-    const fc = m.contratos.formadoClube, g = [fc[j], fc[k]];
-    fc[j] = c; fc[k] = c === 0 ? 1 : 0;
-    const dia = D(2026, 7, 10), u = w.motor!.clubeUtilizador, outro = w.ligaPorId('ESP1').clubes[0];
-    w.motor!.clubeUtilizador = c;
-    expect(linhaJogador(w, j, dia).academia).toBe(true);
-    expect(linhaJogador(w, k, dia).academia).toBeUndefined();
-    // Formado no clube onde está, mas o clube não é o do utilizador: sem selo na linha e na ficha.
-    w.motor!.clubeUtilizador = outro;
-    expect(linhaJogador(w, j, dia).academia).toBeUndefined();
-    expect(vistaJogador(w, j, dia, outro).linha.academia).toBeUndefined();
-    w.motor!.clubeUtilizador = u;
-    [fc[j], fc[k]] = g;
-    expect(st.clube[j]).toBe(c);
-  });
+  it('selo «Jovem da Academia»: Sub-21/Sub-18 iniciais do clube do utilizador e quem a academia recebe depois; fica até à reforma', async () => {
+    const s = new Sessao(fontePacotes()), paises = await s.novoMundo(2026);
+    s.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[0].id, { nome: 'T', perfilDono: 'dono-banca' });
+    const w = s.w!, st = w.jogadores!, ac = w.academia!, k = w.mercado!.contratos, c = s.clube, dia = s.hoje, o = w.ligaPorId('ESP1').clubes[0];
+    const selo = (j: number) => linhaJogador(w, j, dia).academia === true && vistaJogador(w, j, dia, c).linha.academia === true;
+    const jovens = [...ac.sub21[c], ...ac.sub18[c]];
+    expect(jovens.length).toBeGreaterThan(20);
+    expect(jovens.every(selo)).toBe(true);
+    // Equipa principal: ninguém, nem os que o início do mundo sorteia como formados no clube.
+    const principal = w.mercado!.plantel(c);
+    expect(principal.some((j) => k.formadoClube[j] === c)).toBe(true);
+    expect(principal.some(selo)).toBe(false);
+    // Academias dos outros clubes: nunca.
+    expect([...ac.sub21[o], ...ac.sub18[o]].some(selo)).toBe(false);
+    // Nova geração: só a nossa.
+    const rng = Rng.de(1, 'teste-selo'), novo = (x: number) => ac.criarJovem(x, 16, { pot: 70, ovr18: 50 }, dia, rng, ESC.sub18, w.clubes[x].pais);
+    const nosso = novo(c), deles = novo(o);
+    expect(selo(nosso)).toBe(true);
+    expect(selo(deles)).toBe(false);
+    // Comprado para a nossa academia: sem selo. Vendido por nós: mantém-no.
+    const comprado = ac.sub18[o][0], vendido = ac.sub18[c][0];
+    ac.transferirJovem(comprado, c, dia); ac.transferirJovem(vendido, o, dia);
+    expect(selo(comprado)).toBe(false);
+    expect(selo(vendido)).toBe(true);
+    // Gravação antiga (sem a marca): recupera os mesmos.
+    const certos = [...k.nossaAcademia].sort((a, b) => a - b);
+    k.nossaAcademia.clear(); migrarNossaAcademia(w, c);
+    expect([...k.nossaAcademia].sort((a, b) => a - b)).toEqual(certos);
+    // Retirado: perde-o.
+    st.clube[vendido] = -2;
+    expect(linhaJogador(w, vendido, dia).academia).toBeUndefined();
+  }, 120000);
 });

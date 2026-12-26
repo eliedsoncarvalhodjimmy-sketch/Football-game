@@ -34,6 +34,7 @@ import { selosJogador, type SelosJogador } from './vistasPremios.ts';
 import { DISPOSICAO_CAMPO } from '../config/interface.ts';
 import { corpoJogador, ESC } from '../academia/academia.ts';
 import { ESCALOES } from '../config/academia.ts';
+import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 
 const DIA_MS = 864e5;
 const anoDe = (dia: number) => new Date(dia * DIA_MS).getUTCFullYear();
@@ -50,7 +51,7 @@ export interface LinhaJogador {
   fadiga: number; ritmo: number; tectoCondicao: number;
   fimContrato: number | null; salario: number; estado: 'apto' | 'lesionado' | 'suspenso'; estadoTexto: string;
   rosto: string; escalao: Escalao; valor?: number; numero?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
-  /** Jogador do clube do utilizador formado na academia desse clube (selo «Jovem da Academia», 21/12/2026; só o nosso clube desde 26/12/2026). */
+  /** Da academia do clube do utilizador (selo «Jovem da Academia»: `academia/nossaAcademia.ts`). */
   academia?: boolean;
   /** Basco ou formado no País Basco: o Athletic Club pode contratá-lo (25/12/2026; só com esse clube no mundo). */
   basco?: boolean;
@@ -180,7 +181,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
     rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: ac?.juventude.paisRosto(j) ?? pais, idade, posicao: pos, clubeId: c >= 0 ? w.clubes[c].id : '' },
       { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }),
     escalao,
-    ...(c >= 0 && c === w.motor?.clubeUtilizador && w.mercado?.contratos.formadoClube[j] === c ? { academia: true } : {}),
+    ...(daNossaAcademia(w, j) ? { academia: true } : {}),
     ...(clubesComPolitica(w).size && basco(w, j) ? { basco: true } : {}),
     ...(escalao !== 'principal' && ac ? { potencial: potencialEstimado(st, j), conselho: TEXTO_CONSELHO[ac.conselho(j, dia)] ?? '', evolucao: st.ovrNat(j) - (ac.ovrInicio[j] || st.ovrNat(j)) } : {}),
   };

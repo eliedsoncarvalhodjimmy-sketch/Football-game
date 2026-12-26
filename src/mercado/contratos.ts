@@ -31,6 +31,8 @@ export class Contratos {
    *  um empréstimo nem as renovações). Só se vende depois de CONTRATO.venda_minima_dias. */
   assinou = new Int32Array(0);
   formadoClube = new Int32Array(0);
+  /** Jogadores da academia do clube do utilizador (selo «Jovem da Academia»: `academia/nossaAcademia.ts`). */
+  nossaAcademia = new Set<number>();
   /** Primeiro contrato de jovem: aumento após N jogos na equipa principal (0 = sem cláusula). */
   aumentoJogos = new Uint16Array(0);
   /** Descontentamento (0–100) e livre desde (dia; 0 = não está livre). */

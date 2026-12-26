@@ -13,6 +13,7 @@ import { vistaFinais, type VistaFinais } from './vistaFinais.ts';
 import { vistaCurso, type VistaCurso } from './vistaCurso.ts';
 import { chamados } from '../match/criterio.ts';
 import { Juventude } from '../academia/juventude.ts';
+import { iniciarNossaAcademia, migrarNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
 import { camadaVazia, camadaComEdicoes, fundirJogador, fundirPlano, type CamadaEdicoes, type EdicaoJogador } from '../editor/camada.ts';
 import { entidadeGerada, existeEntidade, fichaEntidade, listaEntidades, type AlvoEntidade, type CamposPlanos, type FichaEntidade, type FiltrosEntidade } from '../editor/entidades.ts';
@@ -423,6 +424,7 @@ export class Sessao {
     const c = w.idx(clubeId);
     this.clube = c;
     w.motor?.definirClubeUtilizador(c);
+    iniciarNossaAcademia(w, c);
     if (w.economia) {
       w.economia.controladores[c] = new ControladorUtilizador();
       // Carteira pessoal do Presidente: a fortuna do perfil de partida ou, sem ela, a do dono do clube.
@@ -1190,6 +1192,8 @@ export class Sessao {
     // nacionalidade, PA equivalente ao potencial) — nada se apaga.
     if (w.academia && !w.academia.juventude) w.academia.juventude = new Juventude(w, w.academia);
     w.academia?.juventude.garantir();
+    // 26/12/2026: selo «Jovem da Academia» (gravações antigas: pelos registos da academia e do mercado).
+    migrarNossaAcademia(w, this.clube);
     // 19/12/2026: filosofia de jogo dos clubes (gravações antigas: o estilo do treinador principal actual).
     w.economia?.ia?.garantirEstilos();
     // 25/12/2026: o chefe de desenvolvimento juvenil passa a ter filosofia de jogo.

@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
 import { mesesParaIdeias } from '../equipa/entrosamento.ts';
 import type { BalancoAnual } from '../economia/balanco.ts';
@@ -506,7 +507,7 @@ function epocaDoDia(dia: number) { const d = new Date(dia * 864e5); return d.get
 /** Histórico de transferências de um clube (contratações, vendas, empréstimos de e para), por época. Os acordos de
  *  pré-contrato não contam: conta a chegada do jogador, quando fica livre. */
 export function historicoTransferencias(w: World, c: number, desde = -Infinity): VistaEscritorio['historico'] {
-  const st = w.jogadores!, m = w.mercado!, fc = m.contratos.formadoClube;
+  const st = w.jogadores!, m = w.mercado!;
   const porEpoca = new Map<number, LinhaHistTransf[]>();
   for (const x of m.registo) {
     if (x.dia < desde || x.tipo === 'pre_contrato' || (x.de !== c && x.para !== c) || x.de === x.para) continue;
@@ -515,7 +516,7 @@ export function historicoTransferencias(w: World, c: number, desde = -Infinity):
     const outro = chega ? (x.de >= 0 ? w.clubes[x.de].nome : 'Sem clube') : (x.para >= 0 ? w.clubes[x.para].nome : 'Sem clube');
     const e = epocaDoDia(x.dia);
     const l = porEpoca.get(e) ?? [];
-    l.push({ tipo, id: st.ids[x.jogador], nome: st.nomes[x.jogador], pos: POSICOES[st.posNat[x.jogador]], idade: x.idade, ovr: x.ovr, outro, valor: x.fee, data: dataPt(x.dia), academia: fc[x.jogador] === c });
+    l.push({ tipo, id: st.ids[x.jogador], nome: st.nomes[x.jogador], pos: POSICOES[st.posNat[x.jogador]], idade: x.idade, ovr: x.ovr, outro, valor: x.fee, data: dataPt(x.dia), academia: daNossaAcademia(w, x.jogador) });
     porEpoca.set(e, l);
   }
   return [...porEpoca].sort((a, b) => b[0] - a[0]).map(([e, linhas]) => ({ epoca: rotuloEpoca({ grupo: 'ago_mai', epoca: e }), linhas }));
@@ -535,12 +536,12 @@ export function vistaEscritorio(w: World, c: number, dia: number, nome: string, 
     .map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), salario: st.salario[j], fim: anoDe(st.fimContrato[j]),
       pedido: Math.round(Math.min(Math.max(tectoSalario(w, c), st.salario[j]), Math.max(salarioPedido(w, j, m.salarioMercado(j, c, dia), dia), st.salario[j]) * (1 + m.contratos.descontentamento[j] / 200)) / 1000) * 1000,
       descontente: m.contratos.descontentamento[j] >= 40, negociacao: m.util?.activa(j)?.id ?? null, valor: valorMercado(w, j, dia, e.inflacao) }));
-  // Academia (21/12/2026): formados no clube que estão no plantel principal, emprestados, e vendidos durante a carreira.
-  const fc = m.contratos.formadoClube;
-  const formados = m.plantel(c).filter((j) => fc[j] === c);
-  const vendAc = reg.filter((x) => x.de === c && x.tipo !== 'emprestimo' && x.tipo !== 'pre_contrato' && fc[x.jogador] === c);
+  // Academia (21/12/2026): os da nossa academia (os do selo) que estão no plantel principal, emprestados, e vendidos durante a carreira.
+  const na = m.contratos.nossaAcademia;
+  const formados = m.plantel(c).filter((j) => na.has(j));
+  const vendAc = reg.filter((x) => x.de === c && x.tipo !== 'emprestimo' && x.tipo !== 'pre_contrato' && na.has(x.jogador));
   const academia = { noPlantel: formados.length, noPlantelIds: formados.map((j) => st.ids[j]),
-    vendidos: vendAc.length, receitas: vendAc.reduce((t, x) => t + x.fee, 0), emprestados: [...m.contratos.emprestimo].filter(([j, em]) => em.dono === c && fc[j] === c).length };
+    vendidos: vendAc.length, receitas: vendAc.reduce((t, x) => t + x.fee, 0), emprestados: [...m.contratos.emprestimo].filter(([j, em]) => em.dono === c && na.has(j)).length };
   return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, titulos, compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), balancos: e.clubes.livroClube === c ? [...e.clubes.balancosEpoca].reverse() : [], academia };
 }
 
