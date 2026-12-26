@@ -12,6 +12,7 @@ import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
 import { vistaFinais, type VistaFinais } from './vistaFinais.ts';
 import { vistaCurso, type VistaCurso } from './vistaCurso.ts';
 import { chamados } from '../match/criterio.ts';
+import { MAXIMO_JUVENIL } from '../config/academia.ts';
 import { Juventude } from '../academia/juventude.ts';
 import { iniciarNossaAcademia, migrarNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
@@ -697,7 +698,7 @@ export class Sessao {
         const ac = w.academia!;
         if (!ac.excedente.has(c)) throw new Error('Não há decisão de excedente pendente.');
         const lib = cmd.libertar.map(idx);
-        if (ac.sub18[c].length - lib.length > 30) throw new Error('O Sub-18 continua acima do máximo (30).');
+        if (ac.sub18[c].filter((x) => !lib.includes(x)).length > MAXIMO_JUVENIL) throw new Error(`O Sub-18 continua acima do máximo (${MAXIMO_JUVENIL}).`);
         ac.decidirExcedente(c, dia, lib);
         break;
       }

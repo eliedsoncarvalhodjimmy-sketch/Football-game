@@ -1,13 +1,15 @@
 // Academia e juniores (Prompt 4, Bloco C). Todos os números do bloco; os valores por país estão marcados "gerado".
-import { DATA_SOURCE, ACADEMIA_FM } from './fm27.ts';
 
 /** Dois escalões por clube (não há sub-17, sub-19 nem sub-23). Cadeia: Intake → Sub-18 → Sub-21 → equipa principal.
  *  Sub-18 com máximo 30 (resposta do utilizador à Paragem 2 do plano juvenil): o intake de 6–12 por ano entra todo no Sub-18;
  *  o excedente é libertado na passagem de época (fim de Julho), por proposta do gestor da academia. */
-/** Modo fm27 (Prompt 13, 2.3): máximo 23 nos dois escalões (ACADEMIA_FM); no modo gerado ficam os do plano juvenil. */
+/** Máximo de jogadores nos planteis do Sub-21 e do Sub-18 (26/12/2026, pedido do utilizador: 30 nos dois, em qualquer modo). */
+export const MAXIMO_JUVENIL = 30;
+
+/** `gerados_inicio`: juniores que o modo gerado cria no Sub-21 de cada clube no arranque do mundo (não é um limite). */
 export const ESCALOES = {
-  sub18: { idade: [15, 18] as [number, number], maximo: DATA_SOURCE === 'fm27' ? ACADEMIA_FM.maximo : 30 },
-  sub21: { idade: [19, 21] as [number, number], maximo: DATA_SOURCE === 'fm27' ? ACADEMIA_FM.maximo : 18 },
+  sub18: { idade: [15, 18] as [number, number], maximo: MAXIMO_JUVENIL },
+  sub21: { idade: [19, 21] as [number, number], maximo: MAXIMO_JUVENIL, gerados_inicio: 16 },
 };
 
 /** Excedente do Sub-18: na passagem de época o gestor propõe quem libertar; a IA decide logo, o utilizador até ao mês indicado

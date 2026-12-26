@@ -92,7 +92,6 @@ export const PLANTEL_FM = {
 
 /** Academia a partir dos secundários do FM27 (2.3). Só no modo fm27 (no gerado ficam os escalões do plano juvenil). */
 export const ACADEMIA_FM = {
-  maximo: 23,
   minimo: 18,
   pontuacao: { sub18: { ovr: 0.35, pot: 0.65 }, sub21: { ovr: 0.6, pot: 0.4 } },
   /** Garantidos primeiro (se existirem), por grupo de posições; depois por pontuação. */

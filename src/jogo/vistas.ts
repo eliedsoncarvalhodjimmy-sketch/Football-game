@@ -33,7 +33,7 @@ import { valorMercado } from '../mercado/valor.ts';
 import { selosJogador, type SelosJogador } from './vistasPremios.ts';
 import { DISPOSICAO_CAMPO } from '../config/interface.ts';
 import { corpoJogador, ESC } from '../academia/academia.ts';
-import { ESCALOES } from '../config/academia.ts';
+import { ESCALOES, MAXIMO_JUVENIL } from '../config/academia.ts';
 import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 
 const DIA_MS = 864e5;
@@ -212,7 +212,7 @@ export function vistaPlantel(w: World, c: number, dia: number): VistaPlantel {
   });
   const b = w.balneario && w.balneario.c === c ? w.balneario : null, cap = b ? b.capitaoActual(dia) : -1;
   const capitao = b && cap >= 0 ? { id: st.ids[cap], nome: st.nomes[cap], escolhido: b.capitao >= 0 && st.clube[b.capitao] === c, satisfacao: Math.round(b.satisfacao), pendentes: b.pedidos.filter((p) => p.estado === 'aberto').length } : null;
-  return { clube: w.clubes[c].nome, cores: w.clubes[c].cores, principal, sub21: jov(ac?.sub21[c], 'sub21'), sub18: jov(ac?.sub18[c], 'sub18'), maxSub: 30, emprestados, capitao, entrosamento: vistaEntrosamentoPlantel(w, c, dia, principal) };
+  return { clube: w.clubes[c].nome, cores: w.clubes[c].cores, principal, sub21: jov(ac?.sub21[c], 'sub21'), sub18: jov(ac?.sub18[c], 'sub18'), maxSub: MAXIMO_JUVENIL, emprestados, capitao, entrosamento: vistaEntrosamentoPlantel(w, c, dia, principal) };
 }
 
 export function escalaoDe(w: World, j: number): Escalao {

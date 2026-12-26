@@ -8,6 +8,7 @@ import { importarFm27, assinatura } from '../src/fm27/importador.ts';
 import { parseCsv, toCsv } from '../src/data/csv.ts';
 import { fontePacotes, temImportacaoFm27, RAIZ_REPO } from '../src/data/fonteNode.ts';
 import { construirMundo, diaInicioMundo } from '../src/engine/world.ts';
+import { MAXIMO_JUVENIL } from '../src/config/academia.ts';
 import { DATA_SOURCE, ACADEMIA_FM, PLANTEL_FM } from '../src/config/fm27.ts';
 import { MARCA_FM } from '../src/players/store.ts';
 import { avisoOrigem } from '../src/jogo/sessao.ts';
@@ -105,7 +106,7 @@ describe.skipIf(!comImportacao)('Prompt 13, Bloco 2 — mundo com os dados do FM
       const excedentes = w.plantel[c].filter((j) => st.marcaFm[j] & MARCA_FM.excedente).length;
       if (n > PLANTEL_FM.maximo) expect(excedentes).toBe(n - PLANTEL_FM.maximo);
       for (const L of [ac.sub18[c], ac.sub21[c]]) {
-        expect(L.length).toBeLessThanOrEqual(ACADEMIA_FM.maximo);
+        expect(L.length).toBeLessThanOrEqual(MAXIMO_JUVENIL);
         expect(L.length).toBeGreaterThanOrEqual(ACADEMIA_FM.minimo);
         // Gerados nunca acima da mediana dos reais do escalão.
         const reais = L.filter((j) => st.origem[j] === 1).map((j) => st.ovrNat(j)).sort((a, b) => a - b);

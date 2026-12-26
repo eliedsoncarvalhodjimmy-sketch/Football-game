@@ -372,7 +372,7 @@ export class Academia {
     // Os escalões já existentes: os que sobreviveram às selecções anteriores (o melhor de dois sorteios).
     const melhor = () => { const a = this.sortearJovem(c, rng), b = this.sortearJovem(c, rng); return a.pot >= b.pot ? a : b; };
     // Sub-18: quatro idades de intakes, já depois das saídas (até 2 abaixo do máximo); Sub-21: 2 abaixo do máximo.
-    const n18 = Math.min(ESCALOES.sub18.maximo - 2, Math.round(3.3 * this.volumeIntake(c))), n21 = ESCALOES.sub21.maximo - 2;
+    const n18 = Math.min(ESCALOES.sub18.maximo - 2, Math.round(3.3 * this.volumeIntake(c))), n21 = ESCALOES.sub21.gerados_inicio;
     for (let k = 0; k < n21; k++) this.sub21[c].push(this.gerarJovem(c, 19 + rng.next() * 3, melhor(), dia, rng, ESC.sub21));
     for (let k = 0; k < n18; k++) this.sub18[c].push(this.gerarJovem(c, 15 + rng.next() * 3.9, melhor(), dia, rng, ESC.sub18));
   }
@@ -548,6 +548,8 @@ export class Academia {
   /** Sobe um jogador do Sub-18 ao Sub-21 (decisão do utilizador). */
   subirAoSub21(j: number) {
     if (this.escalao[j] !== ESC.sub18) throw new Error('Não está no Sub-18.');
+    const cheio = this.vagaEscalao(this.w.jogadores!.clube[j], ESC.sub21);
+    if (cheio) throw new Error(`${cheio}.`);
     this.moverPara(j, ESC.sub21, this.w.jogadores!.clube[j]);
   }
 
@@ -568,6 +570,23 @@ export class Academia {
     this.garantir();
     this.moverPara(j, esc, c);
     this.entrada[j] = dia;
+    this.respeitarMaximo(c, esc, dia, j);
+  }
+
+  /** Escalão acima do máximo: saem os de menor potencial (nunca quem acabou de entrar). No clube do utilizador fica o aviso. */
+  private respeitarMaximo(c: number, esc: number, dia: number, novo: number) {
+    const st = this.w.jogadores!, sub21 = esc === ESC.sub21, L = sub21 ? this.sub21 : this.sub18, max = sub21 ? ESCALOES.sub21.maximo : ESCALOES.sub18.maximo;
+    while (L[c].length > max) {
+      const pior = L[c].filter((x) => x !== novo).sort((a, b) => st.pot[a] - st.pot[b])[0];
+      if (pior === undefined) return;
+      this.libertarExcedente(pior, c, dia, sub21);
+    }
+  }
+
+  private libertarExcedente(j: number, c: number, dia: number, sub21: boolean) {
+    this.libertar(j, dia);
+    const u = this.w.mercado?.util;
+    if (u && u.clube === c) u.avisar(dia, `${this.w.jogadores!.nomes[j]} deixa o clube: o ${sub21 ? 'Sub-21' : 'Sub-18'} passou o máximo de ${sub21 ? ESCALOES.sub21.maximo : ESCALOES.sub18.maximo} jogadores.`);
   }
 
   private moverPara(j: number, esc: number, c: number) {
@@ -605,7 +624,11 @@ export class Academia {
       mk.contratos.emprestimo.delete(j);
       this.tirar(j);
       st.clube[j] = em.dono;
-      if (w.liga[em.dono] >= 0) this.moverPara(j, st.idade(j, dia) >= 19 ? ESC.sub21 : ESC.sub18, em.dono);
+      if (w.liga[em.dono] >= 0) {
+        const esc = st.idade(j, dia) >= 19 ? ESC.sub21 : ESC.sub18;
+        this.moverPara(j, esc, em.dono);
+        this.respeitarMaximo(em.dono, esc, dia, j);
+      }
     }
     // Reserva (modo fm27): contrato a acabar → sai; os de 18+ ficam listados (empréstimo ou venda).
     for (const j of [...this.reserva[c]]) {
@@ -701,7 +724,7 @@ export class Academia {
       }
     }
     // Sub-21 acima do limite: saem os piores.
-    while (this.sub21[c].length > ESCALOES.sub21.maximo) this.libertar(ord([...this.sub21[c]]).pop()!, dia);
+    while (this.sub21[c].length > ESCALOES.sub21.maximo) this.libertarExcedente(ord([...this.sub21[c]]).pop()!, c, dia, true);
 
     // 3. Excedente do Sub-18 (o intake de Junho entra todo): o gestor propõe libertar os piores; a IA decide logo.
     // Os 15–17 da reserva (modo fm27) saem pela mesma proposta do gestor.
@@ -868,8 +891,7 @@ export class Academia {
     if (this.w.mercado) { this.w.mercado.contratos.chegada[j] = dia; this.w.mercado.contratos.formadoClube[j] = c; }
     marcarNossaAcademia(this.w, j, c);
     if (st.idade(j, dia) >= CJ.idade) this.contratoJunior(j, c, dia);
-    const lista = esc === ESC.sub21 ? this.sub21 : this.sub18, max = esc === ESC.sub21 ? ESCALOES.sub21.maximo : ESCALOES.sub18.maximo;
-    if (lista[c].length > max) { const pior = lista[c].filter((x) => x !== j).sort((a, b) => st.pot[a] - st.pot[b])[0]; if (pior !== undefined) this.libertar(pior, dia); }
+    this.respeitarMaximo(c, esc, dia, j);
   }
 
   /** Transfere um júnior para a academia de outro clube, pagando a compensação de formação. */
@@ -885,11 +907,9 @@ export class Academia {
       for (const p of parts) e.clubes.lancar(p.clube, 'transferencias', valor * p.fraccao);
     }
     const esc = st.idade(j, dia) >= 19 ? ESC.sub21 : ESC.sub18;
-    const lista = esc === ESC.sub21 ? this.sub21 : this.sub18;
     this.moverPara(j, esc, para);
     // Sem vaga: sai o pior do escalão de destino.
-    const max = esc === ESC.sub21 ? ESCALOES.sub21.maximo : ESCALOES.sub18.maximo;
-    if (lista[para].length > max) { const pior = lista[para].filter((x) => x !== j).sort((a, b) => st.pot[a] - st.pot[b])[0]; if (pior !== undefined) this.libertar(pior, dia); }
+    this.respeitarMaximo(para, esc, dia, j);
     this.entrada[j] = dia;
     if (w.mercado) {
       w.mercado.contratos.chegada[j] = dia;

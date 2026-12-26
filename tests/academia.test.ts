@@ -1,9 +1,9 @@
 // Prompt 4, Bloco C: academia e juniores.
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo, COM_FM27 } from './helpers.ts';
-import { DATA_SOURCE } from '../src/config/fm27.ts';
 import { diaInicioMundo, type World } from '../src/engine/world.ts';
 import { ESC } from '../src/academia/academia.ts';
+import { Rng } from '../src/core/rng.ts';
 import { ESCALOES, COMPENSACAO } from '../src/config/academia.ts';
 import JUV from '../src/config/juventude/juventude.json';
 import { ControladorIA } from '../src/club/controlador.ts';
@@ -20,7 +20,8 @@ describe('estrutura', () => {
     const k = ac.contagens();
     expect(k.individuais).toBeGreaterThan(30000);
     expect(k.individuais).toBeLessThan(50000);
-    expect(ESCALOES.sub18.maximo).toBe(DATA_SOURCE === 'fm27' ? 23 : 30); // Prompt 13, 2.3: máx. 23 no modo fm27
+    expect(ESCALOES.sub18.maximo).toBe(30); // 26/12/2026: 30 nos dois escalões, em qualquer modo
+    expect(ESCALOES.sub21.maximo).toBe(30);
     for (const c of w.ligaPorId('ENG1').clubes) {
       expect(ac.sub18[c].length).toBeLessThanOrEqual(ESCALOES.sub18.maximo);
       expect(ac.sub18[c].length).toBeGreaterThan(18);
@@ -105,6 +106,27 @@ describe('passagem de época', () => {
     }
   });
 
+  it('máximo de 30 no Sub-21 e no Sub-18: quem entra num escalão cheio faz sair o de menor potencial; subir a um cheio é recusado', () => {
+    const ac = w.academia!, st = w.jogadores!, c = w.ligaPorId('GER1').clubes[2], o = w.ligaPorId('GER1').clubes[3], d = Math.floor(Date.UTC(2026, 9, 1) / 864e5);
+    const rng = Rng.de(3, 'teste-maximo'), novo = (x: number, idade: number, esc: number) => ac.criarJovem(x, idade, { pot: 60, ovr18: 45 }, d, rng, esc, w.clubes[x].pais);
+    while (ac.sub18[c].length < 30) ac.sub18[c].push(novo(c, 16, ESC.sub18));
+    while (ac.sub21[c].length < 30) ac.sub21[c].push(novo(c, 20, ESC.sub21));
+    for (const [esc, L, idade] of [[ESC.sub18, ac.sub18, 16], [ESC.sub21, ac.sub21, 20]] as const) {
+      const j = novo(o, idade, esc), pior = [...L[c]].sort((a, b) => st.pot[a] - st.pot[b])[0];
+      L[o].push(j);
+      ac.transferirJovem(j, c, d);
+      expect(L[c].length).toBe(30);
+      expect(L[c]).toContain(j);
+      expect(L[c]).not.toContain(pior);
+      expect(ac.vagaEscalao(c, esc)).toContain('cheio (30)');
+    }
+    const sobe = ac.sub18[c][0];
+    expect(() => ac.subirAoSub21(sobe)).toThrow('Sub-21 cheio (30)');
+    ac.libertar(ac.sub21[c][0], d);
+    ac.subirAoSub21(sobe);
+    expect(ac.sub21[c]).toContain(sobe);
+  });
+
   it('excedente do Sub-18: a IA liberta logo; o utilizador recebe a proposta do gestor e decide', () => {
     const ac = w.academia!;
     const [a, b] = [w.ligaPorId('ITA1').clubes[2], w.ligaPorId('ITA1').clubes[3]];
@@ -144,7 +166,6 @@ describe('passagem de época', () => {
 
   it('a reposição gerada do Prompt 2 deixou de existir (as vagas enchem-se com a academia e o mercado)', async () => {
     const { renovarPlantel } = await import('../src/players/evolucao.ts');
-    const { Rng } = await import('../src/core/rng.ts');
     const st = w.jogadores!;
     const c = w.ligaPorId('ENG1').clubes[5];
     const n0 = st.n;
@@ -209,7 +230,6 @@ describe('dados para a interface', () => {
 
 describe('respostas à Paragem C', () => {
   it('intake pela tabela do utilizador (convertida): ~49% com potencial 65–75, extremos (95+) raríssimos; tecto de OVR até aos 18', async () => {
-    const { Rng } = await import('../src/core/rng.ts');
     const ac = w.academia!, st = w.jogadores!;
     const inv = (x: number) => 99 - (99 - x) / 1.6;
     const rng = Rng.de(5, 'teste');
