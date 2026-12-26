@@ -54,9 +54,15 @@ describe('histórico de transferências', () => {
     const nosso = novo(c), deles = novo(o);
     expect(selo(nosso)).toBe(true);
     expect(selo(deles)).toBe(false);
-    // Comprado para a nossa academia: sem selo. Vendido por nós: mantém-no.
+    // Trazidos pelos olheiros de jovens (da academia de outro clube ou sem clube): com selo.
+    const doOutro = ac.sub18[o][1], semClube = novo(o);
+    ac.sair(semClube); st.clube[semClube] = -2; ac.missoes.externos.set(semClube, { ate: dia + 100 } as never);
+    ac.missoes.missoes.push({ clube: c, nomes: [{ jogador: doOutro }, { jogador: semClube }] } as never);
+    for (const j of [doOutro, semClube]) { expect(selo(j)).toBe(false); expect(typeof ac.missoes.contratar(c, j, dia)).toBe('number'); expect(selo(j)).toBe(true); }
+    // Comprado no mercado para a nossa academia: sem selo. Vendido por nós: mantém-no.
     const comprado = ac.sub18[o][0], vendido = ac.sub18[c][0];
-    ac.transferirJovem(comprado, c, dia); ac.transferirJovem(vendido, o, dia);
+    w.mercado!.registo.push({ dia, tipo: 'transferencia', jogador: comprado, de: o, para: c, fee: 1e6, valor: 1e6, idade: 17, ovr: 50 });
+    ac.entrarEscalao(comprado, c, ESC.sub18, dia); ac.transferirJovem(vendido, o, dia);
     expect(selo(comprado)).toBe(false);
     expect(selo(vendido)).toBe(true);
     // Gravação antiga (sem a marca): recupera os mesmos.

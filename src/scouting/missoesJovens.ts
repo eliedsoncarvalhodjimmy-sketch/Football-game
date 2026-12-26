@@ -4,6 +4,7 @@
 // peso, OVR e PT em intervalo, clube). Uma missão de cada vez por olheiro de jovens (0–3 por clube).
 // Os nomes vêm das academias do jogo (Sub-18 e Sub-21 dos clubes desse país) e de clubes locais fora do jogo (gerados no
 // relatório, fora do mundo até serem contratados).
+import { marcarNossaAcademia } from '../academia/nossaAcademia.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { elegivel, marcarJovem, recusaPolitica } from '../mercado/politicaClube.ts';
 import { Rng } from '../core/rng.ts';
@@ -212,7 +213,9 @@ export class MissoesJovens {
     if (pol) return pol;
     if (st.clube[j] >= 0) {
       if (!this.ac.escalao[j]) return 'já não está num escalão de formação';
-      return this.ac.transferirJovem(j, c, dia);
+      const pago = this.ac.transferirJovem(j, c, dia);
+      marcarNossaAcademia(w, j, c);
+      return pago;
     }
     if (!this.externos.has(j)) return 'o rasto do jogador perdeu-se';
     const valor = this.compensacao(c, j, dia);
