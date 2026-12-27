@@ -51,7 +51,7 @@ export interface Dados {
   /** Contagens de registos por pacote e origem, para o validate-pack. */
   contagens: Record<string, Record<string, Record<Origem | 'sem_origem', number>>>;
   /** Importação do FM27 (Prompt 13): assinatura dos ficheiros e clubes donos fora do mundo (empréstimos). */
-  fm27?: { assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null; rostos?: IndiceRostosFm27 | null; arranque?: DadosArranque | null; titulos?: IndiceTitulos | null } | null;
+  fm27?: { staff?: { fichas: string; topo: string } | null; assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null; rostos?: IndiceRostosFm27 | null; arranque?: DadosArranque | null; titulos?: IndiceTitulos | null } | null;
 }
 
 const ORIGENS: Origem[] = ['real', 'gerado', 'teste', 'manual'];
@@ -121,7 +121,9 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
       const arrTxt = await ds.lerTexto(id, 'arranque.json');
       // Títulos reais dos clubes (Prompt 29; privados): fora do mundo e das gravações.
       const titTxt = await ds.lerTexto(id, 'titulos.json');
-      if (a) fm27 = { assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes, rostos: rosTxt ? json<IndiceRostosFm27>(rosTxt, `${id}/rostos.json`, erros) : null, arranque: arrTxt ? json<DadosArranque>(arrTxt, `${id}/arranque.json`, erros) : null, titulos: titTxt ? json<IndiceTitulos>(titTxt, `${id}/titulos.json`, erros) : null };
+      // Fichas do staff e treinadores de topo (Prompt 30; privados): lidas só quando o mundo precisa delas.
+      const ficTxt = await ds.lerTexto(id, 'staff.csv'), topoTxt = await ds.lerTexto(id, 'staff_topo.csv');
+      if (a) fm27 = { staff: ficTxt ? { fichas: ficTxt, topo: topoTxt ?? '' } : null, assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes, rostos: rosTxt ? json<IndiceRostosFm27>(rosTxt, `${id}/rostos.json`, erros) : null, arranque: arrTxt ? json<DadosArranque>(arrTxt, `${id}/arranque.json`, erros) : null, titulos: titTxt ? json<IndiceTitulos>(titTxt, `${id}/titulos.json`, erros) : null };
       continue;
     }
     if (id.startsWith('_')) continue;

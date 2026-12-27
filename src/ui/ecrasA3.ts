@@ -1,5 +1,6 @@
 // Ecrãs da Parte A3 (desenho do protótipo, dados reais do motor): Mercado (com a negociação), Academia e Recrutamento.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
+import { valStaff } from './ecraStaff.ts';
 import type { VistaMercado, VistaNegociacao, VistaScouting, VistaAcademia, LinhaMercado, TabelaJuvenil } from '../jogo/vistasA3.ts';
 import { avaliarClube, avaliarJogador, faltasJogador, type PropostaJogador } from '../mercado/mercadoUtilizador.ts';
 import { MAPA_MUNDO, ZOOM_MAPA } from './mapaMundo.ts';
@@ -270,7 +271,7 @@ export function htmlScouting(v: VistaScouting, ui: UiAcademia, shortlist: LinhaM
   const ligasSel = ui.ligasScout ?? v.atribuicao.map((x) => x.id);
   return cabAcademia(ui) + `<div class="grelha">${foto}
     <section class="c s3"><h2>Nível do recrutamento</h2><div class="num grande">${v.recrutamento}<span class="muted" style="font-size:20px">/10</span></div><div class="rot">+${v.recrutamento * 10}% observações por semana</div><div class="rot" style="margin-top:6px">Sobe no ecrã das Infraestruturas.</div></section>
-    <section class="c s9"><h2>Equipa de scouting</h2><div class="sc-grelha">${v.equipa.map((m) => `<div class="sc-membro"><span class="avatar avatar-ini" style="width:46px;height:46px;font-size:17px">${iniciais(m.nome)}</span><div class="sc-info"><div><b>${esc(m.nome)}</b> <span class="muted">· ${m.cargo} · ${m.idade} anos</span></div><div class="rot">nível ${m.nivel}</div>
+    <section class="c s9"><h2>Equipa de scouting</h2><div class="sc-grelha">${v.equipa.map((m) => `<div class="sc-membro"><span class="avatar avatar-ini" style="width:46px;height:46px;font-size:17px">${iniciais(m.nome)}</span><div class="sc-info"><div><b>${esc(m.nome)}</b> <span class="muted">· ${m.cargo} · ${m.idade} anos</span></div><div>${valStaff(m.val)}</div>
       <div class="sc-atr">${m.atributos.map(([a, x]) => `<span class="chip ${x >= 15 ? 'bom' : x >= 10 ? '' : 'aviso'}">${a} <b>${x}</b></span>`).join('')}</div><div class="sc-tarefa">${m.tarefa ? `<span class="chip ${m.tarefa.startsWith('Em missão') ? 'aviso' : 'info'}">${esc(m.tarefa)}</span>` : '<span class="chip bom">Livre</span>'}</div></div></div>`).join('') || '<div class="rot">Sem olheiros. Contratam-se no ecrã do Staff (A4).</div>'}</div></section>
     <section class="c s12"><h2>Missões do olheiro de jovens <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">${v.olheirosJovens} olheiro(s) de jovens · cada um faz uma missão de cada vez</span></h2>
       <div class="missao-grelha">${mapa}

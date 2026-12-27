@@ -18,7 +18,7 @@ describe('Promoções na equipa técnica', () => {
       const p = a.vista({ ecra: 'membroStaff', id: m.id });
       if (p.ecra !== 'membroStaff') throw new Error();
       expect(p.dados.m.nome).toBe(m.nome);
-      expect(p.dados.atributos.length).toBeGreaterThan(0);
+      expect(p.dados.ficha!.grupos.flatMap((g) => g.atributos)).toHaveLength(22);
     }
     const pf = a.vista({ ecra: 'membroStaff', id: fis.id });
     if (pf.ecra !== 'membroStaff') throw new Error();
@@ -28,12 +28,13 @@ describe('Promoções na equipa técnica', () => {
     expect(s21.cargo).toBe('treinador_assistente');
     if (adj0) expect(adj0.cargo).toBe('treinador_sub21');
     expect(() => a.comando({ tipo: 'promoverStaff', membro: s21.id, para: 'assistente' })).toThrow();
-    const velho = w.motor!.treinadores[c], caixa0 = w.economia!.clubes.caixa[c];
+    const linha = w.fichas.linha(s21.id), velho = w.motor!.treinadores[c], caixa0 = w.economia!.clubes.caixa[c];
     a.comando({ tipo: 'promoverStaff', membro: s21.id, para: 'principal' });
     const t = w.motor!.treinadores[c];
     expect(t.id).toBe(s21.id);
     expect(t.nome).toBe(s21.nome);
-    expect(t.atributos.tactica).toBe(s21.atributos.conhecimento_tactico ?? 10);
+    expect(w.fichas.ovrDe(t.id)).toBeGreaterThan(0); // a mesma ficha, agora como treinador principal
+    expect(w.fichas.linha(t.id)).toBe(linha);
     expect(velho.clube).toBe(-1);
     expect(sm.porClube[c].some((m) => m.id === s21.id)).toBe(false);
     expect(w.economia!.clubes.caixa[c]).toBeLessThanOrEqual(caixa0);

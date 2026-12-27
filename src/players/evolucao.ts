@@ -58,7 +58,7 @@ export function variacaoEsperada(idade: number, gr: boolean, ovr: number, pot: n
 }
 
 /** Aplica uma variação de OVR a um jogador, distribuída pelos atributos da posição natural. */
-export function aplicarVariacao(st: PlayerStore, i: number, delta: number, idade: number, rng: Rng) {
+export function aplicarVariacao(st: PlayerStore, i: number, delta: number, idade: number, rng: Rng, foco?: Float64Array | null) {
   const p = st.posNat[i];
   const rel = RELEVANTES[p];
   const dA = Math.abs(delta) / SENSIBILIDADE[p]; // em pontos de atributo (1–20), pela fórmula do OVR
@@ -66,8 +66,8 @@ export function aplicarVariacao(st: PlayerStore, i: number, delta: number, idade
   let mudou = false;
   const sec = SECUNDARIOS[p], fs = E.secundarios_fraccao;
   if (delta > 0) {
-    for (const k of rel) if (rng.next() < dA && st.atr[base + k] < 20) { st.atr[base + k]++; mudou = true; }
-    for (const k of sec) if (rng.next() < dA * fs && st.atr[base + k] < 20) { st.atr[base + k]++; mudou = true; }
+    for (const k of rel) if (rng.next() < dA * (foco ? foco[k] : 1) && st.atr[base + k] < 20) { st.atr[base + k]++; mudou = true; }
+    for (const k of sec) if (rng.next() < dA * fs * (foco ? foco[k] : 1) && st.atr[base + k] < 20) { st.atr[base + k]++; mudou = true; }
   } else if (delta < 0) {
     for (const k of rel) {
       const f = FISICOS.has(k) ? 1.6 : MENTAIS_TARDIOS.has(k) ? 0.3 : 0.9;
@@ -103,6 +103,9 @@ export function parteMinutosPorOrdem(w: World, st: PlayerStore): (i: number) => 
 /** Evolução de um mês para todos os jogadores com clube. */
 export function evoluirMes(w: World, st: PlayerStore, dia: number, ctx: ContextoEvolucao, so?: (i: number) => boolean) {
   const rng = Rng.de(w.semente, 'evolucao', dia);
+  // Treino por área da equipa técnica de cada clube (Prompt 30).
+  const focos = new Map<number, Float64Array | null>(), sm = w.economia?.staff;
+  const foco = (c: number) => { let f = focos.get(c); if (f === undefined) { f = sm?.focoTreino(c) ?? null; focos.set(c, f); } return f; };
   for (let i = 0; i < st.n; i++) {
     if (st.clube[i] < 0) continue;
     if (so && !so(i)) continue;
@@ -111,7 +114,7 @@ export function evoluirMes(w: World, st: PlayerStore, dia: number, ctx: Contexto
     const esperado = variacaoEsperada(idade, gr, st.ovrNat(i), st.pot[i], st.oculto(i, 'prof'), st.oculto(i, 'amb'), ctx.parteMinutos(i), ctx.desenvolvimentoTreinador(st.clube[i], i), ctx.multCrescimento?.(i) ?? 1) + (ctx.ajuste?.(i) ?? 0);
     const delta = esperado + rng.normal(0, E.ruido);
     if (Math.abs(delta) < 0.01) continue;
-    aplicarVariacao(st, i, delta, idade, rng);
+    aplicarVariacao(st, i, delta, idade, rng, delta > 0 ? foco(st.clube[i]) : null);
   }
 }
 

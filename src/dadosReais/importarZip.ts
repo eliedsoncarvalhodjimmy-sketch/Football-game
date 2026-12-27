@@ -14,7 +14,7 @@ import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
 /** Staff tal como sai do fmsave (sem id_clube): é ligado aos clubes pelo mapa (ligarStaffAoMapa). */
 export const STAFF_SAVE = 'futceo_staff_fm27.csv';
 /** Ficheiros de dados do zip, pelo nome. Além destes: `edicoes.json` e a pasta `logos/` (Fase 2); as faces ficam de fora. */
-export const ACEITES_CSV = [F.jogadores, F.mapa_clubes, F.clubes_reais, F.staff, STAFF_SAVE, F.por_confirmar, F.livres, F.selecoes, F.titulos, F.clubes_fm27];
+export const ACEITES_CSV = [F.jogadores, F.mapa_clubes, F.clubes_reais, F.staff, STAFF_SAVE, F.por_confirmar, F.livres, F.selecoes, F.titulos, F.clubes_fm27, F.staff_topo];
 export const OBRIGATORIOS = [F.jogadores, F.mapa_clubes, F.clubes_reais];
 
 export const EDICOES = 'edicoes.json';
@@ -113,7 +113,7 @@ export function importarDadosReais(c: ConteudoZip, pacotesBase: Pacote[], dataIn
   const { textos } = c;
   const temCsv = OBRIGATORIOS.some((f) => textos[f]);
   const faltam = OBRIGATORIOS.filter((f) => !textos[f]);
-  const extras = !!(c.edicoes || c.logos.size || textos[F.titulos]);
+  const extras = !!(c.edicoes || c.logos.size || textos[F.titulos] || textos[F.staff_topo]);
   const soExtras = !temCsv && extras && anterior.camada;
   if (faltam.length && !soExtras) {
     throw new Error(!temCsv && extras
@@ -149,6 +149,10 @@ export function importarDadosReais(c: ConteudoZip, pacotesBase: Pacote[], dataIn
       if (x.relatorio.uidsDesconhecidos.length) avisos.push(`títulos: ${x.relatorio.uidsDesconhecidos.length} fm_uid fora da lista de clubes`);
     }
   } else if (titAnt && !camada[TITULOS_CAMADA]) camada[TITULOS_CAMADA] = anterior.camada![TITULOS_CAMADA];
+  // OVR e POT dos treinadores de topo (Prompt 30): o do zip ganha; sem ele fica o anterior.
+  const topo = `/${F.overlay}/${F.meta}/${F.staff_topo}`;
+  if (textos[F.staff_topo]) camada[topo] = textos[F.staff_topo];
+  else if (anterior.camada?.[topo] && !camada[topo]) camada[topo] = anterior.camada[topo];
   // Imagens: as anteriores ficam; logos/ do zip substitui a pasta toda; as fotos das edições juntam-se (o zip ganha).
   const imagens: Imagens = { ...(anterior.imagens ?? {}) };
   if (c.logos.size) {

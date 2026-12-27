@@ -49,8 +49,8 @@ describe('reforma de treinadores e staff', () => {
     const ficaram = [...idadeStaff].filter(([m]) => m.clube >= 0 && e.staff.porClube[m.clube]?.includes(m));
     expect(ficaram.filter(([m, i]) => m.idade === i + 1).length).toBeGreaterThan(0.8 * ficaram.length);
     for (const [m, i] of ficaram) expect([i, i + 1]).toContain(m.idade);
-    // O cargo é reposto nos clubes da IA.
-    for (const c of cs) if (c !== w.motor!.clubeUtilizador) expect(e.staff.porClube[c].length).toBeGreaterThanOrEqual(nStaff.get(c)! - 1);
+    // O cargo é reposto nos clubes da IA (os que saem dos campeonatos dispersam o staff: Prompt 30).
+    for (const c of cs) if (w.liga[c] >= 0 && c !== w.motor!.clubeUtilizador) expect(e.staff.porClube[c].length).toBeGreaterThanOrEqual(nStaff.get(c)! - 1);
     // Ninguém (empregado ou livre) acima do seu limite.
     const todos = [...ts, ...e.mercadoT.livres];
     for (const t of todos) expect(t.idade ?? 50).toBeLessThanOrEqual(janelaReforma(w.semente, t.id, t.reputacao)[1]);

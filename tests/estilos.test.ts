@@ -25,8 +25,8 @@ describe('estilos tácticos', () => {
 });
 
 describe('cargos do staff', () => {
-  it('14 cargos, 2 a 8 atributos cada, todos definidos', () => {
-    expect(CARGOS_STAFF).toHaveLength(14);
+  it('18 cargos (14 + os 4 do Prompt 30), 2 a 8 atributos cada, todos definidos', () => {
+    expect(CARGOS_STAFF).toHaveLength(18);
     for (const c of CARGOS_STAFF) { expect(c.atributos.length).toBeGreaterThanOrEqual(2); expect(c.atributos.length).toBeLessThanOrEqual(8); for (const a of c.atributos) expect(ATRIBUTOS_STAFF[a]).toBeDefined(); }
   });
 });

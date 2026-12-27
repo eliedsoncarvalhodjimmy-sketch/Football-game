@@ -8,7 +8,10 @@ export interface Treinador {
   pais: string;
   clube: number;
   perfil: string;
+  /** Os 7 atributos que o motor lê (1–20), tirados dos 22 da ficha (World.fichas; src/staff/ligacao.ts). */
   atributos: Record<AtributoTreinador, number>;
+  /** Autoridade (1–20) no balneário; sem ela (gravações antigas), a gestão de pessoas. */
+  autoridade?: number;
   /** Formação preferida e alternativas (por ordem). */
   formacoes: string[];
   instrucoes: Instrucoes;

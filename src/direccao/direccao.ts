@@ -8,6 +8,7 @@ import { DD_ACEITA,
   ARQUETIPOS_PRESIDENTE, ATRIBUTOS_DD, EFEITO_PRESIDENTE, GERACAO_DIRECCAO as G, MUDANCAS_DIRECCAO as MD, NOME_ARQ_PRESIDENTE,
   PESOS_ARQ_PRESIDENTE, type ArquetipoPresidente, type AtributoDD,
 } from '../config/direccao.ts';
+import { ficharDD } from '../staff/ligacao.ts';
 import { nomePessoa } from '../players/nomesPessoas.ts';
 import type { World } from '../engine/world.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
@@ -21,17 +22,18 @@ export interface Presidente {
 
 export interface DirectorDesportivo {
   id: string; nome: string; idade: number; pais: string;
+  /** Atributos do cargo e nível (1–20), tirados da ficha (World.fichas). */
   atributos: Record<AtributoDD, number>;
+  nivel?: number;
   reputacao: number; desde: number; origem: 'fm27' | 'gerado';
 }
 
 export interface RegistoDireccao { dia: number; texto: string }
 
-const clamp20 = (x: number) => Math.max(1, Math.min(20, Math.round(x)));
 const NEUTRO = { orcamento: 1, divida: 0, paciencia: 1, idolo: 1, objectivo: 0, pressao: 0 };
 
-/** Nível do DD (média dos atributos, 1–20). */
-export const nivelDD = (d: DirectorDesportivo) => Math.round(ATRIBUTOS_DD.reduce((s, a) => s + d.atributos[a], 0) / ATRIBUTOS_DD.length);
+/** Nível do DD (1–20), do OVR. */
+export const nivelDD = (d: DirectorDesportivo) => d.nivel ?? Math.round(ATRIBUTOS_DD.reduce((s, a) => s + d.atributos[a], 0) / ATRIBUTOS_DD.length);
 
 export class Direccao {
   presidentes: (Presidente | undefined)[] = [];
@@ -105,8 +107,9 @@ export class Direccao {
     const k = this.w.clubes[c], l = this.linhaCsv(c, 'dd');
     const rng = Rng.de(this.w.semente, 'dd', k.id);
     if (l) {
-      const atributos = Object.fromEntries(ATRIBUTOS_DD.map((a) => [a, clamp20(Number(l[a]) || 10)])) as Record<AtributoDD, number>;
-      return { id: `${k.id}_dd`, nome: l.nome, idade: Number(l.idade) || rng.int(G.idade_dd[0], G.idade_dd[1]), pais: l.pais || k.pais, atributos, reputacao: Number(l.reputacao) || Math.round(this.w.reputacao[c]), desde: dia - rng.int(0, 5) * 365, origem: 'fm27' };
+      const d: DirectorDesportivo = { id: `${k.id}_dd`, nome: l.nome, idade: Number(l.idade) || rng.int(G.idade_dd[0], G.idade_dd[1]), pais: l.pais || k.pais, atributos: {} as DirectorDesportivo['atributos'], reputacao: Number(l.reputacao) || Math.round(this.w.reputacao[c]), desde: dia - rng.int(0, 5) * 365, origem: 'fm27' };
+      ficharDD(this.w, d, this.w.reputacao[c], { uid: Number(l.fm_uid) || undefined });
+      return d;
     }
     return this.gerarDD(this.w.reputacao[c], k.pais, dia - rng.int(0, 5) * 365, rng, `${k.id}_dd`);
   }
@@ -125,9 +128,8 @@ export class Direccao {
   }
 
   gerarDD(rep: number, pais: string, desde: number, rng: Rng, id?: string): DirectorDesportivo {
-    const m = G.dd_base + rep * G.dd_por_reputacao;
-    const atributos = Object.fromEntries(ATRIBUTOS_DD.map((a) => [a, clamp20(m + rng.normal(0, G.dd_sigma))])) as Record<AtributoDD, number>;
-    const d: DirectorDesportivo = { id: id ?? `dd${++this.seq}`, nome: nomePessoa(pais, rng), idade: rng.int(G.idade_dd[0], G.idade_dd[1]), pais, atributos, reputacao: 0, desde, origem: 'gerado' };
+    const d: DirectorDesportivo = { id: id ?? `dd${++this.seq}`, nome: nomePessoa(pais, rng), idade: rng.int(G.idade_dd[0], G.idade_dd[1]), pais, atributos: {} as DirectorDesportivo['atributos'], reputacao: 0, desde, origem: 'gerado' };
+    ficharDD(this.w, d, rep);
     d.reputacao = Math.round(Math.max(1, Math.min(100, nivelDD(d) * 5 + rng.normal(0, 5))));
     return d;
   }
@@ -159,7 +161,7 @@ export class Direccao {
     if (antigo) { this.livres.push(antigo); this.registar(c, dia, `${antigo.nome} sai de director desportivo`); }
     d.desde = dia;
     this.dds[c] = d;
-    this.registar(c, dia, `${d.nome} é o novo director desportivo (nível ${nivelDD(d)}; ${motivo})`);
+    this.registar(c, dia, `${d.nome} é o novo director desportivo (OVR ${this.w.fichas.ovrDe(d.id)}; ${motivo})`);
     return d;
   }
 
@@ -218,12 +220,12 @@ export class Direccao {
 
   /** Contrata o melhor DD livre que aceita o clube (reputação do DD até ao clube + 15); sem nenhum, gera um. */
   private substituirDD(c: number, dia: number, rng: Rng, motivo: string, excluir?: string) {
-    const rep = this.w.reputacao[c];
-    const cands = this.livres.filter((x) => x.id !== excluir && x.reputacao <= rep + DD_ACEITA).sort((a, b) => nivelDD(b) - nivelDD(a) || a.id.localeCompare(b.id));
+    const rep = this.w.reputacao[c], F = this.w.fichas, pp = this.e.staff.pesoPot(c);
+    const cands = this.livres.filter((x) => x.id !== excluir && x.reputacao <= rep + DD_ACEITA).sort((a, b) => F.ovrDe(b.id) + pp * F.potDe(b.id) - F.ovrDe(a.id) - pp * F.potDe(a.id) || a.id.localeCompare(b.id));
     const d = cands[0] ?? this.gerarDD(rep, this.w.clubes[c].pais, dia, rng);
     if (cands[0]) this.livres.splice(this.livres.indexOf(d), 1);
     d.desde = dia;
     this.dds[c] = d;
-    this.registar(c, dia, `${d.nome} é o novo director desportivo (nível ${nivelDD(d)}; ${motivo})`);
+    this.registar(c, dia, `${d.nome} é o novo director desportivo (OVR ${this.w.fichas.ovrDe(d.id)}; ${motivo})`);
   }
 }

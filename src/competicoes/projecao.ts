@@ -7,7 +7,7 @@ import type { RegistoEpoca } from '../engine/history.ts';
 import { CompLiga } from '../engine/competitions/liga.ts';
 import { FaseLigaUEFA } from '../engine/competitions/leaguePhase.ts';
 import { PROJECAO as P } from '../config/projecao.ts';
-import { ovrTreinador } from '../coaches/ovr.ts';
+import { nivelFicha } from '../staff/ligacao.ts';
 import { massaSalarial } from '../economia/contratos.ts';
 
 export interface LinhaProjecao {
@@ -31,7 +31,7 @@ export function forcaProjecao(w: World, c: number): number {
     if (o.length) base = o.reduce((s, x) => s + x, 0) / o.length;
   }
   const t = w.motor?.treinadores[c];
-  return base + (t ? (ovrTreinador(t) - P.treinador_neutro) * P.treinador_por_ponto : 0);
+  return base + (t ? (nivelFicha(w, t.id) - P.treinador_neutro) * P.treinador_por_ponto : 0);
 }
 
 /** Ordem 1..n por um valor (maior = melhor quando `desc`); empates pelo índice do clube. */

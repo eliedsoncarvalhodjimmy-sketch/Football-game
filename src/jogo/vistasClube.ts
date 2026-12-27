@@ -1,5 +1,5 @@
 import { vistaFilosofia, type VistaFilosofia } from './vistasA4.ts';
-import { ovrTreinador } from '../coaches/ovr.ts';
+import { olharDe, principaisStaff, valoresStaff, vistaQuadro, type LinhaQuadro, type Par, type ValoresStaff } from './vistaFichaStaff.ts';
 // Ficha de qualquer clube (aberta das Competições) e o calendário do clube do utilizador (botão ao lado da gravação).
 // Só leitura: nada aqui muda o estado do motor. Num clube que não é o do utilizador, os jogadores vêm com o nevoeiro do
 // scouting (OVR e potencial em intervalo), como no Mercado.
@@ -17,7 +17,6 @@ import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { linhaMercado, type LinhaMercado } from './vistasA3.ts';
 import { ATRIBUTOS_DD, NOME_ATR_DD, NOME_ARQ_PRESIDENTE } from '../config/direccao.ts';
-import { nivelDD } from '../direccao/direccao.ts';
 
 const DIA_MS = 864e5;
 const anoDe = (dia: number) => new Date(dia * DIA_MS).getUTCFullYear();
@@ -34,7 +33,7 @@ export interface VistaClube {
   id: string; nome: string; cores: [string, string]; pais: string; cidade: string; estadio: string; capacidade: number;
   reputacao: number; meu: boolean;
   liga: { id: string; nome: string; pos: number | null; equipas: number } | null;
-  treinador: { id: string; nome: string; idade: number; estilo: string; formacao: string; ovr: number } | null;
+  treinador: { id: string; nome: string; idade: number; estilo: string; formacao: string; val: ValoresStaff } | null;
   /** Filosofia de jogo do clube (19/12/2026): estilo actual (id e nome) e as opções. */
   filosofia: { id: string; nome: string; opcoes: { id: string; nome: string }[] } | null;
   saude: string; valorPlantel: number; idadeMedia: number;
@@ -43,7 +42,9 @@ export interface VistaClube {
   forma: ('V' | 'E' | 'D')[];
   ultimos: JogoClube[]; proximos: JogoClube[];
   plantel: { principal: LinhaMercado[]; sub21: LinhaMercado[]; sub18: LinhaMercado[] };
-  staff: { id: string; cargo: string; nome: string; idade: number; nivel: number; filosofia?: VistaFilosofia }[];
+  staff: { id: string; cargo: string; nome: string; idade: number; val: ValoresStaff; filosofia?: VistaFilosofia }[];
+  /** Prompt 30: quadro alargado (gente do clube sem ser titular do cargo). */
+  quadro: LinhaQuadro[];
   /** Prompt 16 A: direcção (presidente, director desportivo e histórico). */
   direccao: VistaDireccao;
   /** Proibição de contratar e restrição do fair play (18/12/2026). */
@@ -52,16 +53,17 @@ export interface VistaClube {
 
 export interface VistaDireccao {
   presidente: { nome: string; idade: number; perfil: string; reputacao: number; desde: number; origem: string } | null;
-  dd: { nome: string; idade: number; nivel: number; reputacao: number; desde: number; origem: string; atributos: { nome: string; v: number }[] } | null;
+  dd: { id: string; nome: string; idade: number; val: ValoresStaff; reputacao: number; desde: number; origem: string; atributos: [string, Par][] } | null;
   historico: { dia: number; texto: string }[];
 }
 
-export function vistaDireccao(w: World, c: number): VistaDireccao {
+export function vistaDireccao(w: World, c: number, meu = c): VistaDireccao {
+  const olhar = olharDe(w, meu);
   const dr = w.economia?.direccao;
   const p = dr?.presidente(c), d = dr?.dd(c);
   return {
     presidente: p ? { nome: p.nome, idade: p.idade, perfil: p.arquetipo ? NOME_ARQ_PRESIDENTE[p.arquetipo] : 'Tu (modo Dono)', reputacao: p.reputacao, desde: p.desde, origem: p.origem } : null,
-    dd: d ? { nome: d.nome, idade: d.idade, nivel: nivelDD(d), reputacao: d.reputacao, desde: d.desde, origem: d.origem, atributos: ATRIBUTOS_DD.map((a) => ({ nome: NOME_ATR_DD[a], v: d.atributos[a] })) } : null,
+    dd: d ? { id: d.id, nome: d.nome, idade: d.idade, val: valoresStaff(w, olhar, d.id, c), reputacao: d.reputacao, desde: d.desde, origem: d.origem, atributos: principaisStaff(w, olhar, d.id, c) } : null,
     historico: [...(dr?.historico.get(c) ?? [])].reverse().slice(0, 12),
   };
 }
@@ -136,7 +138,7 @@ function rondasPorSortear(t: Temporada, c: number, marcados: JogoR[]): JogoClube
 
 export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: Temporada | null, registos: RegistoEpoca[] = []): VistaClube {
   const st = w.jogadores!, k = w.clubes[c], e = w.economia, ac = w.academia;
-  const meu = c === cUtil;
+  const meu = c === cUtil, olhar = olharDe(w, cUtil);
   const linha = (j: number): LinhaMercado => {
     const l = linhaMercado(w, cUtil, j, dia);
     if (meu) { const o = st.ovrNat(j); l.ovr = [o, o]; l.conh = 100; }
@@ -163,7 +165,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
   return {
     id: k.id, nome: k.nome, cores: k.cores, pais: pacote?.manifest.nome ?? k.pais, cidade: k.cidade, estadio: k.estadio, capacidade: k.capacidade,
     reputacao: Math.round(w.reputacao[c]), meu, liga,
-    treinador: tr ? { id: tr.id, ovr: ovrTreinador(tr), nome: tr.nome, idade: tr.idade ?? 50, estilo: ESTILO_POR_ID[tr.perfil as IdEstilo]?.nome ?? tr.perfil, formacao: tr.formacoes[0] ?? '' } : null,
+    treinador: tr ? { id: tr.id, val: valoresStaff(w, olhar, tr.id, c, tr.reputacao), nome: tr.nome, idade: tr.idade ?? 50, estilo: ESTILO_POR_ID[tr.perfil as IdEstilo]?.nome ?? tr.perfil, formacao: tr.formacoes[0] ?? '' } : null,
     filosofia: e?.ia?.estilo?.[c] ? { id: e.ia.estilo[c], nome: ESTILO_POR_ID[e.ia.estilo[c] as IdEstilo]?.nome ?? e.ia.estilo[c], opcoes: Object.values(ESTILO_POR_ID).map((x) => ({ id: x.id, nome: x.nome })) } : null,
     saude: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável',
     valorPlantel: principal.reduce((s, j) => s + valorMercado(w, j, dia, e?.inflacao ?? 1), 0),
@@ -175,8 +177,9 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
       sub21: doClube(ac?.sub21[c]).map(linha).sort(ordem),
       sub18: doClube(ac?.sub18[c]).map(linha).sort(ordem),
     },
-    staff: (e?.staff.porClube[c] ?? []).map((m) => ({ id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, nivel: m.nivel, filosofia: vistaFilosofia(w, c, m.estilo?.estilo, m.estilo?.esquema) })),
-    direccao: vistaDireccao(w, c),
+    staff: (e?.staff.porClube[c] ?? []).map((m) => ({ id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, nome: m.nome, idade: m.idade, val: valoresStaff(w, olhar, m.id, c), filosofia: vistaFilosofia(w, c, m.estilo?.estilo, m.estilo?.esquema) })),
+    quadro: e ? vistaQuadro(w, c, cUtil) : [],
+    direccao: vistaDireccao(w, c, cUtil),
     restricoes: restricoesMercado(w, c),
     palmares: vistaPalmares(w, c, registos, t),
   };

@@ -75,7 +75,7 @@ export function alvoRenovacao(w: World, c: number, membro: string, dia: number):
   }
   const m = (e.staff.porClube[c] ?? []).find((x) => x.id === membro);
   if (!m) return null;
-  return { id: m.id, nome: m.nome, idade: m.idade, salario: m.salario, contratoFim: m.contratoFim, mercado: e.staff.salario(c, m.cargo, m.nivel, e.clubes.receitaPrevista[c]),
+  return { id: m.id, nome: m.nome, idade: m.idade, salario: m.salario, contratoFim: m.contratoFim, mercado: e.staff.salarioDe(c, m),
     aplicar: (s, fim) => { m.salario = s; m.contratoFim = fim; } };
 }
 

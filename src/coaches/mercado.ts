@@ -1,6 +1,10 @@
 // Mercado de treinadores (Prompt 3, Bloco C): contratos, reserva de livres, contratação, despedimentos, reforma.
+import { NOVOS_STAFF as NV } from '../config/staffOvr.ts';
 import { aplicarEstiloReal, desdeReal, nivelReal } from '../engine/arranqueReal.ts';
-import { limitarInventado, reputacaoClubeReal, subirAoNivelReal } from './ovr.ts';
+import { reputacaoClubeReal } from './ovr.ts';
+import { nivelFicha, sincTreinador } from '../staff/ligacao.ts';
+import { ATRIBUTOS_FM, EVOLUCAO_STAFF, MERCADO_STAFF, type AtributoFM } from '../config/staffOvr.ts';
+import { nivelDoOvr, ovrDoCa, potDoPa } from '../staff/fichas.ts';
 import { Rng } from '../core/rng.ts';
 import { MERCADO_TREINADORES as MT, DESPEDIMENTO as DP } from '../config/mercadoTreinadores.ts';
 import { sincronizarCoesao } from '../equipa/entrosamento.ts';
@@ -9,7 +13,7 @@ import { reformaSe, idadeLimite } from '../pessoas/carreira.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
 import { fimDeEpoca } from '../economia/contratos.ts';
 import type { Treinador } from './store.ts';
-import { treinadoresLivresEdicoes } from '../players/fotosEditadas.ts';
+import { treinadoresLivresEdicoes, type TreinadorLivreEdicao } from '../players/fotosEditadas.ts';
 import { STAFF_FM } from '../config/fm27.ts';
 import { PAIS_FM } from '../config/paisesFm.ts';
 import { ATRIBUTOS_TREINADOR, NIVEL_REAL_TREINADOR as NR } from '../config/treinadores.ts';
@@ -22,6 +26,15 @@ const media = (t: Treinador) => (t.atributos.tactica + t.atributos.motivacao + t
 
 export type MotivoSaida = 'resultados' | 'justa_causa' | 'mutuo_acordo' | 'saiu_para_outro' | 'demissao' | 'fim_contrato' | 'reforma';
 
+/** Ficha de um treinador livre das edições: os atributos conhecidos (nomes do importador), OVR pelo CA e POT pelo PA. */
+export function fichaEdicao(w: World, t: Treinador, x: TreinadorLivreEdicao) {
+  const i = w.fichas.linha(t.id), ovr = ovrDoCa(x.ca ?? 100), atr: Partial<Record<AtributoFM, number>> = {};
+  w.fichas.criar(t.id, { grupo: 'treinador', ovr, pot: potDoPa(ovr, x.pa ?? x.ca ?? 100, t.idade ?? 45) });
+  for (const a of ATRIBUTOS_FM) { const v = Number(x.atributos[STAFF_FM.colunasSave[a.fm] ?? a.fm]); if (v > 0) atr[a.id] = v; }
+  w.fichas.editar(i < 0 ? w.fichas.linha(t.id) : i, { atr, ovr });
+  sincTreinador(w, t);
+}
+
 export class MercadoTreinadores {
   livres: Treinador[] = [];
   reformados = 0;
@@ -32,7 +45,10 @@ export class MercadoTreinadores {
   /** Salário pedido por um treinador para treinar o clube c. */
   salario(t: Treinador, c: number): number {
     const receita = Math.max(1, this.e.clubes.receitaPrevista[c]);
-    return Math.max(MT.salario_minimo, Math.round((MT.salario_fraccao_receita * receita * (0.6 + (0.8 * (t.reputacao ?? 50)) / 100)) / 1000) * 1000);
+    // Prompt 30: reputação e OVR, mais pelo potencial e menos perto da reforma.
+    const F = this.w.fichas, ovr = F.ovrDe(t.id), S = MERCADO_STAFF, peso = S.salario_ovr_treinador;
+    const f = (1 + S.salario.por_pot * Math.max(0, F.potDe(t.id) - ovr)) * (1 - S.salario.desconto_ano * Math.max(0, (t.idade ?? 50) - S.salario.idade_desconto));
+    return Math.max(MT.salario_minimo, Math.round((MT.salario_fraccao_receita * receita * (0.6 + (0.8 * ((1 - peso) * (t.reputacao ?? 50) + peso * ovr)) / 100) * f) / 1000) * 1000);
   }
 
   /** Completa os treinadores do Prompt 2 (um por clube) com idade, reputação e contrato; gera a reserva de livres. */
@@ -50,15 +66,11 @@ export class MercadoTreinadores {
     for (const [id, x] of treinadoresLivresEdicoes()) {
       if (this.livres.some((t) => t.id === id) || w.motor!.treinadores.some((t) => t.id === id)) continue;
       const rng = Rng.de(w.semente, 'treinador-edicao', id);
-      const t = gerarTreinador(w, rng.int(0, w.clubes.length - 1), rng, id);
+      const nasc = Math.floor(Date.parse(`${x.nascimento}T00:00:00Z`) / 864e5);
+      const t = gerarTreinador(w, rng.int(0, w.clubes.length - 1), rng, id, Number.isFinite(nasc) ? Math.floor((dia - nasc) / 365.25) : undefined);
       t.nome = x.nome;
       t.pais = PAIS_FM[x.nacionalidade] ?? t.pais;
-      const nasc = Math.floor(Date.parse(`${x.nascimento}T00:00:00Z`) / 864e5);
-      if (Number.isFinite(nasc)) t.idade = Math.floor((dia - nasc) / 365.25);
-      for (const [a, cols] of Object.entries(STAFF_FM.treinador)) {
-        const v = cols.map((c) => Number(x.atributos[c])).filter((n) => n > 0);
-        if (v.length) t.atributos[a as keyof Treinador['atributos']] = clamp(Math.round(v.reduce((p, q) => p + q, 0) / v.length), 1, 20);
-      }
+      fichaEdicao(w, t, x);
       t.clube = -1;
       t.estado = 'livre';
       t.origem = 'real';
@@ -77,7 +89,6 @@ export class MercadoTreinadores {
     if (t.origem !== 'real' || t.id.startsWith('sel_') || t.nivelReal === NR.versao) return;
     const n = nivelReal(t.nome);
     if (!n) return;
-    subirAoNivelReal(t, n.ca);
     if (c >= 0) { const r = reputacaoClubeReal(n, this.w.reputacao[c]); t.reputacao = soSobe ? Math.max(t.reputacao ?? 0, r) : r; }
     t.nivelReal = NR.versao;
   }
@@ -91,7 +102,6 @@ export class MercadoTreinadores {
   prepararEmpregado(t: Treinador, c: number, dia: number, rng: Rng) {
     if (t.reputacao === undefined) t.reputacao = clamp(Math.round(MT.reputacao_clube * this.w.reputacao[c] + MT.reputacao_atributos * (media(t) - 10) + rng.normal(0, MT.reputacao_ruido)), 1, 100);
     this.aoNivelReal(t, c);
-    if (this.w.fonte === 'fm27' && t.origem === 'gerado') limitarInventado(t);
     if (t.idade === undefined) t.idade = rng.int(MT.idade[0], MT.idade[1]);
     t.estado = 'empregado';
     t.clube = c;
@@ -125,13 +135,12 @@ export class MercadoTreinadores {
     const rng = Rng.de(w.semente, 'treinadores-livres', dia);
     for (let k = 0; k < n; k++) {
       const modelo = rng.int(0, w.clubes.length - 1);
-      const t = gerarTreinador(w, modelo, rng, `tl${dia}_${++this.seq}`);
+      const t = gerarTreinador(w, modelo, rng, `tl${dia}_${++this.seq}`, rng.int(MT.idade_novos[0], w.fichas.hist.length > 1 ? MT.idade_novos[1] : MT.idade[1]), w.fichas.hist.length > 1 ? 0 : NV.livre.principal);
       t.clube = -1;
       t.estado = 'livre';
-      t.idade = rng.int(MT.idade_novos[0], MT.idade[1]);
       t.reputacao = clamp(Math.round(MT.reputacao_clube * w.reputacao[modelo] * (0.6 + 0.5 * rng.next()) + MT.reputacao_atributos * (media(t) - 10) + rng.normal(0, MT.reputacao_ruido)), 1, 100);
       // Com dados reais, os inventados ficam abaixo dos grandes nomes (26/12/2026).
-      if (w.fonte === 'fm27') { limitarInventado(t); t.reputacao = Math.min(t.reputacao, NR.inventados.reputacao_livre); }
+      if (w.fonte === 'fm27') t.reputacao = Math.min(t.reputacao, NR.inventados.reputacao_livre);
       t.moral = 70;
       t.carreira = [];
       this.livres.push(t);
@@ -152,7 +161,9 @@ export class MercadoTreinadores {
     const d = this.e.donos[c];
     // Dono paciente valoriza formadores e gestores; impaciente valoriza reputação.
     const pesoRep = d ? 1 + (10 - d.atributos.paciencia) / 20 : 1;
-    return 1.5 * compat + 0.25 * (media(t) - 10) + (pesoRep * Math.min(rep, this.w.reputacao[c] + 10)) / 15;
+    // Qualidade pelo OVR; os clubes formadores e os de pouco dinheiro contam mais com o potencial (Prompt 30).
+    const F = this.w.fichas, pp = this.e.staff.pesoPot(c), q = (1 - pp) * nivelFicha(this.w, t.id) + pp * nivelDoOvr(F.potDe(t.id));
+    return 1.5 * compat + 0.25 * (q - 10) + (pesoRep * Math.min(rep, this.w.reputacao[c] + 10)) / 15;
   }
 
   /** Procura e contrata um treinador para o clube (livre, ou empregado num clube mais pequeno pagando a cláusula). */
@@ -200,8 +211,7 @@ export class MercadoTreinadores {
       return x.t;
     }
     // Ninguém aceitou: um treinador novo (gerado ao nível do clube).
-    const t = gerarTreinador(w, c, rng, `tn${dia}_${++this.seq}`);
-    t.idade = rng.int(MT.idade_novos[0], MT.idade_novos[1]);
+    const t = gerarTreinador(w, c, rng, `tn${dia}_${++this.seq}`, rng.int(MT.idade_novos[0], MT.idade_novos[1]));
     t.reputacao = clamp(Math.round(0.55 * w.reputacao[c] + rng.normal(0, 4)), 1, 100);
     t.carreira = [];
     this.contratar(c, t, dia, rng);
@@ -237,7 +247,7 @@ export class MercadoTreinadores {
     t.estado = 'livre';
     t.salario = 0;
     t.moral = 60;
-    if (motivo === 'resultados' || motivo === 'justa_causa') t.reputacao = clamp((t.reputacao ?? 50) - 3, 1, 100);
+    if (motivo === 'resultados' || motivo === 'justa_causa') { t.reputacao = clamp((t.reputacao ?? 50) - 3, 1, 100); const i = this.w.fichas.linha(t.id), M = EVOLUCAO_STAFF.ma_fase; if (i >= 0) this.w.fichas.maFase[i] = Math.min(10 * M.maximo, this.w.fichas.maFase[i] + 10 * M.despedimento); }
     if (paraLivres) this.livres.push(t);
   }
 
@@ -281,6 +291,7 @@ export class MercadoTreinadores {
     const antes = this.livres.length;
     this.livres = this.livres.filter((t) => {
       if (reformaSe(this.w.semente, t.id, t.idade ?? 50, rng, t.reputacao)) { t.estado = 'reformado'; return false; }
+      if (this.w.fichas.desiste(t.id, dia)) { t.estado = 'reformado'; return false; }
       return true;
     });
     // Reserva acima do limite (ex-jogadores que entram todos os anos): os de menor reputação deixam a profissão.

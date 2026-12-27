@@ -3,6 +3,7 @@
 //   mensal: confiança no treinador e despedimentos, choque de filosofia, justa causa, conflito com o utilizador, reacção à crise;
 //   por evento: título, subida, descida, título continental, dono novo.
 // A IA só usa o que o utilizador também veria (atributos visíveis, resultados, finanças).
+import { reverClube, revisaoFim } from '../staff/revisao.ts';
 import { reformaSe } from '../pessoas/carreira.ts';
 import { Rng, hash32 } from '../core/rng.ts';
 import { ARQUETIPOS, PARAMETROS, INERCIA, NOME_ARQUETIPO, type Arquetipo } from '../config/arquetipos.ts';
@@ -19,7 +20,7 @@ import { FILOSOFIA_JOGO as FJ, afinidadeEstilo, CARGOS_COM_ESTILO } from '../con
 import { PERFIS } from '../config/treinadores.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { NOME_CARGO } from '../config/staff.ts';
-import { evoluirAtributos, novaReputacao, textoEvolucao } from '../pessoas/evolucaoPessoas.ts';
+import { novaReputacao } from '../pessoas/evolucaoPessoas.ts';
 import type { Treinador } from '../coaches/store.ts';
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
@@ -221,10 +222,8 @@ export class IAClubes {
         dr = clamp(dr, -MT.reputacao_max_variacao, MT.reputacao_max_variacao);
         tr.reputacao = novaReputacao(tr.reputacao ?? 50, dr);
         tr.idade = (tr.idade ?? 50) + 1;
-        // Atributos: mudam raramente, pelos resultados (26/12/2026). O staff segue o mesmo desempenho, por área.
+        // A revisão do treinador e do staff (Prompt 30) segue este desempenho, por área.
         desempenho.set(c, dr);
-        const ev = evoluirAtributos(tr.atributos, dr, tr.idade, Rng.de(w.semente, 'evolucao-treinador', w.clubes[c].id, t.ano));
-        if (ev.length && c === w.motor!.clubeUtilizador) w.mercado?.util?.avisar(dia, `O treinador ${tr.nome} ${ev[0][1] > 0 ? 'evoluiu' : 'baixou de nível'} com a época: ${textoEvolucao(ev)}.`);
         // Confiança: eventos.
         if (campeoes.has(c) || subidos.has(c) || continental.has(c)) this.mente.euforico(c, dia);
         if (campeoes.has(c)) this.confianca[c] += CF.titulo;
@@ -235,9 +234,11 @@ export class IAClubes {
         this.imagem[c] = clamp(this.imagem[c] + DP.imagem_recuperacao, 0, 100);
       });
     }
+    const quadro = w.quadro.porClube();
     for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
       const rng = Rng.de(w.semente, 'ia-fecho', w.clubes[c].id, t.ano);
       const tr = ts[c];
+      reverClube(w, c, desempenho.get(c) ?? 0, revisaoFim(t.ano), dia, quadro.get(c));
       // Reforma (70–75; casos especiais até 80) ou fim de contrato: renova se o clube confiar nele (e ele aceitar continuar).
       const idade = tr.idade ?? 50;
       if (reformaSe(w.semente, tr.id, idade, rng, tr.reputacao)) {
@@ -254,16 +255,13 @@ export class IAClubes {
       }
       // Staff: reformas (70–75); nos clubes da IA o cargo é reposto, no do utilizador fica vago.
       for (const m of e.staff.reformar(c, dia, w.motor!.clubeUtilizador !== c, rng)) e.registar(dia, c, 'staff', `${m.nome} (${m.cargo}) reforma-se aos ${m.idade} anos`);
-      // Staff: os atributos mudam raramente, pelo desempenho da área (26/12/2026).
-      const mudou = e.staff.evoluir(c, desempenho.get(c) ?? 0, t.ano);
-      if (c === w.motor!.clubeUtilizador) for (const [m, ev] of mudou) w.mercado?.util?.avisar(dia, `${m.nome} (${NOME_CARGO[m.cargo]}) ${ev[0][1] > 0 ? 'evoluiu' : 'baixou de nível'} com a época: ${textoEvolucao(ev)}.`);
       // Staff: renovações e melhoria de um cargo.
       // Clube do utilizador: só renovações e idade (as contratações de staff são dele).
       const novo = e.staff.epoca(c, dia, e.clubes.receitaPrevista[c], w.motor!.clubeUtilizador === c ? -Infinity : e.clubes.orcStaff[c] - e.custoTreinador(c), rng, (cl, v, origem) => {
         e.clubes.lancar(cl, 'staff', v);
         if (origem !== undefined && origem >= 0) e.clubes.lancar(origem, 'outras', v);
       });
-      if (novo) e.registar(dia, c, 'staff', `contrata ${novo.nome} (${novo.cargo}, nível ${novo.nivel})`, novo.salario);
+      if (novo) e.registar(dia, c, 'staff', `contrata ${novo.nome} (${novo.cargo}, OVR ${w.fichas.ovrDe(novo.id)})`, novo.salario);
       this.evento[c] = 0;
     }
   }

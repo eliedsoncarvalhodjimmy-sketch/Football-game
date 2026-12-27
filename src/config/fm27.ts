@@ -60,6 +60,8 @@ export const FICHEIROS_FM27 = {
   /** Títulos reais dos clubes (Prompt 29) e a lista de clubes do save, que liga o fm_uid ao clube; privados, opcionais. */
   titulos: 'titulos_clubes.csv',
   clubes_fm27: 'futceo_clubes_fm27.csv',
+  /** OVR e POT dos treinadores de topo (Prompt 30): fm_uid,nome,ovr,pot; editável, privado, opcional. */
+  staff_topo: 'staff_topo.csv',
   /** Pacotes gerados pelo importador (sobrepõem-se a packs/ no modo fm27). Fora do repositório. */
   overlay: 'packs-fm27',
   /** Pasta (dentro do overlay) com a assinatura dos ficheiros e os donos externos. */
@@ -170,13 +172,18 @@ export const STAFF_FM = {
   /** cargo do jogo → funções do FM (por ordem de preferência) e equipa ('principal', 'secundaria' ou qualquer). */
   cargos: {
     treinador_assistente: { funcoes: ['treinador adjunto'], equipa: 'principal' },
-    coach: { funcoes: ['treinador', 'treinador de bolas paradas'], equipa: 'principal' },
+    coach: { funcoes: ['treinador'], equipa: 'principal' },
     treinador_gr: { funcoes: ['treinador de guarda-redes'], equipa: 'principal' },
-    preparador_fisico: { funcoes: ['preparador físico', 'cientista do desporto'], equipa: 'principal' },
-    fisioterapeuta: { funcoes: ['fisioterapeuta-chefe', 'médico-chefe', 'fisioterapeuta', 'médico'], equipa: 'principal' },
+    preparador_fisico: { funcoes: ['preparador físico'], equipa: 'principal' },
+    fisioterapeuta: { funcoes: ['fisioterapeuta-chefe', 'fisioterapeuta'], equipa: 'principal' },
+    // Prompt 30: funções com cargo próprio.
+    analista: { funcoes: ['analista de desempenho-chefe', 'analista de desempenho', 'analista de recrutamento'], equipa: 'principal' },
+    medico: { funcoes: ['médico-chefe', 'médico'], equipa: 'principal' },
+    cientista: { funcoes: ['director de ciência do desporto', 'cientista do desporto'], equipa: 'principal' },
+    treinador_bolas_paradas: { funcoes: ['treinador de bolas paradas'], equipa: 'principal' },
     chefe_juvenil: { funcoes: ['director da formação'], equipa: 'qualquer' },
     chefe_recrutamento: { funcoes: ['olheiro-chefe'], equipa: 'qualquer' },
-    olheiro: { funcoes: ['olheiro'], equipa: 'qualquer' },
+    olheiro: { funcoes: ['olheiro', 'olheiro-chefe'], equipa: 'qualquer' },
     /** Os dois melhores treinadores principais das equipas secundárias: o 1.º é o Sub-21, o 2.º o Sub-18. */
     treinador_sub21: { funcoes: ['treinador principal'], equipa: 'secundaria' },
     treinador_sub18: { funcoes: ['treinador principal'], equipa: 'secundaria' },
@@ -202,8 +209,9 @@ export const STAFF_FM = {
     adaptabilidade: ['adaptabilidade'],
     determinacao: ['determinacao'],
     /** O fmsave não lê a disciplina do FM: usa-se a autoridade. */
-    disciplina: ['autoridade'],
+    disciplina: ['autoridade', 'determinacao'],
     negociacao: ['negociacao'],
+    analise_dados: ['analysing_data'],
   } as Record<string, string[]>,
   /** Treinador principal: atributo do jogo → colunas do FM. */
   treinador: {

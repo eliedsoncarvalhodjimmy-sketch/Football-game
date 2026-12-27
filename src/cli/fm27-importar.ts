@@ -35,6 +35,8 @@ if (existsSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'))) writeFileSync(
 // Seleccionadores das selecções (DECISIONS 282; privado): entram no pacote refeito.
 if (existsSync(join(pasta, F.selecoes))) writeFileSync(join(saida, '_fm27/selecoes.json'), JSON.stringify(JSON.parse(ler(F.selecoes))));
 if (existsSync(join(pasta, F.arranque))) writeFileSync(join(saida, '_fm27/arranque.json'), JSON.stringify(JSON.parse(ler(F.arranque))));
+// OVR e POT dos treinadores de topo (Prompt 30).
+if (existsSync(join(pasta, F.staff_topo))) writeFileSync(join(saida, '_fm27', F.staff_topo), ler(F.staff_topo));
 // Títulos reais dos clubes (Prompt 29).
 if (existsSync(join(pasta, F.titulos)) && existsSync(join(pasta, F.clubes_fm27))) {
   const x = converterTitulos(ler(F.titulos), clubesDaCamada(ficheiros), ler(F.clubes_fm27), ler(F.clubes_reais));
@@ -49,6 +51,7 @@ console.log(`  estimados: salário ${r.jogadores.estimados.salario}, valor ${r.j
 console.log(`  empréstimos ${r.emprestimos.total} (dono no jogo ${r.emprestimos.donoNoJogo}, externo ${r.emprestimos.donoExterno}; ${r.emprestimos.externosCriados} donos externos)`);
 console.log(`  rivais ligados ${r.rivais.ligados}, sem clube no mundo ${r.rivais.semClube}, marcados fora do jogo (sem ligação) ${r.rivais.foraDoJogo}`);
 if (r.staff) console.log(`  staff: ${r.staff.linhas} linhas, ${r.staff.clubes} clubes, ${r.staff.semClube} sem clube no jogo; treinadores principais ${r.staff.treinadores}; por cargo ${JSON.stringify(r.staff.porCargo)}`);
+if (r.fichas) console.log(`  fichas do staff: ${r.fichas.total} pessoas (${r.fichas.deduzidas} com a função deduzida, ${r.fichas.semFuncao.length} sem função, ${r.fichas.semClubeNoJogo} sem clube no jogo; ${r.fichas.fora} donos e administração de fora) ${JSON.stringify(r.fichas.porGrupo)}`);
 if (r.direccao) console.log(`  direcção: ${r.direccao.presidentes} presidentes, ${r.direccao.dds} directores desportivos (${r.direccao.ddTecnico} são directores técnicos)`);
 console.log(`  livres retirados da camada de jogo: jogadores ${r.livres.retirados.jogadores}, treinadores ${r.livres.retirados.treinadores}, staff ${r.livres.retirados.staff}; lista própria (consulta e mercado): ${r.livres.lista.jogadores} jogadores, ${r.livres.lista.treinadores} treinadores, ${r.livres.lista.staff} staff`);
 if (r.livres.foraNaExtracao) console.log(`  livres do save que já ficaram fora na extração: jogadores ${r.livres.foraNaExtracao.jogadores}, treinadores ${r.livres.foraNaExtracao.treinadores}, staff ${r.livres.foraNaExtracao.staff}`);

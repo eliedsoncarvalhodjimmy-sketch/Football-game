@@ -130,7 +130,7 @@ describe('staff', () => {
     for (let c = 0; c < w.clubes.length; c += 11) {
       if (w.liga[c] < 0) continue;
       const cargos = new Set(e.staff.porClube[c].map((m) => m.cargo));
-      for (const k of CARGOS.filter((x) => x !== 'olheiro_jovens')) expect(cargos.has(k)).toBe(true);
+      for (const k of CARGOS.filter((x) => x !== 'olheiro_jovens' && x !== 'treinador_bolas_paradas')) expect(cargos.has(k)).toBe(true);
       expect(e.staff.custo(c)).toBeGreaterThan(0);
       expect(Math.abs(e.staff.factorTaxaLesao(c) - 1)).toBeLessThanOrEqual(EFEITOS_STAFF.limite + 1e-9);
       expect(Math.abs(e.staff.factorDiasLesao(c) - 1)).toBeLessThanOrEqual(EFEITOS_STAFF.limite + 1e-9);

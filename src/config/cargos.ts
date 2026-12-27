@@ -30,6 +30,7 @@ export const ATRIBUTOS_STAFF = {
   prudencia: 'Prudência',
   negociacao: 'Negociação',
   marketing: 'Marketing',
+  analise_dados: 'Análise de dados',
 } as const;
 export type AtributoStaff = keyof typeof ATRIBUTOS_STAFF;
 
@@ -54,9 +55,14 @@ export const CARGOS_STAFF: CargoDef[] = [
   { id: 'coach', num: 11, nome: 'Coach (Treinador de Campo)', departamento: 'tecnica', atributos: ['treino_area', 'bolas_paradas', 'determinacao', 'disciplina', 'motivacao'], quantos: [1, 1] },
   { id: 'treinador_gr', num: 12, nome: 'Treinador de Guarda-redes', departamento: 'tecnica', atributos: ['treino_gr', 'determinacao', 'disciplina', 'motivacao'], quantos: [1, 1] },
   { id: 'preparador_fisico', num: 13, nome: 'Preparador Físico', departamento: 'tecnica', atributos: ['condicao_fisica', 'prevencao_lesoes', 'disciplina', 'motivacao'], quantos: [1, 1] },
-  { id: 'fisioterapeuta', num: 14, nome: 'Fisioterapeuta / Médico', departamento: 'tecnica', atributos: ['fisioterapia', 'recuperacao_lesoes', 'prevencao_lesoes', 'gestao_pessoas'], quantos: [1, 1] },
+  { id: 'fisioterapeuta', num: 14, nome: 'Fisioterapeuta', departamento: 'tecnica', atributos: ['fisioterapia', 'recuperacao_lesoes', 'prevencao_lesoes', 'gestao_pessoas'], quantos: [1, 1] },
   { id: 'diretor_financeiro', num: 15, nome: 'Diretor Financeiro', departamento: 'financeiro', atributos: ['negociacao', 'analise_financeira', 'contactos', 'prudencia'], quantos: [1, 1] }, // Prompt 12, Bloco 3
   { id: 'diretor_comercial', num: 16, nome: 'Diretor Comercial', departamento: 'comercial', atributos: ['negociacao', 'marketing', 'gestao_pessoas'], quantos: [1, 1] },
+  // Prompt 30: funções do FM com efeito próprio no jogo.
+  { id: 'analista', num: 17, nome: 'Analista de Desempenho', departamento: 'tecnica', atributos: ['analise_dados', 'avaliacao_habilidade', 'conhecimento_tactico', 'determinacao'], quantos: [1, 1] },
+  { id: 'medico', num: 18, nome: 'Médico', departamento: 'tecnica', atributos: ['fisioterapia', 'recuperacao_lesoes', 'prevencao_lesoes', 'gestao_pessoas'], quantos: [1, 1] },
+  { id: 'cientista', num: 19, nome: 'Cientista do Desporto', departamento: 'tecnica', atributos: ['prevencao_lesoes', 'condicao_fisica', 'motivacao'], quantos: [1, 1] },
+  { id: 'treinador_bolas_paradas', num: 20, nome: 'Treinador de Bolas Paradas', departamento: 'tecnica', atributos: ['bolas_paradas', 'conhecimento_tactico', 'motivacao'], quantos: [0, 1] },
 ];
 export const CARGO_POR_ID = Object.fromEntries(CARGOS_STAFF.map((c) => [c.id, c])) as Record<string, CargoDef>;
 

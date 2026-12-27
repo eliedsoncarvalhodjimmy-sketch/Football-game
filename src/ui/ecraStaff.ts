@@ -1,0 +1,73 @@
+// Prompt 30: OVR, potencial e ficha do staff (mesmas cores e formato dos jogadores), procura de staff e melhores treinadores.
+import { esc, fM } from './ecras.ts';
+import { ATRIBUTOS_FM } from '../config/staffOvr.ts';
+import type { FichaStaffVista, FiltrosStaff, LinhaProcura, LinhaQuadro, Par, ValoresStaff, VistaProcuraStaff } from '../jogo/vistaFichaStaff.ts';
+
+const corOvr = (o: number) => (o >= 75 ? 'qa' : o >= 68 ? 'qb' : o >= 60 ? 'qc' : 'qd');
+const corAtr = (v: number) => (v >= 16 ? 'v20' : v >= 13 ? 'v15' : v >= 9 ? 'v10' : 'v5');
+export const parTxt = (p: Par) => (p[0] === p[1] ? String(p[0]) : `${p[0]}–${p[1]}`);
+export const ovrPar = (p: Par, titulo = 'OVR (1–100)') => (p[0] === p[1] ? `<span class="ovr ${corOvr(p[0])}" title="${titulo}">${p[0]}</span>` : `<span class="intervalo" title="${titulo}: o que o teu staff consegue avaliar">${parTxt(p)}</span>`);
+/** Seta da última revisão. */
+export const setaStaff = (d: number) => (Math.abs(d) < 1 ? '' : `<span class="seta-st ${d > 0 ? 'sobe' : 'desce'}" title="Última revisão: ${d > 0 ? '+' : '−'}${String(Math.abs(d) / 10).replace('.', ',')}" aria-label="${d > 0 ? 'subiu' : 'desceu'} na última revisão">${d > 0 ? '▲' : '▼'}</span>`);
+/** OVR, seta e potencial, lado a lado. */
+export const valStaff = (v: ValoresStaff) => `<span class="val-st">${ovrPar(v.ovr)}${setaStaff(v.seta)}<span class="pot-st" title="Potencial">${parTxt(v.pot)}</span></span>`;
+export const atrsStaff = (l: [string, Par][]) => `<div class="st-atrs">${l.map(([a, x]) => `<span class="st-a"><span>${esc(a)}</span><b class="v ${corAtr((x[0] + x[1]) / 2)}">${parTxt(x)}</b></span>`).join('')}</div>`;
+
+/** Evolução do OVR por época, com o potencial a tracejado. */
+function graficoOvr(f: FichaStaffVista): string {
+  const h = f.historico;
+  if (h.length < 2) return '<div class="rot">O gráfico começa a encher-se no fim da primeira época.</div>';
+  const W = 360, H = 150, e = 30, d = 14, t = 14, b = 22, pot = f.pot[1];
+  const lo = Math.max(0, Math.min(...h.map((x) => x.ovr)) - 4), hi = Math.min(100, Math.max(pot, ...h.map((x) => x.ovr)) + 3);
+  const x = (i: number) => e + ((W - e - d) * i) / (h.length - 1), y = (v: number) => t + ((H - t - b) * (hi - v)) / Math.max(1, hi - lo);
+  const salto = Math.max(1, Math.ceil(h.length / 7)), rot = (ano: number) => `${String(ano % 100).padStart(2, '0')}/${String((ano + 1) % 100).padStart(2, '0')}`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="OVR por época: de ${h[0].ovr} para ${h[h.length - 1].ovr}; potencial ${parTxt(f.pot)}">
+    ${[lo, Math.round((lo + hi) / 2), hi].map((v) => `<line x1="${e}" x2="${W - d}" y1="${y(v)}" y2="${y(v)}" class="g-base" opacity=".45"/><text x="${e - 5}" y="${y(v) + 3}" text-anchor="end" class="g-eixo">${v}</text>`).join('')}
+    <line x1="${e}" x2="${W - d}" y1="${y(pot)}" y2="${y(pot)}" stroke="var(--suave)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${W - d}" y="${y(pot) - 4}" text-anchor="end" class="g-eixo">potencial ${parTxt(f.pot)}</text>
+    <polyline points="${h.map((p, i) => `${x(i)},${y(p.ovr)}`).join(' ')}" fill="none" stroke="#4a86f0" stroke-width="2" stroke-linejoin="round"/>
+    ${h.map((p, i) => `<g><circle cx="${x(i)}" cy="${y(p.ovr)}" r="4" fill="#4a86f0" stroke="var(--cartao)" stroke-width="2"/><rect x="${x(i) - 14}" y="${t}" width="28" height="${H - t - b}" fill="transparent"><title>${i === h.length - 1 ? 'Agora' : `Fim de ${rot(p.ano)}`}: ${p.ovr}</title></rect></g>`).join('')}
+    <text x="${x(h.length - 1)}" y="${y(h[h.length - 1].ovr) + 16}" text-anchor="end" class="g-eixo g-val">${h[h.length - 1].ovr}</text>
+    ${h.map((p, i) => (i % salto === 0 && x(h.length - 1) - x(i) > 50 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="g-eixo">${rot(p.ano)}</text>` : i === h.length - 1 ? `<text x="${W - d}" y="${H - 6}" text-anchor="end" class="g-eixo">agora</text>` : '')).join('')}</svg>`;
+}
+
+/** Secções da ficha: atributos por grupo, outras funções e evolução. */
+export function htmlFichaStaff(f: FichaStaffVista): string {
+  return `<section class="c s12"><h2>Atributos (1–20)</h2>${f.exacto ? '' : `<div class="rot" style="margin-bottom:8px">Não trabalha para ti: os valores são o que o teu staff consegue avaliar («Avaliar staff»).</div>`}${f.estimado ? '<div class="rot" style="margin-bottom:8px">Atributos estimados: os dados reais desta pessoa não existem no ficheiro.</div>' : ''}
+      <div class="ficha-st">${f.grupos.map((g) => `<div><h3>${esc(g.nome)}</h3>${g.atributos.map((a) => `<div class="atr-linha${a.chave ? ' dest-chave" title="Conta mais na função dele' : ''}"><span>${esc(a.nome)}</span><span class="v ${corAtr((a.v[0] + a.v[1]) / 2)}">${parTxt(a.v)}</span></div>`).join('')}</div>`).join('')}</div>
+      <div class="rot" style="margin-top:8px"><span class="leg-dest"><i class="dest-chave"></i></span> Os que mais contam na função.</div></section>
+    <section class="c s6"><h2>Evolução do OVR</h2>${f.historico.length ? graficoOvr(f) : '<div class="rot">Só conheces a evolução de quem trabalha para ti e dos treinadores de reputação mundial.</div>'}</section>
+    <section class="c s6"><h2>Aptidão para outras funções</h2>${f.outras.length ? f.outras.map((x) => `<div class="linha-kv"><span>${esc(x.cargo)}</span><span><span class="muted">aptidão ${x.aptidao}/20 · </span>${ovrPar(x.ovr, 'OVR nessa função')}</span></div>`).join('') : '<div class="rot">Só está à vontade na função dele.</div>'}</section>`;
+}
+
+/** Quadro alargado do clube: gente que lá trabalha sem ser titular. */
+export function htmlQuadro(l: LinhaQuadro[], meu: boolean): string {
+  if (!l.length) return '';
+  return `<section class="c s12"><details><summary>Quadro alargado (${l.length})</summary><div class="rot" style="margin:6px 0">Trabalham no clube sem serem titulares do cargo; o salário deles está em «Outros salários».</div>
+    <div class="tab-wrap"><table class="tab-staff"><thead><tr><th>Nome</th><th class="r">OVR · Pot.</th><th class="r">Idade</th><th class="r">Salário</th>${meu ? '<th></th>' : ''}</tr></thead><tbody>${l.map((m) => `<tr><td class="q"><b class="clic" data-membro-staff="${esc(m.id)}" role="link" tabindex="0">${esc(m.nome)}</b><div class="rot">${esc(m.funcao)}</div></td><td class="r">${valStaff(m)}</td><td class="r">${m.idade}</td><td class="r">${fM(m.salario)}/ano</td>${meu ? `<td class="r">${m.titular ? `<button class="btn" data-titular-staff="${esc(m.id)}" data-nome="${esc(m.nome)}">Tornar titular</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div></details></section>`;
+}
+
+// ---------------------------------------------------------------- procura e melhores do mundo
+
+export interface UiProcura { tab: 'procura' | 'melhores'; f: FiltrosStaff }
+
+export function htmlProcuraStaff(v: VistaProcuraStaff, ui: UiProcura): string {
+  const cab = `<div class="topo"><h1>Staff do mundo</h1><div class="direita"><button class="btn" data-ir-staff="1">‹ Voltar</button></div></div>
+    <div class="filtros"><div class="seg" role="group" aria-label="Lista"><button data-tab-procura="procura" class="${ui.tab === 'procura' ? 'on' : ''}">Procurar staff</button><button data-tab-procura="melhores" class="${ui.tab === 'melhores' ? 'on' : ''}">Melhores treinadores do mundo</button></div></div>`;
+  const nome = (l: LinhaProcura) => `<b class="clic" data-membro-staff="${esc(l.id)}" role="link" tabindex="0">${esc(l.nome)}</b><div class="rot">${esc(l.cargo)} · ${l.clubeId ? `<span class="clic" data-clube="${esc(l.clubeId)}" role="link" tabindex="0">${esc(l.clube)}</span>` : esc(l.clube)}</div>`;
+  if (ui.tab === 'melhores') {
+    return cab + `<section class="c"><h2>Os ${v.melhores.length} melhores</h2><div class="tab-wrap"><table class="tab-staff"><thead><tr><th class="r">#</th><th>Treinador</th><th class="r">OVR · Pot.</th><th class="r" title="Mudança desde a época anterior">Mudou</th><th class="r">Idade</th><th class="r">Reputação</th></tr></thead><tbody>${v.melhores.map((l) => `<tr><td class="r muted">${l.pos}</td><td class="q">${nome(l)}</td><td class="r">${valStaff({ ...l, seta: 0 })}</td><td class="r">${l.mudou === null ? '<span class="muted">novo</span>' : l.mudou === 0 ? '<span class="muted">=</span>' : `<span class="seta-st ${l.mudou > 0 ? 'sobe' : 'desce'}">${l.mudou > 0 ? '▲ +' : '▼ −'}${Math.abs(l.mudou)}</span>`}</td><td class="r">${l.idade}</td><td class="r">${l.reputacao}</td></tr>`).join('')}</tbody></table></div></section>`;
+  }
+  const f = ui.f, op = (l: [string, string][], x: string | undefined) => l.map(([k, n]) => `<option value="${esc(k)}"${k === (x ?? '') ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const num = (k: keyof FiltrosStaff, rot: string, x: number | undefined, extra = '') => `<label>${rot} <input type="number" inputmode="numeric" data-fproc="${k}" value="${x ?? ''}" ${extra}></label>`;
+  const atr = ATRIBUTOS_FM.find((a) => a.id === f.ordem);
+  return cab + `<section class="c"><div class="filtros filtros-st">
+      <label>Nome <input type="search" data-fproc="q" value="${esc(f.q ?? '')}" placeholder="Nome"></label>
+      <label>Função <select data-fproc="grupo">${op([['', 'Todas'], ...v.grupos], f.grupo)}</select></label>
+      <label>Situação <select data-fproc="estado">${op([['', 'Todos'], ['livre', 'Livres'], ['contratado', 'Com contrato']], f.estado)}</select></label>
+      ${num('ovr', 'OVR mínimo', f.ovr, 'min="1" max="100"')}${num('pot', 'Potencial mínimo', f.pot, 'min="1" max="100"')}${num('idade', 'Idade máxima', f.idade, 'min="18" max="90"')}${num('salario', 'Salário máximo (€/ano)', f.salario, 'min="0" step="10000"')}
+      <label>Nacionalidade <select data-fproc="pais">${op([['', 'Todas'], ...v.paises.map((p) => [p, p] as [string, string])], f.pais)}</select></label>
+      <label>Ordenar por <select data-fproc="ordem">${op(v.ordens, f.ordem ?? 'ovr')}</select></label>
+      <button class="btn" data-fproc-limpar="1">Limpar</button></div>
+    <div class="rot">${v.total.toLocaleString('pt-PT')} pessoas${v.total > v.linhas.length ? `; mostram-se as primeiras ${v.linhas.length}` : ''}. Fora do teu clube, os valores são intervalos.</div>
+    <div class="tab-wrap"><table class="tab-staff"><thead><tr><th>Nome</th><th class="r">OVR · Pot.</th>${atr ? `<th class="r">${esc(atr.nome)}</th>` : ''}<th class="r">Idade</th><th>País</th><th class="r">Salário</th><th class="r">Contrato</th></tr></thead><tbody>${v.linhas.map((l) => `<tr><td class="q">${nome(l)}</td><td class="r">${valStaff(l)}</td>${atr ? `<td class="r"><b>${l.destaque ?? ''}</b></td>` : ''}<td class="r">${l.idade}</td><td>${esc(l.pais || '—')}</td><td class="r">${l.salario ? `${fM(l.salario)}/ano` : '—'}</td><td class="r">${l.fim || '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ninguém com estes filtros.</td></tr>'}</tbody></table></div></section>`;
+}

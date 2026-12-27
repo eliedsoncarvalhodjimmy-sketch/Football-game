@@ -1,5 +1,6 @@
 // Ecrã de Finanças (Prompt 12, Bloco 5): cinco separadores (visão geral, receitas e despesas, transacções, projecções,
 // dívidas) e o painel da Direcção. Gráficos em SVG desenhados aqui, sem bibliotecas. Funciona a 390 px e em tablet.
+import { valStaff } from './ecraStaff.ts';
 import type { VistaFinancas } from '../jogo/vistasA4.ts';
 import type { ContratoUi, VistaFinancasP12 } from '../jogo/vistaFinancasP12.ts';
 import { amortizarContrato, totalAPagar } from '../economia/dividas.ts';
@@ -130,7 +131,7 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
     <div class="grelha" style="margin-top:14px">
       <section class="c s7"><h2>Alertas</h2>${g.alertas.length ? `<ul class="alertas">${g.alertas.map((x) => `<li class="${x.nivel}"><span class="pt"></span>${esc(x.texto)}</li>`).join('')}</ul>` : '<div class="rot">Sem alertas: as contas estão em ordem.</div>'}</section>
       <section class="c s5"><h2>Director Financeiro${g.director ? `<span class="chip ${g.director.modo === 'delegar' ? 'info' : ''}" style="margin-left:auto">${g.director.modo === 'delegar' ? 'Delegado' : 'Faço eu'}</span>` : ''}</h2>
-        ${g.director ? `<div class="dir-cab"><b>${esc(g.director.nome)}</b><span class="num medio">${g.director.nivel}<small>/20</small></span></div>
+        ${g.director ? `<div class="dir-cab"><b>${esc(g.director.nome)}</b>${valStaff(g.director.val)}</div>
           <div class="rot" style="margin:6px 0 10px">${esc(g.director.recomendacao)}</div>
           <div class="linha-kv"><span class="muted">Reputação</span><span>${g.director.reputacao}/100</span></div>
           <div class="linha-kv"><span class="muted">Confiança da Direcção nele</span><span>${g.director.confianca}/100</span></div>

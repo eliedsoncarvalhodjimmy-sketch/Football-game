@@ -132,7 +132,7 @@ describe('interferência do utilizador (3.3)', () => {
     const r2 = { ...r, historico: [] };
     for (let k = 0; ; k++) { const x = sugerir(st, w.plantel[c], t, r2, { formacao: outra }, dia, Rng.de(6, k)); if (x.decisao === 'aceita') break; Object.assign(r2, { ...r, historico: [] }); }
     expect(r2.capital).toBeLessThan(100);
-    expect(r2.autoridade).toBeLessThan(t.atributos.gestao * 5);
+    expect(r2.autoridade).toBeLessThan(novaRelacao(t).autoridade);
   });
 
   it('ignora: joga o onze dele; parcial: aplica só parte do pedido', () => {

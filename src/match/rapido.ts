@@ -2,6 +2,7 @@
 // detalhado → golos esperados (fórmula da Fase 1) → Poisson com Dixon-Coles. Depois distribui
 // marcadores, assistências, remates, cartões, lesões, notas e minutos, e actualiza o estado
 // dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
+import { EFEITOS_FM } from '../config/staffOvr.ts';
 import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
 import { chamados, maxTrocas, pesoTreinador, sector, situacao, troca } from './criterio.ts';
 import { DECISAO } from '../config/decisaoJogador.ts';
@@ -60,6 +61,15 @@ export function formaEpoca(w: World, c: number, dia?: number): number {
   return m * k + f * (1 - k);
 }
 
+/** Na primeira época num país onde nunca treinou, um treinador pouco adaptável rende menos (desaparece ao fim de um ano). */
+export function paisNovo(w: World, c: number, t: Treinador, dia: number): number {
+  const u = t.carreira?.[t.carreira.length - 1], pais = w.clubes[c].pais;
+  if (!u || u.clube !== c || t.pais === pais || t.carreira!.length < 2) return 0;
+  const passou = dia - u.desde;
+  if (passou >= EFEITOS_FM.pais_novo_dias || t.carreira!.slice(0, -1).some((x) => x.clube >= 0 && w.clubes[x.clube]?.pais === pais)) return 0;
+  return (-EFEITOS_FM.pais_novo * (20 - t.atributos.adaptabilidade) / 19) * (1 - passou / EFEITOS_FM.pais_novo_dias);
+}
+
 /** Modificadores de uma equipa para um jogo (cada um com limite; total limitado a ±15%). */
 export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador, e: EscolhaOnze, dia: number): { total: number; parcelas: Record<string, number> } {
   const js = e.onze.jogadores;
@@ -88,6 +98,10 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
     lideranca: factorLideranca(Math.max(...js.map((j) => st.atr[j * N_ATR + IDX.lid]))),
     treinador: clamp((tac - 10) * M.treinador.tactica + (mot - 10) * M.treinador.motivacao + ((e.ajuste - 1) / 0.1) * M.treinador.adequacao + analista, -M.treinador.limite, M.treinador.limite),
   };
+  // Prompt 30: bolas paradas trabalhadas pelo staff e treinador acabado de chegar a um país novo (adaptabilidade).
+  if (tem) { const bp = sm!.bonusBolasParadas(c); if (bp) p.bolas_paradas = bp; }
+  const pn = paisNovo(w, c, t, dia);
+  if (pn) p.pais_novo = pn;
   // Titulares descontentes rendem menos (25/12/2026).
   const desc = w.mercado?.contratos.descontentamento;
   if (desc) { let x = 0; for (const j of js) x += Math.max(0, (desc[j] ?? 0) - DECISAO.moral_descontente) / (100 - DECISAO.moral_descontente); if (x) p.insatisfacao = -x * DECISAO.rendimento; }

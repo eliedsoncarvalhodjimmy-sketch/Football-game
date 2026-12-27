@@ -1,5 +1,6 @@
 // Vista do ecrã de Finanças do Prompt 12 (Bloco 5): visão geral, receitas e despesas, transacções, projecções e dívidas,
 // mais o painel da Direcção. Tudo já calculado (o ecrã só desenha); os totais saem do livro de transacções do clube.
+import { olharDe, valoresStaff, type ValoresStaff } from './vistaFichaStaff.ts';
 import { balanco, type Balanco, type BalancoAnual } from '../economia/balanco.ts';
 import type { World } from '../engine/world.ts';
 import { RUBRICAS, RECEITAS, N_RUB, CAT_FINANCIAMENTO, type Transaccao } from '../club/store.ts';
@@ -36,7 +37,7 @@ export interface VistaFinancasP12 {
   geral: {
     caixa: number; divida: number; resultado: number; receitaEpoca: number; despesaEpoca: number; folego: number | null; saldo90: number;
     alertas: { nivel: 'mau' | 'aviso' | 'info'; texto: string }[];
-    director: { nome: string; nivel: number; modo: 'eu' | 'delegar'; recomendacao: string; reputacao: number; confianca: number } | null;
+    director: { nome: string; val: ValoresStaff; modo: 'eu' | 'delegar'; recomendacao: string; reputacao: number; confianca: number } | null;
   };
   receitas: { cat: string; nome: string; valor: number }[];
   despesas: { cat: string; nome: string; valor: number }[];
@@ -159,7 +160,7 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
     mesHoje: new Date(dia * 864e5).getUTCMonth(),
     geral: {
       caixa: Math.round(s.caixa[c]), divida: Math.round(s.divida(c)), resultado: receitaEpoca - despesaEpoca, receitaEpoca, despesaEpoca, folego: folego === null ? null : Math.round(folego * 10) / 10, saldo90: Math.round(saldo90), alertas,
-      director: dirM ? { nome: dirM.nome, nivel: dirM.nivel, modo, recomendacao: conselho.resumo, reputacao: Math.round(g.reputacaoDirector.get(dirM.id) ?? 50), confianca: Math.round(g.confiancaDirector.get(c) ?? 50) } : null,
+      director: dirM ? { nome: dirM.nome, val: valoresStaff(w, olharDe(w, c), dirM.id, c), modo, recomendacao: conselho.resumo, reputacao: Math.round(g.reputacaoDirector.get(dirM.id) ?? 50), confianca: Math.round(g.confiancaDirector.get(c) ?? 50) } : null,
     },
     receitas, despesas, premiosComp, financiamento,
     balanco: s.livroClube === c ? (() => { const seg = dia - ((new Date(dia * 864e5).getUTCDay() + 6) % 7); return balanco(s.livro, s.inicioLivro, seg - 7, seg); })() : null,

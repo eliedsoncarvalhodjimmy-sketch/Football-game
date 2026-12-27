@@ -33,6 +33,9 @@ import { gerarTreinadores, aplicarTreinadoresCsv } from '../coaches/gerador.ts';
 import { MUNDO } from '../config/mundo.ts';
 import { carregarJogadoresFm, aplicarContratosFm, linhaDoFm, type EstadoFm27 } from '../fm27/mundoFm.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
+import { FichasStaff } from '../staff/fichas.ts';
+import { QuadroStaff } from '../staff/quadro.ts';
+import { definirStaffFm, libertarStaffFm } from '../fm27/fichasStaff.ts';
 import { iniciarArranqueReal, definirEstilosReais, definirDesdeReais, definirNiveisReais, type ArranqueReal } from './arranqueReal.ts';
 import { definirFotosEditadas, quarentenaFotos } from '../players/fotosEditadas.ts';
 import { definirSelecoesFm27 } from '../players/selecoesNacionais.ts';
@@ -135,6 +138,10 @@ export class World {
   finais: import('../competicoes/finaisUefa/estado.ts').EstadoFinais | null = null;
   /** Entrosamento das equipas (25/12/2026; dados simples: criado no arranque, ou na 1.ª vez numa gravação antiga). */
   coesao: import('../equipa/entrosamento.ts').EstadoCoesao | null = null;
+  /** Fichas do staff (Prompt 30): 22 atributos, OVR, POT e evolução de treinadores, staff e directores. */
+  fichas: FichasStaff;
+  /** Quadro alargado: gente do save sem um dos lugares do jogo (vazio no modo gerado). */
+  quadro: QuadroStaff;
   /** Projecção das classificações (24/12/2026): fotografia de 1 de Agosto (ligas) e 1 de Setembro (Europa), por competição. */
   projecoes: Record<string, import('../competicoes/projecao.ts').ProjecaoComp> = {};
   /** Origem dos dados (Prompt 13): 'gerado' ou 'fm27'; assinatura dos ficheiros do FM27 (vazia sem importação). */
@@ -148,6 +155,8 @@ export class World {
 
   constructor(semente: number, epoca: number, continental: Continental | null) {
     this.semente = semente;
+    this.fichas = new FichasStaff(semente);
+    this.quadro = new QuadroStaff(this);
     this.epoca = epoca;
     this.continental = continental;
     this.reputacao = new Float32Array(0);
@@ -227,8 +236,16 @@ export class World {
   }
 }
 
+/** Liga as fichas do staff do save (privadas; vazias no modo gerado), com os nomes mudados nas edições. */
+function ligarStaffFm(d: Dados) {
+  const nomes: Record<string, string> = {};
+  for (const [uid, e] of Object.entries(d.fm27?.edicoes?.staff ?? {})) if (typeof e.nome === 'string' && e.nome) nomes[uid] = e.nome;
+  definirStaffFm(d.fm27?.staff ?? null, nomes);
+}
+
 /** Estado dos módulos que vem dos dados (fotos editadas, rostos, selecções), ao restaurar um estado gravado (18/12/2026). */
 export function religarModulos(w: World, d: Dados) {
+  ligarStaffFm(d);
   definirFotosEditadas(d.fm27?.edicoes ?? null);
   definirRostosFm27(d.fm27?.rostos ?? null);
   definirSelecoesFm27(d.fm27?.selecoes ?? null);
@@ -240,6 +257,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   const w = new World(op.semente, epoca, d.continental);
   w.modo = op.modo;
   const ctx = w.ctx;
+  ligarStaffFm(d);
   const pacotes = d.pacotes.filter((p) => p.manifest.activo).sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
   for (const pk of pacotes) {
     const idxs: number[] = [];
@@ -276,6 +294,10 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   if (op.jogadores !== false && d.fm27?.arranque) w.arranqueReal = iniciarArranqueReal(w, d.fm27.arranque);
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);
   if (op.jogadores !== false) w.selecoes = new MundoSelecoes(w, diaInicioMundo());
+  // Prompt 30: o resto das funções técnicas do save fica no quadro alargado.
+  if (op.jogadores !== false && op.economia !== false) w.quadro.iniciar(diaInicioMundo());
+  w.fichas.registar(epoca - 1);
+  libertarStaffFm();
   w.janelaPremios = new JanelaPremios(w);
   w.prestigio = new Prestigio(w);
   if (op.jogadores !== false) { w.nxgn = new Nxgn(w); w.imprensa = new Imprensa(w); w.romano = new Romano(w); }

@@ -33,6 +33,7 @@ import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, racioDivida, solvenc
 import { IAClubes } from '../club/ia.ts';
 import { Direccao } from '../direccao/direccao.ts';
 import { MercadoTreinadores } from '../coaches/mercado.ts';
+import { dispersarExteriores, fecharAnoStaff, reverJaneiro, reverLivres, revisaoFim } from '../staff/revisao.ts';
 import { StaffMundo, aplicarStaffCsv } from '../staff/staff.ts';
 import { STAFF } from '../config/staff.ts';
 import { MERCADO_TREINADORES } from '../config/mercadoTreinadores.ts';
@@ -931,6 +932,8 @@ export class Economia {
     this.clubes.diaLivro = dia;
     // Pára-quedas: 4 prestações trimestrais (Setembro, Dezembro, Março, Junho).
     const mesAno = new Date(dia * 86400000).getUTCMonth();
+    // Revisão pequena do staff a meio da época (Prompt 30).
+    if (mesAno === 0 && w.motor && w.jogadores) reverJaneiro(w, dia);
     const trimestre = mesAno === 8 || mesAno === 11 || mesAno === 2 || mesAno === 5;
     for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
@@ -1463,7 +1466,7 @@ export class Economia {
     if (t.grupo === 'ago_mai') this.direccao.fecharEpoca(t.base + 51 * 7, t.ano, this.w.motor?.clubeUtilizador ?? -1);
     if (this.w.motor && this.w.jogadores) {
       this.ia.fecharEpoca(t, reg);
-      if (t.grupo === 'ago_mai') { const dia = t.base + 51 * 7; this.mercadoT.anual(dia); this.staff.repor(dia); this.w.selecoes?.evoluirSeleccionadores(dia); }
+      if (t.grupo === 'ago_mai') { const dia = t.base + 51 * 7; dispersarExteriores(w); reverLivres(w, revisaoFim(t.ano), dia); this.mercadoT.anual(dia); this.staff.repor(dia); this.w.selecoes?.evoluirSeleccionadores(dia, t.ano); w.quadro.anual(dia); fecharAnoStaff(w, t.ano); }
     }
     if (t.grupo === 'ago_mai') {
       this.podarEventos(t.base + 51 * 7);

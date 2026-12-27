@@ -9,7 +9,7 @@ import { PAIS_FM } from '../config/paisesFm.ts';
 
 export const CAB_STAFF = ['id', 'nome', 'funcao', 'clube', 'nivel', 'salario', 'origem', 'idade', 'pais', 'contrato_fim', 'area',
   ...Object.keys(STAFF_FM.atributos)];
-export const CAB_TREINADORES = ['clube', 'nome', 'pais', 'idade', 'salario', 'contrato_fim', 'origem', ...Object.keys(STAFF_FM.treinador)];
+export const CAB_TREINADORES = ['clube', 'nome', 'pais', 'idade', 'salario', 'contrato_fim', 'origem', ...Object.keys(STAFF_FM.treinador), 'fm_uid'];
 
 export interface RelatorioStaff { linhas: number; clubes: number; semClube: number; treinadores: number; porCargo: Record<string, number> }
 
@@ -64,7 +64,7 @@ export function converterStaffFm(txt: string, idPorFolhas: Map<string, string>, 
     // Treinador principal da equipa principal (o de maior CA, se houver mais de um).
     const tp = rs.filter((r) => r.funcao === 'treinador principal' && r.equipa === 'principal').sort(porCa)[0];
     if (tp) {
-      push(treinadores, pid, [id, tp.nome, pais(tp), tp.idade, salario(tp), tp.contrato_fim ?? '', 'real', ...Object.values(STAFF_FM.treinador).map((cols) => String(media(tp, cols)))]);
+      push(treinadores, pid, [id, tp.nome, pais(tp), tp.idade, salario(tp), tp.contrato_fim ?? '', 'real', ...Object.values(STAFF_FM.treinador).map((cols) => String(media(tp, cols))), tp.fm_uid ?? '']);
     }
     const usados = new Set<Record<string, string>>(tp ? [tp] : []);
     for (const [cargo, def] of Object.entries(STAFF_FM.cargos)) {

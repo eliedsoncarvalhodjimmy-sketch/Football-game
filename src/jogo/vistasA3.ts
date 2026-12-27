@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { olharDe, valoresStaff, type ValoresStaff } from './vistaFichaStaff.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { restricoesMercado } from '../club/proibicao.ts';
 import { elegivel } from '../mercado/politicaClube.ts';
@@ -184,7 +185,7 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
 
 export interface VistaScouting {
   recrutamento: number; maxLigas: number;
-  equipa: { nome: string; cargo: string; idade: number; nivel: number; atributos: [string, number][]; tarefa: string }[];
+  equipa: { nome: string; cargo: string; idade: number; val: ValoresStaff; atributos: [string, number][]; tarefa: string }[];
   atribuicao: { id: string; nome: string; pais: string; familiaridade: number }[];
   ligasDisponiveis: { id: string; nome: string; pais: string; nivel: number; familiaridade: number }[];
   /** Plano de recrutamento da época (18/12/2026). */
@@ -258,7 +259,7 @@ const NOME_CARGO: Record<string, string> = { olheiro: 'Olheiro', olheiro_jovens:
 const NOME_ATR: Record<string, string> = { avaliacao: 'Avaliação', scout_quantidade: 'Quantidade', adaptabilidade: 'Adaptabilidade', determinacao: 'Determinação' };
 
 export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
-  const e = w.economia!, sc = w.mercado!.scouting, ac = w.academia!, mj = ac.missoes, st = w.jogadores!;
+  const e = w.economia!, sc = w.mercado!.scouting, ac = w.academia!, mj = ac.missoes, st = w.jogadores!, olhar = olharDe(w, c);
   const ms = (e.staff.porClube[c] ?? []).filter((x) => x.cargo in NOME_CARGO);
   const olheiros = ms.filter((x) => x.cargo === 'olheiro');
   const at = sc.atribuicao[c] ?? [];
@@ -274,7 +275,7 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
       if (x.cargo === 'olheiro') { const li = at[olheiros.indexOf(x)]; tarefa = li !== undefined ? `A observar: ${w.ligas[li].regras.nome}` : ''; }
       if (x.cargo === 'olheiro_jovens') { const mi = activas.find((y) => y.olheiro === x.id); tarefa = mi ? `Em missão: ${PAISES_SCOUT[mi.pais]?.nome ?? mi.pais} · ${mi.posicao} · regressa a ${dataPt(mi.fim)}` : ''; }
       if (x.cargo === 'chefe_recrutamento') tarefa = 'Coordena o departamento';
-      return { nome: x.nome, cargo: NOME_CARGO[x.cargo], idade: x.idade, nivel: x.nivel, atributos: Object.entries(x.atributos).filter(([k]) => k in NOME_ATR).map(([k, v]) => [NOME_ATR[k], v as number] as [string, number]), tarefa };
+      return { nome: x.nome, cargo: NOME_CARGO[x.cargo], idade: x.idade, val: valoresStaff(w, olhar, x.id, c), atributos: Object.entries(x.atributos).filter(([k]) => k in NOME_ATR).map(([k, v]) => [NOME_ATR[k], v as number] as [string, number]), tarefa };
     }),
     atribuicao: at.map(ligaInfo).map((x) => ({ id: x.id, nome: x.nome, pais: x.pais, familiaridade: x.familiaridade })),
     ligasDisponiveis: w.ligas.map((L, li) => (L.clubes.length && li !== w.liga[c] ? ligaInfo(li) : null)).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.pais.localeCompare(b.pais, 'pt') || a.nivel - b.nivel),

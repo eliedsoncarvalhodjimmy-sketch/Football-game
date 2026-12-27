@@ -3,6 +3,7 @@
 // relatório; a CLI (src/cli/fm27-importar.ts) lê e escreve. Nada daqui vai para o repositório (uso pessoal).
 import { parseCsv, toCsv } from '../data/csv.ts';
 import { converterStaffFm, ficheirosStaff, type RelatorioStaff } from './staff.ts';
+import { converterFichasFm, type RelatorioFichas } from './fichasStaff.ts';
 import { converterDireccaoFm } from './direccao.ts';
 import { lerLivresFm27, jogadorLivre, filtrarStaffLivre, uidsJogadoresLivres, ficheiroLivres, foraNaExtracao, type RetiradosLivres } from './livres.ts';
 import type { Pacote } from '../data/types.ts';
@@ -38,6 +39,7 @@ export interface RelatorioImportacao {
   rivais: { ligados: number; semClube: number; foraDoJogo: number };
   staff?: RelatorioStaff;
   direccao?: { presidentes: number; dds: number; ddTecnico: number };
+  fichas?: RelatorioFichas;
   /** Livres retirados da camada de jogo, por tipo, e tamanho da lista própria (só consulta e mercado de livres). */
   livres: { retirados: RetiradosLivres; lista: RetiradosLivres; foraNaExtracao?: RetiradosLivres };
 }
@@ -296,6 +298,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
 
   // Staff real (DECISIONS 263): staff.csv e treinadores.csv por pacote.
   let staff: RelatorioStaff | undefined;
+  let fichas: RelatorioFichas | undefined;
   let direccao: ReturnType<typeof converterDireccaoFm>['relatorio'] | undefined;
   if (txtStaff) {
     const fs = filtrarStaffLivre(txtStaff, listaLivres);
@@ -311,6 +314,10 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
     const dir = converterDireccaoFm(txtStaffJogo, idPorFolhas, pacoteDe, presFolhas);
     Object.assign(ficheiros, dir.ficheiros);
     direccao = dir.relatorio;
+    // Prompt 30: todas as funções técnicas, com os 22 atributos (inclui quem não tem equipa no save).
+    const fic = converterFichasFm(txtStaff, idPorFolhas, pacoteDe);
+    ficheiros['_fm27/staff.csv'] = fic.csv;
+    fichas = fic.relatorio;
   }
 
   const ass = assinatura(txtStaff ? [txtJogadores, txtMapa, txtClubes, txtStaff] : [txtJogadores, txtMapa, txtClubes]);
@@ -322,6 +329,7 @@ export function importarFm27(txtJogadores: string, txtMapa: string, txtClubes: s
     rivais: { ligados: rivLig, semClube: rivSem, foraDoJogo: rivFora },
     ...(staff ? { staff } : {}),
     ...(direccao ? { direccao } : {}),
+    ...(fichas ? { fichas } : {}),
     livres: { retirados, lista: { jogadores: listaLivres.jogadores.length, treinadores: listaLivres.treinadores.length, staff: listaLivres.staff.length }, ...(foraNaExtracao(listaLivres) ? { foraNaExtracao: foraNaExtracao(listaLivres) } : {}) },
   };
   if (txtLivres) ficheiros['_fm27/livres.json'] = ficheiroLivres(listaLivres);

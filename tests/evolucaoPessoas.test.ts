@@ -1,31 +1,10 @@
-// Evolução rara de treinadores, seleccionadores e staff pelos resultados, e reputação (26/12/2026).
+// Reputação de treinadores e seleccionadores (26/12/2026) e uma época de evolução do staff (Prompt 30).
 import { expect, it } from 'vitest';
 import { mundo } from './helpers.ts';
 import { Simulador } from '../src/engine/simulador.ts';
-import { Rng } from '../src/core/rng.ts';
 import { EVOLUCAO_PESSOAS as EV } from '../src/config/evolucaoPessoas.ts';
-import { evoluirAtributos, novaReputacao, probabilidades } from '../src/pessoas/evolucaoPessoas.ts';
-import { comPrestigioSeleccao, ovrTreinador, reputacaoClubeReal } from '../src/coaches/ovr.ts';
-
-it('os atributos mudam raramente e no sentido dos resultados', () => {
-  const conta = (s: number, idade: number) => {
-    let sobe = 0, desce = 0;
-    for (let i = 0; i < 4000; i++) {
-      const ev = evoluirAtributos({ a: 12, b: 12, c: 12, d: 12, e: 12, f: 12, g: 12 }, s, idade, Rng.de(1, 'x', s, idade, i));
-      if (ev.length) { if (ev[0][1] > 0) sobe++; else desce++; expect(ev.every((x) => x[1] === ev[0][1])).toBe(true); }
-    }
-    return [sobe / 4000, desce / 4000];
-  };
-  const [s0, d0] = conta(0, 55), [s8, d8] = conta(8, 55), [sm, dm] = conta(-8, 55);
-  expect(s0 + d0).toBeLessThan(0.04); // época normal: quase nunca
-  expect(s8).toBeGreaterThan(5 * d8); expect(s8).toBeLessThan(0.15);
-  expect(dm).toBeGreaterThan(5 * sm); expect(dm).toBeLessThan(0.15);
-  expect(probabilidades(8, 40).sobe).toBeGreaterThan(probabilidades(8, 55).sobe);
-  expect(probabilidades(0, 70).desce).toBeGreaterThan(probabilidades(0, 55).desce);
-  // Determinístico; limites 1–20.
-  const f = () => { const a = { a: 20, b: 20 }; for (let i = 0; i < 300; i++) evoluirAtributos(a, 8, 40, Rng.de(2, i)); return a; };
-  expect(f()).toEqual(f()); expect(Math.max(...Object.values(f()))).toBeLessThanOrEqual(20);
-});
+import { novaReputacao } from '../src/pessoas/evolucaoPessoas.ts';
+import { comPrestigioSeleccao, reputacaoClubeReal } from '../src/coaches/ovr.ts';
 
 it('reputação: perto do topo sobe devagar, desce por inteiro; o cargo de seleccionador dá prestígio', () => {
   expect(novaReputacao(50, 6)).toBe(56);
@@ -38,20 +17,19 @@ it('reputação: perto do topo sobe devagar, desce por inteiro; o cargo de selec
   expect(reputacaoClubeReal({ ca: 165 }, 75)).toBeGreaterThan(reputacaoClubeReal({ ca: 120 }, 90));
 });
 
-it('uma época: poucos treinadores e staff mudam, os seleccionadores envelhecem e a reputação deles mexe', async () => {
-  const w = await mundo(11), sim = new Simulador(w), e = w.economia!;
-  const ts = w.motor!.treinadores.map((t) => ({ t, a: { ...t.atributos }, o: ovrTreinador(t) }));
-  const ms = e.staff.porClube.flat().filter(Boolean).map((m) => ({ m, a: JSON.stringify(m.atributos), n: m.nivel }));
-  const sel = [...((w.selecoes as unknown as { treinadores: Map<string, (typeof ts)[0]['t']> }).treinadores.values())].map((t) => ({ t, i: t.idade!, r: t.reputacao! }));
+it('uma época: o OVR mexe pouco e nunca passa do potencial; os seleccionadores envelhecem e a reputação deles mexe', async () => {
+  const w = await mundo(11), sim = new Simulador(w), F = w.fichas;
+  const ids = [...F.todas()].map(([id, i]) => ({ id, o: F.ovr[i] }));
+  const sel = [...((w.selecoes as unknown as { treinadores: Map<string, object> }).treinadores.values())] as unknown as { id: string; selecao?: string; idade?: number; reputacao?: number }[];
+  const s0 = sel.map((t) => ({ t, i: t.idade!, r: t.reputacao! }));
   sim.simularEpocas(1);
-  const mt = ts.filter((x) => JSON.stringify(x.t.atributos) !== JSON.stringify(x.a)), mo = ts.filter((x) => ovrTreinador(x.t) !== x.o);
-  const mm = ms.filter((x) => JSON.stringify(x.m.atributos) !== x.a), mn = ms.filter((x) => x.m.nivel !== x.n);
-  console.log(`treinadores ${ts.length}: atributos ${mt.length}, OVR ${mo.length} | staff ${ms.length}: atributos ${mm.length}, nível ${mn.length} | seleccionadores com reputação diferente ${sel.filter((x) => x.t.reputacao !== x.r).length}/${sel.length}`);
-  expect(mt.length).toBeGreaterThan(0); expect(mt.length / ts.length).toBeLessThan(0.12);
-  expect(mo.length / ts.length).toBeLessThan(0.04);
-  expect(mm.length).toBeGreaterThan(0); expect(mm.length / ms.length).toBeLessThan(0.12);
-  expect(mn.length / ms.length).toBeLessThan(0.04);
-  const ficou = sel.filter((x) => x.t.selecao);
+  const d = ids.filter((x) => F.tem(x.id)).map((x) => F.ovrDe(x.id) - x.o), media = d.reduce((s, x) => s + x, 0) / d.length;
+  console.log(`fichas ${ids.length} → ${F.pessoas}; variação média ${media.toFixed(2)}; sobem ${d.filter((x) => x > 0).length}, descem ${d.filter((x) => x < 0).length}, > 3: ${d.filter((x) => Math.abs(x) > 3).length}`);
+  expect(Math.abs(media)).toBeLessThan(1);
+  expect(Math.max(...d.map(Math.abs))).toBeLessThanOrEqual(5); // ±4 na época mais o arredondamento
+  expect(d.filter((x) => Math.abs(x) > 3).length / d.length).toBeLessThan(0.02);
+  for (const [, i] of F.todas()) expect(F.ovr[i]).toBeLessThanOrEqual(F.pot[i]);
+  const ficou = s0.filter((x) => x.t.selecao);
   expect(ficou.every((x) => x.t.idade === x.i + 1)).toBe(true);
   expect(ficou.some((x) => x.t.reputacao !== x.r)).toBe(true);
   expect(EV.limite).toBe(8);

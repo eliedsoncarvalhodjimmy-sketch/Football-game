@@ -1,5 +1,7 @@
 // Director Financeiro (Prompt 12, Bloco 3): conselho ("Faço eu") e delegação com mandato ("Delegar"), relatórios,
 // evolução e confiança da direcção. Usa o motor de renegociação (renegociacao.ts) e a fila de pedidos (gestaoDividas.ts).
+import { DERIVA_STAFF } from '../config/staffOvr.ts';
+import { sincMembro, somarAtributoDoJogo } from '../staff/ligacao.ts';
 import { Rng } from '../core/rng.ts';
 import { DEF_CREDOR, DIRECTOR as D, RENEGOCIACAO as R, MANDATO_IA, MANDATO_IA_CRISE, type Credor } from '../config/dividas.ts';
 import { formasDeReduzir, aceitacao, efeitoDirector, podeRenegociar, termos, type Proposta, type Termos, type ContextoReneg } from './renegociacao.ts';
@@ -264,11 +266,9 @@ export function avaliarAno(e: Economia, dia: number) {
     const taxa = ps.filter((p) => p.estado === 'aceite').length / ps.length;
     g.reputacaoDirector.set(m.id, clamp((g.reputacaoDirector.get(m.id) ?? 50) + D.reputacao_por_taxa * (taxa - 0.4), 0, 100));
     const rng = Rng.de(e.w.semente, 'director-evolui', m.id, Math.floor(dia / 365));
-    const a = m.atributos as Record<string, number>;
-    if (taxa > 0.6 && rng.chance(D.sobe_atributo)) a.negociacao = Math.min(20, (a.negociacao ?? m.nivel) + 1);
-    if (taxa < 0.2 && rng.chance(D.sobe_atributo)) a.negociacao = Math.max(1, (a.negociacao ?? m.nivel) - 1);
-    const vals = ['negociacao', 'analise_financeira', 'contactos', 'prudencia'].map((x) => a[x] ?? m.nivel);
-    m.nivel = clamp(Math.round(vals.reduce((t, x) => t + x, 0) / vals.length), 1, 20);
+    // Prompt 30: a negociação sobe ou desce um ponto na ficha; o nível sai do OVR.
+    const neg = m.atributos.negociacao ?? m.nivel, d = taxa > 0.6 ? 1 : taxa < 0.2 ? -1 : 0;
+    if (d && rng.chance(D.sobe_atributo)) { somarAtributoDoJogo(e.w, e.w.fichas.linha(m.id), DERIVA_STAFF.negociacao, neg, clamp(neg + d, 1, 20)); sincMembro(e.w, m); }
   }
 }
 

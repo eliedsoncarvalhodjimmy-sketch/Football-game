@@ -1,8 +1,8 @@
-// Perfil de staff e treinadores de qualquer clube, propostas, OVR 1–20 dos treinadores e nível dos treinadores reais (21/12/2026).
+// Perfil de staff e treinadores de qualquer clube e propostas (21/12/2026); OVR e POT 1–100 (Prompt 30).
 import { describe, expect, it, beforeAll } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
-import { ovrTreinador, aplicarNivelReal } from '../src/coaches/ovr.ts';
+import { ovrTreinador, potTreinador } from '../src/staff/ligacao.ts';
 import type { VistaMembroStaff, VistaStaff } from '../src/jogo/vistasA4.ts';
 import type { World } from '../src/engine/world.ts';
 
@@ -18,35 +18,16 @@ beforeAll(async () => {
 
 const vista = (id: string) => (a.vista({ ecra: 'membroStaff', id }) as { dados: VistaMembroStaff }).dados;
 
-describe('treinadores: OVR 1–20 e nível dos reais', () => {
-  it('OVR entre 1 e 20 em todos os treinadores; aparece no staff', () => {
-    for (const t of w.motor!.treinadores) { const o = ovrTreinador(t); expect(o).toBeGreaterThanOrEqual(1); expect(o).toBeLessThanOrEqual(20); }
-    const v = (a.vista({ ecra: 'staff' }) as { dados: VistaStaff }).dados;
-    expect(v.treinador.ovr).toBe(ovrTreinador(w.motor!.treinadores[c]));
-    expect(v.treinadoresLivres.every((x) => x.ovr >= 1 && x.ovr <= 20)).toBe(true);
-  });
-
-  it('um treinador real de topo (CA 190) fica com atributos de elite; o nível segue a escala dos treinadores de clube', () => {
-    const t = structuredClone(w.motor!.treinadores[c]);
-    for (const k of Object.keys(t.atributos) as (keyof typeof t.atributos)[]) t.atributos[k] = 9;
-    t.reputacao = 60;
-    aplicarNivelReal(t, 190, true, w.semente);
-    expect(ovrTreinador(t)).toBeGreaterThanOrEqual(17);
-    expect(t.reputacao).toBeGreaterThanOrEqual(90);
-    // 26/12/2026 (pedido do utilizador): um seleccionador mediano fica com nível mediano, também se antes estava inflacionado.
-    const mediano = structuredClone(t);
-    aplicarNivelReal(mediano, 120, true, w.semente);
-    expect(ovrTreinador(mediano)).toBeGreaterThanOrEqual(11);
-    expect(ovrTreinador(mediano)).toBeLessThanOrEqual(13);
-    expect(mediano.reputacao).toBeLessThanOrEqual(40);
-    const bom = structuredClone(t);
-    aplicarNivelReal(bom, 150, true, w.semente);
-    expect(ovrTreinador(bom)).toBeGreaterThan(ovrTreinador(mediano));
-    expect(ovrTreinador(bom)).toBeLessThanOrEqual(15);
-    // Gravação antiga: a reputação que já desceu na carreira não volta a subir.
-    bom.reputacao = 30;
-    aplicarNivelReal(bom, 150, true, w.semente, true);
-    expect(bom.reputacao).toBe(30);
+describe('treinadores: OVR e potencial 1–100', () => {
+  it('todos com OVR e POT entre 1 e 100 e POT ≥ OVR; no staff do clube os valores são exactos', () => {
+    for (const t of w.motor!.treinadores) {
+      const o = ovrTreinador(w, t), p = potTreinador(w, t);
+      expect(o).toBeGreaterThanOrEqual(1); expect(p).toBeLessThanOrEqual(100); expect(p).toBeGreaterThanOrEqual(o);
+      for (const a of Object.values(t.atributos)) { expect(a).toBeGreaterThanOrEqual(1); expect(a).toBeLessThanOrEqual(20); }
+    }
+    const v = (a.vista({ ecra: 'staff' }) as { dados: VistaStaff }).dados, o = ovrTreinador(w, w.motor!.treinadores[c]);
+    expect(v.treinador.val.ovr).toEqual([o, o]);
+    expect(v.treinadoresLivres.every((x) => x.val.ovr[0] >= 1 && x.val.ovr[1] <= 100 && x.val.pot[1] >= x.val.ovr[0])).toBe(true);
   });
 });
 
@@ -65,7 +46,7 @@ describe('perfil de staff e treinadores de fora', () => {
     expect(v.dono?.nome).toBe(w.clubes[alvo!.o].nome);
     expect(v.pais).toBeTruthy();
     expect(v.proposta?.tipo).toBe('staff');
-    expect(v.atributos.length).toBeGreaterThan(0);
+    expect(v.ficha!.grupos.flatMap((g) => g.atributos)).toHaveLength(22);
     for (const m of (sm.porClube[c] ?? []).filter((x) => x.cargo === alvo!.cargo)) a.comando({ tipo: 'despedirStaff', membro: m.id });
     const antes = (sm.porClube[alvo!.o] ?? []).length;
     const p = vista(alvo!.id).proposta!;
@@ -85,7 +66,8 @@ describe('perfil de staff e treinadores de fora', () => {
     expect(o).toBeDefined();
     const t = ts[o];
     const v = vista(`tr:${t.id}`);
-    expect(v.treinador!.ovr).toBe(ovrTreinador(t));
+    const o30 = ovrTreinador(w, t);
+    expect(v.ficha!.ovr[0]).toBeLessThanOrEqual(o30); expect(v.ficha!.ovr[1]).toBeGreaterThanOrEqual(o30);
     expect(v.dono?.nome).toBe(w.clubes[o].nome);
     expect(v.proposta?.tipo).toBe('treinador');
     expect(v.proposta!.impedimento).toBeNull();

@@ -2,7 +2,8 @@
 import { Rng } from '../core/rng.ts';
 import { REFORMA_PESSOAS as R, EX_JOGADORES as X } from '../config/carreiraPessoas.ts';
 import { IDX } from '../config/atributos.ts';
-import { CARGO_POR_ID } from '../config/cargos.ts';
+import { GRUPO_DO_CARGO } from '../config/staffOvr.ts';
+import { ficharExJogador, sincMembro, sincTreinador, type ExJogadorFicha } from '../staff/ligacao.ts';
 import { gerarTreinador } from '../coaches/gerador.ts';
 import type { Cargo } from '../config/staff.ts';
 import type { World } from '../engine/world.ts';
@@ -62,17 +63,23 @@ export function exJogador(w: World, st: PlayerStore, j: number, clube: number, d
   if (!rng.chance(pFica)) return null;
   const c = clube >= 0 && clube < w.clubes.length ? clube : rng.int(0, w.clubes.length - 1);
   const idade = Math.floor(st.idade(j, dia));
-  const mistura = (gerado: number, doJogador: number) => clamp(Math.round((1 - X.peso_jogador) * gerado + X.peso_jogador * doJogador - X.inexperiencia + rng.normal(0, 1)), 1, 20);
   const gr = st.posNat[j] === 0;
+  // Prompt 30: a ficha nasce com a determinação e a personalidade do jogador; o OVR começa entre 35 e 62, seja qual for o nome.
+  const doJogador: ExJogadorFicha = {
+    idade, det: p.det, lid: p.lid,
+    pers: [p.adaptabilidade, st.oculto(j, 'amb'), 10, st.oculto(j, 'pre'), st.oculto(j, 'prof'), 10, p.disciplina, 5],
+    atr: { determinacao: p.det, motivacao: p.motivacao, gestao: p.gestao, jovens: p.jovens, tecnico: p.tec, conhecimento_tactico: p.tactica, adaptabilidade: p.adaptabilidade, bolas_paradas: p.bpa, guarda_redes: gr ? p.gr : 3 },
+  };
   if (!gr && rng.chance(clamp(X.treinador_base + X.treinador_lideranca * (p.lid - 10), 0.05, 0.7))) {
     const t = gerarTreinador(w, c, rng, `tx_${id}`);
     t.nome = st.nomes[j];
     t.pais = st.paises[j] || t.pais;
-    for (const a of Object.keys(t.atributos) as (keyof Treinador['atributos'])[]) t.atributos[a] = mistura(t.atributos[a], (p as Record<string, number>)[a] ?? t.atributos[a]);
     t.idade = idade;
     t.reputacao = clamp(Math.round(X.reputacao_base + X.reputacao_por_ovr * (ovr - 50) + rng.normal(0, 4)), 1, 100);
     t.clube = -1; t.estado = 'livre'; t.moral = 70; t.carreira = [];
     t.exJogador = id;
+    ficharExJogador(w, t.id, 'treinador', doJogador);
+    sincTreinador(w, t);
     e.mercadoT.livres.push(t);
     return t;
   }
@@ -85,18 +92,14 @@ export function exJogador(w: World, st: PlayerStore, j: number, clube: number, d
     for (const [k, v] of cs) if ((r -= v) < 0) { cargo = k as Cargo; break; }
   }
   const m = e.staff.gerarMembro(cargo, w.reputacao[c], st.paises[j] || w.clubes[c].pais, rng, dia, -1, 0);
-  const doJ: Partial<Record<string, number>> = {
-    determinacao: p.det, motivacao: p.motivacao, disciplina: p.disciplina, conhecimento_tactico: p.tactica, gestao_pessoas: p.gestao,
-    treino: p.desenvolvimento, trabalho_jovens: p.jovens, flexibilidade: p.adaptabilidade, treino_gr: p.gr, bolas_paradas: p.bpa, treino_area: p.tec,
-  };
-  for (const a of CARGO_POR_ID[cargo].atributos) if (a !== 'estilo' && m.atributos[a] !== undefined) m.atributos[a] = mistura(m.atributos[a]!, doJ[a] ?? m.atributos[a]!);
-  const vals = Object.values(m.atributos) as number[];
-  m.nivel = clamp(Math.round(vals.reduce((s, x) => s + x, 0) / vals.length), 1, 20);
+  w.fichas.apagar(m.id);
   m.id = `sx_${id}`;
   m.nome = st.nomes[j];
   m.pais = st.paises[j] || undefined;
   m.idade = idade;
   m.exJogador = id;
+  ficharExJogador(w, m.id, GRUPO_DO_CARGO[cargo], doJogador);
+  sincMembro(w, m);
   e.staff.livres.push(m);
   return m;
 }

@@ -1,6 +1,12 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { vistaProcuraStaff, type FiltrosStaff, type VistaProcuraStaff } from './vistaFichaStaff.ts';
+import { NOME_CARGO, type Cargo } from '../config/staff.ts';
+import { garantirFichas } from '../staff/migracao.ts';
+import { grupoDaFuncao } from '../staff/quadro.ts';
+import { CARGOS_DO_GRUPO } from '../config/staffOvr.ts';
+import { libertarStaffFm } from '../fm27/fichasStaff.ts';
 import { iniciarCoesao } from '../equipa/entrosamento.ts';
 import { garantirMarcas } from '../mercado/politicaClube.ts';
 import { sedeDoJogo, escolherCandidatura, desistirSede } from '../competicoes/finaisUefa/motor.ts';
@@ -143,6 +149,7 @@ export type Comando =
   | { tipo: 'renovarStaff'; membro: string; salario: number; anos: number; premio?: number }
   | { tipo: 'desistirRenovacaoStaff'; membro: string }
   // 15/12: promover adjunto/Sub-21/Sub-18 a treinador principal, ou Sub-21/Sub-18 a adjunto (motivo: saída do principal).
+  | { tipo: 'titularStaff'; membro: string; cargo?: Cargo }
   | { tipo: 'promoverStaff'; membro: string; para: 'principal' | 'assistente'; motivo?: 'mutuo_acordo' | 'resultados' }
   // 15/12: treino para mudar de posição (`posicao` null = cancelar).
   | { tipo: 'treinoPosicao'; jogador: string; posicao: string | null }
@@ -204,7 +211,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
+  | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'procuraStaff'; filtros?: FiltrosStaff } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -212,7 +219,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'procuraStaff'; dados: VistaProcuraStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
@@ -723,9 +730,9 @@ export class Sessao {
         if (mb.cargo === 'olheiro' && mb.nivel > tectoOlheiro(qd, w.reputacao[c])) throw new Error(`O Departamento de Scouting (qualidade ${qd}) não atrai olheiros deste nível (máx. ${tectoOlheiro(qd, w.reputacao[c])}).`);
         if (ocupados >= max) throw new Error(`Já tens ${max} no cargo: despede primeiro.`);
         sm.livres = sm.livres.filter((x) => x !== mb);
-        const sal = sm.salario(c, mb.cargo, mb.nivel, e.clubes.receitaPrevista[c]);
+        const sal = sm.salarioDe(c, mb);
         sm.porClube[c].push({ ...mb, clube: c, salario: sal, contratoFim: dia + 3 * 365 });
-        e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, nível ${mb.nivel})`, sal);
+        e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, OVR ${w.fichas.ovrDe(mb.id)})`, sal);
         break;
       }
       case 'contratarStaffFora': {
@@ -733,15 +740,18 @@ export class Sessao {
         const p = propostaStaff(w, c, cmd.membro, dia);
         if (p.impedimento) throw new Error(p.impedimento);
         const o = sm.porClube.findIndex((l) => l?.some((x) => x.id === cmd.membro));
-        const mb = o >= 0 ? sm.porClube[o].find((x) => x.id === cmd.membro)! : sm.livres.find((x) => x.id === cmd.membro)!;
-        if (o >= 0) {
+        // Prompt 30: também quem está no quadro alargado de um clube (ou sem clube no jogo): sai de lá para o cargo dele.
+        const qi = o < 0 && !sm.livres.some((x) => x.id === cmd.membro) ? w.quadro.indice(cmd.membro) : -1, deQ = qi >= 0 ? w.quadro.clube[qi] : -1;
+        const mb = qi >= 0 ? w.quadro.tirar(cmd.membro, undefined, dia)! : o >= 0 ? sm.porClube[o].find((x) => x.id === cmd.membro)! : sm.livres.find((x) => x.id === cmd.membro)!;
+        if (qi >= 0) { if (deQ >= 0) { e.clubes.lancar(c, 'staff', p.custo); e.clubes.lancar(deQ, 'outras', p.custo); } }
+        else if (o >= 0) {
           sm.porClube[o] = sm.porClube[o].filter((x) => x !== mb);
           e.clubes.lancar(c, 'staff', p.custo); e.clubes.lancar(o, 'outras', p.custo);
           // O clube de origem repõe o cargo com alguém gerado ao seu nível (como na IA).
           sm.porClube[o].push(sm.gerarMembro(mb.cargo, w.reputacao[o] - 10, w.clubes[o].pais, Rng.de(w.semente, 'staff-repoe', mb.id, dia), dia, o, e.clubes.receitaPrevista[o] * 0.3));
         } else sm.livres = sm.livres.filter((x) => x !== mb);
         sm.porClube[c].push({ ...mb, clube: c, salario: p.salario, contratoFim: dia + 3 * 365 });
-        e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, nível ${mb.nivel})${o >= 0 ? ` ao ${w.clubes[o].nome}` : ''}`, p.salario);
+        e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, OVR ${w.fichas.ovrDe(mb.id)})${o >= 0 || deQ >= 0 ? ` ao ${w.clubes[o >= 0 ? o : deQ].nome}` : ''}`, p.salario);
         break;
       }
       case 'patrocinio': {
@@ -783,6 +793,22 @@ export class Sessao {
           if (premio > 0) w.economia!.clubes.lancar(c, 'staff', premio);
           w.economia!.registar(dia, c, 'staff', `renova com ${a.nome} até ${new Date(fim * 864e5).getUTCFullYear()} (${Math.round(cmd.salario).toLocaleString('pt-PT')} €/ano${premio ? `, prémio de assinatura de ${premio.toLocaleString('pt-PT')} €` : ''})`, Math.round(cmd.salario));
         }
+        break;
+      }
+      case 'titularStaff': {
+        // Prompt 30: alguém do quadro alargado do clube passa a titular do cargo; o titular vai para o quadro.
+        const sm = w.economia!.staff, q = w.quadro, i = q.indice(cmd.membro);
+        if (i < 0 || q.clube[i] !== c) throw new Error('Essa pessoa não é do teu quadro técnico.');
+        const cargos = CARGOS_DO_GRUPO[grupoDaFuncao(q.funcao[i])] ?? [], cargo = cmd.cargo ?? cargos[0];
+        if (!cargo || !cargos.includes(cargo)) throw new Error('Essa função não tem lugar de titular.');
+        const F = w.fichas, max = cargo === 'olheiro' ? maxOlheiros(w.economia!.nivel(c, 'recrutamento')) : sm.quantos(cargo, w.reputacao[c], w.economia!.nivel(c, 'recrutamento'));
+        const actuais = sm.porClube[c].filter((x) => x.cargo === cargo).sort((a, b) => F.ovrDe(a.id) - F.ovrDe(b.id));
+        if (!max) throw new Error('O clube não tem lugar para esse cargo.');
+        const nome = q.nomes[i], sai = actuais.length >= max ? actuais[0] : undefined;
+        const m = q.tirar(cmd.membro, cargo, dia)!;
+        if (sai) { sm.porClube[c] = sm.porClube[c].filter((x) => x !== sai); q.receber(sai); }
+        sm.porClube[c].push({ ...m, clube: c });
+        w.economia!.registar(dia, c, 'staff', `${nome} passa a titular do cargo (${NOME_CARGO[cargo]})${sai ? `, no lugar de ${sai.nome}` : ''}`);
         break;
       }
       case 'promoverStaff':
@@ -1027,6 +1053,7 @@ export class Sessao {
     }
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
+    if (p.ecra === 'procuraStaff') return { ecra: 'procuraStaff', dados: vistaProcuraStaff(w, this.clube, dia, p.filtros) };
     if (p.ecra === 'curso') return { ecra: 'curso', dados: vistaCurso(w, this.clube, dia, this.temporada()) };
     if (p.ecra === 'finais') return { ecra: 'finais', dados: vistaFinais(w, this.clube, dia) };
     if (p.ecra === 'selecoes') return { ecra: 'selecoes', dados: vistaSelecoes(w, dia, this.clube, p.comp) };
@@ -1202,6 +1229,9 @@ export class Sessao {
     for (const [k, v] of rt.originais) originais.set(k, v);
     const w = this.w!;
     religarModulos(w, this.dados!);
+    // Prompt 30: gravações anteriores ganham as fichas do staff (as edições à mão ficam).
+    garantirFichas(w, this.hoje, new Set([...Object.keys(r.edicoes?.treinador ?? {}), ...Object.keys(r.edicoes?.staff ?? {}), ...(r.comandos ?? []).flatMap((x) => (x.dados.tipo === 'editarEntidade' && x.dados.alvo !== 'clube' ? [x.dados.id] : []))]));
+    libertarStaffFm();
     // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.
     if (w.economia) { w.economia.clubes.migrarRubricas(); reconciliar23(w.economia); }
     // Prompt 24: gravações antigas não têm as classes juvenis; os jogadores existentes ficam com os defaults (formação =

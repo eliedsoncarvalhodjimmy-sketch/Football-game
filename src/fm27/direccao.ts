@@ -5,7 +5,7 @@ import { parseCsv, toCsv } from '../data/csv.ts';
 import { ARQUETIPOS_PRESIDENTE, ATRIBUTOS_DD, DD_FM, FUNCOES_FM, SINAIS_PRESIDENTE_FM, type ArquetipoPresidente } from '../config/direccao.ts';
 import { PAIS_FM } from '../config/paisesFm.ts';
 
-export const CAB_DIRECCAO = ['clube', 'cargo', 'nome', 'idade', 'pais', 'arquetipo', 'reputacao', ...ATRIBUTOS_DD];
+export const CAB_DIRECCAO = ['clube', 'cargo', 'nome', 'idade', 'pais', 'arquetipo', 'reputacao', ...ATRIBUTOS_DD, 'fm_uid'];
 
 const n = (s: string | undefined) => { const v = Number(s); return Number.isFinite(v) ? v : 0; };
 const media = (r: Record<string, string>, cols: string[]) => Math.max(1, Math.min(20, Math.round(cols.reduce((t, c) => t + n(r[c]), 0) / cols.length)));
@@ -37,10 +37,10 @@ export function converterDireccaoFm(txt: string, idPorFolhas: Map<string, string
     const alvo = presidenteFolhas.get(folhaDe.get(id) ?? '');
     const pres = rs.filter((r) => r.nome === alvo && FUNCOES_FM.presidente.includes(r.funcao))[0]
       ?? FUNCOES_FM.presidente.map((f) => rs.filter((r) => r.funcao === f).sort(porCa)[0]).find(Boolean);
-    if (pres) { push(pid, [id, 'presidente', pres.nome, pres.idade, PAIS_FM[(pres.nacionalidade ?? '').trim()] ?? '', arquetipoFm(pres), reputacao(pres), ...ATRIBUTOS_DD.map(() => '')]); rel.presidentes++; }
+    if (pres) { push(pid, [id, 'presidente', pres.nome, pres.idade, PAIS_FM[(pres.nacionalidade ?? '').trim()] ?? '', arquetipoFm(pres), reputacao(pres), ...ATRIBUTOS_DD.map(() => ''), '']); rel.presidentes++; }
     const dd = FUNCOES_FM.dd.map((f) => rs.filter((r) => r.funcao === f).sort(porCa)[0]).find(Boolean);
     if (dd) {
-      push(pid, [id, 'dd', dd.nome, dd.idade, PAIS_FM[(dd.nacionalidade ?? '').trim()] ?? '', '', reputacao(dd), ...ATRIBUTOS_DD.map((a) => String(media(dd, DD_FM[a])))]);
+      push(pid, [id, 'dd', dd.nome, dd.idade, PAIS_FM[(dd.nacionalidade ?? '').trim()] ?? '', '', reputacao(dd), ...ATRIBUTOS_DD.map((a) => String(media(dd, DD_FM[a]))), dd.fm_uid ?? '']);
       rel.dds++;
       if (dd.funcao !== FUNCOES_FM.dd[0]) rel.ddTecnico++;
     }

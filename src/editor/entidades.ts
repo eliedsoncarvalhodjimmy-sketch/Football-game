@@ -5,15 +5,18 @@ import { G as G23, N23, qualidadePara } from '../economia/infra23.ts';
 import { sincronizarNiveis, actualizarNivelEstadio, calibrar23Renda } from '../economia/infra23Motor.ts';
 import { BLOCOS, NOME_BLOCO } from '../config/infraestruturas/instalacoes.ts';
 import { PROPRIEDADES, RELVADOS } from '../config/infraestruturas/estadio.ts';
+import { ATRIBUTOS_FM, CARGOS_DO_GRUPO, DERIVA_DD, DERIVA_STAFF, DERIVA_TREINADOR, GRUPO_DO_CARGO, IFM, type AtributoFM } from '../config/staffOvr.ts';
+import { sincDD, sincMembro, sincTreinador, somarAtributoDoJogo } from '../staff/ligacao.ts';
+import { grupoDaFuncao, nomeFuncao } from '../staff/quadro.ts';
 import type { World } from '../engine/world.ts';
 import type { Treinador } from '../coaches/store.ts';
 import type { MembroStaff } from '../staff/staff.ts';
-import { ATRIBUTOS_TREINADOR, NOME_ATRIBUTO_TREINADOR, PERFIS, type AtributoTreinador } from '../config/treinadores.ts';
+import { ATRIBUTOS_TREINADOR, PERFIS } from '../config/treinadores.ts';
 import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { CARGOS, NOME_CARGO, type Cargo } from '../config/staff.ts';
 import { CARGO_POR_ID, ATRIBUTOS_STAFF, type AtributoStaff } from '../config/cargos.ts';
 import { TIPOS_INFRA, INFRA, type TipoInfra } from '../config/infraestruturas.ts';
-import { ARQUETIPOS_PRESIDENTE, NOME_ARQ_PRESIDENTE, ATRIBUTOS_DD, NOME_ATR_DD, type ArquetipoPresidente } from '../config/direccao.ts';
+import { ARQUETIPOS_PRESIDENTE, NOME_ARQ_PRESIDENTE, ATRIBUTOS_DD, type ArquetipoPresidente } from '../config/direccao.ts';
 import { N_INFRA, SAUDES } from '../club/store.ts';
 import { coresComEscudo } from '../data/escudos.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
@@ -62,6 +65,12 @@ export function acharStaff(w: World, id: string): MembroStaff | undefined {
   for (const ms of sm.porClube) for (const m of ms ?? []) if (m.id === id) return m;
   return sm.livres.find((m) => m.id === id);
 }
+/** Pessoa do quadro alargado com a forma de um membro do staff (cópia: quem edita volta a escrever nas listas). */
+function doQuadro(w: World, i: number): MembroStaff | undefined {
+  if (i < 0) return undefined;
+  const p = w.quadro.pessoa(i);
+  return { id: p.id, nome: p.nome, cargo: CARGOS_DO_GRUPO[grupoDaFuncao(p.funcao)]?.[0] ?? 'coach', nivel: 10, atributos: {}, salario: p.salario, contratoFim: p.fim, clube: p.clube, idade: p.idade, pais: p.pais, origem: p.real ? 'real' : 'gerado' };
+}
 const acharClube = (w: World, id: string) => w.clubes.findIndex((c) => c.id === id);
 
 /** Pessoa real (FM27 ou introduzida à mão nos CSV): o id identifica-a em qualquer semente. */
@@ -84,6 +93,39 @@ function marcar(campos: CampoFicha[], ed: EdicaoPlana | undefined, confirmados: 
   return campos;
 }
 
+/** Prompt 30: OVR, POT e os 22 atributos do FM (1–20) de treinadores, staff e directores. `pre`: prefixo dos campos. */
+function camposFicha(w: World, id: string, pre = ''): { valores: CampoFicha[]; atributos: CampoFicha[] } {
+  const F = w.fichas, i = F.linha(id);
+  if (i < 0) return { valores: [], atributos: [] };
+  return {
+    valores: [
+      { k: `${pre}ovr`, rot: 'OVR (1–100)', tipo: 'num', valor: F.ovr[i], min: 1, max: 100 },
+      { k: `${pre}pot`, rot: 'Potencial (1–100)', tipo: 'num', valor: F.pot[i], min: 1, max: 100 },
+    ],
+    atributos: ATRIBUTOS_FM.map((a): CampoFicha => ({ k: `${pre}fm:${a.id}`, rot: a.nome, tipo: 'num', valor: F.a(i, a.id), min: 1, max: 20 })),
+  };
+}
+const NOME_ATR_FM: Record<string, string> = Object.fromEntries(ATRIBUTOS_FM.map((a) => [a.id, a.nome]));
+const NOTA_FICHA = 'Mudar atributos recalcula o OVR. Mudar o OVR acerta o ajuste pessoal, não os atributos. O potencial nunca fica abaixo do OVR.';
+/** Lê os campos da ficha (null se `k` não é um deles). */
+interface EdicaoFicha { atr: Partial<Record<AtributoFM, number>>; ovr?: number; pot?: number; jogo: [string, number][] }
+const edicaoVazia = (): EdicaoFicha => ({ atr: {}, jogo: [] });
+function lerCampoFicha(e: EdicaoFicha, k: string, v: string | number): boolean {
+  if (k === 'ovr') e.ovr = Math.round(num(v, 'OVR', 1, 100));
+  else if (k === 'pot') e.pot = Math.round(num(v, 'Potencial', 1, 100));
+  else if (k.startsWith('fm:') && k.slice(3) in IFM) e.atr[k.slice(3) as AtributoFM] = Math.round(num(v, NOME_ATR_FM[k.slice(3)], 1, 20));
+  else return false;
+  return true;
+}
+function gravarFicha(w: World, id: string, e: EdicaoFicha, mapa: Partial<Record<string, AtributoFM[]>>, antes: Partial<Record<string, number>>) {
+  const i = w.fichas.linha(id);
+  if (i < 0) return;
+  if (e.ovr !== undefined && e.pot !== undefined && e.ovr > e.pot) throw new Error('O OVR não pode passar do potencial.');
+  // Edições antigas (atributos do jogo): passam para os do FM que lhes dão origem.
+  for (const [a, v] of e.jogo) somarAtributoDoJogo(w, i, mapa[a], antes[a] ?? 10, v);
+  if (Object.keys(e.atr).length || e.ovr !== undefined || e.pot !== undefined) w.fichas.editar(i, { atr: e.atr, ovr: e.ovr, pot: e.pot });
+}
+
 export function fichaTreinador(w: World, id: string, dia: number, ed?: EdicaoPlana): FichaEntidade {
   const t = acharTreinador(w, id);
   if (!t) throw new Error(`Treinador desconhecido: ${id}.`);
@@ -95,7 +137,7 @@ export function fichaTreinador(w: World, id: string, dia: number, ed?: EdicaoPla
     { k: 'perfil', rot: 'Estilo táctico preferido', tipo: 'sel', valor: t.perfil, opcoes: opcoesEstilos() },
     { k: 'reputacao', rot: 'Reputação (1–100)', tipo: 'num', valor: pct(t.reputacao ?? 50), min: 1, max: 100 },
   ];
-  const atr: CampoFicha[] = ATRIBUTOS_TREINADOR.map((a) => ({ k: `atr:${a}`, rot: NOME_ATRIBUTO_TREINADOR[a], tipo: 'num', valor: t.atributos[a], min: 1, max: 20 }));
+  const fx = camposFicha(w, id);
   const contrato: CampoFicha[] = [
     { k: 'salario', rot: 'Salário anual (€)', tipo: 'dinheiro', valor: Math.round(t.contratoReal?.salario ?? t.salario ?? 0), min: 0, max: L.dinheiro },
     { k: 'contratoFim', rot: 'Contrato até', tipo: 'data', valor: isoDe(t.contratoReal?.fim ?? t.contratoFim ?? dia + 730) },
@@ -106,7 +148,8 @@ export function fichaTreinador(w: World, id: string, dia: number, ed?: EdicaoPla
     foto: fotosGaleria.get(chaveFoto('treinador', id)) ?? null, fotoRot: 'Foto',
     seccoes: [
       { titulo: 'Dados', campos: marcar(dados, ed, conf, real) },
-      { titulo: 'Atributos de treinador (1–20)', campos: marcar(atr, ed, conf, real) },
+      { titulo: 'OVR e potencial', nota: NOTA_FICHA, campos: marcar(fx.valores, ed, undefined, real) },
+      { titulo: 'Atributos (1–20)', campos: marcar(fx.atributos, ed, undefined, real) },
       { titulo: 'Contrato', nota: 'O clube muda-se pelo mercado de treinadores, não no editor.', campos: marcar(contrato, ed, conf, real) },
     ],
     leitura: [['Clube', nomeClube(w, t.clube)], ['Origem', real ? 'Real (FM27)' : 'Gerado pelo jogo'], ['Estado', t.estado ?? 'empregado']],
@@ -114,32 +157,35 @@ export function fichaTreinador(w: World, id: string, dia: number, ed?: EdicaoPla
 }
 
 export function fichaStaff(w: World, id: string, dia: number, ed?: EdicaoPlana): FichaEntidade {
-  const m = acharStaff(w, id);
+  const qi = acharStaff(w, id) ? -1 : w.quadro.indice(id), m = acharStaff(w, id) ?? doQuadro(w, qi);
   if (!m) throw new Error(`Membro do staff desconhecido: ${id}.`);
   const real = pessoaReal(m);
-  const cargo = CARGO_POR_ID[m.cargo];
+  const cargo = CARGO_POR_ID[m.cargo], funcao = qi >= 0 ? nomeFuncao(w.quadro.funcao[qi]) : NOME_CARGO[m.cargo];
   const dados: CampoFicha[] = [
     { k: 'nome', rot: 'Nome', tipo: 'texto', valor: m.nome },
     { k: 'pais', rot: 'Nacionalidade', tipo: 'sel', valor: m.pais ?? (m.clube >= 0 ? w.clubes[m.clube].pais : ''), opcoes: opcoesPaises(w) },
     { k: 'nascimento', rot: 'Data de nascimento', tipo: 'data', valor: nascDeIdade(m.idade, dia) },
-    { k: 'cargo', rot: 'Função', tipo: 'sel', valor: m.cargo, opcoes: CARGOS.map((c) => ({ v: c, t: NOME_CARGO[c] })) },
+    ...(qi >= 0 ? [] : [{ k: 'cargo', rot: 'Função', tipo: 'sel' as const, valor: m.cargo, opcoes: CARGOS.map((c) => ({ v: c, t: NOME_CARGO[c] })) }]),
   ];
-  if (cargo.atributos.includes('estilo')) dados.push({ k: 'estilo', rot: 'Estilo táctico preferido', tipo: 'sel', valor: m.estilo?.estilo ?? 'tiki_taka', opcoes: opcoesEstilos() });
-  const atr: CampoFicha[] = cargo.atributos.filter((a) => a !== 'estilo').map((a) => ({ k: `atr:${a}`, rot: ATRIBUTOS_STAFF[a].split(' (')[0], tipo: 'num', valor: m.atributos[a] ?? m.nivel, min: 1, max: 20 }));
+  if (qi < 0 && cargo.atributos.includes('estilo')) dados.push({ k: 'estilo', rot: 'Estilo táctico preferido', tipo: 'sel', valor: m.estilo?.estilo ?? 'tiki_taka', opcoes: opcoesEstilos() });
+  const fx = camposFicha(w, id);
+  // Só os que não saem dos 22 (contactos e prudência do director financeiro).
+  const atr: CampoFicha[] = cargo.atributos.filter((a) => a !== 'estilo' && !DERIVA_STAFF[a]).map((a) => ({ k: `atr:${a}`, rot: ATRIBUTOS_STAFF[a].split(' (')[0], tipo: 'num', valor: m.atributos[a] ?? m.nivel, min: 1, max: 20 }));
   const contrato: CampoFicha[] = [
     { k: 'salario', rot: 'Salário anual (€)', tipo: 'dinheiro', valor: Math.round(m.salario), min: 0, max: L.dinheiro },
     { k: 'contratoFim', rot: 'Contrato até', tipo: 'data', valor: isoDe(m.contratoFim) },
   ];
   const conf = m.confirmados;
   return {
-    alvo: 'staff', id, titulo: m.nome, subtitulo: `${NOME_CARGO[m.cargo]} · ${nomeClube(w, m.clube)}`, real, fonte: w.fonte,
+    alvo: 'staff', id, titulo: m.nome, subtitulo: `${funcao} · ${nomeClube(w, m.clube)}`, real, fonte: w.fonte,
     foto: fotosGaleria.get(chaveFoto('staff', id)) ?? null, fotoRot: 'Foto',
     seccoes: [
-      { titulo: 'Dados', nota: 'Ao mudar a função, guarda e volta a abrir para editar os atributos da nova função.', campos: marcar(dados, ed, conf, real) },
-      { titulo: `Atributos de ${NOME_CARGO[m.cargo]} (1–20)`, nota: 'O nível é a média dos atributos (recalcula ao guardar).', campos: marcar(atr, ed, conf, real) },
+      { titulo: 'Dados', nota: 'Ao mudar a função, o OVR é recalculado com os pesos da função nova e a aptidão dele para ela.', campos: marcar(dados, ed, conf, real) },
+      { titulo: 'OVR e potencial', nota: NOTA_FICHA, campos: marcar(fx.valores, ed, undefined, real) },
+      { titulo: 'Atributos (1–20)', campos: marcar([...fx.atributos, ...atr], ed, undefined, real) },
       { titulo: 'Contrato', nota: 'O clube muda-se pelo mercado de staff, não no editor.', campos: marcar(contrato, ed, conf, real) },
     ],
-    leitura: [['Nível', String(m.nivel)], ['Clube', nomeClube(w, m.clube)], ['Origem', real ? 'Real (FM27)' : 'Gerado pelo jogo']],
+    leitura: [['Clube', nomeClube(w, m.clube)], ['Origem', real ? 'Real (FM27)' : 'Gerado pelo jogo']],
   };
 }
 
@@ -206,7 +252,7 @@ export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana)
         { k: 'dd:idade', rot: 'Director desportivo: idade', tipo: 'num', valor: d.idade, min: 18, max: 100 },
         { k: 'dd:pais', rot: 'Director desportivo: nacionalidade', tipo: 'sel', valor: d.pais, opcoes: opcoesPaises(w) },
         { k: 'dd:reputacao', rot: 'Director desportivo: reputação (1–100)', tipo: 'num', valor: pct(d.reputacao), min: 0, max: 100 },
-        ...ATRIBUTOS_DD.map((a): CampoFicha => ({ k: `dd:atr:${a}`, rot: NOME_ATR_DD[a], tipo: 'num', valor: d.atributos[a], min: 1, max: 20 })),
+        ...camposFicha(w, d.id, 'dd:').valores, ...camposFicha(w, d.id, 'dd:').atributos,
       ];
       seccoes.push({ titulo: 'Director desportivo', campos: marcar(dc, ed, undefined, false) });
     }
@@ -294,7 +340,7 @@ export function aplicarTreinador(w: World, id: string, e: EdicaoPlana, dia: numb
   const t = acharTreinador(w, id);
   if (!t) throw new Error(`Treinador desconhecido: ${id}.`);
   // Validar tudo antes de mudar (uma edição inválida não muda nada).
-  const novo: Partial<Treinador> & { atributos: Treinador['atributos'] } = { atributos: { ...t.atributos } };
+  const novo: Partial<Treinador> = {}, fx = edicaoVazia();
   for (const [k, v] of Object.entries(e.campos)) {
     if (k === 'nome') novo.nome = txt(v, 'Nome');
     else if (k === 'pais') novo.pais = txt(v, 'Nacionalidade');
@@ -303,15 +349,17 @@ export function aplicarTreinador(w: World, id: string, e: EdicaoPlana, dia: numb
     else if (k === 'reputacao') novo.reputacao = num(v, 'Reputação', 1, 100);
     else if (k === 'salario') novo.salario = num(v, 'Salário', 0, L.dinheiro);
     else if (k === 'contratoFim') novo.contratoFim = diaDe(data(v, 'Contrato'));
-    else if (k.startsWith('atr:') && (ATRIBUTOS_TREINADOR as readonly string[]).includes(k.slice(4))) novo.atributos[k.slice(4) as AtributoTreinador] = Math.round(num(v, k.slice(4), 1, 20));
-    else desconhecido(k);
+    else if (k.startsWith('atr:') && (ATRIBUTOS_TREINADOR as readonly string[]).includes(k.slice(4))) fx.jogo.push([k.slice(4), Math.round(num(v, k.slice(4), 1, 20))]);
+    else if (!lerCampoFicha(fx, k, v)) desconhecido(k);
   }
   if (novo.perfil && novo.perfil !== t.perfil) {
     // O estilo traz as formações, instruções e papéis desse estilo (como num treinador gerado com ele).
     const p = PERFIS.find((x) => x.id === novo.perfil)!;
     Object.assign(novo, { formacoes: [...p.formacoes], instrucoes: { ...p.instrucoes }, papeis: { ...p.papeis } });
   }
+  gravarFicha(w, id, fx, DERIVA_TREINADOR, { ...t.atributos });
   Object.assign(t, novo);
+  sincTreinador(w, t);
   // O contrato editado é o do treinador: o "contrato real" da importação deixa de o substituir.
   if (t.contratoReal && ('salario' in e.campos || 'contratoFim' in e.campos)) {
     if ('salario' in e.campos) delete t.contratoReal.salario;
@@ -322,14 +370,13 @@ export function aplicarTreinador(w: World, id: string, e: EdicaoPlana, dia: numb
 }
 
 export function aplicarStaff(w: World, id: string, e: EdicaoPlana, dia: number) {
-  const m = acharStaff(w, id);
+  const qi = acharStaff(w, id) ? -1 : w.quadro.indice(id), m = acharStaff(w, id) ?? doQuadro(w, qi);
   if (!m) throw new Error(`Membro do staff desconhecido: ${id}.`);
   let cargo = m.cargo;
   if ('cargo' in e.campos) { if (!(CARGOS as readonly string[]).includes(String(e.campos.cargo))) throw new Error('Função desconhecida.'); cargo = e.campos.cargo as Cargo; }
   const defs = CARGO_POR_ID[cargo].atributos;
-  const novo: Partial<MembroStaff> = {};
+  const novo: Partial<MembroStaff> = {}, fx = edicaoVazia();
   const atr: Partial<Record<AtributoStaff, number>> = {};
-  // Ao mudar de função, os atributos da função nova que ele não tinha começam no nível dele.
   for (const a of defs) if (a !== 'estilo') atr[a] = m.atributos[a] ?? m.nivel;
   for (const [k, v] of Object.entries(e.campos)) {
     if (k === 'nome') novo.nome = txt(v, 'Nome');
@@ -339,15 +386,21 @@ export function aplicarStaff(w: World, id: string, e: EdicaoPlana, dia: number) 
     else if (k === 'estilo') { if (!(ESTILOS_IDS as readonly string[]).includes(String(v))) throw new Error('Estilo desconhecido.'); const s = String(v) as IdEstilo; novo.estilo = { estilo: s, esquema: m.estilo?.estilo === s ? m.estilo.esquema : ESTILO_POR_ID[s].esquemas[0] }; }
     else if (k === 'salario') novo.salario = num(v, 'Salário', 0, L.dinheiro);
     else if (k === 'contratoFim') novo.contratoFim = diaDe(data(v, 'Contrato'));
-    else if (k.startsWith('atr:') && k.slice(4) in ATRIBUTOS_STAFF) { const a = k.slice(4) as AtributoStaff; const n = Math.round(num(v, a, 1, 20)); if (defs.includes(a)) atr[a] = n; }
-    else desconhecido(k);
+    else if (k.startsWith('atr:') && k.slice(4) in ATRIBUTOS_STAFF) { const a = k.slice(4) as AtributoStaff; const n = Math.round(num(v, a, 1, 20)); if (DERIVA_STAFF[a]) fx.jogo.push([a, n]); else if (defs.includes(a)) atr[a] = n; }
+    else if (!lerCampoFicha(fx, k, v)) desconhecido(k);
   }
+  if (w.fichas.linha(id) >= 0) w.fichas.mudarGrupo(w.fichas.linha(id), qi >= 0 ? grupoDaFuncao(w.quadro.funcao[qi]) : GRUPO_DO_CARGO[cargo]);
+  gravarFicha(w, id, fx, DERIVA_STAFF, { ...m.atributos });
   Object.assign(m, novo);
-  m.cargo = cargo;
-  m.atributos = atr;
-  if (defs.includes('estilo') && !m.estilo) m.estilo = { estilo: 'tiki_taka', esquema: ESTILO_POR_ID.tiki_taka.esquemas[0] };
-  const vals = Object.values(atr) as number[];
-  m.nivel = Math.max(1, Math.min(20, Math.round(vals.reduce((s, x) => s + x, 0) / Math.max(1, vals.length))));
+  if (qi >= 0) {
+    const q = w.quadro;
+    q.nomes[qi] = m.nome; q.paises[qi] = m.pais ?? ''; q.idade[qi] = m.idade; q.salario[qi] = m.salario; q.fim[qi] = m.contratoFim;
+  } else {
+    m.cargo = cargo;
+    m.atributos = atr;
+    if (defs.includes('estilo') && !m.estilo) m.estilo = { estilo: 'tiki_taka', esquema: ESTILO_POR_ID.tiki_taka.esquemas[0] };
+    sincMembro(w, m);
+  }
   aplicarFoto(w, 'staff', id, e.foto);
   w.motor?.cache.limpar();
 }
@@ -359,6 +412,7 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
   const p = eco?.direccao.presidente(c), d = eco?.direccao.dd(c);
   // 1) validar tudo; 2) aplicar.
   const acoes: (() => void)[] = [];
+  const fxDD = edicaoVazia();
   let cores: [string, string] | null = null, dividas = false;
   for (const [ch, v] of Object.entries(e.campos)) {
     if (ch === 'nome') { const t = txt(v, 'Nome'); acoes.push(() => { k.nome = t; }); }
@@ -429,11 +483,12 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
       else if (a === 'idade') { const n = Math.round(num(v, 'Idade', 18, 100)); acoes.push(() => { d.idade = n; }); }
       else if (a === 'pais') { const t = txt(v, 'Nacionalidade'); acoes.push(() => { d.pais = t; }); }
       else if (a === 'reputacao') { const n = num(v, 'Reputação', 0, 100); acoes.push(() => { d.reputacao = n; }); }
-      else if (a.startsWith('atr:') && (ATRIBUTOS_DD as readonly string[]).includes(a.slice(4))) { const n = Math.round(num(v, a.slice(4), 1, 20)); acoes.push(() => { d.atributos[a.slice(4) as (typeof ATRIBUTOS_DD)[number]] = n; }); }
-      else desconhecido(ch);
+      else if (a.startsWith('atr:') && (ATRIBUTOS_DD as readonly string[]).includes(a.slice(4))) fxDD.jogo.push([a.slice(4), Math.round(num(v, a.slice(4), 1, 20))]);
+      else if (!lerCampoFicha(fxDD, a, v)) desconhecido(ch);
     }
     else desconhecido(ch);
   }
+  if (d) { gravarFicha(w, d.id, fxDD, DERIVA_DD, { ...d.atributos }); sincDD(w, d); }
   for (const a of acoes) a();
   if (cores || 'nome' in e.campos) {
     const antes = k.cores;
@@ -460,13 +515,13 @@ export function aplicarEntidade(w: World, alvo: AlvoEntidade, id: string, e: Edi
 /** Existe no mundo e, se for uma pessoa gerada, é a mesma pessoa (mesma semente). */
 export function existeEntidade(w: World, alvo: AlvoEntidade, id: string, e: EdicaoPlana): boolean {
   if (e._semente !== undefined && e._semente !== w.semente) return false;
-  return alvo === 'treinador' ? !!acharTreinador(w, id) : alvo === 'staff' ? !!acharStaff(w, id) : alvo === 'pais' ? !!w.academia?.juventude.tabela().has(id) : acharClube(w, id) >= 0;
+  return alvo === 'treinador' ? !!acharTreinador(w, id) : alvo === 'staff' ? !!(acharStaff(w, id) ?? doQuadro(w, w.quadro.indice(id))) : alvo === 'pais' ? !!w.academia?.juventude.tabela().has(id) : acharClube(w, id) >= 0;
 }
 
 /** Pessoa gerada pelo motor (a edição antes da carreira guarda a semente). Clubes: os ids vêm dos pacotes (estáveis). */
 export function entidadeGerada(w: World, alvo: AlvoEntidade, id: string): boolean {
   if (alvo === 'clube' || alvo === 'pais') return false;
-  const o = alvo === 'treinador' ? acharTreinador(w, id) : acharStaff(w, id);
+  const o = alvo === 'treinador' ? acharTreinador(w, id) : acharStaff(w, id) ?? doQuadro(w, w.quadro.indice(id));
   return !!o && !pessoaReal(o);
 }
 
@@ -497,15 +552,18 @@ export function listaEntidades(w: World, alvo: AlvoEntidade, f: FiltrosEntidade,
     for (const t of [...(w.motor?.treinadores ?? []), ...(w.economia?.mercadoT.livres ?? [])]) {
       if (!t || vistos.has(t.id)) continue;
       vistos.add(t.id);
-      if (passa(t.nome, t.clube, t.pais, t.idade ?? null)) linha('treinador', t.id, t.nome, ESTILO_POR_ID[t.perfil as IdEstilo]?.nome ?? t.perfil, t.idade ?? null, Math.round(t.reputacao ?? 0), t.clube, t.pais);
+      if (passa(t.nome, t.clube, t.pais, t.idade ?? null)) linha('treinador', t.id, t.nome, ESTILO_POR_ID[t.perfil as IdEstilo]?.nome ?? t.perfil, t.idade ?? null, w.fichas.ovrDe(t.id), t.clube, t.pais);
     }
   } else if (alvo === 'staff') {
     const sm = w.economia?.staff;
     for (const m of [...(sm?.porClube ?? []).flat(), ...(sm?.livres ?? [])]) {
       if (!m) continue;
       const pais = m.pais ?? (m.clube >= 0 ? w.clubes[m.clube].pais : '');
-      if (passa(m.nome, m.clube, pais, m.idade)) linha('staff', m.id, m.nome, NOME_CARGO[m.cargo], m.idade, m.nivel, m.clube, pais);
+      if (passa(m.nome, m.clube, pais, m.idade)) linha('staff', m.id, m.nome, NOME_CARGO[m.cargo], m.idade, w.fichas.ovrDe(m.id), m.clube, pais);
     }
+    // Quadro alargado (Prompt 30).
+    const q = w.quadro;
+    for (let i = 0; i < q.n; i++) if (passa(q.nomes[i], q.clube[i], q.paises[i], q.idade[i])) linha('staff', q.ids[i], q.nomes[i], nomeFuncao(q.funcao[i]), q.idade[i], w.fichas.ovrDe(q.ids[i]), q.clube[i], q.paises[i]);
   } else if (alvo === 'pais') {
     for (const p of w.academia?.juventude.tabela().values() ?? []) if (passa(p.nome, -1, p.codigo, null)) linha('pais', p.codigo, p.nome, p.conf, null, Math.round(p.qualidade), -1, p.codigo);
   } else {

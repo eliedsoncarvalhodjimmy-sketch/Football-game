@@ -26,9 +26,7 @@ export const EX_JOGADORES = {
   /** Staff: pesos dos cargos (guarda-redes vão sobretudo para treinador de GR). */
   cargos: { treinador_assistente: 3, coach: 3, treinador_sub21: 2, treinador_sub18: 2, olheiro: 2, olheiro_jovens: 1, chefe_juvenil: 1, preparador_fisico: 1 } as Record<string, number>,
   gr_treinador_gr: 0.7,
-  /** Atributos do novo cargo: mistura com o gerado ao nível do clube onde acabou (peso do jogador), menos a falta de experiência. */
-  peso_jogador: 0.5,
-  inexperiencia: 1.5,
+  // A ficha (atributos, OVR 35–62, potencial) está em NOVOS_STAFF.ex_jogador (src/config/staffOvr.ts).
   /** Reputação inicial do treinador: base + por_ovr × (OVR − 50). */
   reputacao_base: 20,
   reputacao_por_ovr: 0.6,
