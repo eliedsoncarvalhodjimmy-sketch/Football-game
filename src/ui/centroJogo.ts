@@ -304,7 +304,7 @@ export class CentroJogo {
       if (!det) { det = document.createElement('div'); det.className = 'cj-final-det'; el.querySelector('b')!.after(det); }
       const gp = (f.golosProl ?? []).map((g) => `${g[2]}′ ${esc(g[1])} (${esc(v.nomes[g[0]])})`);
       const sr = (f.serie ?? []).map((x) => `${x[2] ? '✅' : '❌'} ${esc(x[1])} <small>(${esc(v.nomes[x[0]])})</small>`);
-      det.innerHTML = (f.prol ? `<div><small>Prolongamento:</small> ${gp.length ? gp.join(' · ') : 'sem golos'}</div>` : '') + (sr.length ? `<div><small>Penáltis:</small> ${sr.join(' · ')}</div>` : '');
+      det.innerHTML = (f.prol ? `<div><small>Prolongamento:</small> ${gp.length ? gp.join(' · ') : 'sem golos'}</div>` : '') + (sr.length ? `<div><small>Penáltis:</small> ${sr.join(' · ')}</div>` : '') + v.staff.map((x) => `<div class="cj-staff">${esc(x)}</div>`).join('');
     } else el.querySelector('b')!.textContent = `Fim dos 90 minutos: ${this.info.nomes[0]} ${this.golos[0]} – ${this.golos[1]} ${this.info.nomes[1]}`;
     el.hidden = false;
     (this.el.querySelector('#cj-fechar') as HTMLElement).hidden = false;

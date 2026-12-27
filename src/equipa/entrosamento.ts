@@ -38,7 +38,7 @@ function atr(w: World, c: number, t: Treinador, a: AtributoTreinador): number {
   return c >= 0 && sm?.porClube[c] ? sm.atributoTreinador(c, t, a) : t.atributos[a];
 }
 const soma = (w: World, c: number, t: Treinador, pesos: Partial<Record<AtributoTreinador, number>>) =>
-  Object.entries(pesos).reduce((s, [a, p]) => s + (atr(w, c, t, a as AtributoTreinador) - 10) * p!, 0);
+  Object.entries(pesos).reduce((s, [a, p]) => s + (atr(w, c, t, a as AtributoTreinador) - (a === 'tactica' ? E.ref_tactica : 10)) * p!, 0);
 
 /** Velocidade a que o treinador passa as ideias neste clube (1 = médio). */
 export function velocidadeTreinador(w: World, c: number, t: Treinador, comSorte = true): number {

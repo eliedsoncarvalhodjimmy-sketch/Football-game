@@ -2,6 +2,8 @@
 // como no protótipo aprovado; pedidos de empréstimo; ofertas recebidas à espera de resposta; listagens e shortlist.
 // Tudo determinístico (sem sorteios): as respostas dependem só do estado do mundo e das propostas, por isso os comandos
 // gravados reproduzem as mesmas negociações ao carregar.
+import { conselhoPreco, eNegociacao, factorSalarios, nivelFicha, rondasNegociador } from '../staff/efeitos.ts';
+import { NEGOCIACAO_STAFF as NS } from '../config/staffEfeitos.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { elegivel, recusaPolitica, soPelaClausula } from './politicaClube.ts';
 import type { Direito } from './direitos.ts';
@@ -18,6 +20,7 @@ import { planearDireitos } from './direitos.ts';
 import { DIREITOS } from '../config/contratosJogador.ts';
 import { aleatorio } from '../engine/decision/rng.ts';
 import { salarioPedido } from './decisaoJogador.ts';
+import { POSICOES } from '../config/papeis.ts';
 import { Rng } from '../core/rng.ts';
 import { DECISAO, INTERESSE_VENDA as IV } from '../config/decisaoJogador.ts';
 import type { Mercado, Negocio } from './mercado.ts';
@@ -70,6 +73,8 @@ export function faltasJogador(ex: ExigeJogador | undefined, p: PropostaJogador):
 export interface NegUtilizador {
   id: number; tipo: TipoNeg; jogador: number; vendedor: number; fase: FaseNeg;
   ronda: number; tensao: number; fala: string; inicio: number;
+  /** O director desportivo já segurou a conversa uma vez; intervalo de valor justo que ele aconselha (Prompt 31). */
+  rondaExtra?: boolean; conselho?: [number, number];
   /** Clube: pedido actual e piso; acordo (valor fechado). */
   pedido: number; piso: number; acordo: number;
   ultimaClube: PropostaClube | null;
@@ -221,6 +226,8 @@ export class MercadoUtilizador {
       const pp = precoPedido(w, m, j, c, dia, m.interessados(j).length + 1);
       n.pedido = it?.quer ? r4(pp.preco * (1 - IV.desconto_pressao)) : pp.preco; n.piso = r4(n.pedido * (soPelaClausula(w, m, j, dia) ? 1 : NC.piso));
       n.fala = `${vn}: "${it?.quer ? `${st.nomes[j]} quer sair e pressiona-nos. ` : ''}Pedimos ${fE(n.pedido)} à vista."`;
+      const cp = conselhoPreco(w, c, j, pp.preco, dia); if (cp) n.conselho = [r4(cp[0]), r4(cp[1])];
+      this.fugaInteresse(n, dia);
     } else if (tipo === 'emprestimo') {
       n.fala = `${vn}: "Emprestamos se pagarem pelo menos ${Math.round(this.salarioExigido(j) * 100)}% do salário."`;
     } else {
@@ -231,6 +238,20 @@ export class MercadoUtilizador {
     n.historico.push({ dia, texto: tipo === 'clausula' ? `Pagas a cláusula de rescisão (${fE(n.acordo)})` : tipo === 'livre' ? 'Abordagem a um jogador livre' : tipo === 'emprestimo' ? `Pedido de empréstimo ao ${vn}` : `Proposta de compra ao ${vn}` });
     this.negs.push(n);
     return n;
+  }
+
+  /** Um director fraco deixa saber cedo do interesse: às vezes aparece um rival a sério (Prompt 31). */
+  private fugaInteresse(n: NegUtilizador, dia: number) {
+    const w = this.w, m = this.m, st = this.st, c = this.clube, e = eNegociacao(w, c);
+    if (e >= 0 || aleatorio(`${w.semente}|fuga|${n.id}|${n.jogador}`) >= NS.fuga * -e || !m.janelaAberta(c, dia)) return;
+    const j = n.jogador, orc = w.economia!.clubes.orcTransferencias;
+    const cand = w.clubes.map((_, k) => k).filter((k) => k !== c && k !== n.vendedor && w.liga[k] >= 0 && Math.abs(w.reputacao[k] - w.reputacao[c]) <= NS.fuga_reputacao && orc[k] >= n.pedido && m.janelaAberta(k, dia) && !!m.planos.porClube.get(k)?.necessidades.some((x) => x.pos === POSICOES[st.posNat[j]]));
+    if (!cand.length) return;
+    const r = cand[Math.floor(aleatorio(`${w.semente}|fuga-rival|${n.id}`) * cand.length)];
+    const ne = m.abrir('transferencia', j, r, dia + 1, r4(n.pedido * NS.fuga_oferta), r4(n.pedido), new Rng(n.id));
+    if (!ne) return;
+    ne.porque = 'soube do interesse de outro clube';
+    n.historico.push({ dia, texto: `O nosso interesse soube-se cedo: o ${w.clubes[r].nome} também avançou por ${st.nomes[j]}` });
   }
 
   /** Motivo por que o dono não empresta (null = empresta). Empresta os listados, os que o plano manda emprestar e os
@@ -329,10 +350,13 @@ export class MercadoUtilizador {
     // Renovação: nunca pede menos do que ganha, e o descontentamento encarece.
     if (n.tipo === 'renovacao') sal = Math.max(sal, st.salario[j]) * (1 + this.m.contratos.descontentamento[j] / 200);
     else ({ sal, porque } = this.salarioMudanca(j, sal, papel, n.tipo === 'livre' ? (this.m.contratos.salarioAnterior.get(j) ?? 0) : st.salario[j], n.vendedor));
+    // Director desportivo (Prompt 31): ±5% no salário e na comissão (a renovação nunca desce do que ganha).
+    const fdd = factorSalarios(this.w, this.clube);
+    sal = n.tipo === 'renovacao' ? Math.max(sal * fdd, Math.min(sal, st.salario[j])) : sal * fdd;
     // Tecto da liga (a renovação nunca pede menos do que ganha).
     sal = r3(Math.min(n.tipo === 'renovacao' ? Math.max(tectoSalario(this.w, this.clube), st.salario[j]) : tectoSalario(this.w, this.clube), sal));
     const premio = r3(NJ.premio * sal);
-    const agente = Math.min(premio, r3(Math.max(NJ.agente_fee * n.acordo, NJ.agente_salario * sal)));
+    const agente = Math.min(premio, r3(Math.max(NJ.agente_fee * n.acordo, NJ.agente_salario * sal) * fdd));
     n.pede = { salario: sal, premio, agente, papel };
     n.pede0 = { salario: sal, agente };
     n.fase = 'jogador'; n.ronda = 1; n.tensao = NJ.tensao_inicial;
@@ -446,6 +470,8 @@ export class MercadoUtilizador {
     }
     const falta = Math.max(0, (av.exigido - av.efectivo) / av.exigido);
     n.tensao = Math.min(100, Math.round(n.tensao + NC.tensao_base + falta * NC.tensao_por_falta));
+    // Um bom director desportivo segura a conversa mais uma ronda (Prompt 31).
+    if (n.tensao >= 100 && !n.rondaExtra && rondasNegociador(this.w, this.clube)) { n.rondaExtra = true; n.tensao = 99; n.historico.push({ dia, texto: 'O director desportivo segura a conversa: há mais uma ronda' }); }
     if (n.tensao >= 100) { n.fase = 'rompeu'; n.fala = `${vn}: "${semTroca}Não há acordo possível. Terminamos aqui."`; n.historico.push({ dia, texto: `${vn} termina a negociação` }); return n; }
     n.ronda++;
     const ant = n.pedido;
@@ -762,7 +788,7 @@ export class MercadoUtilizador {
   ganhoDiarioShortlist(): number {
     const olheiros = (this.w.economia?.staff.porClube[this.clube] ?? []).filter((x) => x.cargo === 'olheiro');
     if (!olheiros.length) return SL.diario[0];
-    const q = Math.max(...olheiros.map((o) => o.atributos.avaliacao ?? o.nivel));
+    const q = Math.max(...olheiros.map((o) => nivelFicha(this.w, o.id, 'avaliar_capacidade') ?? o.nivel));
     const g = SL.diario[0] + ((SL.diario[1] - SL.diario[0]) * (Math.min(20, Math.max(1, q)) - 1)) / 19 + SL.por_olheiro_extra * (olheiros.length - 1);
     return Math.min(SL.diario[1], g);
   }

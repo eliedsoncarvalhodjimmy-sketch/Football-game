@@ -32,11 +32,13 @@ export function aplicarCt(eq: EstadoEquipa) {
 
 /** Atributos efectivos dos jogadores da equipa (guarda os de base na primeira vez): os mentais descem com o défice de
  *  CT da fase; durante uma jogada ensaiada, os atributos-chave dos executantes mudam `delta` pontos (eficácia). */
-export function aplicarAtributos(jogadores: Jogador2D[], defice: number, jogada: { atributos: Partial<Record<string, string[]>>; delta: number } | null = null) {
+export function aplicarAtributos(jogadores: Jogador2D[], defice: number, jogada: { atributos: Partial<Record<string, string[]>>; delta: number } | null = null, mult = 1) {
   for (const j of jogadores) {
     const base = (j.attrsBase ??= j.attrs);
-    if (defice <= 0 && !jogada) { j.attrs = base; continue; }
+    if (defice <= 0 && !jogada && mult === 1) { j.attrs = base; continue; }
     const a = { ...base } as Record<string, number | undefined>;
+    // Prompt 31: preparação da semana, análise, palestra e reacções do momento (fracção de todos os atributos).
+    if (mult !== 1) for (const k in a) a[k] = Math.max(1, Math.min(20, a[k]! * mult));
     if (defice > 0) for (const k of CT.mentais) a[k] = Math.max(1, (a[k] ?? 10) - defice * CT.penal_mental);
     if (jogada) {
       const g = grupo(j.chave), ks = new Set([...(jogada.atributos.TODOS && j.chave !== 'GR' ? jogada.atributos.TODOS : []), ...((g && jogada.atributos[g]) || [])]);

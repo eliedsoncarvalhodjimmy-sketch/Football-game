@@ -8,6 +8,7 @@ import type { Resumo2D } from './jogo2d.ts';
 import type { TipoMarcador } from '../config/accoes.ts';
 import { novaRelacao, recuperarSemana, sugerir, type RelacaoTreinador, type Sugestao, type ResultadoSugestao, type Decisao } from '../coaches/interferencia.ts';
 import type { OrientacaoOnze } from './onze.ts';
+import type { RegistoStaffJogo } from './staffJogo.ts';
 
 /** Orientação do presidente ao treinador (18/12/2026) e a decisão dele. */
 export interface OrientacaoDada { tipo: 'jogador' | 'jovens' | 'academia' | 'formacao'; j?: number; formacao?: string; decisao: Decisao; dia: number; /** Treinador que decidiu (com outro treinador deixa de valer). */ treinador: string }
@@ -24,6 +25,10 @@ export class MotorMundo {
   ultimaDecisao: ResultadoSugestao | null = null;
   /** Orientações activas ao treinador do clube do utilizador (as recusadas também ficam, para o histórico). */
   orientacoes: OrientacaoDada[] = [];
+  /** Fase a que o presidente pediu mais treino (o treinador aceitou), e até quando (Prompt 31). */
+  focoTreino: { fase: string; ate: number; decisao: 'aceita' | 'parcial' | 'ignora' } | null = null;
+  /** O staff no último jogo do clube do utilizador (pós-jogo). */
+  staffUltimoJogo: RegistoStaffJogo | null = null;
   /** Marcadores de bolas paradas escolhidos pelo utilizador no seu clube (índice do jogador; ausente = o treinador escolhe pelo valor da acção). */
   marcadores: Partial<Record<TipoMarcador, number>> = {};
   /** Marcador fixo de um clube (só o do utilizador tem). */

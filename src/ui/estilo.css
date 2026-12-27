@@ -1459,3 +1459,23 @@ body.ed-aberto { overflow: hidden; }
 .filtros-st label { display: grid; gap: 3px; font-size: 12px; color: var(--suave); } .filtros-st input, .filtros-st select { width: 100%; min-width: 0; } .filtros-st { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: end; }
 td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab .nome-av > span:last-child { min-width: 0; } .perfil-cab .chip { white-space: normal; }
 @media (max-width: 480px) { .so-largo { display: none; } td.q { min-width: 130px; } .perfil-cab .avatar, .perfil-cab .nome-av > img { max-width: 84px; max-height: 84px; } .st-ovr { margin: 8px 0 0; } .ficha-st { grid-template-columns: 1fr; } .tab-staff th, .tab-staff td { padding-left: 5px; padding-right: 5px; } }
+
+/* Prompt 31: impacto do staff, preparação da semana e pós-jogo */
+.imp-a { padding: 10px 0; border-top: 1px solid var(--linha); }
+.imp-a:first-of-type { border-top: 0; }
+.imp-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.imp-b { position: relative; height: 8px; border-radius: 4px; background: var(--linha); margin: 6px 0; }
+.imp-b i { display: block; height: 100%; border-radius: 4px; }
+.imp-b u { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--texto); }
+.imp-b i.bom, .imp-p i.bom { background: var(--bom); } .imp-b i.mau, .imp-p i.mau { background: var(--mau); } .imp-b i.neutro, .imp-p i.neutro { background: #4a86f0; }
+.imp-t { font-size: 14px; }
+.imp-r { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.imp-sem, .imp-prep { display: grid; gap: 4px; margin: 10px 0; }
+.imp-f { display: grid; grid-template-columns: 140px 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.imp-f > span:first-child::first-letter { text-transform: uppercase; }
+.imp-h { position: relative; height: 8px; border-radius: 4px; background: var(--linha); overflow: hidden; }
+.imp-h i { position: absolute; top: 0; height: 100%; } .imp-h i.mais { left: 50%; background: #4a86f0; } .imp-h i.menos { right: 50%; background: var(--suave); }
+.imp-p { height: 8px; border-radius: 4px; background: var(--linha); overflow: hidden; } .imp-p i { display: block; height: 100%; }
+.imp-m { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linha); } .imp-s.sobe { color: var(--bom); } .imp-s.desce { color: var(--mau); }
+.st-explica { grid-column: 1 / -1; flex-basis: 100%; margin: 8px 0; padding: 8px 10px; border-left: 3px solid #4a86f0; }
+.cj-staff { margin-top: 4px; font-size: 13px; }

@@ -23,7 +23,7 @@ import { LIGAS_ECONOMIA, COMPONENTES_FIXOS, calcularDistribuicao, renegociarCont
 import { premiosTaca, multiplicadorCicloUEFA, ehCompeticaoUEFA, bonusValorUCL, pontosCoeficiente, PREMIOS_CONTINENTAIS, COEFICIENTE_UEFA } from './premiosCompeticoes.ts';
 import { lerAncoras, ligarAncoras, classesDaLiga, alvosPorClasse, type Ancora, type Classe, type Ligacao } from './receitasReais.ts';
 import { limiteSquadCost } from './fairPlay.ts';
-import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, TREINO_AUTO, RECUPERACAO_CLUBE as RCL, type IntensidadeTreino } from '../config/condicao.ts';
+import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, TREINO_AUTO, type IntensidadeTreino } from '../config/condicao.ts';
 import { condicaoActual } from '../match/onze.ts';
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS, INFRA_REAIS } from '../config/infraestruturas.ts';
 import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
@@ -51,7 +51,8 @@ import { iniciar23, calibrar23, semana23, licenca23, fecharEpoca23, decidirObraI
 import { INSTALACOES } from '../config/infraestruturas/instalacoes.ts';
 import { SCOUTING_DEP } from '../config/infraestruturas/scouting.ts';
 import { ESTADIO as ESTADIO23 } from '../config/infraestruturas/estadio.ts';
-import { EFEITOS_STAFF as STAFF_EF } from '../config/staff.ts';
+import { EVOLUCAO_STAFF_JOGADORES as EVJ, LESOES_STAFF as LS, TECTOS } from '../config/staffEfeitos.ts';
+import { eArea, efeitosClube, ritmoTreino } from '../staff/efeitos.ts';
 import { F, N_F, EV, passoMes, fechoAno, ocupacao22, procura22, calibrarProcura, macroDe, inflacao22, ipcMercado, proximoMPatroc, fasActivos, sPrestigio, efeitoEstrelas, factorRenovacao, royaltiesAno, comercialAno, tectoContrato, type CtxAno } from './adeptos22.ts';
 import { normalizarNome, ehReserva } from './receitasReais.ts';
 import { garantirContratos, massaSalarial, salarioMercado, indiceRiqueza, fimDeEpoca, tectoSalario } from './contratos.ts';
@@ -311,11 +312,19 @@ export class Economia {
     return INTENSIDADE_TREINO[(k ? ESCOLHAS_TREINO[k] : 'normal') as IntensidadeTreino];
   }
 
-  /** Factor de recuperação da condição: staff (fisioterapeuta, preparador físico), departamento médico e intensidade. */
+  /** «Desenvolvimento» (1 ponto = 2,5% de evolução) dos seniores: neutro + staff (±10%) e campos de treino, juntos até ±15%
+   *  (Prompt 31), + a intensidade escolhida para o treino. */
+  desenvolvimento(c: number, gr = false): number {
+    if (c >= this.clubes.n) return EVJ.neutro;
+    const s = this.staff?.porClube[c]?.length ? EVJ.por_ritmo * ritmoTreino(efeitosClube(this.w, c), gr, false) : 0;
+    return EVJ.neutro + clamp(s + efeitoCamposTreino(this, c), -EVJ.tecto_pontos, EVJ.tecto_pontos) + this.intensidade(c).desenvolvimento;
+  }
+
+  /** Factor de recuperação da condição: staff (preparação física) e ginásio, juntos até ±15%, e intensidade do treino. */
   factorRecuperacao(c: number): number {
     if (c >= this.clubes.n) return 1;
     const staff = this.staff?.porClube[c] ? this.staff.factorRecuperacao(c) : 1;
-    return clamp(staff * efeitoGinasio(this, c), 1 - RCL.limite, 1 + RCL.limite) * this.intensidade(c).recuperacao;
+    return LS.recuperacao_neutra * clamp(staff * efeitoGinasio(this, c), 1 - TECTOS.fora_total, 1 + TECTOS.fora_total) * this.intensidade(c).recuperacao;
   }
 
   /** Decide a intensidade efectiva de cada clube (a escolhida, ou a do treinador) e escreve o factor de recuperação na
@@ -344,18 +353,18 @@ export class Economia {
     return media >= A.fresco && dev >= A.desenvolvimento_intenso ? 'intensa' : 'normal';
   }
 
-  /** Efeito das instalações médicas: factor dos dias de lesão. */
+  /** Factor dos dias de lesão: clínica (até −20%) × fisioterapia (±10%), juntos até ±25%. */
   factorLesao(c: number): number {
-    // Prompt 23: clínica (até −20%) × fisioterapeuta (±15%); o combinado não passa do maior dos dois tectos.
     if (c >= this.clubes.n) return 1;
-    const lim = Math.max(STAFF_EF.limite, INSTALACOES.efeito.clinica);
-    return clamp(efeitoClinica(this, c) * (this.staff?.porClube[c] ? this.staff.factorDiasLesao(c) : 1), 1 - lim, 1 + lim);
+    return clamp(efeitoClinica(this, c) * (this.staff?.porClube[c] ? this.staff.factorDiasLesao(c) : 1), 1 - TECTOS.lesao_total, 1 + TECTOS.lesao_total);
   }
 
-  /** Taxa de lesões (preparador físico). */
+  /** Taxa de lesões: ciência do desporto (±10%), recaídas (fisioterapia e reabilitação, na parte das lesões que são
+   *  recaídas) e intensidade do treino. */
   factorTaxaLesao(c: number): number {
+    const tem = !!this.staff?.porClube[c], rec = tem ? 1 - LS.recaidas * INSTALACOES.efeito.fraccao_recaidas * eArea(this.w, c, 'fisioterapia') : 1;
     const inst = c < this.clubes.n ? efeitoReabilitacao(this, c) : 1;
-    return clamp((this.staff?.porClube[c] ? this.staff.factorTaxaLesao(c) : 1) * inst, 1 - STAFF_EF.limite, 1 + STAFF_EF.limite) * this.intensidade(c).lesoes;
+    return clamp((tem ? this.staff.factorTaxaLesao(c) : 1) * rec * inst, 1 - TECTOS.fora_total, 1 + TECTOS.fora_total) * this.intensidade(c).lesoes;
   }
 
   /** Custos operacionais dos clubes grandes (25/12/2026): × 1 a CUSTOS_CLUBE.porte.mult pela receita prevista. */

@@ -1,5 +1,6 @@
 // Vistas da Parte A2 (Início completo, Plantel, Jogador, Táctica): leituras do mundo para a interface.
 // Nada aqui muda o estado do motor (o onze previsto usa uma semente própria e não toca na cache de ratings).
+import { previsaoRegresso, textoRegresso } from '../staff/efeitos.ts';
 import { basco, clubesComPolitica } from '../mercado/politicaClube.ts';
 import { vistaEntrosamentoPlantel, type VistaEntrosamentoPlantel } from './vistaEntrosamento.ts';
 import { PREMIOS_HISTORICO } from '../config/historico.ts';
@@ -20,6 +21,7 @@ import { ESTILOS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
 import { ESTADO } from '../config/estado.ts';
 import { Rng } from '../core/rng.ts';
+import { eArea } from '../staff/efeitos.ts';
 import { escolherOnze, condicaoActual, fadigaActual, ritmoActual, tectoCondicao, disponivel, limiarRotacao } from '../match/onze.ts';
 import { chamados } from '../match/criterio.ts';
 import { TAB_FAM } from '../match/ratings.ts';
@@ -177,7 +179,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
     papel: PAPEIS[papel]?.nome ?? '', adequacao: Math.round(st.adequacao(j, papel)), moral: st.moral[j], forma, condicao: Math.round(condicaoActual(st, j, dia)), fadiga: Math.round(fadigaActual(st, j, dia)), ritmo: Math.round(ritmoActual(st, j, dia)), tectoCondicao: Math.round(tectoCondicao(st, j, dia)),
     fimContrato: st.fimContrato[j] > 0 ? anoDe(st.fimContrato[j]) : null, salario: st.salario[j],
     estado: les ? 'lesionado' : susp ? 'suspenso' : 'apto',
-    estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${st.indisponivelAte[j] - dia} dias`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',
+    estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${textoRegresso(previsaoRegresso(w, j, dia))}`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',
     rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: ac?.juventude.paisRosto(j) ?? pais, idade, posicao: pos, clubeId: c >= 0 ? w.clubes[c].id : '' },
       { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }),
     escalao,
@@ -358,7 +360,7 @@ function vistaTreino(w: World, c: number, dia: number, plantel: number[]): Vista
     fisioterapeuta: fis ? { nome: fis.nome, fisioterapia: fis.atributos.fisioterapia ?? fis.nivel } : null,
     preparador: pre ? { nome: pre.nome, condicao: pre.atributos.condicao_fisica ?? pre.nivel } : null,
     condicaoMedia: conds.length ? Math.round(conds.reduce((a, b) => a + b, 0) / conds.length) : 100,
-    cansados: conds.filter((x) => x < limiarRotacao(w.motor!.treinadores[c])).length,
+    cansados: conds.filter((x) => x < limiarRotacao(eArea(w, c, 'ciencia'))).length,
   };
 }
 

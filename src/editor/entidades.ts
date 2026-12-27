@@ -1,6 +1,9 @@
 // Editor de base de dados, Paragem 2 (Prompt 17; DECISIONS 277): treinador, staff e clube (com infraestruturas, finanças e
 // direcção). As edições são planas (chave → valor) e ficam na mesma camada dos jogadores; aqui está a ficha (o que a
 // interface desenha) e a aplicação ao mundo. Mudar um nível de infraestrutura define o estado: não cobra obra.
+import { FASES_CT, NOME_FASE_CT } from '../config/match2d/ct.ts';
+import { comMedia, ctDaFicha } from '../coaches/ct.ts';
+import type { Fase } from '../engine/match2d/tipos.ts';
 import { G as G23, N23, qualidadePara } from '../economia/infra23.ts';
 import { sincronizarNiveis, actualizarNivelEstadio, calibrar23Renda } from '../economia/infra23Motor.ts';
 import { BLOCOS, NOME_BLOCO } from '../config/infraestruturas/instalacoes.ts';
@@ -150,6 +153,7 @@ export function fichaTreinador(w: World, id: string, dia: number, ed?: EdicaoPla
       { titulo: 'Dados', campos: marcar(dados, ed, conf, real) },
       { titulo: 'OVR e potencial', nota: NOTA_FICHA, campos: marcar(fx.valores, ed, undefined, real) },
       { titulo: 'Atributos (1–20)', campos: marcar(fx.atributos, ed, undefined, real) },
+      { titulo: 'Conhecimento táctico por fase (1–20)', nota: 'Sai dos atributos e do estilo. O que editares aqui ganha sempre.', campos: marcar(FASES_CT.map((f): CampoFicha => ({ k: `ct:${f}`, rot: NOME_FASE_CT[f], tipo: 'num', valor: ctDaFicha(w, t)[f], min: 1, max: 20 })), ed, undefined, real) },
       { titulo: 'Contrato', nota: 'O clube muda-se pelo mercado de treinadores, não no editor.', campos: marcar(contrato, ed, conf, real) },
     ],
     leitura: [['Clube', nomeClube(w, t.clube)], ['Origem', real ? 'Real (FM27)' : 'Gerado pelo jogo'], ['Estado', t.estado ?? 'empregado']],
@@ -341,6 +345,7 @@ export function aplicarTreinador(w: World, id: string, e: EdicaoPlana, dia: numb
   if (!t) throw new Error(`Treinador desconhecido: ${id}.`);
   // Validar tudo antes de mudar (uma edição inválida não muda nada).
   const novo: Partial<Treinador> = {}, fx = edicaoVazia();
+  const ct: Partial<Record<Fase, number>> = {};
   for (const [k, v] of Object.entries(e.campos)) {
     if (k === 'nome') novo.nome = txt(v, 'Nome');
     else if (k === 'pais') novo.pais = txt(v, 'Nacionalidade');
@@ -349,6 +354,7 @@ export function aplicarTreinador(w: World, id: string, e: EdicaoPlana, dia: numb
     else if (k === 'reputacao') novo.reputacao = num(v, 'Reputação', 1, 100);
     else if (k === 'salario') novo.salario = num(v, 'Salário', 0, L.dinheiro);
     else if (k === 'contratoFim') novo.contratoFim = diaDe(data(v, 'Contrato'));
+    else if (k.startsWith('ct:') && (FASES_CT as string[]).includes(k.slice(3))) ct[k.slice(3) as Fase] = Math.round(num(v, 'Conhecimento táctico', 1, 20));
     else if (k.startsWith('atr:') && (ATRIBUTOS_TREINADOR as readonly string[]).includes(k.slice(4))) fx.jogo.push([k.slice(4), Math.round(num(v, k.slice(4), 1, 20))]);
     else if (!lerCampoFicha(fx, k, v)) desconhecido(k);
   }
@@ -357,8 +363,14 @@ export function aplicarTreinador(w: World, id: string, e: EdicaoPlana, dia: numb
     const p = PERFIS.find((x) => x.id === novo.perfil)!;
     Object.assign(novo, { formacoes: [...p.formacoes], instrucoes: { ...p.instrucoes }, papeis: { ...p.papeis } });
   }
+  // «Conhecimento táctico» editado directamente (edições antigas): são os 7 valores por fase editados à mão, com esta média.
+  const tactica = fx.jogo.find(([a]) => a === 'tactica')?.[1];
+  fx.jogo = fx.jogo.filter(([a]) => a !== 'tactica');
   gravarFicha(w, id, fx, DERIVA_TREINADOR, { ...t.atributos });
   Object.assign(t, novo);
+  if (tactica !== undefined) Object.assign(ct, { ...comMedia(ctDaFicha(w, { ...t, ct: undefined }), tactica), ...ct });
+  // Só ficam guardadas as fases editadas à mão; as outras continuam a sair da ficha.
+  if (Object.keys(ct).length) t.ct = { ...t.ct, ...ct };
   sincTreinador(w, t);
   // O contrato editado é o do treinador: o "contrato real" da importação deixa de o substituir.
   if (t.contratoReal && ('salario' in e.campos || 'contratoFim' in e.campos)) {

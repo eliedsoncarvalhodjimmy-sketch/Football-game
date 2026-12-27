@@ -1,4 +1,5 @@
 // Eventos dos ecrãs da A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório).
+import { mostrarExplicacao } from './ecraStaff.ts';
 import { UI_CURSO } from './ecraCurso.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import { UI_ESCRITORIO, type UiStaff, type UiComp } from './ecrasA4.ts';
@@ -24,7 +25,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -32,6 +33,14 @@ const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
 export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const d = el.dataset, U = X.UI;
   if (d.membroStaff) { U.staff.renovar = null; X.irPara('membroStaff', d.membroStaff); return true; }
+  if (d.explica) { mostrarExplicacao(el); return true; }
+  if (d.irImpacto) { X.irPara('impactoStaff'); return true; }
+  if (d.procurarArea) { const [grupo, ordem] = d.procurarArea.split(':'); U.procura.tab = 'procura'; U.procura.f = { grupo, ordem }; X.irPara('procuraStaff'); return true; }
+  if (d.focoTreino) {
+    const fase = d.focoTreino === '1' ? (document.getElementById('foco-treino') as HTMLSelectElement | null)?.value ?? null : null;
+    if (await X.comando({ tipo: 'focoTreino', fase })) void X.carregarVista();
+    return true;
+  }
   if (d.abrirProcura) { U.procura.tab = d.abrirProcura as UiProcura['tab']; X.irPara('procuraStaff'); return true; }
   if (d.tabProcura) { U.procura.tab = d.tabProcura as UiProcura['tab']; X.desenharVista(alvo); return true; }
   if (d.fprocLimpar) { U.procura.f = {}; void X.carregarVista(); return true; }

@@ -9,8 +9,8 @@ import { novaRelacao, probabilidades, sugerir, recuperarSemana, nivelConflito } 
 import { escolherOnze, preencher, planoDe, disponivel } from '../src/match/onze.ts';
 import { PAPEIS_DA_POSICAO, IDX_POS } from '../src/config/papeis.ts';
 import { factorLugar } from '../src/match/ratings.ts';
-import { prepararLado, registarLado } from '../src/match/rapido.ts';
-import { jogoDetalhado } from '../src/match/detalhado.ts';
+import { prepararLado, prepararLados, registarLado } from '../src/match/rapido.ts';
+import { staff2D } from '../src/match/staffJogo.ts';
 import { Rng } from '../src/core/rng.ts';
 import type { Treinador } from '../src/coaches/store.ts';
 
@@ -40,41 +40,34 @@ describe('treinadores gerados', () => {
     expect(tac(grandes)).toBeGreaterThan(tac(pequenos) + 2);
   });
 
-  it('disciplina baixa dá mais cartões (modo detalhado)', () => {
-    const l = w.ligaPorId('ESP1').clubes;
-    const [c, f] = [l[2], l[3]];
-    const t = w.motor!.treinadores[c];
-    const orig = t.atributos.disciplina;
-    const cartoes = (d: number) => {
-      t.atributos.disciplina = d;
-      let n = 0;
-      for (let k = 0; k < 400; k++) {
-        const rng = Rng.de(3, 'disc', k);
-        const a = prepararLado(w, f, dia, rng), b = prepararLado(w, c, dia, rng);
-        n += jogoDetalhado(w, a, b, false, rng, { eventos: false }).estat[1].amarelos;
-      }
-      return n / 400;
-    };
+  // Prompt 31: a autoridade (atributo da ficha) mexe só nos cartões por protestos e indisciplina (±10% deles).
+  it('autoridade baixa dá mais cartões', () => {
+    const l = w.ligaPorId('ESP1').clubes, F = w.fichas, i = F.linha(w.motor!.treinadores[l[3]].id), orig = F.a(i, 'autoridade');
+    const cartoes = (d: number) => { F.editar(i, { atr: { autoridade: d } }); return staff2D(prepararLados(w, l[2], l[3], dia, Rng.de(3, 'disc'))[1].staff, undefined)!.cartoes; };
     const alta = cartoes(20), baixa = cartoes(1);
-    t.atributos.disciplina = orig;
-    expect(baixa).toBeGreaterThan(alta * 1.2);
+    F.editar(i, { atr: { autoridade: orig } });
+    expect(baixa).toBeGreaterThan(alta * 1.05); expect(baixa).toBeLessThanOrEqual(1.1); expect(alta).toBeGreaterThanOrEqual(0.9);
   });
 
-  it('gestão de grupo alta segura a moral depois das derrotas', () => {
-    const c = w.ligaPorId('ITA1').clubes[5];
-    const t = w.motor!.treinadores[c];
-    const st = w.jogadores!;
-    const orig = t.atributos.gestao;
+  // Prompt 31: a gestão de pessoas abranda (ou acelera) as quedas de moral até 10%.
+  it('gestão de pessoas alta segura a moral depois das derrotas', () => {
+    const c = w.ligaPorId('ITA1').clubes[5], f = w.ligaPorId('ITA1').clubes[6], F = w.fichas, i = F.linha(w.motor!.treinadores[c].id), orig = F.a(i, 'gestao'), st = w.jogadores!;
     const moralDepois = (g: number) => {
-      t.atributos.gestao = g;
-      const lado = prepararLado(w, c, dia, Rng.de(1));
-      for (const j of lado.escolha.onze.jogadores) st.moral[j] = 13;
-      for (let k = 0; k < 6; k++) registarLado(w, lado, 0, 2, 0.8, 90, dia + k * 7, Rng.de(2, k), false);
-      return lado.escolha.onze.jogadores.reduce((s, j) => s + st.moral[j], 0) / 11;
+      F.editar(i, { atr: { gestao: g } });
+      let s = 0;
+      for (let n = 0; n < 40; n++) {
+        const lado = prepararLados(w, c, f, dia, Rng.de(1))[0];
+        for (const j of lado.escolha.onze.jogadores) st.moral[j] = 13;
+        lado.staff!.palestra.certa = true;
+        for (let k = 0; k < 3; k++) registarLado(w, lado, 0, 3, 0.8, 90, dia + k * 7, Rng.de(2, n, k), false);
+        s += lado.escolha.onze.jogadores.reduce((x, j) => x + st.moral[j], 0) / 11;
+        for (const j of w.plantel[c]) { st.indisponivelAte[j] = 0; st.suspensao[j] = 0; }
+      }
+      return s / 40;
     };
     const fraca = moralDepois(2), forte = moralDepois(19);
-    t.atributos.gestao = orig;
-    expect(forte).toBeGreaterThan(fraca + 0.5);
+    F.editar(i, { atr: { gestao: orig } });
+    expect(forte).toBeGreaterThan(fraca + 0.05);
   });
 });
 

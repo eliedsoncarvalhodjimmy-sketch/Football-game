@@ -11,6 +11,7 @@ import { PESOS_PAPEL, PESOS_OVR_POS, type PlayerStore } from './store.ts';
 import { ESCALA_OVR } from '../config/ovr.ts';
 import { OVR_FM } from '../config/fm27.ts';
 import { gerarJogador, ovrAlvoClube } from './gerador.ts';
+import { eArea, efeitoDeclinio, efeitosClube, reparticaoTreino } from '../staff/efeitos.ts';
 import type { World } from '../engine/world.ts';
 
 /**
@@ -51,10 +52,24 @@ export interface ContextoEvolucao {
 }
 
 /** Variação mensal esperada de OVR (sem ruído), exposta para os testes e as curvas. */
-export function variacaoEsperada(idade: number, gr: boolean, ovr: number, pot: number, prof: number, amb: number, parte: number, dev: number, mult = 1): number {
+export function variacaoEsperada(idade: number, gr: boolean, ovr: number, pot: number, prof: number, amb: number, parte: number, dev: number, mult = 1, multDeclinio = 1): number {
   const cresc = mult * E.taxa_crescimento(idade) * Math.max(0, pot - ovr) * E.factor_minutos(parte) * E.factor_treinador(dev) * E.factor_personalidade(prof, amb);
-  const decl = E.declinio(gr ? idade - E.atraso_gr : idade) * E.protecao_prof(prof);
+  const decl = E.declinio(gr ? idade - E.atraso_gr : idade) * E.protecao_prof(prof) * multDeclinio;
   return cresc - decl;
+}
+
+/** Repartição do treino numa posição, acertada para a soma não mudar: o que se ganha a mais numa área perde-se nas outras
+ *  (pelos pesos no OVR nos atributos que contam para a posição; pela média nos outros). */
+export function focoDaPosicao(foco: Float64Array, pos: number): Float64Array {
+  const out = Float64Array.from(foco), rel = RELEVANTES[pos], q = PESOS_OVR_POS[pos], pesos = new Map<number, number>();
+  if (OVR_FM) q.idx.forEach((k, n) => pesos.set(k, q.w[n]));
+  else for (const r of PAPEIS_DA_POSICAO[POSICOES[pos]]) PESOS_PAPEL[r].forEach((w, k) => pesos.set(k, (pesos.get(k) ?? 0) + w));
+  for (const [ks, peso] of [[rel, (k: number) => pesos.get(k) ?? 0], [SECUNDARIOS[pos], () => 1]] as const) {
+    let a = 0, b = 0;
+    for (const k of ks) { const p = peso(k); a += p; b += p * foco[k]; }
+    if (b > 0) for (const k of ks) out[k] = (foco[k] * a) / b;
+  }
+  return out;
 }
 
 /** Aplica uma variação de OVR a um jogador, distribuída pelos atributos da posição natural. */
@@ -103,18 +118,23 @@ export function parteMinutosPorOrdem(w: World, st: PlayerStore): (i: number) => 
 /** Evolução de um mês para todos os jogadores com clube. */
 export function evoluirMes(w: World, st: PlayerStore, dia: number, ctx: ContextoEvolucao, so?: (i: number) => boolean) {
   const rng = Rng.de(w.semente, 'evolucao', dia);
-  // Treino por área da equipa técnica de cada clube (Prompt 30).
-  const focos = new Map<number, Float64Array | null>(), sm = w.economia?.staff;
-  const foco = (c: number) => { let f = focos.get(c); if (f === undefined) { f = sm?.focoTreino(c) ?? null; focos.set(c, f); } return f; };
+  // Staff de cada clube (Prompt 31): para onde vai a evolução (por posição) e quanto se atrasa o declínio.
+  const focos = new Map<number, Float64Array[] | null>(), sm = w.economia?.staff, velhos = new Map<number, number>();
+  const foco = (c: number, pos: number) => {
+    let f = focos.get(c);
+    if (f === undefined) { f = sm?.porClube[c]?.length ? [] : null; focos.set(c, f); }
+    return f && (f[pos] ??= focoDaPosicao(reparticaoTreino(efeitosClube(w, c)), pos));
+  };
+  const velho = (c: number) => { let v = velhos.get(c); if (v === undefined) velhos.set(c, (v = efeitoDeclinio(eArea(w, c, 'fisico')))); return v; };
   for (let i = 0; i < st.n; i++) {
     if (st.clube[i] < 0) continue;
     if (so && !so(i)) continue;
     const idade = st.idade(i, dia);
     const gr = st.posNat[i] === GR;
-    const esperado = variacaoEsperada(idade, gr, st.ovrNat(i), st.pot[i], st.oculto(i, 'prof'), st.oculto(i, 'amb'), ctx.parteMinutos(i), ctx.desenvolvimentoTreinador(st.clube[i], i), ctx.multCrescimento?.(i) ?? 1) + (ctx.ajuste?.(i) ?? 0);
+    const esperado = variacaoEsperada(idade, gr, st.ovrNat(i), st.pot[i], st.oculto(i, 'prof'), st.oculto(i, 'amb'), ctx.parteMinutos(i), ctx.desenvolvimentoTreinador(st.clube[i], i), ctx.multCrescimento?.(i) ?? 1, velho(st.clube[i])) + (ctx.ajuste?.(i) ?? 0);
     const delta = esperado + rng.normal(0, E.ruido);
     if (Math.abs(delta) < 0.01) continue;
-    aplicarVariacao(st, i, delta, idade, rng, delta > 0 ? foco(st.clube[i]) : null);
+    aplicarVariacao(st, i, delta, idade, rng, delta > 0 ? foco(st.clube[i], st.posNat[i]) : null);
   }
 }
 

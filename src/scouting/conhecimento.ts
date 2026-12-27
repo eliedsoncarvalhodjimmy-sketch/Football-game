@@ -9,6 +9,8 @@ import { Rng, hash32 } from '../core/rng.ts';
 import { CONHECIMENTO as K, SCOUTS as S } from '../config/scouting.ts';
 import { ATRIBUTOS, OCULTOS, N_ATR } from '../config/atributos.ts';
 import { grupoPos } from '../mercado/valor.ts';
+import { eArea, larguraScouting } from '../staff/efeitos.ts';
+import { SCOUTING_STAFF } from '../config/staffEfeitos.ts';
 import type { World } from '../engine/world.ts';
 import { baseDias } from '../engine/calendar/datas.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
@@ -139,13 +141,19 @@ export class Scouting {
     return n ? s / n : 0;
   }
 
+  /** Prompt 31: um departamento que avalia mal falha também o centro do intervalo (até 4 pontos; menos com o conhecimento). */
+  private falhaCentro(c: number, j: number, n: number, a: 'avaliar_capacidade' | 'avaliar_potencial'): number {
+    const e = eArea(this.w, c, a);
+    return e >= 0 ? 0 : -e * SCOUTING_STAFF.centro * (1 - n / 100) * ((hash32(c, j, a === 'avaliar_capacidade' ? 31 : 32) / 2147483648) - 1);
+  }
+
   estimarOVR(c: number, j: number, dia: number): Estimativa {
     const st = this.w.jogadores!;
     const n = this.nivel(c, j, dia);
     const real = st.ovrNat(j);
     if (n >= 100) return { estimado: real, min: real, max: real, conhecimento: 100 };
-    const sig = (K.erro_ovr * (1 - n / 100) + K.erro_minimo) * this.factorLiga(c, j);
-    const est = clamp(Math.round(real + sig * gauss(c, j, 1) + this.vies(c, j)), 1, 99);
+    const sig = (K.erro_ovr * (1 - n / 100) + K.erro_minimo) * this.factorLiga(c, j) * larguraScouting(eArea(this.w, c, 'avaliar_capacidade'));
+    const est = clamp(Math.round(real + sig * gauss(c, j, 1) + this.vies(c, j) + this.falhaCentro(c, j, n, 'avaliar_capacidade')), 1, 99);
     return { estimado: est, min: Math.max(1, Math.round(est - 1.5 * sig)), max: Math.min(99, Math.round(est + 1.5 * sig)), conhecimento: n };
   }
 
@@ -154,8 +162,8 @@ export class Scouting {
     const n = this.nivel(c, j, dia);
     const real = st.pot[j];
     if (n >= 100 && st.clube[j] === c) return { estimado: real, min: Math.max(st.ovrNat(j), real - 2), max: Math.min(99, real + 2), conhecimento: 100 };
-    const sig = (K.erro_potencial * Math.pow(1 - n / 100, 0.7) + K.erro_potencial_minimo) * this.factorLiga(c, j);
-    const est = clamp(Math.round(real + sig * gauss(c, j, 2)), st.ovrNat(j), 99);
+    const sig = (K.erro_potencial * Math.pow(1 - n / 100, 0.7) + K.erro_potencial_minimo) * this.factorLiga(c, j) * larguraScouting(eArea(this.w, c, 'avaliar_potencial'));
+    const est = clamp(Math.round(real + sig * gauss(c, j, 2) + this.falhaCentro(c, j, n, 'avaliar_potencial')), st.ovrNat(j), 99);
     return { estimado: est, min: Math.max(st.ovrNat(j), Math.round(est - 1.5 * sig)), max: Math.min(99, Math.round(est + 1.5 * sig)), conhecimento: n };
   }
 
@@ -163,7 +171,7 @@ export class Scouting {
   relatorio(c: number, j: number, dia: number): Relatorio {
     const st = this.w.jogadores!;
     const n = this.nivel(c, j, dia);
-    const f = this.factorLiga(c, j);
+    const f = this.factorLiga(c, j) * larguraScouting(eArea(this.w, c, 'avaliar_capacidade'));
     const larg = (base: number, k: number) => Math.max(0, Math.round(base * (1 - n / 100) * f + 0.4 * gauss(c, j, 50 + k) * (1 - n / 100)));
     const atributos: Record<string, [number, number]> = {};
     ATRIBUTOS.forEach((a, k) => { const v = st.atr[j * N_ATR + k]; const h = larg(5, k); const m = clamp(Math.round(v + h * 0.4 * gauss(c, j, 100 + k)), 1, 20); atributos[a.id] = [clamp(m - h, 1, 20), clamp(m + h, 1, 20)]; });
@@ -261,7 +269,9 @@ export class Scouting {
       // adaptabilidade = ritmo a que ganham familiaridade com ligas estrangeiras; olheiros de jovens só observam juniores.
       const scouts = ms.filter((m) => m.cargo === 'olheiro' || m.cargo === 'olheiro_jovens');
       const chefeM = ms.find((m) => m.cargo === 'chefe_recrutamento');
-      const chefe = chefeM ? (chefeM.atributos.avaliacao ?? chefeM.nivel) : 8;
+      // Nível de quem avalia (Prompt 31): seniores pela «Avaliar capacidade»; jovens pela média com a «Avaliar potencial».
+      const avalia = (m: (typeof ms)[number]) => { const i = w.fichas.linha(m.id); return i < 0 ? [m.nivel, m.nivel] : [w.fichas.a(i, 'avaliar_capacidade'), (w.fichas.a(i, 'avaliar_capacidade') + w.fichas.a(i, 'avaliar_potencial')) / 2]; };
+      const chefe = chefeM ? avalia(chefeM)[1] : 8;
       const nOlheiros = ms.filter((m) => m.cargo === 'olheiro').length;
       const recrut = e.nivel(c, 'recrutamento');
       // Familiaridade: decai de 4 em 4 semanas (o mesmo ritmo, menos contas).
@@ -271,25 +281,25 @@ export class Scouting {
         const li = jovens ? (at.length ? at[(k0 - nOlheiros) % at.length] : w.liga[c]) : at[k0];
         if (li === undefined) return;
         const L = w.ligas[li];
-        const adapt = sc.atributos.adaptabilidade ?? sc.nivel, qual = sc.atributos.avaliacao ?? sc.nivel, quant = sc.atributos.scout_quantidade ?? sc.nivel;
+        const adapt = sc.atributos.adaptabilidade ?? sc.nivel, [qualS, qualJ] = avalia(sc), quant = sc.atributos.scout_quantidade ?? sc.nivel;
         this.fam[c * this.nLigas + li] = Math.min(1, this.fam[c * this.nLigas + li] + S.familiaridade_sobe * (0.7 + (0.6 * adapt) / 20));
         const fam = this.fam[c * this.nLigas + li];
         const obs = Math.round(S.observacoes * (1 + recrut / 10) * (0.7 + (0.6 * quant) / 20));
         // Prompt 23: precisão pelo Departamento de Scouting — jovens 25% nível / 75% cobertura×familiaridade, seniores 70/30;
         // relativa à de um departamento típico (o ganho de sempre num clube médio).
         const cob = coberturaScouting(e, c), cob5 = coberturaScouting(e, -1);
-        const pJ = (0.5 + precisaoScout(qual, cob, fam, true)) / (0.5 + precisaoScout(qual, cob5, fam, true)), pS = (0.5 + precisaoScout(qual, cob, fam, false)) / (0.5 + precisaoScout(qual, cob5, fam, false));
+        const pJ = (0.5 + precisaoScout(qualJ, cob, fam, true)) / (0.5 + precisaoScout(qualJ, cob5, fam, true)), pS = (0.5 + precisaoScout(qualS, cob, fam, false)) / (0.5 + precisaoScout(qualS, cob5, fam, false));
         for (let o = 0; o < obs; o++) {
           const alvo = L.clubes[rng.int(0, L.clubes.length - 1)];
-          if (jovens) { if (w.academia) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pJ, segunda); } continue; }
+          if (jovens) { if (w.academia) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qualJ) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pJ, segunda); } continue; }
           // Metade das observações nos titulares prováveis, metade no plantel inteiro (jovens incluídos).
           // Uma parte das observações vai aos juniores (sub-21, sub-18, academia).
-          if (w.academia && rng.chance(S.juniores)) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pJ, segunda); continue; }
+          if (w.academia && rng.chance(S.juniores)) { const jj = w.academia.jovemAleatorio(alvo, rng); if (jj >= 0) this.conhecer(c, jj, (S.ganho_base + S.ganho_por_nivel * qualJ) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pJ, segunda); continue; }
           const t = rng.chance(0.5) ? this.topo[alvo] ?? [] : (w.plantel[alvo] ?? []);
           if (!t.length) continue;
           const j = t[rng.int(0, t.length - 1)];
           if (st.clube[j] !== alvo) continue;
-          this.conhecer(c, j, (S.ganho_base + S.ganho_por_nivel * qual) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pS, segunda);
+          this.conhecer(c, j, (S.ganho_base + S.ganho_por_nivel * qualS) * (0.5 + 0.7 * fam) * (1 + S.chefe * chefe) * pS, segunda);
         }
       });
     }

@@ -25,6 +25,8 @@ import { tempoDecisao, normal, folgaPasse } from './passe.ts';
 import { avaliarPortador, escolher, executarBola, executarRemate, xgEstimado, pDefensorGanha, forcaDefesa, forcaDrible, distSeg, type Escolha } from './portador.ts';
 import { contextoEquipa, candidatas, alvoPressao, alvoCobertura, alvoMarcacao, type ContextoEquipa } from './semBola.ts';
 import { aleatorio } from '../decision/rng.ts';
+import type { Staff2D } from '../../match/staffJogo.ts';
+import { multStaff } from './staff2d.ts';
 import { aplicarCt, aplicarAtributos, deficeCt, desvioPosicao } from './ct.ts';
 import { erroPosicionamento, reorganizarLinha } from './linhas.ts';
 import { escolherFinta, bonusFinta, folgaFinta, qualidadeFinta } from './fintas.ts';
@@ -39,7 +41,8 @@ import type { Equipa, Estado2D, EstadoEquipa, Fase, Jogador2D, JogadorBase2D, V2
 
 /** `ct`: Conhecimento Táctico do treinador por fase (sem ele, a equipa aplica o estilo por inteiro). */
 export interface ConfigEquipa2D { nome: string; formacao: string; estilo: Estilo2D; jogadores: JogadorBase2D[]; ct?: Partial<Record<Fase, number>>;
-  /** Prompt 13: marcadores escolhidos (ids); sem eles, o melhor em campo pela acção. */ marcadores?: MarcadoresBP }
+  /** Prompt 13: marcadores escolhidos (ids); sem eles, o melhor em campo pela acção. */ marcadores?: MarcadoresBP;
+  /** Prompt 31: o staff neste jogo (preparação por fase, palestra, bolas paradas, GR, desgaste…). */ staff?: Staff2D }
 export interface Config2D { equipas: [ConfigEquipa2D, ConfigEquipa2D]; posse?: Equipa; bola?: V2; semente?: string }
 
 const C = CAMPO_2D;
@@ -112,7 +115,7 @@ export class Motor2D {
       const c = cfg.equipas[e], b = { linhaDefX: 30, comprimento: 30, largura: 40, centroY: 34 };
       const fase: Fase = posse === e ? 'ATQ_CONSTRUCAO' : 'DEF_ORGANIZADA';
       const q: EstadoEquipa = { nome: c.nome, estilo: c.estilo, formacao: c.formacao, fase, faseDesde: 0, bloco: b, alvo: b, mistura: posse === e ? 1 : 0, subirAte: 0, mentalidade: 0, xRecuperacao: 0,
-        ct: c.ct, marcadores: c.marcadores, defice: 0, param: ESTILOS_2D[c.estilo], faseAlvo: null, faseAlvoDesde: 0 };
+        ct: c.ct, marcadores: c.marcadores, staff: c.staff, sofreuAos: -1, defice: 0, param: ESTILOS_2D[c.estilo], faseAlvo: null, faseAlvoDesde: 0 };
       aplicarCt(q);
       return q;
     };
@@ -341,10 +344,10 @@ export class Motor2D {
   private chaveAtr: [string, string] = ['', ''];
   private actualizarAtributos(e: Equipa) {
     const s = this.estado, eq = s.equipas[e], jg = atributosJogada(s, e);
-    const chave = `${eq.defice}|${jg ? `${eq.jogada!.id}${jg.delta}` : ''}`;
+    const mult = multStaff(s, e), chave = `${eq.defice}|${mult}|${jg ? `${eq.jogada!.id}${jg.delta}` : ''}`;
     if (chave === this.chaveAtr[e]) return;
     this.chaveAtr[e] = chave;
-    aplicarAtributos(s.jogadores.filter((j) => j.equipa === e), eq.defice, jg);
+    aplicarAtributos(s.jogadores.filter((j) => j.equipa === e), eq.defice, jg, mult);
   }
 
   /** Camada 1: fase da equipa (por evento, pela zona da bola e pela posse estabilizada). */
@@ -1107,7 +1110,7 @@ export class Motor2D {
       moverJogador(j, alvo, vA, int, j.tarefaBola === 'repor' ? [] : colegas[j.equipa], olhar, dt, fraccao, parado ? FISICA.zona_morta_posicao_m : FISICA.zona_morta_m);
       const passo = hyp(j.p.x - antesP.x, j.p.y - antesP.y);
       s.estat.distancia[j.equipa] += passo;
-      gastar(j, passo, dt);
+      gastar(j, passo, dt, s.equipas[j.equipa].staff?.desgaste);
       // Sprint (definição habitual): acima de 7 m/s durante pelo menos 1 s.
       if (hyp(j.v.x, j.v.y) > 7) { j.sprintTicks = (j.sprintTicks ?? 0) + 1; if (j.sprintTicks === 10) s.estat.sprints[j.equipa]++; } else j.sprintTicks = 0;
     }
@@ -1129,7 +1132,7 @@ export class Motor2D {
         b.p = { ...r.local };
         this.darBola(m, false);
         this.mudarFase(m.equipa, 'ATQ_CONSTRUCAO'); this.mudarFase(outra(m.equipa), 'DEF_ORGANIZADA');
-        this.ev('reposicao', m.equipa, m);
+        this.ev('reposicao', m.equipa, m, null, undefined, r.tipo);
         if (r.plano) this.baterBolaParada(m, r.plano);
       }
       return;
@@ -1176,7 +1179,10 @@ export class Motor2D {
           if (b.remate && b.remate.forcado !== 'defesa') {
             // Prompt 13: a oposição do GR ao remate (finalização; remate de longe quando o xG é baixo, < 0,05).
             const p = GR.defesa_base - (0.75 * d) / max - (vel - 20) / 35 + (accao(j, (b.remate.xg < 0.05 ? 'remate_longe' : 'finalizacao'), 'def') - 10) / 40;
-            if (this.r(`gr|${j.id}`) > Math.max(0.05, Math.min(0.97, p)) * (b.remate.bolaParada ? 1 - GR.cabeca_penal : 1)) continue;
+            // Prompt 31: treinador de GR (±1% das defesas) e bolas paradas trabalhadas (±10% dos golos de cantos e livres, a favor e contra).
+            const pDef = Math.max(0.05, Math.min(0.97, p)) * (b.remate.bolaParada ? 1 - GR.cabeca_penal : 1) * (1 + (s.equipas[j.equipa].staff?.defesas ?? 0));
+            const bpS = b.remate.bolaParada || b.remate.tipo === 'LIVRE' ? 1 + (s.equipas[outra(j.equipa)].staff?.bolasParadas ?? 0) - (s.equipas[j.equipa].staff?.bolasParadas ?? 0) : 1;
+            if (this.r(`gr|${j.id}`) > (bpS === 1 ? pDef : 1 - (1 - Math.min(1, pDef)) * bpS)) continue;
           }
           cands.push({ j, d, tipo: 'maos' });
         }
@@ -1433,7 +1439,7 @@ export class Motor2D {
     // Golo: passa a linha de golo entre os postes e abaixo da barra.
     if ((b.p.x < 0 || b.p.x > C.comprimento) && Math.abs(b.p.y - C.largura / 2) < REMATE.meia_baliza && b.z < REMATE.barra) {
       const marcou: Equipa = b.p.x > C.comprimento ? 0 : 1;
-      s.estat.golos[marcou]++;
+      s.estat.golos[marcou]++; s.equipas[outra(marcou)].sofreuAos = s.tick;
       if (b.remate) s.estat.aBaliza[marcou]++;
       const autor = this.jog(b.remate?.de ?? this.rematadorDesviado(marcou) ?? b.ultimo);
       this.ev('golo', marcou, autor);

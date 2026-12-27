@@ -1,6 +1,8 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { previsaoRegresso, textoRegresso } from '../staff/efeitos.ts';
+import { vistaImpacto, type VistaImpacto } from './vistaImpacto.ts';
 import { vistaProcuraStaff, type FiltrosStaff, type VistaProcuraStaff } from './vistaFichaStaff.ts';
 import { NOME_CARGO, type Cargo } from '../config/staff.ts';
 import { garantirFichas } from '../staff/migracao.ts';
@@ -95,7 +97,7 @@ import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
 import { PreTemporada, type PedidoAmigavel } from '../gabinete/pretemporada.ts';
 import { TreinoPosicao } from '../players/treinoPosicao.ts';
 import { ESCOLHAS_TREINO, type EscolhaTreino } from '../config/condicao.ts';
-import { orientar, type TipoOrientacao } from '../balneario/orientacoes.ts';
+import { orientar, sugerirFoco, type TipoOrientacao } from '../balneario/orientacoes.ts';
 import { promover as promoverStaff } from '../staff/promocao.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
 import { Balneario, bracadeira } from '../balneario/balneario.ts';
@@ -159,6 +161,7 @@ export type Comando =
   // 19/12/2026: filosofia de jogo do clube do utilizador (um dos estilos).
   | { tipo: 'filosofiaJogo'; estilo: string }
   // 18/12/2026: orientações ao treinador (activa false = retirar).
+  | { tipo: 'focoTreino'; fase: string | null }
   | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string }
   // 18/12/2026: intensidade do treino do clube ('auto' = o treinador decide).
   | { tipo: 'intensidadeTreino'; escolha: EscolhaTreino }
@@ -211,7 +214,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'procuraStaff'; filtros?: FiltrosStaff } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
+  | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'procuraStaff'; filtros?: FiltrosStaff } | { ecra: 'impactoStaff' } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -219,7 +222,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'procuraStaff'; dados: VistaProcuraStaff } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'procuraStaff'; dados: VistaProcuraStaff } | { ecra: 'impactoStaff'; dados: VistaImpacto } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
@@ -350,6 +353,8 @@ export interface VistaJogo2D extends InfoJogo2D {
     /** 22/12/2026: golos do prolongamento [lado, nome, minuto] e a série de penáltis [lado, nome, marcou]. */
     golosProl?: [0 | 1, string, number][]; serie?: [0 | 1, string, boolean][] };
   outros: OutroJogo2D[];
+  /** Prompt 31: o que o staff fez neste jogo (até três frases, só quando contou). */
+  staff: string[];
   /** 22/12/2026: resumo da jornada ou da eliminatória (todos os jogos da mesma ronda: jogados e por jogar). */
   ronda?: { titulo: string; jogos: { casa: string; fora: string; r: string | null; quando: string; nota: string; meu: boolean }[] };
   /** O filme (só o último jogo jogado nesta sessão; uma gravação carregada não o tem). */
@@ -731,7 +736,7 @@ export class Sessao {
         if (ocupados >= max) throw new Error(`Já tens ${max} no cargo: despede primeiro.`);
         sm.livres = sm.livres.filter((x) => x !== mb);
         const sal = sm.salarioDe(c, mb);
-        sm.porClube[c].push({ ...mb, clube: c, salario: sal, contratoFim: dia + 3 * 365 });
+        sm.porClube[c].push({ ...mb, clube: c, salario: sal, contratoFim: dia + 3 * 365, desde: dia });
         e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, OVR ${w.fichas.ovrDe(mb.id)})`, sal);
         break;
       }
@@ -750,7 +755,7 @@ export class Sessao {
           // O clube de origem repõe o cargo com alguém gerado ao seu nível (como na IA).
           sm.porClube[o].push(sm.gerarMembro(mb.cargo, w.reputacao[o] - 10, w.clubes[o].pais, Rng.de(w.semente, 'staff-repoe', mb.id, dia), dia, o, e.clubes.receitaPrevista[o] * 0.3));
         } else sm.livres = sm.livres.filter((x) => x !== mb);
-        sm.porClube[c].push({ ...mb, clube: c, salario: p.salario, contratoFim: dia + 3 * 365 });
+        sm.porClube[c].push({ ...mb, clube: c, salario: p.salario, contratoFim: dia + 3 * 365, desde: dia });
         e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, OVR ${w.fichas.ovrDe(mb.id)})${o >= 0 || deQ >= 0 ? ` ao ${w.clubes[o >= 0 ? o : deQ].nome}` : ''}`, p.salario);
         break;
       }
@@ -829,6 +834,7 @@ export class Sessao {
         w.balneario.mudarCapitao(cmd.jogador === null ? null : idx(cmd.jogador), dia);
         break;
       }
+      case 'focoTreino': sugerirFoco(w, c, dia, cmd.fase); break;
       case 'orientar': orientar(w, c, dia, cmd.orientacao, cmd.activa, cmd.jogador ? idx(cmd.jogador) : undefined, cmd.formacao); break;
       case 'intensidadeTreino': {
         const k = ESCOLHAS_TREINO.indexOf(cmd.escolha);
@@ -1053,6 +1059,7 @@ export class Sessao {
     }
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
+    if (p.ecra === 'impactoStaff') return { ecra: 'impactoStaff', dados: vistaImpacto(w, this.clube, dia) };
     if (p.ecra === 'procuraStaff') return { ecra: 'procuraStaff', dados: vistaProcuraStaff(w, this.clube, dia, p.filtros) };
     if (p.ecra === 'curso') return { ecra: 'curso', dados: vistaCurso(w, this.clube, dia, this.temporada()) };
     if (p.ecra === 'finais') return { ecra: 'finais', dados: vistaFinais(w, this.clube, dia) };
@@ -1447,7 +1454,7 @@ export class Sessao {
     for (const j of plantel) {
       if (st.fimContrato[j] > 0 && st.fimContrato[j] <= fimEpoca) tarefas.push({ tipo: 'contrato', texto: `${st.nomes[j]}: contrato acaba no fim da época`, detalhe: 'Renovações chegam no Escritório (A4)', jogador: st.ids[j] });
     }
-    for (const j of plantel) if (st.indisponivelAte[j] > dia) tarefas.push({ tipo: 'lesao', texto: `${st.nomes[j]} lesionado`, detalhe: `${st.indisponivelAte[j] - dia} dias`, jogador: st.ids[j] });
+    for (const j of plantel) if (st.indisponivelAte[j] > dia) tarefas.push({ tipo: 'lesao', texto: `${st.nomes[j]} lesionado`, detalhe: textoRegresso(previsaoRegresso(w, j, dia)), jogador: st.ids[j] });
     const m = w.motor;
     const pre = w.pretemporada?.t ? w.pretemporada.plano(w.pretemporada.t.ano) : undefined;
     if (pre?.estado === 'proposta') tarefas.unshift({ tipo: 'pretemporada', texto: 'Reunião de pré-temporada com o treinador', detalhe: `${pre.amigaveis.length} amigáveis propostos` });
@@ -1555,7 +1562,7 @@ export class Sessao {
       outros.push({ casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, gc: j.r.gc, gf: j.r.gf, golos: golos.sort((a, b) => a[0] - b[0]) });
     }
     const f = this.filme && this.filme.chave === u.chave && this.filme.cab ? { cab: this.filme.cab, pedacos: this.filme.pedacos } : null;
-    return { ...this.infoJogo2D(u.chave, u.casa, u.fora, u.dia), config: u.config, resultado: u.resumo.golos, resumo: u.resumo, pessoas, final, outros: outros.slice(0, 12), ronda: p ? this.resumoRonda(p.comp, p.ronda, p.segundaMao, u.casa, u.fora) : undefined, filme: f };
+    return { ...this.infoJogo2D(u.chave, u.casa, u.fora, u.dia), config: u.config, resultado: u.resumo.golos, resumo: u.resumo, pessoas, final, outros: outros.slice(0, 12), staff: w.motor?.staffUltimoJogo?.chave === u.chave ? w.motor.staffUltimoJogo.frases : [], ronda: p ? this.resumoRonda(p.comp, p.ronda, p.segundaMao, u.casa, u.fora) : undefined, filme: f };
   }
 
   /** Jogos da mesma ronda (jornada da liga ou eliminatória/mão) da competição: os jogados com o resultado (agregado e

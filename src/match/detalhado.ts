@@ -9,7 +9,9 @@
 import { IDX, N_ATR, type IdAtributo } from '../config/atributos.ts';
 import { IDX_PAPEL } from '../config/papeis.ts';
 import { DETALHADO as D } from '../config/motor.ts';
-import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
+import { factorCartoes } from './staffJogo.ts';
+import { EM_JOGO } from '../config/staffEfeitos.ts';
+import { IFM } from '../config/staffOvr.ts';
 import { CONTRIBUICAO, SINERGIA_FALSO9 } from '../config/ratings.ts';
 import { PAPEIS } from '../config/papeis.ts';
 import type { Rng } from '../core/rng.ts';
@@ -262,8 +264,9 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
   };
   const est: [EstatEquipa, EstatEquipa] = [novoEstat(), novoEstat()];
   const sin = [sinergiaF9(st, casa), sinergiaF9(st, fora)];
-  // Treinador pouco disciplinador: mais cartões.
-  const fCart = lados.map((l) => 1 + (10 - (w.motor!.treinadores[l.clube]?.atributos.disciplina ?? 10)) * ET.cartoes_por_disciplina);
+  // Prompt 31: a autoridade do treinador nos cartões; preparação, palestra e análise no termo de equipa; bolas paradas e GR nos remates.
+  const eS = (t: number, a: keyof typeof IFM) => lados[t].staff?.e[IFM[a]] ?? 0;
+  const fCart = lados.map((_, t) => factorCartoes(eS(t, 'autoridade')));
   const ev: Evento[] = [];
   const marcadores: ResultadoDetalhado['marcadores'] = [];
   const emitir = (e: Evento) => { if (comEventos) ev.push(e); };
@@ -300,7 +303,7 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
     const o: 0 | 1 = t === 0 ? 1 : 0;
     const A = eq[t], B = eq[o];
     // Termo de equipa (ratings do onze, os mesmos do modo rápido): alinha a sensibilidade à diferença de qualidade.
-    let termo = (D.peso_forca_equipa * (lados[t].forcaAtaque - lados[o].forcaDefesa)) / 10;
+    let termo = (D.peso_forca_equipa * (lados[t].forcaAtaque * (1 + (lados[t].staff?.atq ?? 0)) - lados[o].forcaDefesa * (1 + (lados[o].staff?.def ?? 0)))) / 10;
     // Determinação: a perder, a equipa reage (pontos de atributo em proporção do valor médio do onze).
     if (golos[t] < golos[o]) termo += det[t] * 10;
     const dir = t === 0 ? 1 : -1;
@@ -425,6 +428,9 @@ export function jogoDetalhado(w: World, casa: Lado, fora: Lado, neutro: boolean,
       const ajuste = clamp((probDuelo(ataque, defGr) - 0.5) * 2, -1, 1) * D.ajuste_gr_max;
       // Penálti: o duelo marcador × GR mexe na mesma escala do modo rápido (0,012 por ponto).
       xg = tipoR === 'penalti' ? clamp(D.penalti_xg + 0.012 * (ataque - defGr), 0.55, 0.9) : clamp(xg * (1 + ajuste), 0.01, 0.95);
+      // Prompt 31: bolas paradas (±10%), GR (±2 p.p. nos penáltis; ±1% das defesas nos outros remates).
+      if (tipoR === 'penalti') xg = clamp(xg - EM_JOGO.penalti * eS(o, 'guarda_redes'), 0.5, 0.92);
+      else xg *= (tipoR === 'canto' || tipoR === 'livre' ? 1 + EM_JOGO.bolas_paradas * (eS(t, 'bolas_paradas') - eS(o, 'bolas_paradas')) : 1) * (1 - EM_JOGO.defesas * EM_JOGO.defesas_por_golo * eS(o, 'guarda_redes'));
       est[t].remates++;
       est[t].xg += xg;
       if (tipoR === 'grande') est[t].grandesOcasioes++;

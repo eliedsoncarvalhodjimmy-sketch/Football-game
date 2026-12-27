@@ -2,7 +2,10 @@
 // detalhado → golos esperados (fórmula da Fase 1) → Poisson com Dixon-Coles. Depois distribui
 // marcadores, assistências, remates, cartões, lesões, notas e minutos, e actualiza o estado
 // dos jogadores (condição, moral, forma, entrosamento, lesões, suspensões).
-import { EFEITOS_FM } from '../config/staffOvr.ts';
+import { eArea, erroOnze } from '../staff/efeitos.ts';
+import { factorCartoes, staffDoJogo, type StaffLado } from './staffJogo.ts';
+import { BALNEARIO_STAFF as BS, EM_JOGO, PALESTRA } from '../config/staffEfeitos.ts';
+import { IFM } from '../config/staffOvr.ts';
 import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
 import { chamados, maxTrocas, pesoTreinador, sector, situacao, troca } from './criterio.ts';
 import { DECISAO } from '../config/decisaoJogador.ts';
@@ -16,7 +19,6 @@ import { PESO_MARCADOR_PAPEL } from '../config/motor.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
 import { ESTADO as E } from '../config/estado.ts';
 import { CONDICAO } from '../config/condicao.ts';
-import { EFEITOS_TREINADOR as ET } from '../config/treinadores.ts';
 import { CANSACO_INSTRUCOES } from '../config/tacticas.ts';
 import { RAPIDO } from '../config/motor.ts';
 import { ESTATISTICAS_JANELA } from '../config/premios.ts';
@@ -46,6 +48,8 @@ export interface Lado {
   parcelas: Record<string, number>;
   forcaAtaque: number;
   forcaDefesa: number;
+  /** O staff neste jogo (Prompt 31): o modo rápido lê os multiplicadores, o motor 2D as fases e os duelos. */
+  staff?: StaffLado | null;
 }
 
 /** Forma da época de um clube (o "choque de forma" da Fase 1), em fracção da força. */
@@ -61,15 +65,6 @@ export function formaEpoca(w: World, c: number, dia?: number): number {
   return m * k + f * (1 - k);
 }
 
-/** Na primeira época num país onde nunca treinou, um treinador pouco adaptável rende menos (desaparece ao fim de um ano). */
-export function paisNovo(w: World, c: number, t: Treinador, dia: number): number {
-  const u = t.carreira?.[t.carreira.length - 1], pais = w.clubes[c].pais;
-  if (!u || u.clube !== c || t.pais === pais || t.carreira!.length < 2) return 0;
-  const passou = dia - u.desde;
-  if (passou >= EFEITOS_FM.pais_novo_dias || t.carreira!.slice(0, -1).some((x) => x.clube >= 0 && w.clubes[x.clube]?.pais === pais)) return 0;
-  return (-EFEITOS_FM.pais_novo * (20 - t.atributos.adaptabilidade) / 19) * (1 - passou / EFEITOS_FM.pais_novo_dias);
-}
-
 /** Modificadores de uma equipa para um jogo (cada um com limite; total limitado a ±15%). */
 export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador, e: EscolhaOnze, dia: number): { total: number; parcelas: Record<string, number> } {
   const js = e.onze.jogadores;
@@ -81,27 +76,17 @@ export function modificadores(w: World, st: PlayerStore, c: number, t: Treinador
   }
   moral /= js.length; cond /= js.length;
   const fm = nForma ? forma / nForma : M.forma.referencia;
-  const a = t.atributos;
-  const sm = w.economia?.staff;
-  const tem = !!sm?.porClube[c];
-  const tac = tem ? sm!.atributoTreinador(c, t, 'tactica') : a.tactica;
-  const mot = tem ? sm!.atributoTreinador(c, t, 'motivacao') : a.motivacao;
-  const analista = tem ? sm!.bonusAnalista(c) : 0;
   const p: Record<string, number> = {
     moral: clamp((moral - M.moral.referencia) * M.moral.por_ponto, -M.moral.limite, M.moral.limite),
     forma: clamp((fm - M.forma.referencia) * M.forma.por_ponto, -M.forma.limite, M.forma.limite),
     cansaco: -clamp((M.cansaco.limiar - cond) * M.cansaco.por_ponto, 0, M.cansaco.limite),
     // 25/12/2026: táctica, química, filosofia e resultados (src/equipa/entrosamento.ts).
     entrosamento: efeitoEntrosamento(entrosamentoOnze(w, c, js, dia).total),
-    // Treinador (com o adjunto a atenuar as fraquezas e o analista a somar um pouco), dentro do limite da parcela.
     // Liderança do capitão (o maior do onze), Prompt 13: soma à moral, dentro do limite total.
     lideranca: factorLideranca(Math.max(...js.map((j) => st.atr[j * N_ATR + IDX.lid]))),
-    treinador: clamp((tac - 10) * M.treinador.tactica + (mot - 10) * M.treinador.motivacao + ((e.ajuste - 1) / 0.1) * M.treinador.adequacao + analista, -M.treinador.limite, M.treinador.limite),
+    // Treinador: só a adequação do onze ao plano; os atributos dele e do staff entram por `staffDoJogo` (Prompt 31).
+    treinador: clamp(((e.ajuste - 1) / 0.1) * M.treinador.adequacao, -M.treinador.limite, M.treinador.limite),
   };
-  // Prompt 30: bolas paradas trabalhadas pelo staff e treinador acabado de chegar a um país novo (adaptabilidade).
-  if (tem) { const bp = sm!.bonusBolasParadas(c); if (bp) p.bolas_paradas = bp; }
-  const pn = paisNovo(w, c, t, dia);
-  if (pn) p.pais_novo = pn;
   // Titulares descontentes rendem menos (25/12/2026).
   const desc = w.mercado?.contratos.descontentamento;
   if (desc) { let x = 0; for (const j of js) x += Math.max(0, (desc[j] ?? 0) - DECISAO.moral_descontente) / (100 - DECISAO.moral_descontente); if (x) p.insatisfacao = -x * DECISAO.rendimento; }
@@ -122,7 +107,7 @@ export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel
   const o0 = c === w.motor!.clubeUtilizador ? orientacaoOnze(w, c, dia) : undefined;
   // 25/12/2026: a forma, a moral, as promessas e a continuidade também contam (src/match/criterio.ts).
   const criterio = pesoTreinador(w, importancia), po = o0?.peso;
-  const orient = { ...(o0 ?? {}), peso: po ? (j: number) => po(j) * criterio(j) : criterio, ...(importancia === undefined ? {} : { importancia }) };
+  const orient = { ...(o0 ?? {}), peso: po ? (j: number) => po(j) * criterio(j) : criterio, ...(importancia === undefined ? {} : { importancia }), ciencia: eArea(w, c, 'ciencia'), erro: erroOnze(w, c), chave: c * 10000 + Math.floor(dia / 30) };
   // Faltam jogadores (lesões, castigos, inscrição): sobem jovens dos Sub-21/Sub-18 só para este jogo (a pré-temporada, sem
   // sugestões, já traz os jovens dela).
   const ch = usarSugestao ? chamados(w, c, dia, plantel) : [];
@@ -144,6 +129,7 @@ export function prepararLados(w: World, c: number, f: number, dia: number, rng: 
   const casa = prepararLado(w, c, dia, rng, planteis?.[0], true, importancia?.[0]), fora = prepararLado(w, f, dia, rng, planteis?.[1], true, importancia?.[1]);
   const tr = w.motor!.treinadores;
   aplicarEstilos(w.jogadores!, casa, fora, estiloDe(tr[c]?.perfil), estiloDe(tr[f]?.perfil));
+  casa.staff = staffDoJogo(w, casa, f, dia, true, importancia?.[0]); fora.staff = staffDoJogo(w, fora, c, dia, false, importancia?.[1]);
   return [casa, fora];
 }
 
@@ -153,7 +139,10 @@ export function saoRivais(w: World, a: number, b: number): boolean {
 
 /** Golos esperados de um jogo entre dois lados preparados. */
 export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng): [number, number] {
-  let [l, m] = golosEsperados(casa.forcaAtaque, casa.forcaDefesa, fora.forcaAtaque, fora.forcaDefesa, neutro, SIMULACAO_ONZE);
+  const sc = casa.staff, sf = fora.staff;
+  let [l, m] = golosEsperados(casa.forcaAtaque * (1 + (sc?.atq ?? 0)), casa.forcaDefesa * (1 + (sc?.def ?? 0)), fora.forcaAtaque * (1 + (sf?.atq ?? 0)), fora.forcaDefesa * (1 + (sf?.def ?? 0)), neutro, SIMULACAO_ONZE);
+  // Bolas paradas e guarda-redes (Prompt 31): mexem nos golos, não na força.
+  l *= (sc?.golos ?? 1) * (sf?.sofridos ?? 1); m *= (sf?.golos ?? 1) * (sc?.sofridos ?? 1);
   if (!neutro) l *= 1 + M.casa.estadio_cheio * Math.min(1, w.clubes[casa.clube].capacidade / 40000);
   const lg = w.liga[casa.clube];
   if (lg >= 0 && lg === w.liga[fora.clube]) { const g = GOLOS_LIGA[w.ligas[lg].regras.id] ?? 1; l *= g; m *= g; }
@@ -289,7 +278,7 @@ function marcadorArranque(w: World, j: number, dia: number): number {
 
 export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela, golosProl = 0, catComp = -1, intensidade = 1): ResumoLado {
   const st = w.jogadores!;
-  const t = w.motor!.treinadores[lado.clube];
+  const eStaff = (a: keyof typeof IFM) => lado.staff?.e[IFM[a]] ?? 0;
   const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng, golos - sofridos);
   const r: ResumoLado = { participantes: parts.map((x) => x.j), golos, remates: 0, marcadores: [], assistencias: [], amarelos: [], vermelhos: [], lesoes: [] };
   // Pesos de cada participante, calculados uma vez por jogo.
@@ -321,8 +310,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
       if (a) { st.eAssist[a.j]++; r.assistencias.push(a.j); }
     }
   }
-  // Cartões (mais com rivalidade e com treinador pouco disciplinador).
-  const fCart = (rival ? M.rivalidade.cartoes : 1) * (1 + (10 - t.atributos.disciplina) * ET.cartoes_por_disciplina);
+  // Cartões (mais com rivalidade; a autoridade do treinador segura os protestos).
+  const fCart = (rival ? M.rivalidade.cartoes : 1) * factorCartoes(eStaff('autoridade'));
   const nAm = d ? 0 : rng.poisson(RAPIDO.amarelos_por_equipa * fCart);
   for (let k = 0; k < nAm; k++) {
     const p = escolherPonderado(rng, parts, (x) => pCartao.get(x.j)!);
@@ -341,7 +330,9 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   for (const L of [w.plantel[lado.clube], w.academia?.sub21[lado.clube], w.academia?.sub18[lado.clube]]) if (L) for (const j of L) if (st.suspensao[j] > 0 && !jogaram.has(j) && !r.vermelhos.includes(j)) st.suspensao[j]--;
   // Lesões, condição, notas, moral, forma, entrosamento, estatísticas.
   const res = golos > sofridos ? 1 : golos < sofridos ? -1 : 0;
-  const refMoral = E.moral_inicial + (t.atributos.gestao - 10) * ET.moral_por_gestao;
+  // Moral (Prompt 31): a gestão de pessoas abranda as quedas, a motivação apressa o regresso ao normal; a palestra pode correr bem ou mal.
+  const refMoral = E.moral_inicial, fQueda = 1 - BS.queda * eStaff('gestao'), rev = E.moral_reversao * (1 + BS.recuperacao * eStaff('motivacao')), desgaste = 1 - EM_JOGO.desgaste * eStaff('fisico');
+  const rp = lado.staff ? Rng.de(w.semente, 'palestra', lado.clube, dia) : null;
   const fCansaco = 1 + Math.max(0, lado.escolha.onze.instrucoes.pressao) * CANSACO_INSTRUCOES.pressao + Math.max(0, lado.escolha.onze.instrucoes.ritmo) * CANSACO_INSTRUCOES.ritmo;
   for (const p of parts) {
     const j = p.j;
@@ -358,7 +349,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
       r.lesoes.push(j);
     }
     // 24/12/2026: condição, fadiga acumulada e ritmo de jogo (`CONDICAO`); a intensidade do jogo cansa mais.
-    const fcj = factorCansaco(st.atr[j * N_ATR + IDX.res], st.atr[j * N_ATR + IDX.ctr]) * fCansaco * intensidade, fr = p.minutos / 90;
+    const fcj = factorCansaco(st.atr[j * N_ATR + IDX.res], st.atr[j * N_ATR + IDX.ctr]) * fCansaco * intensidade * desgaste, fr = p.minutos / 90;
     const fad = fadigaActual(st, j, dia), rit = ritmoActual(st, j, dia);
     st.condicao[j] = Math.max(0, Math.round(cond - E.perda_por_jogo * fr * fcj));
     st.fadiga[j] = Math.min(100, Math.round(fad + CONDICAO.fadiga_por_jogo * fr * fcj));
@@ -374,9 +365,10 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     const fa = factorAdaptabilidade(st.oculto(j, 'adp'));
     const ip = POS_IDX.indexOf(p.pos as (typeof POS_IDX)[number]);
     if (ip >= 0 && st.fam[j * POS_IDX.length + ip] < 18 && rng.chance(0.05 * fa * (p.minutos / 90))) st.fam[j * POS_IDX.length + ip]++;
-    const dm = E.moral_por_resultado * res * (res < 0 ? 1 - (t.atributos.gestao - 10) * ET.derrota_por_gestao : 1) - E.moral_reversao * (st.moral[j] - refMoral);
+    const dm = E.moral_por_resultado * res * (res < 0 ? fQueda : 1) - (st.moral[j] < refMoral ? rev : E.moral_reversao) * (st.moral[j] - refMoral);
     const base = Math.floor(dm);
     st.moral[j] = clamp(st.moral[j] + base + (rng.next() < dm - base ? 1 : 0), 1, 20);
+    if (rp && p.titular) { const pl = lado.staff!.palestra; if (rp.chance(pl.certa ? PALESTRA.moral_certa : PALESTRA.moral_errada)) st.moral[j] = clamp(st.moral[j] + (pl.certa ? 1 : -1), 1, 20); }
     // Nota: base + resultado + golos e assistências + golos sofridos (defesas e GR), com variância pela consistência.
     const nGol = r.marcadores.filter((x) => x === j).length;
     const nAss = r.assistencias.filter((x) => x === j).length;
@@ -477,10 +469,10 @@ export function desempatePenaltis(w: World, casa: Lado, fora: Lado, rng: Rng, in
     // O marcador de penáltis escolhido pelo utilizador bate o primeiro.
     const fixo = w.motor!.marcadorFixo(atacante.clube, 'penaltis');
     if (fixo !== undefined && marc.includes(fixo)) marc.unshift(...marc.splice(marc.indexOf(fixo), 1));
-    const defesa = valorAccao(st, gr, 'penalti', 'def');
+    const defesa = valorAccao(st, gr, 'penalti', 'def'), treino = EM_JOGO.penalti * (defensor.staff?.e[IFM.guarda_redes] ?? 0);
     return (k: number): [number, number] => {
       const j = marc[k % marc.length];
-      return [j, clamp(RAPIDO.penalti_base + 0.012 * (valorAccao(st, j, 'penalti') - defesa), 0.55, 0.9)];
+      return [j, clamp(RAPIDO.penalti_base + 0.012 * (valorAccao(st, j, 'penalti') - defesa) - treino, 0.55, 0.9)];
     };
   };
   const pc = prob(casa, fora), pf = prob(fora, casa);

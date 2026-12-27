@@ -5,6 +5,8 @@ import { NOME_CARGO } from '../config/staff.ts';
 import { nomeFuncao, grupoDaFuncao } from '../staff/quadro.ts';
 import { hash32 } from '../core/rng.ts';
 import type { MembroStaff } from '../staff/staff.ts';
+import { efeitosClube } from '../staff/efeitos.ts';
+import { AREAS } from '../config/staffEfeitos.ts';
 import type { World } from '../engine/world.ts';
 
 export type Par = [number, number];
@@ -17,13 +19,8 @@ export interface FichaStaffVista extends ValoresStaff {
   historico: { ano: number; ovr: number }[];
 }
 
-/** O melhor «Avaliar staff» do clube (treinador, director desportivo, staff). */
-export function avaliadorStaff(w: World, c: number): number {
-  const e = w.economia, F = w.fichas, ids = [w.motor?.treinadores[c]?.id, e?.direccao.dds[c]?.id, ...(e?.staff.porClube[c] ?? []).map((m) => m.id)];
-  let v = 1;
-  for (const id of ids) { const i = id ? F.linha(id) : -1; if (i >= 0) v = Math.max(v, F.a(i, 'avaliar_staff')); }
-  return v;
-}
+/** «Avaliar staff» do clube: quem escolhe o staff é o director desportivo (sem ele, avalia-se mal). */
+export const avaliadorStaff = (w: World, c: number): number => efeitosClube(w, c).valor[IFM.avaliar_staff] || AREAS.avaliar_staff.fraco;
 const largura = (N: { base: number; por_ponto: number; minimo: number }, aval: number) => Math.max(N.minimo, Math.round(N.base - N.por_ponto * aval));
 /** Intervalo que contém o valor, sem o pôr sempre no meio (estável por pessoa e valor). */
 function nevoa(v: number, meia: number, chave: string, max: number): Par {

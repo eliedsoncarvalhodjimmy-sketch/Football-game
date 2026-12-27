@@ -70,18 +70,14 @@ export const FUNCOES_FM = {
 
 /**
  * Efeitos do DD no mercado da IA (por ponto acima/abaixo de 10, numa escala de 10 pontos: (atributo − 10) / 10):
- * - negociacao: oferta inicial (−) e lance máximo (−) do comprador; preço pedido (+) do vendedor;
+ * - negociacao: preço, salários e rondas estão em config/staffEfeitos.ts (NEGOCIACAO_STAFF); aqui só o desconto dos excedentes;
  * - rede: candidatos vistos por necessidade (base ± x) e bónus às pechinchas (preço abaixo do valor);
  * - jovens: bónus aos candidatos até x anos;
  * - planeamento: probabilidade de abordagem por semana fora da última semana da janela (os maus deixam para o fim);
  * - adaptacao: peso da posição natural (servir mesmo a necessidade, no estilo do treinador).
  */
 export const EFEITO_DD = {
-  oferta_inicial: 0.08,
-  lance_maximo: 0.08,
-  preco_pedido: 0.06,
   /** Prompt 20: o DD reduz (ou aumenta) o desconto dos excedentes à venda em x × nível (−1..1). */
-  excedente_desconto: 0.4,
   candidatos_base: 15,
   candidatos_por_ponto: 6,
   pechincha_bonus: 3,

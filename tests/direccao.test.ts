@@ -1,4 +1,6 @@
 // Prompt 16, Bloco A: direcção dos clubes (presidente e director desportivo).
+import { ATRIBUTOS_FM } from '../src/config/staffOvr.ts';
+import { sincDD } from '../src/staff/ligacao.ts';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo, COM_FM27 } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
@@ -21,7 +23,7 @@ async function epocaFracoForte() {
   dr.garantir(DIA0);
   const cs = [...Array(v.clubes.length).keys()].filter((c) => v.liga[c] >= 0).sort((x, y) => v.reputacao[y] - v.reputacao[x] || x - y);
   const grupo = new Map<number, 'fraco' | 'forte'>();
-  cs.forEach((c, i) => { grupo.set(c, i % 2 ? 'fraco' : 'forte'); for (const a of ATRIBUTOS_DD) dr.dd(c)!.atributos[a] = i % 2 ? 4 : 18; });
+  cs.forEach((c, i) => { grupo.set(c, i % 2 ? 'fraco' : 'forte'); v.fichas.editar(v.fichas.linha(dr.dd(c)!.id), { atr: Object.fromEntries(ATRIBUTOS_FM.map((a) => [a.id, i % 2 ? 4 : 18])) }); sincDD(v, dr.dd(c)!); });
   new Simulador(v).simularEpoca();
   const r = { fraco: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0, rc: [] as number[], rv: [] as number[] }, forte: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0, rc: [] as number[], rv: [] as number[] } };
   for (const n of v.mercado!.concluidos) {

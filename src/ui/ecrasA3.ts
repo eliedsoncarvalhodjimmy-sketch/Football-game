@@ -182,7 +182,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
     return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar">Enviar proposta</button><button class="neg2-op" data-neg="venda">Venda futura: ${r.vendaFutura}%</button><button class="neg2-op" data-neg="parcelas">Pagamento: ${esc(parc.nome.toLowerCase())}</button>`)}
       <aside class="neg2-painel">${orc}<div class="np-tit">Proposta ao clube / <span>Compra</span></div>${jog}
         <div class="np-l np-pad"><span>Valor de mercado</span><b>${fE(p.valor)}</b></div>
-        <div class="np-l np-pad"><span>O clube pede</span><b>${fE(n.pedido)}</b></div>
+        <div class="np-l np-pad"><span>O clube pede</span><b>${fE(n.pedido)}</b></div>${n.conselho ? `<div class="np-l np-pad"><span>O nosso director acha justo</span><b>${fE(n.conselho[0])} a ${fE(n.conselho[1])}</b></div>` : ''}
         ${exige}
         <div class="np-sec"><span class="np-ic">⇄</span>Troca de jogador</div>
         <label class="np-campo"><span>Jogador do teu plantel (conta ${80}% do valor)</span><select data-troca="1"><option value="">Nenhum</option>${v.trocas.map((t) => `<option value="${t.id}" ${t.id === r.troca ? 'selected' : ''}>${esc(t.nome)} · ${t.pos} · ${fM(t.valor)}</option>`).join('')}</select></label>

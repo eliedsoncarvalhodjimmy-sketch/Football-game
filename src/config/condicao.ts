@@ -17,10 +17,6 @@ export const INTENSIDADE_TREINO: Record<IntensidadeTreino, { nome: string; recup
  *  mais usados abaixo de `cansado`), intenso na pré-temporada (meses) ou com o plantel fresco e um treinador formador. */
 export const TREINO_AUTO = { cansado: 88, fresco: 97, desenvolvimento_intenso: 14, meses_intenso: [7] as number[], plantel: 16 };
 
-/** Recuperação da condição pelo clube: factor = 1 + fisioterapia × (fisioterapia do fisioterapeuta − 10)
- *  + condicao_fisica × (condição física do preparador físico − 10), limitado a ±limite; × (1 + medico × (nível médico − 5)). */
-export const RECUPERACAO_CLUBE = { fisioterapia: 0.025, condicao_fisica: 0.012, limite: 0.3, medico: 0.02 };
-
 /** Condição física (24/12/2026, pedido do utilizador: os jogadores quase não se cansavam). Além da perda por jogo e da
  *  recuperação diária (ESTADO), há:
  *  - fadiga acumulada (0–100): sobe `fadiga_por_jogo` por 90 minutos (× intensidade, × cansaço do jogador) e desce

@@ -110,8 +110,8 @@ export const MODIFICADORES = {
   /** Entrosamento (0–100) do onze com a táctica. */
   /** 25/12/2026: referência = média do mundo no novo modelo (src/config/entrosamento.ts); 10 pontos valem 2% da força. */
   entrosamento: { referencia: 66, por_ponto: 0.002, limite: 0.05 },
-  /** Treinador: qualidade táctica, motivação e adequação da táctica ao plantel. */
-  treinador: { tactica: 0.003, motivacao: 0.002, adequacao: 0.03, limite: 0.05 },
+  /** Treinador: adequação da táctica ao plantel. O que ele e o staff sabem entra por src/config/staffEfeitos.ts (Prompt 31). */
+  treinador: { adequacao: 0.03, limite: 0.05 },
   /** Forma da época do clube (o "choque de forma" da Fase 1, σ em fracção da força). Fica fora do limite total:
    *  é o nível do clube na época, não um modificador do jogo. */
   // 25/12/2026: desvio 0,108 → 0,055 (metade): a sorte da época mandava mais do que o plantel nos campeões.

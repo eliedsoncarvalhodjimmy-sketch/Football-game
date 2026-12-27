@@ -7,7 +7,14 @@
 // orçamentos e o objectivo do dono do clube do utilizador (a decisão é dele; sem decisão, ficam as recomendações).
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
-import { escolherOnze, condicaoActual } from '../match/onze.ts';
+import { escolherOnze, condicaoActual, fadigaActual } from '../match/onze.ts';
+import type { Lado } from '../match/rapido.ts';
+import { NOME_FASE, nomeStaff, PONTO_FRACO, staffDoJogo } from '../match/staffJogo.ts';
+import { avisosRisco, eArea, efeitosClube } from '../staff/efeitos.ts';
+import { ECRA_STAFF, MAPA_TREINO } from '../config/staffEfeitos.ts';
+import { IFM } from '../config/staffOvr.ts';
+import { FASES_CT } from '../config/match2d/ct.ts';
+import { ATRIBUTOS, IDX, N_ATR } from '../config/atributos.ts';
 import { chamados } from '../match/criterio.ts';
 import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import type { World } from '../engine/world.ts';
@@ -46,6 +53,8 @@ export interface Mensagem {
   /** Antevisão: o onze proposto (índices, pela ordem dos lugares) e a formação. */
   onze?: number[];
   formacao?: string;
+  /** Antevisão (Prompt 31): preparação da semana por fase (nome, 0–100). */
+  prep?: [string, number][];
   /** Patrocínios (21/12/2026): época das propostas do director comercial (as opções ficam na economia). */
   patroc?: number;
   /** Prompt 28: mensagem das finais UEFA — importância (2 essencial mínima, 1 essencial, 0 pormenor) e concurso da
@@ -74,6 +83,8 @@ export class Gabinete {
   private janelaAberta = false;
   /** Relatório juvenil (18/12/2026): OVR dos juniores no último relatório; último pedido por escalão. */
   private ovrJovens = new Map<number, number>();
+  /** Atributos do plantel no último relatório mensal (Prompt 31: quem evoluiu, em quê e com quem). */
+  private atrPlantel = new Map<number, number[]>();
   private ultimoPedido = new Map<string, number>();
 
   /** Reunião de objectivos (19/12/2026): a aberta (com o dia) e os objectivos decididos por época. */
@@ -391,7 +402,15 @@ export class Gabinete {
     if (descanso.length) linhas.push(`${descanso.map((x) => st.nomes[x]).join(' e ')} ${descanso.length > 1 ? 'estão cansados e ficam' : 'está cansado e fica'} no banco.`);
     const jovem = onze.find((x) => st.idade(x, dia) <= 20);
     if (jovem !== undefined) linhas.push(`${st.nomes[jovem]} (${Math.floor(st.idade(jovem, dia))} anos) merece a oportunidade.`);
-    this.pôr({ dia: segunda, autor: 'treinador', tipo: 'antevisao', titulo: `Antevisão: ${w.clubes[j.casa].nome} – ${w.clubes[j.fora].nome} (${comp})`, linhas, onze, formacao: e.onze.formacao.id });
+    // Prompt 31: preparação por fase, o que a análise encontrou e quem está em risco.
+    const sf = staffDoJogo(w, { clube: c, escolha: e, mod: 0 } as unknown as Lado, adv, dia, j.casa === c);
+    if (sf) {
+      const ea = eArea(w, c, 'analise_dados');
+      linhas.push(`Análise: o ponto fraco deles parece ser ${PONTO_FRACO[sf.analise.fase] ?? NOME_FASE[sf.analise.fase]}${ea >= 0.25 ? '; estamos bastante seguros' : ea <= -0.25 ? ', mas com pouca certeza' : ''}.`);
+      const risco = avisosRisco(w, c, onze, dia, (x) => condicaoActual(st, x, dia), (x) => fadigaActual(st, x, dia));
+      if (risco.length) linhas.push(`Aviso da ciência do desporto: ${risco.slice(0, 4).map((x) => st.nomes[x]).join(', ')} ${risco.length > 1 ? 'arriscam' : 'arrisca'} uma lesão muscular se ${risco.length > 1 ? 'jogarem' : 'jogar'}.`);
+    }
+    this.pôr({ ...(sf ? { prep: FASES_CT.map((f) => [NOME_FASE[f], Math.round(sf.prep[f])] as [string, number]) } : {}), dia: segunda, autor: 'treinador', tipo: 'antevisao', titulo: `Antevisão: ${w.clubes[j.casa].nome} – ${w.clubes[j.fora].nome} (${comp})`, linhas, onze, formacao: e.onze.formacao.id });
   }
 
   private analise(j: JogoR, dia: number) {
@@ -406,6 +425,9 @@ export class Gabinete {
       : res === 'E' ? 'Empate. Faltou-nos acutilância no último terço.' : (gs - gm >= 3 ? 'Noite para esquecer: falhámos em tudo e assumo a responsabilidade.' : 'Derrota curta: não fomos competentes nos momentos decisivos.'));
     if (j.est) { const xm = casa ? j.est.xg[0] : j.est.xg[1], xs = casa ? j.est.xg[1] : j.est.xg[0]; linhas.push(`Golos esperados ${xm.toFixed(1)} contra ${xs.toFixed(1)}: ${xm > xs + 0.5 ? 'criámos mais do que eles' : xs > xm + 0.5 ? 'eles criaram mais' : 'jogo repartido'}.`); }
     if (ord.length) linhas.push(`Destaque para ${st.nomes[ord[0]]} (${nota(ord[0]).toFixed(1)}).${ord.length > 3 && nota(ord.at(-1)!) < 6.2 ? ` ${st.nomes[ord.at(-1)!]} esteve abaixo (${nota(ord.at(-1)!).toFixed(1)}).` : ''}`);
+    // Prompt 31: só quando o staff contou mesmo neste jogo.
+    const sj = w.motor!.staffUltimoJogo;
+    if (sj && sj.dia === dia) linhas.push(...sj.frases);
     this.pôr({ dia, autor: 'treinador', tipo: 'analise', titulo: `Análise: ${w.clubes[j.casa].nome} ${r.gc}–${r.gf} ${w.clubes[j.fora].nome}`, linhas });
   }
 
@@ -424,7 +446,28 @@ export class Gabinete {
     const vender = pl.filter((x) => st.idade(x, dia) >= T.vender_idade && st.ovrNat(x) < media - T.vender_margem).sort((a, b) => st.salario[b] - st.salario[a]).slice(0, 2);
     for (const x of vender) jogadores.push({ j: x, texto: `${Math.floor(st.idade(x, dia))} anos e abaixo do nível do onze: vendia para libertar salário.`, grupo: 'Para vender' });
     if (!tristes.length && !vender.length) linhas.push('O balneário está tranquilo.');
+    jogadores.push(...this.evoluiram(pl));
     this.pôr({ dia, autor: 'treinador', tipo: 'pedidos', titulo: `Reunião de ${MESES[new Date(dia * 864e5).getUTCMonth()]} com o treinador`, linhas, jogadores });
+  }
+
+  /** Quem mais evoluiu desde o relatório do mês passado, em quê e com que treinador da casa (Prompt 31). */
+  private evoluiram(pl: number[]): NonNullable<Mensagem['jogadores']> {
+    const w = this.w, st = w.jogadores!, c = this.c, x = efeitosClube(w, c), out: { t: number; m: NonNullable<Mensagem['jogadores']>[number] }[] = [];
+    const agora = (j: number) => Array.from(st.atr.subarray(j * N_ATR, (j + 1) * N_ATR));
+    for (const j of pl) {
+      const antes = this.atrPlantel.get(j), hoje = agora(j);
+      this.atrPlantel.set(j, hoje);
+      if (!antes) continue;
+      let t = 0; for (let k = 0; k < hoje.length; k++) t += hoje[k] - antes[k];
+      if (t <= 0) continue;
+      const g = MAPA_TREINO.map((m) => ({ m, d: m.ids.reduce((s, a) => s + Math.max(0, hoje[IDX[a]] - antes[IDX[a]]), 0) })).sort((a, b) => b.d - a.d)[0];
+      if (!g || g.d <= 0) continue;
+      const em = g.m.ids.filter((a) => hoje[IDX[a]] > antes[IDX[a]]).sort((a, b) => (hoje[IDX[b]] - antes[IDX[b]]) - (hoje[IDX[a]] - antes[IDX[a]])).slice(0, 2).map((a) => ATRIBUTOS[IDX[a]].nome.toLowerCase());
+      const area = g.m.areas[0], id = x.resp[IFM[area]], quem = id ? nomeStaff(w, c, id) : null;
+      out.push({ t, m: { j, texto: `Melhorou em ${em.join(' e ')}${quem ? `; trabalha essa área com ${quem}` : ''}.`, grupo: 'Quem mais evoluiu' } });
+    }
+    for (const j of [...this.atrPlantel.keys()]) if (!pl.includes(j)) this.atrPlantel.delete(j);
+    return out.sort((a, b) => b.t - a.t || a.m.j - b.m.j).slice(0, ECRA_STAFF.evoluiram).map((q) => q.m);
   }
 
   /** Abertura de uma janela: reunião conjunta, os pedidos do treinador cruzados com os alvos do recrutamento. */

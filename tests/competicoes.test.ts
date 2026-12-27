@@ -9,6 +9,7 @@ import { sortearFaseLiga, distribuirJornadas, type Equipa } from '../src/engine/
 import { sortearGrupos } from '../src/engine/competitions/groups.ts';
 import { vencedor, type JogoR } from '../src/engine/competitions/base.ts';
 import { CALENDARIO } from '../src/config/calendario.ts';
+import { semanasMeioLiga } from '../src/engine/calendar/scheduler.ts';
 import { jogoRapido } from '../src/engine/match/quickSim.ts';
 
 /** Simula uma competição a eliminar até ao fim, com resultados aleatórios. */
@@ -118,6 +119,15 @@ describe('eliminatórias', () => {
     const a = new Set(semanas('ENG-FAC'));
     for (const s of semanas('ENG-EFL')) expect(a.has(s)).toBe(false);
     for (const s of [...semanas('ENG-FAC'), ...semanas('ENG-EFL')]) expect([5, 6]).not.toContain(s);
+  });
+
+  it('com semanas a menos, as eliminatórias a duas mãos passam a uma e a época arranca na mesma', () => {
+    const fa = regrasTaca(), efl = regrasTaca({ id: 'ENG-EFL', entrada_por_liga: { ENG1: 2, ENG2: 1, ENG3: 1, ENG4: 1 }, maos: { rondas: 1, meias: 2, final: 1 }, vaga_vencedor: null, secundaria: true });
+    const m = CALENDARIO.modelos.ago_mai, todas = planearTacas([fa, efl], porLigaEng, new Set(), m), usadas = [...todas.values()].flat(2).filter((s) => s.ranhura === 'meio').length;
+    const livres = semanasMeioLiga(m), ocupadas = new Set(livres.slice(0, livres.length - usadas + 1));
+    const p = planearTacas([fa, efl], porLigaEng, ocupadas, m);
+    expect(p.get('ENG-EFL')!.length).toBe(todas.get('ENG-EFL')!.length);
+    expect([...p.values()].flat(2).filter((s) => s.ranhura === 'meio').length).toBe(usadas - 1);
   });
 });
 

@@ -8,6 +8,8 @@ import type { AtributoTreinador } from './treinadores.ts';
 export const ENTROSAMENTO = {
   pesos: { tactica: 0.3, quimica: 0.25, filosofia: 0.25, resultados: 0.2 },
 
+  /** Valor médio da táctica do treinador (média do CT, Prompt 31; os outros atributos: 10). */
+  ref_tactica: 12,
   /** Velocidade a que o treinador passa as ideias = 1 + Σ (atributo − 10) × peso, nos limites. Conhecimento táctico (explica
    *  bem) e treino (trabalha bem no campo) contam mais; gestão de pessoas e motivação convencem; disciplina faz cumprir. */
   velocidade: {

@@ -6,6 +6,8 @@ import { ATRIBUTOS_TREINADOR, type AtributoTreinador } from '../config/treinador
 import { ATRIBUTOS_DD } from '../config/direccao.ts';
 import { DERIVA_DD, DERIVA_STAFF, DERIVA_TREINADOR, GRUPO_DO_CARGO, IFM, NOVOS_STAFF as NV, TECTO_ESTIMADO, type AtributoFM, type GrupoFicha } from '../config/staffOvr.ts';
 import { fichasFm, topoDe, type FichaFm } from '../fm27/fichasStaff.ts';
+import { ctDaFicha, mediaCt } from '../coaches/ct.ts';
+import { CT_ATRIBUTOS } from '../config/staffEfeitos.ts';
 import { nivelDoOvr, ovrDoCa, ovrDoNivel, potDoPa } from './fichas.ts';
 import type { World } from '../engine/world.ts';
 import type { Treinador } from '../coaches/store.ts';
@@ -91,7 +93,8 @@ export function somarAtributoDoJogo(w: World, i: number, mapa: AtributoFM[] | un
   const atr: Partial<Record<AtributoFM, number>> = {};
   // Todos por igual até a média bater certo (os que chegam a 1 ou a 20 passam o resto aos outros).
   const v = mapa.map((a) => w.fichas.a(i, a));
-  let falta = Math.round(depois * v.length - v.reduce((s, x) => s + x, 0));
+  // A táctica do treinador é a média do CT: o conhecimento e o treino táctico são 60% dela.
+  let falta = mapa === DERIVA_TREINADOR.tactica ? Math.round(((depois - antes) * v.length) / CT_ATRIBUTOS.peso_geral) : Math.round(depois * v.length - v.reduce((s, x) => s + x, 0));
   if (Math.round(antes) === Math.round(depois)) return;
   for (let volta = 0; falta && volta < 400; volta++) { const k = volta % v.length, d = Math.sign(falta); if (v[k] + d >= 1 && v[k] + d <= 20) { v[k] += d; falta -= d; } }
   mapa.forEach((a, k) => { atr[a] = v[k]; });
@@ -112,6 +115,8 @@ export function sincTreinador(w: World, t: Treinador) {
   if (i < 0) return;
   F.mudarGrupo(i, 'treinador');
   for (const a of ATRIBUTOS_TREINADOR) t.atributos[a] = lim20(F.media(i, DERIVA_TREINADOR[a as AtributoTreinador]));
+  // Prompt 31: o «Conhecimento táctico» do treinador é a média dos 7 valores por fase, tirados da ficha e do estilo dele.
+  t.atributos.tactica = lim20(mediaCt(ctDaFicha(w, t)));
   t.autoridade = F.a(i, 'autoridade');
 }
 export function sincDD(w: World, d: DirectorDesportivo) {

@@ -7,6 +7,7 @@ import { hash32 } from '../core/rng.ts';
 import { CONSELHOS as K } from '../config/conselhos.ts';
 import { VALOR as V } from '../config/valor.ts';
 import { grupoPos, precoPedido, valorMercado } from '../mercado/valor.ts';
+import { nivelFicha } from '../staff/efeitos.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from '../mercado/mercado.ts';
 
@@ -38,11 +39,11 @@ export class Conselhos {
 
   constructor(public w: World, public m: Mercado) {}
 
-  /** Qualidade do departamento (1–20): média da avaliação dos olheiros e do chefe de recrutamento. */
+  /** Qualidade do departamento (1–20): média da «Avaliar capacidade» dos olheiros e do chefe de recrutamento. */
   qualidade(c: number): number {
     const ms = (this.w.economia?.staff.porClube[c] ?? []).filter((x) => x.cargo === 'olheiro' || x.cargo === 'chefe_recrutamento');
     if (!ms.length) return 5;
-    return ms.reduce((s, x) => s + (x.atributos.avaliacao ?? x.nivel), 0) / ms.length;
+    return ms.reduce((s, x) => s + (x.atributos.avaliacao_habilidade ?? nivelFicha(this.w, x.id, 'avaliar_capacidade') ?? x.nivel), 0) / ms.length;
   }
 
   /** σ do OVR que o olheiro vê. */

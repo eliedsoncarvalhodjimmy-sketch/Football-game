@@ -3,7 +3,8 @@ import { soPelaClausula } from './politicaClube.ts';
 import { VALOR as V, PRECO as P } from '../config/valor.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { JUNIORES as J } from '../config/academia.ts';
-import { IDOLO, EFEITO_DD } from '../config/direccao.ts';
+import { IDOLO } from '../config/direccao.ts';
+import { precoNegociado } from '../staff/efeitos.ts';
 import { POSICOES, type Posicao } from '../config/papeis.ts';
 import { VALOR_MERCADO, type Curva } from '../config/valorMercado.ts';
 import { PLANO_PLANTEL } from '../config/negociacao.ts';
@@ -91,9 +92,7 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   if (m.contratos.listado[j] === 1 && m.planos.excedente(vend, j)) {
     const D = PLANO_PLANTEL.excedente_desconto;
     const x = m.fimJanela(vend, dia) - dia <= D.semanas_finais * 7 ? D.final : D.normal;
-    // Prompt 20: o DD negoceia o desconto (um bom vende menos ao desbarato; um fraco aceita mais desconto).
-    const n = vend !== w.motor?.clubeUtilizador && e.direccao ? e.direccao.ddN(vend, 'negociacao') : 0;
-    f.excedente = Math.min(1, 1 - (1 - x) * (1 - EFEITO_DD.excedente_desconto * n));
+    f.excedente = x;
   }
   // Pechincha: o contrato acaba e o vendedor não o vai renovar (prefere vender barato a perdê-lo a custo zero).
   if ((st.fimContrato[j] - dia) / 365 < P.fim_contrato.anos && (m.contratos.listado[j] > 0 || !m.planos.porClube.get(vend)?.lugar.has(j))) f.fim_contrato = P.fim_contrato.factor;
@@ -119,12 +118,13 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   // 16/12/2026: o comprador de estrelas guarda os seus jovens (≤ 21) como moeda para os grandes negócios, não os vende baratos.
   else if (arq === 'comprador_estrelas' && st.idade(j, dia) <= P.vendedor_jovem_idade) f.arquetipo = P.arquetipo.estrelas_jovem;
   else if (arq === 'tradicional' && ordem >= 0 && ordem < 5 && dia - m.contratos.chegada[j] >= P.idolo_anos * 365) f.arquetipo = P.arquetipo.tradicional_idolo;
-  // Prompt 16: direcção do vendedor. O presidente protege (ou não) os ídolos; o DD negocia o preço (um bom pede mais).
+  // Prompt 16: o presidente do vendedor protege (ou não) os ídolos.
   if (vend !== w.motor?.clubeUtilizador && e.direccao) {
     if (ordem >= 0 && ordem < IDOLO.top && dia - m.contratos.chegada[j] >= IDOLO.anos * 365) { const x = e.direccao.efeito(vend).idolo; if (x !== 1) f.presidente = x; }
-    const n = e.direccao.ddN(vend, 'negociacao');
-    if (n) f.director_desportivo = 1 + EFEITO_DD.preco_pedido * n;
   }
+  // Directores desportivos (Prompt 31): cada um puxa o preço até 6% para o lado dele.
+  const dd = precoNegociado(w, vend, comprador);
+  if (dd !== 1) f.director_desportivo = dd;
   // Talento de potencial absurdo num clube de menor expressão: pode sair por mais de 5× o valor.
   const T = P.talento;
   const absurdo = st.idade(j, dia) <= T.idade && st.pot[j] >= T.potencial && w.reputacao[vend] <= w.reputacao[comprador] - T.diferenca_reputacao;

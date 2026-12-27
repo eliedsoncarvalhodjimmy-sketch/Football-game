@@ -16,13 +16,15 @@ export const STAFF = {
   olheiros_max: 5,
   olheiros_jovens_reputacao: 25,
   olheiros_jovens_max: 3,
-  /** Salário anual = receita do clube × peso do cargo × (0,5 + nível/20), mínimo. */
+  /** Salário anual = receita do clube × peso do cargo × (0,5 + nível/20), mínimo. 27/12/2026: ×0,82 — com mais cargos e
+   *  OVR mais altos (Prompt 30) o staff custava mais 20% e punha clubes em sanções; volta ao custo de antes. */
   peso_salario: {
-    chefe_juvenil: 0.002, treinador_sub21: 0.0015, treinador_sub18: 0.0012, chefe_recrutamento: 0.002, olheiro: 0.0008, olheiro_jovens: 0.0006,
-    treinador_assistente: 0.004, coach: 0.0015, treinador_gr: 0.0015, preparador_fisico: 0.002, fisioterapeuta: 0.002, diretor_financeiro: 0.003, diretor_comercial: 0.003,
-    analista: 0.0008, medico: 0.0012, cientista: 0.0008, treinador_bolas_paradas: 0.0006,
+    chefe_juvenil: 0.00164, treinador_sub21: 0.00123, treinador_sub18: 0.00098, chefe_recrutamento: 0.00164, olheiro: 0.00066, olheiro_jovens: 0.00049,
+    treinador_assistente: 0.00328, coach: 0.00123, treinador_gr: 0.00123, preparador_fisico: 0.00164, fisioterapeuta: 0.00164, diretor_financeiro: 0.00246, diretor_comercial: 0.00246,
+    analista: 0.00066, medico: 0.00098, cientista: 0.00066, treinador_bolas_paradas: 0.00049,
   } as Record<Cargo, number>,
-  salario_minimo: 15_000,
+  /** 27/12/2026: 15 000 → 10 000 — há mais 4 cargos por clube, nos clubes pequenos quase todos ganham o mínimo e esses clubes têm piores directores a negociar salários. */
+  salario_minimo: 10_000,
   anos: [1, 4] as [number, number],
   livres: 2000,
   /** Livres dos cargos novos, à parte da reserva. */
@@ -39,15 +41,6 @@ export const STAFF = {
 export const EFEITOS_STAFF = {
   /** Assistente: cada atributo do treinador abaixo do atributo correspondente do assistente sobe x da diferença. */
   adjunto: 0.3,
-  /** Treinador de GR (treino de guarda-redes): pontos de desenvolvimento por ponto acima de 10. */
-  treinador_gr: 0.3,
-  /** Preparador físico e fisioterapeuta (prevenção de lesões): taxa de lesões × (1 − x × (melhor − 10)). */
-  preparador_fisico: 0.015,
-  /** Fisioterapeuta (fisioterapia): dias de lesão × (1 − x × (nível − 10)). */
-  medico: 0.015,
-  /** Coach: na área "Táctica", soma à parcela do treinador (como o antigo analista); nas outras áreas, ao desenvolvimento dos atributos da área. */
-  coach_tactica: 0.0015,
-  coach_area_evolucao: 0.15,
-  /** Olheiros: adaptabilidade acelera a familiaridade com ligas estrangeiras (× (0,7 + 0,6 × adapt/20)); quantidade = observações × (0,7 + 0,6 × q/20). */
+  /** Limite de cada efeito do staff com as instalações (config/staffEfeitos.ts tem os efeitos). */
   limite: 0.15,
 };

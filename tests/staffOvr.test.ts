@@ -8,7 +8,7 @@ import { ficharExJogador, nivelFicha, sincMembro, sincTreinador } from '../src/s
 import { fichasFm, topoDe } from '../src/fm27/fichasStaff.ts';
 import { ATRIBUTOS_FM, EVOLUCAO_STAFF as EV, FORMULA, GRUPOS_STAFF, NOVOS_STAFF as NV, type AtributoFM } from '../src/config/staffOvr.ts';
 import { ATRIBUTOS_TREINADOR } from '../src/config/treinadores.ts';
-import { prepararLado } from '../src/match/rapido.ts';
+import { prepararLados } from '../src/match/rapido.ts';
 import { MODIFICADORES } from '../src/config/ratings.ts';
 
 let w: World, F: FichasStaff;
@@ -114,12 +114,14 @@ describe('efeito no jogo', () => {
       for (const id of gente) { const i = F.linha(id); F.editar(i, { atr: Object.fromEntries(ATRIBUTOS_FM.map((a) => [a.id, v >= 90 ? 17 : 8])), ovr: v }); }
       for (const m of w.economia!.staff.porClube[c]) sincMembro(w, m);
       sincTreinador(w, t);
-      return prepararLado(w, c, dia, Rng.de(1, c));
+      const l = prepararLados(w, c, w.ligas[0].clubes[(w.ligas[0].clubes.indexOf(c) + 1) % 12], dia, Rng.de(1, c))[0];
+      // Prompt 31: os atributos do staff entram por `staff` (multiplicadores finais do modo rápido).
+      return l.mod + (l.staff!.atq + l.staff!.def) / 2;
     };
     for (const c of w.ligas[0].clubes.slice(0, 12)) {
       const mau = por(c, 50), bom = por(c, 90);
-      expect(Math.abs(bom.mod)).toBeLessThanOrEqual(MODIFICADORES.limite_total + 1e-9);
-      dif.push(bom.mod - mau.mod);
+      expect(Math.abs(bom)).toBeLessThanOrEqual(MODIFICADORES.limite_total + 1e-9);
+      dif.push(bom - mau);
     }
     console.log(`vantagem média do staff 90 sobre o 50: ${(100 * media(dif)).toFixed(1)}%`);
     expect(media(dif)).toBeGreaterThan(0.02); expect(media(dif)).toBeLessThan(0.15);

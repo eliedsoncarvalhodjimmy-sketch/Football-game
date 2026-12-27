@@ -2,6 +2,8 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. O excedente do Sub-18 sai na passagem de época, por proposta do gestor.
+import { juizoCasa } from '../staff/efeitos.ts';
+import { SCOUTING_STAFF } from '../config/staffEfeitos.ts';
 import { entradaJunior } from '../equipa/entrosamento.ts';
 import { nivelBloco23, fraccaoVizinhos } from '../economia/infra23Motor.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
@@ -608,7 +610,9 @@ export class Academia {
   }
 
   /** Limiar de promoção à equipa principal (o formador cede mais lugar aos da casa). */
-  limiarPromocao(c: number): number { return this.ovrOrdem(c, PR.ordem_referencia) - PR.margem_promocao - PR.margem_por_academia * (this.usoAcademia(c) - 0.5); }
+  limiarPromocao(c: number): number { return this.ovrOrdem(c, PR.ordem_referencia) - PR.margem_promocao - PR.margem_por_academia * (this.usoAcademia(c) - 0.5)
+    // Um treinador que avalia mal o potencial demora a ver que o jovem está pronto (Prompt 31).
+    + SCOUTING_STAFF.jovem_pronto * Math.max(0, -juizoCasa(this.w, c, 'avaliar_potencial')); }
 
   /** Passagem de época de um clube (fim de Julho): contratos aos 18, promoções, transições de escalão e excedente do Sub-18. */
   fimDeEpoca(c: number, dia: number) {

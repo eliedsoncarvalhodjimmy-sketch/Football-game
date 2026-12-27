@@ -300,6 +300,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
   const grupos = [...new Set(m.jogadores.map((x) => x.grupo))];
   const jog = grupos.map((g) => `${g ? `<div class="rot" style="margin-top:8px"><b>${esc(g)}</b></div>` : ''}${m.jogadores.filter((x) => x.grupo === g).map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos${x.estimado !== null ? ` · ${x.rotulo} ${x.estimado}` : ''}</span><div class="rot">${esc(x.texto)}</div></span></div>`).join('')}`).join('');
   const onze = m.onze ? `<div class="reu-onze"><b>${esc(m.formacao ?? '')}</b> ${m.onze.map((x) => `<span class="clic" data-jogador="${x.id}">${x.pos} ${esc(x.nome)}</span>`).join(' · ')}</div>` : '';
+  const prep = m.prep ? `<div class="imp-prep"><b class="rot">Preparação da semana</b>${m.prep.map(([f, x]) => `<div class="imp-f"><span>${esc(f)}</span><span class="imp-p" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x}" aria-label="${esc(f)}"><i style="width:${x}%" class="${x >= 65 ? 'bom' : x <= 35 ? 'mau' : 'neutro'}"></i></span><b>${x}</b></div>`).join('')}</div>` : '';
   const acc = m.tipo === 'antevisao' && m === v.mensagens.find((x) => x.tipo === 'antevisao') ? `<div class="reu-accoes"><button class="btn prim" data-reu-aceitar="1">Aceitar o plano do treinador</button><button class="btn" data-reu-alterar="1">Alterar na Táctica</button>${v.sugestaoPendente ? '<span class="rot">Tens uma sugestão enviada: aceitar retira-a.</span>' : ''}</div>` : '';
   const sel = m.tipo === 'convocatoria' ? `<div class="reu-accoes"><button class="btn prim" data-ir="selecoes">Ver as convocatórias de todas as selecções</button></div>`
     : m.tipo === 'camisolas' ? `<div class="reu-accoes"><button class="btn prim" data-ir="financas">Ver as vendas em Finanças</button></div>`
@@ -310,7 +311,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
   const arr = `<span class="reu-arr"><button class="btn mini" data-reu-arq="${m.id}" title="${m.arquivada ? 'Desarquivar' : 'Arquivar'}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}" title="Eliminar" aria-label="Eliminar">✕</button></span>`;
   const nomeQuem = m.quem ? `<div class="rot clic" data-jogador="${m.quem.id}">${esc(m.quem.nome)}${m.quem.capitao ? ' <span class="cap-c" title="Capitão">C</span>' : ''}</div>` : '';
   return `<article class="reu-msg ${m.nova ? 'nova' : ''} ${m.pedido?.estado === 'aberto' ? 'pendente' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b>${nomeQuem}<div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div>${arr}</div>
-    ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${jog}${acc}${sel}${m.pedido ? htmlPedido(m.pedido) : ''}</article>`;
+    ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${prep}${jog}${acc}${sel}${m.pedido ? htmlPedido(m.pedido) : ''}</article>`;
 }
 
 export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {

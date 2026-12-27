@@ -43,6 +43,8 @@ import type { Treinador } from '../coaches/store.ts';
 import { STAFF as S_STAFF } from '../config/staff.ts';
 import { CT_MINIMO, FASES_CT, NOME_FASE_CT, QUEDA_CT } from '../config/match2d/ct.ts';
 import { ctTreinador } from '../coaches/ct.ts';
+import { ctClube, eArea, efeitosClube, previsaoRegresso, ritmoTreino, textoRegresso } from '../staff/efeitos.ts';
+import { mudaSeContratar, type MudaArea } from './vistaImpacto.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { RUBRICAS, RECEITAS, N_INFRA } from '../club/store.ts';
@@ -159,7 +161,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
     departamentos: deps, entrosamento: vistaEntrosamento(w, c, dia),
     treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), filosofia: vistaFilosofia(w, c, t.perfil, t.formacoes[0]), formacoes: t.formacoes, val: valoresStaff(w, olhar, t.id, c), atributos: principaisStaff(w, olhar, t.id, c), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
-      ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
+      ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctClube(w, c) ?? ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
     custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas, ...(pesq ? { pesquisa: pesq } : {}),
     dd: ((dd) => (dd ? { ...dd, rosto: rostoPessoa(w, `dd:${dd.nome}`, w.clubes[c].pais, dd.idade, c) } : null))(vistaDireccao(w, c).dd),
     ddLivres: e.direccao.livres.filter((x) => x.reputacao <= w.reputacao[c] + DD_ACEITA).sort((a, b) => F.ovrDe(b.id) - F.ovrDe(a.id) || a.id.localeCompare(b.id)).slice(0, 12)
@@ -570,6 +572,8 @@ export interface VistaMembroStaff {
   proposta?: PropostaPessoa;
   /** Prompt 30: OVR, POT, 22 atributos, personalidade, aptidão para outras funções e evolução. */
   ficha?: FichaStaffVista;
+  /** Prompt 31: o que muda no clube se se contratar esta pessoa (e quem sairia). */
+  muda?: { sai: string | null; areas: MudaArea[] };
   /** Quadro alargado do meu clube: pode passar a titular. */
   titular?: boolean;
   /** Director desportivo livre que se pode contratar. */
@@ -596,8 +600,8 @@ export function vistaMembroStaff(w: World, c: number, id: string, dia: number): 
   const paineis: PainelStaff[] = [];
   const lesionados = () => {
     const l = plantel.filter((j) => st.indisponivelAte[j] > dia).sort((a, b) => st.indisponivelAte[a] - st.indisponivelAte[b]).map((j) => linha(j));
-    paineis.push({ titulo: `Lesionados (${l.filter((x) => x.estado === 'lesionado').length})`, cab: ['Jogador', 'Pos.', 'Lesão', 'Volta', 'Dias'],
-      linhas: l.filter((x) => x.estado === 'lesionado').map((x) => ({ jogador: x.id, cols: [x.nome, x.pos, x.estadoTexto.replace(/ · \d+ dias$/, '').replace(/^Lesão /, ''), dataPt(st.indisponivelAte[x.j]), st.indisponivelAte[x.j] - dia] })),
+    paineis.push({ titulo: `Lesionados (${l.filter((x) => x.estado === 'lesionado').length})`, cab: ['Jogador', 'Pos.', 'Lesão', 'Previsão de regresso'],
+      linhas: l.filter((x) => x.estado === 'lesionado').map((x) => ({ jogador: x.id, cols: [x.nome, x.pos, x.estadoTexto.replace(/ · [^·]*$/, '').replace(/^Lesão /, ''), textoRegresso(previsaoRegresso(w, x.j, dia))] })),
       ...(l.some((x) => x.estado === 'lesionado') ? {} : { texto: 'Ninguém lesionado.' }) });
   };
   const condicao = () => {
@@ -611,17 +615,17 @@ export function vistaMembroStaff(w: World, c: number, id: string, dia: number): 
   const ac = w.academia;
   switch (mb.cargo) {
     case 'fisioterapeuta':
-      paineis.push({ titulo: 'Efeito no clube', texto: `Duração das lesões ${pct(sm.factorDiasLesao(c))} · taxa de lesões ${pct(sm.factorTaxaLesao(c))} (com o preparador físico; cada lesão também depende do departamento médico).` });
+      paineis.push({ titulo: 'Efeito no clube', texto: `Duração das lesões ${pct(sm.factorDiasLesao(c))} · previsão de regresso ${eArea(w, c, 'fisioterapia') >= 0.25 ? 'mais certa' : eArea(w, c, 'fisioterapia') <= -0.25 ? 'pouco certa' : 'normal'} (cada lesão também depende do centro de recuperação).` });
       lesionados(); condicao(); break;
     case 'preparador_fisico':
-      paineis.push({ titulo: 'Efeito no clube', texto: `Taxa de lesões ${pct(sm.factorTaxaLesao(c))} (a melhor prevenção entre ele e o fisioterapeuta).` });
+      paineis.push({ titulo: 'Efeito no clube', texto: `Recuperação diária dos jogadores ${pct(e.factorRecuperacao(c))} · risco de lesão ${pct(sm.factorTaxaLesao(c))} (com o cientista do desporto).` });
       condicao(); lesionados(); break;
     case 'treinador_gr':
-      lista('Guarda-redes', plantel.filter((j) => POSICOES[st.posNat[j]] === 'GR'), 'principal', `Evolução dos guarda-redes ${sm.bonusGR(c) >= 0 ? '+' : ''}${r1(sm.bonusGR(c))} pontos de desenvolvimento por mês.`); break;
+      lista('Guarda-redes', plantel.filter((j) => POSICOES[st.posNat[j]] === 'GR'), 'principal', `Evolução dos guarda-redes ${pct(ritmoTreino(efeitosClube(w, c), true, false))} com este staff.`); break;
     case 'coach': {
       const area = mb.area ?? 'tactica';
-      if (area === 'tactica') paineis.push({ titulo: 'Área: táctica', texto: `Soma ${r1(sm.bonusAnalista(c))} à parcela táctica do treinador nos jogos.` });
-      else lista(`Jogadores da área (${area})`, plantel.filter((j) => POS_AREA[area].includes(st.posNat[j])), 'principal', `Evolução dos jogadores desta área ${sm.bonusCoach(c, POS_AREA[area][0]) >= 0 ? '+' : ''}${r1(sm.bonusCoach(c, POS_AREA[area][0]))} pontos de desenvolvimento por mês.`);
+      if (area === 'tactica') paineis.push({ titulo: 'Área: táctica', texto: `Correcções ao intervalo e evolução das decisões, da concentração e do trabalho de equipa: área ${eArea(w, c, 'tactico') >= 0.25 ? 'forte' : eArea(w, c, 'tactico') <= -0.25 ? 'fraca' : 'mediana'}.` });
+      else lista(`Jogadores da área (${area})`, plantel.filter((j) => POS_AREA[area].includes(st.posNat[j])), 'principal', `Evolução dos jogadores de campo ${pct(ritmoTreino(efeitosClube(w, c), false, false))} com este staff.`);
       break;
     }
     case 'treinador_assistente': {
@@ -671,7 +675,8 @@ function vistaStaffDeFora(w: World, c: number, id: string, dia: number): VistaMe
   };
   const dono = o >= 0 ? { nome: w.clubes[o].nome, clube: w.clubes[o].id } : { nome: 'Sem clube' };
   return { m, pais: mb.pais || (o >= 0 ? w.clubes[o].pais : '—'), atributos: [], paineis: [], dono, ficha: fichaStaffVista(w, c, mb.id, o),
-    ...(o === c ? { titular: !!CARGOS_DO_GRUPO[w.fichas.nomeGrupo(w.fichas.linha(mb.id))] } : { proposta: propostaStaff(w, c, mb.id, dia) }) };
+    ...(o === c ? { titular: !!CARGOS_DO_GRUPO[w.fichas.nomeGrupo(w.fichas.linha(mb.id))] } : { proposta: propostaStaff(w, c, mb.id, dia),
+      muda: mudaSeContratar(w, c, mb.id, mb.cargo, mb.cargo === 'olheiro' ? maxOlheiros(w.economia!.nivel(c, 'recrutamento')) : Math.max(1, w.economia!.staff.quantos(mb.cargo, w.reputacao[c], w.economia!.nivel(c, 'recrutamento')))) }) };
 }
 
 /** Perfil de um director desportivo (Prompt 30). */
@@ -681,7 +686,7 @@ function vistaPerfilDD(w: World, c: number, id: string): VistaMembroStaff {
   const m: MembroVista = { rosto: rostoPessoa(w, `dd:${d.nome}`, o >= 0 ? w.clubes[o].pais : d.pais, d.idade, o), id: `dd:${d.id}`, cargo: 'Director desportivo', cargoId: 'dd', nome: d.nome, idade: d.idade, val: valoresStaff(w, olharDe(w, c), d.id, o),
     atributos: [], salario: 0, fim: 0, extra: `Reputação ${Math.round(d.reputacao)}`, indemnizacao: 0 };
   return { m, pais: d.pais, atributos: [], paineis: [], dono: o >= 0 ? { nome: w.clubes[o].nome, clube: w.clubes[o].id } : { nome: 'Sem clube' }, ficha: fichaStaffVista(w, c, d.id, o),
-    ...(o < 0 && d.reputacao <= w.reputacao[c] + DD_ACEITA ? { ddLivre: d.id } : {}) };
+    ...(o < 0 && d.reputacao <= w.reputacao[c] + DD_ACEITA ? { ddLivre: d.id, muda: mudaSeContratar(w, c, d.id, 'dd') } : {}) };
 }
 
 /** Proposta a um membro do staff de outro clube ou livre (usada pela vista e pelo comando `contratarStaffFora`). */
@@ -738,7 +743,7 @@ function vistaPerfilTreinador(w: World, c: number, id: string, dia: number): Vis
   return {
     m, pais: t.pais, atributos: [], paineis: [], ficha: fichaStaffVista(w, c, t.id, a.clube, t.reputacao),
     dono: a.clube >= 0 ? { nome: nomeClube(a.clube), clube: w.clubes[a.clube].id } : sel ? { nome: sel, selecao: true } : { nome: 'Sem clube' },
-    ...(a.clube === c ? {} : { proposta: propostaTreinador(w, c, t.id) }),
+    ...(a.clube === c ? {} : { proposta: propostaTreinador(w, c, t.id), muda: mudaSeContratar(w, c, t.id, 'principal') }),
     treinador: { reputacao: Math.round(t.reputacao ?? 50), estilo: ESTILO_POR_ID[t.perfil as IdEstilo]?.nome ?? t.perfil, formacoes: t.formacoes,
       carreira: (t.carreira ?? []).slice(-8).reverse().map((x) => ({ clube: nomeClube(x.clube), desde: anoDe(x.desde), ate: x.ate !== undefined ? anoDe(x.ate) : null })) },
   };

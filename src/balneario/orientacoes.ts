@@ -4,6 +4,8 @@ import { ORIENTACOES as O } from '../config/balneario.ts';
 import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import { Rng } from '../core/rng.ts';
 import { decidirOrientacao } from '../coaches/interferencia.ts';
+import { PREPARACAO } from '../config/staffEfeitos.ts';
+import { FASES_CT } from '../config/match2d/ct.ts';
 import type { OrientacaoOnze } from '../match/onze.ts';
 import type { OrientacaoDada } from '../match/motorMundo.ts';
 import type { World } from '../engine/world.ts';
@@ -57,4 +59,13 @@ export function orientar(w: World, c: number, dia: number, tipo: TipoOrientacao,
   const o: OrientacaoDada = { tipo, ...(j !== undefined ? { j } : {}), ...(formacao ? { formacao } : {}), decisao, dia, treinador: t.id };
   m.orientacoes.push(o);
   return o;
+}
+
+/** Sugere (ou retira, null) o foco do treino das próximas semanas (Prompt 31): gasta capital junto do treinador, que decide. */
+export function sugerirFoco(w: World, c: number, dia: number, fase: string | null): void {
+  const m = w.motor!, S = PREPARACAO.sugestao;
+  if (fase === null) { m.focoTreino = null; return; }
+  if (!(FASES_CT as string[]).includes(fase)) throw new Error('Fase de treino desconhecida.');
+  if (!m.relacao) throw new Error('Sem relação com o treinador.');
+  m.focoTreino = { fase, ate: dia + S.dias, decisao: decidirOrientacao(m.treinadores[c], m.relacao, S.peso, Rng.de(w.semente, 'foco-treino', dia, fase)) };
 }

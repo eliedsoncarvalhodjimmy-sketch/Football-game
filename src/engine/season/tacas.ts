@@ -36,6 +36,9 @@ export function planearTacas(tacas: RegrasTaca[], porLiga: Map<string, number[]>
     const finalFds = !t.secundaria && t.maos.final === 1;
     const tamanhos: number[] = [];
     for (let r = 0; r < nR; r++) if (!(finalFds && r === nR - 1)) tamanhos.push(maosRonda(t, r, nR));
+    // Sem semanas livres que cheguem (ex.: uma supertaça adiada para o meio da semana), as eliminatórias a duas mãos passam
+    // a uma só, a começar pelas mais tardias (27/12/2026; a época não arrancava).
+    for (let r = tamanhos.length - 1, falta = tamanhos.reduce((x, y) => x + y, 0) - livres.length; r >= 0 && falta > 0; r--) if (tamanhos[r] === 2) { tamanhos[r] = 1; falta--; }
     let segs: number[][];
     try {
       segs = distribuirSegmentos(livres, tamanhos);

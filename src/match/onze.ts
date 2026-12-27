@@ -8,6 +8,7 @@ import { ESTADO } from '../config/estado.ts';
 import { CONDICAO as C, GESTAO_PLANTEL as GP } from '../config/condicao.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { factorRecuperacao } from './efeitos.ts';
+import { LESOES_STAFF as LS } from '../config/staffEfeitos.ts';
 import { escolherBanco } from './criterio.ts';
 import type { Rng } from '../core/rng.ts';
 import type { PlayerStore } from '../players/store.ts';
@@ -69,11 +70,15 @@ export function tectoCondicao(st: PlayerStore, j: number, dia: number): number {
   return 100 - fadigaActual(st, j, dia) * C.fadiga_tecto - Math.max(0, C.ritmo_tecto.abaixo - ritmoActual(st, j, dia)) * C.ritmo_tecto.por_ponto;
 }
 
-/** Limiar de rotação do treinador (condição abaixo da qual poupa), pela gestão de pessoas. */
-export const limiarRotacao = (t: Treinador) => T.rotacao.limiar + (t.atributos.gestao - 10) * T.rotacao.por_gestao;
+/** Limiar de rotação (condição abaixo da qual o treinador poupa): um clube que mede bem o esforço poupa mais cedo quem está
+ *  em risco (`eCiencia`: efeito da área «Ciência do desporto»). */
+export const limiarRotacao = (eCiencia = 0) => T.rotacao.limiar + T.rotacao.neutro + LS.rotacao * eCiencia;
 
 /** Factor de rotação de um jogador com esta condição (1 = sem penalização). */
 export const factorRotacao = (cond: number, limiar: number = T.rotacao.limiar) => 1 - Math.min(T.rotacao.maximo, Math.max(0, (limiar - cond) * T.rotacao.por_ponto));
+
+/** Sorteio estável (0–1) de um par de números. */
+function hash01(a: number, b: number): number { let h = (Math.imul(a + 1, 374761393) + Math.imul(b + 1, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
 export function disponivel(st: PlayerStore, j: number, dia: number): boolean {
   return st.indisponivelAte[j] <= dia && st.suspensao[j] === 0;
@@ -191,7 +196,10 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, d
  *  escolha e esquema táctico (sempre, ou em parte: entra nas opções com um bónus ao valor do plano). */
 export interface OrientacaoOnze { peso?: (j: number) => number; formacao?: string; bonusFormacao?: number;
   /** Importância do jogo (0–1; 24/12/2026): muda o limiar de rotação, dá ritmo aos jovens e testa a 2.ª formação. */
-  importancia?: number }
+  importancia?: number;
+  /** Prompt 31: ciência do desporto do clube (limiar de rotação) e erro de quem avalia o plantel (treinador e adjuntos), com
+   *  uma chave estável: um mau avaliador troca jogadores parecidos. */
+  ciencia?: number; erro?: number; chave?: number }
 
 export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, dia: number, rng: Rng, forcar?: Plano, cache?: CacheRatings, orient?: OrientacaoOnze): EscolhaOnze {
   let cand = plantel.filter((j) => st.clube[j] >= 0 && disponivel(st, j, dia));
@@ -207,8 +215,9 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const condicoes = Float32Array.from(cand, (j) => condicaoActual(st, j, dia));
   // Gestão do plantel (24/12/2026): nos jogos menos importantes o treinador poupa mais cedo (limiar mais alto), dá ritmo
   // aos jovens e a quem joga pouco e às vezes testa a 2.ª formação; nos decisivos joga com os melhores mesmo cansados.
-  const limiar = limiarRotacao(t) + (imp === undefined ? 0 : (GP.referencia - imp) * GP.limiar_por_importancia);
-  const pesos = orient?.peso || imp !== undefined ? Float32Array.from(cand, (j) => (orient?.peso ? orient.peso(j) : 1)
+  const limiar = limiarRotacao(orient?.ciencia) + (imp === undefined ? 0 : (GP.referencia - imp) * GP.limiar_por_importancia);
+  const erro = orient?.erro ?? 0;
+  const pesos = orient?.peso || erro || imp !== undefined ? Float32Array.from(cand, (j) => (orient?.peso ? orient.peso(j) : 1) * (erro ? 1 + erro * (2 * hash01(j, orient!.chave ?? 0) - 1) : 1)
     * (baixa && (st.idade(j, dia) <= GP.idade_jovem || ritmoActual(st, j, dia) < GP.ritmo_baixo) ? 1 + GP.bonus_ritmo : 1)
     * (imp !== undefined ? 1 - GP.poupar * (1 - imp) ** 2 * Math.min(1, fadigaActual(st, j, dia) / GP.fadiga_ref) : 1)) : undefined;
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).

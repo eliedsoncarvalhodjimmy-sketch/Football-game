@@ -143,7 +143,7 @@ function planoPenalti(s: Estado2D, a: Equipa, chave: string): PlanoBolaParada {
     k++;
   }
   if (gr) pos[gr.id] = paraAbsoluto(a, { x: C.comprimento - 0.3, y: MEIO });
-  const pGolo = Math.max(PENALTI.min, Math.min(PENALTI.max, PENALTI.base + PENALTI.ponto_marcador * (marcador(executor) - 10) - PENALTI.ponto_gr * (gr ? accao(gr, 'penalti', 'def') - 10 : 0)));
+  const pGolo = Math.max(PENALTI.min, Math.min(PENALTI.max, PENALTI.base + PENALTI.ponto_marcador * (marcador(executor) - 10) - PENALTI.ponto_gr * (gr ? accao(gr, 'penalti', 'def') - 10 : 0) - (s.equipas[a === 0 ? 1 : 0].staff?.penalti ?? 0)));
   const r = aleatorio(chave + '|pen');
   const resultado = r < pGolo ? 'golo' : r < pGolo + (1 - pGolo) * PENALTI.fora ? 'fora' : 'defesa';
   return { tipo: 'penalti', executor: executor.id, posicoes: pos, resultado, lado: aleatorio(chave + '|lado') < 0.5 ? -1 : 1 };
@@ -164,5 +164,5 @@ export function cartao(s: Estado2D, d: Jogador2D, c: Jogador2D, chave: string, p
   // Por trás: o defensor chega do lado da baliza do atacante (atrás dele).
   const porTras = paraEquipa(c.equipa, d.p).x < q.x - 0.5;
   const p = CARTOES.amarelo_base + (promissor ? CARTOES.amarelo_tactica : 0) + CARTOES.amarelo_agr * (factorFaltas(at(d, 'agr'), oculto2D(d, 'jsu'), at(d, 'des')) - 1) / 0.03 + (porTras ? CARTOES.amarelo_por_tras : 0);
-  return aleatorio(chave + '|amarelo') < p * (d.amarelos ? CARTOES.amarelo_com_amarelo : 1) ? 'AMARELO' : null;
+  return aleatorio(chave + '|amarelo') < p * (s.equipas[d.equipa].staff?.cartoes ?? 1) * (d.amarelos ? CARTOES.amarelo_com_amarelo : 1) ? 'AMARELO' : null;
 }

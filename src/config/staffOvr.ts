@@ -205,33 +205,6 @@ export const QUADRO = {
   salario_em_outros: true,
 };
 
-/** Efeitos novos (todos dentro dos limites de EFEITOS_STAFF.limite e do limite total de 15% por jogo). */
-export const EFEITOS_FM = {
-  /** Treino por área (ataque, defesa, posse, táctico, técnico, físico, guarda-redes): cada ponto acima da média das áreas da
-   *  equipa técnica faz os atributos dessa área evoluir mais depressa (e os outros mais devagar), até ao limite. */
-  foco_por_ponto: 0.03, foco_limite: 0.15,
-  /** Bolas paradas (o melhor entre o especialista e o coach): fracção do rendimento por ponto acima de 10. */
-  bolas_paradas: 0.0008,
-  /** Análise de dados do analista: preparação do adversário, por ponto acima de 10. */
-  analista: 0.001,
-  /** Treinador em país novo: na primeira época perde até isto (adaptabilidade 1), a desaparecer ao fim dos dias. */
-  pais_novo: 0.02, pais_novo_dias: 365,
-  /** Médico e cientista somam à fisioterapia e à prevenção: peso deles face ao fisioterapeuta e ao preparador físico. */
-  medico: 0.35, cientista: 0.35,
-};
-
-/** Área de treino do staff → atributos dos jogadores que evoluem com ela. */
-export const FOCO_TREINO: { atr: AtributoFM; cargos: Cargo[]; ids: IdAtributo[] }[] = [
-  { atr: 'ataque', cargos: ['coach', 'treinador_assistente'], ids: ['fin', 'cru', 'msb', 'rld', 'cab'] },
-  { atr: 'defesa', cargos: ['coach', 'treinador_assistente'], ids: ['des', 'mar', 'pos', 'con'] },
-  { atr: 'posse', cargos: ['coach', 'treinador_assistente'], ids: ['pas', 'plo', 'ptq', 'vis'] },
-  { atr: 'tactico', cargos: ['coach', 'treinador_assistente'], ids: ['dec', 'ant', 'teq'] },
-  { atr: 'tecnico', cargos: ['coach', 'treinador_assistente'], ids: ['tec', 'dri', 'cri'] },
-  { atr: 'fisico', cargos: ['preparador_fisico', 'cientista'], ids: ['ace', 'agi', 'equ', 'imp', 'res', 'vel', 'for', 'ffn'] },
-  { atr: 'guarda_redes', cargos: ['treinador_gr'], ids: ['ref', 'jae', 'cma', 'peg', 'uco', 'jpe', 'pon', 'com', 'sai', 'soc'] },
-  { atr: 'bolas_paradas', cargos: ['treinador_bolas_paradas', 'coach'], ids: ['bpa', 'can', 'liv', 'pen', 'llo'] },
-];
-
 /** Quem avalia o staff dos outros: erro (meia largura do intervalo) pelo melhor «Avaliar staff» do meu clube. */
 export const NEVOEIRO_STAFF = {
   ovr: { base: 7, por_ponto: 0.3, minimo: 1 }, pot: { base: 13, por_ponto: 0.5, minimo: 3 }, atributo: { base: 4, por_ponto: 0.17, minimo: 1 },

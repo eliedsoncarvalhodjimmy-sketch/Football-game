@@ -2,18 +2,19 @@
 // atributos do seu cargo (1–20) e um "nivel" (a média) para salário e mercado. Gerado por clube; editável em staff.csv.
 import { NOVOS_STAFF as NV } from '../config/staffOvr.ts';
 import { Rng } from '../core/rng.ts';
-import { RECUPERACAO_CLUBE as RC } from '../config/condicao.ts';
 import { CARGOS, CARGOS_NOVOS, STAFF as S, EFEITOS_STAFF as EF, type Cargo } from '../config/staff.ts';
 import { CARGO_POR_ID, AREAS_COACH, type AtributoStaff } from '../config/cargos.ts';
 import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { FILOSOFIA_JOGO as FJ, CARGOS_COM_ESTILO } from '../config/filosofiaJogo.ts';
 import { nomePessoa } from '../players/nomesPessoas.ts';
 import { reformaSe } from '../pessoas/carreira.ts';
-import { AREA_COACH, DERIVA_STAFF, EFEITOS_FM as FM, FOCO_TREINO, GRUPO_DO_CARGO, MERCADO_STAFF } from '../config/staffOvr.ts';
-import { IDX, N_ATR } from '../config/atributos.ts';
+import { ATRIBUTOS_FM, AREA_COACH, DERIVA_STAFF, GRUPO_DO_CARGO, MERCADO_STAFF } from '../config/staffOvr.ts';
+import { AREAS, EVOLUCAO_STAFF_JOGADORES as EVJ, PROCURA_IA } from '../config/staffEfeitos.ts';
+import type { AtributoFM } from '../config/staffOvr.ts';
+import { eArea, efeitoParagem, efeitoRecuperacao, efeitoRisco, efeitosClube, ritmoTreino } from './efeitos.ts';
 import { DIST_STAFF } from '../config/staffDistribuicao.ts';
 import { INDICE_GRUPO, nivelDoOvr } from './fichas.ts';
-import { atributoFM, ficharMembro, sincMembro } from './ligacao.ts';
+import { ficharMembro, sincMembro } from './ligacao.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
 import { EVOLUCAO_PESSOAS } from '../config/evolucaoPessoas.ts';
 import type { World } from '../engine/world.ts';
@@ -41,6 +42,8 @@ export interface MembroStaff {
   origem: 'gerado' | 'real' | 'manual';
   /** Nacionalidade (editor); sem ela, a do clube. */
   pais?: string;
+  /** Dia em que chegou ao clube (contratado durante o jogo): num país novo começa a render menos (Prompt 31). */
+  desde?: number;
   /** Campos com dados reais na importação (editor: os outros ficam "a confirmar"). */
   confirmados?: string[];
   /** Ex-jogador (id do jogador que se reformou e passou a staff: a mesma pessoa; DECISIONS 278). */
@@ -215,71 +218,15 @@ export class StaffMundo {
     return v < adj ? v + EF.adjunto * (adj - v) : v;
   }
 
-  /** Multiplicador da evolução de cada atributo dos jogadores pelo treino da equipa técnica (metade o treinador principal,
-   *  metade o melhor de cada área). Sem staff: null. */
-  focoTreino(c: number): Float64Array | null {
-    const w = this.w, F = w.fichas, t = w.motor?.treinadores[c], ti = t ? F.linha(t.id) : -1;
-    if (!this.porClube[c]?.length || ti < 0) return null;
-    const v = FOCO_TREINO.map((f) => {
-      const x = this.porClube[c].filter((m) => f.cargos.includes(m.cargo)).map((m) => F.a(F.linha(m.id), f.atr));
-      const p = F.a(ti, f.atr);
-      // Guarda-redes e preparação física: quem manda é o especialista.
-      return !x.length ? p : f.cargos.includes('coach') ? (p + Math.max(...x)) / 2 : Math.max(...x);
-    });
-    const med = v.reduce((s, x) => s + x, 0) / v.length, out = new Float64Array(N_ATR).fill(1);
-    FOCO_TREINO.forEach((f, k) => { const m = 1 + clamp(FM.foco_por_ponto * (v[k] - med), -FM.foco_limite, FM.foco_limite); for (const id of f.ids) out[IDX[id]] = m; });
-    return out;
-  }
+  /** Lesões e recuperação (Prompt 31): só o staff; as instalações e o tecto comum estão em motorEconomico.ts. */
+  factorTaxaLesao(c: number): number { return efeitoRisco(eArea(this.w, c, 'ciencia')); }
+  factorDiasLesao(c: number): number { return efeitoParagem(eArea(this.w, c, 'fisioterapia')); }
+  factorRecuperacao(c: number): number { return efeitoRecuperacao(eArea(this.w, c, 'fisico')); }
 
-  /** Bónus de desenvolvimento dos guarda-redes (treino de guarda-redes). */
-  bonusGR(c: number): number {
-    return EF.treinador_gr * (this.atr(c, 'treinador_gr', 'treino_gr') - 10);
-  }
-
-  /** Bónus do coach à evolução dos jogadores da sua área (pontos de desenvolvimento), pela posição natural. */
-  bonusCoach(c: number, posNat: number): number {
-    const m = this.membros(c, 'coach')[0];
-    if (!m || !m.area || m.area === 'tactica' || !POS_AREA[m.area].includes(posNat)) return 0;
-    return EF.coach_area_evolucao * ((m.atributos.treino_area ?? 10) - 10);
-  }
-
-  /** Factor da taxa de lesões: prevenção (o melhor entre o preparador físico e o fisioterapeuta). */
-  factorTaxaLesao(c: number): number {
-    const base = Math.max(this.atr(c, 'preparador_fisico', 'prevencao_lesoes'), this.atr(c, 'fisioterapeuta', 'prevencao_lesoes'));
-    const p = base + FM.cientista * (this.atr(c, 'cientista', 'prevencao_lesoes', base) - base);
-    return clamp(1 - EF.preparador_fisico * (p - 10), 1 - EF.limite, 1 + EF.limite);
-  }
-
-  /** Factor dos dias de lesão: fisioterapia e recuperação de lesões do fisioterapeuta. */
-  factorDiasLesao(c: number): number {
-    const fis = (this.atr(c, 'fisioterapeuta', 'fisioterapia') + this.atr(c, 'fisioterapeuta', 'recuperacao_lesoes')) / 2;
-    // O médico pesa uma parte (Prompt 30).
-    const med = this.membros(c, 'medico').length ? (this.atr(c, 'medico', 'fisioterapia') + this.atr(c, 'medico', 'recuperacao_lesoes')) / 2 : fis;
-    const v = fis + FM.medico * (med - fis);
-    return clamp(1 - EF.medico * (v - 10), 1 - EF.limite, 1 + EF.limite);
-  }
-
-  /** Recuperação da condição entre jogos (18/12/2026): fisioterapia do fisioterapeuta e condição física do preparador físico. */
-  factorRecuperacao(c: number): number {
-    const v = RC.fisioterapia * (this.atr(c, 'fisioterapeuta', 'fisioterapia') - 10) + RC.condicao_fisica * (this.atr(c, 'preparador_fisico', 'condicao_fisica') - 10);
-    return clamp(1 + v, 1 - RC.limite, 1 + RC.limite);
-  }
-
-  /** Coach na área "Táctica" e análise de dados do analista (preparação do adversário): somam à parcela do treinador. */
-  bonusAnalista(c: number): number {
-    const m = this.membros(c, 'coach')[0];
-    return (m?.area === 'tactica' ? EF.coach_tactica * ((m.atributos.treino_area ?? 10) - 10) : 0) + FM.analista * (this.atr(c, 'analista', 'analise_dados', 10) - 10);
-  }
-
-  /** Bolas paradas: o melhor entre o especialista, o coach e o treinador principal (fracção do rendimento, Prompt 30). */
-  bonusBolasParadas(c: number): number {
-    const t = this.w.motor?.treinadores[c];
-    return FM.bolas_paradas * (Math.max(this.atr(c, 'treinador_bolas_paradas', 'bolas_paradas', 1), this.atr(c, 'coach', 'bolas_paradas', 1), t ? atributoFM(this.w, t.id, 'bolas_paradas') : 1) - 10);
-  }
-
-  /** Coordenação da academia: chefe de desenvolvimento juvenil (trabalho com jovens) e treinadores do sub-21 e sub-18 (treino). */
+  /** Coordenação da academia (1–20): «Trabalho com jovens» e treino de quem está nos escalões de formação. */
   coordenacaoAcademia(c: number): number {
-    return 0.5 * this.atr(c, 'chefe_juvenil', 'trabalho_jovens', 10) + 0.25 * this.atr(c, 'treinador_sub21', 'treino', 10) + 0.25 * this.atr(c, 'treinador_sub18', 'treino', 10);
+    const x = efeitosClube(this.w, c);
+    return EVJ.academia.neutro + EVJ.academia.por_ritmo * ritmoTreino(x, false, true);
   }
 
   // ---------------------------------------------------------------- evolução (anual)
@@ -312,13 +259,15 @@ export class StaffMundo {
     for (const m of ms) m.idade++;
     const folga = orcamento - this.custo(c);
     if (folga <= 0 || !rng.chance(S.prob_melhoria)) return null;
-    const F = this.w.fichas, nv = (m: MembroStaff) => nivelDoOvr(F.ovrDe(m.id)), pp = this.pesoPot(c);
-    // O cargo mais fraco (excepto scouts).
-    const fraco = ms.filter((m) => m.cargo !== 'olheiro' && m.cargo !== 'olheiro_jovens').sort((a, b) => F.ovrDe(a.id) - F.ovrDe(b.id))[0];
+    // Com a caixa no vermelho não se gasta em staff melhor (27/12/2026).
+    if ((this.w.economia?.clubes.caixa[c] ?? 0) < 0) return null;
+    const F = this.w.fichas, pp = this.pesoPot(c), rep = this.w.reputacao[c];
+    // Prompt 31: a área em que o clube está pior (e as que mais lhe importam) e quem a melhora: conta o atributo, não o OVR.
+    const area = this.areaAReforcar(c), cargo = AREAS[area].cargo as Cargo, nv = (m: MembroStaff) => F.a(F.linha(m.id), area);
+    const fraco = ms.filter((m) => m.cargo === cargo).sort((a, b) => nv(a) - nv(b) || F.ovrDe(a.id) - F.ovrDe(b.id))[0];
     if (!fraco) return null;
-    const rep = this.w.reputacao[c];
     let melhor: { m: MembroStaff; origem: number } | null = null;
-    const val = (m: MembroStaff) => nv(m) + this.bonusEstilo(c, m) + pp * nivelDoOvr(F.potDe(m.id)) - pp * nv(m);
+    const val = (m: MembroStaff) => nv(m) + this.bonusEstilo(c, m) + pp * (nivelDoOvr(F.potDe(m.id)) - nivelDoOvr(F.ovrDe(m.id)));
     const minimo = nv(fraco) + S.melhoria_minima;
     for (const m of this.livres) if (m.cargo === fraco.cargo && nv(m) >= minimo && (!melhor || val(m) > val(melhor.m))) melhor = { m, origem: -1 };
     if (!melhor && rng.chance(0.3)) {
@@ -338,15 +287,24 @@ export class StaffMundo {
       this.porClube[melhor.origem] = this.porClube[melhor.origem].filter((x) => x !== melhor!.m);
       pagar(c, comp, melhor.origem);
       // O clube de origem repõe o cargo com alguém livre (ou gerado).
-      this.porClube[melhor.origem].push(this.gerarMembro(melhor.m.cargo, this.w.reputacao[melhor.origem] - 10, this.w.clubes[melhor.origem].pais, rng, dia, melhor.origem, receita * 0.3));
+      this.porClube[melhor.origem].push(this.gerarMembro(melhor.m.cargo, this.w.reputacao[melhor.origem] - 10, this.w.clubes[melhor.origem].pais, rng, dia, melhor.origem, this.w.economia?.clubes.receitaPrevista[melhor.origem] ?? receita * 0.3));
     } else this.livres = this.livres.filter((x) => x !== melhor!.m);
     // O substituído vai para os livres.
     this.porClube[c] = ms.filter((x) => x !== fraco);
     fraco.clube = -1; fraco.salario = 0;
     this.livres.push(fraco);
-    const novo = { ...melhor.m, clube: c, salario: sal, contratoFim: dia + rng.int(S.anos[0], S.anos[1]) * 365 };
+    const novo = { ...melhor.m, clube: c, salario: sal, contratoFim: dia + rng.int(S.anos[0], S.anos[1]) * 365, desde: dia };
     this.porClube[c].push(novo);
     return novo;
+  }
+
+  /** Área que a IA quer reforçar: a de pior efeito, com mais peso para a formação (clubes formadores) e para a defesa e as
+   *  bolas paradas (candidatos à descida: os de menor reputação da liga). */
+  areaAReforcar(c: number): AtributoFM {
+    const w = this.w, l = w.liga[c] >= 0 ? w.ligas[w.liga[c]].clubes : [], P = PROCURA_IA;
+    const formador = w.economia?.direccao?.presidentes[c]?.arquetipo === 'formador', abaixo = l.filter((k) => w.reputacao[k] < w.reputacao[c]).length;
+    const v = (a: AtributoFM) => eArea(w, c, a) - (formador ? P.formador[a] ?? 0 : 0) - (l.length && abaixo < P.descida_lugares ? P.descida[a] ?? 0 : 0);
+    return P.areas.reduce((a, b) => (v(b) < v(a) ? b : a));
   }
 
   /** Reformas do staff de um clube (70–75; casos especiais até 80). `repor`: o cargo é ocupado por um livre ou por alguém gerado. */
@@ -368,6 +326,7 @@ export class StaffMundo {
       const novo = usa ? this.livres.splice(i, 1)[0] : cara;
       if (usa) F.apagar(cara.id);
       novo.clube = c; novo.salario = this.salarioDe(c, novo, receita); novo.contratoFim = dia + rng.int(S.anos[0], S.anos[1]) * 365;
+      novo.desde = dia;
       this.porClube[c].push(novo);
     }
     return sai;
@@ -419,5 +378,22 @@ export function aplicarStaffCsv(sm: StaffMundo, w: World, linhas: Record<string,
     const area = m.area; sm.completarCargo(m); if (area) m.area = area;
     if (i >= 0) ms[i] = m; else ms.push(m);
     sm.porClube[c] = ms;
+  }
+  nivelarGerados(sm, w);
+}
+
+/** Prompt 31, 2.2: cargo que os dados reais não trazem num clube — o profissional gerado fica ao nível mediano desse cargo na
+ *  liga (nem prémio nem castigo por um buraco nos dados). Precisa de `minimo` reais desse cargo na liga. */
+function nivelarGerados(sm: StaffMundo, w: World, minimo = 3) {
+  const F = w.fichas, meio = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)];
+  for (const l of w.ligas) for (const cargo of CARGOS) {
+    const ms = l.clubes.flatMap((c) => (sm.porClube[c] ?? []).filter((m) => m.cargo === cargo)), reais = ms.filter((m) => F.uid[F.linha(m.id)] > 0).map((m) => F.linha(m.id));
+    if (reais.length < minimo) continue;
+    const ovr = meio(reais.map((i) => F.ovr[i])), atr = Object.fromEntries(ATRIBUTOS_FM.map((a) => [a.id, meio(reais.map((i) => F.a(i, a.id)))]));
+    for (const m of ms) if (m.origem === 'gerado') {
+      const i = F.linha(m.id), rng = Rng.de(w.semente, 'nivelar', m.id);
+      F.editar(i, { atr: Object.fromEntries(Object.entries(atr).map(([a, v]) => [a, v + rng.int(-1, 1)])), ovr }); F.marca[i] &= ~2;
+      sincMembro(w, m); if (m.clube >= 0) m.salario = sm.salarioDe(m.clube, m);
+    }
   }
 }

@@ -324,7 +324,7 @@ export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number
       <div class="linha-kv"><span class="muted">Evolução dos jogadores</span><span>${v.treino.desenvolvimento > 0 ? '+' : ''}${v.treino.desenvolvimento} pts de desenvolvimento</span></div>
       <div class="linha-kv"><span class="muted">Fisioterapeuta (fisioterapia)</span><span>${v.treino.fisioterapeuta ? `${esc(v.treino.fisioterapeuta.nome)} · ${v.treino.fisioterapeuta.fisioterapia}` : 'nenhum'}</span></div>
       <div class="linha-kv"><span class="muted">Preparador físico (condição física)</span><span>${v.treino.preparador ? `${esc(v.treino.preparador.nome)} · ${v.treino.preparador.condicao}` : 'nenhum'}</span></div>
-      <div class="rot" style="margin-top:8px">Jogar cansado tira rendimento à equipa e aumenta o risco de lesão. A recuperação depende do fisioterapeuta, do preparador físico, do departamento médico e da intensidade do treino.</div></section>
+      <div class="rot" style="margin-top:8px">Jogar cansado tira rendimento à equipa e aumenta o risco de lesão. A recuperação diária depende do preparador físico, do ginásio e da intensidade do treino; o tempo de paragem de uma lesão, da fisioterapia. O foco do treino sugere-se em Staff → Impacto do staff.</div></section>
     <section class="c s12"><h2>Bolas paradas</h2>
       <div class="bp-grelha">${v.bolasParadas.map((b) => `<label class="bp-l">${b.nome}<select data-marcador="${b.tipo}" aria-label="Marcador: ${b.nome}">
         <option value="">Treinador escolhe (${esc(b.treinador)})</option>${b.opcoes.map((o) => `<option value="${o.id}" ${o.id === b.fixo ? 'selected' : ''}>${esc(o.nome)} · ${o.v.toFixed(1)}</option>`).join('')}</select></label>`).join('')}</div>

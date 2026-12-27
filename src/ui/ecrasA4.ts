@@ -4,7 +4,7 @@ import type { VistaEntrosamento } from '../jogo/vistaEntrosamento.ts';
 import { tabelaBalanco } from './ecraFinancas.ts';
 import type { VistaFilosofia, VistaMembroStaff, VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
-import { atrsStaff, htmlFichaStaff, htmlQuadro, ovrPar, setaStaff, valStaff } from './ecraStaff.ts';
+import { atrsStaff, htmlFichaStaff, htmlMuda, htmlQuadro, ovrPar, setaStaff, valStaff } from './ecraStaff.ts';
 import { svg, escudo, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 import { LOGOS } from '../config/logos.ts';
@@ -70,6 +70,7 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, principal: { n
       ${m.fim ? `<div class="rot">${fM(m.salario)}/ano · contrato até ${m.fim}</div>` : ''}${tr ? `<div class="rot">Reputação ${tr.reputacao}${tr.formacoes.length ? ` · esquemas ${esc(tr.formacoes.slice(0, 3).join(', '))}` : ''}</div>` : ''}</span></span>
       <span class="st-ovr"><span><div class="rot">OVR</div>${ovrPar(m.val.ovr)}${setaStaff(m.val.seta)}</span><span><div class="rot">Potencial</div>${ovrPar(m.val.pot, 'Potencial (1–100)')}</span></span></div>
       ${v.ficha ? `<div class="rot" style="margin-top:8px">Personalidade: <b>${esc(v.ficha.personalidade)}</b></div>` : ''}</section>
+    ${htmlMuda(v.muda)}
     ${v.ficha ? htmlFichaStaff(v.ficha) : ''}
     ${v.atributos.length ? `<section class="c s12"><h2>O que fazem no cargo</h2><div class="tab-wrap"><table><tbody>${v.atributos.map((a) => `<tr><td>${esc(a.nome)}</td><td class="r"><b class="${corN(a.v)}-t">${a.v}</b></td><td class="rot">${esc(a.efeito)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     ${p ? `<section class="c s12"><h2>Proposta</h2><div class="linha-kv"><span class="muted">${p.tipo === 'staff' ? 'Compensação ao clube' : 'Cláusula / indemnização'}</span><span>${p.custo ? fM(p.custo) : '—'}</span></div><div class="linha-kv"><span class="muted">Salário pedido</span><span>${fM(p.salario)}/ano</span></div><div class="linha-kv"><span class="muted">Probabilidade de aceitar</span><span>${p.aceita}%</span></div>${p.impedimento ? `<div class="rot" style="color:var(--mau)">${esc(p.impedimento)}</div>` : ''}</section>` : ''}
@@ -106,7 +107,7 @@ export function htmlStaff(v: VistaStaff, ui: UiStaff) {
   const livres = ui.cargo ? v.livres.filter((m) => m.cargoId === ui.cargo) : [];
   const mr = ui.renovar && ui.renovar !== 'treinador' ? v.departamentos.flatMap((d) => d.membros).find((m) => m.id === ui.renovar) : null;
   const caixa = ui.renovar === 'treinador' ? htmlRenov('treinador', t.nome, t.salario, t.fim, t.renov) : mr?.renov ? htmlRenov(mr.id, mr.nome, mr.salario, mr.fim, mr.renov) : '';
-  return `<div class="topo"><h1>Staff</h1><span class="sub">custo anual ${fM(v.custo)} (orçamento ${fM(v.orcamento)})</span><div class="direita" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-abrir-procura="procura">Procurar staff no mundo</button><button class="btn" data-abrir-procura="melhores">Melhores treinadores do mundo</button></div></div>
+  return `<div class="topo"><h1>Staff</h1><span class="sub">custo anual ${fM(v.custo)} (orçamento ${fM(v.orcamento)})</span><div class="direita" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn prim" data-ir-impacto="1">Impacto do staff</button><button class="btn" data-abrir-procura="procura">Procurar staff no mundo</button><button class="btn" data-abrir-procura="melhores">Melhores treinadores do mundo</button></div></div>
   <div class="grelha">${caixa}${pesquisa}
     <section class="c s12"><h2>Treinador principal</h2>
       <div class="linha-kv" style="align-items:flex-start;gap:14px;flex-wrap:wrap"><span class="nome-av clic" data-membro-staff="tr:${esc(t.id)}" role="link" tabindex="0" title="Ver o perfil">${av(t.nome, 56, t.foto, t.rosto)}<span><b style="font-size:18px">${esc(t.nome)}</b> ${valStaff(t.val)} <div class="rot">${t.idade} anos · reputação ${t.reputacao} · esquemas ${t.formacoes.slice(0, 3).join(', ')}</div><div style="margin:4px 0">${htmlFilosofia(t.filosofia)}</div><div class="rot">${fM(t.salario)}/ano até ${t.fim} · moral ${t.moral}/100 · confiança do conselho ${t.confianca}/100</div></span></span>

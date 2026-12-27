@@ -50,25 +50,13 @@ export const TREINADORES = {
   /** Probabilidade de mudar de plano = (adaptabilidade / 20) ^ expoente (teimoso ≈ nunca). */
   expoente_adaptabilidade: 2,
   /** Rotação (18/12/2026, graduada): abaixo do limiar de condição o jogador vale menos na escolha do onze, x por ponto,
-   *  até ao máximo. O limiar sobe com a gestão de pessoas do treinador (os bons gestores poupam mais cedo). */
-  rotacao: { limiar: 88, por_ponto: 0.012, maximo: 0.4, por_gestao: 0.5 },
+   *  até ao máximo. O limiar sobe com a ciência do desporto do clube (Prompt 31: quem mede poupa mais cedo). */
+  rotacao: { limiar: 88, por_ponto: 0.012, maximo: 0.4, neutro: 1.3 },
   /** Na escolha do onze, um jogador numa posição desconfortável (familiaridade < 10) vale só esta fracção: último recurso. */
   aversao_desconfortavel: 0.5,
   /** Preferência pela posição natural (19/12/2026, pedido do utilizador): fora dela, um jogador competente vale esta fracção
    *  na escolha (além da penalização de rendimento); quase natural (familiaridade ≥ quase, ex.: MO a MC) quase não perde. */
   posicao: { quase: 15, f_quase: 0.97, f_competente: 0.88 },
-};
-
-/** Efeitos dos atributos do treinador fora dos ratings (os de táctica, motivação e adequação estão em MODIFICADORES.treinador). */
-export const EFEITOS_TREINADOR = {
-  /** Cartões: × (1 + (10 − disciplina) × isto). Disciplina 20 → −20%; 1 → +18%. */
-  cartoes_por_disciplina: 0.02,
-  /** Moral: referência para onde a moral regressa = 13 + (gestão − 10) × isto. */
-  moral_por_gestao: 0.2,
-  /** Derrota: a perda de moral fica × (1 − (gestão − 10) × isto). */
-  derrota_por_gestao: 0.03,
-  /** Trabalho com jovens: o bónus de evolução do jovem titular (≤ 21) × (1 + (jovens − 10) × isto). */
-  jovens_por_ponto: 0.04,
 };
 
 /**

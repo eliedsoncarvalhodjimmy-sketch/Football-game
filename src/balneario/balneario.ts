@@ -10,6 +10,7 @@ import { condicaoActual } from '../match/onze.ts';
 import { vencedor, type JogoR } from '../engine/competitions/base.ts';
 import { minutosEsperados } from '../mercado/decisaoJogador.ts';
 import { orientar } from './orientacoes.ts';
+import { conversa, quedaMoral, subidaDescontente } from '../staff/balneario.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 
@@ -95,13 +96,16 @@ export class Balneario {
     return (this.w.plantel[this.c] ?? []).filter((j) => st.clube[j] === this.c && !this.w.mercado?.contratos.emprestimo.has(j));
   }
 
-  private mexer(j: number, desc: number, moral: number) {
-    const st = this.w.jogadores!, k = this.w.mercado?.contratos;
+  /** Moral e descontentamento; as descidas passam pela gestão de pessoas do treinador (Prompt 31). */
+  private mexer(j: number, desc: number, moral: number, d = 0) {
+    const st = this.w.jogadores!, k = this.w.mercado?.contratos, f = desc > 0 ? conversa(this.w, this.c, j, d) : 1;
+    desc = subidaDescontente(this.w, this.c, desc * f);
+    if (moral < 0) moral = -quedaMoral(this.w, this.c, j, -moral, d);
     if (k) k.descontentamento[j] = clamp(k.descontentamento[j] + desc, 0, 100);
     st.moral[j] = clamp(st.moral[j] + moral, 1, 20);
   }
 
-  private moralPlantel(d: number) { const st = this.w.jogadores!; for (const j of this.plantel()) st.moral[j] = clamp(st.moral[j] + d, 1, 20); }
+  private moralPlantel(x: number, d: number) { const st = this.w.jogadores!; for (const j of this.plantel()) st.moral[j] = clamp(st.moral[j] + (x < 0 ? -quedaMoral(this.w, this.c, j, -x, d) : x), 1, 20); }
 
   private abrir(p: Omit<PedidoBalneario, 'id' | 'estado'>, titulo: string, linhas: string[]): PedidoBalneario {
     const x: PedidoBalneario = { ...p, id: ++this.seq, estado: 'aberto' };
@@ -132,7 +136,7 @@ export class Balneario {
     this.satisfacao = clamp(this.satisfacao + (K.satisfacao_inicial - this.satisfacao) * K.regresso_semana, 0, 100);
     if (this.satisfacao < K.crise && d - this.ultimaCrise >= 30) {
       this.ultimaCrise = d;
-      this.moralPlantel(-1);
+      this.moralPlantel(-1, d);
       const cap = this.capitaoActual(d);
       if (cap >= 0) this.avisar(d, `${this.w.jogadores!.nomes[cap]} leva o descontentamento ao balneário`, ['O capitão sente que o presidente não ouve o grupo. A moral do plantel desce.'], cap);
     }
@@ -168,7 +172,7 @@ export class Balneario {
       if (d - dp < Q.promessa_meses * 30) continue;
       this.promessas.delete(j);
       if (k.descontentamento[j] >= Q.minimo) {
-        this.mexer(j, Q.promessa_falhada.desc, Q.promessa_falhada.moral);
+        this.mexer(j, Q.promessa_falhada.desc, Q.promessa_falhada.moral, d);
         this.avisar(d, `${st.nomes[j]}: promessa de minutos não cumprida`, ['O presidente prometeu-me minutos e continuo de fora. Sinto-me enganado.'], j);
       }
     }
@@ -288,17 +292,17 @@ export class Balneario {
     switch (p.tipo) {
       case 'minutos':
         if (accao === 'prometer') {
-          this.mexer(p.j, E.prometer.desc, E.prometer.moral); this.promessas.set(p.j, d);
+          this.mexer(p.j, E.prometer.desc, E.prometer.moral, d); this.promessas.set(p.j, d);
           try { orientar(w, this.c, d, 'jogador', true, p.j); } catch { /* já há 3 orientações de jogadores: fica a promessa */ }
-        } else if (accao === 'paciencia') this.mexer(p.j, E.paciencia.desc, E.paciencia.moral);
-        else { this.mexer(p.j, E.ignorar.desc, E.ignorar.moral); if (influente(p.j)) this.satisfacao = clamp(this.satisfacao + Q.capitao_recusa, 0, 100); }
+        } else if (accao === 'paciencia') this.mexer(p.j, E.paciencia.desc, E.paciencia.moral, d);
+        else { this.mexer(p.j, E.ignorar.desc, E.ignorar.moral, d); if (influente(p.j)) this.satisfacao = clamp(this.satisfacao + Q.capitao_recusa, 0, 100); }
         break;
       case 'emprestimo': case 'venda':
         if (accao === 'aceitar') {
-          this.mexer(p.j, E.aceitar_saida.desc, E.aceitar_saida.moral);
+          this.mexer(p.j, E.aceitar_saida.desc, E.aceitar_saida.moral, d);
           if (p.tipo === 'emprestimo') w.mercado?.util?.emprestar(p.j, true); else if (k) k.listado[p.j] = 1;
         } else {
-          this.mexer(p.j, E.recusar_saida.desc, E.recusar_saida.moral);
+          this.mexer(p.j, E.recusar_saida.desc, E.recusar_saida.moral, d);
           if (influente(p.j)) this.satisfacao = clamp(this.satisfacao + Q.capitao_recusa, 0, 100);
         }
         break;
@@ -311,15 +315,15 @@ export class Balneario {
             r.conflito = clamp(r.conflito + F.conflito, 0, 100);
             this.avisar(d, 'O treinador não gostou da folga', ['Dar folga por cima de mim tira-me autoridade no balneário.'], undefined, 'treinador');
           }
-        } else { this.satisfacao = clamp(this.satisfacao + F.recusar.satisfacao, 0, 100); this.moralPlantel(F.recusar.moral); }
+        } else { this.satisfacao = clamp(this.satisfacao + F.recusar.satisfacao, 0, 100); this.moralPlantel(F.recusar.moral, d); }
         break;
       case 'bonus': {
         const s = accao === 'propor' ? p.satisfacao ?? 0 : -1;
         if (s >= B.aceita) {
-          this.moralPlantel(B.moral_aceite + (s >= B.entusiasmo ? 1 : 0));
+          this.moralPlantel(B.moral_aceite + (s >= B.entusiasmo ? 1 : 0), d);
           this.satisfacao = clamp(this.satisfacao + B.satisfacao_aceite, 0, 100);
         } else {
-          this.moralPlantel(B.moral_recusa);
+          this.moralPlantel(B.moral_recusa, d);
           this.satisfacao = clamp(this.satisfacao + (s >= 0 ? -(B.aceita - s) / 5 : B.satisfacao_recusa), 0, 100);
         }
         break;

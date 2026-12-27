@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { condicaoActual, factorRotacao } from '../src/match/onze.ts';
+import { sincMembro } from '../src/staff/ligacao.ts';
 import { INTENSIDADE_TREINO } from '../src/config/condicao.ts';
 import { MODIFICADORES as M } from '../src/config/ratings.ts';
 
@@ -27,19 +28,17 @@ describe('Condição física', () => {
     const lesInt = e.factorTaxaLesao(c);
     a.comando({ tipo: 'intensidadeTreino', escolha: 'normal' });
     expect(lesInt).toBeGreaterThan(e.factorTaxaLesao(c));
-    // Fisioterapeuta: melhor fisioterapia → recupera mais depressa.
-    const fis = sm.porClube[c].find((m) => m.cargo === 'fisioterapeuta')!;
-    fis.atributos.fisioterapia = 5; e.actualizarCondicao(dia, c);
-    const mau = condicaoActual(st, j, dia);
-    fis.atributos.fisioterapia = 19; e.actualizarCondicao(dia, c);
-    const bom = condicaoActual(st, j, dia);
-    expect(bom - 60).toBeGreaterThan((mau - 60) * 1.2);
+    // Prompt 31: a recuperação diária é da preparação física (±10%, atributo da ficha).
+    const F = w.fichas, pre = sm.porClube[c].filter((m) => m.cargo === 'preparador_fisico');
+    const por = (v: number) => { for (const m of pre) F.editar(F.linha(m.id), { atr: { fisico: v } }); for (const m of pre) sincMembro(w, m); e.actualizarCondicao(dia, c); return condicaoActual(st, j, dia); };
+    const mau = por(5), bom = por(19);
+    expect(bom - 60).toBeGreaterThan((mau - 60) * 1.05); expect(bom - 60).toBeLessThan((mau - 60) * 1.25);
     // Vista da táctica: a escolha e os efeitos.
     a.comando({ tipo: 'intensidadeTreino', escolha: 'auto' });
     const v = a.vista({ ecra: 'tactica' });
     if (v.ecra !== 'tactica') throw new Error();
     expect(v.dados.treino.escolha).toBe('auto');
-    expect(v.dados.treino.fisioterapeuta?.fisioterapia).toBe(19);
+    expect(v.dados.treino.preparador?.condicao).toBe(19);
     expect(v.dados.treino.opcoes.length).toBe(4);
     // A escolha é um comando: entra na gravação e o treinador decide quando é "auto".
     a.comando({ tipo: 'intensidadeTreino', escolha: 'leve' });

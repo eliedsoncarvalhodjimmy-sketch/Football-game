@@ -112,6 +112,8 @@ export interface MensagemVista {
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
   onze: { id: string; nome: string; pos: string }[] | null;
   formacao: string | null;
+  /** Antevisão: preparação da semana por fase (0–100). */
+  prep: [string, number][] | null;
   /** Prompt 28: importância nas finais UEFA (filtro de frequência) e a candidatura (botões). */
   fin: number | null;
   cand: { concurso: number; escolha: string | null; fechada: boolean; opcoes: { comp: string; ano: number; nome: string; elegivel: boolean; falta: string | null }[] } | null;
@@ -235,7 +237,7 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?
       jogadores: (m.jogadores ?? []).map((x) => ({ id: st.ids[x.j], nome: st.nomes[x.j], pos: POSICOES[st.posNat[x.j]], idade: Math.floor(st.idade(x.j, dia)), clube: st.clube[x.j] >= 0 ? w.clubes[st.clube[x.j]].nome : 'Livre',
         ovr: st.clube[x.j] === c ? st.ovrNat(x.j) : null, estimado: x.estimado ?? null, rotulo: x.rotulo ?? 'nível est.', texto: x.texto, grupo: x.grupo ?? '' })),
       onze: m.onze ? m.onze.map((j, i) => ({ id: st.ids[j], nome: st.nomes[j], pos: lug?.[i]?.pos ?? POSICOES[st.posNat[j]] })) : null,
-      formacao: m.formacao ?? null,
+      formacao: m.formacao ?? null, prep: m.prep ?? null,
       fin: m.fin ?? null,
       cand: (() => {
         const cc = m.cand !== undefined ? w.finais?.concursos.find((x) => x.id === m.cand) : undefined;

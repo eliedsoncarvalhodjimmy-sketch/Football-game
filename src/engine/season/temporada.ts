@@ -1,5 +1,6 @@
 // Uma época do mundo inteiro, semana a semana. Todas as ligas usam o mesmo
 // modo de simulação; os jogos são independentes da ordem (RNG por jogo).
+import { frasesStaff } from '../../match/staffJogo.ts';
 import { fecharJogoClube } from '../../players/carreira.ts';
 import { ehProvaEuropeia, plantelEuropeu } from '../../regras/listaEuropeia.ts';
 import { CONDICAO } from '../../config/condicao.ts';
@@ -379,6 +380,11 @@ export class Temporada {
     j.ev = { m: [rc.marcadores, rf.marcadores], v: [rc.vermelhos, rf.vermelhos], a: [rc.assistencias, rf.assistencias] };
     j.est = { xg: [Math.round(xgTot[0] * 100) / 100, Math.round(xgTot[1] * 100) / 100], remates: [rc.remates, rf.remates] };
     if (d2) j.detalhado = true;
+    // Prompt 31: o que o staff fez neste jogo (só o clube do utilizador; do registo do próprio jogo).
+    if (j.casa === u || j.fora === u) {
+      const eu = j.casa === u ? 0 : 1;
+      w.motor!.staffUltimoJogo = { chave, dia, adv: eu ? j.casa : j.fora, casa: !eu, frases: frasesStaff(w, eu ? fora : casa, eu, [j.r.gc, j.r.gf], d2?.lances, d2?.defendidos) };
+    }
   }
 
   /** Simula a semana actual de todas as competições. Devolve os jogos jogados. */

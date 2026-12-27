@@ -13,6 +13,9 @@ import { Rng, hash32 } from '../core/rng.ts';
 import { exJogador } from '../pessoas/carreira.ts';
 import { DEADLINE } from '../config/romano.ts';
 import { EFEITO_DD } from '../config/direccao.ts';
+import { BALNEARIO_STAFF } from '../config/staffEfeitos.ts';
+import { autoridadeMes, passoRecuperacao, quedaMoral } from '../staff/balneario.ts';
+import { factorSalarios, rondasNegociador } from '../staff/efeitos.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { DESVIOS, CONTEXTO as CTX, RELACOES as REL, CONTRAPARTE as CPT, NOME_TACTICA, type Tactica } from '../config/desvios.ts';
 import type { Contextos } from '../club/desvios.ts';
@@ -804,7 +807,10 @@ export class Mercado {
             ativos = ativos.filter((x) => x.maximo >= preco);
           }
           ganha = [n, ...outros].sort((a, b) => b.maximo - a.maximo)[0];
-          ganha.oferta = Math.round(Math.max(ganha.oferta, Math.min(ganha.maximo, preco)) / 10000) * 10000;
+          let final = Math.min(ganha.maximo, preco);
+          // 27/12/2026: o leilão também respeita o tecto dos negócios muito caros (≥ 150 M€ só por quem o justifica).
+          if (n.tipo === 'transferencia' && !vendeUtil) final = tectoCaroJogador(w, n.jogador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao), final);
+          ganha.oferta = Math.round(Math.max(ganha.oferta, final) / 10000) * 10000;
           for (const x of [n, ...outros]) x.rondas.push({ dia: n.dia, texto: `leilão entre ${[n, ...outros].map((y) => w.clubes[y.comprador].nome).join(' e ')}: o preço sobe até ${M(ganha.oferta)}` });
         }
         ganha.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} aceita ${M(ganha.oferta)} do ${w.clubes[ganha.comprador].nome}` });
@@ -818,8 +824,9 @@ export class Mercado {
       // Prompt 18: táctica do comprador (IA) e estado do momento (prazo).
       const ef = e.ia.mente.efeitoTactica(n.tactica);
       if (n.tactica === 'ultimato' && (resp === 'recusar' || resp.contra > n.maximo)) return this.falhar(n, `ultimato recusado: o ${cn} retira a oferta`);
-      if (n.tactica && n.tactica !== 'ultimato' && n.respostas > N.rondas_max + ef.rondas + e.ia.mente.rondasExtra(n.comprador)) return this.falhar(n, 'negociação arrastada: o comprador desiste');
-      if (!n.tactica && n.respostas > N.rondas_max) return this.falhar(n, 'negociação arrastada: o comprador desiste');
+      const maisRondas = rondasNegociador(w, n.comprador);
+      if (n.tactica && n.tactica !== 'ultimato' && n.respostas > N.rondas_max + maisRondas + ef.rondas + e.ia.mente.rondasExtra(n.comprador)) return this.falhar(n, 'negociação arrastada: o comprador desiste');
+      if (!n.tactica && n.respostas > N.rondas_max + maisRondas) return this.falhar(n, 'negociação arrastada: o comprador desiste');
       // Bluff (uma vez): o comprador diz ter outro alvo; um vendedor pouco paciente baixa o pedido, os outros notam e a relação piora.
       if (n.tactica === 'bluff' && n.bluff === undefined) {
         const mt = e.ia.mente, cola = hash32('bluff', w.semente, n.id) / 4294967296 < 1 - mt.paciencia[n.vendedor];
@@ -1009,6 +1016,8 @@ export class Mercado {
     // Donos ricos e ambiciosos pagam acima do mercado para atrair reforços (pago com as injecções).
     const dn = w.economia!.donos[comprador];
     if (tipo !== 'emprestimo' && dn && PREMIO_SALARIAL_DONO[dn.tipo]) sal *= 1 + PREMIO_SALARIAL_DONO[dn.tipo] * Math.max(0, dn.atributos.ambicao - 10) / 10;
+    // Director desportivo do comprador (Prompt 31): ±5% do salário, contra a média da liga.
+    if (tipo !== 'emprestimo') sal *= factorSalarios(w, comprador);
     return Math.round(Math.min(tectoSalario(w, comprador), sal) / 1000) * 1000;
   }
 
@@ -1016,7 +1025,7 @@ export class Mercado {
   private pressaoRecusada(n: Negocio) {
     const st = this.w.jogadores!, k = this.contratos, j = n.jogador;
     k.descontentamento[j] = Math.min(100, k.descontentamento[j] + IV.descontentamento_recusa);
-    st.moral[j] = Math.max(1, st.moral[j] - IV.moral_recusa);
+    st.moral[j] = Math.max(1, st.moral[j] - quedaMoral(this.w, st.clube[j], j, IV.moral_recusa, n.dia));
     if (k.descontentamento[j] >= DECISAO.pede_saida && k.listado[j] === 0) k.listado[j] = 2;
     this.util?.avisar(n.dia, `${st.nomes[j]} queria ir para o ${this.w.clubes[n.comprador].nome} e não gostou da recusa: a moral desce.`);
   }
@@ -1255,7 +1264,7 @@ export class Mercado {
     const pl = this.plantel(c).filter((x) => x !== j);
     const max = Math.max(0, ...pl.map((x) => st.salario[x]));
     if (max > 0 && st.salario[j] > CONTRATO.estrutura_limite * max) {
-      for (const x of pl.sort((a, b) => st.salario[b] - st.salario[a]).slice(0, 5)) st.moral[x] = Math.max(1, st.moral[x] - CONTRATO.estrutura_moral);
+      for (const x of pl.sort((a, b) => st.salario[b] - st.salario[a]).slice(0, 5)) st.moral[x] = Math.max(1, st.moral[x] - quedaMoral(this.w, c, x, CONTRATO.estrutura_moral, st.fimContrato[j]));
     }
   }
 
@@ -1398,7 +1407,7 @@ export class Mercado {
           if (mn.parteUltimo(j, refMes) < em.minutos - MIN.promessa_falha) mn.promessaFalhada[j]++; else mn.promessaFalhada[j] = 0;
           if (mn.promessaFalhada[j] >= MIN.promessa_meses) {
             mn.promessaFalhada[j] = 0;
-            st.moral[j] = Math.max(1, st.moral[j] - MIN.promessa_moral);
+            st.moral[j] = Math.max(1, st.moral[j] - quedaMoral(w, c, j, MIN.promessa_moral, dia));
             e.ia.mente.mexerRelacao(em.dono, c, MIN.promessa_relacao);
             if (this.util?.clube === em.dono) this.util.avisar(dia, `O ${w.clubes[c].nome} não está a dar a ${st.nomes[j]} os minutos prometidos no empréstimo.`);
           }
@@ -1491,16 +1500,23 @@ export class Mercado {
    *  jogador influente muito descontente arrasta o balneário. */
   private reverInsatisfacao(c: number, pl: number[], plano: PlanoClube, dia: number, mes: number, doUtil: boolean) {
     const st = this.w.jogadores!, k = this.contratos, D = DECISAO;
+    // Autoridade do treinador (Prompt 31): contestação da estrela ou desgaste do grupo.
+    const a = autoridadeMes(this.w, c, dia);
+    if (a && doUtil) {
+      const t = this.w.motor!.treinadores[c], r = this.w.motor!.relacao;
+      if (a.tipo === 'contesta' && r) r.conflito = Math.min(100, r.conflito + BALNEARIO_STAFF.contesta.conflito);
+      this.util?.avisar(dia, a.tipo === 'contesta' ? `${st.nomes[a.j]} contestou ${t.nome} no balneário: o treinador tem pouca autoridade para o segurar.` : `O grupo está cansado da dureza de ${t.nome}: a moral de alguns jogadores desce.`);
+    }
     let contagia = -1;
     for (const [i, j] of pl.entries()) {
       const d = k.descontentamento[j];
       if (k.listado[j] === 2 && d < D.retira_pedido && (j >= this.minutos.cap || this.minutos.defice[j] < MIN.defice_moral)) k.listado[j] = 0;
       if (!doUtil && k.listado[j] === 1 && (mes === 1 || mes === 8) && plano.lugar.has(j) && !plano.excedentes.some((x) => x.j === j)) k.listado[j] = 0;
-      if (d < D.moral_descontente) { const dif = D.moral_referencia - st.moral[j]; if (Math.abs(dif) >= 2) st.moral[j] += Math.sign(dif); }
+      if (d < D.moral_descontente) st.moral[j] += passoRecuperacao(this.w, c, j, D.moral_referencia - st.moral[j], dia);
       if (d >= D.influente_minimo && contagia < 0 && (i < D.influente_top || st.atr[j * N_ATR + IDX.lid] >= D.influente_lideranca)) contagia = j;
     }
     if (contagia < 0) return;
-    for (const j of pl) if (j !== contagia && st.moral[j] > D.contagio_minimo) st.moral[j]--;
+    for (const j of pl) if (j !== contagia && st.moral[j] > D.contagio_minimo) st.moral[j] -= quedaMoral(this.w, c, j, 1, dia);
     if (doUtil) this.util!.avisar(dia, `${st.nomes[contagia]} está muito insatisfeito e tem peso no balneário: a moral do plantel desceu.`);
   }
 
@@ -1718,13 +1734,13 @@ export class Mercado {
         if ((st.fimContrato[melhor] - segunda) / 30 <= CONTRATO.pre_contrato_meses && this.contratos.preContrato[melhor] < 0) { this.abrir('pre_contrato', melhor, c, segunda + rng.int(0, 4), 0, 0, rng); continue; }
         // Prompt 18: táctica de negociação (pelo estado do momento) e agressividade.
         const tac = mt.tactica(c, segunda, melhor), ef = mt.efeitoTactica(tac), agr = mt.agressividade(c);
-        const oferta = Math.min(pp.preco, pp.preco * (IA.oferta_inicial[0] + rng.next() * (IA.oferta_inicial[1] - IA.oferta_inicial[0])) * (1 - EFEITO_DD.oferta_inicial * dN('negociacao')) * ef.oferta * agr);
+        const oferta = Math.min(pp.preco, pp.preco * (IA.oferta_inicial[0] + rng.next() * (IA.oferta_inicial[1] - IA.oferta_inicial[0])) * ef.oferta * agr);
         // Lance máximo: +15% sobre o pedido; a estrela e o desespero (titular em falta nas últimas semanas) vão mais longe.
         const D = PLANO_PLANTEL.desespero;
         const desespero = n.motivo === 'profundidade' && n.urgencia >= PLANO_PLANTEL.urgencia.titular_em_falta && fim - segunda <= D.semanas * 7;
         // O analítico não passa do pedido; em desvio (ou "acima") vai até x × o pedido.
         const base = arqC === 'analitico' && !n.estrela && !desespero ? DE.lance_analitico : 1.15;
-        const lance = (desvioCompra && tipoDesvio === 'acima' ? DE.lance_desvio : n.estrela ? E.lance_maximo : desespero ? D.lance_maximo : base) * (1 - EFEITO_DD.lance_maximo * dN('negociacao')) * ef.lance * agr;
+        const lance = (desvioCompra && tipoDesvio === 'acima' ? DE.lance_desvio : n.estrela ? E.lance_maximo : desespero ? D.lance_maximo : base) * ef.lance * agr;
         const nt = this.abrir('transferencia', melhor, c, segunda + rng.int(0, 4), oferta, Math.min(desvioCompra && tipoDesvio === 'acima' ? Math.max(orcN, Math.min(pagavel, mp * lance)) : orcN, mp * lance), rng);
         if (nt) { nt.tactica = tac; nt.rondas.push({ dia: nt.dia, texto: `táctica do ${w.clubes[c].nome}: ${NOME_TACTICA[tac]}` }); }
         if (nt && n.estrela) nt.estrela = true;
@@ -1865,9 +1881,7 @@ export class Mercado {
         }
         if (melhor < 0) continue;
         this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
-        // O director desportivo do comprador negoceia também o que lhe oferecem.
-        const dd = e.direccao?.ddN(melhor, 'negociacao') ?? 0;
-        const n = this.abrir('transferencia', j, melhor, segunda + rng.int(0, 4), Math.round((preco * O.preco * (1 - EFEITO_DD.oferta_inicial * dd)) / 1e4) * 1e4, Math.round((preco * 1.05 * (1 - EFEITO_DD.lance_maximo * dd)) / 1e4) * 1e4, rng);
+        const n = this.abrir('transferencia', j, melhor, segunda + rng.int(0, 4), Math.round((preco * O.preco) / 1e4) * 1e4, Math.round((preco * 1.05) / 1e4) * 1e4, rng);
         if (n) n.porque = `oferecido pelo ${w.clubes[c].nome}`;
       }
     }

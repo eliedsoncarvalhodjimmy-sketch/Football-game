@@ -3112,3 +3112,25 @@ cerca de 6,5 dos 10 asiáticos.
 - (27/12/2026) Prompt 30, editor: mudar o OVR mexe no ajuste pessoal e não nos atributos; um OVR acima do potencial é recusado com aviso.
 - (27/12/2026) Prompt 30, telemóvel: nas listas o cargo passa para baixo do nome e o OVR e o potencial ficam logo ao lado; a coluna de atributos só aparece em ecrãs largos (no telemóvel estão na ficha).
 - (27/12/2026) Prompt 30, reformas do staff: o lugar vai para o melhor livre só se valer pelo menos o mesmo que alguém novo da distribuição do clube. Antes entrava sempre um livre e a média do mundo descia de geração em geração.
+- (27/12/2026) Prompt 31, regra geral: o jogo lê os 22 atributos do staff; o OVR serve só para escolher gente. Única excepção: o OVR do médico-chefe soma até ±0,2 à Fisioterapia. Tudo em `src/config/staffEfeitos.ts` e `src/staff/efeitos.ts`.
+- (27/12/2026) Prompt 31, efeitos antigos retirados: bónus do treinador na força (era 1% por 10 pontos de OVR), bónus do treinador de GR, do analista e do assistente em jogo, bónus de treino do staff, «desenvolvimento» do treinador, taxa e dias de lesão pelo nível, e a «táctica» do Prompt 30 (agora é a média dos 7 valores por fase).
+- (27/12/2026) Prompt 31, Trabalho com jovens: referências medidas no save (percentis 5, 50 e 95 dos clubes: 13,4 / 17,7 / 19,8). O staff do Sub-21 e do Sub-18 conta só nesta área. O analista de recrutamento não conta na Análise de dados.
+- (27/12/2026) Prompt 31, cargo em falta no arranque: pessoa gerada ao nível mediano da liga (quando a liga tem pelo menos 3 reais no cargo). Cargo que fica vago no jogo: efeito −1 até contratar.
+- (27/12/2026) Prompt 31, estilo secundário do treinador: o estilo, fora do principal, cujos mínimos melhor batem com o que sabe. Valores por fase editados à mão ganham fase a fase; editar «Conhecimento táctico» sobe ou desce os 7 por igual.
+- (27/12/2026) Prompt 31, modo rápido: os efeitos entram como multiplicadores finais da força. Afinado para staff forte contra fraco, no mesmo plantel, dar 0,10 a 0,30 pontos por jogo (medido: 0,24 a 0,30). No modo detalhado e no 2D o mesmo efeito entra no duelo; nunca nos dois no mesmo jogo.
+- (27/12/2026) Prompt 31, partes assumidas: 30% dos cartões são protestos ou indisciplina; 24% dos golos esperados vêm de bolas paradas; no 2D um golo conta como bola parada até 12 segundos depois do canto ou livre.
+- (27/12/2026) Prompt 31, preparação: treinador ou adjunto novo baixa-a 25 pontos, que voltam em 35 dias. O entrosamento já recomeçava sozinho com treinador novo, por isso não se mexeu.
+- (27/12/2026) Prompt 31, palestra: o tom certo dá um pouco de moral e o errado tira, com probabilidades que deixam a moral média do mundo na mesma.
+- (27/12/2026) Prompt 31, evolução: 1 ponto antigo de «desenvolvimento» = 2,5%. Staff até ±10% e, com os campos de treino, até ±15%; a intensidade escolhida para o treino fica fora deste tecto. A repartição pelos atributos (até ±30%) é acertada por posição para a soma não mudar.
+- (27/12/2026) Prompt 31, recaídas: são a fracção das lesões já usada no Prompt 23; a Fisioterapia mexe nela até ±10%.
+- (27/12/2026) Prompt 31, escolha do onze e jovens prontos: só um avaliador abaixo da mediana erra; da mediana para cima a escolha é a que já havia.
+- (27/12/2026) Prompt 31, sugestão de foco de treino: vale 28 dias; aceite em parte conta metade. Usa a mesma resposta do treinador das outras sugestões.
+- (27/12/2026) Prompt 31, mercado: preço ±6% por director (vendedor e comprador). Salários e comissões ±5% medidos contra a média da liga: contra o mundo, todos os clubes pequenos pagavam mais e mais 5% deles entravam em sanções.
+- (27/12/2026) Prompt 31, fuga de interesse: com director fraco, um clube de reputação parecida (±12) e com falta na posição pode abrir negociação a 85% do pedido.
+- (27/12/2026) Prompt 31, IA: contrata para a área com pior efeito; o formador dá prioridade a Trabalho com jovens; os 5 últimos da liga por reputação dão prioridade a Defesa e Bolas paradas.
+- (27/12/2026) Prompt 31, avaliar staff: só o director desportivo conta. A previsão «o que muda se o contratares» erra mais quando ele avalia mal.
+- (27/12/2026) Prompt 31, salários do staff: pesos ×0,82, mínimo de 15 000 para 10 000 € e treinador ×0,93, porque os cargos novos do Prompt 30 tinham subido o custo e punham mais clubes em sanções.
+- (27/12/2026) Prompt 31, leilões da IA: respeitam o tecto dos 150 M€ (só acima disso por quem vale 100 M€ ou por um talento absurdo). O leilão era o único caminho que o furava.
+- (27/12/2026) Prompt 31, desconto dos excedentes: deixa de depender do director desportivo. A Negociação já mexe no preço até ±6%; com os dois, o mesmo director contava duas vezes.
+- (27/12/2026) Prompt 31, IA: um clube com a caixa negativa não gasta em staff melhor. Quem repõe um membro levado por outro clube paga pelo seu próprio orçamento (antes contava 30% da receita do comprador).
+- (27/12/2026) Taças: quando faltam semanas livres (ex.: supertaça adiada para o meio da semana), as eliminatórias a duas mãos passam a uma, a começar pelas últimas. Num dos mundos de teste a época não arrancava.

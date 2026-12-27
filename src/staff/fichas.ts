@@ -90,6 +90,8 @@ export class FichasStaff {
   uid = new Uint32Array(0);
   /** OVR no fim de cada época: 1 byte por pessoa e época (0 = ainda não existia). */
   hist: { ano: number; v: Uint8Array }[] = [];
+  /** Sobe sempre que muda alguma ficha (a cache dos efeitos de cada clube, src/staff/efeitos.ts, compara-a). */
+  versao = 0;
 
   constructor(public semente: number) {}
 
@@ -145,6 +147,7 @@ export class FichasStaff {
 
   /** Cria (ou refaz) a ficha: com atributos conhecidos, ou tirados da distribuição da função para aquele OVR. */
   criar(id: string, d: DadosFicha): number {
+    this.versao++;
     let i = this.linhas.get(id) ?? -1;
     if (i < 0) {
       i = this.vagas.pop() ?? this.ids.length;
@@ -183,13 +186,13 @@ export class FichasStaff {
     const i = this.linhas.get(de);
     if (i === undefined || de === para) return;
     this.apagar(para);
-    this.linhas.delete(de); this.linhas.set(para, i); this.ids[i] = para;
+    this.linhas.delete(de); this.linhas.set(para, i); this.ids[i] = para; this.versao++;
   }
 
   apagar(id: string) {
     const i = this.linhas.get(id);
     if (i === undefined) return;
-    this.linhas.delete(id); this.ids[i] = ''; this.vagas.push(i);
+    this.linhas.delete(id); this.ids[i] = ''; this.vagas.push(i); this.versao++;
   }
 
   /** Fica só quem continua no mundo (reformados e quem deixou a profissão libertam a linha). */
@@ -244,7 +247,7 @@ export class FichasStaff {
   /** Muda de função: recalcula o OVR com os pesos novos, a aptidão e metade do ajuste pessoal. */
   mudarGrupo(i: number, g: GrupoFicha) {
     if (i < 0 || this.grupo[i] === G[g]) return;
-    this.grupo[i] = G[g];
+    this.grupo[i] = G[g]; this.versao++;
     this.ovr[i] = this.calcular(i);
   }
 
@@ -258,13 +261,14 @@ export class FichasStaff {
       this.ajuste[i] = Math.round((alvo - this.formula(i, this.grupo[i])) * 10);
       if (this.pot[i] < alvo) this.pot[i] = alvo;
     }
-    this.marca[i] |= EDITADO;
+    this.marca[i] |= EDITADO; this.versao++;
     this.ovr[i] = this.calcular(i);
   }
 
   /** Soma `d` pontos de OVR através dos atributos (com a fracção). Devolve o que conseguiu aplicar. */
   aplicar(i: number, d: number, rng: Rng): number {
     if (!d) return 0;
+    this.versao++;
     const g = this.grupo[i], p = PESOS[g], b = FORMULA[GRUPOS_STAFF[g]].b;
     const apt = g === this.grupo0[i] ? 1 : factorAptidao(APT_DO_GRUPO[g] < 0 ? 10 : this.apt[i * N_APT + APT_DO_GRUPO[g]]);
     // Parte de cada atributo: os da função primeiro (pelo peso, com alguma variação); no declínio, a ordem de queda.

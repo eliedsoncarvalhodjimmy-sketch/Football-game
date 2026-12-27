@@ -22,6 +22,8 @@ export class QuadroStaff {
   /** Clube (−1: sem clube no jogo), função do FM, equipa secundária (1), idade, salário anual e fim do contrato. */
   clube: number[] = []; funcao: number[] = []; sec: number[] = []; idade: number[] = []; salario: number[] = []; fim: number[] = [];
   private seq = 0;
+  /** Sobe quando alguém entra, sai ou muda (cache dos efeitos, src/staff/efeitos.ts). */
+  versao = 0;
 
   constructor(public w: World) {}
   get n() { return this.ids.length; }
@@ -35,9 +37,10 @@ export class QuadroStaff {
   porClube(): Map<number, number[]> { const m = new Map<number, number[]>(); this.clube.forEach((c, i) => { (m.get(c) ?? m.set(c, []).get(c)!).push(i); }); return m; }
 
   private por(p: Omit<PessoaQuadro, 'real'>, i = this.ids.length) {
+    this.versao++;
     this.ids[i] = p.id; this.nomes[i] = p.nome; this.paises[i] = p.pais; this.clube[i] = p.clube; this.funcao[i] = p.funcao; this.sec[i] = p.sec; this.idade[i] = p.idade; this.salario[i] = p.salario; this.fim[i] = p.fim;
   }
-  private apagar(i: number) { const u = this.ids.length - 1; for (const k of LISTAS) { const l = this[k] as unknown[]; l[i] = l[u]; l.length = u; } }
+  private apagar(i: number) { this.versao++; const u = this.ids.length - 1; for (const k of LISTAS) { const l = this[k] as unknown[]; l[i] = l[u]; l.length = u; } }
 
   salarioDe(c: number, f: number, ovr: number): number {
     const cargo = CARGOS_DO_GRUPO[grupoDaFuncao(f)]?.[0] ?? 'coach';

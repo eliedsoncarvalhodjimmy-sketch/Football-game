@@ -9,7 +9,8 @@
 import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
 import { maxTrocas, situacao, troca } from './criterio.ts';
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
-import { ctTreinador } from '../coaches/ct.ts';
+import { ctClube } from '../staff/efeitos.ts';
+import { staff2D } from './staffJogo.ts';
 import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
 import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
 import { PAPEIS, POSICOES } from '../config/papeis.ts';
@@ -48,10 +49,12 @@ export interface Resumo2D {
   estat?: EstatJogo2D;
   /** Mudanças tácticas dos treinadores durante o jogo (18/12/2026). */
   tacticas?: { e: 0 | 1; min: number; de: string; para: string; motivo: string }[];
+  /** Penáltis defendidos por cada equipa no tempo normal (Prompt 31). */
+  defendidos?: [number, number];
 }
 
 /** Um lance do jogo para o ecrã: golo (a = assistência), autogolo, cartões, substituição (j entra, a sai), lesão. */
-export interface Lance2D { min: number; e: 0 | 1; tipo: 'golo' | 'autogolo' | 'amarelo' | 'segundo_amarelo' | 'vermelho' | 'sub' | 'lesao'; j: number; a?: number; penalti?: boolean }
+export interface Lance2D { min: number; e: 0 | 1; tipo: 'golo' | 'autogolo' | 'amarelo' | 'segundo_amarelo' | 'vermelho' | 'sub' | 'lesao'; j: number; a?: number; penalti?: boolean; /** Golo nascido de um canto ou livre perto da baliza (Prompt 31). */ bp?: 'canto' | 'livre' }
 
 /** Estatísticas de equipa (casa, fora) num momento do jogo. Posse em %. */
 export interface EstatJogo2D { posse: [number, number]; remates: [number, number]; aBaliza: [number, number]; xg: [number, number]; cantos: [number, number];
@@ -98,10 +101,7 @@ export function estilo2D(w: World, c: number): Estilo2D {
 }
 
 /** CT do treinador do clube por fase (src/coaches/ct.ts); sem treinador, a equipa aplica o estilo por inteiro. */
-export function ct2D(w: World, c: number) {
-  const t = w.motor!.treinadores[c];
-  return t ? ctTreinador(t) : undefined;
-}
+export const ct2D = (w: World, c: number) => ctClube(w, c);
 
 /** Jogador do Motor2D (atributos com o factor do jogo, ocultos, pés, condição) num lugar com posição e papel. */
 function jogadorBase2D(w: World, j: number, factor: number, dia: number, numero: number, pos: string, papel: string): JogadorBase2D {
@@ -158,8 +158,8 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
   return {
     semente, bancos, pLesao, xgEsperado: xgJogo(w, casa, fora, neutro, Rng.de(0, 'xg2d', semente)).map((x) => Math.round(x * 1000) / 1000) as [number, number], adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
     equipas: [
-      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
-      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
+      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), staff: staff2D(casa.staff, ct2D(w, casa.clube)), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
+      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), staff: staff2D(fora.staff, ct2D(w, fora.clube)), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
     ],
   };
 }
@@ -318,11 +318,13 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
         if (mudancas[e] >= T.max_mudancas) continue;
         const eq = s.equipas[e], emJogo = s.jogadores.filter((j) => j.equipa === e).length, dif = s.estat.golos[e] - s.estat.golos[1 - e];
         const estilo = cfg.equipas[e].estilo, ofens = T.estilos_ofensivos.includes(estilo), defens = T.estilos_defensivos.includes(estilo);
+        // Conhecimento táctico (Prompt 31): quem sabe mais percebe mais cedo que o plano não está a resultar.
+        const rev = cfg.equipas[e].staff?.revisao ?? 0;
         const p = T.prob_minuto * (cfg.adaptabilidade?.[e] ?? 10) / 20;
         let nova: string | undefined, motivo = '';
         if (emJogo < 11 && emJogo < jogadoresAntes[e]) { nova = dif > 0 && minuto >= T.minuto_defender ? T.fechar.defensivo : T.com_dez[eq.formacao]; motivo = 'INFERIORIDADE'; }
-        else if (dif < 0 && minuto >= T.minuto_atacar && rng.chance(p * (ofens ? T.perfil : 1))) { nova = T.atacar[eq.formacao]; motivo = 'ATACAR'; }
-        else if (dif > 0 && dif <= 2 && minuto >= T.minuto_defender && !ja[e].has('FECHAR') && rng.chance(p * (defens ? T.perfil : 1))) { nova = defens ? T.fechar.defensivo : T.fechar.outros; motivo = 'FECHAR'; }
+        else if (dif < 0 && minuto >= T.minuto_atacar + rev && rng.chance(p * (ofens ? T.perfil : 1))) { nova = T.atacar[eq.formacao]; motivo = 'ATACAR'; }
+        else if (dif > 0 && dif <= 2 && minuto >= T.minuto_defender + rev && !ja[e].has('FECHAR') && rng.chance(p * (defens ? T.perfil : 1))) { nova = defens ? T.fechar.defensivo : T.fechar.outros; motivo = 'FECHAR'; }
         jogadoresAntes[e] = emJogo;
         if (!nova || nova === eq.formacao || ja[e].has(motivo + nova)) continue;
         const antes = eq.formacao, ids = m.reorganizar(e, nova);
@@ -485,18 +487,21 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   // Lances para o ecrã.
   const L: Lance2D[] = [];
   const minDe = (tick: number) => Math.min(90, Math.floor(tick / 600) + 1);
-  let penaltiAte = -1;
+  let penaltiAte = -1, bpAte = -1, bpDe: 0 | 1 = 0, bpTipo: 'canto' | 'livre' = 'canto';
+  const defendidos: [number, number] = [0, 0];
   for (let i = 0; i < m.registo.length; i++) {
     const x = m.registo[i], j = idx(x.jogador);
     if (x.tipo === 'remate') penaltiAte = x.subtipo === 'PENALTI' ? x.tick + SALTAR_2D.penalti_ticks : -1;
+    if (x.tipo === 'defesa' && x.tick <= penaltiAte) defendidos[x.equipa]++;
+    if (x.tipo === 'reposicao') { bpAte = x.subtipo === 'canto' || (x.subtipo === 'livre' && Math.abs(x.x - 52.5) > 17.5) ? x.tick + SALTAR_2D.bola_parada_ticks : -1; bpDe = x.equipa; bpTipo = x.subtipo === 'livre' ? 'livre' : 'canto'; }
     if (x.tipo === 'golo') {
       const g = autoriaGolo(m.registo, i);
-      L.push(g.autogolo ? { min: minDe(x.tick), e: x.equipa, tipo: 'autogolo', j } : { min: minDe(x.tick), e: x.equipa, tipo: 'golo', j, a: g.assistencia ? idx(g.assistencia) : undefined, penalti: x.tick <= penaltiAte || undefined });
+      L.push(g.autogolo ? { min: minDe(x.tick), e: x.equipa, tipo: 'autogolo', j } : { min: minDe(x.tick), e: x.equipa, tipo: 'golo', j, a: g.assistencia ? idx(g.assistencia) : undefined, penalti: x.tick <= penaltiAte || undefined, ...(x.tick <= bpAte && x.equipa === bpDe && x.tick > penaltiAte ? { bp: bpTipo } : {}) });
     } else if (x.tipo === 'cartao' && j >= 0) L.push({ min: minDe(x.tick), e: x.equipa, tipo: x.subtipo === 'SEGUNDO_AMARELO' ? 'segundo_amarelo' : x.subtipo === 'VERMELHO' ? 'vermelho' : 'amarelo', j });
     else if (x.tipo === 'substituicao') L.push({ min: minDe(x.tick), e: x.equipa, tipo: 'sub', j, a: idx(x.outro) });
     else if (x.tipo === 'lesao') L.push({ min: minDe(x.tick), e: x.equipa, tipo: 'lesao', j });
   }
-  r.lances = L;
+  r.lances = L; r.defendidos = defendidos;
   r.estat = estatAgora(s.estat);
   if (tacticas.length) r.tacticas = tacticas;
   return r;

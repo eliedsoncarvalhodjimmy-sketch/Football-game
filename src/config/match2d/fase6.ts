@@ -65,6 +65,8 @@ export const TACTICA_JOGO = {
  *  ((1−peso)·prior + peso·ritmo de xG observado), peso = fracção jogada (até `peso_jogo_max`); prior =
  *  golos_base × (força/força adversária)^expoente (a vantagem de casa já vem nos atributos). Força = média dos `atributos` dos que estão em campo. */
 export const SALTAR_2D = {
+  /** Um golo até isto depois de um canto ou livre conta como nascido da bola parada (Prompt 31). */
+  bola_parada_ticks: 120,
   /** Golos esperados sem base do modelo rápido; tecto por equipa (jogo inteiro); com menos jogadores, (n/adv)^expoente. */
   golos_base: 1.35, xg_max: 3.2, expoente_inferioridade: 1.5, peso_jogo_max: 0.7, minimo_jogado: 0.05,
   /** Estatísticas do resto do jogo (19/12/2026): ritmo típico de uma equipa por 90 minutos no motor 2D (medido em jogos

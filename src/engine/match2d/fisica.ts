@@ -121,10 +121,10 @@ export function quebraCansaco(j: Jogador2D): number {
 
 /** Um passo de cansaço depois de o jogador se mexer `d` metros (dt s). Os limites com a quebra recalculam-se quando a
  *  quebra muda mais de 0,5 pontos percentuais. */
-export function gastar(j: Jogador2D, d: number, dt: number) {
+export function gastar(j: Jogador2D, d: number, dt: number, desgaste = 1) {
   const C = CANSACO, v = d / dt;
   // Prompt 13: a capacidade de trabalho faz correr mais (gasta mais); a resistência já entra no ritmo.
-  const ritmo = (C.res_base - C.res_ponto * at(j, 'res')) * factorCansaco(10, at(j, 'ctr'));
+  const ritmo = (C.res_base - C.res_ponto * at(j, 'res')) * factorCansaco(10, at(j, 'ctr')) * desgaste;
   j.condicao -= (d * (C.por_km + (v > C.sprint_ms ? C.sprint_por_km : 0)) / 1000) * ritmo;
   if (v < C.recupera_v) j.condicao += C.recupera_s * dt;
   j.condicao = Math.max(0, Math.min(1, j.condicao));

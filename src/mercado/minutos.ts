@@ -3,6 +3,7 @@
 // destino dos empréstimos usam estes valores guardados (nada percorre os planteis por semana).
 import { MINUTOS as K } from '../config/minutos.ts';
 import { POSICOES } from '../config/papeis.ts';
+import { quedaMoral } from '../staff/balneario.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
 
@@ -106,7 +107,7 @@ export class MinutosJogadores {
     // Férias e lesões não contam: o défice fica como estava (25/12/2026).
     const d = parado ? this.defice[j] : clamp(this.defice[j] * K.defice_esquecimento + falta, 0, K.defice_max);
     this.defice[j] = d;
-    if (!parado && d >= K.defice_moral) st.moral[j] = Math.max(1, st.moral[j] - 1);
+    if (!parado && d >= K.defice_moral) st.moral[j] = Math.max(1, st.moral[j] - quedaMoral(this.w, st.clube[j], j, 1, dia));
     if (comJogos) this.mesesSem[j] = real < K.sem_minutos && nec >= 0.6 ? Math.min(255, this.mesesSem[j] + 1) : 0;
     return { pedeSaida: d >= K.defice_pede_saida, semMinutos: this.mesesSem[j] };
   }

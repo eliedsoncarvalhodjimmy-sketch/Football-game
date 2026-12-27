@@ -17,7 +17,7 @@ export const MERCADO_TREINADORES = {
   reputacao_titulo: 4,
   reputacao_max_variacao: 8,
   /** Salário (€/ano) = fracção da receita do clube × (0,6 + 0,8 × reputação/100). */
-  salario_fraccao_receita: 0.018,
+  salario_fraccao_receita: 0.01674,
   salario_minimo: 30_000,
   /** Contrato: anos (inteiro uniforme) e cláusula de rescisão = salário × anos restantes × x. */
   anos: [1, 4] as [number, number],
