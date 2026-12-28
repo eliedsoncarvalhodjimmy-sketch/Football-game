@@ -18,7 +18,10 @@ const E_GR = new Uint8Array(N_ATR);
 ATRIBUTOS.forEach((a, i) => { if (a.grupo === 'guarda_redes') E_GR[i] = 1; });
 
 /** Vector de relevância (0–1) dos atributos para uma posição, com ênfase no papel preferido. */
+const RELEVANCIA = new Map<number, Float32Array>();
 function relevancia(pos: Posicao, papel: number): Float32Array {
+  const chave = IDX_POS[pos] * 256 + papel, feita = RELEVANCIA.get(chave);
+  if (feita) return feita;
   const papeis = PAPEIS_DA_POSICAO[pos];
   const v = new Float32Array(N_ATR);
   for (const r of papeis) for (let k = 0; k < N_ATR; k++) v[k] += (0.5 * PESOS_PAPEL[r][k]) / papeis.length;
@@ -26,16 +29,21 @@ function relevancia(pos: Posicao, papel: number): Float32Array {
   let m = 0;
   for (let k = 0; k < N_ATR; k++) m = Math.max(m, v[k]);
   for (let k = 0; k < N_ATR; k++) v[k] /= m;
+  RELEVANCIA.set(chave, v);
   return v;
 }
+
+/** Pesos não nulos de cada papel (a soma dá exactamente o mesmo). */
+const ESPARSOS = PESOS_PAPEL.map((v) => { const idx: number[] = [], p: number[] = []; for (let k = 0; k < N_ATR; k++) if (v[k] !== 0) { idx.push(k); p.push(v[k]); } return { idx: Int32Array.from(idx), p: Float64Array.from(p) }; });
 
 /** Adequação média (1–20, contínua) aos papéis da posição. */
 function adequacaoPosicao(atr: Float32Array, pos: Posicao): number {
   const papeis = PAPEIS_DA_POSICAO[pos];
   let s = 0;
   for (const r of papeis) {
+    const { idx, p } = ESPARSOS[r];
     let x = 0;
-    for (let k = 0; k < N_ATR; k++) x += PESOS_PAPEL[r][k] * atr[k];
+    for (let k = 0; k < idx.length; k++) x += p[k] * atr[idx[k]];
     s += x;
   }
   return s / papeis.length;
@@ -82,6 +90,10 @@ export function qualidadesPerfil(id: string, pais: string): string[] {
   return q.slice(0, r.int(EFEITO_PERFIL.qualidades[0], EFEITO_PERFIL.qualidades[1]));
 }
 
+/** Atributos novos do modo gerado, com os índices já resolvidos. */
+const NOVOS_GERADO = Object.entries(G.atributos_novos).map(([id, x]) => ({ k: IDX[id as keyof typeof IDX], c: x.c, desvio: x.desvio, de: Object.entries(x.de).map(([b, p]) => [IDX[b as keyof typeof IDX], p as number] as const) }));
+const VIZINHOS = Object.fromEntries(POSICOES.map((p) => [p, Object.entries(VIZINHANCA[p] ?? {}).map(([q, x]) => [IDX_POS[q as Posicao], x![0], x![1]] as const)]));
+
 /** Cria um jogador com atributos ajustados para o OVR pretendido. Devolve o índice. */
 export function gerarJogador(st: PlayerStore, rng: Rng, o: OpcoesJogador): number {
   const i = st.novo(o.id, o.paisNome ? nomeOrigem(o.paisNome, rng) : nomePessoa(o.pais, rng), o.pais);
@@ -113,7 +125,7 @@ export function gerarJogador(st: PlayerStore, rng: Rng, o: OpcoesJogador): numbe
   // Familiaridade.
   const nat = IDX_POS[o.pos];
   for (let p = 0; p < N_POS; p++) st.fam[i * N_POS + p] = gr || POSICOES[p] === 'GR' ? 1 : rng.int(1, 8);
-  for (const [p, [a, b]] of Object.entries(VIZINHANCA[o.pos] ?? {})) st.fam[i * N_POS + IDX_POS[p as Posicao]] = rng.int(a, b);
+  for (const [p, a, b] of VIZINHOS[o.pos]) st.fam[i * N_POS + p] = rng.int(a, b);
   st.fam[i * N_POS + nat] = rng.int(18, 20);
   st.posNat[i] = nat;
   st.papelPref[i] = papel;
@@ -147,11 +159,11 @@ export function gerarJogador(st: PlayerStore, rng: Rng, o: OpcoesJogador): numbe
     }
   } else {
     // Modo gerado: a partir dos atributos que já existem (regras em config/geracaoJogadores.ts), sem números do FM.
-    for (const [id, x] of Object.entries(G.atributos_novos)) {
-      const k = IDX[id as keyof typeof IDX];
+    for (const x of NOVOS_GERADO) {
+      const k = x.k;
       if (!gr && E_GR[k]) { atr[k] = r13.int(G.atributos_fora_de_posicao[0], G.atributos_fora_de_posicao[1]); continue; }
       let v = x.c;
-      for (const [b, p] of Object.entries(x.de)) v += p * clamp(Math.round(atr[IDX[b as keyof typeof IDX]]), 1, 20);
+      for (const [b, p] of x.de) v += p * clamp(Math.round(atr[b]), 1, 20);
       atr[k] = v + r13.normal(0, x.desvio);
     }
     const pf = G.pe_fraco;

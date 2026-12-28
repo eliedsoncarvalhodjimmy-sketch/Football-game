@@ -11,7 +11,6 @@ import { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Treinador } from '../coaches/store.ts';
 import { escolherOnze } from '../match/onze.ts';
-import { calcularRatings } from '../match/ratings.ts';
 
 const GR_ATR = ATRIBUTOS.map((a) => a.grupo === 'guarda_redes');
 
@@ -29,9 +28,7 @@ export function forcaAlvo(w: World, c: number): number {
 /** Força (média ataque/defesa, antes de modificadores) do onze que o treinador escolhe. */
 export function forcaOnze(w: World, c: number, t: Treinador, dia: number): number {
   const st = w.jogadores!;
-  const e = escolherOnze(st, w.plantel[c], t, dia, Rng.de(1, 'afinacao', c));
-  const r = calcularRatings(st, e.onze);
-  return (r.forcaAtaque + r.forcaDefesa) / 2;
+  return escolherOnze(st, w.plantel[c], t, dia, Rng.de(1, 'afinacao', c), undefined, undefined, { semBanco: true }).valor! / 2;
 }
 
 export function afinarPlantel(w: World, c: number, t: Treinador, dia: number, rng: Rng): number {

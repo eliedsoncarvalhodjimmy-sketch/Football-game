@@ -29,6 +29,7 @@ const PESOS_ESPARSOS = PESOS_PAPEL.map((v) => {
 });
 
 /** Pesos do OVR (Prompt 13) de cada posição, esparsos: índices dos atributos, pesos, peso do pé fraco e constante. */
+const PAPEIS_POS = POSICOES.map((p) => Int32Array.from(PAPEIS_DA_POSICAO[p]));
 export const PESOS_OVR_POS = POSICOES.map((p) => {
   const g = PESOS_OVR[GRUPO_OVR[p]];
   const idx: number[] = [];
@@ -293,17 +294,17 @@ export class PlayerStore {
 
   /** Recalcula a adequação aos papéis e o OVR por posição de um jogador. */
   recalcular(i: number) {
-    const base = i * N_ATR;
+    const base = i * N_ATR, atr = this.atr, adeq = this.adeq, ba = i * N_PAPEIS;
     for (let r = 0; r < N_PAPEIS; r++) {
       const { idx, w } = PESOS_ESPARSOS[r];
       let s = 0;
-      for (let k = 0; k < idx.length; k++) s += w[k] * this.atr[base + idx[k]];
-      this.adeq[i * N_PAPEIS + r] = Math.round(s * 10);
+      for (let k = 0; k < idx.length; k++) s += w[k] * atr[base + idx[k]];
+      adeq[ba + r] = Math.round(s * 10);
     }
     for (let p = 0; p < N_POS; p++) {
-      const papeis = PAPEIS_DA_POSICAO[POSICOES[p]];
+      const papeis = PAPEIS_POS[p];
       let s = 0, mx = 0;
-      for (const r of papeis) { const v = this.adeq[i * N_PAPEIS + r]; s += v; if (v > mx) mx = v; }
+      for (let k = 0; k < papeis.length; k++) { const v = adeq[ba + papeis[k]]; s += v; if (v > mx) mx = v; }
       this.adeqMaxPos[i * N_POS + p] = mx;
       // Modo fm27 (Prompt 13): pesos por posição calibrados contra o CA do FM27 (config/ovr.ts).
       // Modo gerado: OVR = 1 + 99 × (adequação média aos papéis da posição − 1) / 19, como antes.

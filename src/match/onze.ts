@@ -31,6 +31,8 @@ export interface EscolhaOnze {
   /** Valor do plano escolhido ÷ valor do melhor plano possível (≤ 1): adequação da táctica ao plantel. */
   ajuste: number;
   banco: number[];
+  /** Força do onze escolhido: ataque + defesa. */
+  valor?: number;
 }
 
 /** Sorteio estável (0–1) de um par de números. */
@@ -172,7 +174,9 @@ export interface OrientacaoOnze { peso?: (j: number) => number; formacao?: strin
   limite?: (j: number) => number;
   /** Prompt 31: ciência do desporto do clube (com pouca, o treinador vê a condição com erro) e erro de quem avalia o plantel (treinador e
    *  adjuntos), com uma chave estável: um mau avaliador troca jogadores parecidos. */
-  ciencia?: number; erro?: number; chave?: number }
+  ciencia?: number; erro?: number; chave?: number;
+  /** Só interessa a força do onze: não escolhe o banco. */
+  semBanco?: boolean }
 
 /** Tendência do treinador para rodar (0–100; Prompt 32, 4.3): adaptabilidade, gestão de pessoas, trabalho com jovens e estilo, com uma
  *  variação própria e estável. */
@@ -289,10 +293,10 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
     if (js !== escolhido.jogadores) escolhido = avaliar(escolhido.p, js);
   }
   const usados = new Set(escolhido.jogadores);
-  const banco = escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia);
+  const banco = orient.semBanco ? [] : escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia);
   return {
     onze: { formacao: escolhido.p.formacao, papeis: escolhido.p.papeis, jogadores: escolhido.jogadores, instrucoes: t.instrucoes },
-    plano: escolhido.p, mudou, ajuste, banco,
+    plano: escolhido.p, mudou, ajuste, banco, valor: escolhido.valor,
   };
 }
 
