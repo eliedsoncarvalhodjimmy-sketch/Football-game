@@ -323,6 +323,10 @@ td.r, th.r { text-align: right; }
 #aviso-gravar span { font-size: 13px; color: #cfd3da; } #aviso-gravar small { font-size: 11px; color: var(--suave); }
 @media (max-width: 760px) { #aviso-gravar { bottom: 84px; } }
 .banner-esc img { object-position: center 60%; }
+/* 28/12/2026: o símbolo do clube ao lado do título (herdava a posição da fotografia e tapava-o). */
+.banner-esc .bm-topo { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.banner-esc .bm-topo > :first-child { position: static; width: 56px; height: 62px; object-fit: contain; grid-row: 1 / 3; }
+.banner-esc .bm-topo h1 { grid-column: 2; } .banner-esc .bm-topo h1 + span { grid-column: 2; }
 .dash h2 { display: flex; align-items: center; gap: 8px; }
 .dash-pt { width: 10px; height: 10px; border-radius: 50%; background: var(--suave); } .dash-pt.bom { background: var(--bom); } .dash-pt.aviso { background: var(--aviso); } .dash-pt.mau { background: var(--mau); }
 .kpis { display: grid; gap: 10px; }

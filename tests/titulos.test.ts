@@ -1,12 +1,14 @@
 // Prompt 29: histórico de títulos dos clubes (palmarés) e dados do ecrã "Escolhe o teu clube". Ficheiros sintéticos: os reais
 // são privados e nunca entram no repositório (os totais reais só se verificam onde a importação existe).
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { clubesDaCamada, converterTitulos, type IndiceTitulos } from '../src/fm27/titulos.ts';
 import { definirTitulos, historicoDaCompeticao, marcosPalmares, rankingTitulos, vistaPalmares } from '../src/historico/palmares.ts';
 import { cartoesClubes, estrelasReputacao, grauDe, percentis } from '../src/jogo/escolhaClube.ts';
 import { corAcento, htmlClubeEscolha, htmlEstrelas, procurar } from '../src/ui/ecraEscolhaClube.ts';
 import { htmlPalmares, htmlPalmaresEscritorio } from '../src/ui/palmares.ts';
+import { SELECTOR } from '../src/ui/eventosA3.ts';
+import { SELECTOR_A4 } from '../src/ui/eventosA4.ts';
 import { importarDadosReais, lerZipDadosReais } from '../src/dadosReais/importarZip.ts';
 import { DATA_SOURCE, FICHEIROS_FM27 as F } from '../src/config/fm27.ts';
 import { ESCOLHA_CLUBE, MARCOS_PALMARES } from '../src/config/titulos.ts';
@@ -19,6 +21,8 @@ import { zipSync, strToU8 } from 'fflate';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { mundo, COM_FM27 } from './helpers.ts';
+
+vi.mock('../src/ui/motor.ts', () => ({ pedir: async () => null })); // o worker só existe no browser
 
 const CAB = 'pais,competicao,tipo,nivel,grupo,epoca,ano,clube,fm_uid,nome_no_fm27,observacao,fonte';
 const linha = (x: { comp: string; tipo: string; nivel?: number; grupo?: string; epoca: string; ano: number; clube: string; uid?: number }) => ['X', x.comp, x.tipo, x.nivel ?? '', x.grupo ?? '', x.epoca, x.ano, x.clube, x.uid ?? '', '', '', 't'].join(',');
@@ -163,6 +167,17 @@ describe('palmarés no jogo', () => {
     // Séries: um campeão por grupo.
     expect(historicoDaCompeticao(w, 'ENG3', []).filter((x) => x.anoTitulo === 1951).map((x) => x.grupo)).toEqual(['Norte', 'Sul']);
   });
+});
+
+it('todos os botões tratados em eventosA3.ts e eventosA4.ts estão na lista de toques da aplicação (senão não reagem)', () => {
+  const app = SELECTOR + SELECTOR_A4;
+  for (const [f, ini, fim] of [['eventosA3', 'eventoA3', 'mudancaA3'], ['eventosA4', 'eventoA4', 'mudancaA4']]) {
+    const src = readFileSync(`src/ui/${f}.ts`, 'utf8'), a = src.indexOf(`export async function ${ini}`), b = src.indexOf(`export function ${fim}`);
+    expect(a > 0 && b > a, f).toBe(true);
+    const chaves = [...src.slice(a, b).matchAll(/if \(d\.([a-zA-Z]+)/g)].map((m) => m[1].replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+    expect(chaves.length).toBeGreaterThan(20);
+    expect(chaves.filter((k) => !app.includes(`[data-${k}]`)), f).toEqual([]);
+  }
 });
 
 describe('marcos do palmarés na imprensa', () => {
