@@ -1,6 +1,8 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { ENTRADA } from '../config/entrada.ts';
+import { siglaTv } from '../config/marcadores.ts';
 import { previsaoRegresso, textoRegresso } from '../staff/efeitos.ts';
 import { vistaImpacto, type VistaImpacto } from './vistaImpacto.ts';
 import { vistaProcuraStaff, type FiltrosStaff, type VistaProcuraStaff } from './vistaFichaStaff.ts';
@@ -310,7 +312,9 @@ export interface Resumo {
   destaques: { jogos: Destaque[]; golos: Destaque[]; assist: Destaque[] };
   /** Simulação dia a dia: dias já simulados desta semana e o jogo do utilizador marcado para hoje (pede autorização). */
   diaSemana: number;
-  jogoHoje: (JogoResumo & { cena?: { chave: string; info: InfoJogo2D; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } } }) | null;
+  jogoHoje: (JogoResumo & { cena?: { chave: string; info: InfoJogo2D; cutscene: { idComp: IdCompeticao; primeiraFase: boolean } };
+    /** Entrada em campo (28/12/2026): id da prova, fase ou jornada e estádio. */
+    entrada: { comp: string; fase: string; local: string } }) | null;
   tarefas: { tipo: 'contrato' | 'lesao' | 'treinador' | 'sugestao' | 'pretemporada' | 'gabinete'; texto: string; detalhe: string; jogador?: string }[];
   ultimos: JogoResumo[];
   semanas: number;
@@ -342,6 +346,8 @@ export interface InfoJogo2D {
   rostos?: Record<string, string>;
   /** 18/12/2026: ordem da braçadeira de cada equipa (ids `j<índice>`; o 1.º em campo é o capitão). */
   capitaes?: [string[], string[]];
+  /** 28/12/2026: id da prova (desenho do marcador) e, na 2.ª mão, os golos da 1.ª vistos do lado de quem recebe hoje. */
+  comp: string; primeiraMao?: [number, number];
 }
 
 /** Filme do jogo aos pedaços (centro de jogo, 17/12/2026): o worker manda-os enquanto o dia corre. */
@@ -1344,9 +1350,17 @@ export class Sessao {
       // Cutscene europeia (18/12/2026): os dados vão já no dia do jogo, para abrir ao chegar ao dia e não só ao jogar.
       const chave = `${t.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}`, cutscene = this.infoCutscene(chave);
       const info = cutscene ? this.infoJogo2D(chave, j.casa, j.fora, this.hoje) : null;
-      return { ...this.jogoResumo(t, j), ...(cutscene && info?.dadosCutscene ? { cena: { chave, info, cutscene } } : {}) };
+      const p = parseChave(chave)!, w = this.w!, sede = sedeDoJogo(w, j.comp, t.ano, this.hoje), k = w.clubes[j.casa];
+      const entrada = { comp: j.comp, fase: this.nomeDaFase(p), local: sede ? `${sede.nome} · ${sede.cidade}` : j.neutro ? '' : [k.estadio, k.cidade].filter(Boolean).join(' · ') };
+      return { ...this.jogoResumo(t, j), entrada, ...(cutscene && info?.dadosCutscene ? { cena: { chave, info, cutscene } } : {}) };
     }
     return null;
+  }
+
+  /** Fase ou jornada de um jogo, para a entrada em campo ('' numa taça a um só jogo). */
+  private nomeDaFase(p: NonNullable<ReturnType<typeof parseChave>>): string {
+    if (ENTRADA.europeias.includes(p.comp.split('_')[0])) return p.comp === 'UESC' ? 'Final' : faseContinental(p.comp, p.ronda, p.segundaMao);
+    return this.temporada()?.ligas.has(p.comp) ? `${p.ronda}.ª jornada` : p.segundaMao ? '2.ª mão' : '';
   }
 
   private notarMarcador(epoca: string) {
@@ -1545,11 +1559,18 @@ export class Sessao {
       casa: { nome: w.clubes[casa].nome, sigla: w.clubes[casa].nome_curto, cor: cor(casa)[0] },
       fora: { nome: w.clubes[fora].nome, sigla: w.clubes[fora].nome_curto, cor: cor(fora)[0] },
     } : null;
+    const sigla = (c: number) => siglaTv(w.clubes[c].nome, w.clubes[c].nome_curto);
+    let primeiraMao: [number, number] | undefined;
+    if (p?.segundaMao) for (const t of this.sim?.temporadas.values() ?? []) {
+      const ida = t.jogos.find((j) => j.comp === p.comp && j.ronda === p.ronda && !j.ida && j.casa === fora && j.fora === casa && j.r);
+      if (ida?.r) primeiraMao = [ida.r.gf, ida.r.gc];
+    }
     const lotacao = sede ? 1 : w.economia ? w.economia.ocupacaoJogo(casa, fora, idComp ? 'continental' : 'liga') : 1;
     let competicao = p?.comp ?? '';
     for (const t of this.sim?.temporadas.values() ?? []) { const c = t.comps.find((x) => x.id === p?.comp); if (c) { competicao = c.nome; break; } }
     return {
-      chave, nomes: [w.clubes[casa].nome, w.clubes[fora].nome], siglas: [w.clubes[casa].nome_curto, w.clubes[fora].nome_curto], cores: [cor(casa), cor(fora)], data: dataPt(dia), competicao,
+      chave, nomes: [w.clubes[casa].nome, w.clubes[fora].nome], siglas: [sigla(casa), sigla(fora)], cores: [cor(casa), cor(fora)], data: dataPt(dia), competicao,
+      comp: p?.comp ?? '', ...(primeiraMao ? { primeiraMao } : {}),
       dadosCutscene, escudoCasaId: w.clubes[casa].id, escudoForaId: w.clubes[fora].id, rostos: this.rostosJogo(casa, fora, dia), capitaes: [bracadeira(w, casa, dia).slice(0, 8).map((j) => `j${j}`), bracadeira(w, fora, dia).slice(0, 8).map((j) => `j${j}`)],
       lotacao, jogoImportante: idComp !== null,
     };

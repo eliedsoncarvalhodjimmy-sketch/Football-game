@@ -11,11 +11,11 @@ import { CENTRO_JOGO } from '../config/match2d/fase6.ts';
 import { FORMAS_2D } from '../config/match2d/formacoes.ts';
 import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import { escudo } from './icones.ts';
+import { actualizarMarcador, htmlMarcador, relogioTv, type DadosMarcador } from './marcadorTv.ts';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Apelido para os painéis (o último nome; com partícula, os dois últimos). */
 const apelido = (n: string) => { const p = n.trim().split(/\s+/); if (p.length < 2) return n; const u = p[p.length - 1], a = p[p.length - 2]; return /^(de|da|do|dos|van|von|di|del|le|el|al)$/i.test(a) ? `${a} ${u}` : u; };
-const relogio = (tick: number) => `${Math.floor(tick / 600)}:${String(Math.floor((tick / 10) % 60)).padStart(2, '0')}`;
 const minuto = (tick: number) => Math.min(90, Math.floor(tick / 600) + 1);
 const FORA = -32768;
 const TICKS = 54000;
@@ -90,6 +90,8 @@ export class CentroJogo {
   private relato = '';
   private relatoEq: 0 | 1 = 0;
   private cores: [string, string];
+  /** Marcador no desenho da transmissão da prova (28/12/2026). */
+  private tv: DadosMarcador;
   private sujo = true;
   private uMinPainel = -1;
   private timerTensao: ReturnType<typeof setTimeout> | null = null;
@@ -99,6 +101,7 @@ export class CentroJogo {
     this.chave = info.chave;
     const c0 = info.cores[0][0], c1 = info.cores[1][0] === c0 ? info.cores[1][1] : info.cores[1][0];
     this.cores = [c0, c1];
+    this.tv = { comp: info.comp, competicao: info.competicao, nomes: info.nomes, siglas: info.siglas, cores: info.cores, faixas: this.cores, primeiraMao: info.primeiraMao };
     this.slots = cab.equipas.map((q) => q.jogadores.map((p) => p.id));
     this.campo = cab.equipas.map((q) => ({ formacao: q.formacao, ids: q.jogadores.map((p) => p.id) }));
     cab.equipas.forEach((q, e) => { for (const p of [...q.jogadores, ...q.banco]) this.pessoas.set(p.id, { ...p, e: e as 0 | 1 }); });
@@ -108,8 +111,8 @@ export class CentroJogo {
     const vels = CENTRO_JOGO.velocidades;
     el.innerHTML = `<div class="cj-topo"><span>${esc(info.competicao)} · ${esc(info.data)}</span><button class="btn" id="cj-fechar" hidden>Fechar</button></div>
       <div class="cj-placar">
+        <div class="cj-tv">${htmlMarcador(this.tv)}</div>
         <div class="cj-eq">${escudo(info.cores[0], 34)}<b>${esc(info.nomes[0])}</b><div class="cj-marc" id="cj-m0"></div></div>
-        <div class="cj-res"><b id="cj-golos">0 – 0</b><span id="cj-tempo">0:00</span><small id="cj-extra"></small></div>
         <div class="cj-eq dir">${escudo(info.cores[1], 34)}<b>${esc(info.nomes[1])}</b><div class="cj-marc" id="cj-m1"></div></div>
       </div>
       <div class="cj-ctrl">
@@ -337,11 +340,11 @@ export class CentroJogo {
   private placar(tick: number, acabou: boolean) {
     const v = this.vista, f = acabou && v ? v.final : null;
     const golos = f ? f.golos : this.golos;
-    const set = (sel: string, txt: string) => { const x = this.el.querySelector(sel) as HTMLElement; if (x.textContent !== txt) x.textContent = txt; };
-    set('#cj-golos', `${golos[0]} – ${golos[1]}`);
-    set('#cj-tempo', acabou ? (f?.prol ? 'Final (120′)' : 'Final') : this.noIntervalo ? 'Intervalo' : this.frames ? relogio(Math.min(TICKS, tick)) : 'A começar…');
-    set('#cj-extra', f?.pen ? `Penáltis ${f.pen[0]}–${f.pen[1]}` : f?.prol ? `Prolongamento: ${f.golos[0] - (v!.resultado[0])}–${f.golos[1] - (v!.resultado[1])}` : '');
-    const r = this.el.querySelector('#cj-relato') as HTMLElement, txt = acabou ? 'Fim do jogo' : this.noIntervalo ? 'Intervalo. A 2.ª parte começa já a seguir.' : this.relato;
+    actualizarMarcador(this.el, this.tv, {
+      golos, tempo: acabou ? (f?.prol ? '120:00' : '90:00') : this.frames ? relogioTv(Math.min(TICKS, tick)) : '00:00',
+      extra: f?.pen ? `Penáltis ${f.pen[0]}–${f.pen[1]}` : acabou ? (f?.prol ? 'Final (a.p.)' : 'Final') : this.noIntervalo ? 'Intervalo' : '',
+    });
+    const r = this.el.querySelector('#cj-relato') as HTMLElement, txt = acabou ? 'Fim do jogo' : this.noIntervalo ? 'Intervalo. A 2.ª parte começa já a seguir.' : this.frames ? this.relato : 'A começar…';
     r.classList.toggle('cj-intervalo', this.noIntervalo && !acabou);
     if (r.textContent !== txt) { r.textContent = txt; r.style.setProperty('--c', this.cores[this.relatoEq]); r.style.setProperty('--t', textoSobre(this.cores[this.relatoEq])); }
   }

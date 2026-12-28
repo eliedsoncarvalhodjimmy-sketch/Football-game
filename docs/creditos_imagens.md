@@ -54,3 +54,17 @@ troféus do Golden Boy e do Lev Yashin são sempre desenhados em código.
 | `premios/vencedor.jpg` | Revelação do vencedor (troféu em grande plano) | protótipo | sem licença — uso privado |
 | `premios/suspense.jpg` | Suspense (troféu com o rosto tapado) | protótipo | sem licença — uso privado |
 | `premios/maos.jpg` | Quadro-resumo (troféu nas mãos, rosto tapado) | protótipo | sem licença — uso privado |
+
+## Entrada em campo antes do jogo (28/12/2026)
+
+Fotografias enviadas pelo utilizador para o ecrã entre «Jogar» e o centro de jogo. Ficam em `assets/entrada-fonte/` (**fora do
+repositório**) e são copiadas para `entrada/` só no build com os dados reais (APK). No modo gerado o fundo é desenhado em código
+(CSS). **Sem licença, uso privado: têm de ser substituídas antes de qualquer publicação.**
+
+| Ficheiro | Momento | Origem | Licença |
+|---|---|---|---|
+| `entrada/escadas.jpg` | Subida do túnel para o relvado | enviada pelo utilizador | sem licença — uso privado |
+| `entrada/tunel.jpg` | Saída do túnel à noite | enviada pelo utilizador | sem licença — uso privado |
+| `entrada/corredor.jpg` | Corredor do túnel, a preto e branco | enviada pelo utilizador | sem licença — uso privado |
+| `entrada/relvado.jpg` | Entrada das equipas vista de cima | enviada pelo utilizador | sem licença — uso privado |
+| `entrada/noite.jpg` | Estádio em noite europeia (só UEFA) | enviada pelo utilizador | sem licença — uso privado |

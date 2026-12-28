@@ -15,6 +15,8 @@ import { INTERFACE, DICAS, VERSAO_MOTOR, CREDITO, VIGIA_MOTOR } from '../config/
 import { svg, escudo } from './icones.ts';
 import { iniciarLogos, ligarFalhasLogos, urlLogoClube } from './logos.ts';
 import { abrirCentroJogo, CentroJogo } from './centroJogo.ts';
+import { abrirEntrada, type Entrada } from './entrada.ts';
+import { ENTRADA } from '../config/entrada.ts';
 import type { PedacoFilme } from '../match/jogo2d.ts';
 import { avisoVersao } from '../jogo/versao.ts';
 import { montarEscolhaClube } from './ecraEscolhaClube.ts';
@@ -470,6 +472,7 @@ async function depoisDoDia(r: Resumo): Promise<boolean> {
   jogoVisto = j2d.chave;
   calAberto?.fechar();
   const abrirEcraDoJogo = () => { abrirCentroJogo(dados, fechouJogo, audio); };
+  if (entrada) { entrada.pronto(); await entrada.fim; }
   if (dados.dadosCutscene && j2d.chave !== cenaVista && devoAbrirCutscene(j2d.cutscene, dados.dadosCutscene, lerFrequenciaCutscene())) {
     await abrirCutsceneEuropeia(dados.dadosCutscene, dados.escudoCasaId, dados.escudoForaId, abrirEcraDoJogo, dados.cores);
   } else {
@@ -487,7 +490,7 @@ ouvirFilme((parte) => {
   jogoVisto = parte.chave;
   const pend: PedacoFilme[] = [];
   let centro: CentroJogo | null = null, fim: VistaJogo2D | null = null;
-  filmeAberto = { chave: parte.chave, receber: (p) => (centro ? centro.receber(p) : pend.push(p)) };
+  filmeAberto = { chave: parte.chave, receber: (p) => { if (centro) centro.receber(p); else if (pend.push(p) >= ENTRADA.minutos_prontos || p.fim) entrada?.pronto(); } };
   filmeActual = { chave: parte.chave, terminar: (v) => (centro ? centro.terminar(v) : (fim = v)) };
   const abrir = () => {
     centro = new CentroJogo(parte.info, parte.cab, fechouJogo, audio, () => { void pedir({ tipo: 'saltarJogo' }); });
@@ -495,9 +498,20 @@ ouvirFilme((parte) => {
     if (fim) centro.terminar(fim);
   };
   calAberto?.fechar();
-  if (parte.info.dadosCutscene && parte.chave !== cenaVista && devoAbrirCutscene(parte.cutscene, parte.info.dadosCutscene, lerFrequenciaCutscene())) void abrirCutsceneEuropeia(parte.info.dadosCutscene, parte.info.escudoCasaId, parte.info.escudoForaId, abrir, parte.info.cores);
-  else abrir();
+  const seguir = () => {
+    if (parte.info.dadosCutscene && parte.chave !== cenaVista && devoAbrirCutscene(parte.cutscene, parte.info.dadosCutscene, lerFrequenciaCutscene())) void abrirCutsceneEuropeia(parte.info.dadosCutscene, parte.info.escudoCasaId, parte.info.escudoForaId, abrir, parte.info.cores);
+    else abrir();
+  };
+  // Entrada em campo (28/12/2026): o filme vai-se guardando enquanto ela passa; o centro de jogo abre no fim dela.
+  if (entrada) void entrada.fim.then(seguir); else seguir();
 });
+/** Entrada em campo aberta por «Jogar» (null fora dela). */
+let entrada: Entrada | null = null;
+function entrarEmCampo(j: NonNullable<Resumo['jogoHoje']>) {
+  if (entrada) return;
+  const e = (entrada = abrirEntrada({ ...j.entrada, competicao: j.comp, casa: j.casa, fora: j.fora, coresCasa: j.coresCasa, coresFora: j.coresFora }, import.meta.env.BASE_URL));
+  void e.fim.then(() => { if (entrada === e) entrada = null; });
+}
 let filmeAberto: { chave: string; receber(p: PedacoFilme): void } | null = null;
 let proxVisto = -1;
 /** Chave do jogo europeu cuja cutscene já passou ao chegar ao dia (não repete ao jogar). */
@@ -625,7 +639,7 @@ async function abrirCal(): Promise<CalendarioAberto | null> {
       if (b.dataset.simIr) { const v = b.dataset.simIr, a = /^\d+$/.test(v) ? SIM.avisos[Number(v)] : null; cal.fechar(); if (a) irParaAviso(a); else irPara(v); return; }
       const acc = b.dataset.sim;
       if (acc === 'parar') { SIM.parar = true; b.setAttribute('disabled', ''); }
-      else if (acc === 'jogar') { SIM.autorizado = E.resumo!.dia; void simularDias(SIM.ate); }
+      else if (acc === 'jogar') { SIM.autorizado = E.resumo!.dia; if (E.resumo!.jogoHoje) entrarEmCampo(E.resumo!.jogoHoje); void simularDias(SIM.ate); }
       else if (acc === 'continuar') void simularDias(SIM.ate);
     });
     calAberto = cal;
@@ -705,6 +719,7 @@ async function simularDias(ate = Infinity) {
     }
     recuperacoesSim = 0;
   } catch (e) {
+    entrada?.fechar();
     if (e instanceof MotorParou && recuperacoesSim < VIGIA_MOTOR.recuperacoes_max) recuperar = true;
     else {
       registarErro('simulação', (e as Error).message);

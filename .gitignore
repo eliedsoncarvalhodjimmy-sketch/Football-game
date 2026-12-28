@@ -21,6 +21,9 @@ romano/
 # Prompt 27: fotografias de referência da Bola de Ouro (imagens de imprensa, uso privado; substituir antes de qualquer
 # publicação — docs/creditos_imagens.md). Só entram no build com os dados reais; no gerado o troféu é desenhado em código.
 assets/premios-fonte/
+# Entrada em campo antes do jogo (28/12/2026): fotografias do utilizador com pessoas e clubes reais, uso privado. No gerado
+# a entrada é desenhada em código.
+assets/entrada-fonte/
 dummy-non-existing-folder/
 data/validacao/
 # Música da cerimónia (Prompt 27): extraída do protótipo, sem licença conhecida — só no aparelho, fora do repositório.
