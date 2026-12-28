@@ -28,7 +28,11 @@ describe('Competições europeias', () => {
     const nosOitavos = new Set(oit.eliminatorias.flatMap((e) => [e.idA, e.idB]));
     expect(v.tabela!.slice(0, 8).every((x) => nosOitavos.has(x.id))).toBe(true);
     const ui = { comp: 'UCL', tab: 'Classificação', premio: '', pesq: '', aberto: false };
-    const h1 = htmlCompeticoes(v, ui);
+    // Abre na fase mais recente já sorteada (28/12/2026); a fase de liga fica a um toque.
+    const aberta = htmlCompeticoes(v, ui);
+    expect(aberta).toContain(`data-fasec="${v.fases.at(-1)!.nome}" class="on"`);
+    expect(aberta).not.toContain('z-playoff');
+    const h1 = htmlCompeticoes(v, { ...ui, fase: 'Fase de liga' });
     expect(h1).toContain('data-fasec="Play-off"');
     expect(h1).toContain('z-playoff');
     const h2 = htmlCompeticoes(v, { ...ui, fase: 'Oitavos-de-final' });
