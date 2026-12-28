@@ -1,11 +1,19 @@
 // Pré-temporada do clube do utilizador: no início de Julho o treinador propõe os amigáveis (adversários, datas, casa,
 // fora ou digressão, cada um com a razão); o utilizador ajusta e aprova (comando `planoPretemporada`). Sem aprovação, o
-// plano do treinador é adoptado quando chega o 1.º amigável. Os amigáveis dão minutos, entrosamento, receitas e uma
-// parcela de condição no início da época; no fim, o treinador avalia os jovens e os reforços. Determinístico (semente).
+// plano do treinador é adoptado quando chega o 1.º amigável. Os amigáveis dão minutos, entrosamento, receitas e
+// carga física como os outros jogos (Prompt 32: ritmo, cansaço e, nas digressões distantes, a viagem); no fim, o treinador avalia os jovens e os reforços. Determinístico (semente).
 import { PRETEMPORADA as P } from '../config/pretemporada.ts';
 import { modelo } from '../engine/calendar/scheduler.ts';
 import { Rng } from '../core/rng.ts';
-import { prepararLado, golosRapido } from '../match/rapido.ts';
+import { desgasteEquipa, prepararLado, golosRapido } from '../match/rapido.ts';
+import { aplicarJogo, consolidar, marcarViagem } from '../match/carga.ts';
+import { RITMO } from '../config/cargaFisica.ts';
+import { POSICOES } from '../config/papeis.ts';
+import { DESTINOS_DIGRESSAO, NIVEIS_VIAGEM } from '../config/viagens.ts';
+import { custoViagem, idaEVolta, nivelDaViagem } from '../viagens/clubes.ts';
+import { nomePais } from '../viagens/geo.ts';
+import { factorCustoInfra } from '../club/controlador.ts';
+import { indiceRiqueza } from '../economia/contratos.ts';
 import { factorAdaptabilidade } from '../match/efeitos.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -19,6 +27,8 @@ export interface Amigavel {
   /** Razão do treinador (vazia nos jogos acrescentados pelo utilizador). */
   razao: string;
   resultado?: { gm: number; gs: number };
+  /** Viagem a um país distante (Prompt 32). */
+  viagem?: { para: string; km: number; fusos: number };
 }
 export interface Avaliacao { j: number; nota: number; jogos: number; tipo: 'jovem' | 'reforco' | 'plantel'; conselho: 'promover' | 'emprestar' | 'manter' | null }
 export interface PlanoPre {
@@ -41,7 +51,7 @@ export interface PedidoAmigavel { adversario: string; dia: number; local: LocalA
 export class PreTemporada {
   planos = new Map<number, PlanoPre>();
 
-  constructor(public w: World, public c: number) {}
+  constructor(public w: World, public c: number) { if (w.jogadores) w.jogadores.clubeAmigaveis = c; }
 
   /** Jovens dos Sub-21/Sub-18 chamados à pré-temporada (18/12/2026): os de maior potencial, 10 a 12. */
   convocados(dia: number): number[] {
@@ -178,15 +188,27 @@ export class PreTemporada {
     // Nota relativa à equipa de cada parte: o jovem da 2.ª parte compara-se com quem jogou com ele.
     const mediaDe = (l: number[]) => (l.length ? l.reduce((s, j) => s + st.ovrNat(j), 0) / l.length : 0);
     const m1 = mediaDe(onze), m2 = mediaDe(segunda);
-    for (const j of [...onze, ...segunda]) {
+    // Carga física (Prompt 32): 45 minutos de amigável e, longe, a viagem de toda a comitiva. Uma digressão é uma só viagem: ida antes do
+    // primeiro jogo e volta depois do último.
+    const eq = desgasteEquipa(nosso), destino = this.destino(p, a), nivel = nivelDaViagem(w, c, 0.4), vg = idaEVolta(w.clubes[c].pais, destino, a.dia, nivel);
+    const ida = !!vg && !this.mesmaDigressao(p, a, -1), volta = !!vg && !this.mesmaDigressao(p, a, 1), jogaram = [...onze, ...segunda];
+    if (vg && w.carga && (ida || volta)) w.carga.amigavel = { dia: a.dia, para: destino, fusos: vg.v.fusos };
+    if (vg && ida) for (const j of [...pl, ...resto]) if (disp(j) && !jogaram.includes(j)) consolidar(st, j, a.dia, vg.ida);
+    if (vg && ida) {
+      a.viagem = { para: destino, km: vg.v.km, fusos: vg.v.fusos };
+      e?.clubes.lancar(c, 'viagens', custoViagem(vg.v.km, nivel) * factorCustoInfra(indiceRiqueza(w, c)), `Viagem a ${nomePais(destino)}: ${vg.v.km} km, ${NIVEIS_VIAGEM[nivel].nome.toLowerCase()}`);
+    }
+    for (const j of jogaram) {
       const media = onze.includes(j) ? m1 : m2;
       st.minMes[j] += P.minutos;
+      aplicarJogo(st, j, a.dia, POSICOES[st.posNat[j]], P.minutos, eq, RITMO.amigavel, ida ? vg!.ida : null);
       st.entrosamento[j] = Math.min(100, st.entrosamento[j] + Math.round(P.entrosamento_por_jogo * factorAdaptabilidade(st.oculto(j, 'adp'))));
       const nota = Math.max(4, Math.min(9.5, 6.6 + 0.3 * res + (st.ovrNat(j) - media) / 12 + rng.normal(0, 0.45)));
       const x = p.notas.get(j) ?? { s: 0, n: 0 };
       x.s += nota; x.n++;
       p.notas.set(j, x);
     }
+    if (vg && volta) for (const j of new Set([...pl, ...resto, ...jogaram])) if (disp(j)) marcarViagem(st, j, vg.volta);
     // Receitas: bilheteira em casa (uma fracção da de um jogo de liga); fora e em digressão, cachet pela reputação.
     if (e) {
       const R = P.receitas;
@@ -194,6 +216,21 @@ export class PreTemporada {
       if (a.local === 'casa') { const v = Math.round(e.receitaJogo(c, a.adv, 'liga') * R.bilheteira_casa); e.clubes.lancar(c, 'bilheteira', v, rot); p.receitas += v; }
       else { const v = Math.round((R.cachet_base + R.cachet_por_ponto * Math.max(0, w.reputacao[c] - 20)) * (a.local === 'neutro' ? R.mult_digressao : 1)); e.clubes.lancar(c, 'outras', v, rot); p.receitas += v; }
     }
+  }
+
+  /** O amigável anterior (−1) ou o seguinte (+1) é da mesma digressão? */
+  private mesmaDigressao(p: PlanoPre, a: Amigavel, sentido: 1 | -1): boolean {
+    const l = [...p.amigaveis].sort((x, y) => x.dia - y.dia), b = l[l.indexOf(a) + sentido];
+    return a.local === 'neutro' && b?.local === 'neutro' && Math.abs(b.dia - a.dia) <= P.digressao.dias;
+  }
+
+  /** País onde se joga o amigável: o nosso, o do adversário ou, em digressão, um destino por época (nunca o próprio país). */
+  destino(p: PlanoPre, a: Amigavel): string {
+    const w = this.w, meu = w.clubes[this.c].pais;
+    if (a.local === 'casa') return meu;
+    if (a.local === 'fora') return w.clubes[a.adv].pais;
+    const l = DESTINOS_DIGRESSAO.filter((x) => x !== meu);
+    return l[Rng.de(w.semente, 'digressao', w.clubes[this.c].id, p.ano).int(0, l.length - 1)];
   }
 
   private avaliar(p: PlanoPre, dia: number): Avaliacao[] {
@@ -219,21 +256,5 @@ export class PreTemporada {
   preparar(segunda: number, t: Temporada | undefined) {
     this.t = t;
     if (t && segunda <= t.base) this.abrir(t, segunda);
-  }
-
-  /** Parcela de condição/rotinas no início da época (fracção da força), só para o clube do utilizador. */
-  parcela(c: number, dia: number): number {
-    const t = this.t;
-    if (c !== this.c || !t) return 0;
-    const p = this.planos.get(t.ano);
-    if (!p) return 0;
-    const E = P.efeito;
-    const jogados = p.amigaveis.filter((a) => a.resultado);
-    const n = jogados.length;
-    const inicio = t.base + 7 * PreTemporada.semanaInicio();
-    const f = dia < inicio ? 0 : Math.max(0, 1 - (dia - inicio) / (7 * E.semanas_efeito));
-    if (!f) return 0;
-    const v = (n - E.referencia) * E.por_jogo - Math.max(0, n - E.sem_fadiga) * E.fadiga_por_jogo - (jogados.some((a) => a.local === 'neutro') ? E.fadiga_digressao : 0);
-    return Math.max(-E.limite, Math.min(E.limite, v)) * f;
   }
 }

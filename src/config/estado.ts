@@ -7,16 +7,9 @@ export const ESTADO = {
   moral_reversao: 0.25,
   condicao_inicial: 100,
   ritmo_inicial: 70,
-  /** Condição física (0–100): perda por 90 minutos e recuperação por dia de descanso. */
-  perda_por_jogo: 22,
-  recuperacao_por_dia: 6,
-  /** Abaixo deste valor de condição o rendimento e o risco de lesão pioram. */
-  limiar_condicao: 80,
-  /** Lesões: probabilidade base por jogo; multiplicadores pela propensão e pela condição. */
+  /** Lesões: probabilidade base por jogo; multiplicador pela propensão (a carga está em cargaFisica.ts). */
   lesao_base_por_jogo: 0.012,
   lesao_por_propensao: (les: number) => 0.5 + les / 13,
-  /** 18/12/2026: 1 + (80 − cond)/20 → /15 (jogar cansado arrisca mais). */
-  lesao_por_condicao: (cond: number) => (cond >= 80 ? 1 : 1 + (80 - cond) / 15),
   /** Gravidade (dias): ligeira, média, grave, com probabilidades. */
   gravidade: [
     { tipo: 'ligeira', p: 0.62, dias: [3, 14] },

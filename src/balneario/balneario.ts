@@ -6,7 +6,8 @@ import { QUEIXAS as Q, CAPITAO as K, FOLGA as F, BONUS as B, satisfacaoBonus } f
 import { ESTATUTOS } from '../config/contratosJogador.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { Rng } from '../core/rng.ts';
-import { condicaoActual } from '../match/onze.ts';
+import { RECUPERACAO } from '../config/cargaFisica.ts';
+import { fadigaActual, condicaoActual, consolidar, fraccaoRecuperacao } from '../match/carga.ts';
 import { vencedor, type JogoR } from '../engine/competitions/base.ts';
 import { minutosEsperados } from '../mercado/decisaoJogador.ts';
 import { orientar } from './orientacoes.ts';
@@ -179,10 +180,10 @@ export class Balneario {
   }
 
   // ------------------------------------------------------------------ folga
-  private condicaoMedia(d: number): number {
-    const st = this.w.jogadores!;
+  private cargaMedia(d: number): { c: number; f: number } {
+    const st = this.w.jogadores!, m = (f: (j: number) => number, v: number) => (pl.length ? pl.reduce((s, j) => s + f(j), 0) / pl.length : v);
     const pl = this.plantel().filter((j) => st.ultimoJogo[j] > 0).sort((a, b) => st.ultimoJogo[b] - st.ultimoJogo[a] || a - b).slice(0, 16);
-    return pl.length ? pl.reduce((s, j) => s + condicaoActual(st, j, d), 0) / pl.length : 100;
+    return { c: m((j) => condicaoActual(st, j, d), 100), f: m((j) => fadigaActual(st, j, d), 0) };
   }
 
   private folga(d: number, t: Temporada | undefined) {
@@ -190,15 +191,15 @@ export class Balneario {
     if (!g || d - this.ultimaFolga < F.intervalo_dias || this.pedidos.some((p) => p.tipo === 'folga' && p.estado === 'aberto')) return;
     const prox = g.proximoJogo(d + 1, t);
     if (prox && prox.dia - d <= F.sem_jogo_dias) return;
-    const media = this.condicaoMedia(d), cap = this.capitaoActual(d);
-    if (media < F.treinador) {
+    const { c: media, f: fad } = this.cargaMedia(d), cap = this.capitaoActual(d), estado = `condição média ${Math.round(media)}, fadiga acumulada ${Math.round(fad)}`, cansado = media < F.cansado || fad > F.fadiga.capitao;
+    if (media < F.treinador || fad > F.fadiga.treinador) {
       this.aplicarFolga(d);
-      this.avisar(d, 'O treinador deu folga ao plantel', [`A condição média do grupo estava em ${Math.round(media)}%. Um dia de descanso para recuperar.`], undefined, 'treinador');
+      this.avisar(d, 'O treinador deu folga ao plantel', [`O grupo está cansado (${estado}). Um dia de descanso para recuperar.`], undefined, 'treinador');
       return;
     }
-    if (cap < 0 || (media >= F.cansado && this.vitoriasSeguidas < F.vitorias)) return;
+    if (cap < 0 || (!cansado && this.vitoriasSeguidas < F.vitorias)) return;
     this.ultimaFolga = d; // um pedido de cada vez (conta para o intervalo mesmo se recusado)
-    const motivo = media < F.cansado ? `O grupo está cansado (condição média ${Math.round(media)}%).` : `Somamos ${this.vitoriasSeguidas} vitórias seguidas: o grupo merece.`;
+    const motivo = cansado ? `O grupo está cansado (${estado}).` : `Somamos ${this.vitoriasSeguidas} vitórias seguidas: o grupo merece.`;
     this.abrir({ dia: d, tipo: 'folga', j: cap, prazo: d + F.prazo_dias }, `O capitão ${this.w.jogadores!.nomes[cap]} pede folga para o plantel`, [motivo, 'Peço um dia de folga para todos.']);
   }
 
@@ -206,8 +207,9 @@ export class Balneario {
     const st = this.w.jogadores!, rng = Rng.de(this.w.semente, 'folga', d);
     this.ultimaFolga = d;
     for (const j of this.plantel()) {
-      const ganho = Math.min(F.condicao, 100 - condicaoActual(st, j, d));
-      if (ganho > 0) st.condicao[j] = Math.min(100, st.condicao[j] + Math.round(ganho));
+      // Um dia de folga em vez de treino (Prompt 32): a diferença entre os dois na recuperação desse dia.
+      consolidar(st, j, d);
+      if (st.diaCarga[j] > 0) { const c = st.condicao[j]; st.condicao[j] = c + (100 - c) * fraccaoRecuperacao(st.atr[j * N_ATR + IDX.ffn], st.idade(j, d), st.fadiga[j]) * (RECUPERACAO.dia.folga - RECUPERACAO.dia.normal); }
       if (rng.chance(F.moral_prob)) st.moral[j] = Math.min(20, st.moral[j] + 1);
     }
   }

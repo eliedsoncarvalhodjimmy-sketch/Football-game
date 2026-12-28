@@ -1,4 +1,5 @@
 // Tipos comuns das competições em execução.
+import type { NivelViagem } from '../../config/viagens.ts';
 import type { Jogo } from '../calendar/types.ts';
 
 export interface Resultado {
@@ -12,6 +13,8 @@ export interface Resultado {
    *  série de penáltis [lado, jogador, marcou]. */
   extra?: { g: [0 | 1, number, number][]; p: [0 | 1, number, 0 | 1][] };
 }
+
+export interface ViagemJogo { para: string; km: number; fusos: number; nivel: NivelViagem }
 
 export interface JogoR extends Jogo {
   /** Jogo que tem de ter vencedor (jogo único a eliminar ou 2.ª mão). */
@@ -27,6 +30,8 @@ export interface JogoR extends Jogo {
   diaAbs?: number;
   /** Marcadores e expulsos de cada lado [casa, fora] (modo com jogadores; para a imprensa, Prompt 16). */
   ev?: { m: [number[], number[]]; v: [number[], number[]]; a?: [number[], number[]] };
+  /** Viagens a países distantes de cada lado [casa, fora] (Prompt 32; ausente se nenhum viajou). */
+  viagens?: [ViagemJogo | null, ViagemJogo | null];
   /** Fechado na carreira dos jogadores (contado uma vez; src/players/carreira.ts). */
   fechado?: 1;
 }
@@ -42,6 +47,8 @@ export interface Competicao {
   terminada(): boolean;
   /** Jogos já marcados para a semana, sem criar rondas nem sortear nada (leitura para a interface). */
   jogosPrevistos?(semana: number): JogoR[];
+  /** Os mesmos jogos, só os do clube e até à semana `ate`, juntos a `out` (sem criar listas: usa-se em cada jogo do mundo). */
+  previstosDo?(semana: number, clube: number, out: JogoR[], ate?: number): void;
   /** Rondas ainda por sortear em que o clube jogará se continuar em prova (semana e dias possíveis; leitura para o
    *  calendário, 16/12/2026). */
   rondasFuturas?(clube: number): RondaFutura[];

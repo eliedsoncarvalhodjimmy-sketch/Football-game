@@ -30,21 +30,27 @@ export function pesoTreinador(w: World, importancia = 0.7): (j: number) => numbe
 }
 
 /** Jovens do Sub-21 e do Sub-18 chamados para completar a equipa principal num jogo (vazio quando ela chega). */
-export function chamados(w: World, c: number, dia: number, plantel: number[]): number[] {
+export function chamados(w: World, c: number, dia: number, plantel: number[], menor = false): number[] {
   const st = w.jogadores!, ac = w.academia;
   if (!ac) return [];
-  const apto = (j: number) => st.clube[j] === c && st.indisponivelAte[j] <= dia && st.suspensao[j] === 0;
+  const apto = (j: number) => st.clube[j] === c && st.indisponivelAte[j] <= dia && st.suspensao[j] === 0 && st.selecaoAte[j] < dia && st.feriasAte[j] <= dia && st.esforco[j] !== dia;
   const sec = (j: number) => sector(POSICOES[st.posNat[j]]);
   const n: Record<string, number> = { G: 0, D: 0, M: 0, A: 0 };
   let total = 0;
   for (const j of plantel) if (apto(j)) { n[sec(j)]++; total++; }
-  if (total >= CH.total && n.G >= CH.minimos.G && n.D >= CH.minimos.D && n.M >= CH.minimos.M && n.A >= CH.minimos.A) return [];
+  if (total >= CH.total && n.G >= CH.minimos.G && n.D >= CH.minimos.D && n.M >= CH.minimos.M && n.A >= CH.minimos.A) return menor ? jovensParaTaca(w, c, dia, plantel, ac.sub21[c] ?? [], apto) : [];
   const dentro = new Set(plantel), r: number[] = [];
   const cand = ac.jovens(c).filter((j) => apto(j) && !dentro.has(j) && st.idade(j, dia) >= CH.idade_min).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b);
   const junta = (j: number) => { r.push(j); n[sec(j)]++; total++; };
   for (const j of cand) if (n[sec(j)] < CH.minimos[sec(j)]) junta(j);
   for (const j of cand) { if (total >= CH.total) break; if (sec(j) !== 'G' && !r.includes(j)) junta(j); }
   return r;
+}
+
+/** Taças e jogos menores (Prompt 32, 5): os melhores Sub-21 que já chegam ao nível do plantel juntam-se à convocatória. */
+function jovensParaTaca(w: World, c: number, dia: number, plantel: number[], sub21: readonly number[], apto: (j: number) => boolean): number[] {
+  const st = w.jogadores!, dentro = new Set(plantel), ref = plantel.filter(apto).map((j) => st.ovrNat(j)).sort((a, b) => b - a)[10] ?? 99;
+  return sub21.filter((j) => apto(j) && !dentro.has(j) && st.idade(j, dia) >= CH.idade_min && st.ovrNat(j) >= ref - CH.taca.margem).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).slice(0, CH.taca.maximo);
 }
 
 /** Banco: um guarda-redes, os mínimos por sector, um jovem promissor e os melhores que sobram (por OVR). */

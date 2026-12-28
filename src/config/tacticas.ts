@@ -64,5 +64,3 @@ export const EFEITO_INSTRUCOES: Record<keyof Instrucoes, Partial<Record<string, 
   ritmo: { criacao: 0.02, construcao: -0.03, pressao: 0.01 },
 };
 
-/** Custo físico: pressão alta e ritmo rápido cansam mais (fracção a mais de perda de condição por unidade). */
-export const CANSACO_INSTRUCOES = { pressao: 0.12, ritmo: 0.06 };

@@ -12,8 +12,14 @@ export const ORIENTACOES = {
   academia: { aceita: 1.09, parcial: 1.045, idade: 23 },
   /** Esquema táctico: aceite, joga sempre nele; em parte, entra nas opções do treinador com este bónus ao valor do plano. */
   formacao: { parcial_bonus: 0.03 },
-  /** Alterações equivalentes (para as probabilidades e o custo): formação 2, as outras 1. */
-  peso: { jogador: 1, jovens: 1, academia: 1, formacao: 2 } as Record<string, number>,
+  /** Prompt 32: poupar um jogador (peso na escolha), limitar minutos (30, 45 ou 60; em parte, mais `limite_parcial`), prioridade entre
+   *  competições e política de rotação (em parte valem metade). Até `max_jogadores` jogadores poupados ou limitados de cada vez. */
+  poupar: { aceita: 0.8, parcial: 0.9, max_jogadores: 4 },
+  limitar: { minutos: [30, 45, 60] as number[], limite_parcial: 15, max_jogadores: 4 },
+  prioridades: { campeonato: 'Campeonato', europa: 'Europa', taca: 'Taça' } as Record<string, string>,
+  politicas: { pouca: 'Pouca rotação', equilibrada: 'Equilibrada', muita: 'Muita rotação' } as Record<string, string>,
+  /** Alterações equivalentes (para as probabilidades e o custo): formação, prioridade e política de rotação 2, as outras 1. */
+  peso: { jogador: 1, jovens: 1, academia: 1, formacao: 2, poupar: 1, limitar: 1, prioridade: 2, rotacao: 2 } as Record<string, number>,
 };
 
 /** Queixas por falta de utilização (mensais, no fecho do mês, só no clube do utilizador). */
@@ -70,6 +76,8 @@ export const FOLGA = {
   vitorias: 4,
   /** O treinador dá ele próprio com a condição abaixo disto (sem pedido do capitão), com as mesmas regras. */
   treinador: 76,
+  /** Prompt 32: a condição volta em dias; o que pede uma folga é sobretudo a fadiga acumulada média (0 é bom). */
+  fadiga: { capitao: 50, treinador: 60 },
   /** Respostas: satisfação do capitão e moral do plantel. Um treinador disciplinador (disciplina ≥ x) não gosta da
    *  folga dada por cima dele: conflito +. */
   conceder: { satisfacao: 6 },

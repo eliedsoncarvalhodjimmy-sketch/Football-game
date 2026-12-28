@@ -128,7 +128,7 @@ function aplicarAlteracoes(st: PlayerStore, plantel: number[], t: Treinador, del
   let onze = [...dele.onze.jogadores];
   for (const a of alts) if (a.tipo === 'jogador') onze = onze.map((j) => (j === a.sai ? a.entra : j));
   // Os 11 escolhidos são colocados pelo treinador nos lugares do plano.
-  const { jogadores } = preencher(st, onze, plano, dia);
+  const { jogadores } = preencher(st, onze, plano);
   const usados = new Set(jogadores);
   return {
     onze: { formacao: plano.formacao, papeis: plano.papeis, jogadores, instrucoes },

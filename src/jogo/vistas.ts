@@ -22,14 +22,17 @@ import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
 import { ESTADO } from '../config/estado.ts';
 import { Rng } from '../core/rng.ts';
 import { eArea } from '../staff/efeitos.ts';
-import { escolherOnze, condicaoActual, fadigaActual, ritmoActual, tectoCondicao, disponivel, limiarRotacao } from '../match/onze.ts';
+import { escolherOnze, disponivel } from '../match/onze.ts';
+import { cargaEm, condicaoActual, tendenciaCondicao } from '../match/carga.ts';
+import { LEITURA } from '../config/cargaFisica.ts';
 import { chamados } from '../match/criterio.ts';
 import { TAB_FAM } from '../match/ratings.ts';
 import { FAMILIARIDADE } from '../config/papeis.ts';
-import { orientacaoOnze, type TipoOrientacao } from '../balneario/orientacoes.ts';
+import { cargaJogador, listaOrientacoes, type CargaJogadorVista, type OrientacaoVista } from './vistaCarga.ts';
+import { jogosMarcados } from '../match/previsao.ts';
 import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, type EscolhaTreino, type IntensidadeTreino } from '../config/condicao.ts';
 import { adequacaoEstilo, estiloDe } from '../match/estilos.ts';
-import type { Lado } from '../match/rapido.ts';
+import { orientacaoCompleta, type Lado } from '../match/rapido.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { selosJogador, type SelosJogador } from './vistasPremios.ts';
@@ -49,8 +52,8 @@ export interface LinhaJogador {
   j: number; id: string; nome: string; pos: Posicao; idade: number; ovr: number; pais: string;
   jogos: number; titular: number; golos: number; assist: number; amarelos: number; vermelhos: number;
   papel: string; adequacao: number; moral: number; forma: number[]; condicao: number;
-  /** 24/12/2026: fadiga acumulada (0–100), ritmo de jogo (0–100) e condição máxima possível hoje. */
-  fadiga: number; ritmo: number; tectoCondicao: number;
+  /** Fadiga acumulada e ritmo de jogo (0–100), e o que a condição muda até amanhã (seta de tendência; Prompt 32). */
+  fadiga: number; ritmo: number; tendencia: number;
   fimContrato: number | null; salario: number; estado: 'apto' | 'lesionado' | 'suspenso'; estadoTexto: string;
   rosto: string; escalao: Escalao; valor?: number; numero?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
   /** Da academia do clube do utilizador (selo «Jovem da Academia»: `academia/nossaAcademia.ts`). */
@@ -84,6 +87,8 @@ export interface VistaJogador {
   /** Papel seleccionado ao abrir a ficha (o papel preferido do jogador); null = sem papel, sem destaque. */
   papel?: string | null;
   potencial: [number, number];
+  /** Prompt 32: parte física (6 semanas, viagens distantes, regresso aos 95, risco); só no clube do utilizador. */
+  carga: CargaJogadorVista | null;
   minutos: number; notaMedia: number | null; lesoesEpoca: number;
   /** Época por competição (24/12/2026) e o total (inclui a selecção). */
   porComp: { comp: string; jogos: number; minutos: number; golos: number; assist: number | null; nota: number | null }[];
@@ -151,7 +156,7 @@ export interface VistaTactica {
   /** Prompt 13: marcadores de bolas paradas — o fixado pelo utilizador (ou null) e o que o treinador escolhe no onze previsto. */
   bolasParadas: { tipo: TipoMarcador; nome: string; fixo: string | null; treinador: string; opcoes: { id: string; nome: string; v: number }[] }[];
   /** 18/12/2026: orientações dadas ao treinador actual e a decisão dele (as recusadas também, para se ver). */
-  orientacoes: { tipo: TipoOrientacao; texto: string; decisao: 'aceita' | 'parcial' | 'ignora'; jogador?: string; formacao?: string; data: string }[];
+  orientacoes: OrientacaoVista[];
   /** 18/12/2026: intensidade do treino (escolha e a efectiva da semana), recuperação do clube e quem a decide. */
   treino: { escolha: EscolhaTreino; efectiva: string; opcoes: { id: EscolhaTreino; nome: string; texto: string }[]; recuperacao: number; desenvolvimento: number; lesoes: number;
     fisioterapeuta: { nome: string; fisioterapia: number } | null; preparador: { nome: string; condicao: number } | null; condicaoMedia: number; cansados: number };
@@ -172,11 +177,11 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
   const c = st.clube[j];
   const cores = c >= 0 ? w.clubes[c].cores : ['#555', '#ddd'];
   const pais = st.paises[st.pais[j]] ?? '';
-  const ac = w.academia;
+  const ac = w.academia, cg = cargaEm(st, j, dia);
   return {
     j, id: st.ids[j], nome: st.nomes[j], pos, idade, ovr: st.ovrNat(j), pais,
     jogos: st.eJogos[j], titular: st.eTitular[j], golos: st.eGolos[j], assist: st.eAssist[j], amarelos: st.eAmarelos[j], vermelhos: st.eVermelhos[j],
-    papel: PAPEIS[papel]?.nome ?? '', adequacao: Math.round(st.adequacao(j, papel)), moral: st.moral[j], forma, condicao: Math.round(condicaoActual(st, j, dia)), fadiga: Math.round(fadigaActual(st, j, dia)), ritmo: Math.round(ritmoActual(st, j, dia)), tectoCondicao: Math.round(tectoCondicao(st, j, dia)),
+    papel: PAPEIS[papel]?.nome ?? '', adequacao: Math.round(st.adequacao(j, papel)), moral: st.moral[j], forma, condicao: Math.round(cg.c), fadiga: Math.round(cg.f), ritmo: Math.round(cg.r), tendencia: tendenciaCondicao(st, j, dia),
     fimContrato: st.fimContrato[j] > 0 ? anoDe(st.fimContrato[j]) : null, salario: st.salario[j],
     estado: les ? 'lesionado' : susp ? 'suspenso' : 'apto',
     estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${textoRegresso(previsaoRegresso(w, j, dia))}`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',
@@ -290,6 +295,7 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
       return em && d ? { emprestimo: { dono: d.nome, coresDono: d.cores, ate: new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }), clausula: em.opcao > 0 ? `${em.obrigacao ? 'obrigação' : 'opção'} de compra por ${Math.round(em.opcao / 1e5) / 10} M€` : null } } : {};
     })(),
     ...(meu ? { numeros: { ocupados: [...numerosDoClube(w, c)].filter(([x]) => x !== j).map(([x, n]) => ({ n, nome: st.nomes[x] })).sort((a, b) => a.n - b.n), pedido: m?.util?.pedidosNumero.get(j) ?? null, fechada: m?.util?.impedimentoNumero(dia) ?? null } } : {}),
+    carga: meu ? cargaJogador(w, j, dia, t?.base) : null,
     minutos: st.eMinutos[j], notaMedia: st.eJogos[j] ? r1(st.eNotas[j] / st.eJogos[j] / 10) : null, lesoesEpoca: st.eLesoes[j], porComp: estatPorComp(w, j, t ?? null), valor, meu, scouting, mercado, ...despromoverVista(w, j, dia, meu),
     premios: w.prestigio?.selos.has(j) ? selosJogador(w, j, dia) : null,
     nomeacoes: nomeacoesJogador(w, j),
@@ -360,11 +366,11 @@ function vistaTreino(w: World, c: number, dia: number, plantel: number[]): Vista
     fisioterapeuta: fis ? { nome: fis.nome, fisioterapia: fis.atributos.fisioterapia ?? fis.nivel } : null,
     preparador: pre ? { nome: pre.nome, condicao: pre.atributos.condicao_fisica ?? pre.nivel } : null,
     condicaoMedia: conds.length ? Math.round(conds.reduce((a, b) => a + b, 0) / conds.length) : 100,
-    cansados: conds.filter((x) => x < limiarRotacao(eArea(w, c, 'ciencia'))).length,
+    cansados: conds.filter((x) => x < LEITURA.amarelo).length,
   };
 }
 
-export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: string): VistaTactica {
+export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: string, epoca?: Temporada | null): VistaTactica {
   const st = w.jogadores!;
   const m = w.motor!;
   const t = m.treinadores[c];
@@ -376,7 +382,9 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
   // Faltam jogadores: os jovens chamados entram nas escolhas, como no dia do jogo.
   const ch = c === m.clubeUtilizador ? chamados(w, c, dia, plantel) : [], comJovens = [...plantel, ...ch];
   const escalao = (j: number) => (w.academia!.sub21[c].includes(j) ? 'Sub-21' as const : 'Sub-18' as const);
-  const esc = escolherOnze(st, comJovens, t, dia, Rng.de(w.semente, 'previsao', dia), forcar, undefined, orientacaoOnze(w, c, dia));
+  // Prompt 32: com o contexto do próximo jogo (importância, jogos que se seguem, viagem) e o estado previsto para esse dia.
+  const prox = epoca ? jogosMarcados(epoca, c, dia, 14)[0] : undefined, dJogo = prox?.dia ?? dia;
+  const esc = escolherOnze(st, comJovens, t, dJogo, Rng.de(w.semente, 'previsao', dia), forcar, undefined, orientacaoCompleta(w, c, dJogo, prox ? epoca!.contexto(prox.j, c, prox.dia) : {}));
   const o = esc.onze;
   const lado = { escolha: esc } as unknown as Lado;
   // Caixas por lugar: titular + até 2 alternativas da mesma posição (os do banco primeiro, depois o resto).
@@ -442,9 +450,7 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
     sugestaoPendente: sug ? { ...sug } : null,
     ultimaDecisao: m.ultimaDecisao ? { decisao: m.ultimaDecisao.decisao, pedidas: m.ultimaDecisao.pedidas, aplicadas: m.ultimaDecisao.aplicadas } : null,
     treino: vistaTreino(w, c, dia, plantel),
-    orientacoes: m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'),
-      ...(x.j !== undefined ? { jogador: st.ids[x.j] } : {}), ...(x.formacao ? { formacao: x.formacao } : {}),
-      texto: x.tipo === 'jogador' ? `Utilizar mais ${st.nomes[x.j!]}` : x.tipo === 'jovens' ? 'Apostar mais nos jovens' : x.tipo === 'academia' ? 'Apostar nos jovens da academia' : `Jogar em ${x.formacao}` })),
+    orientacoes: listaOrientacoes(w, c),
     chamados: ch.map((j) => `${st.nomes[j]} (${POSICOES[st.posNat[j]]}, ${escalao(j)})`),
     formacaoTreinador: t.formacoes[0], instrucoesTreinador: { ...t.instrucoes, passe: t.instrucoes.passe ?? 0 },
     formacoes: Object.keys(FORMACAO_POR_ID).filter((f) => f !== '4-3-3F9'),

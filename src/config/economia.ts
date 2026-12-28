@@ -189,8 +189,8 @@ export const CUSTOS_CLUBE = {
   imposto: { mes: 5, dia: 10, por_pais: { ENG: 0.25, ESP: 0.25, GER: 0.3, ITA: 0.24, FRA: 0.25, POR: 0.21, NED: 0.258, BRA: 0.34, ARG: 0.35, USA: 0.21, KSA: 0.2 } as Record<string, number>, padrao: 0.25 },
   viagens: {
     nacional: 45_000, internacional: 220_000, paises_grandes: ['BRA', 'USA', 'ARG', 'RUS', 'MEX', 'KSA', 'CHN'], factor_pais_grande: 2.2,
-    conforto: { alto: { receita: 200e6, custo: 1.6, cond_nac: 0, cond_int: 0, moral_int: 0 }, medio: { receita: 40e6, custo: 1, cond_nac: 0, cond_int: 1, moral_int: 0 }, baixo: { receita: 0, custo: 0.6, cond_nac: 1, cond_int: 3, moral_int: 1 } },
-    imprevisto: { p: 0.05, custo: [1.3, 2] as [number, number], cond: 2 },
+    conforto: { alto: { receita: 200e6, custo: 1.6, moral_int: 0 }, medio: { receita: 40e6, custo: 1, moral_int: 0 }, baixo: { receita: 0, custo: 0.6, moral_int: 1 } },
+    imprevisto: { p: 0.05, custo: [1.3, 2] as [number, number] },
   },
   bonus: { vitoria: { liga: 0.1, taca: 0.06, continental: 0.2, playoff: 0.15 } as Record<string, number>, titulo: { liga: 0.04, taca: 0.02, continental: 0.06 } as Record<string, number> },
   multas: { p_base: 0.006, derbi: 5, eliminatoria: 2, valor: [15_000, 250_000] as [number, number], casa: 0.7 },

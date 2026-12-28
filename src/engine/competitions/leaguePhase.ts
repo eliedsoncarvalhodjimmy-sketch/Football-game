@@ -265,6 +265,10 @@ export class FaseLigaUEFA implements Competicao {
   rondasFuturas(c: number): RondaFutura[] { return [...this.playoff.rondasFuturas(c), ...this.final.rondasFuturas(c)]; }
 
   jogosPrevistos(s: number): JogoR[] { return [...this.jogos.filter((j) => j.semana === s), ...this.playoff.jogosPrevistos(s), ...this.final.jogosPrevistos(s)]; }
+  previstosDo(s: number, c: number, out: JogoR[], ate = s) {
+    for (const j of this.jogos) if ((j.casa === c || j.fora === c) && j.semana >= s && j.semana <= ate) out.push(j);
+    this.playoff.previstosDo(s, c, out, ate); this.final.previstosDo(s, c, out, ate);
+  }
 
   registar(j: JogoR) {
     if (j.comp === this.id) { this.tabela.registar(j.casa, j.fora, j.r!.gc, j.r!.gf); this.registados++; }

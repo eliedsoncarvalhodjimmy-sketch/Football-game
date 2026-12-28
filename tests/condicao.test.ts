@@ -1,11 +1,10 @@
-// 18/12/2026: condição física — intensidade do treino, recuperação pelo fisioterapeuta, rotação do treinador e rendimento.
+// 18/12/2026: condição física — intensidade do treino, recuperação e rendimento (28/12/2026: com o modelo de carga do Prompt 32).
 import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
-import { condicaoActual, factorRotacao } from '../src/match/onze.ts';
+import { cargaEm, condicaoActual, efeitoCarga } from '../src/match/carga.ts';
+import { pesarCandidato } from '../src/match/onze.ts';
 import { sincMembro } from '../src/staff/ligacao.ts';
-import { INTENSIDADE_TREINO } from '../src/config/condicao.ts';
-import { MODIFICADORES as M } from '../src/config/ratings.ts';
 
 describe('Condição física', () => {
   it('treino, fisioterapeuta e médico mudam a recuperação; a escolha grava-se; o treinador poupa os cansados', async () => {
@@ -16,18 +15,20 @@ describe('Condição física', () => {
     const dia = a.hoje;
     const j = w.plantel[c].find((x) => st.clube[x] === c)!;
     // Um jogador que jogou há 2 dias com 60 de condição.
-    st.condicao[j] = 60; st.ultimoJogo[j] = dia - 2;
+    st.condicao[j] = 60; st.ultimoJogo[j] = dia - 2; st.esforco[j] = dia - 2; st.diaCarga[j] = dia - 2;
     const rec = (esc: 'leve' | 'normal' | 'intensa') => { a.comando({ tipo: 'intensidadeTreino', escolha: esc }); return condicaoActual(st, j, dia) - 60; };
     const leve = rec('leve'), normal = rec('normal'), intensa = rec('intensa');
     expect(leve).toBeGreaterThan(normal);
     expect(normal).toBeGreaterThan(intensa);
-    expect(leve / normal).toBeCloseTo(INTENSIDADE_TREINO.leve.recuperacao, 1);
     // Intensidade: desenvolvimento e lesões.
     expect(e.bonusTreino(c) - (a.comando({ tipo: 'intensidadeTreino', escolha: 'leve' }), e.bonusTreino(c))).toBeCloseTo(2, 5);
     a.comando({ tipo: 'intensidadeTreino', escolha: 'intensa' });
-    const lesInt = e.factorTaxaLesao(c);
+    // Prompt 32: as lesões do treino intenso vêm da carga (mais fadiga e menos condição no jogo seguinte), não de um segundo multiplicador.
+    const risco = () => { const x = cargaEm(st, j, dia + 5); return { f: x.f, c: x.c }; }, ri = risco();
+    a.comando({ tipo: 'intensidadeTreino', escolha: 'leve' });
+    const rl = risco();
+    expect(ri.f).toBeGreaterThan(rl.f); expect(ri.c).toBeLessThan(rl.c);
     a.comando({ tipo: 'intensidadeTreino', escolha: 'normal' });
-    expect(lesInt).toBeGreaterThan(e.factorTaxaLesao(c));
     // Prompt 31: a recuperação diária é da preparação física (±10%, atributo da ficha).
     const F = w.fichas, pre = sm.porClube[c].filter((m) => m.cargo === 'preparador_fisico');
     const por = (v: number) => { for (const m of pre) F.editar(F.linha(m.id), { atr: { fisico: v } }); for (const m of pre) sincMembro(w, m); e.actualizarCondicao(dia, c); return condicaoActual(st, j, dia); };
@@ -44,11 +45,11 @@ describe('Condição física', () => {
     a.comando({ tipo: 'intensidadeTreino', escolha: 'leve' });
     expect(e.clubes.treino[c]).toBe(1);
     expect(() => a.comando({ tipo: 'intensidadeTreino', escolha: 'xpto' as never })).toThrow();
-    // Rotação graduada: mais cansado vale menos; acima do limiar não perde nada.
-    expect(factorRotacao(95)).toBe(1);
-    expect(factorRotacao(80)).toBeLessThan(1);
-    expect(factorRotacao(60)).toBeLessThan(factorRotacao(75));
-    // Rendimento: um onze a 70% perde mais do que antes (8% no máximo) e o limiar é 90.
-    expect(Math.min(M.cansaco.limite, (M.cansaco.limiar - 70) * M.cansaco.por_ponto)).toBeGreaterThan(0.08);
+    // Escolha do onze: mais cansado rende menos hoje.
+    const ef = (c0: number) => { st.condicao[j] = c0; st.diaCarga[j] = dia; return pesarCandidato(st, j, dia, {}).ef; };
+    expect(ef(98)).toBeGreaterThan(ef(80)); expect(ef(80)).toBeGreaterThan(ef(60));
+    // Rendimento por jogador (2.5): 70 de condição custa 9%, 95 não custa nada.
+    expect(efeitoCarga({ c: 70, f: 20, r: 85 })).toBeCloseTo(-0.09, 5);
+    expect(efeitoCarga({ c: 96, f: 20, r: 85 })).toBeCloseTo(0, 9);
   }, 120_000);
 });

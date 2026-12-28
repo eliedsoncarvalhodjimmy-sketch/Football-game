@@ -26,6 +26,7 @@ export const ICON: Record<string, string> = {
   academia: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   env: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  alerta: '<path d="M12 3.5L22 20.5H2z"/><path d="M12 10v4.5M12 17.4v.2"/>',
   seta: '<path d="M9 6l6 6-6 6"/>',
   troca: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   livre: '<circle cx="10" cy="8" r="3.5"/><path d="M4 20c0-3.3 2.7-6 6-6 1.6 0 3 .6 4.1 1.6M17 14v6M14 17h6"/>',

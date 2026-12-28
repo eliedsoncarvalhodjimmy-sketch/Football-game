@@ -1,10 +1,12 @@
 // Uma época do mundo inteiro, semana a semana. Todas as ligas usam o mesmo
 // modo de simulação; os jogos são independentes da ordem (RNG por jogo).
+import { frasesCarga, registoCarga } from '../../match/registoCarga.ts';
+import { estrelasForaDoOnze, reagir } from '../../match/reaccoes.ts';
 import { frasesStaff } from '../../match/staffJogo.ts';
 import { fecharJogoClube } from '../../players/carreira.ts';
 import { ehProvaEuropeia, plantelEuropeu } from '../../regras/listaEuropeia.ts';
-import { CONDICAO } from '../../config/condicao.ts';
-import { importanciaJogo } from './gestaoPlantel.ts';
+import { importanciaJogo, proximosJogos } from './gestaoPlantel.ts';
+import { paisDoJogo, viagemDoClube } from '../../viagens/clubes.ts';
 import { plantelLiga } from '../../regras/listaLiga.ts';
 import { ajustarDescanso } from '../calendar/descanso.ts';
 import { Rng } from '../../core/rng.ts';
@@ -25,7 +27,7 @@ import { modelo, semanasMeioLiga } from '../calendar/scheduler.ts';
 import { jogoRapido, prolongamento, penaltis } from '../match/quickSim.ts';
 import { MOTOR } from '../../config/motor.ts';
 import { SIMULACAO_ONZE } from '../../config/simulacao.ts';
-import { prepararLados, golosRapido, registarLado, desempatePenaltis, saoRivais, type CtxJanela, type Lado } from '../../match/rapido.ts';
+import { prepararLados, golosRapido, registarLado, desempatePenaltis, saoRivais, type ContextoJogo, type CtxJanela, type Lado } from '../../match/rapido.ts';
 import { ESTATISTICAS_JANELA } from '../../config/premios.ts';
 
 export interface Estatisticas {
@@ -42,6 +44,9 @@ export interface Estatisticas {
 export function novasEstatisticas(): Estatisticas {
   return { jogos: 0, golos: 0, casa: 0, empates: 0, fora: 0, zero: 0, cincoMais: 0, seteMais: 0 };
 }
+
+/** Provas de cada época que não são ligas (derivado de `comps`; fora da gravação). */
+const OUTRAS = new WeakMap<Temporada, { n: number; l: Competicao[] }>();
 
 export class Temporada {
   ligas = new Map<string, CompLiga>();
@@ -310,8 +315,28 @@ export class Temporada {
     const nacional = this.ligas.has(j.comp) || this.playoffsCampeao.has(j.comp) || this.tacas.has(j.comp) || (this.supertacas.has(j.comp) && j.comp !== 'UESC');
     const pl: [number[], number[]] | undefined = ehProvaEuropeia(j.comp) ? [plantelEuropeu(w, j.casa, this.ano, dia), plantelEuropeu(w, j.fora, this.ano, dia)]
       : nacional ? [plantelLiga(w, j.casa, dia), plantelLiga(w, j.fora, dia)] : undefined;
-    const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl, [importanciaJogo(this, j, j.casa, dia), importanciaJogo(this, j, j.fora, dia)]);
+    const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl, [this.contexto(j, j.casa, dia), this.contexto(j, j.fora, dia)]);
     return { casa, fora, dia, rng, chave: `${this.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}` };
+  }
+
+  /** Prompt 32: importância do jogo, jogos que se seguem e viagem distante para o clube `c` (só leitura: serve também às previsões). */
+  contexto(j: JogoR, c: number, dia: number): ContextoJogo {
+    const importancia = importanciaJogo(this, j, c, dia);
+    return { importancia, proximos: proximosJogos(this, c, dia), taca: this.tacas.has(j.comp), viagem: viagemDoClube(this.w, c, paisDoJogo(this.w, j, this.ano, dia), dia, importancia, dia - (this.ultimoJogo.get(c) ?? -99)) };
+  }
+
+  /** Jogos marcados do clube `c` da semana `s` à semana `ate` (a liga dele e as provas a eliminar ou continentais). */
+  previstosDe(s: number, c: number, ate = s): JogoR[] {
+    const out: JogoR[] = [], l = this.w.liga[c], minha = l >= 0 ? this.w.ligas[l].regras.id : '';
+    // A liga do clube (as ligas estão à frente em `comps`) e depois todas as outras provas.
+    for (let k = s, l = this.ligas.get(minha); l && k <= ate; k++) for (const j of l.jogosPrevistos(k)) if (j.casa === c || j.fora === c) out.push(j);
+    let o = OUTRAS.get(this);
+    if (!o || o.n !== this.comps.length) OUTRAS.set(this, (o = { n: this.comps.length, l: this.comps.filter((x) => !(x instanceof CompLiga)) }));
+    for (const x of o.l) {
+      if (x.previstosDo) x.previstosDo(s, c, out, ate);
+      else for (let k = s; k <= ate; k++) for (const j of x.jogosPrevistos?.(k) ?? []) if (j.casa === c || j.fora === c) out.push(j);
+    }
+    return out;
   }
 
   /** Tipo da competição para as estatísticas por competição (`CAT_COMP`): liga, taça, supertaça, continental; −1 = outra. */
@@ -331,6 +356,7 @@ export class Temporada {
       ? w.motor!.jogo2d(casa, fora, !!j.neutro, dia, chave) : null;
     const { gc, gf, xg } = d2 ? { gc: d2.golos[0], gf: d2.golos[1], xg: d2.xg } : golosRapido(w, casa, fora, !!j.neutro, rng);
     j.r = { gc, gf };
+    if (casa.viagem || fora.viagem) j.viagens = [casa, fora].map((l) => (l.viagem ? { para: l.viagem.para, km: l.viagem.km, fusos: l.viagem.fusos, nivel: l.viagem.nivel } : null)) as JogoR['viagens'];
     let duracao = 90;
     const xgTot: [number, number] = [xg[0], xg[1]];
     const infoPen: { tentativas: number; serie?: [0 | 1, number, 0 | 1][] } = { tentativas: 0, serie: d2 ? [] : undefined };
@@ -359,13 +385,17 @@ export class Temporada {
       ctxC = { cat, grande, xgContra: xgTot[1], penaltisDefendidos: pen ? def(Math.max(0, infoPen.tentativas - pen[1])) : 0, repAdv: w.reputacao[j.fora] };
       ctxF = { cat, grande, xgContra: xgTot[0], penaltisDefendidos: pen ? def(Math.max(0, infoPen.tentativas - pen[0])) : 0, repAdv: w.reputacao[j.casa] };
     }
+    // Prompt 32: porque mudou o onze (antes de registar o jogo) e quem ficou de fora.
+    const reg = registoCarga(w), ehLiga = this.catComp(j.comp) === 0;
+    const mud = [casa, fora].map((l, k) => reg.antes(w, l, dia, { comp: j.comp, adv: k ? j.casa : j.fora, casa: !k, liga: ehLiga }, l.clube === u)), estr = [estrelasForaDoOnze(w, casa, dia), estrelasForaDoOnze(w, fora, dia)];
     const det = (k: 0 | 1) => d2 ? { marcadores: d2.marcadores[k], assistencias: d2.assistencias[k], rematesPor: d2.rematesPor[k], amarelos: d2.amarelos[k], vermelhos: d2.vermelhos[k], minutos: d2.minutos[k],
       entradas: d2.entradas?.[k], lesoes: d2.lesoes?.[k], notas: d2.notas?.[k] } : undefined;
-    const cc = this.catComp(j.comp);
-    // Intensidade do jogo (24/12/2026): decisivos e dérbis cansam mais.
-    const int = (j.decisivo ? CONDICAO.intensidade.decisivo : 1) * (rival ? CONDICAO.intensidade.rival : 1);
-    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC, prol[0], cc, int);
-    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF, prol[1], cc, int);
+    const cc = this.catComp(j.comp), fcarga = casa.clube === u ? frasesCarga(w, casa, fora, dia, [j.r.gc, j.r.gf]) : fora.clube === u ? frasesCarga(w, fora, casa, dia, [j.r.gf, j.r.gc]) : null;
+    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC, prol[0], cc);
+    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF, prol[1], cc);
+    const saldo = Math.sign(j.r.gc - j.r.gf);
+    for (const [l, r, k] of [[casa, rc, 0], [fora, rf, 1]] as const) reagir(w, l, estr[k].filter((x) => !r.participantes?.includes(x)), (r.participantes ?? []).slice(11), k ? -saldo : saldo, mud[k], dia);
+    if (casa.clube === u || fora.clube === u) { const eu = casa.clube === u ? 0 : 1, g: [number, number] = eu ? [j.r.gf, j.r.gc] : [j.r.gc, j.r.gf]; reg.depois(g, fcarga!); }
     if (d2 && j.r.prol) {
       // Autores e minutos do prolongamento (sorteio próprio dos minutos) e a série de penáltis, para o ecrã do jogo.
       const rm = Rng.de(w.semente, 'prolongamento', chave), g: [0 | 1, number, number][] = [];

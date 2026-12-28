@@ -105,6 +105,11 @@ export class GruposEliminatorias implements Competicao {
     return [...out, ...this.ko.jogosPrevistos(s)];
   }
 
+  previstosDo(s: number, c: number, out: JogoR[], ate = s) {
+    for (const g of this.grupos) if (g.clubes.includes(c)) for (const j of g.jogos) if ((j.casa === c || j.fora === c) && j.semana >= s && j.semana <= ate) out.push(j);
+    this.ko.previstosDo(s, c, out, ate);
+  }
+
   registar(j: JogoR) {
     if (j.comp === this.id) {
       this.grupos.find((g) => g.clubes.includes(j.casa))!.tabela.registar(j.casa, j.fora, j.r!.gc, j.r!.gf);

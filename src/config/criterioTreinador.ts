@@ -17,7 +17,9 @@ export const BANCO = { lugares: 9, gr: 1, minimos: { D: 2, M: 2, A: 2 } as Recor
 /** Jovens chamados para um jogo (25/12/2026, pedido do utilizador): quando lesões, castigos ou outra falta deixam a equipa
  *  principal com menos de `total` disponíveis (11 + banco) ou abaixo do mínimo de um sector, sobem os melhores juniores do
  *  Sub-21 e do Sub-18 (com `idade_min` anos ou mais) só para esse jogo; continuam no escalão deles. */
-export const CHAMADA = { total: 11 + BANCO.lugares, minimos: { G: 2, D: 6, M: 5, A: 4 } as Record<string, number>, idade_min: 16 } as const;
+export const CHAMADA = { total: 11 + BANCO.lugares, minimos: { G: 2, D: 6, M: 5, A: 4 } as Record<string, number>, idade_min: 16,
+  /** Prompt 32: em taças e jogos menores juntam-se até `maximo` Sub-21 a menos de `margem` pontos do 11.º melhor. */
+  taca: { maximo: 2, margem: 6 } } as const;
 
 /** Substituições pelo resultado. A perder: até `atacar` entradas de um avançado por um médio; a ganhar por um depois
  *  de `minuto_fechar`: até `fechar` entradas de um médio por um avançado; jogo decidido (diferença ≥

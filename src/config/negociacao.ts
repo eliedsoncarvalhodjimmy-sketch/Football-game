@@ -94,8 +94,9 @@ export const IA_MERCADO = {
  * que o estilo do treinador valoriza nessa zona do campo).
  */
 export const PLANO_PLANTEL = {
-  /** Jogadores por posição: GR fixos; nos outros, titulares × factor (arredondado para cima). */
-  profundidade_gr: 2, profundidade_campo: 1.67,
+  /** Guarda-redes no plano; os jogadores de campo saem dos jogos previstos (src/config/profundidade.ts). Vendendo excedentes, o plantel não
+   *  desce abaixo do mínimo. */
+  profundidade_gr: 2, minimo_plantel: 22,
   /** Prompt 20: quem fica fora da lista de inscrição da liga com até x anos vai a empréstimo (não à venda). */
   lista_emprestar_idade: 21,
   /** Reforço: pede a posição NATURAL (um competente só com um titular em falta); natural com +x na escolha. */
@@ -111,7 +112,7 @@ export const PLANO_PLANTEL = {
   /** Urgências por motivo (somadas à distância ao alvo). */
   urgencia: { profundidade: 1.0, titular_em_falta: 2.0, qualidade_por_ponto: 0.12, sucessao: 0.5, sucessao_velho: 0.3, sucessao_saida: 0.7 },
   /** Nível mínimo de um reforço face ao alvo, por motivo (pontos). */
-  nivel_min: { qualidade: -1, profundidade: -8, sucessao: -4 } as Record<string, number>,
+  nivel_min: { qualidade: -1, profundidade: -8, sucessao: -4, alternativa: -6 } as Record<string, number>,
   /** …mas, na qualidade, nunca mais do que o titular actual + x (um reforço realista). */
   melhoria: 4,
   /** Necessidades de qualidade e sucessão aceites por janela: base + pedidos do treinador (reforços × autonomia), até ao

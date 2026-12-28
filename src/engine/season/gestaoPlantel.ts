@@ -1,9 +1,9 @@
-// Gestão do plantel pelo treinador (24/12/2026, pedido do utilizador): a importância de cada jogo para cada clube.
-// Com ela, todos os treinadores (IA e o do utilizador, quando escolhe o onze) poupam os cansados, rodam a equipa nos
-// jogos menos importantes (dão ritmo aos jovens e a quem joga pouco, testam a 2.ª formação) e jogam com os melhores
-// nos decisivos. Tudo derivado do estado da época (sem estado próprio): o mesmo resultado depois de carregar.
-import { GESTAO_PLANTEL as G } from '../../config/condicao.ts';
+// Importância de cada jogo para cada clube (24/12/2026; alargada no Prompt 32, 4.1: 1.ª mão, rivalidade, objectivos e prioridade
+// pedida pelo presidente). Com ela e com os jogos que se seguem, todos os treinadores decidem quem usar (src/match/onze.ts). Tudo derivado do estado da época (sem estado próprio): o mesmo resultado depois de carregar.
+import { IMPORTANCIA as G, ROTACAO } from '../../config/rotacao.ts';
+import type { ProximoJogo } from '../../match/onze.ts';
 import type { JogoR } from '../competitions/base.ts';
+import { prioridadeActiva } from '../../balneario/orientacoes.ts';
 import type { Temporada } from './temporada.ts';
 
 /** Últimos resultados por clube (índice derivado de `t.jogos`, actualizado por incremento; fora da gravação). */
@@ -74,19 +74,35 @@ export function importanciaJogo(t: Temporada, j: JogoR, c: number, dia: number):
   // Forma: duas derrotas nos últimos três jogos → o treinador não arrisca.
   const ult = ultimosResultados(t, c).slice(-3);
   if (ult.filter((x) => x < 0).length >= 2) imp += G.forma_ma;
-  // Calendário: jogo mais importante nos próximos dias → poupa para esse.
-  const prox = proximoJogo(t, c, dia);
-  if (prox && prox.dia - dia <= G.proximo_dias && importanciaBase(t, prox.j) > importanciaBase(t, j) + 0.1) imp -= G.proximo_importante;
+  // Eliminatória: a 2.ª mão quase resolvida pede menos; apertada, tudo.
+  if (j.ida?.r) {
+    const dif = Math.abs((j.ida.r.gc - j.ida.r.gf)), M = G.segunda_mao;
+    if (dif >= M.resolvida) imp -= M.tira; else if (dif <= 1) imp += M.apertada;
+  }
+  if (w.clubes[c].rivais.includes(w.clubes[adv].id)) imp += G.rivalidade;
+  // Objectivos da direcção e do dono: uma prova pedida vale mais; e a prioridade que o presidente pediu ao treinador.
+  imp += ajusteObjectivos(t, j, c);
   return Math.max(0, Math.min(1, imp));
 }
 
-function proximoJogo(t: Temporada, c: number, dia: number): { j: JogoR; dia: number } | null {
+/** Objectivo da direcção para a prova (um dono ambicioso leva as taças e a Europa mais a sério) e prioridade do presidente. */
+function ajusteObjectivos(t: Temporada, j: JogoR, c: number): number {
+  const w = t.w, k = t.catComp(j.comp);
+  let v = 0;
+  if (k === 1 || k === 3) { const amb = w.economia?.ia?.ambicao[c]; if (amb !== undefined) v += G.objectivo * Math.max(-1, Math.min(1, 2 * amb - 1)); }
+  const pr = w.motor?.clubeUtilizador === c ? prioridadeActiva(w) : null;
+  if (pr) v += (pr.alvo === (k === 0 ? 'campeonato' : k === 3 ? 'europa' : 'taca') ? G.prioridade.sobe : -G.prioridade.desce) * pr.peso;
+  return v;
+}
+
+/** Os próximos jogos do clube dentro de `ROTACAO.dias` dias, com a importância de cada um (só pela prova e pela fase). */
+export function proximosJogos(t: Temporada, c: number, dia: number, dias: number = ROTACAO.dias, n: number = ROTACAO.jogos): ProximoJogo[] {
+  const out: { dia: number; imp: number }[] = [];
   const s0 = Math.floor((dia - t.base) / 7);
-  let melhor: { j: JogoR; dia: number } | null = null;
-  for (const s of [s0, s0 + 1]) for (const cp of t.comps) for (const j of cp.jogosPrevistos?.(s) ?? []) {
-    if ((j.casa !== c && j.fora !== c) || j.r) continue;
+  for (const j of t.previstosDe(s0, c, s0 + Math.ceil(dias / 7))) {
+    if (j.r) continue;
     const d = j.diaAbs ?? t.base + j.semana * 7 + j.dia;
-    if (d > dia && (!melhor || d < melhor.dia)) melhor = { j, dia: d };
+    if (d > dia && d - dia <= dias) out.push({ dia: d, imp: importanciaBase(t, j) });
   }
-  return melhor;
+  return out.sort((a, b) => a.dia - b.dia).slice(0, n);
 }

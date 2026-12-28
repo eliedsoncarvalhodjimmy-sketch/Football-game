@@ -4,6 +4,8 @@
 // semanais entre si (sem tabela). Tudo simulado em segundo plano, sem tácticas: a força de cada equipa é o OVR médio do
 // onze do escalão (mais o treinador do escalão); os golos saem da mesma fórmula do modo rápido e são distribuídos pelos
 // jogadores. Os minutos reais entram na evolução dos juniores (em vez de um número fixo por escalão).
+import { aplicarJogo } from '../match/carga.ts';
+import { RITMO } from '../config/cargaFisica.ts';
 import { Rng } from '../core/rng.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
@@ -176,10 +178,10 @@ export class LigasJuvenis {
   // ---------------------------------------------------------------- jogo
 
   /** Onze do escalão (1 GR, 4 DEF, 4 MED, 2 AVA pelos melhores OVR; falta → o melhor que sobra) e 3 suplentes. */
-  onze(c: number, esc: Escalao): { onze: number[]; suplentes: number[] } {
+  onze(c: number, esc: Escalao, dia = 0): { onze: number[]; suplentes: number[] } {
     const st = this.w.jogadores!;
     const base = esc === 'sub18' ? this.ac.sub18[c] : [...this.ac.sub21[c], ...(this.ac.ritmo.get(c) ?? [])];
-    const lista = base.filter((j) => st.clube[j] === c && st.lesaoDias[j] <= 0);
+    const lista = base.filter((j) => st.clube[j] === c && st.lesaoDias[j] <= 0 && (!dia || (st.esforco[j] !== dia && st.selecaoAte[j] < dia))); // Prompt 32: ninguém joga por dois escalões no mesmo dia
     const ord = [...lista].sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
     const grupo = (j: number) => { const p = POSICOES[st.posNat[j]]; return p === 'GR' ? 'GR' : p === 'DC' || p === 'DD' || p === 'DE' || p === 'ALD' || p === 'ALE' ? 'DEF' : p === 'PL' || p === 'ED' || p === 'EE' ? 'AVA' : 'MED'; };
     const quer: Record<string, number> = { GR: 1, DEF: 4, MED: 4, AVA: 2 };
@@ -238,9 +240,9 @@ export class LigasJuvenis {
   }
 
   /** Minutos, golos, assistências e notas dos jogadores de um lado. Os amigáveis só contam minutos. */
-  private registar(c: number, esc: Escalao, marcados: number, sofridos: number, _dia: number, rng: Rng, amigavel = false) {
+  private registar(c: number, esc: Escalao, marcados: number, sofridos: number, dia: number, rng: Rng, amigavel = false) {
     const st = this.w.jogadores!;
-    const { onze, suplentes } = this.onze(c, esc);
+    const { onze, suplentes } = this.onze(c, esc, dia);
     if (!onze.length) return;
     // 3 titulares (não GR) saem aos ~65'; entram os suplentes.
     const sai = new Set<number>();
@@ -263,6 +265,8 @@ export class LigasJuvenis {
     }
     const res = marcados > sofridos ? LJ.nota_vitoria : marcados < sofridos ? -LJ.nota_vitoria : 0;
     for (const [j, mins] of minutos) {
+      // Carga física (Prompt 32): um jogo dos escalões também cansa e dá ritmo.
+      aplicarJogo(st, j, dia, POSICOES[st.posNat[j]], mins, 1, RITMO.sub21);
       if (this.ac.escalao[j]) this.minMes[j] = Math.min(65535, this.minMes[j] + mins);
       else { this.minRitmo[j] = Math.min(65535, this.minRitmo[j] + mins); continue; }
       if (amigavel) continue;

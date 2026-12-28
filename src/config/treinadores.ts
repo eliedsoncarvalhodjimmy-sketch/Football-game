@@ -49,9 +49,6 @@ export const TREINADORES = {
   limiar_mudanca: 0.015,
   /** Probabilidade de mudar de plano = (adaptabilidade / 20) ^ expoente (teimoso ≈ nunca). */
   expoente_adaptabilidade: 2,
-  /** Rotação (18/12/2026, graduada): abaixo do limiar de condição o jogador vale menos na escolha do onze, x por ponto,
-   *  até ao máximo. O limiar sobe com a ciência do desporto do clube (Prompt 31: quem mede poupa mais cedo). */
-  rotacao: { limiar: 88, por_ponto: 0.012, maximo: 0.4, neutro: 1.3 },
   /** Na escolha do onze, um jogador numa posição desconfortável (familiaridade < 10) vale só esta fracção: último recurso. */
   aversao_desconfortavel: 0.5,
   /** Preferência pela posição natural (19/12/2026, pedido do utilizador): fora dela, um jogador competente vale esta fracção

@@ -87,10 +87,21 @@ export class PlayerStore {
   valorRef!: Int32Array;
   // ---- Estado dinâmico ----
   moral!: Uint8Array; // 1–20
-  condicao!: Uint8Array; // 0–100
-  ritmo!: Uint8Array; // 0–100
-  /** Fadiga acumulada (0–100) no dia do último jogo (24/12/2026; `CONDICAO`). */
-  fadiga!: Uint8Array;
+  /** Carga física (Prompt 32; src/match/carga.ts): condição, ritmo e fadiga acumulada (0–100) no dia `diaCarga`; o valor de outro dia calcula-se. */
+  condicao!: Float32Array;
+  ritmo!: Float32Array;
+  fadiga!: Float32Array;
+  /** Data do estado acima (0 = parado) e do último jogo de qualquer espécie (clube, selecção, formação, amigável). */
+  diaCarga!: Int32Array;
+  esforco!: Int32Array;
+  /** Viagem distante marcada (a volta): dia, recuperação nesse dia (×) e fadiga (+); dia em que acaba a adaptação aos fusos. */
+  vDia!: Int32Array; vRec!: Float32Array; vFad!: Float32Array; jetAte!: Int32Array;
+  /** Quilómetros em viagens distantes nesta época. */
+  eKm!: Int32Array;
+  /** Selecção: fora do clube até este dia (inclusive), dia da chegada de uma viagem distante, férias depois de um torneio até este dia (exclusive). */
+  selecaoAte!: Int32Array; chegada!: Int32Array; feriasAte!: Int32Array;
+  /** Última lesão muscular: zona (1–4) e dia do regresso; jogos que faltam com minutos limitados. */
+  zonaLesao!: Uint8Array; zonaDesde!: Int32Array; regresso!: Uint8Array;
   entrosamento!: Uint8Array; // 0–100
   /** Número da camisola (17/12/2026; 0 = sem) e o clube a que pertence (+1; 0 = nenhum): ao mudar de clube, o número
    *  antigo fica como o preferido. */
@@ -106,9 +117,12 @@ export class PlayerStore {
   indisponivelAte!: Int32Array;
   /** Dia do último jogo (para a recuperação física). */
   ultimoJogo!: Int32Array;
-  /** Factor de recuperação da condição por clube (18/12/2026; índice do clube; 0 = sem valor, conta 1). Escreve-o a economia
-   *  todas as semanas e quando o utilizador muda a intensidade do treino. */
+  /** Recuperação da condição por clube: staff × ginásio (±15%; índice do clube; 0 = sem valor, conta 1). Escreve-o a economia todas as semanas. */
   recupClube = new Float32Array(0);
+  /** Intensidade do treino de cada clube nesta semana (índice em ESCOLHAS_TREINO; 0 = normal), escrita com a de cima. */
+  treinoClube = new Uint8Array(0);
+  /** Clube que joga os amigáveis da pré-época um a um (o do utilizador); −1 = nenhum. */
+  clubeAmigaveis = -1;
   // ---- Estatísticas da época (todas as competições) ----
   eJogos!: Uint16Array;
   eTitular!: Uint16Array;
@@ -176,7 +190,7 @@ export class PlayerStore {
   }
 
   private crescer(novo: number) {
-    const g = <T extends Uint8Array | Uint16Array | Int32Array>(a: T | undefined, C: new (n: number) => T, k = 1): T => {
+    const g = <T extends Uint8Array | Uint16Array | Int32Array | Float32Array>(a: T | undefined, C: new (n: number) => T, k = 1): T => {
       const b = new C(novo * k);
       if (a) b.set(a);
       return b;
@@ -198,9 +212,9 @@ export class PlayerStore {
     this.marcaFm = g(this.marcaFm, Uint8Array);
     this.valorRef = g(this.valorRef, Int32Array);
     this.moral = g(this.moral, Uint8Array);
-    this.condicao = g(this.condicao, Uint8Array);
-    this.ritmo = g(this.ritmo, Uint8Array);
-    this.fadiga = g(this.fadiga, Uint8Array);
+    for (const k of ['condicao', 'ritmo', 'fadiga', 'vRec', 'vFad'] as const) this[k] = g(this[k], Float32Array);
+    for (const k of ['diaCarga', 'esforco', 'vDia', 'jetAte', 'eKm', 'selecaoAte', 'chegada', 'feriasAte', 'zonaDesde'] as const) this[k] = g(this[k], Int32Array);
+    this.zonaLesao = g(this.zonaLesao, Uint8Array); this.regresso = g(this.regresso, Uint8Array);
     this.entrosamento = g(this.entrosamento, Uint8Array);
     this.numero = g(this.numero, Uint8Array);
     this.numeroClube = g(this.numeroClube, Int32Array);
@@ -332,7 +346,7 @@ export class PlayerStore {
       }
       this.eJogos[i] = this.eTitular[i] = this.eMinutos[i] = this.eGolos[i] = this.eAssist[i] = 0;
       this.eAmarelos[i] = this.eVermelhos[i] = this.eLesoes[i] = this.eRemates[i] = this.eSofridos[i] = 0;
-      this.eNotas[i] = 0;
+      this.eNotas[i] = 0; this.eKm[i] = 0;
       this.amarelos[i] = 0;
       for (const k of ['kJogos', 'kMinutos', 'kGolos', 'kAssist', 'kNotas'] as const) this[k].fill(0, i * N_CAT_COMP, (i + 1) * N_CAT_COMP);
     }

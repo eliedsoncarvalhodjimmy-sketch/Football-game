@@ -10,7 +10,7 @@ import { correspondeFoco, focoDe } from '../scouting/focoMercado.ts';
 import { elegivel } from '../mercado/politicaClube.ts';
 import type { World } from '../engine/world.ts';
 
-export interface NecessidadeG { zona: string; motivo: 'qualidade' | 'profundidade' | 'sucessao'; texto: string; nivelTitular: number;
+export interface NecessidadeG { zona: string; motivo: 'qualidade' | 'profundidade' | 'sucessao' | 'alternativa'; texto: string; nivelTitular: number;
   /** Só esta posição (sem ela, toda a zona). */ pos?: string }
 export interface Alvo { j: number; estimado: number; preco: number; opiniao: string }
 

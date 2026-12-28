@@ -6,6 +6,7 @@ import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
 import type { DataSource } from './DataSource.ts';
 import type { Clube, Manifest, Pacote, RegrasLiga, RegrasTaca, Origem } from './types.ts';
 import { parseCsv } from './csv.ts';
+import { definirGeo } from '../viagens/geo.ts';
 import { lerSeleccionadoresFm27, lerTreinadoresLivresFm27, type DadosSelecoesFm27 } from '../players/selecoesNacionais.ts';
 
 export interface CompContinental {
@@ -39,6 +40,7 @@ export interface Continental {
   competicoes: CompContinental[];
   vagas: Vagas;
 }
+
 
 export interface Dados {
   pacotes: Pacote[];
@@ -87,6 +89,9 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
   let continental: Continental | null = null;
   const historico: Dados['historico'] = {};
   let fm27: Dados['fm27'] = null;
+  // Prompt 32: pontos de referência dos países (data/geo/paises.csv); a tabela de distâncias calcula-se aqui, uma vez.
+  const geo = await ds.lerTexto('_geo', 'paises.csv');
+  if (geo) definirGeo(parseCsv(geo));
 
   for (const id of await ds.listarPacotes()) {
     for (const f of await ds.listarFicheiros(id, 'historico')) {

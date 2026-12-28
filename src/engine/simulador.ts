@@ -1,6 +1,7 @@
 // Ponto de entrada do motor. O mundo avança semana a semana por data real
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
+import { registoCarga } from '../match/registoCarga.ts';
 import { semanaCoesao } from '../equipa/entrosamento.ts';
 import { diaFinais } from '../competicoes/finaisUefa/motor.ts';
 import { diaProjecoes } from '../competicoes/projecao.ts';
@@ -29,6 +30,9 @@ export interface InicioEpoca {
   top1: number;
   top3: number[];
 }
+
+/** Dia da semana dos jogos dos escalões (0 = segunda). */
+const DIA_JUVENIS = 5;
 
 export class Simulador {
   historico: RegistoEpoca[] = [];
@@ -102,6 +106,8 @@ export class Simulador {
       out.push(...p.t.jogos.slice(n0));
       if (d === 6 && p.t.semana >= CALENDARIO.semanas_por_epoca) this.fechar(p.g, p.t);
     }
+    // Ligas juvenis (Prompt 32): ao sábado, depois dos jogos dos clubes desse dia.
+    if (d === DIA_JUVENIS) this.w.academia?.ligas.semana(this.segunda);
     // Shortlist do utilizador: o conhecimento sobe todos os dias (14/12/2026), não só no fecho da semana.
     this.w.mercado?.util?.observarShortlist(this.segunda + d, 1);
     // Amigáveis da pré-temporada: jogam-se no seu dia (15/12/2026), não no fecho da semana.
@@ -113,6 +119,8 @@ export class Simulador {
     this.w.gabinete?.convocatoria(this.segunda + d);
     // Negócios do dia (o último dia fecha com o mercado semanal, depois da economia, como antes).
     if (d < 6) this.w.mercado?.dia(this.segunda, this.segunda + d);
+    // Prompt 32: história diária da carga do plantel do utilizador.
+    { const u = this.w.motor?.clubeUtilizador ?? -1; if (u >= 0 && this.w.jogadores) registoCarga(this.w).dia(this.w, u, this.segunda + d); }
     // Gabinete (16/12/2026): análises, reuniões, alertas e antevisões no próprio dia.
     this.w.gabinete?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
     // Balneário (18/12/2026): queixas, folga, bónus do capitão e prazos dos pedidos.

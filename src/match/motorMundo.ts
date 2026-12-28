@@ -1,4 +1,5 @@
 // Estado do motor de jogo no mundo: treinadores e cache de ratings.
+import type { NivelViagem } from '../config/viagens.ts';
 import type { Treinador } from '../coaches/store.ts';
 import { CacheRatings } from './ratings.ts';
 import type { PlayerStore } from '../players/store.ts';
@@ -11,7 +12,9 @@ import type { OrientacaoOnze } from './onze.ts';
 import type { RegistoStaffJogo } from './staffJogo.ts';
 
 /** Orientação do presidente ao treinador (18/12/2026) e a decisão dele. */
-export interface OrientacaoDada { tipo: 'jogador' | 'jovens' | 'academia' | 'formacao'; j?: number; formacao?: string; decisao: Decisao; dia: number; /** Treinador que decidiu (com outro treinador deixa de valer). */ treinador: string }
+/** Prompt 32: poupar um jogador, limitar-lhe os minutos (`minutos`), prioridade entre competições e política de rotação (`alvo`). */
+export interface OrientacaoDada { tipo: 'jogador' | 'jovens' | 'academia' | 'formacao' | 'poupar' | 'limitar' | 'prioridade' | 'rotacao'; j?: number; formacao?: string; alvo?: string; minutos?: number;
+  /** Razão do treinador quando recusa ou aceita só em parte. */ motivo?: string; decisao: Decisao; dia: number; /** Treinador que decidiu (com outro treinador deixa de valer). */ treinador: string }
 
 export class MotorMundo {
   cache = new CacheRatings();
@@ -27,6 +30,8 @@ export class MotorMundo {
   orientacoes: OrientacaoDada[] = [];
   /** Fase a que o presidente pediu mais treino (o treinador aceitou), e até quando (Prompt 31). */
   focoTreino: { fase: string; ate: number; decisao: 'aceita' | 'parcial' | 'ignora' } | null = null;
+  /** Como viaja o clube do utilizador para países distantes (Prompt 32): 'auto' = o clube decide pela importância do jogo. */
+  nivelViagem: NivelViagem | 'auto' = 'auto';
   /** O staff no último jogo do clube do utilizador (pós-jogo). */
   staffUltimoJogo: RegistoStaffJogo | null = null;
   /** Marcadores de bolas paradas escolhidos pelo utilizador no seu clube (índice do jogador; ausente = o treinador escolhe pelo valor da acção). */

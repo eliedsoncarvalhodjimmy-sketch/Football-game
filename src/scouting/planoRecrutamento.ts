@@ -71,8 +71,8 @@ export class PlanosRecrutamento {
     const arq = e.ia?.arquetipo[c] ?? '';
     const horizonte: Horizonte = forcar?.horizonte ?? (perfil === 'jovem' ? 'longo' : arq === 'magnata_impaciente' ? 'curto' : 'medio');
     const prioridades: PrioridadeRecrutamento[] = plano.necessidades.slice(0, PR.maximo).map((n) => {
-      const pf: PerfilRecrutamento = n.motivo === 'sucessao' ? 'jovem' : n.motivo === 'profundidade' ? 'rendimento' : perfil;
-      const hz: Horizonte = n.motivo === 'sucessao' ? 'longo' : n.motivo === 'profundidade' ? 'curto' : horizonte;
+      const pf: PerfilRecrutamento = n.motivo === 'sucessao' ? 'jovem' : n.motivo === 'profundidade' || n.motivo === 'alternativa' ? 'rendimento' : perfil;
+      const hz: Horizonte = n.motivo === 'sucessao' ? 'longo' : n.motivo === 'profundidade' || n.motivo === 'alternativa' ? 'curto' : horizonte;
       const posN = (NOME_POSICAO[n.pos as keyof typeof NOME_POSICAO] ?? n.pos).toLowerCase();
       return { pos: n.pos, motivo: n.motivo, perfil: pf, horizonte: hz, idade: [...PR.idade[pf]] as [number, number],
         texto: `${posN}: ${n.motivo === 'profundidade' ? 'falta gente' : n.motivo === 'qualidade' ? 'subir o nível do titular' : 'preparar o sucessor'}; ${NOME_PERFIL[pf]}, ${NOME_HORIZONTE[hz]}` };

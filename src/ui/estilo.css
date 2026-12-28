@@ -1448,3 +1448,48 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 .imp-m { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linha); } .imp-s.sobe { color: var(--bom); } .imp-s.desce { color: var(--mau); }
 .st-explica { grid-column: 1 / -1; flex-basis: 100%; margin: 8px 0; padding: 8px 10px; border-left: 3px solid #4a86f0; }
 .cj-staff { margin-top: 4px; font-size: 13px; }
+/* Prompt 32: condição, ficha física e «Calendário e carga». */
+.cond-l { display: inline-flex; align-items: center; gap: 4px; }
+.cond-seta { font-style: normal; font-size: 10px; width: 10px; text-align: center; color: var(--suave); }
+.cond-fad { display: inline-flex; width: 14px; }
+.cond-resumo { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 6px; align-items: baseline; }
+.cond-resumo i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.cond-resumo .num { font-size: 24px; }
+.carga-ficha { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+.graf-carga { position: relative; touch-action: pan-y; }
+.graf-carga svg { width: 100%; height: auto; display: block; }
+.graf-carga .grelha-l { stroke: var(--linha); stroke-width: 1; }
+.graf-carga .eixo { fill: var(--suave); font-size: 9.5px; font-family: var(--f-texto); }
+.graf-carga .eixo.forte { fill: var(--texto); }
+.graf-carga .barra-min, .graf-carga .traco.bloco { fill: #6d7583; background: #6d7583; }
+.graf-carga .mira { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 3 3; }
+.graf-carga .mira[hidden] { display: none; }
+.graf-carga .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; }
+.graf-carga .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.graf-carga .traco { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.graf-carga .traco.bloco { width: 5px; height: 10px; }
+.graf-carga .dica { position: absolute; top: 26px; width: 118px; pointer-events: none; background: var(--cartao-2); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 9px; font-size: 12px; display: grid; }
+.graf-carga .dica[hidden] { display: none; }
+.carga-jogo { border-bottom: 1px solid var(--linha); }
+.carga-jogo:last-of-type { border-bottom: 0; }
+.carga-jogo summary { list-style: none; cursor: pointer; padding: 10px 0; display: grid; grid-template-columns: 72px minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.carga-jogo summary::-webkit-details-marker { display: none; }
+.cg-data { color: var(--suave); }
+.cg-adv { display: flex; align-items: center; gap: 8px; min-width: 0; } .cg-adv b { overflow-wrap: anywhere; }
+.cg-chips { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.cg-imp { width: 34px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; } .cg-imp i { display: block; height: 100%; background: var(--texto); border-radius: 3px; }
+.cg-det { padding: 0 0 12px; }
+.cg-onze { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 14px; margin-top: 4px; }
+.cg-troca { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 4px 0; }
+.carga-aviso { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; } .carga-aviso svg { flex: 0 0 18px; width: 18px; height: 18px; color: var(--aviso); }
+.carga-op { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha); background: transparent; color: var(--texto); font: inherit; cursor: pointer; }
+.carga-op .muted { grid-column: 1 / -1; font-size: 13px; } .carga-op .num { grid-column: 2; grid-row: 1; }
+.carga-op.on { border-color: var(--acento); background: var(--cartao-2); }
+.carga-prof { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 24px; margin-top: 8px; }
+.carga-prof > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+@media (max-width: 760px) {
+  .carga-ficha { grid-template-columns: minmax(0, 1fr); }
+  .carga-jogo summary { grid-template-columns: 66px minmax(0, 1fr); } .cg-comp { grid-column: 2; font-size: 12px; } .cg-chips { grid-column: 1 / -1; }
+  .carga-prof { grid-template-columns: minmax(0, 1fr); }
+  .tab-carga td, .tab-carga th { padding-left: 4px; padding-right: 4px; letter-spacing: 0; } .tab-carga td:first-child { max-width: 122px; overflow: hidden; text-overflow: ellipsis; }
+}

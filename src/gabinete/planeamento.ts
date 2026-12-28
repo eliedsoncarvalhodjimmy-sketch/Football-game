@@ -26,7 +26,7 @@ export interface PlanoMercado {
 export interface EscolhaPlaneamento { foco?: FocoMercado; posicoes?: { pos: string; retirada: boolean; idadeMax: number }[]; vendas?: number[] }
 
 const P = K.planeamento;
-const PORQUE: Record<MotivoNecessidade, string> = { profundidade: 'Falta gente na posição', qualidade: 'Subir o nível do titular', sucessao: 'Preparar o sucessor' };
+const PORQUE: Record<MotivoNecessidade, string> = { profundidade: 'Falta gente na posição', qualidade: 'Subir o nível do titular', sucessao: 'Preparar o sucessor', alternativa: 'Falta uma alternativa pronta para rodar' };
 
 /** Dia do Planeamento de Mercado da época `ano`. */
 export const diaPlaneamento = (ano: number) => Math.round(Date.UTC(ano, P.mes, P.dia) / 864e5);

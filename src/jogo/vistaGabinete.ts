@@ -84,7 +84,7 @@ export function vistaPretemporada(w: World, c: number, dia: number): VistaPretem
     ? [`Fizemos ${p.amigaveis.length} amigáveis: ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm > a.resultado.gs).length} vitórias, ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm === a.resultado.gs).length} empates e ${p.amigaveis.filter((a) => a.resultado && a.resultado.gm < a.resultado.gs).length} derrotas.`,
       'Deixo a minha avaliação de quem jogou, com o que aconselho para os jovens.']
     : [`Presidente, para a pré-temporada proponho ${n} jogos${tour ? ', com uma digressão' : ''}. A ideia é subir a carga aos poucos e chegar à 1.ª jornada com as rotinas do ${tr.formacoes[0]} afinadas.`,
-      `Menos de ${PRETEMPORADA.efeito.referencia} jogos e chegamos curtos de ritmo; mais de ${PRETEMPORADA.efeito.sem_fadiga} e começamos a época cansados.`,
+      `Menos de ${PRETEMPORADA.conselho.minimo} jogos e chegamos curtos de ritmo; mais de ${PRETEMPORADA.conselho.maximo_bom} e começamos a época cansados.`,
       `Quero testar todo o plantel principal e chamo ${pt.convocados(dia).length} jovens dos Sub-21 e Sub-18: na 2.ª parte de cada jogo entra quem jogou menos.`];
   const rel = p.relatorio?.map((x) => ({ jogador: st.ids[x.j], nome: st.nomes[x.j], pos: POSICOES[st.posNat[x.j]], idade: Math.floor(st.idade(x.j, dia)), nota: x.nota, jogos: x.jogos, tipo: x.tipo, conselho: x.conselho })) ?? null;
   const porJogar = p.amigaveis.filter((a) => !a.resultado).map((a) => a.dia);

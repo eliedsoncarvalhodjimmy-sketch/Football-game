@@ -83,10 +83,11 @@ describe('escolha do guarda-redes', () => {
       const melhor = grs.reduce((a, b) => (valor(b) > valor(a) ? b : a));
       for (const papel of ['gr_cla', 'gr_lib']) {
         const plano = planoDe('4-3-3', { 0: papel });
-        expect(preencher(st, cand, plano, dia).jogadores[0]).toBe(melhor);
-        const cond = new Float32Array(cand.length).fill(100);
-        cond[cand.indexOf(melhor)] = 50;
-        expect(preencher(st, cand, plano, dia, cond).jogadores[0]).toBe(melhor);
+        expect(preencher(st, cand, plano).jogadores[0]).toBe(melhor);
+        // Cansado (peso baixo entre os jogadores de campo), continua a ser ele: os guarda-redes rodam por taça e estatuto.
+        const pesos = new Float32Array(cand.length).fill(1);
+        pesos[cand.indexOf(melhor)] = 0.5;
+        expect(preencher(st, cand, plano, pesos).jogadores[0]).toBe(melhor);
       }
     }
   });

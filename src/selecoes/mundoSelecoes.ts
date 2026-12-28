@@ -4,6 +4,10 @@
 // Puro e determinístico (sementes próprias): não gasta números aleatórios de outros módulos.
 import { aplicarEstiloReal } from '../engine/arranqueReal.ts';
 import { fecharJogoSelecao } from '../players/carreira.ts';
+import { aplicarJogo, consolidar, diasDescanso, marcarViagem } from '../match/carga.ts';
+import { diaDeViagem, idaEVolta } from '../viagens/clubes.ts';
+import { RITMO } from '../config/cargaFisica.ts';
+import { SEDES_TORNEIOS, SEDE_CANDIDATAS } from '../config/viagens.ts';
 import { Rng } from '../core/rng.ts';
 import { baseDias } from '../engine/calendar/datas.ts';
 import { rondasBerger } from '../engine/competitions/roundRobin.ts';
@@ -18,7 +22,7 @@ import { NIVEL_REAL_TREINADOR } from '../config/treinadores.ts';
 import { JANELAS_FIFA, TORNEIO_VERAO, CONFEDERACAO, SUSPENSAS, CICLO, COMPETICOES_SELECOES as COMP, JOGO_SELECOES as J, PREMIOS_SELECOES as PS, SELECCIONADORES as SC } from '../config/competicoesSelecoes.ts';
 import { PONTUACAO, CALENDARIO_PREMIOS } from '../config/premios.ts';
 import { seleccionadoresFm27 } from '../players/selecoesNacionais.ts';
-import { IDX_POS } from '../config/papeis.ts';
+import { IDX_POS, POSICOES } from '../config/papeis.ts';
 import { gerarTreinador } from '../coaches/gerador.ts';
 import { nomePessoa } from '../players/nomesPessoas.ts';
 import type { Treinador } from '../coaches/store.ts';
@@ -28,6 +32,8 @@ const DIA_MS = 864e5;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const mediaT = (t: Treinador) => (t.atributos.tactica + t.atributos.motivacao + t.atributos.desenvolvimento + t.atributos.gestao + t.atributos.disciplina) / 5;
 const anoDe = (d: number) => new Date(d * DIA_MS).getUTCFullYear();
+
+const SELECCOES_VERAO = [...new Set(Object.values(CICLO.verao).flat())];
 
 /** Golo: marcador e assistente (índices; -1 = sem jogador no mundo / sem assistência) e a equipa. */
 export interface GoloSel { j: number; a: number; eq: string }
@@ -52,6 +58,8 @@ export interface CompSel {
   fase: Record<string, string>;
   vencedor?: string;
   apurados?: string[];
+  /** País onde se joga em campo neutro (Prompt 32: viagens). */
+  sede?: string;
   /** Vagas por confederação (qualificações). */
   vagas?: Record<string, number>;
   /** Eliminatórias por jogar (dias de cada ronda: 2 dias = ida e volta) e o dia do sorteio da próxima. */
@@ -159,12 +167,14 @@ export class MundoSelecoes {
     const ag = this.agenda.get(d);
     if (ag) { this.agenda.delete(d); for (const f of ag) this.executar(f); }
     for (const c of this.comps) if (!c.terminada && c.passo !== undefined && c.passo <= d) this.avancar(c, d);
+    this.apresentar(d);
     const js = this.porDia.get(d);
     if (js?.length) {
       const rng = Rng.de(this.w.semente, 'selecoes-jogos', d);
       for (const j of js) if (j.gc === undefined) this.jogar(j, rng);
       for (const c of this.comps) if (!c.terminada && c.passo !== undefined && c.passo <= d) this.avancar(c, d);
     }
+    this.libertar(d);
   }
 
   private prepararEpoca(Y: number) {
@@ -486,6 +496,7 @@ export class MundoSelecoes {
         min.set(sai, m); min.set(entra, 90 - m);
       }
       const jog = [...min.keys()];
+      this.carga(g, c, eq, min, amig);
       const escolher = (pesos: readonly number[], sem = -1) => {
         let tot = 0; const ws = jog.map((j) => { const x = j === sem ? 0 : pesos[st.posNat[j]] * (st.ovrNat(j) / 70) ** 3 * (min.get(j)! / 90); tot += x; return x; });
         let u = rng.next() * tot;
@@ -524,6 +535,76 @@ export class MundoSelecoes {
       const a = this.aval.get(eq) ?? { pts: 0, jogos: 0, extra: 0 };
       a.pts += (gm > gs ? 3 : gm === gs ? 1 : 0) - pontosEsperados(la, lb); a.jogos++;
       this.aval.set(eq, a);
+    }
+  }
+
+  // ------------------------------------------------------------------ viagens e carga dos convocados (Prompt 32, 3.5)
+
+  /** Convocados fora do clube: país onde estão, dia em que lá chegaram e último jogo da selecção. */
+  private fora = new Map<number, { eq: string; onde: string; desde: number; ultimo: number }>();
+
+  /** País onde se joga: o da casa ou, em campo neutro, a sede da prova. */
+  paisDoJogo(g: JogoSel): string {
+    if (!g.neutro) return g.casa;
+    const c = this.compDe.get(g.comp);
+    return c ? this.sede(c) : g.casa;
+  }
+  /** Sede de uma prova em campo neutro: a anunciada; a Final Four fica com a 1.ª meia-final; as outras, sorteada entre as mais fortes. */
+  sede(c: CompSel): string {
+    if (c.sede) return c.sede;
+    const meias = c.ko.find((r) => r.ronda === 'meias');
+    if (c.tipo === 'UNL') return meias?.jogos[0]?.casa ?? c.ko.at(-1)?.jogos[0]?.casa ?? '';
+    const l = this.porForca(Object.keys(c.fase)).slice(0, SEDE_CANDIDATAS);
+    return (c.sede = SEDES_TORNEIOS[c.id] ?? l[Rng.de(this.w.semente, 'sede-seleccoes', c.id).int(0, Math.max(0, l.length - 1))] ?? '');
+  }
+
+  /** Início de uma janela ou de um torneio: os convocados saem dos clubes até ao dia do regresso. */
+  private apresentar(d: number) {
+    const conv = this.convocatorias.at(-1);
+    if (!conv) return;
+    const jan = this.janelas.find((x) => x.ini === d && x.id === conv.janela), verao = !jan && conv.equipas && conv.dia === d;
+    if (!jan && !verao) return;
+    const st = this.w.jogadores!, ate = jan ? jan.jogos.at(-1)! + 1 : d + 3 + TORNEIO_VERAO.rondas.at(-1)! + 1;
+    for (const [eq, js] of this.convocados) {
+      if (verao && !conv.equipas!.includes(eq)) continue;
+      for (const j of js) if (st.clube[j] >= 0 && st.selecaoAte[j] < ate) st.selecaoAte[j] = ate;
+    }
+  }
+
+  /** Um jogo no corpo dos convocados: a viagem até ao país do jogo e os minutos. Os que não jogam também viajam. */
+  private carga(g: JogoSel, c: CompSel, eq: string, min: Map<number, number>, amig: boolean) {
+    const st = this.w.jogadores!, d = g.dia, pais = this.paisDoJogo(g);
+    for (const j of new Set([...(this.convocados.get(eq) ?? []), ...min.keys()])) {
+      if (st.clube[j] < 0) continue;
+      const f = this.fora.get(j), de = f?.onde ?? this.w.clubes[st.clube[j]].pais;
+      const v = idaEVolta(de, pais, d, 'normal', diasDescanso(st, j, d));
+      // Chegou há pouco: o corpo só se adapta aos dias que lá passou (na ida e volta entre jogos).
+      const ida = v ? (f ? diaDeViagem(v.v, v.ida.dia, 'normal', d - f.desde) : v.ida) : null;
+      const m = min.get(j) ?? 0;
+      if (m) aplicarJogo(st, j, d, POSICOES[st.posNat[j]], m, 1, amig ? RITMO.amigavel : RITMO.jogo, ida); else consolidar(st, j, d, ida);
+      if (st.selecaoAte[j] < d) st.selecaoAte[j] = d;
+      if (f) { if (f.onde !== pais) { f.onde = pais; f.desde = d; } f.ultimo = d; } else this.fora.set(j, { eq, onde: pais, desde: d, ultimo: d });
+    }
+  }
+
+  /** Regresso ao clube no dia a seguir ao último jogo: o fim da janela ou a eliminação no torneio (com 21 dias de férias). */
+  private libertar(d: number) {
+    if (!this.fora.size) return;
+    const st = this.w.jogadores!, verao = this.comps.filter((c) => c.ko && SELECCOES_VERAO.includes(c.tipo) && c.inicio <= d && c.fim >= d - 3);
+    const emProva = (eq: string) => verao.some((c) => !c.terminada && eq in c.fase && (!c.ko.length || c.ko.at(-1)!.jogos.some((g) => g.casa === eq || g.fora === eq)));
+    const jan = this.janelas.find((x) => x.ini <= d && x.fim >= d), fimJan = !jan || d >= jan.jogos.at(-1)!;
+    const estado = new Map<string, boolean>();
+    for (const [j, f] of this.fora) {
+      const torneio = verao.some((c) => f.eq in c.fase);
+      let sai = estado.get(f.eq);
+      if (sai === undefined) estado.set(f.eq, (sai = torneio ? !emProva(f.eq) : fimJan));
+      if (!sai) continue;
+      this.fora.delete(j);
+      if (st.clube[j] < 0) continue;
+      const v = idaEVolta(f.onde, this.w.clubes[st.clube[j]].pais, f.ultimo, 'normal'), volta = f.ultimo + 1;
+      st.selecaoAte[j] = volta;
+      if (v) { marcarViagem(st, j, diaDeViagem(v.v, volta, 'normal', volta - f.desde)); st.chegada[j] = volta; }
+      if (torneio) st.feriasAte[j] = volta + RITMO.ferias.torneio;
     }
   }
 

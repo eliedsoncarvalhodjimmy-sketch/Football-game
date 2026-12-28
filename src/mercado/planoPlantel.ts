@@ -14,11 +14,14 @@ import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
 import { foraDaListaLiga } from '../regras/listaLiga.ts';
 import { saidasEpoca } from './alvos.ts';
+import { PROFUNDIDADE as PF } from '../config/profundidade.ts';
+import { campoNecessario, castigo, distribuir, jogosPrevistos, jovemPronto } from './profundidade.ts';
 
 const N_POS = POSICOES.length;
 const ZONA: Record<Posicao, 'GR' | 'DEF' | 'LAT' | 'MED' | 'EXT' | 'PL'> = { GR: 'GR', DC: 'DEF', DD: 'LAT', DE: 'LAT', ALD: 'LAT', ALE: 'LAT', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'EXT', EE: 'EXT', PL: 'PL' };
 
-export type MotivoNecessidade = 'qualidade' | 'profundidade' | 'sucessao';
+/** `alternativa` (Prompt 32): há gente na posição, mas ninguém pronto para rodar com o titular. */
+export type MotivoNecessidade = 'qualidade' | 'profundidade' | 'sucessao' | 'alternativa';
 export interface Necessidade {
   pos: Posicao;
   motivo: MotivoNecessidade;
@@ -43,6 +46,8 @@ export interface PlanoClube {
   necessidades: Necessidade[];
   /** Quantos jogadores o clube quer contratar por época (sem contar a falta de gente). */
   alvos?: number;
+  /** Prompt 32: jogos previstos na época. */
+  jogos?: number;
   /** Todas as necessidades calculadas (antes do corte pelo número aceite). */
   todas: Necessidade[];
   excedentes: { j: number; motivo: string }[];
@@ -89,8 +94,9 @@ export class PlanosPlantel {
     // Titulares e profundidade por posição.
     const titulares = new Map<Posicao, number>();
     for (const l of lugares) titulares.set(l.pos as Posicao, (titulares.get(l.pos as Posicao) ?? 0) + 1);
-    const pedidos = new Map<Posicao, number>();
-    for (const [p, n] of titulares) pedidos.set(p, p === 'GR' ? P.profundidade_gr : Math.ceil(n * P.profundidade_campo));
+    // Prompt 32, secção 5: quantos jogadores de campo prontos, pelos jogos previstos na época (quem vai à Europa alarga, quem sai emagrece).
+    const jogos = jogosPrevistos(w, c), campo = campoNecessario(jogos), pedidos = distribuir(titulares, campo, P.profundidade_gr);
+    const mes = new Date(dia * 864e5).getUTCMonth(), inverno = mes === 11 || mes === 0;
     const pl = m.plantel(c).filter((j) => m.contratos.emprestimo.get(j)?.dono !== c || st.clube[j] === c);
     const lesionadoLongo = (j: number) => st.indisponivelAte[j] > dia + 60;
     // Distribuição gulosa: os pares (jogador, posição) por nível, primeiro os titulares, depois a profundidade.
@@ -142,6 +148,13 @@ export class PlanosPlantel {
       const uteis = occ.filter((j) => !lesionadoLongo(j)).length;
       if (tits.length < n) nec(pos, 'profundidade', U.titular_em_falta * (n - tits.length), `${pos}: faltam ${n - tits.length} titular(es)`);
       else if (uteis < pedidos.get(pos)!) nec(pos, 'profundidade', U.profundidade * (pedidos.get(pos)! - uteis), `${pos}: ${uteis} de ${pedidos.get(pos)} jogadores`);
+      // Alternativa pronta (até 6 pontos abaixo do titular mais fraco): primeiro promove-se um jovem que chegue; senão, compra-se. No Inverno, a
+      // posição mais castigada (fadiga e lesões) passa à frente.
+      else if (pos !== 'GR' && jogos >= PF.alternativa.jogos) {
+        const ref = Math.min(...tits.map((j) => lugar.get(j)!.nivel)), alt = Math.max(0, ...occ.filter((j) => !tits.includes(j) && !lesionadoLongo(j)).map((j) => lugar.get(j)!.nivel));
+        const cs = inverno ? castigo(w, occ, dia) : 0;
+        if ((alt < ref - PF.margem || cs > 0) && jovemPronto(w, c, pos, ref) < 0) nec(pos, 'alternativa', PF.alternativa.urgencia + cs, cs > 0 ? `${pos}: posição castigada pela carga` : `${pos}: sem alternativa pronta`, ref - PF.margem - P.melhoria);
+      }
       for (const j of tits) {
         const l = lugar.get(j)!;
         if (l.nivel < alvo - P.margem_qualidade) nec(pos, 'qualidade', U.qualidade_por_ponto * (alvo - l.nivel), `${pos}: titular ${st.nomes[j]} (${l.nivel.toFixed(0)}) abaixo do nível do clube (${alvo.toFixed(0)})`, l.nivel);
@@ -224,10 +237,11 @@ export class PlanosPlantel {
       if (st.idade(j, dia) <= P.lista_emprestar_idade) { if (!emprestar.includes(j)) emprestar.push(j); } else fora.push(j);
     }
     // Os excedentes não deixam o plantel abaixo do mínimo: os piores primeiro, até ao limite.
-    const maxVender = Math.max(0, pl.length - 22);
+    // Quem não cabe na lista da liga não conta para a profundidade: sai na mesma, até ao mínimo do plantel.
+    const maxVender = Math.max(0, Math.min(fora.length, pl.length - P.minimo_plantel), pl.length - Math.max(P.minimo_plantel, campo + P.profundidade_gr));
     excedentes.sort((a, b) => st.ovrNat(a.j) - st.ovrNat(b.j));
     excedentes.unshift(...fora.map((j) => ({ j, motivo: 'fora da lista de inscrição da liga' })));
-    const plano: PlanoClube = { alvos: maxAlvos, dia, formacao, estilo, nivel: media, lugar, necessidades, todas: ordenadas, excedentes: excedentes.slice(0, maxVender), emprestar, insubstituiveis };
+    const plano: PlanoClube = { alvos: maxAlvos, jogos, dia, formacao, estilo, nivel: media, lugar, necessidades, todas: ordenadas, excedentes: excedentes.slice(0, maxVender), emprestar, insubstituiveis };
     this.porClube.set(c, plano);
     this.sujos.delete(c);
     return plano;
@@ -242,12 +256,14 @@ export class PlanosPlantel {
    *  posição (há vaga ou é melhor do que o pior que lá está). */
   lugarParaJovem(c: number, j: number, dia: number, exigencia: 'titular' | 'profundidade'): boolean {
     const st = this.w.jogadores!, p = this.obter(c, dia);
-    const lugares = FORMACAO_POR_ID[p.formacao].lugares;
+    const lugares = FORMACAO_POR_ID[p.formacao].lugares, titulares = new Map<Posicao, number>();
+    for (const l of lugares) titulares.set(l.pos as Posicao, (titulares.get(l.pos as Posicao) ?? 0) + 1);
+    const pedidos = distribuir(titulares, campoNecessario(p.jogos ?? jogosPrevistos(this.w, c)), P.profundidade_gr);
     // Qualquer posição da formação em que seja competente (não só a natural).
     for (const pos of new Set(lugares.map((l) => l.pos as Posicao))) {
       if (st.fam[j * N_POS + IDX_POS[pos]] < FAMILIARIDADE.competente) continue;
       const n = lugares.filter((l) => l.pos === pos).length;
-      const lim = exigencia === 'titular' ? n : pos === 'GR' ? P.profundidade_gr : Math.ceil(n * P.profundidade_campo);
+      const lim = exigencia === 'titular' ? n : pedidos.get(pos)!;
       const occ = [...p.lugar.entries()].filter(([x, l]) => x !== j && l.pos === pos && (exigencia === 'profundidade' || l.titular)).map(([, l]) => l.nivel);
       if (occ.length < lim || this.nivelNoSistema(j, pos, p.estilo) > Math.min(...occ)) return true;
     }

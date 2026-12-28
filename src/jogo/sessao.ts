@@ -98,9 +98,12 @@ import type { DadosCutscene, IdCompeticao } from '../cutscene/tipos.ts';
 import { PreTemporada, type PedidoAmigavel } from '../gabinete/pretemporada.ts';
 import { TreinoPosicao } from '../players/treinoPosicao.ts';
 import { ESCOLHAS_TREINO, type EscolhaTreino } from '../config/condicao.ts';
+import { NIVEIS_VIAGEM_IDS, type NivelViagem } from '../config/viagens.ts';
+import { vistaCarga, type VistaCarga } from './vistaCarga.ts';
 import { orientar, sugerirFoco, type TipoOrientacao } from '../balneario/orientacoes.ts';
 import { promover as promoverStaff } from '../staff/promocao.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
+import { migrarCarga } from '../match/carga.ts';
 import { Balneario, bracadeira } from '../balneario/balneario.ts';
 import { vistaReunioes, type VistaReunioes } from './vistaGabinete.ts';
 
@@ -163,7 +166,9 @@ export type Comando =
   | { tipo: 'filosofiaJogo'; estilo: string }
   // 18/12/2026: orientações ao treinador (activa false = retirar).
   | { tipo: 'focoTreino'; fase: string | null }
-  | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string }
+  | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string; /** Prompt 32: minutos (limitar), alvo (prioridade ou política de rotação). */ minutos?: number; alvo?: string }
+  // Prompt 32: como o clube viaja para países distantes ('auto' = o clube decide).
+  | { tipo: 'nivelViagem'; nivel: NivelViagem | 'auto' }
   // 18/12/2026: intensidade do treino do clube ('auto' = o treinador decide).
   | { tipo: 'intensidadeTreino'; escolha: EscolhaTreino }
   | { tipo: 'despedirTreinador'; motivo: 'resultados' | 'mutuo_acordo'; novo: string | null }
@@ -215,7 +220,7 @@ export interface Carreira {
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
-  | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'membroStaff'; id: string } | { ecra: 'procuraStaff'; filtros?: FiltrosStaff } | { ecra: 'impactoStaff' } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
+  | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'carga' } | { ecra: 'membroStaff'; id: string } | { ecra: 'procuraStaff'; filtros?: FiltrosStaff } | { ecra: 'impactoStaff' } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
   | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
@@ -223,7 +228,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
-  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'procuraStaff'; dados: VistaProcuraStaff } | { ecra: 'impactoStaff'; dados: VistaImpacto } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
+  | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'carga'; dados: VistaCarga } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'procuraStaff'; dados: VistaProcuraStaff } | { ecra: 'impactoStaff'; dados: VistaImpacto } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
   | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
@@ -835,7 +840,12 @@ export class Sessao {
         break;
       }
       case 'focoTreino': sugerirFoco(w, c, dia, cmd.fase); break;
-      case 'orientar': orientar(w, c, dia, cmd.orientacao, cmd.activa, cmd.jogador ? idx(cmd.jogador) : undefined, cmd.formacao); break;
+      case 'orientar': orientar(w, c, dia, cmd.orientacao, cmd.activa, cmd.jogador ? idx(cmd.jogador) : undefined, cmd.formacao, { alvo: cmd.alvo, minutos: cmd.minutos }); break;
+      case 'nivelViagem': {
+        if (cmd.nivel !== 'auto' && !NIVEIS_VIAGEM_IDS.includes(cmd.nivel)) throw new Error('Nível de viagem desconhecido.');
+        w.motor!.nivelViagem = cmd.nivel;
+        break;
+      }
       case 'intensidadeTreino': {
         const k = ESCOLHAS_TREINO.indexOf(cmd.escolha);
         if (k < 0) throw new Error('Intensidade de treino desconhecida.');
@@ -1059,6 +1069,7 @@ export class Sessao {
     }
     if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
+    if (p.ecra === 'carga') return { ecra: 'carga', dados: vistaCarga(w, this.clube, dia, this.temporada()) };
     if (p.ecra === 'impactoStaff') return { ecra: 'impactoStaff', dados: vistaImpacto(w, this.clube, dia) };
     if (p.ecra === 'procuraStaff') return { ecra: 'procuraStaff', dados: vistaProcuraStaff(w, this.clube, dia, p.filtros) };
     if (p.ecra === 'curso') return { ecra: 'curso', dados: vistaCurso(w, this.clube, dia, this.temporada()) };
@@ -1099,7 +1110,7 @@ export class Sessao {
     if (p.ecra === 'negociacao') return { ecra: 'negociacao', dados: vistaNegociacao(w, this.clube, p.id, dia) };
     if (p.ecra === 'scouting') return { ecra: 'scouting', dados: vistaScouting(w, this.clube, dia) };
     if (p.ecra === 'academia') return { ecra: 'academia', dados: vistaAcademia(w, this.clube, dia) };
-    if (p.ecra === 'tactica') return { ecra: 'tactica', dados: vistaTactica(w, this.clube, dia, p.formacao) };
+    if (p.ecra === 'tactica') return { ecra: 'tactica', dados: vistaTactica(w, this.clube, dia, p.formacao, this.temporada()) };
     if (p.ecra === 'clube') {
       const c = w.clubes.findIndex((k) => k.id === p.clube);
       if (c < 0) throw new Error('Clube desconhecido.');
@@ -1239,6 +1250,8 @@ export class Sessao {
     // Prompt 30: gravações anteriores ganham as fichas do staff (as edições à mão ficam).
     garantirFichas(w, this.hoje, new Set([...Object.keys(r.edicoes?.treinador ?? {}), ...Object.keys(r.edicoes?.staff ?? {}), ...(r.comandos ?? []).flatMap((x) => (x.dados.tipo === 'editarEntidade' && x.dados.alvo !== 'clube' ? [x.dados.id] : []))]));
     libertarStaffFm();
+    // Prompt 32: gravações sem a carga física ganham o estado de partida.
+    if (w.jogadores) { if (migrarCarga(w.jogadores, this.hoje)) w.economia?.actualizarCondicao(this.hoje); w.jogadores.clubeAmigaveis = this.clube; }
     // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.
     if (w.economia) { w.economia.clubes.migrarRubricas(); reconciliar23(w.economia); }
     // Prompt 24: gravações antigas não têm as classes juvenis; os jogadores existentes ficam com os defaults (formação =

@@ -84,6 +84,7 @@ export class Taca implements Competicao {
   }
 
   jogosPrevistos(s: number): JogoR[] { return this.abertos.filter((j) => j.semana === s && !j.r); }
+  previstosDo(s: number, c: number, out: JogoR[], ate = s) { for (const j of this.abertos) if ((j.casa === c || j.fora === c) && j.semana >= s && j.semana <= ate && !j.r) out.push(j); }
 
   rondasFuturas(c: number): RondaFutura[] {
     if (this.vencedorFinal !== null || this.fase.has(c)) return [];

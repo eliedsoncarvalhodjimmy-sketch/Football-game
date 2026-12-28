@@ -1,5 +1,6 @@
 // Estado do mundo em estruturas compactas. Os clubes são indexados por um
 // inteiro (0..N-1); os atributos usados na simulação vivem em arrays tipados.
+import { iniciarCarga } from '../match/carga.ts';
 import { iniciarCoesao } from '../equipa/entrosamento.ts';
 import { novoEstadoFinais } from '../competicoes/finaisUefa/sedes.ts';
 import { definirRostosFm27 } from '../players/rostosFm27.ts';
@@ -129,6 +130,8 @@ export class World {
   /** Mundo das selecções (15/12/2026): janelas FIFA, competições internacionais e seleccionadores. */
   selecoes: import('../selecoes/mundoSelecoes.ts').MundoSelecoes | null = null;
   /** Carreira dos jogadores por época (18/12/2026). */
+  /** Prompt 32: registo da carga física (criado no primeiro jogo; src/match/registoCarga.ts). */
+  carga: import('../match/registoCarga.ts').RegistoCarga | null = null;
   carreiras: import('../players/carreira.ts').CarreiraEpocas | null = null;
   /** Gabinete do presidente: mensagens do treinador e do chefe de recrutamento (só leitura do mundo). */
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
@@ -306,6 +309,8 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   w.finais = novoEstadoFinais(w, diaInicioMundo());
   // Entrosamento: tempo do treinador no clube e resultados recentes.
   if (op.jogadores !== false) iniciarCoesao(w, diaInicioMundo());
+  // Prompt 32: condição, fadiga e ritmo de quem vem de férias.
+  if (w.jogadores) iniciarCarga(w.jogadores, diaInicioMundo());
   return w;
 }
 

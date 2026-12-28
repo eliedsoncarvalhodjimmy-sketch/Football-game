@@ -890,9 +890,9 @@ export class Academia {
     return anos * cat.por_ano;
   }
 
-  /** Semana: ligas juvenis e missões do olheiro de jovens. */
+  /** Arranque da semana: destaques e missões do olheiro de jovens. As ligas juvenis jogam-se ao sábado, no seu dia (Prompt 32: a carga
+   *  física precisa dos jogos por ordem), depois dos jogos dos clubes: quem jogou pela equipa principal não repete. */
   semana(segunda: number) {
-    this.ligas.semana(segunda);
     if (Math.floor(segunda / 7) % 2 === 0) this.actualizarDestaques(segunda);
     this.missoes.semana(segunda);
   }

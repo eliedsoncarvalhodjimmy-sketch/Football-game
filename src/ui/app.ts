@@ -22,12 +22,14 @@ import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, Jog
 import type { VistaCalendario } from '../jogo/vistasClube.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
-import { htmlInicio, htmlPlantel, htmlJogador, htmlTactica, tabelaLiga, caixasRascunho, type UiPlantel, type Rascunho } from './ecras.ts';
+import { htmlInicio, htmlPlantel, cabecalhoPlantel, htmlJogador, htmlTactica, tabelaLiga, caixasRascunho, type UiPlantel, type Rascunho } from './ecras.ts';
 import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicial, type UiMercado, type UiAcademia, type RascNeg } from './ecrasA3.ts';
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
 import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.ts';
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
 import { htmlMembroStaff, htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
+import { htmlCarga, ligarGraficoCarga } from './ecraCarga.ts';
+import type { NivelViagem } from '../config/viagens.ts';
 import { htmlImpacto, htmlProcuraStaff, type UiProcura } from './ecraStaff.ts';
 import { eventoA4, mudancaA4, entradaA4, SELECTOR_A4, ligarA4 } from './eventosA4.ts';
 import { htmlReunioes, eventoReunioes, mudancaReunioes, entradaReunioes, SELECTOR_REU, ligarReunioes, uiReunioesInicial, type UiReunioes } from './ecraReunioes.ts';
@@ -803,8 +805,8 @@ async function carregarVista() {
   const pedido: PedidoVista = ecra === 'reunioes' ? { ecra: 'reunioes' } : ecra === 'finais' ? { ecra: 'finais' } : ecra === 'curso' ? { ecra: 'curso' } : ecra === 'impactoStaff' ? { ecra: 'impactoStaff' } : ecra === 'procuraStaff' ? { ecra: 'procuraStaff', filtros: UI.procura.f } : ecra === 'selecoes' ? { ecra: 'selecoes', ...(UI.selecoes.comp ? { comp: UI.selecoes.comp } : {}) } : ecra === 'imprensa' ? { ecra: 'imprensa', ...(UI.imprensa.comp ? { comp: UI.imprensa.comp } : {}), ...(UI.imprensa.ronda !== null ? { ronda: UI.imprensa.ronda } : {}), ...(UI.imprensa.janela ? { janela: UI.imprensa.janela } : {}) } : ecra === 'clube' ? { ecra: 'clube', clube: UI.clube.id } : ecra === 'staff' ? { ecra: 'staff', ...(UI.staff.pesquisa ? { pesquisa: UI.staff.pesquisa } : {}) } : ecra === 'financas' ? { ecra: 'financas' } : ecra === 'infra' ? { ecra: 'infra' } : ecra === 'escritorio' ? { ecra: 'escritorio' }
     : ecra === 'classificacao' ? { ecra: 'competicoes', ...(UI.comp.comp ? { comp: UI.comp.comp } : {}), ...(UI.comp.tab === 'Rankings' ? { rank: { ambito: UI.comp.rank ?? 'liga', periodo: UI.comp.periodo ?? 'carreira' } } : {}) } : ecra === 'jogador' ? { ecra: 'jogador', jogador: UI.jogador! } : ecra === 'membroStaff' ? { ecra: 'membroStaff', id: UI.membroStaff! } : ecra === 'mercado' ? { ecra: 'mercado' } : ecra === 'negociacao' ? { ecra: 'negociacao', id: UI.neg! }
     : ecra === 'academia' ? (UI.academia.ala === 'scouting' ? { ecra: 'scouting' } : { ecra: 'academia' })
-    : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
-  const extra: PedidoVista | null = pedido.ecra === 'membroStaff' ? { ecra: 'staff' } : pedido.ecra === 'tactica' ? { ecra: 'plantel' } : pedido.ecra === 'scouting' ? { ecra: 'mercado' } : null;
+    : UI.plantel.tab === 'carga' ? { ecra: 'carga' } : UI.plantel.tab === 'tactica' ? { ecra: 'tactica', ...(UI.formacaoVer ? { formacao: UI.formacaoVer } : {}) } : { ecra: 'plantel' };
+  const extra: PedidoVista | null = pedido.ecra === 'membroStaff' ? { ecra: 'staff' } : pedido.ecra === 'tactica' || pedido.ecra === 'carga' ? { ecra: 'plantel' } : pedido.ecra === 'scouting' ? { ecra: 'mercado' } : null;
   try {
     const [v, n] = await Promise.all([pedir<'vista'>({ tipo: 'vista', pedido }), extra ? pedir<'vista'>({ tipo: 'vista', pedido: extra }) : Promise.resolve(null)]);
     if (E.ecra !== ecra) return;
@@ -845,7 +847,10 @@ function desenharVista(alvo: HTMLElement) {
   else if (v.ecra === 'scouting') alvo.innerHTML = htmlScouting(v.dados, UI.academia, x?.ecra === 'mercado' ? x.dados.shortlist : []);
   else if (v.ecra === 'plantel') alvo.innerHTML = htmlPlantel(v.dados, UI.plantel);
   else if (v.ecra === 'jogador') alvo.innerHTML = htmlJogador(v.dados, UI.papelFicha);
-  else if (v.ecra === 'tactica') {
+  else if (v.ecra === 'carga') {
+    const pl = x?.ecra === 'plantel' ? x.dados : null;
+    alvo.innerHTML = cabecalhoPlantel({ principal: pl?.principal.length ?? 0, sub21: pl?.sub21.length ?? 0, sub18: pl?.sub18.length ?? 0, emprestados: pl?.emprestados.length ?? 0 }, UI.plantel) + htmlCarga(v.dados);
+  } else if (v.ecra === 'tactica') {
     const t = v.dados;
     if (!UI.rascunho) UI.rascunho = { estilo: null, formacao: t.formacao, instrucoes: { ...t.instrucoes }, onze: null, trocas: {} };
     const pl = x?.ecra === 'plantel' ? x.dados : null;
@@ -969,6 +974,7 @@ function ligarArrastar(alvo: HTMLElement) {
 /** Eventos do conteúdo (delegação): navegação, filtros do plantel, promoções e a táctica. */
 function ligarConteudo(alvo: HTMLElement) {
   ligarArrastar(alvo);
+  ligarGraficoCarga(alvo);
   alvo.addEventListener('click', async (ev) => {
     if (arrastou) { arrastou = false; ev.stopPropagation(); return; }
     const el = (ev.target as HTMLElement).closest<HTMLElement>(`${SELECTOR},${SELECTOR_A4},${SELECTOR_CLUBE},${SELECTOR_IMP},${SELECTOR_REU}`);
@@ -999,12 +1005,20 @@ function ligarConteudo(alvo: HTMLElement) {
     }
     if (d.papelFicha !== undefined) { UI.papelFicha = d.papelFicha; const alvoV = document.getElementById('conteudo'); if (alvoV) desenharVista(alvoV); return; }
     if (d.jogador) { UI.jogador = d.jogador; UI.papelFicha = undefined; if (E.ecra !== 'jogador') UI.voltar = E.ecra; E.ecra = 'jogador'; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); return; }
-    if (d.ir) { if (d.ir === 'tactica' || d.ir === 'emprestados') { UI.plantel.tab = d.ir; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } else irPara(d.ir); return; }
+    if (d.ir) { if (d.ir === 'tactica' || d.ir === 'emprestados' || d.ir === 'carga') { UI.plantel.tab = d.ir; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } else irPara(d.ir); return; }
     if (d.voltar) { E.ecra = UI.voltar; ecraJogo(); return; }
     if (d.tabp) { UI.plantel.tab = d.tabp as UiPlantel['tab']; return void carregarVista(); }
     if (d.filtro) { UI.plantel.filtro = d.filtro; return void carregarVista(); }
     const v = UI.vista?.ecra === 'tactica' ? UI.vista.dados : null;
     // 18/12/2026: intensidade do treino (aplica-se logo; não é uma sugestão ao treinador).
+    // Prompt 32: pedidos ao treinador sobre a carga, e como o clube viaja.
+    if (d.cargaPedir) {
+      const [tipo, x = ''] = d.cargaPedir.split(':'), jogador = (document.getElementById('carga-jog') as HTMLSelectElement | null)?.value;
+      void comando({ tipo: 'orientar', orientacao: tipo as TipoOrientacao, activa: true, ...(tipo === 'poupar' || tipo === 'limitar' ? { jogador } : {}), ...(tipo === 'limitar' ? { minutos: Number(x) } : tipo === 'poupar' ? {} : { alvo: x }) }).then((ok) => { if (ok) void carregarVista(); });
+      return;
+    }
+    if (d.cargaTirar) { const [tipo, jogador] = d.cargaTirar.split('|'); void comando({ tipo: 'orientar', orientacao: tipo as TipoOrientacao, activa: false, ...(jogador ? { jogador } : {}) }).then((ok) => { if (ok) void carregarVista(); }); return; }
+    if (d.nivelViagem) { void comando({ tipo: 'nivelViagem', nivel: d.nivelViagem as NivelViagem | 'auto' }).then((ok) => { if (ok) void carregarVista(); }); return; }
     // 18/12/2026: orientações ao treinador.
     if (v && (d.oriAdd || d.oriTirar)) {
       const tipo = (d.oriAdd ?? d.oriTirar) as TipoOrientacao, activa = !!d.oriAdd;

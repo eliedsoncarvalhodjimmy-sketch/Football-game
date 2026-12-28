@@ -7,7 +7,8 @@
 // orçamentos e o objectivo do dono do clube do utilizador (a decisão é dele; sem decisão, ficam as recomendações).
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
-import { escolherOnze, condicaoActual, fadigaActual } from '../match/onze.ts';
+import { escolherOnze } from '../match/onze.ts';
+import { condicaoActual, fadigaActual } from '../match/carga.ts';
 import type { Lado } from '../match/rapido.ts';
 import { NOME_FASE, nomeStaff, PONTO_FRACO, staffDoJogo } from '../match/staffJogo.ts';
 import { avisosRisco, eArea, efeitosClube } from '../staff/efeitos.ts';
@@ -16,7 +17,12 @@ import { IFM } from '../config/staffOvr.ts';
 import { FASES_CT } from '../config/match2d/ct.ts';
 import { ATRIBUTOS, IDX, N_ATR } from '../config/atributos.ts';
 import { chamados } from '../match/criterio.ts';
-import { orientacaoOnze } from '../balneario/orientacoes.ts';
+import { orientacaoCompleta } from '../match/rapido.ts';
+import { avisosCarga } from '../match/avisosCarga.ts';
+import { avisar } from '../match/registoCarga.ts';
+import { AVISOS_CARGA } from '../config/profundidade.ts';
+import { NIVEIS_VIAGEM } from '../config/viagens.ts';
+import { nomePais } from '../viagens/geo.ts';
 import type { World } from '../engine/world.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
@@ -38,7 +44,7 @@ import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_I
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, necessidadeDaPosicao, nomeClubeDe, custoAlvo, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais';
+export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -348,7 +354,7 @@ export class Gabinete {
     this.objectivosDia(d, t);
     for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, d);
     const dd = new Date(d * 864e5).getUTCDate();
-    if (new Date(d * 864e5).getUTCDay() === 1) this.resumoConselhos(d);
+    if (new Date(d * 864e5).getUTCDay() === 1) { this.resumoConselhos(d); this.avisosDeCarga(d, t); }
     if ((JN.relatorio.dias as readonly number[]).includes(dd)) { this.relatorioJuvenil(d); this.pedidosJuvenis(d); }
     if (dd === 1) this.reuniaoMensal(d);
     // 24/12/2026: o recrutamento fica com o resumo semanal (segunda) e um relatório mensal (alertas + jovens talentos).
@@ -362,6 +368,13 @@ export class Gabinete {
     // Antevisão: `antevisao_dias` antes do próximo jogo oficial (ou logo, se já estiver mais perto).
     const prox = this.proximoJogo(d + 1, t);
     if (prox && prox.dia - d <= G.antevisao_dias) this.antevisao(d + 1, t, prox);
+  }
+
+  /** Prompt 32: avisos da carga do plantel (segunda-feira), cada um no máximo uma vez por `intervalo_dias`. */
+  private avisosDeCarga(d: number, t: Temporada | undefined) {
+    if (!t || !this.w.carga) return;
+    const prox = this.proximoJogo(d + 1, t), novos = avisosCarga(this.w, this.c, d, t.base, prox?.dia ?? d + 1).filter((a) => avisar(this.w.carga!, a.id, d, AVISOS_CARGA.intervalo_dias));
+    if (novos.length) this.pôr({ dia: d, autor: 'adjunto', tipo: 'carga', titulo: 'Aviso: carga do plantel', linhas: novos.map((a) => a.texto) });
   }
 
   /** Próximo jogo oficial do clube a partir do dia `d` (esta semana ou a seguinte). */
@@ -388,7 +401,7 @@ export class Gabinete {
     const tr = w.motor!.treinadores[c];
     const adv = j.casa === c ? j.fora : j.casa;
     const pl = plantelUtil(w, c), ch = chamados(w, c, dia, pl);
-    const e = escolherOnze(st, [...pl, ...ch], tr, dia, Rng.de(w.semente, 'antevisao', w.clubes[c].id, dia), undefined, undefined, orientacaoOnze(w, c, dia));
+    const cx = t.contexto(j, c, dia), e = escolherOnze(st, [...pl, ...ch], tr, dia, Rng.de(w.semente, 'antevisao', w.clubes[c].id, dia), undefined, undefined, orientacaoCompleta(w, c, dia, cx));
     const onze = e.onze.jogadores;
     const nosso = mediaOnze(w, c), deles = mediaOnze(w, adv);
     const dif = nosso - deles;
@@ -404,6 +417,7 @@ export class Gabinete {
     const descanso = pl.filter((x) => !onze.includes(x) && !lesionados.includes(x) && st.indisponivelAte[x] <= dia && condicaoActual(st, x, dia) < G.treinador.cansado)
       .sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 2);
     if (descanso.length) linhas.push(`${descanso.map((x) => st.nomes[x]).join(' e ')} ${descanso.length > 1 ? 'estão cansados e ficam' : 'está cansado e fica'} no banco.`);
+    if (cx.viagem) linhas.push(`Viagem distante: ${Math.round(cx.viagem.km).toLocaleString('pt-PT')} km até ${nomePais(cx.viagem.para)}${cx.viagem.fusos >= 1 ? ` (${Math.round(cx.viagem.fusos)} fuso${Math.round(cx.viagem.fusos) === 1 ? '' : 's'})` : ''}, ${NIVEIS_VIAGEM[cx.viagem.nivel].nome.toLowerCase()}.`);
     const jovem = onze.find((x) => st.idade(x, dia) <= 20);
     if (jovem !== undefined) linhas.push(`${st.nomes[jovem]} (${Math.floor(st.idade(jovem, dia))} anos) merece a oportunidade.`);
     // Prompt 31: preparação por fase, o que a análise encontrou e quem está em risco.
@@ -432,6 +446,8 @@ export class Gabinete {
     // Prompt 31: só quando o staff contou mesmo neste jogo.
     const sj = w.motor!.staffUltimoJogo;
     if (sj && sj.dia === dia) linhas.push(...sj.frases);
+    // Prompt 32: cansaço e viagem distante, só quando contaram.
+    { const g = w.carga?.jogos.at(-1); if (g && g.dia === dia) linhas.push(...g.frases); }
     this.pôr({ dia, autor: 'treinador', tipo: 'analise', titulo: `Análise: ${w.clubes[j.casa].nome} ${r.gc}–${r.gf} ${w.clubes[j.fora].nome}`, linhas });
   }
 

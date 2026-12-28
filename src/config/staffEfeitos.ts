@@ -157,12 +157,8 @@ export const MAPA_TREINO: { areas: AtributoFM[]; ids: IdAtributo[] }[] = [
 export const LESOES_STAFF = {
   /** Ciência: risco de lesão; preparação física: recuperação diária; fisioterapia: paragem e recaídas. */
   risco: 0.1, recuperacao: 0.1, paragem: 0.1, recaidas: 0.1,
-  /** Ritmo de recuperação de um clube com staff e ginásio medianos. */
-  recuperacao_neutra: 1.1,
   /** Aviso antes do jogo: jogador em risco abaixo desta condição (ou com esta fadiga); com e < 0 o aviso falha com esta probabilidade × |e|. */
-  aviso: { condicao: 82, fadiga: 45, falha: 0.8 },
-  /** Limiar de rotação do treinador (pontos de condição) com a Ciência a ±1: quem não mede, usa mais os que estão em risco. */
-  rotacao: 4,
+  aviso: { condicao: 80, fadiga: 60, falha: 0.8 }, // Prompt 32: os mesmos limites a que a condição e a fadiga pesam nas lesões (LESOES_CARGA)
   /** Previsão de regresso: meia largura do intervalo (fracção da paragem) com e = −1, 0 e +1. */
   previsao: [0.5, 0.28, 0.13] as [number, number, number],
 };

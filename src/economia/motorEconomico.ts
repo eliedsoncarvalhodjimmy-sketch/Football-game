@@ -24,7 +24,11 @@ import { premiosTaca, multiplicadorCicloUEFA, ehCompeticaoUEFA, bonusValorUCL, p
 import { lerAncoras, ligarAncoras, classesDaLiga, alvosPorClasse, type Ancora, type Classe, type Ligacao } from './receitasReais.ts';
 import { limiteSquadCost } from './fairPlay.ts';
 import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, TREINO_AUTO, type IntensidadeTreino } from '../config/condicao.ts';
-import { condicaoActual } from '../match/onze.ts';
+import { condicaoActual, consolidar } from '../match/carga.ts';
+import { CARGA_INICIAL } from '../config/cargaFisica.ts';
+import { custoViagem } from '../viagens/clubes.ts';
+import { nomePais } from '../viagens/geo.ts';
+import { NIVEIS_VIAGEM } from '../config/viagens.ts';
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS, INFRA_REAIS } from '../config/infraestruturas.ts';
 import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
@@ -320,11 +324,11 @@ export class Economia {
     return EVJ.neutro + clamp(s + efeitoCamposTreino(this, c), -EVJ.tecto_pontos, EVJ.tecto_pontos) + this.intensidade(c).desenvolvimento;
   }
 
-  /** Factor de recuperação da condição: staff (preparação física) e ginásio, juntos até ±15%, e intensidade do treino. */
+  /** Recuperação da condição: staff (preparação física) e ginásio, juntos até ±15%. Os dias de treino estão na carga (Prompt 32). */
   factorRecuperacao(c: number): number {
     if (c >= this.clubes.n) return 1;
     const staff = this.staff?.porClube[c] ? this.staff.factorRecuperacao(c) : 1;
-    return LS.recuperacao_neutra * clamp(staff * efeitoGinasio(this, c), 1 - TECTOS.fora_total, 1 + TECTOS.fora_total) * this.intensidade(c).recuperacao;
+    return clamp(staff * efeitoGinasio(this, c), 1 - TECTOS.fora_total, 1 + TECTOS.fora_total);
   }
 
   /** Decide a intensidade efectiva de cada clube (a escolhida, ou a do treinador) e escreve o factor de recuperação na
@@ -333,10 +337,13 @@ export class Economia {
     const st = this.w.jogadores, s = this.clubes;
     if (!st) return;
     if (st.recupClube.length < s.n) { const b = new Float32Array(s.n); b.set(st.recupClube); st.recupClube = b; }
+    if (st.treinoClube.length < s.n) { const b = new Uint8Array(s.n); b.set(st.treinoClube); st.treinoClube = b; }
     const mes = new Date(dia * 864e5).getUTCMonth() + 1;
     for (let c = so ?? 0; c < (so === undefined ? s.n : so + 1); c++) {
+      // Quem está parado há semanas fica com o estado de hoje guardado (com o treino que teve até aqui): senão refaziam-se meses de cada vez.
+      if (so === undefined) for (const j of this.w.plantel[c] ?? []) if (st.clube[j] === c && st.diaCarga[j] > 0 && dia - st.diaCarga[j] > CARGA_INICIAL.guardar_dias) consolidar(st, j, dia);
       s.treinoEfectivo[c] = s.treino[c] ? s.treino[c] : ESCOLHAS_TREINO.indexOf(this.treinoDoTreinador(c, dia, mes));
-      st.recupClube[c] = this.factorRecuperacao(c);
+      st.recupClube[c] = this.factorRecuperacao(c); st.treinoClube[c] = s.treinoEfectivo[c];
     }
   }
 
@@ -359,12 +366,12 @@ export class Economia {
     return clamp(efeitoClinica(this, c) * (this.staff?.porClube[c] ? this.staff.factorDiasLesao(c) : 1), 1 - TECTOS.lesao_total, 1 + TECTOS.lesao_total);
   }
 
-  /** Taxa de lesões: ciência do desporto (±10%), recaídas (fisioterapia e reabilitação, na parte das lesões que são
-   *  recaídas) e intensidade do treino. */
+  /** Taxa de lesões: ciência do desporto (±10%) e recaídas (fisioterapia e reabilitação, na parte das lesões que são recaídas). O treino
+   *  conta pela carga (Prompt 32). */
   factorTaxaLesao(c: number): number {
     const tem = !!this.staff?.porClube[c], rec = tem ? 1 - LS.recaidas * INSTALACOES.efeito.fraccao_recaidas * eArea(this.w, c, 'fisioterapia') : 1;
     const inst = c < this.clubes.n ? efeitoReabilitacao(this, c) : 1;
-    return clamp((tem ? this.staff.factorTaxaLesao(c) : 1) * rec * inst, 1 - TECTOS.fora_total, 1 + TECTOS.fora_total) * this.intensidade(c).lesoes;
+    return clamp((tem ? this.staff.factorTaxaLesao(c) : 1) * rec * inst, 1 - TECTOS.fora_total, 1 + TECTOS.fora_total);
   }
 
   /** Custos operacionais dos clubes grandes (25/12/2026): × 1 a CUSTOS_CLUBE.porte.mult pela receita prevista. */
@@ -394,15 +401,14 @@ export class Economia {
       const pc = w.clubes[c].pais, adv = c === j.casa ? j.fora : j.casa, intl = w.clubes[adv].pais !== pc;
       const nivel = s.receitaPrevista[c] >= V.conforto.alto.receita ? V.conforto.alto : s.receitaPrevista[c] >= V.conforto.medio.receita ? V.conforto.medio : V.conforto.baixo;
       const imp = rng.chance(V.imprevisto.p);
-      const custo = (intl ? V.internacional : V.nacional) * (V.paises_grandes.includes(pc) ? V.factor_pais_grande : 1) * factorCustoInfra(indiceRiqueza(w, c)) * nivel.custo
+      // Prompt 32: viagem a um país distante, paga pela distância e pelo nível, em vez do custo normal da deslocação.
+      const longe = j.viagens?.[c === j.casa ? 0 : 1];
+      const custo = (longe ? custoViagem(longe.km, longe.nivel) / nivel.custo : intl ? V.internacional : V.nacional) * (!longe && V.paises_grandes.includes(pc) ? V.factor_pais_grande : 1) * factorCustoInfra(indiceRiqueza(w, c)) * nivel.custo
         * (imp ? V.imprevisto.custo[0] + rng.next() * (V.imprevisto.custo[1] - V.imprevisto.custo[0]) : 1);
-      s.lancar(c, 'viagens', custo, `Viagem a ${w.clubes[adv].nome}${imp ? ' (imprevisto)' : ''}`);
-      // Conforto da viagem: quem jogou perde condição (e moral nas viagens internacionais com pouco conforto).
-      const dc = (intl ? nivel.cond_int : nivel.cond_nac) + (imp ? V.imprevisto.cond : 0), dm = intl ? nivel.moral_int : 0;
-      if (st && (dc || dm)) for (const x of w.plantel[c] ?? []) if (st.clube[x] === c && st.ultimoJogo[x] === dia) {
-        if (dc) st.condicao[x] = Math.max(0, st.condicao[x] - dc);
-        if (dm && st.moral[x] > 1) st.moral[x]--;
-      }
+      s.lancar(c, 'viagens', custo, longe ? `Viagem a ${nomePais(longe.para)}: ${longe.km} km, ${NIVEIS_VIAGEM[longe.nivel].nome.toLowerCase()}${imp ? ' (imprevisto)' : ''}` : `Viagem a ${w.clubes[adv].nome}${imp ? ' (imprevisto)' : ''}`);
+      // Pouco conforto numa viagem internacional: a moral de quem jogou. O cansaço das viagens está na carga (Prompt 32).
+      const dm = intl ? nivel.moral_int : 0;
+      if (st && dm) for (const x of w.plantel[c] ?? []) if (st.clube[x] === c && st.ultimoJogo[x] === dia && st.moral[x] > 1) st.moral[x]--;
     }
     // Bónus por vitória (fracção da folha semanal).
     const d = j.r!.gc - j.r!.gf, venc = d > 0 ? j.casa : d < 0 ? j.fora : j.r!.pen ? (j.r!.pen[0] > j.r!.pen[1] ? j.casa : j.fora) : -1;

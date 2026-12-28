@@ -17,6 +17,8 @@ export class LocalFileSource implements DataSource {
 
   async lerTexto(pacote: string, caminho: string): Promise<string | null> {
     try {
+      // Pontos de referência dos países (Prompt 32): data/geo/, ao lado de packs/.
+      if (pacote === '_geo') return await readFile(new URL(`../../data/geo/${caminho}`, import.meta.url), 'utf8');
       return await readFile(join(this.raiz, pacote, caminho), 'utf8');
     } catch {
       return null;

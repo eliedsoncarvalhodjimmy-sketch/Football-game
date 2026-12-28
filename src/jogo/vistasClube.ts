@@ -80,14 +80,14 @@ export interface VistaCalendario {
 }
 
 /** Nome da competição no calendário (as fases a eliminar das continentais com o nome da prova). */
-function nomeCompCal(t: Temporada, comp: string): string {
+export function nomeCompCal(t: Temporada, comp: string): string {
   const c = t.comps.find((x) => x.id === comp);
   if (c) return c.nome;
   const m = /^(.*)_(pe|ko)$/.exec(comp), cont = m ? t.continentais.get(m[1]) : undefined;
   return cont ? `${cont.nome} · ${m![2] === 'pe' ? 'play-off' : 'eliminatórias'}` : comp;
 }
 
-function tipoDe(t: Temporada, comp: string): TipoJogoCal {
+export function tipoDe(t: Temporada, comp: string): TipoJogoCal {
   // 22/12/2026: as fases a eliminar das continentais (`<id>_pe`, `<id>_ko`) não estão em `t.comps` e caíam em «LIGA».
   const base = comp.replace(/_(pe|ko)$/, '');
   const c = t.comps.find((x) => x.id === comp) ?? t.comps.find((x) => x.id === base);

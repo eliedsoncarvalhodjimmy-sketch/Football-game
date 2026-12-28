@@ -6,7 +6,11 @@ import { Rng } from '../core/rng.ts';
 import { decidirOrientacao } from '../coaches/interferencia.ts';
 import { PREPARACAO } from '../config/staffEfeitos.ts';
 import { FASES_CT } from '../config/match2d/ct.ts';
-import type { OrientacaoOnze } from '../match/onze.ts';
+import { TENDENCIA } from '../config/rotacao.ts';
+import { LEITURA } from '../config/cargaFisica.ts';
+import { PROFUNDIDADE } from '../config/profundidade.ts';
+import { cargaEm } from '../match/carga.ts';
+import { tendenciaRodar, type OrientacaoOnze } from '../match/onze.ts';
 import type { OrientacaoDada } from '../match/motorMundo.ts';
 import type { World } from '../engine/world.ts';
 
@@ -30,6 +34,10 @@ export function orientacaoOnze(w: World, c: number, dia: number): OrientacaoOnze
   for (const o of os) if (o.tipo === 'jogador' && o.j !== undefined) jog.set(o.j, f(o, O.jogador));
   const jov = os.find((o) => o.tipo === 'jovens'), aca = os.find((o) => o.tipo === 'academia'), form = os.find((o) => o.tipo === 'formacao');
   const out: OrientacaoOnze = {};
+  // Prompt 32: jogadores a poupar e com minutos limitados.
+  for (const o of os) if (o.tipo === 'poupar' && o.j !== undefined) jog.set(o.j, f(o, O.poupar));
+  const lim = new Map(os.filter((o) => o.tipo === 'limitar' && o.j !== undefined).map((o) => [o.j!, (o.minutos ?? 60) + (o.decisao === 'parcial' ? O.limitar.limite_parcial : 0)]));
+  if (lim.size) out.limite = (j) => lim.get(j) ?? 90;
   if (jog.size || jov || aca) out.peso = (j) => {
     let p = jog.get(j) ?? 1;
     const idade = st.idade(j, dia);
@@ -41,22 +49,54 @@ export function orientacaoOnze(w: World, c: number, dia: number): OrientacaoOnze
   return out;
 }
 
+/** Prioridade entre competições que o treinador aceitou (peso 1, ou metade se aceitou em parte). */
+export function prioridadeActiva(w: World): { alvo: string; peso: number } | null {
+  const m = w.motor;
+  if (!m || m.clubeUtilizador < 0) return null;
+  const o = orientacoesActivas(w, m.clubeUtilizador).find((x) => x.tipo === 'prioridade');
+  return o?.alvo ? { alvo: o.alvo, peso: o.decisao === 'aceita' ? 1 : 0.5 } : null;
+}
+/** Pontos que a política de rotação pedida soma à tendência do treinador. */
+export function politicaRotacao(w: World, c: number): number {
+  const o = orientacoesActivas(w, c).find((x) => x.tipo === 'rotacao');
+  return o?.alvo ? (TENDENCIA.politica[o.alvo] ?? 0) * (o.decisao === 'aceita' ? 1 : 0.5) : 0;
+}
+
+const POR_JOGADOR: TipoOrientacao[] = ['jogador', 'poupar', 'limitar'];
+/** Razão do treinador quando não faz (tudo) o que lhe pediram sobre a carga da equipa. */
+function razaoTreinador(w: World, c: number, dia: number, tipo: TipoOrientacao, j: number | undefined, alvo: string | undefined, tendencia: number): string | undefined {
+  const st = w.jogadores!;
+  if (j !== undefined && (tipo === 'poupar' || tipo === 'limitar')) {
+    const x = cargaEm(st, j, dia), nome = st.nomes[j];
+    if (x.c >= LEITURA.verde && x.f < LEITURA.fadiga_alta) return `${nome} está fresco (condição ${Math.round(x.c)}, fadiga ${Math.round(x.f)}): não vejo razão para o poupar.`;
+    const pos = st.posNat[j], alt = (w.plantel[c] ?? []).some((k) => k !== j && st.clube[k] === c && st.posNat[k] === pos && st.ovrNat(k) >= st.ovrNat(j) - PROFUNDIDADE.margem);
+    return alt ? `Prefiro gerir ${nome} à minha maneira, jogo a jogo.` : `Não tenho outra solução pronta para o lugar de ${nome}.`;
+  }
+  if (tipo === 'rotacao') return alvo === 'muita' ? (tendencia < 45 ? 'Acredito em rotinas: a equipa rende mais quando joga junta.' : 'O plantel não dá para rodar tanto.') : 'Se não rodarmos, pagamos em lesões na Primavera.';
+  if (tipo === 'prioridade') return 'Entramos em todas as provas para ganhar; não vou largar nenhuma.';
+  return undefined;
+}
+
 /** Dá (ou retira, `activa` false) uma orientação; o treinador decide na hora. Devolve a decisão (null ao retirar). */
-export function orientar(w: World, c: number, dia: number, tipo: TipoOrientacao, activa: boolean, j?: number, formacao?: string): OrientacaoDada | null {
+export function orientar(w: World, c: number, dia: number, tipo: TipoOrientacao, activa: boolean, j?: number, formacao?: string, extra: { alvo?: string; minutos?: number } = {}): OrientacaoDada | null {
   const m = w.motor!, t = m.treinadores[c];
-  const igual = (o: OrientacaoDada) => o.tipo === tipo && (tipo !== 'jogador' || o.j === j);
+  const igual = (o: OrientacaoDada) => o.tipo === tipo && (!POR_JOGADOR.includes(tipo) || o.j === j);
   // Uma orientação do mesmo tipo (o mesmo jogador) substitui a anterior.
   m.orientacoes = m.orientacoes.filter((o) => !igual(o) && o.treinador === t.id);
   if (!activa) return null;
-  if (tipo === 'jogador') {
+  if (POR_JOGADOR.includes(tipo)) {
     if (j === undefined || w.jogadores!.clube[j] !== c) throw new Error('O jogador não é do teu clube.');
-    if (m.orientacoes.filter((o) => o.tipo === 'jogador').length >= O.jogador.max_jogadores) throw new Error(`No máximo ${O.jogador.max_jogadores} jogadores de cada vez.`);
+    const max = O[tipo as 'jogador' | 'poupar' | 'limitar'].max_jogadores;
+    if (m.orientacoes.filter((o) => o.tipo === tipo).length >= max) throw new Error(`No máximo ${max} jogadores de cada vez.`);
   }
+  if (tipo === 'limitar' && !O.limitar.minutos.includes(extra.minutos ?? 0)) throw new Error('Limite de minutos desconhecido.');
+  if ((tipo === 'prioridade' && !O.prioridades[extra.alvo ?? '']) || (tipo === 'rotacao' && !O.politicas[extra.alvo ?? ''])) throw new Error('Opção desconhecida.');
   if (tipo === 'formacao' && (!formacao || !FORMACAO_POR_ID[formacao])) throw new Error('Esquema desconhecido.');
   if (!m.relacao) throw new Error('Sem relação com o treinador.');
-  const rng = Rng.de(w.semente, 'orientacao', dia, tipo, j ?? formacao ?? '', m.orientacoes.length);
+  const rng = Rng.de(w.semente, 'orientacao', dia, tipo, j ?? formacao ?? extra.alvo ?? '', m.orientacoes.length);
   const decisao = decidirOrientacao(t, m.relacao, O.peso[tipo], rng);
-  const o: OrientacaoDada = { tipo, ...(j !== undefined ? { j } : {}), ...(formacao ? { formacao } : {}), decisao, dia, treinador: t.id };
+  const motivo = decisao === 'aceita' ? undefined : razaoTreinador(w, c, dia, tipo, j, extra.alvo, tendenciaRodar(t));
+  const o: OrientacaoDada = { tipo, ...(j !== undefined ? { j } : {}), ...(formacao ? { formacao } : {}), ...(extra.alvo ? { alvo: extra.alvo } : {}), ...(extra.minutos ? { minutos: extra.minutos } : {}), ...(motivo ? { motivo } : {}), decisao, dia, treinador: t.id };
   m.orientacoes.push(o);
   return o;
 }

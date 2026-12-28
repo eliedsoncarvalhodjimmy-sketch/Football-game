@@ -71,7 +71,7 @@ describe('Balneário', () => {
     expect(satisfacaoBonus(5000, 2000, 1000, 400)).toBe(100);
 
     // Folga: com o plantel muito cansado e sem jogo à vista, o treinador dá folga ou o capitão pede-a.
-    for (const j of pl) { st.condicao[j] = 50; st.ultimoJogo[j] = a.hoje; }
+    for (const j of pl) { st.condicao[j] = 50; st.fadiga[j] = 80; st.diaCarga[j] = a.hoje; st.ultimoJogo[j] = a.hoje; }
     const antes = b.pedidos.length, folga0 = b.ultimaFolga;
     for (let n = 0; n < 20 && b.ultimaFolga === folga0; n++) a.avancarDia();
     expect(b.ultimaFolga > folga0 || b.pedidos.length > antes).toBe(true);

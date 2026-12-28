@@ -6,6 +6,7 @@ import { ficheirosFm27 } from './globFm27.ts';
 import { ficheirosDadosReais } from '../dadosReais/runtime.ts';
 
 const base = import.meta.glob('/packs/**/*.{json,csv}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const geo = import.meta.glob('/data/geo/*.csv', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 // A importação feita no aparelho (DECISIONS 290) tem prioridade sobre a da construção local.
 const fm27 = ficheirosDadosReais() ?? ficheirosFm27;
 const cima: Record<string, string> = DATA_SOURCE === 'fm27' ? Object.fromEntries(Object.entries(fm27).map(([k, v]) => [k.replace(/^\/packs-fm27\//, '/packs/'), v])) : {};
@@ -21,6 +22,7 @@ export class GlobSource implements DataSource {
     return [...s].sort();
   }
   async lerTexto(pacote: string, caminho: string): Promise<string | null> {
+    if (pacote === '_geo') return geo[`/data/geo/${caminho}`] ?? null;
     return this.ficheiros[`/packs/${pacote}/${caminho}`] ?? null;
   }
   async listarFicheiros(pacote: string, subpasta: string): Promise<string[]> {

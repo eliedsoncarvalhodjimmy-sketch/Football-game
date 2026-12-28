@@ -13,14 +13,13 @@ export const PRETEMPORADA = {
   proposta: { base: 4, reputacao_mais_um: [55, 75] },
   /** Máximo de amigáveis que o utilizador pode marcar. */
   maximo: 8,
-  /** Digressão: só clubes com reputação ≥ isto; 2 jogos em campo neutro no estrangeiro. */
-  digressao: { reputacao_minima: 70, jogos: 2 },
+  /** Digressão: só clubes com reputação ≥ isto; 2 jogos em campo neutro no estrangeiro. `dias`: jogos da digressão a esta distância ou menos fazem-se na mesma viagem. */
+  digressao: { reputacao_minima: 70, jogos: 2, dias: 10 },
   /** Adversários: "da casa" (mesmo país, reputação 35–85% da nossa), "à medida" (±12 pontos) e "forte" (+8 a +30). */
   adversarios: { casa: [0.35, 0.85], medida: 12, forte: [8, 30], candidatos: 8 },
-  /** Efeito na força (parcela "pretemporada" dos modificadores, só no clube do utilizador): (amigáveis − referência)
-   *  × por_jogo; acima de `sem_fadiga` jogos, cada um a mais tira `fadiga_por_jogo`; a digressão tira `fadiga_digressao`.
-   *  Limitado a ±limite e decresce até zero nas `semanas_efeito` semanas a seguir à 1.ª jornada. */
-  efeito: { referencia: 4, por_jogo: 0.005, sem_fadiga: 6, fadiga_por_jogo: 0.006, fadiga_digressao: 0.004, limite: 0.02, semanas_efeito: 8 },
+  /** Conselho do treinador sobre o número de jogos: menos do que `minimo`, chega-se curto de ritmo; mais do que `maximo_bom`, cansado. O efeito
+   *  sai da carga física (Prompt 32). */
+  conselho: { minimo: 4, maximo_bom: 6 },
   /** Entrosamento ganho por amigável (× factor de adaptabilidade; o jogo oficial dá 3). */
   entrosamento_por_jogo: 2,
   /** Minutos de cada participante (duas equipas, uma por parte). */

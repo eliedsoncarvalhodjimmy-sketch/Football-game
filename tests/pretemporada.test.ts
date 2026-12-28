@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
-import { PRETEMPORADA } from '../src/config/pretemporada.ts';
 
 const fonte = () => fontePacotes();
 
@@ -45,12 +44,10 @@ describe('Pré-temporada', () => {
     expect(p.relatorio!.length).toBeGreaterThan(15);
     expect(w.plantel[c].reduce((s, j) => s + st.entrosamento[j], 0)).toBeGreaterThan(ent0);
     expect(caixa0).toBeDefined();
-    // Parcela na força a partir da 1.ª jornada (n jogos − referência) e só no clube do utilizador.
-    const n = p.amigaveis.length, E = PRETEMPORADA.efeito;
-    const inicio = w.pretemporada!.t!.base + 7 * 5;
-    expect(w.pretemporada!.parcela(c, inicio)).toBeCloseTo(Math.max(-E.limite, Math.min(E.limite, (n - E.referencia) * E.por_jogo - Math.max(0, n - E.sem_fadiga) * E.fadiga_por_jogo - (p.amigaveis.some((x) => x.local === 'neutro') ? E.fadiga_digressao : 0))), 6);
-    expect(w.pretemporada!.parcela(c === 0 ? 1 : 0, inicio)).toBe(0);
-    expect(w.pretemporada!.parcela(c, inicio + 7 * E.semanas_efeito)).toBe(0);
+    // Prompt 32: os amigáveis dão ritmo de jogo a quem os jogou (substitui a parcela fixa na força).
+    const { ritmoActual } = await import('../src/match/carga.ts');
+    const pl = w.plantel[c].filter((j) => st.clube[j] === c && st.indisponivelAte[j] <= a.hoje), r = pl.reduce((x, j) => x + ritmoActual(st, j, a.hoje), 0) / pl.length;
+    expect(r).toBeGreaterThan(55); expect(r).toBeLessThanOrEqual(95);
     // Gabinete: antevisões, análises, reunião mensal e da janela.
     const tipos = new Set(w.gabinete!.mensagens.map((m) => m.tipo));
     for (const t of ['antevisao', 'analise', 'pedidos', 'pretemporada']) expect(tipos.has(t as never)).toBe(true);

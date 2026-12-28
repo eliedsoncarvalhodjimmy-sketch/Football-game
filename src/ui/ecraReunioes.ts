@@ -5,6 +5,7 @@ import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { VistaReunioes, PessoaVista, MensagemVista, VistaPretemporada, PedidoVista, VistaObjectivos } from '../jogo/vistaGabinete.ts';
 import { pareceres, recomendar, type EscolhaObjectivos, type Realismo } from '../gabinete/objectivosCalc.ts';
 import { PRETEMPORADA as P } from '../config/pretemporada.ts';
+import { ritmoPrevisto } from '../match/carga.ts';
 import { esc, fE } from './ecras.ts';
 import { satisfacaoBonus, BONUS } from '../config/balneario.ts';
 import { AREAS, OBJ_AREAS, type Area } from '../config/objectivosAreas.ts';
@@ -37,12 +38,6 @@ function rascunho(v: VistaPretemporada): LinhaRasc[] {
   return v.amigaveis.filter((a) => !a.resultado).map((a) => ({ adversario: a.adversario, nome: a.nome, dia: a.dia, local: a.local, razao: a.razao }));
 }
 
-/** Efeito previsto na força no arranque da época (mesma fórmula do motor). */
-function efeito(n: number, tour: boolean): number {
-  const E = P.efeito;
-  return Math.max(-E.limite, Math.min(E.limite, (n - E.referencia) * E.por_jogo - Math.max(0, n - E.sem_fadiga) * E.fadiga_por_jogo - (tour ? E.fadiga_digressao : 0)));
-}
-
 function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
   if (!v.existe) return '';
   // O rascunho recomeça quando a vista muda por fora (outra época, jogos jogados, plano aprovado).
@@ -51,8 +46,8 @@ function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
   const jogados = v.amigaveis.filter((a) => a.resultado);
   const editavel = !v.relatorio && v.datas.length > 0;
   const r = ui.rasc;
-  const n = jogados.length + r.length, tour = [...jogados, ...r].some((a) => a.local === 'neutro');
-  const ef = efeito(n, tour);
+  const n = jogados.length + r.length;
+  const rit = Math.round(ritmoPrevisto(n, P.minutos));
   const opcoes = (sel: string) => {
     const grupos = v.candidatos.map((g) => `<optgroup label="${esc(g.grupo)}">${g.clubes.map((k) => `<option value="${k.id}" ${k.id === sel ? 'selected' : ''}>${esc(k.nome)} (${k.pais.toUpperCase()}, rep. ${k.reputacao})</option>`).join('')}</optgroup>`).join('');
     const tem = v.candidatos.some((g) => g.clubes.some((k) => k.id === sel));
@@ -81,8 +76,8 @@ function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
       <button class="btn" data-pre-repor="1">Repor proposta do treinador</button>
       <button class="btn prim" data-pre-aprovar="1">Aprovar plano</button></div>` : ''}
     <div class="linha-kv"><span class="muted">Amigáveis</span><b>${n}</b></div>
-    <div class="linha-kv"><span class="muted">Efeito previsto no arranque da época</span><b class="${ef > 0 ? 'bom-t' : ef < 0 ? 'mau-t' : ''}">${ef > 0 ? '+' : ''}${(ef * 100).toFixed(1)}% de força</b></div>
-    <div class="rot">Mais jogos dão ritmo e entrosamento; acima de ${P.efeito.sem_fadiga} (ou com digressão) a equipa começa cansada. Os jovens da academia jogam a 2.ª parte e o treinador avalia-os no fim.</div>
+    <div class="linha-kv"><span class="muted">Ritmo de jogo previsto à 1.ª jornada</span><b class="${rit >= 78 ? 'bom-t' : rit < 72 ? 'mau-t' : ''}">${rit}%</b></div>
+    <div class="rot">Mais jogos dão ritmo e entrosamento; acima de ${P.conselho.maximo_bom}, ou com uma digressão distante, a equipa começa cansada. Os jovens da academia jogam a 2.ª parte e o treinador avalia-os no fim.</div>
     ${v.receitas ? `<div class="linha-kv"><span class="muted">Receitas dos amigáveis</span><b>${fE(v.receitas)}</b></div>` : ''}
     ${rel}</section>`;
 }

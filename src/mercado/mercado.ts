@@ -26,6 +26,7 @@ import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contr
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
 import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES, RIVAL_DIRECTO } from '../config/negociacao.ts';
 import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
+import { descontoCarga } from './profundidade.ts';
 import { PlanosPlantel, type Necessidade, type PlanoClube } from './planoPlantel.ts';
 import { IDX_POS, FAMILIARIDADE, POSICOES as POS_NOMES, NOME_POSICAO } from '../config/papeis.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
@@ -1719,7 +1720,7 @@ export class Mercado {
           const custo = Math.min(pp.preco, clau > 0 ? clau : Infinity);
           if (custo > orcN || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
           // A estrela escolhe-se pelo nível (o custo só desempata); as outras pelo nível face ao custo.
-          const v = est - n.nivelMin - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] || this.oferecidoAgente.has(j) ? 2 : 0) + (natural(j, n) ? bNatural : 0)
+          const v = est - n.nivelMin - descontoCarga(w, j, plano.jogos ?? 0) - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] || this.oferecidoAgente.has(j) ? 2 : 0) + (natural(j, n) ? bNatural : 0)
             + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0) + (w.academia?.destaques.has(j) ? JUNIORES.destaques.interesse : 0);
           if (v > mv) { mv = v; melhor = j; mp = custo; }
         } };
@@ -1735,7 +1736,7 @@ export class Mercado {
           if (id < i0 - 2 || id > i1 + 3) continue;
           const est = sc.estimarOVR(c, j, segunda).estimado;
           if (est < alvoMin - 2 || est > alvoMax) continue;
-          const v = est - n.nivelMin + IA.livre_bonus + (natural(j, n) ? bNatural : 0);
+          const v = est - n.nivelMin - descontoCarga(w, j, plano.jogos ?? 0) + IA.livre_bonus + (natural(j, n) ? bNatural : 0);
           if (v > mv) { mv = v; melhor = j; mp = 0; }
         }
         if (melhor < 0) continue;

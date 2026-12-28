@@ -6,7 +6,7 @@ import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { N_CAT_COMP } from '../src/players/store.ts';
 import { ClubStore, N_RUB, RUBRICAS } from '../src/club/store.ts';
-import { condicaoActual, tectoCondicao, fadigaActual, ritmoActual } from '../src/match/onze.ts';
+import { condicaoActual, fadigaActual, ritmoActual } from '../src/match/carga.ts';
 import { importanciaJogo } from '../src/engine/season/gestaoPlantel.ts';
 import { ambitoDe } from '../src/imprensa/imprensa.ts';
 import { vistaFinancasP12 } from '../src/jogo/vistaFinancasP12.ts';
@@ -51,12 +51,11 @@ describe('Época: estatísticas, condição, finanças e imprensa', () => {
       expect(g).toBeLessThanOrEqual(st.eGolos[j] + 0);
     }
     expect(comJogos).toBeGreaterThan(1000);
-    // Condição: 0–100, tecto com fadiga e ritmo; alguém do plantel abaixo de 100 durante a época.
+    // Condição, fadiga e ritmo: 0–100; alguém do plantel abaixo de 100 durante a época.
     const pl = w.plantel[c].filter((j) => st.clube[j] === c);
     for (const j of pl) {
       const x = condicaoActual(st, j, a.hoje);
       expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(100);
-      expect(tectoCondicao(st, j, a.hoje)).toBeLessThanOrEqual(100);
       expect(fadigaActual(st, j, a.hoje)).toBeGreaterThanOrEqual(0); expect(ritmoActual(st, j, a.hoje)).toBeLessThanOrEqual(100);
     }
     const v = vistaJogador(w, pl.sort((x, y) => st.eJogos[y] - st.eJogos[x])[0], a.hoje, c, [...a.sim!.temporadas.values()].at(-1));
