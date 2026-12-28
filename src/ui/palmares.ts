@@ -28,10 +28,19 @@ export function htmlGruposPalmares(p: VistaPalmares): string {
   return p.grupos.map((g) => (g.seccao !== sec ? `<div class="pal-sec">${esc(sec = g.seccao)}</div>` : '') + linhaPalmares(g)).join('') + htmlAntecessores(p);
 }
 
+const htmlContadores = (p: VistaPalmares) => `<div class="pal-cont">${CONTADORES.map((c) => `<div>${svg(c.icone)}<b class="num">${contador(p.contadores[c.k])}</b><span>${c.nome}</span></div>`).join('')}</div>`;
+
 export function htmlPalmares(p: VistaPalmares): string {
   return `<div class="grelha"><section class="c s12"><h2>Palmarés<span class="acao" style="color:var(--suave)">${p.total ? `${p.total} ${p.total === 1 ? 'título' : 'títulos'}${p.noJogo ? ` · ${p.noJogo} nesta carreira` : ''}` : ''}</span></h2>
-    <div class="pal-cont">${CONTADORES.map((c) => `<div>${svg(c.icone)}<b class="num">${contador(p.contadores[c.k])}</b><span>${c.nome}</span></div>`).join('')}</div>${htmlGruposPalmares(p)}
+    ${htmlContadores(p)}${htmlGruposPalmares(p)}
     ${p.grupos.length || p.antecessores.length ? `<div class="rot" style="margin-top:10px">Toca numa competição para ver os anos.${p.noJogo ? ' Os anos com fundo de cor foram ganhos na tua carreira.' : ''}</div>` : ''}</section></div>`;
+}
+
+/** Visão geral da ficha de um clube: os contadores, o último título ganho na carreira e o botão para o palmarés completo. */
+export function htmlResumoPalmares(p: VistaPalmares): string {
+  const ult = p.grupos.flatMap((g) => g.anos.filter((a) => a.jogo).map((a) => ({ g, a }))).sort((x, y) => y.a.epoca.localeCompare(x.a.epoca) || y.a.ano - x.a.ano)[0];
+  return `<section class="c s12"><h2>Palmarés<button class="btn mini acao" data-tabclube="palmares">Ver palmarés</button></h2>${htmlContadores(p)}
+    ${p.noJogo ? `<div class="rot"><span class="pal-mais">+${p.noJogo} na carreira</span> Último: ${esc(ult.g.comp)}, ${esc(ult.a.epoca)}</div>` : ''}</section>`;
 }
 
 // ---------------------------------------------------------------- Escritório → Palmarés (28/12/2026)

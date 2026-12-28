@@ -5,12 +5,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { juntarPalmares, lerPalmares, ligarPalmares, type FicheiroPalmares } from '../src/fm27/palmares.ts';
 import { converterTitulos, type IndiceTitulos } from '../src/fm27/titulos.ts';
 import { definirTitulos, historicoDaCompeticao, historicoParcial, marcosPalmares, vistaPalmares } from '../src/historico/palmares.ts';
-import { htmlPalmares, htmlPalmaresEscritorio } from '../src/ui/palmares.ts';
+import { htmlPalmares, htmlPalmaresEscritorio, htmlResumoPalmares } from '../src/ui/palmares.ts';
 import { COMPETICOES_TITULOS, PALMARES, PROVAS_PALMARES } from '../src/config/titulos.ts';
 import { DATA_SOURCE, FICHEIROS_FM27 as F } from '../src/config/fm27.ts';
 import { importarDadosReais } from '../src/dadosReais/importarZip.ts';
 import type { RegistoEpoca } from '../src/engine/history.ts';
 import type { World } from '../src/engine/world.ts';
+import type { Temporada } from '../src/engine/season/temporada.ts';
+import { htmlClube, type UiClube } from '../src/ui/ecraClube.ts';
+import { vistaClube } from '../src/jogo/vistasClube.ts';
 import { mundo, COM_FM27 } from './helpers.ts';
 
 vi.mock('../src/ui/motor.ts', () => ({ pedir: async () => null }));
@@ -172,6 +175,20 @@ describe('palmarés 2026/27 no jogo', () => {
     const e = htmlPalmaresEscritorio(v, 'Alfa');
     expect(e).not.toContain('não estão no registo');
     expect(e).toContain('Títulos de clubes antecessores');
+  });
+
+  it('ficha de qualquer clube: botão do palmarés logo na visão geral, actualizado assim que a prova acaba', async () => {
+    const { w, a, b, o } = await cenario(), ui: UiClube = { id: '', tab: 'geral', plantel: 'principal', voltar: '' };
+    const liga = (acabou: boolean) => ({ ano: 2026, grupo: 'ago_mai', jogos: [], comps: [], faseLigaPorSortear: () => [], base: 20600, semana: 40, playoffsCampeao: new Map(), tacas: new Map(), supertacas: new Map(), continentais: new Map(),
+      ligas: new Map([['ENG1', { terminada: () => acabou, posicao: (n: number) => (n === 1 ? a : b), jogos: [{ diaAbs: 20900 }], classificacaoActual: () => [] }]]) }) as unknown as Temporada;
+    const ficha = (acabou: boolean, tab: UiClube['tab'] = 'geral') => htmlClube(vistaClube(w, b, a, 20900, liga(acabou), []), { ...ui, tab });
+    const antes = ficha(false), depois = ficha(true);
+    expect(antes.match(/data-tabclube="palmares"/g)).toHaveLength(2); // o separador e o botão da visão geral
+    expect(antes).toContain('Palmarés (8)'); expect(antes).not.toContain('na carreira');
+    expect(depois).toContain('Palmarés (9)'); expect(depois).toContain('+1 na carreira'); expect(depois).toContain('2026–27');
+    expect(ficha(true, 'palmares')).toContain('1 nesta carreira');
+    // Clube sem registo: o botão está lá na mesma.
+    expect(htmlResumoPalmares(vistaPalmares(w, o))).toContain('Ver palmarés');
   });
 
   it('histórico da competição: mesmos títulos, e aviso quando só há os vencedores da lista', async () => {

@@ -2,7 +2,7 @@
 // calendário do clube do utilizador (modal do protótipo, botão ao lado da gravação). Só HTML e o modal; os cliques
 // da ficha e do selector são ligados em app.ts (delegação por data-*).
 import { atrsStaff, htmlQuadro, valStaff } from './ecraStaff.ts';
-import { htmlPalmares } from './palmares.ts';
+import { htmlPalmares, htmlResumoPalmares } from './palmares.ts';
 import { htmlFilosofia } from './ecrasA4.ts';
 import type { VistaClube, VistaCalendario, JogoClube } from '../jogo/vistasClube.ts';
 import type { VistaCompeticoes } from '../jogo/vistasA4.ts';
@@ -63,7 +63,7 @@ function tabelaPlantel(l: LinhaMercado[], meu: boolean) {
 }
 
 export function htmlClube(v: VistaClube, ui: UiClube) {
-  const tabs: [UiClube['tab'], string][] = [['geral', 'Visão geral'], ['plantel', 'Plantéis'], ['staff', 'Staff'], ['palmares', 'Palmarés']];
+  const tabs: [UiClube['tab'], string][] = [['geral', 'Visão geral'], ['plantel', 'Plantéis'], ['staff', 'Staff'], ['palmares', `Palmarés${v.palmares.total ? ` (${v.palmares.total})` : ''}`]];
   const cab = `<div class="topo clube-topo"><button class="btn" data-clube-voltar="1">‹ Voltar</button>${escudo(v.cores, 56, ' escudo-ficha')}<div><h1>${esc(v.nome)}${v.meu ? ' <span class="chip bom">o teu clube</span>' : ''}</h1>
       <span class="sub">${v.liga ? `${urlLogoCompeticao(v.liga.id) ? logoCompeticao(v.liga.id, v.liga.nome, 20) : ''} ${esc(v.liga.nome)}${v.liga.pos ? ` · ${v.liga.pos}.º de ${v.liga.equipas}` : ''} · ` : ''}${esc(v.pais)}${v.cidade ? ` · ${esc(v.cidade)}` : ''}</span></div></div>
     <div class="filtros"><div class="seg" role="group" aria-label="Secções do clube">${tabs.map(([k, t]) => `<button data-tabclube="${k}" class="${k === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>
@@ -89,6 +89,7 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
       <div class="s4"><div class="rot">Histórico</div>${dr.historico.map((h) => `<div class="linha-kv"><span class="muted">${new Date(h.dia * 864e5).getUTCFullYear()}</span><span>${esc(h.texto)}</span></div>`).join('') || '<div class="rot">Sem mudanças.</div>'}</div>
     </div></section>`;
   return cab + `<div class="grelha">
+    ${htmlResumoPalmares(v.palmares)}
     <section class="c s4"><h2>Clube</h2>${kv('Estádio', `${esc(v.estadio || '—')}${v.capacidade ? ` · ${v.capacidade.toLocaleString('pt-PT')} lugares` : ''}`)}${kv('Reputação', String(v.reputacao))}${kv('Saúde financeira', v.saude)}${kv('Valor do plantel', fM(v.valorPlantel))}${kv('Idade média', v.idadeMedia ? String(v.idadeMedia).replace('.', ',') : '—')}${kv('Jogadores', `${v.plantel.principal.length} · Sub-21 ${v.plantel.sub21.length} · Sub-18 ${v.plantel.sub18.length}`)}</section>
     <section class="c s4"><h2>Treinador</h2>${v.treinador ? `${kv('Nome', `<b class="clic" data-membro-staff="tr:${esc(v.treinador.id)}" role="link" tabindex="0">${esc(v.treinador.nome)}</b> ${valStaff(v.treinador.val)}`)}${kv('Idade', String(v.treinador.idade))}${kv('Estilo', esc(v.treinador.estilo))}${kv('Formação', esc(v.treinador.formacao || '—'))}` : '<div class="rot">Sem treinador.</div>'}${v.filosofia ? kv('Filosofia do clube', v.meu ? `<select data-filosofia="1" aria-label="Filosofia de jogo do clube">${v.filosofia.opcoes.map((o) => `<option value="${o.id}"${o.id === v.filosofia!.id ? ' selected' : ''}>${esc(o.nome)}</option>`).join('')}</select>` : esc(v.filosofia.nome)) : ''}
       <h2 style="margin-top:12px">Forma</h2><div class="forma-cl">${v.forma.length ? v.forma.map((r) => `<span class="res ${r}">${r}</span>`).join('') : '<span class="rot">Ainda sem jogos.</span>'}</div></section>
