@@ -24,7 +24,7 @@ let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
 export const SELECTOR = ['jogador', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
-  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'eliminar-conselho']
+  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
   .map((k) => `[data-${k}]`).join(',');
 
 const euros = (t: string) => Number(t.replace(/[^\d]/g, '')) || 0;
@@ -138,6 +138,9 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.missao) { A.missao = Number(d.missao); X.desenharVista(alvo); return true; }
   if (d.eliminarMissao) { if (confirm('Eliminar este relatório? Os jogadores continuam contratáveis.') && (await X.comando({ tipo: 'eliminarMissao', id: Number(d.eliminarMissao) }))) { if (A.missao === Number(d.eliminarMissao)) A.missao = null; void X.carregarVista(); } return true; }
   if (d.eliminarConselho) { if (await X.comando({ tipo: 'eliminarConselho', id: Number(d.eliminarConselho) })) void X.carregarVista(); return true; }
+  if (d.consAbrir) { A.consAberta = !A.consAberta; A.consItem = null; A.consN = undefined; X.desenharVista(alvo); return true; }
+  if (d.consItem) { A.consItem = A.consItem === Number(d.consItem) ? null : Number(d.consItem); X.desenharVista(alvo); return true; }
+  if (d.consMais) { A.consN = Number(d.consMais); X.desenharVista(alvo); return true; }
   if (d.verTr) { A.verTr = A.verTr === Number(d.verTr) ? null : Number(d.verTr); X.desenharVista(alvo); return true; }
   if (d.missaoEnviar) {
     const v = U.vista?.ecra === 'scouting' ? U.vista.dados : null;

@@ -221,7 +221,9 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
 
 export interface UiAcademia { ala: 'academia' | 'scouting'; tab: string; escJ: number; tabJ: string; pais: string; posicao: string; /** Duração da missão em meses (24/12/2026). */ semanas: number; missao: number | null; zoom: string; excedente: string[] | null; ligasScout: string[] | null;
   /** Prompt 16, Bloco B: filtros da caixa de conselhos, ano da NXGN e conselho com a opinião do treinador aberta. */
-  cfPos?: string; cfIdade?: string; cfPais?: string; cfOrc?: string; nxAno?: number; verTr?: number | null }
+  cfPos?: string; cfIdade?: string; cfPais?: string; cfOrc?: string; nxAno?: number; verTr?: number | null;
+  /** Conselhos dos olheiros (28/12/2026): caixa aberta, conselho aberto e quantos se mostram. */
+  consAberta?: boolean; consItem?: number | null; consN?: number }
 
 function cabAcademia(ui: UiAcademia) {
   return `<div class="topo"><h1>Academia e Recrutamento</h1></div><div class="filtros"><div class="seg" role="group">${([['academia', 'Academia'], ['scouting', 'Departamento de scouting']] as const).map(([k, t]) => `<button data-ala="${k}" class="${k === ui.ala ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
@@ -305,25 +307,31 @@ export function htmlScouting(v: VistaScouting, ui: UiAcademia, shortlist: LinhaM
 
 // ---------------------------------------------------------------- Prompt 16, Bloco B: conselhos dos olheiros e NXGN 50
 
-function htmlConselhos(v: VistaScouting, ui: UiAcademia) {
+export function htmlConselhos(v: VistaScouting, ui: UiAcademia) {
   const c = v.conselhos;
   const orc = Number(ui.cfOrc || 0) * 1e6, idade = Number(ui.cfIdade || 0), pais = (ui.cfPais ?? '').trim().toUpperCase();
   const itens = c.itens.filter((x) => (!ui.cfPos || x.grupo === ui.cfPos) && (!idade || x.idade <= idade) && (!pais || x.pais.toUpperCase().startsWith(pais)) && (!orc || x.preco === null || x.preco <= orc));
   const paises = [...new Set(c.itens.map((x) => x.pais))].sort();
   const cor = (t: string) => (t === 'recomendar' || t === 'alternativa' || t === 'oportunidade' ? 'bom' : t === 'perder_valor' ? 'info' : 'aviso');
-  return `<section class="c s12"><h2>Conselhos dos olheiros <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">qualidade do departamento ${String(c.qualidade).replace('.', ',')}/20 · os conselhos podem estar errados: a confiança mostra quanto</span></h2>
+  // Fechada por omissão (28/12/2026): só o cabeçalho com o total; ao tocar abre a lista, e cada conselho abre ao tocar nele.
+  const total = c.itens.length, aberta = !!ui.consAberta && total > 0, mostra = itens.slice(0, ui.consN ?? 10), resto = itens.length - mostra.length;
+  const cab = `<button class="cons-cab" data-cons-abrir="1" aria-expanded="${aberta}" ${total ? '' : 'disabled'}><span><b>Conselhos dos olheiros</b><small>${total ? `${total} ${total === 1 ? 'conselho' : 'conselhos'} · o último a ${c.itens[0].data}` : 'Sem conselhos ainda: chegam à segunda-feira, depois de os olheiros verem jogadores.'}</small></span>${total ? '<i class="cons-seta" aria-hidden="true"></i>' : ''}</button>`;
+  if (!aberta) return `<section class="c s12 cons-sec">${cab}</section>`;
+  return `<section class="c s12 cons-sec">${cab}
+    <div class="rot" style="margin:2px 0 10px">Qualidade do departamento ${String(c.qualidade).replace('.', ',')}/20. Os conselhos podem estar errados: a confiança mostra quanto.</div>
     <div class="filtros">
       <select data-cf="cfPos" aria-label="Posição"><option value="">Todas as posições</option>${['GR', 'DEF', 'MED', 'AVA'].map((g) => `<option ${ui.cfPos === g ? 'selected' : ''}>${g}</option>`).join('')}</select>
       <select data-cf="cfIdade" aria-label="Idade máxima"><option value="">Qualquer idade</option>${[19, 21, 23, 25, 28, 31].map((a) => `<option value="${a}" ${ui.cfIdade === String(a) ? 'selected' : ''}>até ${a} anos</option>`).join('')}</select>
       <select data-cf="cfPais" aria-label="País"><option value="">Todos os países</option>${paises.map((p) => `<option ${ui.cfPais === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
       <select data-cf="cfOrc" aria-label="Orçamento"><option value="">Qualquer preço</option>${[1, 5, 10, 25, 50].map((m) => `<option value="${m}" ${ui.cfOrc === String(m) ? 'selected' : ''}>até ${m} M€</option>`).join('')}</select>
       <span class="muted">${itens.length} de ${c.itens.length}</span></div>
-    ${itens.length ? `<div class="caixa-cons">${itens.map((x) => `<div class="cons">
-      <div class="cons-topo"><span class="chip ${cor(x.tipo)}">${esc(x.tipoNome)}</span><b class="clic" data-jogador="${x.jogador}">${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos · ${esc(x.pais)} · ${esc(x.clube)}</span><span class="cons-conf" title="Confiança do olheiro">${x.confianca}%</span></div>
-      <div>${esc(x.texto)}</div>
+    ${itens.length ? `<div class="caixa-cons">${mostra.map((x) => { const on = ui.consItem === x.id; return `<div class="cons${on ? ' on' : ''}">
+      <button class="cons-topo" data-cons-item="${x.id}" aria-expanded="${on}"><span class="cons-nome"><b>${esc(x.nome)}</b><small>${x.pos} · ${x.idade} anos · ${esc(x.pais)} · ${esc(x.clube)}</small></span><span class="chip ${cor(x.tipo)}">${esc(x.tipoNome)}</span><span class="cons-conf" title="Confiança do olheiro">${x.confianca}%</span><i class="cons-seta" aria-hidden="true"></i></button>
+      ${on ? `<div class="cons-corpo"><div>${esc(x.texto)}</div>
       ${ui.verTr === x.id ? `<div class="rot" style="margin-top:4px">${esc(x.treinador)}</div>` : ''}
-      <div class="cons-acoes"><span class="rot">${x.data}</span>${x.meu ? '' : `<button class="btn" data-short="${x.jogador}:${x.seguido ? 0 : 1}">${x.seguido ? 'Deixar de seguir' : 'Seguir'}</button><button class="btn" data-ver-tr="${x.id}">Propor ao treinador</button><button class="btn prim" data-jogador="${x.jogador}">Abrir negociação</button>`}<button class="btn" data-eliminar-conselho="${x.id}" title="Eliminar o conselho">Eliminar</button></div>
-    </div>`).join('')}</div>` : `<div class="rot">${c.itens.length ? 'Nenhum conselho com estes filtros.' : 'Sem conselhos ainda: chegam à segunda-feira, depois de os olheiros verem jogadores.'}</div>`}
+      <div class="rot" style="margin-top:4px">${x.data}</div>
+      <div class="cons-acoes">${x.meu ? `<button class="btn" data-jogador="${x.jogador}">Ver jogador</button>` : `<button class="btn prim" data-jogador="${x.jogador}">Abrir negociação</button><button class="btn" data-short="${x.jogador}:${x.seguido ? 0 : 1}">${x.seguido ? 'Deixar de seguir' : 'Seguir'}</button><button class="btn" data-ver-tr="${x.id}">Propor ao treinador</button>`}<button class="btn" data-eliminar-conselho="${x.id}" title="Eliminar o conselho">Eliminar</button></div></div>` : ''}
+    </div>`; }).join('')}${resto > 0 ? `<button class="btn" data-cons-mais="${mostra.length + 10}">Mostrar mais ${Math.min(10, resto)}</button>` : ''}</div>` : '<div class="rot">Nenhum conselho com estes filtros.</div>'}
   </section>`;
 }
 

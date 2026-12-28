@@ -514,7 +514,7 @@ export interface VistaEscritorio {
 }
 
 export type TipoHistTransf = 'contratacao' | 'venda' | 'emp_chegada' | 'emp_saida';
-export interface LinhaHistTransf { tipo: TipoHistTransf; id: string; nome: string; pos: string; idade: number; ovr: number; outro: string; valor: number; data: string; academia: boolean }
+export interface LinhaHistTransf { tipo: TipoHistTransf; id: string; nome: string; pos: string; idade: number; ovr: number; outro: string; /** Cores do outro clube (null: sem clube). */ cores: [string, string] | null; valor: number; data: string; academia: boolean }
 
 /** Época (Julho–Junho) de um dia absoluto: 2026 para 1/7/2026 a 30/6/2027. */
 function epocaDoDia(dia: number) { const d = new Date(dia * 864e5); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; }
@@ -528,10 +528,10 @@ export function historicoTransferencias(w: World, c: number, desde = -Infinity):
     if (x.dia < desde || x.tipo === 'pre_contrato' || (x.de !== c && x.para !== c) || x.de === x.para) continue;
     const chega = x.para === c, emp = x.tipo === 'emprestimo';
     const tipo: TipoHistTransf = emp ? (chega ? 'emp_chegada' : 'emp_saida') : chega ? 'contratacao' : 'venda';
-    const outro = chega ? (x.de >= 0 ? w.clubes[x.de].nome : 'Sem clube') : (x.para >= 0 ? w.clubes[x.para].nome : 'Sem clube');
+    const o = w.clubes[chega ? x.de : x.para], outro = o?.nome ?? 'Sem clube';
     const e = epocaDoDia(x.dia);
     const l = porEpoca.get(e) ?? [];
-    l.push({ tipo, id: st.ids[x.jogador], nome: st.nomes[x.jogador], pos: POSICOES[st.posNat[x.jogador]], idade: x.idade, ovr: x.ovr, outro, valor: x.fee, data: dataPt(x.dia), academia: daNossaAcademia(w, x.jogador) });
+    l.push({ tipo, id: st.ids[x.jogador], nome: st.nomes[x.jogador], pos: POSICOES[st.posNat[x.jogador]], idade: x.idade, ovr: x.ovr, outro, cores: o?.cores ?? null, valor: x.fee, data: dataPt(x.dia), academia: daNossaAcademia(w, x.jogador) });
     porEpoca.set(e, l);
   }
   return [...porEpoca].sort((a, b) => b[0] - a[0]).map(([e, linhas]) => ({ epoca: rotuloEpoca({ grupo: 'ago_mai', epoca: e }), linhas }));

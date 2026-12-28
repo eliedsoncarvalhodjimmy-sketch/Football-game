@@ -5,7 +5,7 @@ import { tabelaBalanco } from './ecraFinancas.ts';
 import type { VistaFilosofia, VistaMembroStaff, VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
 import { atrsStaff, htmlFichaStaff, htmlMuda, htmlQuadro, ovrPar, setaStaff, valStaff } from './ecraStaff.ts';
-import { svg, escudo, logoCompeticao } from './icones.ts';
+import { svg, escudo, escudoGenerico, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
 import { LOGOS } from '../config/logos.ts';
 import { PROJECAO } from '../config/projecao.ts';
@@ -314,25 +314,32 @@ function htmlBalancos(v: VistaEscritorio): string {
 /** Filtro do histórico de transferências do Escritório ('' = todas as épocas). */
 export const UI_ESCRITORIO = { epoca: '', balanco: '' };
 
-const TIPO_HIST: Record<string, [string, string]> = { contratacao: ['Contratação', 'bom'], venda: ['Venda', 'mau'], emp_chegada: ['Empréstimo (chegada)', ''], emp_saida: ['Empréstimo (saída)', ''] };
+const TIPO_HIST: Record<string, [string, string, string]> = { contratacao: ['Contratação', 'bom', 'De'], venda: ['Venda', 'mau', 'Para'], emp_chegada: ['Emprestado a nós', 'info', 'De'], emp_saida: ['Cedido', '', 'Para'] };
 export const SELO_BASCO = '<span class="chip selo-academia" title="Basco ou formado no País Basco: o Athletic Club pode contratá-lo">Basco</span>';
 export const SELO_ACADEMIA = '<span class="chip selo-academia" title="Formado na nossa academia">Jovem da Academia</span>';
 
-/** Histórico de transferências por época (21/12/2026): contratações, vendas e empréstimos, com resumo e filtro. */
-function htmlHistTransf(v: VistaEscritorio): string {
-  const epocas = v.historico.map((h) => h.epoca);
-  const sel = epocas.includes(UI_ESCRITORIO.epoca) ? UI_ESCRITORIO.epoca : '';
-  const linhas = v.historico.filter((h) => !sel || h.epoca === sel).flatMap((h) => h.linhas.map((l) => ({ ...l, epoca: h.epoca })));
+/** Histórico de transferências por época (21/12/2026; desenho novo a 28/12/2026): saldo com barras, movimentos por
+ *  tipo, academia e uma linha por jogador, que cabe no telemóvel sem deslizar para o lado. */
+export function htmlHistTransf(v: Pick<VistaEscritorio, 'historico' | 'academia'>): string {
+  const epocas = v.historico.map((h) => h.epoca), sel = epocas.includes(UI_ESCRITORIO.epoca) ? UI_ESCRITORIO.epoca : '';
+  const mostra = v.historico.filter((h) => !sel || h.epoca === sel), linhas = mostra.flatMap((h) => h.linhas);
+  type L = typeof linhas;
   const n = (t: string) => linhas.filter((l) => l.tipo === t).length;
-  const gasto = linhas.filter((l) => l.tipo === 'contratacao').reduce((t, l) => t + l.valor, 0), recebido = linhas.filter((l) => l.tipo === 'venda').reduce((t, l) => t + l.valor, 0);
-  const saldo = recebido - gasto;
-  const filtro = `<div class="seg" role="group"><button data-esc-epoca="*" class="${sel ? '' : 'on'}">Todas</button>${epocas.map((e) => `<button data-esc-epoca="${esc(e)}" class="${e === sel ? 'on' : ''}">${esc(e)}</button>`).join('')}</div>`;
-  const k = (rot: string, val: string | number, sub = '') => `<div class="car-k"><span class="rot">${rot}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const soma = (l: L, t: string) => l.filter((x) => x.tipo === t).reduce((a, x) => a + x.valor, 0);
+  const gasto = soma(linhas, 'contratacao'), recebido = soma(linhas, 'venda'), max = Math.max(gasto, recebido, 1);
+  const saldo = (x: number) => `<b class="ht-v ${x > 0 ? 'bom' : x < 0 ? 'mau' : ''}">${x > 0 ? '+' : x < 0 ? '−' : ''}${fM(Math.abs(x))}</b>`;
+  const filtro = epocas.length ? `<div class="seg" role="group" aria-label="Época"><button data-esc-epoca="*" class="${sel ? '' : 'on'}">Todas</button>${epocas.map((e) => `<button data-esc-epoca="${esc(e)}" class="${e === sel ? 'on' : ''}">${esc(e)}</button>`).join('')}</div>` : '';
+  const barra = (rot: string, x: number, cor: string) => `<div class="ht-barra"><span>${rot}</span><i><em class="${cor}" style="width:${Math.round((100 * x) / max)}%"></em></i><b>${fM(x)}</b></div>`;
+  const num = (x: number, rot: string) => `<div><b>${x}</b><span>${rot}</span></div>`;
   const ac = v.academia;
-  const resumo = `<div class="car-res">${k('Movimentos', linhas.length, `${n('contratacao')} contratações · ${n('venda')} vendas · ${n('emp_chegada')} emprestados a nós · ${n('emp_saida')} cedidos`)}${k('Gasto em contratações', fE(gasto))}${k('Recebido em vendas', fE(recebido))}${k('Saldo (vendas − compras)', `<span style="color:var(${saldo >= 0 ? "--bom" : "--mau"})">${saldo >= 0 ? '+' : '−'}${fE(Math.abs(saldo))}</span>`)}</div>`;
-  const academia = `<div class="car-res" style="margin-top:8px">${k('Academia: no plantel principal', ac.noPlantel)}${k('Academia: emprestados', ac.emprestados)}${k('Academia: vendidos (carreira)', ac.vendidos, ac.receitas ? `${fE(ac.receitas)} em vendas` : '')}</div>`;
-  const tabela = `<div class="tab-wrap"><table><thead><tr>${sel ? '' : '<th>Época</th>'}<th>Data</th><th>Tipo</th><th>Jogador</th><th>Pos.</th><th class="r">Idade</th><th class="r">OVR</th><th>De / para</th><th class="r">Valor</th></tr></thead><tbody>${linhas.map((l) => `<tr class="clic" data-jogador="${l.id}">${sel ? '' : `<td>${esc(l.epoca)}</td>`}<td>${l.data}</td><td><span class="chip ${TIPO_HIST[l.tipo][1]}">${TIPO_HIST[l.tipo][0]}</span></td><td><b>${esc(l.nome)}</b>${l.academia ? ` ${SELO_ACADEMIA}` : ''}</td><td>${l.pos}</td><td class="r">${l.idade}</td><td class="r">${l.ovr}</td><td>${esc(l.outro)}</td><td class="r">${l.tipo.startsWith('emp') ? '—' : l.valor ? fE(l.valor) : 'Livre'}</td></tr>`).join('') || `<tr><td colspan="${sel ? 8 : 9}" class="muted">Sem transferências${sel ? ' nesta época' : ' desde que chegaste'}.</td></tr>`}</tbody></table></div>`;
-  return `<section class="c s12"><h2>Histórico de transferências</h2>${filtro}${resumo}${academia}${tabela}</section>`;
+  const resumo = `<div class="ht-res"><div class="ht-cx"><div class="ht-saldo"><span>Saldo das transferências</span>${saldo(recebido - gasto)}</div>${barra('Compras', gasto, 'mau')}${barra('Vendas', recebido, 'bom')}</div>
+    <div class="ht-cx"><div class="ht-nums">${num(n('contratacao'), n('contratacao') === 1 ? 'Contratação' : 'Contratações')}${num(n('venda'), n('venda') === 1 ? 'Venda' : 'Vendas')}${num(n('emp_chegada'), 'Emprestados a nós')}${num(n('emp_saida'), n('emp_saida') === 1 ? 'Cedido' : 'Cedidos')}</div>
+      <div class="ht-acad"><span>Da nossa academia</span><span><b>${ac.noPlantel}</b> no plantel</span><span><b>${ac.emprestados}</b> ${ac.emprestados === 1 ? 'emprestado' : 'emprestados'}</span><span><b>${ac.vendidos}</b> ${ac.vendidos === 1 ? 'vendido' : 'vendidos'}${ac.receitas ? ` por ${fM(ac.receitas)}` : ''}</span></div></div></div>`;
+  const linha = (l: L[number]) => { const [tipo, cor, prep] = TIPO_HIST[l.tipo]; return `<div class="ht-l" data-jogador="${l.id}" role="link" tabindex="0">${l.cores ? escudo(l.cores, 30) : escudoGenerico(undefined, 30)}
+      <div class="ht-t"><div><b>${esc(l.nome)}</b>${l.academia ? ` ${SELO_ACADEMIA}` : ''}</div><small>${l.cores ? `${prep} ${esc(l.outro)}` : esc(l.outro)} · <span class="ht-data">${l.data}</span></small><small>${l.pos} · ${l.idade} anos · OVR ${l.ovr}</small></div>
+      <div class="ht-d">${l.tipo.startsWith('emp') ? '' : `<b>${l.valor ? fM(l.valor) : 'Livre'}</b>`}<span class="chip ${cor}">${tipo}</span></div></div>`; };
+  const lista = mostra.map((h) => `${sel || mostra.length < 2 ? '' : `<div class="ht-ep"><span>${esc(h.epoca)}</span>${saldo(soma(h.linhas, 'venda') - soma(h.linhas, 'contratacao'))}</div>`}${h.linhas.map(linha).join('')}`).join('');
+  return `<section class="c s12"><h2>Histórico de transferências</h2>${filtro}${resumo}<div class="ht-lista">${lista || '<div class="rot">Sem transferências desde que chegaste.</div>'}</div></section>`;
 }
 
 /** Rankings da carreira (18/12/2026): marcadores de sempre, internacionalizações e marcadores pelas selecções. */
