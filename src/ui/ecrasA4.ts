@@ -10,6 +10,7 @@ import { urlLogoCompeticao } from './logos.ts';
 import { LOGOS } from '../config/logos.ts';
 import { PROJECAO } from '../config/projecao.ts';
 import { htmlSeletorComp, nomeClube } from './ecraClube.ts';
+import { htmlCalendarioComp, type UiJornadas } from './ecraJornadas.ts';
 import { htmlFaseKO } from './ecraMataMata.ts';
 
 const corN = (v: number) => (v >= 15 ? 'qa' : v >= 13 ? 'qb' : v >= 11 ? 'qc' : 'qd');
@@ -195,7 +196,7 @@ export function htmlInfra(v: VistaInfra) {
 
 // ---------------------------------------------------------------- Competições
 
-export interface UiComp { comp: string; tab: string; premio: string; pesq: string; aberto: boolean;
+export interface UiComp extends UiJornadas { comp: string; tab: string; premio: string; pesq: string; aberto: boolean;
   /** Rankings da carreira (18/12/2026): âmbito e período. */
   rank?: 'liga' | 'pais' | 'mundo'; periodo?: 'carreira' | 'epoca';
   /** Fase escolhida nas continentais ('' = fase de liga ou a primeira). */
@@ -210,7 +211,7 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   const cab = `<div class="topo"><h1>Competições</h1><span class="sub">${urlLogoCompeticao(v.sel) ? `${logoCompeticao(v.sel, nomeSel, 40)} ` : ''}${esc(nomeSel)}</span><div class="direita"><button class="btn" data-ir="finais">Sedes das finais</button></div></div>
     <div class="filtros">${htmlSeletorComp(v, ui)}
     <div class="seg" role="group">${tabs.map((t) => `<button data-tabc="${t}" class="${t === ui.tab ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
-  if (ui.tab === 'Calendário') return cab + `<section class="c"><h2>Jogos do teu clube</h2>${v.calendario.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa, 20)} – ${nomeClube(x.idFora, x.fora, x.coresFora, 20)}<div class="rot">${esc(x.comp)}</div></span>${x.res ? `<span><b class="num" style="font-size:18px">${x.res}</b> <span class="res ${x.resultado}">${x.resultado}</span></span>` : '<span class="chip info">por jogar</span>'}</div>`).join('') || '<div class="rot">Sem jogos marcados.</div>'}</section>`;
+  if (ui.tab === 'Calendário') return cab + htmlCalendarioComp(v, ui);
   if (ui.tab === 'Estatísticas') {
     const t = (l: VistaCompeticoes['marcadores'], k: 'g' | 'a', tit: string) => `<section class="c s6"><h2>${tit}</h2><div class="tab-wrap"><table><thead><tr><th class="r">#</th><th>Jogador</th><th>Clube</th><th>Pos.</th><th class="r">${k === 'g' ? 'Golos' : 'Assist.'}</th><th class="r">${k === 'g' ? 'Assist.' : 'Golos'}</th></tr></thead><tbody>${l.map((x, i) => `<tr class="${x.meu ? 'meu' : ''}"><td class="r">${i + 1}</td><td><b>${esc(x.nome)}</b></td><td><span style="display:inline-flex;align-items:center;gap:6px">${escudo(x.cores, 18)}${esc(x.clube)}</span></td><td>${x.pos}</td><td class="r"><b class="num" style="font-size:18px">${x[k]}</b></td><td class="r">${k === 'g' ? x.a : x.g}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ainda sem dados.</td></tr>'}</tbody></table></div></section>`;
     return cab + `<div class="grelha">${t(v.marcadores, 'g', 'Melhores marcadores')}${t(v.assistentes, 'a', 'Melhores assistentes')}</div><div class="rot" style="margin-top:6px">Golos e assistências só nesta competição, nesta época (as de todas as competições estão na ficha de cada jogador).</div>`;

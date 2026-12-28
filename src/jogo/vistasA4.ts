@@ -27,6 +27,7 @@ import { FaseLigaUEFA } from '../engine/competitions/leaguePhase.ts';
 import { Taca } from '../engine/competitions/taca.ts';
 import { Supertaca } from '../engine/competitions/supertaca.ts';
 import { MataMata } from '../engine/competitions/matamata.ts';
+import { vistaJornadas, type VistaJornadas } from './jornadas.ts';
 import { cfgSupertaca } from '../config/supertacas.ts';
 import { vencedor } from '../engine/competitions/base.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -336,6 +337,8 @@ export interface VistaCompeticoes {
   projecao: { data: string; feita: boolean; europa: boolean } | null;
   jogos: { ronda: string; data: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean }[];
   calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
+  /** Todos os jogos da competição, por jornada ou fase (28/12/2026). */
+  jornadas: VistaJornadas;
   marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
   assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
   historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string; coresCampeao: [string, string] | null; coresVice: [string, string] | null; grupo: string }[];
@@ -363,6 +366,7 @@ export interface EliminatoriaV {
 
 /** Nome da fase a eliminar pelo nº de eliminatórias da ronda. */
 const NOME_RONDA_KO: Record<number, string> = { 1: 'Final', 2: 'Meias-finais', 4: 'Quartos-de-final', 8: 'Oitavos-de-final', 16: '16 avos-de-final' };
+const nomeFaseKO = (sub: string, ronda: number, n: number) => (sub.endsWith('_pe') ? 'Play-off' : NOME_RONDA_KO[n] ?? `Ronda ${ronda}`);
 
 export function vistaCompeticoes(w: World, c: number, t: Temporada | null, registos: Parameters<NonNullable<World['historico']>['competicao']>[1], sel?: string, dia = t ? t.base + t.semana * 7 : 0): VistaCompeticoes {
   const st = w.jogadores!;
@@ -411,9 +415,10 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const jogos = t && comp && !(comp instanceof CompLiga) ? t.jogos.filter((j) => j.comp === id).slice(-60).reverse().map((j) => ({ ronda: `Ronda ${j.ronda}`, data: dataJ(j), casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), meu: j.casa === c || j.fora === c })) : [];
   // Taças e supertaças (18/12/2026): eliminatórias por ronda, com o nome pela distância à final.
   const nomeTaca = (nR: number) => (r: number) => (r === nR ? 'Final' : r === nR - 1 ? 'Meias-finais' : r === nR - 2 ? 'Quartos-de-final' : r === nR - 3 ? 'Oitavos-de-final' : `${r}.ª eliminatória`);
-  const fases = !t || !comp ? [] : comp instanceof Taca ? fasesEliminar(w, t, [id], c, dataJ, nomeTaca(comp.nRondas)) : comp instanceof Supertaca ? fasesEliminar(w, t, [id], c, dataJ, nomeTaca(comp.nRondas))
-    : comp instanceof MataMata ? fasesEliminar(w, t, [id], c, dataJ, comp.tipo === 'playoff' ? nomeTaca(comp.nRondas) : (r) => (r === comp.nRondas ? (comp.tipo === 'barragem' ? 'Barragem' : 'Play-off de acesso') : `${r}.ª ronda`))
-    : fasesEliminar(w, t, [`${id}_pe`, `${id}_ko`], c, dataJ);
+  const nomeDaRonda = comp instanceof Taca || comp instanceof Supertaca ? nomeTaca(comp.nRondas)
+    : comp instanceof MataMata ? (comp.tipo === 'playoff' ? nomeTaca(comp.nRondas) : (r: number) => (r === comp.nRondas ? (comp.tipo === 'barragem' ? 'Barragem' : 'Play-off de acesso') : `${r}.ª ronda`)) : null;
+  const fases = !t || !comp ? [] : nomeDaRonda ? fasesEliminar(w, t, [id], c, dataJ, nomeDaRonda) : fasesEliminar(w, t, [`${id}_pe`, `${id}_ko`], c, dataJ);
+  const jornadas = vistaJornadas(w, t, comp, c, dataPt, (sub, r, n) => (nomeDaRonda ? nomeDaRonda(r) : sub === id ? '' : nomeFaseKO(sub, r, n)));
   // Calendário do clube: jogados e os próximos já sorteados.
   const meus: JogoR[] = [];
   if (t) {
@@ -453,7 +458,7 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: cfgSupertaca(x)?.nome ?? x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   for (const x of soTitulos) if (!comps2.some((y) => y.id === x.id)) comps2.push({ id: x.id, nome: x.nome, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));
-  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, marcadores, assistentes, historico, historicoAntes, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
+  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, jornadas, marcadores, assistentes, historico, historicoAntes, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
 }
 
 /** Plantel principal de um clube: jogadores, nacionais (do país do clube), idade média e folha salarial anual. */
@@ -482,7 +487,7 @@ function fasesEliminar(w: World, t: Temporada, sub: string[], c: number, dataJ: 
   const ordemRonda = (k: string) => (k.endsWith('_pe') || k.includes('_pe:') ? 0 : 100) + Number(k.split(':')[1]);
   const out: VistaCompeticoes['fases'] = [];
   for (const [k, ties] of [...rondas.entries()].sort(([a], [b]) => ordemRonda(a) - ordemRonda(b))) {
-    const nome = nomeRonda ? nomeRonda(Number(k.split(':')[1])) : k.includes('_pe:') ? 'Play-off' : NOME_RONDA_KO[ties.length] ?? `Ronda ${k.split(':')[1]}`;
+    const nome = nomeRonda ? nomeRonda(Number(k.split(':')[1])) : nomeFaseKO(k.split(':')[0], Number(k.split(':')[1]), ties.length);
     out.push({ nome, eliminatorias: ties.map((l) => {
       l.sort((x, y) => x.semana - y.semana || x.dia - y.dia);
       const A = l[0].casa, B = l[0].fora, cl = w.clubes;
