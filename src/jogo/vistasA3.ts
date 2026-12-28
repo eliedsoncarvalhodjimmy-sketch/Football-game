@@ -300,7 +300,7 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
 
 // ---------------------------------------------------------------- Academia
 
-export interface TabelaJuvenil { esc: string; nome: string; jornada: number; jornadas: number; linhas: { pos: number; clube: string; cores: [string, string]; meu: boolean; div: number; j: number; v: number; e: number; d: number; dg: number; pts: number }[];
+export interface TabelaJuvenil { esc: string; nome: string; jornada: number; jornadas: number; linhas: { pos: number; clube: string; cores: [string, string]; meu: boolean; div: number; j: number; v: number; e: number; d: number; gm: number; gs: number; dg: number; pts: number }[];
   resultados: { casa: string; fora: string; gc: number; gf: number; meu: boolean }[]; playoff: { fase: string; casa: string; fora: string; gc: number; gf: number; pen?: [number, number] }[]; campeao: string | null;
   estatisticas: { id: string; nome: string; pos: string; idade: number; jogos: number; golos: number; assist: number; nota: number }[] }
 
@@ -330,7 +330,7 @@ export function vistaAcademia(w: World, c: number, dia: number): VistaAcademia {
     const ult = L.jogos.filter((x) => x.fase === 'regular').reduce((m, x) => Math.max(m, x.jornada), 0);
     return {
       esc: esc === 'sub18' ? 'Sub-18' : 'Sub-21', nome: `Liga ${esc === 'sub18' ? 'Sub-18' : 'Sub-21'}`, jornada: ult, jornadas: L.jornadas.length,
-      linhas: lj.classificacao(L).map((x, i) => ({ pos: i + 1, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, div: L.divisao.get(x.clube) ?? 1, j: x.j, v: x.v, e: x.e, d: x.d, dg: x.gm - x.gs, pts: x.pts })),
+      linhas: lj.classificacao(L).map((x, i) => ({ pos: i + 1, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, div: L.divisao.get(x.clube) ?? 1, j: x.j, v: x.v, e: x.e, d: x.d, gm: x.gm, gs: x.gs, dg: x.gm - x.gs, pts: x.pts })),
       resultados: L.jogos.filter((x) => x.fase === 'regular' && x.jornada === ult).map((x) => ({ casa: w.clubes[x.casa].nome, fora: w.clubes[x.fora].nome, gc: x.gc, gf: x.gf, meu: x.casa === c || x.fora === c })),
       playoff: [...L.playoff.quartos, ...L.playoff.meias, ...(L.playoff.final ? [L.playoff.final] : [])].map((x) => ({ fase: { quartos: 'Quartos de final', meias: 'Meias-finais', final: 'Final', regular: '' }[x.fase], casa: w.clubes[x.casa].nome, fora: w.clubes[x.fora].nome, gc: x.gc, gf: x.gf, pen: x.penaltis })),
       campeao: L.playoff.campeao >= 0 ? w.clubes[L.playoff.campeao]?.nome ?? null : null,

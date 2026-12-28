@@ -202,11 +202,11 @@ td.r, th.r { text-align: right; }
 .tl-btn { background: #2c63c9; color: #fff; border: 0; border-radius: 8px; min-height: 48px; font-weight: 700; text-transform: uppercase; font-size: 13px; letter-spacing: .03em; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); cursor: pointer; padding: 0 8px; }
 .tl-ciclo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 @media (max-width: 640px) {
-  .tl-linha { grid-template-columns: 34px minmax(0, 1fr) repeat(4, 24px) 32px 32px; font-size: 13px; min-height: 38px; }
-  .tl-g { display: none; }
+  .tl-linha { grid-template-columns: 34px minmax(0, 1fr) repeat(4, 24px) repeat(2, 28px) 32px 32px; font-size: 13px; min-height: 38px; }
   .tl-pos { font-size: 17px; } .tl-pts { font-size: 16px; } .tl-clube { padding: 0 6px; gap: 6px; } .tl-clube .escudo { width: 18px; height: 18px; flex: none; }
   .tl-botoes { grid-template-columns: 1fr 1fr; } .tl-ciclo { grid-column: 1 / -1; } .tl-btn { font-size: 12px; }
 }
+@media (max-width: 480px) { .tl-linha:not(.tl-pl) { grid-template-columns: 28px minmax(0, 1fr) repeat(4, 19px) repeat(2, 23px) 28px 27px; font-size: 12.5px; } .tl-linha:not(.tl-pl) .tl-clube { padding: 0 4px; gap: 5px; } .tl-cab:not(.tl-pl) { font-size: 10.5px; letter-spacing: 0; } }
 /* Tabela: vista Plantel e projecção (24/12/2026). */
 .tl-linha.tl-pl { grid-template-columns: 44px minmax(0, 1fr) 70px 54px 48px 58px 92px; }
 .pj { display: flex; gap: 6px; align-items: baseline; justify-content: center; } .pj b { font-family: var(--f-num); font-size: 17px; }
@@ -1133,14 +1133,41 @@ body.ed-aberto { overflow: hidden; }
 .tl-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .tl-leg i { width: 12px; height: 12px; border-radius: 3px; background: var(--linha, #444); }
 .tl-leg i.z-ucl { background: var(--c-ucl); } .tl-leg i.z-playoff { background: #f08a3c; }
-.eliminatoria { padding: 10px 0; border-bottom: 1px solid var(--linha, rgba(255,255,255,.08)); }
-.eliminatoria.meu-l { background: color-mix(in srgb, var(--c-ucl) 10%, transparent); }
-.el-par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
-.el-par .el-clube:last-child { justify-self: end; text-align: right; }
-.el-clube { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
-.el-clube.ap { opacity: 1; font-weight: 700; }
-.el-agr { font-size: 18px; }
-.el-maos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: var(--suave); }
+/* Fases a eliminar (28/12/2026): cartaz por fase; cores por tema (UCL, UEL, UECL e taças) */
+.ko { --ko-f: #02013a; --ko-q: #1238ff; --ko-m: #05044f; --ko-b: rgba(4,3,60,.92); --ko-luz: #5f8bff; --ko-txt: #fff; position: relative; isolation: isolate; overflow: hidden; border-radius: 16px; padding: 24px 16px 20px; color: var(--ko-txt); background: var(--ko-f); }
+.ko-ucl { background: linear-gradient(165deg, #02003a 0%, #05006e 48%, #0a14d8 100%); }
+.ko-uel { --ko-f: #0b0503; --ko-q: #f26a00; --ko-m: #2a0f02; --ko-b: rgba(22,9,3,.94); --ko-luz: #ff9a3d; background: linear-gradient(170deg, #120602 0%, #0b0503 45%, #3b1200 100%); }
+.ko-uecl { --ko-f: #020a06; --ko-q: #0a9a45; --ko-m: #04200f; --ko-b: rgba(3,20,11,.94); --ko-luz: #1fe06a; background: linear-gradient(165deg, #010604 0%, #03150b 50%, #064a22 100%); }
+.ko-copa { --ko-f: #23040f; --ko-q: #7f1734; --ko-m: #2b0612; --ko-b: rgba(35,5,15,.94); --ko-luz: #e9bf5b; background: linear-gradient(165deg, #1c030b 0%, #470b1d 55%, #6d1430 100%); }
+.ko-fundo { position: absolute; inset: 0 0 auto; width: 100%; height: min(100%, 1000px); z-index: -1; pointer-events: none; }
+.ko-topo { display: grid; justify-items: center; text-align: center; margin-bottom: 18px; }
+.ko-topo { text-shadow: 0 1px 10px var(--ko-f); }
+.ko-topo .logo-comp { width: 58px; height: 58px; margin-bottom: 6px; } /* logos escuros: claros sobre o fundo escuro */ .ko-ucl .logo-comp { filter: brightness(0) invert(1); } .ko-uel .logo-comp, .ko-uecl .logo-comp { filter: invert(1) hue-rotate(180deg) saturate(1.4); } .ko-taca { color: var(--ko-luz); } .ko-taca svg { width: 46px; height: 46px; }
+.ko-topo small { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.ko-topo h2 { margin: 2px 0 0; font-family: var(--f-num); font-size: 42px; font-weight: 700; line-height: 1; text-transform: uppercase; letter-spacing: .01em; color: #fff; }
+.ko-topo > span:last-child { font-size: 15px; letter-spacing: .16em; text-transform: uppercase; margin-top: 4px; color: var(--ko-luz); font-weight: 600; }
+.ko-lista { display: grid; gap: 12px; max-width: 980px; margin: 0 auto; }
+.ko-res, .ko-vs { font-family: var(--f-num); font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ko-nome { font-family: var(--f-num); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.ko .fora { opacity: .5; } .ko-nome.ap { font-weight: 700; color: var(--ko-luz); } .ko-ucl .ko-nome.ap { color: #9fc0ff; }
+.ko-esc { display: grid; place-items: center; cursor: pointer; } .ko-esc .escudo { filter: drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 0 3px rgba(255,255,255,.4)); object-fit: contain; } .ko-copa .logo-comp { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px rgba(255,255,255,.7)); }
+.ko-linha .escudo { width: 40px; height: 40px; } .ko-quadros .escudo { width: 78px; height: 78px; } .ko-cartao.final .escudo { width: 104px; height: 104px; } 
+.ko-meio { display: grid; place-items: center; align-content: center; gap: 2px; } .ko-meio small { font-size: 11px; opacity: .85; white-space: nowrap; } .ko-meio .ko-agr { font-family: var(--f-num); font-size: 14px; font-weight: 600; opacity: 1; color: var(--ko-luz); }
+.ko-ucl .ko-agr { color: #ffd76a; } .ko-quadros .ko-agr { font-size: 21px; } .ko-quadros .ko-meio small:not(.ko-agr) { font-size: 13px; }
+.ko-branco { display: inline-flex; align-items: center; gap: .18em; } .ko-branco i { display: block; width: .62em; height: .86em; border-radius: 3px; background: rgba(255,255,255,.16); }
+.ko-maos { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: 12px; opacity: .92; }
+.ko-faixa { padding: 0 0 7px; } .ko-faixa .ko-maos { margin-top: 5px; }
+.ko-linha { display: grid; grid-template-columns: 46px minmax(0, 1fr) 72px minmax(0, 1fr) 46px; align-items: center; min-height: 46px; background: linear-gradient(90deg, transparent 0, var(--ko-q) 7%, var(--ko-m) 34%, var(--ko-b) 50%, var(--ko-m) 66%, var(--ko-q) 93%, transparent 100%); border-radius: 23px; }
+.ko-linha .ko-nome { font-size: 18px; padding: 2px 4px; } .ko-linha .ko-nome.longo { font-size: 15px; letter-spacing: 0; padding: 2px 0; } .ko-linha .ko-res { font-size: 22px; } .ko-linha .ko-vs { font-size: 20px; opacity: .95; }
+.ko-faixa.meu .ko-linha, .ko-cartao.meu { box-shadow: 0 0 0 2px var(--ko-luz); } .ko-faixa.meu .ko-linha { box-shadow: 0 0 0 1.5px var(--ko-luz), 0 0 18px -4px var(--ko-luz); }
+.ko-cartao { border-radius: 6px; overflow: hidden; background: var(--ko-b); max-width: 520px; width: 100%; margin: 0 auto; }
+.ko-quadros { display: grid; grid-template-columns: 1fr 1fr 1fr; } .ko-quadros > .ko-esc { background: var(--ko-q); height: 118px; } .ko-quadros > .ko-esc.fora { opacity: 1; background: color-mix(in srgb, var(--ko-q) 45%, var(--ko-m)); } .ko-quadros > .ko-esc.fora .escudo { opacity: .55; }
+.ko-quadros > .ko-meio { background: linear-gradient(200deg, var(--ko-m), color-mix(in srgb, var(--ko-q) 40%, var(--ko-m))); } .ko-quadros .ko-res { font-size: 38px; } .ko-quadros .ko-vs { font-size: 40px; font-weight: 500; }
+.ko-nomes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 12px 4px; } .ko-nomes .ko-nome { font-size: 20px; }
+.ko-cartao .ko-maos { padding: 2px 12px 11px; }
+.ko-cartao.final { max-width: 620px; } .ko-cartao.final .ko-esc { height: 160px; } .ko-cartao.final .ko-res, .ko-cartao.final .ko-vs { font-size: 50px; } .ko-cartao.final .ko-nome { font-size: 26px; }
+@media (min-width: 900px) { .ko { padding: 32px 28px 28px; } .ko-topo h2 { font-size: 54px; } .ko-lista { grid-template-columns: 1fr 1fr; gap: 14px 28px; } .ko-lista:has(> :only-child) { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .ko { padding: 20px 10px 16px; } .ko-linha { grid-template-columns: 44px minmax(0, 1fr) 58px minmax(0, 1fr) 44px; } .ko-linha .ko-nome { font-size: 16px; } .ko-linha .ko-nome.longo { font-size: 14px; } .ko-topo h2 { font-size: 36px; } }
 /* Menu «Acções» da ficha do jogador (17/12/2026). */
 .menu-acoes { position: relative; }
 .menu-acoes > summary { list-style: none; cursor: pointer; }

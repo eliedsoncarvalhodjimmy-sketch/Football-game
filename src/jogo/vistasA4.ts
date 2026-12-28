@@ -26,6 +26,7 @@ import { CompLiga } from '../engine/competitions/liga.ts';
 import { FaseLigaUEFA } from '../engine/competitions/leaguePhase.ts';
 import { Taca } from '../engine/competitions/taca.ts';
 import { Supertaca } from '../engine/competitions/supertaca.ts';
+import { MataMata } from '../engine/competitions/matamata.ts';
 import { cfgSupertaca } from '../config/supertacas.ts';
 import { vencedor } from '../engine/competitions/base.ts';
 import { POSICOES } from '../config/papeis.ts';
@@ -356,6 +357,8 @@ export interface EliminatoriaV {
   /** Mãos por ordem: data e resultado visto do lado de A (vazio se por jogar). */
   jogos: { data: string; res: string; casaA: boolean }[];
   agregado: string; apurado: 'a' | 'b' | ''; meu: boolean;
+  /** Decide-se num só jogo. */
+  unico: boolean;
 }
 
 /** Nome da fase a eliminar pelo nº de eliminatórias da ronda. */
@@ -409,6 +412,7 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   // Taças e supertaças (18/12/2026): eliminatórias por ronda, com o nome pela distância à final.
   const nomeTaca = (nR: number) => (r: number) => (r === nR ? 'Final' : r === nR - 1 ? 'Meias-finais' : r === nR - 2 ? 'Quartos-de-final' : r === nR - 3 ? 'Oitavos-de-final' : `${r}.ª eliminatória`);
   const fases = !t || !comp ? [] : comp instanceof Taca ? fasesEliminar(w, t, [id], c, dataJ, nomeTaca(comp.nRondas)) : comp instanceof Supertaca ? fasesEliminar(w, t, [id], c, dataJ, nomeTaca(comp.nRondas))
+    : comp instanceof MataMata ? fasesEliminar(w, t, [id], c, dataJ, comp.tipo === 'playoff' ? nomeTaca(comp.nRondas) : (r) => (r === comp.nRondas ? (comp.tipo === 'barragem' ? 'Barragem' : 'Play-off de acesso') : `${r}.ª ronda`))
     : fasesEliminar(w, t, [`${id}_pe`, `${id}_ko`], c, dataJ);
   // Calendário do clube: jogados e os próximos já sorteados.
   const meus: JogoR[] = [];
@@ -491,7 +495,7 @@ function fasesEliminar(w: World, t: Temporada, sub: string[], c: number, dataJ: 
       const dec = l.find((j) => j.decisivo && j.r);
       const v = dec ? vencedor(dec) : -1;
       return { a: cl[A].nome, b: cl[B].nome, idA: cl[A].id, idB: cl[B].id, coresA: cl[A].cores, coresB: cl[B].cores, jogos, agregado: l.some((j) => j.r) && l.length > 1 ? `${ga}–${gb}` : '',
-        apurado: v === A ? 'a' : v === B ? 'b' : '', meu: A === c || B === c };
+        apurado: v === A ? 'a' : v === B ? 'b' : '', unico: l.length === 1 && !!l[0].decisivo, meu: A === c || B === c };
     }) });
   }
   return out;

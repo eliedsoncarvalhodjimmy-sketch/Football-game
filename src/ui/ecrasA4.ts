@@ -10,6 +10,7 @@ import { urlLogoCompeticao } from './logos.ts';
 import { LOGOS } from '../config/logos.ts';
 import { PROJECAO } from '../config/projecao.ts';
 import { htmlSeletorComp, nomeClube } from './ecraClube.ts';
+import { htmlFaseKO } from './ecraMataMata.ts';
 
 const corN = (v: number) => (v >= 15 ? 'qa' : v >= 13 ? 'qb' : v >= 11 ? 'qc' : 'qd');
 const iniciais = (n: string) => n.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
@@ -228,24 +229,19 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   }
   // Continentais: filtro da fase (fase de liga, play-off, oitavos, …).
   const FASES_UEFA = ['Fase de liga', 'Play-off', 'Oitavos-de-final', 'Quartos-de-final', 'Meias-finais', 'Final'];
-  // Taças e supertaças: só as rondas (abre na mais recente); continentais: os jogos e as fases a eliminar.
-  const taca = v.tipoSel === 'taca' || v.tipoSel === 'supertaca';
+  // Taças, supertaças, play-offs e barragens: só as rondas; continentais: os jogos (ou a fase de liga) e as fases a eliminar.
+  // Abre na fase mais recente já sorteada.
+  const taca = ['taca', 'supertaca', 'playoff', 'barragem'].includes(v.tipoSel) || (v.tipoSel === 'continental' && v.sel.endsWith('_PO'));
   const nomesF = v.faseLiga ? FASES_UEFA : taca ? v.fases.map((f) => f.nome) : v.fases.length ? ['Jogos', ...v.fases.map((f) => f.nome)] : [];
-  const fase = nomesF.includes(ui.fase ?? '') ? ui.fase! : (taca ? nomesF.at(-1) : nomesF[0]) ?? '';
-  const filtroF = nomesF.length ? `<div class="filtros"><div class="seg" role="group" aria-label="Fase">${nomesF.map((n) => `<button data-fasec="${esc(n)}" class="${n === fase ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>` : '';
-  if (nomesF.length && fase !== 'Fase de liga' && fase !== 'Jogos') {
-    const f = v.fases.find((x) => x.nome === fase);
-    const lado = (id: string, n: string, cores: [string, string], ap: boolean) => `<span class="el-clube ${ap ? 'ap' : ''}">${nomeClube(id, n, cores, 22)}</span>`;
-    return cab + filtroF + `<section class="c"><h2>${esc(fase)}</h2>${f?.eliminatorias.map((e) => `<div class="eliminatoria ${e.meu ? 'meu-l' : ''}">
-      <div class="el-par">${lado(e.idA, e.a, e.coresA, e.apurado === 'a')}${e.agregado ? `<b class="num el-agr">${e.agregado}</b>` : '<span class="muted">vs</span>'}${lado(e.idB, e.b, e.coresB, e.apurado === 'b')}</div>
-      <div class="el-maos">${e.jogos.map((j, k) => `<span>${e.jogos.length > 1 ? `${k + 1}.ª mão` : 'Jogo único'} · ${j.data}${j.res ? ` · <b>${j.res}</b>` : ' · por jogar'}</span>`).join('')}${e.apurado ? `<span class="chip bom">Apurado: ${esc(e.apurado === 'a' ? e.a : e.b)}</span>` : ''}</div></div>`).join('') || '<div class="rot">Ainda por sortear.</div>'}</section>`;
-  }
+  const fase = nomesF.includes(ui.fase ?? '') ? ui.fase! : v.fases.at(-1)?.nome ?? nomesF[0] ?? '';
+  const filtroF = nomesF.length > 1 ? `<div class="filtros"><div class="seg" role="group" aria-label="Fase">${nomesF.map((n) => `<button data-fasec="${esc(n)}" class="${n === fase ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>` : '';
+  if (nomesF.length && fase !== 'Fase de liga' && fase !== 'Jogos') return cab + filtroF + htmlFaseKO(v.sel, nomeSel, fase, v.fases.find((x) => x.nome === fase)?.eliminatorias ?? []);
   if (v.tabela && ui.vistaTab === 'proj') return cab + filtroF + segTabela(ui) + htmlTabelaProjecao(v, ui);
   if (v.tabela) return cab + filtroF + segTabela(ui) + `<section class="tabela-liga">
-    <div class="tl-linha tl-cab"><span class="tl-pos">Pos</span><span class="tl-clube"></span><span>J</span><span>V</span><span>E</span><span>D</span><span class="tl-g">GM</span><span class="tl-g">GS</span><span>DG</span><span class="tl-pts">Pts</span></div>
+    <div class="tl-linha tl-cab"><span class="tl-pos">Pos</span><span class="tl-clube"></span><span>J</span><span>V</span><span>E</span><span>D</span><span class="tl-g" title="Golos marcados">GM</span><span class="tl-g" title="Golos sofridos">GS</span><span title="Diferença de golos">DG</span><span class="tl-pts">Pts</span></div>
     ${v.tabela.map((t) => `<div class="tl-linha ${t.meu ? 'meu' : ''}"><span class="tl-pos z-${ZONA_TL[t.zona] ?? 'nada'}">${String(t.pos).padStart(2, '0')}</span><span class="tl-clube clube-lig" data-clube="${esc(t.id)}" role="link" tabindex="0">${escudo(t.cores, 22)}<b>${esc(t.clube)}</b></span><span>${t.j}</span><span>${t.v}</span><span>${t.e}</span><span>${t.d}</span><span class="tl-g">${t.gm}</span><span class="tl-g">${t.gs}</span><span>${t.gm - t.gs > 0 ? '+' : ''}${t.gm - t.gs}</span><span class="tl-pts">${t.pts}</span></div>`).join('')}
   </section>${v.faseLiga ? `<div class="tl-leg"><span><i class="z-ucl"></i>${v.faseLiga.directos[0]}.º–${v.faseLiga.directos[1]}.º: oitavos-de-final</span><span><i class="z-playoff"></i>${v.faseLiga.playoff[0]}.º–${v.faseLiga.playoff[1]}.º: play-off</span><span><i class="z-nada"></i>Eliminados</span></div>` : ''}`;
-  if (taca && !v.fases.length) return cab + `<section class="c"><div class="rot">${v.tipoSel === 'supertaca' ? 'Supertaça sem participantes nesta época.' : 'A taça ainda não começou: as eliminatórias aparecem aqui à medida que são sorteadas.'}</div></section>`;
+  if (taca && !v.fases.length) return cab + `<section class="c"><div class="rot">${v.tipoSel === 'supertaca' ? 'Supertaça sem participantes nesta época.' : v.tipoSel === 'taca' ? 'A taça ainda não começou: as eliminatórias aparecem aqui à medida que são sorteadas.' : 'Ainda sem participantes: as eliminatórias aparecem aqui quando forem conhecidos.'}</div></section>`;
   return cab + filtroF + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa, 20)} – ${nomeClube(x.idFora, x.fora, x.coresFora, 20)}</span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
 }
 
