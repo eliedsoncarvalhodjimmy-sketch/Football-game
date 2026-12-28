@@ -690,6 +690,11 @@ export class Mercado {
     if (tipo === 'transferencia' && this.janelaAberta(comprador, dia) && this.fimJanela(comprador, dia) - dia <= DEADLINE.panico_dias) {
       oferta = Math.round((oferta * DEADLINE.panico_lance) / 1e4) * 1e4; maximo = Math.round((maximo * DEADLINE.panico_lance) / 1e4) * 1e4;
     }
+    // 28/12/2026: a IA também não oferece 150 M€ ou mais por quem não o justifica (antes só o pedido e o leilão tinham tecto).
+    if (tipo === 'transferencia' && maximo >= PRECO.caro.limiar && vend !== this.util?.clube && comprador !== this.util?.clube) {
+      const t = (x: number) => tectoCaroJogador(this.w, j, dia, valorMercado(this.w, j, dia, this.w.economia!.inflacao), x);
+      oferta = t(oferta); maximo = t(maximo);
+    }
     const n: Negocio = {
       id: ++this.seq, tipo, jogador: j, vendedor: vend, comprador, estado: tipo === 'livre' || tipo === 'pre_contrato' ? 'termos' : 'oferta',
       oferta, pedido: 0, maximo, salario: 0, estatuto: 'rotacao', dia, inicio: dia, rondas: [],

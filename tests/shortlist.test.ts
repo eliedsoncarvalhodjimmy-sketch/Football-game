@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
+import { IFM, N_FM } from '../src/config/staffOvr.ts';
 import { SHORTLIST } from '../src/config/negociacaoUtilizador.ts';
 
 describe('Shortlist', () => {
@@ -15,12 +16,13 @@ describe('Shortlist', () => {
     expect(g).toBeLessThanOrEqual(SHORTLIST.diario[1]);
     const ol = w.economia!.staff.porClube[c].filter((m) => m.cargo === 'olheiro');
     if (ol.length) {
-      const antes = ol.map((o) => o.atributos.avaliacao);
-      for (const o of ol) o.atributos.avaliacao = 20;
+      // Prompt 31 (27/12/2026): conta o "avaliar capacidade" da ficha do olheiro.
+      const f = w.fichas!, K = IFM.avaliar_capacidade, L = ol.map((o) => f.linha(o.id)), antes = L.map((i) => f.a(i, 'avaliar_capacidade'));
+      for (const i of L) f.atr[i * N_FM + K] = 20;
       expect(u.ganhoDiarioShortlist()).toBe(SHORTLIST.diario[1]);
-      for (const o of ol) o.atributos.avaliacao = 1;
+      for (const i of L) f.atr[i * N_FM + K] = 1;
       expect(u.ganhoDiarioShortlist()).toBeLessThan(SHORTLIST.diario[0] + SHORTLIST.por_olheiro_extra * ol.length);
-      ol.forEach((o, i) => { o.atributos.avaliacao = antes[i]; });
+      L.forEach((i, k) => { f.atr[i * N_FM + K] = antes[k]; });
     }
     // Um desconhecido de outro país: em 7 dias ganha 7 × o ganho diário (± arredondamento).
     let j = -1;

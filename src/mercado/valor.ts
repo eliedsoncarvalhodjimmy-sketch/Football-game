@@ -240,13 +240,13 @@ export function calcularValores(w: World, dia: number, opc: OpcoesValor = {}, ou
 }
 
 /** Negócios ≥ 150 M€ só por quem os justifica (valor ≥ 100 M€); os outros ficam abaixo do limiar (PRECO.caro). */
-export function tectoCaro(valor: number, preco: number): number {
+export function tectoCaro(valor: number, preco: number, folga = 0): number {
   const K = P.caro;
-  return valor >= K.valor_min || preco < K.limiar ? preco : K.limiar - 10000;
+  return valor >= K.valor_min * (1 + folga) || preco < K.limiar ? preco : K.limiar - 10000;
 }
 
-/** O mesmo para um pedido de transferência (o jovem de talento absurdo fica de fora). */
+/** O mesmo para uma oferta, um pedido ou um leilão entre clubes da IA, com folga (o jovem de talento absurdo fica de fora). */
 export function tectoCaroJogador(w: World, j: number, dia: number, valor: number, preco: number): number {
   const st = w.jogadores!, T = P.talento;
-  return st.idade(j, dia) <= T.idade + 1 && st.pot[j] >= T.potencial ? preco : tectoCaro(valor, preco);
+  return st.idade(j, dia) <= T.idade + 1 && st.pot[j] >= T.potencial ? preco : tectoCaro(valor, preco, P.caro.folga);
 }
