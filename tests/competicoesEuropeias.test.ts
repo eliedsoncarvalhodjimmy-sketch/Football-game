@@ -36,7 +36,9 @@ describe('Competições europeias', () => {
     expect(h1).toContain('data-fasec="Play-off"');
     expect(h1).toContain('z-playoff');
     const h2 = htmlCompeticoes(v, { ...ui, fase: 'Oitavos-de-final' });
-    expect(h2).toContain('Apurado:');
+    // Cartaz da fase: decidida, com as 8 eliminatórias e o eliminado de cada uma esbatido.
+    expect(h2).toContain('<span>Apurados</span>');
+    expect(h2.match(/class="ko-esc fora"/g)).toHaveLength(8);
     if (process.env.FUTCEO_DUMP) writeFileSync(process.env.FUTCEO_DUMP, JSON.stringify({ h1, h2, h3: htmlCompeticoes(v, { ...ui, fase: 'Quartos-de-final' }) }));
   }, 1_800_000);
 });
