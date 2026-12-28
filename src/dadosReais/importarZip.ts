@@ -6,6 +6,7 @@ import { FICHEIROS_FM27 as F } from '../config/fm27.ts';
 import { importarFm27, type RelatorioImportacao } from '../fm27/importador.ts';
 import { ligarStaffAoMapa } from '../fm27/staff.ts';
 import { clubesDaCamada, converterTitulos, type IndiceTitulos } from '../fm27/titulos.ts';
+import { juntarPalmares, type FicheiroPalmares } from '../fm27/palmares.ts';
 import { parseCsv } from '../data/csv.ts';
 import type { Pacote } from '../data/types.ts';
 import { converterEdicoes, type ContextoEdicoes } from '../fm27/edicoes.ts';
@@ -14,7 +15,7 @@ import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
 /** Staff tal como sai do fmsave (sem id_clube): é ligado aos clubes pelo mapa (ligarStaffAoMapa). */
 export const STAFF_SAVE = 'futceo_staff_fm27.csv';
 /** Ficheiros de dados do zip, pelo nome. Além destes: `edicoes.json` e a pasta `logos/` (Fase 2); as faces ficam de fora. */
-export const ACEITES_CSV = [F.jogadores, F.mapa_clubes, F.clubes_reais, F.staff, STAFF_SAVE, F.por_confirmar, F.livres, F.selecoes, F.titulos, F.clubes_fm27, F.staff_topo];
+export const ACEITES_CSV = [F.jogadores, F.mapa_clubes, F.clubes_reais, F.staff, STAFF_SAVE, F.por_confirmar, F.livres, F.selecoes, F.titulos, F.palmares, F.clubes_fm27, F.staff_topo];
 export const OBRIGATORIOS = [F.jogadores, F.mapa_clubes, F.clubes_reais];
 
 export const EDICOES = 'edicoes.json';
@@ -113,7 +114,7 @@ export function importarDadosReais(c: ConteudoZip, pacotesBase: Pacote[], dataIn
   const { textos } = c;
   const temCsv = OBRIGATORIOS.some((f) => textos[f]);
   const faltam = OBRIGATORIOS.filter((f) => !textos[f]);
-  const extras = !!(c.edicoes || c.logos.size || textos[F.titulos] || textos[F.staff_topo]);
+  const extras = !!(c.edicoes || c.logos.size || textos[F.titulos] || textos[F.palmares] || textos[F.staff_topo]);
   const soExtras = !temCsv && extras && anterior.camada;
   if (faltam.length && !soExtras) {
     throw new Error(!temCsv && extras
@@ -141,14 +142,21 @@ export function importarDadosReais(c: ConteudoZip, pacotesBase: Pacote[], dataIn
   // Títulos reais dos clubes (Prompt 29): com a lista de clubes do save, ou com a ligação da importação anterior; sem
   // titulos_clubes.csv no zip ficam os que havia (se os clubes forem os mesmos).
   const titAnt = anterior.camada?.[TITULOS_CAMADA] ? JSON.parse(anterior.camada[TITULOS_CAMADA]) as IndiceTitulos : null;
+  const palmares = textos[F.palmares] ? JSON.parse(textos[F.palmares]) as FicheiroPalmares : null;
   if (textos[F.titulos]) {
     if (!textos[F.clubes_fm27] && !titAnt) avisos.push(`títulos: falta ${F.clubes_fm27} (liga o fm_uid ao clube); os títulos ficam de fora`);
     else {
-      const x = converterTitulos(textos[F.titulos], clubesDaCamada(camada), textos[F.clubes_fm27] ?? null, textos[F.clubes_reais] ?? null, titAnt);
+      const x = converterTitulos(textos[F.titulos], clubesDaCamada(camada), textos[F.clubes_fm27] ?? null, textos[F.clubes_reais] ?? null, titAnt, palmares);
       camada[TITULOS_CAMADA] = JSON.stringify(x.indice);
+      if (!palmares && titAnt?.cobertos) avisos.push(`títulos: o zip traz ${F.titulos} sem ${F.palmares}; o palmarés de 2026/27 que cá estava saiu`);
       if (x.relatorio.uidsDesconhecidos.length) avisos.push(`títulos: ${x.relatorio.uidsDesconhecidos.length} fm_uid fora da lista de clubes`);
     }
-  } else if (titAnt && !camada[TITULOS_CAMADA]) camada[TITULOS_CAMADA] = anterior.camada![TITULOS_CAMADA];
+  } else {
+    if (titAnt && !camada[TITULOS_CAMADA]) camada[TITULOS_CAMADA] = anterior.camada![TITULOS_CAMADA];
+    // Só o palmarés de 2026/27 (Prompt 33): junta-se aos títulos que já cá estão.
+    if (palmares && camada[TITULOS_CAMADA]) { const ind = JSON.parse(camada[TITULOS_CAMADA]) as IndiceTitulos; juntarPalmares(ind, palmares); camada[TITULOS_CAMADA] = JSON.stringify(ind); }
+    else if (palmares) avisos.push(`títulos: ${F.palmares} precisa de ${F.titulos}; fica de fora`);
+  }
   // OVR e POT dos treinadores de topo (Prompt 30): o do zip ganha; sem ele fica o anterior.
   const topo = `/${F.overlay}/${F.meta}/${F.staff_topo}`;
   if (textos[F.staff_topo]) camada[topo] = textos[F.staff_topo];

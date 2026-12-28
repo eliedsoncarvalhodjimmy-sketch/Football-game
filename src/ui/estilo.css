@@ -1432,7 +1432,10 @@ div.pm-foco { cursor: default; }
 .pal-cont svg { width: 22px; height: 22px; color: var(--suave); } .pal-cont b { font-size: 30px; line-height: 1; } .pal-cont span { font-size: 12px; color: var(--suave); }
 .pal-sec { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
 .pal-linha { padding: 10px 0; border-top: 1px solid var(--linha); }
-.pal-comp { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; } .pal-comp .num { font-size: 22px; font-weight: 700; }
+.pal-comp { display: flex; gap: 12px; align-items: center; min-height: 32px; cursor: pointer; list-style: none; } .pal-comp::-webkit-details-marker { display: none; } .pal-comp > b { flex: 1; min-width: 0; }
+.pal-comp::after { content: ''; width: 8px; height: 8px; margin-right: 4px; flex: none; border: solid var(--suave); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); } .pal-linha[open] > .pal-comp::after { transform: translateY(2px) rotate(-135deg); }
+.pal-mais { font-size: 12px; font-weight: 700; white-space: nowrap; border-radius: 999px; padding: 2px 8px; background: var(--ec-1, var(--acento)); color: var(--ec-t, #fff); }
+.pal-linha + .rot { margin-top: 8px; } .pal-comp .num { font-size: 22px; font-weight: 700; }
 .pal-anos { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 13px; color: #c3c8d1; font-variant-numeric: tabular-nums; }
 .pal-anos .jogo { background: var(--ec-1, var(--acento)); color: var(--ec-t, #fff); border-radius: 6px; padding: 0 6px; font-weight: 700; }
 .pal-anos small { color: var(--suave); }

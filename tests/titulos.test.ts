@@ -275,7 +275,8 @@ describe.skipIf(DATA_SOURCE !== 'fm27' || !COM_FM27 || !existsSync(REAL))('títu
     const w = await mundo(), linhas = readFileSync(REAL, 'utf8').trim().split(/\r?\n/).length - 1;
     expect(linhas).toBe(3679);
     const rel = (JSON.parse(readFileSync(new URL('../packs-fm27/_fm27/titulos.json', import.meta.url), 'utf8')) as IndiceTitulos);
-    expect(rel.linhas.length / 6).toBe(3679);
+    // As do Prompt 29 e, com o palmarés de 2026/27 (Prompt 33), as que só existem nesse (tests/palmares2026.test.ts).
+    expect(rel.linhas.length / 6).toBe(rel.cobertos ? 3679 + 1266 : 3679);
     const c = (n: string) => { const v = vistaPalmares(w, w.clubes.findIndex((k, i) => k.nome === n && w.liga[i] >= 0)).contadores; return [v.ligas, v.tacas, v.campeoes]; };
     expect(c('Real Madrid')).toEqual([36, 20, 15]); expect(c('FC Barcelona')).toEqual([29, 32, 5]); expect(c('Liverpool')).toEqual([20, 8, 6]); expect(c('Bayern de Munique')).toEqual([35, 21, 6]);
     expect(c('Inter de Milão')).toEqual([21, 10, 3]); expect(c('SL Benfica')).toEqual([38, 26, 2]); expect(c('Paris Saint-Germain')).toEqual([14, 16, 2]); expect(c('Ajax')).toEqual([36, 20, 4]);

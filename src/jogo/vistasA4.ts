@@ -1,6 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
-import { competicoesDosTitulos, historicoDaCompeticao, rankingTitulos, vistaPalmares, type VistaPalmares } from '../historico/palmares.ts';
+import { competicoesDosTitulos, historicoDaCompeticao, historicoParcial, rankingTitulos, vistaPalmares, type VistaPalmares } from '../historico/palmares.ts';
 import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
 import { mesesParaIdeias } from '../equipa/entrosamento.ts';
@@ -344,6 +344,8 @@ export interface VistaCompeticoes {
   historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string; coresCampeao: [string, string] | null; coresVice: [string, string] | null; grupo: string }[];
   /** Épocas anteriores ao início oficial da competição (à parte da lista). */
   historicoAntes: VistaCompeticoes['historico'];
+  /** Lista de campeões com falhas: só se conhecem os vencedores das divisões do palmarés de 2026/27. */
+  parcial: boolean;
   titulos: { clube: string; titulos: number; anteriores: number; vices: number; ultimo: string; noJogo: number; cores: [string, string] | null }[];
   inicio: number | null;
   /** Fases a eliminar das continentais (play-off, oitavos, …): uma entrada por fase, com as eliminatórias já sorteadas. */
@@ -458,7 +460,7 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: cfgSupertaca(x)?.nome ?? x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   for (const x of soTitulos) if (!comps2.some((y) => y.id === x.id)) comps2.push({ id: x.id, nome: x.nome, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));
-  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, jornadas, marcadores, assistentes, historico, historicoAntes, titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
+  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, jornadas, marcadores, assistentes, historico, historicoAntes, parcial: historicoParcial(w, id), titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
 }
 
 /** Plantel principal de um clube: jogadores, nacionais (do país do clube), idade média e folha salarial anual. */

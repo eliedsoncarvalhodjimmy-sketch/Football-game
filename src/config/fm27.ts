@@ -59,6 +59,9 @@ export const FICHEIROS_FM27 = {
   arranque: 'arranque_real.json',
   /** Títulos reais dos clubes (Prompt 29) e a lista de clubes do save, que liga o fm_uid ao clube; privados, opcionais. */
   titulos: 'titulos_clubes.csv',
+  /** Palmarés de 2026/27 (Prompt 33): o texto com as listas e o ficheiro de dados que sai dele; privados, opcionais. */
+  palmares_fonte: 'palmares_2026_27.md',
+  palmares: 'palmares_2026_27.json',
   clubes_fm27: 'futceo_clubes_fm27.csv',
   /** OVR e POT dos treinadores de topo (Prompt 30): fm_uid,nome,ovr,pot; editável, privado, opcional. */
   staff_topo: 'staff_topo.csv',

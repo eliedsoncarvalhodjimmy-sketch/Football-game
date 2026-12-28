@@ -11,6 +11,7 @@ import { importarFm27 } from '../fm27/importador.ts';
 import { RAIZ_REPO } from '../data/fonteNode.ts';
 import { ligarStaffAoMapa } from '../fm27/staff.ts';
 import { clubesDaCamada, converterTitulos } from '../fm27/titulos.ts';
+import type { FicheiroPalmares } from '../fm27/palmares.ts';
 import { STAFF_SAVE } from '../dadosReais/importarZip.ts';
 
 const pasta = join(RAIZ_REPO, F.pasta);
@@ -39,7 +40,7 @@ if (existsSync(join(pasta, F.arranque))) writeFileSync(join(saida, '_fm27/arranq
 if (existsSync(join(pasta, F.staff_topo))) writeFileSync(join(saida, '_fm27', F.staff_topo), ler(F.staff_topo));
 // Títulos reais dos clubes (Prompt 29).
 if (existsSync(join(pasta, F.titulos)) && existsSync(join(pasta, F.clubes_fm27))) {
-  const x = converterTitulos(ler(F.titulos), clubesDaCamada(ficheiros), ler(F.clubes_fm27), ler(F.clubes_reais));
+  const x = converterTitulos(ler(F.titulos), clubesDaCamada(ficheiros), ler(F.clubes_fm27), ler(F.clubes_reais), null, existsSync(join(pasta, F.palmares)) ? JSON.parse(ler(F.palmares)) as FicheiroPalmares : null);
   writeFileSync(join(saida, '_fm27/titulos.json'), JSON.stringify(x.indice));
   console.log(`  títulos: ${x.relatorio.lidas} linhas, ${x.relatorio.clubesComTitulos} clubes com palmarés`);
 }

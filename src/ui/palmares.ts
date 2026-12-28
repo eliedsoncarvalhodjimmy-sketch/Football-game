@@ -1,4 +1,4 @@
-// Prompt 29: palmarés do clube (ficha do clube e ecrã de escolha): por competição, com o total e os anos. Os títulos ganhos
+// Prompts 29 e 33: palmarés do clube (ficha do clube e ecrã de escolha): por competição, com o total e, ao tocar, os anos. Os títulos ganhos
 // na carreira ficam destacados.
 import type { VistaPalmares } from '../historico/palmares.ts';
 import { logoCompeticao, svg } from './icones.ts';
@@ -12,19 +12,26 @@ export const CONTADORES: { k: keyof VistaPalmares['contadores']; nome: string; i
   { k: 'ligas', nome: 'Ligas nacionais', icone: 'classificacao' }, { k: 'tacas', nome: 'Taças nacionais', icone: 'taca' }, { k: 'campeoes', nome: 'Liga dos Campeões', icone: 'cont' },
 ];
 
+type Grupo = VistaPalmares['grupos'][number];
+/** Anos de uma competição, com a zona (ou série) e "partilhado" quando é o caso; os da carreira com `cls`. */
+const htmlAnos = (g: Grupo, cls: string, quem: string) => g.anos.map((a) => { const n = [a.grupo, a.partilhado ? 'partilhado' : ''].filter(Boolean).join(', '); return `<span class="${a.jogo ? cls : ''}" title="Época ${esc(a.epoca)}${a.jogo ? ` · ${quem}` : ''}">${a.ano}${n ? ` <small>(${esc(n)})</small>` : ''}</span>`; });
+
+/** Uma linha por competição: o total à vista e os anos ao tocar. */
+const linhaPalmares = (g: Grupo) => `<details class="pal-linha"><summary class="pal-comp"><b>${esc(g.comp)}</b>${g.noJogo ? `<span class="pal-mais">+${g.noJogo} na carreira</span>` : ''}<span class="num">${g.total}</span></summary><div class="pal-anos">${htmlAnos(g, 'jogo', 'ganho na tua carreira').join('')}</div></details>`;
+
+/** Títulos de clubes anteriores, extintos ou fundidos: à parte e fora dos totais (Prompt 33). */
+const htmlAntecessores = (p: VistaPalmares) => (p.antecessores.length ? `<div class="pal-sec">Títulos de clubes antecessores</div>${p.antecessores.map(linhaPalmares).join('')}<div class="rot">De clubes anteriores, extintos ou fundidos: não contam nos totais.</div>` : '');
+
 export function htmlGruposPalmares(p: VistaPalmares): string {
-  if (!p.grupos.length) return `<div class="rot">${p.dados ? 'Sem títulos conquistados.' : 'Sem dados do palmarés: os títulos aparecem aqui quando o clube os ganhar no jogo.'}</div>`;
+  if (!p.grupos.length) return `<div class="rot">${p.dados ? 'Sem títulos conquistados.' : 'Sem dados do palmarés: os títulos aparecem aqui quando o clube os ganhar no jogo.'}</div>${htmlAntecessores(p)}`;
   let sec = '';
-  return p.grupos.map((g) => {
-    const cab = g.seccao !== sec ? `<div class="pal-sec">${esc(sec = g.seccao)}</div>` : '';
-    return `${cab}<div class="pal-linha"><div class="pal-comp"><b>${esc(g.comp)}</b><span class="num">${g.total}</span></div><div class="pal-anos">${g.anos.map((a) => `<span class="${a.jogo ? 'jogo' : ''}" title="Época ${esc(a.epoca)}${a.jogo ? ' · ganho na tua carreira' : ''}">${a.ano}${a.grupo ? ` <small>(${esc(a.grupo)})</small>` : ''}</span>`).join('')}</div></div>`;
-  }).join('');
+  return p.grupos.map((g) => (g.seccao !== sec ? `<div class="pal-sec">${esc(sec = g.seccao)}</div>` : '') + linhaPalmares(g)).join('') + htmlAntecessores(p);
 }
 
 export function htmlPalmares(p: VistaPalmares): string {
   return `<div class="grelha"><section class="c s12"><h2>Palmarés<span class="acao" style="color:var(--suave)">${p.total ? `${p.total} ${p.total === 1 ? 'título' : 'títulos'}${p.noJogo ? ` · ${p.noJogo} nesta carreira` : ''}` : ''}</span></h2>
     <div class="pal-cont">${CONTADORES.map((c) => `<div>${svg(c.icone)}<b class="num">${contador(p.contadores[c.k])}</b><span>${c.nome}</span></div>`).join('')}</div>${htmlGruposPalmares(p)}
-    ${p.noJogo ? '<div class="rot" style="margin-top:10px">Os anos com fundo de cor foram ganhos na tua carreira.</div>' : ''}</section></div>`;
+    ${p.grupos.length || p.antecessores.length ? `<div class="rot" style="margin-top:10px">Toca numa competição para ver os anos.${p.noJogo ? ' Os anos com fundo de cor foram ganhos na tua carreira.' : ''}</div>` : ''}</section></div>`;
 }
 
 // ---------------------------------------------------------------- Escritório → Palmarés (28/12/2026)
@@ -44,10 +51,10 @@ export function htmlPalmaresEscritorio(p: VistaPalmares, clube: string): string 
     const cab = g.seccao !== sec ? `<div class="pal-sec">${esc(sec = g.seccao)}</div>` : '';
     return `${cab}<div class="pe-comp${g.noJogo ? ' nosso' : ''}"><span class="pe-sim">${simbolo(g.id, g.comp, g.seccao, 34)}</span><div class="pe-nome">${nomeComp(g.comp)}</div>
       <div class="pe-tot"><b class="num">${g.total}</b>${g.noJogo ? `<span class="pe-mais">+${g.noJogo} ${g.noJogo === 1 ? 'nosso' : 'nossos'}</span>` : ''}</div>
-      <div class="pe-anos">${[...g.anos].reverse().map((a) => `<span class="${a.jogo ? 'nosso' : ''}" title="Época ${esc(a.epoca)}${a.jogo ? ' · ganho por nós' : ''}">${a.ano}${a.grupo ? ` <small>${esc(a.grupo)}</small>` : ''}</span>`).join('')}</div></div>`;
+      <div class="pe-anos">${htmlAnos(g, 'nosso', 'ganho por nós').reverse().join('')}</div></div>`;
   }).join('');
   // O que o registo dos títulos anteriores não cobre: diz-se, para o total não enganar.
-  const falta = p.coberto ? 'As supertaças nacionais ganhas antes de nós não estão no registo.' : antes ? 'Deste clube só há registo dos títulos internacionais anteriores.' : '';
+  const falta = !p.coberto && antes ? 'Deste clube só há registo dos títulos internacionais anteriores.' : '';
   const notas = [p.noJogo ? 'A dourado, os anos ganhos por nós.' : '', falta].filter(Boolean).join(' ');
   return `<div class="grelha">
     <section class="c s12 pe-topo"><div><span>Antes de nós</span><b class="num">${semDados ? '—' : antes}</b><small>${semDados ? 'sem registo' : antes === 1 ? 'título' : 'títulos'}</small></div>
@@ -57,5 +64,5 @@ export function htmlPalmaresEscritorio(p: VistaPalmares, clube: string): string 
       : '<div class="rot">Ainda não ganhámos nenhum título nesta carreira. O primeiro fica aqui em destaque.</div>'}</section>
     <section class="c s12"><h2>Todos os títulos<span class="acao" style="color:var(--suave)">${p.total ? `${titulosTxt(p.total)} em ${p.grupos.length} ${p.grupos.length === 1 ? 'competição' : 'competições'}` : ''}</span></h2>
       ${comps || `<div class="rot">${p.coberto ? `O ${esc(clube)} ainda não tem títulos.` : 'Não há registo dos títulos anteriores deste clube. Os que ganharmos aparecem aqui.'}</div>`}
-      ${notas ? `<div class="rot" style="margin-top:12px">${notas}</div>` : ''}</section></div>`;
+      ${notas ? `<div class="rot" style="margin-top:12px">${notas}</div>` : ''}${htmlAntecessores(p)}</section></div>`;
 }

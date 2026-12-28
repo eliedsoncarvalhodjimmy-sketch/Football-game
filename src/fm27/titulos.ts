@@ -3,6 +3,7 @@
 // nome do FM (futceo_clubes_fm27.csv) e este ao clube do pacote (coluna fm27 de packs-fm27/<país>/clubes.csv). As linhas sem fm_uid, ou
 // com um fm_uid que não está no jogo, ficam só no histórico das competições. Função pura: Node e importação no aparelho.
 import { parseCsv } from '../data/csv.ts';
+import { juntarPalmares, type FicheiroPalmares, type RelatorioPalmares } from './palmares.ts';
 
 export interface IndiceTitulos {
   versao: 1;
@@ -19,9 +20,16 @@ export interface IndiceTitulos {
   fundacao: Record<string, number>;
   /** fm_uid → id do clube (para uma importação só com os títulos). */
   uids: Record<string, string>;
+  // Prompt 33 (palmares_2026_27.json); faltam num índice importado antes disso.
+  /** Linhas (posição ÷ 6) de títulos partilhados. */
+  partilhados?: number[];
+  /** Títulos de clubes antecessores, fora dos totais: 6 números cada (competição, época, ano, grupo (−1), clube, partilhado 0/1). */
+  antecessores?: number[];
+  /** Clubes do jogo com o palmarés conhecido: sem linhas têm 0, mesmo num país que o primeiro ficheiro não cobre. */
+  cobertos?: string[];
 }
 
-export interface RelatorioTitulos { lidas: number; repetidas: number; semUid: number; comUid: number; foraDoJogo: number; uidsDesconhecidos: string[]; clubesComTitulos: number; clubes: number }
+export interface RelatorioTitulos { lidas: number; repetidas: number; semUid: number; comUid: number; foraDoJogo: number; uidsDesconhecidos: string[]; clubesComTitulos: number; clubes: number; palmares?: RelatorioPalmares }
 
 interface ClubeJogo { id: string; fm27: string; folhas: string }
 
@@ -37,8 +45,9 @@ const ano = (x: string | undefined) => { const n = Number(x); return Number.isIn
 /**
  * @param txtClubes futceo_clubes_fm27.csv (nome e fm_uid) ou null: nesse caso usa-se a ligação de uma importação anterior (`anterior`).
  * @param txtFolhas clubes_reais_folhas.csv (ano de fundação) ou null.
+ * @param palmares palmares_2026_27.json (Prompt 33) ou null: junta-se no fim, sem repetir.
  */
-export function converterTitulos(txtTitulos: string, clubes: ClubeJogo[], txtClubes: string | null, txtFolhas: string | null, anterior?: IndiceTitulos | null): { indice: IndiceTitulos; relatorio: RelatorioTitulos } {
+export function converterTitulos(txtTitulos: string, clubes: ClubeJogo[], txtClubes: string | null, txtFolhas: string | null, anterior?: IndiceTitulos | null, palmares?: FicheiroPalmares | null): { indice: IndiceTitulos; relatorio: RelatorioTitulos } {
   const porFm = new Map<string, string>();
   for (const c of clubes) if (c.fm27) porFm.set(c.fm27, c.id);
   const uids: Record<string, string> = {}, conhecidos = new Set<string>();
@@ -74,6 +83,7 @@ export function converterTitulos(txtTitulos: string, clubes: ClubeJogo[], txtClu
     for (const c of clubes) { const a = f.get(c.folhas); if (a) ind.fundacao[c.id] = a; }
   } else { const existe = new Set(clubes.map((c) => c.id)); for (const [id, a] of Object.entries(anterior?.fundacao ?? {})) if (existe.has(id)) ind.fundacao[id] = a; }
   rel.uidsDesconhecidos = [...desconhecidos];
+  if (palmares) rel.palmares = juntarPalmares(ind, palmares);
   rel.clubesComTitulos = ind.clubes.length;
   return { indice: ind, relatorio: rel };
 }

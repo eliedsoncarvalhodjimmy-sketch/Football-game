@@ -1,4 +1,4 @@
-// Prompt 29: palmarés dos clubes — a fonte única dos títulos: os reais importados (só de leitura, numa estrutura partilhada
+// Prompts 29 e 33: palmarés dos clubes — a fonte única dos títulos: os reais importados (só de leitura, numa estrutura partilhada
 // por todas as carreiras, fora das gravações) e os ganhos no jogo, lidos do registo das épocas que a gravação já guarda
 // (campeões, taças, supertaças e continentais) e das provas da época a decorrer que já acabaram. Cada título do jogo tem a
 // chave competição + época + clube, por isso recarregar não duplica e as gravações antigas mostram logo o que já ganharam.
@@ -8,7 +8,7 @@ import type { RegistoEpoca } from '../engine/history.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { FaseLigaUEFA } from '../engine/competitions/leaguePhase.ts';
 import type { IndiceTitulos } from '../fm27/titulos.ts';
-import { COMPETICOES_TITULOS, MARCOS_PALMARES as MP, PALMARES as K, TACAS_DA_LIGA, type TipoTitulo } from '../config/titulos.ts';
+import { COMPETICOES_TITULOS, MARCOS_PALMARES as MP, PALMARES as K, SUPERTACAS_ANO_JOGADO, TACAS_DA_LIGA, type TipoTitulo } from '../config/titulos.ts';
 import { cfgSupertaca } from '../config/supertacas.ts';
 import { INICIO_HISTORICO } from '../config/historico.ts';
 import { MUNDO } from '../config/mundo.ts';
@@ -33,9 +33,13 @@ export interface Titulo {
   clube: number;
   nome: string;
   jogo: boolean;
+  /** Dividido com outro clube: conta, e diz-se. */
+  partilhado: boolean;
 }
 
-interface Base { ind: IndiceTitulos | null; porClube: Map<number, Titulo[]>; porComp: Map<string, Titulo[]>; nomePrincipal: Map<string, { nome: string; ordem: number }>; semLigacao: Set<number> }
+interface Base { ind: IndiceTitulos | null; porClube: Map<number, Titulo[]>; porComp: Map<string, Titulo[]>; nomePrincipal: Map<string, { nome: string; ordem: number }>; semLigacao: Set<number>;
+  /** Títulos de clubes antecessores (fora dos totais) e clubes com o palmarés conhecido (Prompt 33). */
+  antecessores: Map<number, Titulo[]>; cobertos: Set<number> }
 const bases = new WeakMap<World, Base>();
 
 const anoInicio = () => Number(MUNDO.inicio_carreira.slice(0, 4));
@@ -44,20 +48,29 @@ const anoInicio = () => Number(MUNDO.inicio_carreira.slice(0, 4));
 function base(w: World): Base {
   const f = bases.get(w);
   if (f && f.ind === indice) return f;
-  const b: Base = { ind: indice, porClube: new Map(), porComp: new Map(), nomePrincipal: new Map(), semLigacao: new Set() };
+  const b: Base = { ind: indice, porClube: new Map(), porComp: new Map(), nomePrincipal: new Map(), semLigacao: new Set(), antecessores: new Map(), cobertos: new Set() };
   if (indice) {
     const x = indice, idx = new Map(w.clubes.map((c, i) => [c.id, i])), Y = anoInicio();
     const clubes = x.clubes.map((id) => idx.get(id) ?? -1);
     const cfg = x.comps.map(([nome, , tipo, nivel]) => ({ nome, tipo: tipo as TipoTitulo, nivel, ...(COMPETICOES_TITULOS[nome] ?? { id: `HIST-${nome}` }) }));
     for (const c of cfg) if (c.principal) b.nomePrincipal.set(c.id, { nome: c.nome, ordem: c.ordem ?? 0 });
+    const partilhados = new Set(x.partilhados ?? []);
     for (let i = 0; i < x.linhas.length; i += 6) {
       const c = cfg[x.linhas[i]], ano = x.linhas[i + 2], k = x.linhas[i + 5];
       // Ganhos depois do início da carreira: não entram (é o jogo que os decide).
       if (ano > Y || (ano === Y && K.tipos_depois_do_inicio.includes(c.tipo))) continue;
-      const t: Titulo = { id: c.id, comp: c.nome, tipo: c.tipo, nivel: c.nivel, ordem: c.ordem ?? 0, epoca: x.epocas[x.linhas[i + 1]], ano, grupo: x.linhas[i + 4] >= 0 ? x.grupos[x.linhas[i + 4]] : '', clube: k >= 0 ? clubes[k] : -1, nome: x.nomes[x.linhas[i + 3]], jogo: false };
+      const t: Titulo = { id: c.id, comp: c.nome, tipo: c.tipo, nivel: c.nivel, ordem: c.ordem ?? 0, epoca: x.epocas[x.linhas[i + 1]], ano, grupo: x.linhas[i + 4] >= 0 ? x.grupos[x.linhas[i + 4]] : '', clube: k >= 0 ? clubes[k] : -1, nome: x.nomes[x.linhas[i + 3]], jogo: false, partilhado: partilhados.has(i / 6) };
       if (t.clube >= 0) { const l = b.porClube.get(t.clube); if (l) l.push(t); else b.porClube.set(t.clube, [t]); }
       const l = b.porComp.get(t.id); if (l) l.push(t); else b.porComp.set(t.id, [t]);
     }
+    const A = x.antecessores ?? [];
+    for (let i = 0; i < A.length; i += 6) {
+      const c = cfg[A[i]], clube = clubes[A[i + 4]] ?? -1;
+      if (clube < 0) continue;
+      const t: Titulo = { id: c.id, comp: c.nome, tipo: c.tipo, nivel: c.nivel, ordem: c.ordem ?? 0, epoca: x.epocas[A[i + 1]], ano: A[i + 2], grupo: A[i + 3] >= 0 ? x.grupos[A[i + 3]] : '', clube, nome: '', jogo: false, partilhado: A[i + 5] === 1 };
+      const l = b.antecessores.get(clube); if (l) l.push(t); else b.antecessores.set(clube, [t]);
+    }
+    for (const id of x.cobertos ?? []) { const i = idx.get(id); if (i !== undefined) b.cobertos.add(i); }
     for (const id of x.semLigacao) { const i = idx.get(id); if (i !== undefined) b.semLigacao.add(i); }
   }
   bases.set(w, b);
@@ -77,12 +90,11 @@ function compJogo(w: World, id: string): { comp: string; tipo: TipoTitulo; nivel
   return { comp: p?.nome ?? t?.nome ?? id, tipo: TACAS_DA_LIGA.includes(id) ? 'taca_liga' : 'taca', nivel: 0, ordem: 0 };
 }
 
-/** Ano em que se decide a prova: as da época ago–mai no ano seguinte, menos as supertaças de abertura. */
+/** Ano do título: o do fim da época ago–mai; nas supertaças o da edição (o do início da época), menos onde conta o ano em
+ *  que se jogou. É a mesma regra dos títulos reais (Prompt 33), por isso os anos continuam a sequência. */
 function anoDoTitulo(id: string, epoca: number, grupo: string): number {
   if (grupo === 'ano_civil') return epoca;
-  const s = cfgSupertaca(id);
-  // As semanas contam desde 1 de Julho: até à 26.ª é ainda o ano em que a época começa.
-  return s && s.rondas[s.rondas.length - 1].semana < 26 ? epoca : epoca + 1;
+  return cfgSupertaca(id) && !SUPERTACAS_ANO_JOGADO.includes(id) ? epoca : epoca + 1;
 }
 
 interface Ganho { id: string; ano: number; grupo: string; clube: number; vice: number; final: string }
@@ -117,7 +129,7 @@ function ganhosDoJogo(registos: RegistoEpoca[], t: Temporada | null | undefined)
 }
 
 function tituloDoJogo(w: World, g: Ganho): Titulo {
-  return { id: g.id, ...compJogo(w, g.id), epoca: rotuloEpoca({ grupo: g.grupo, epoca: g.ano } as RegistoEpoca), ano: anoDoTitulo(g.id, g.ano, g.grupo), grupo: '', clube: g.clube, nome: w.clubes[g.clube]?.nome ?? '', jogo: true };
+  return { id: g.id, ...compJogo(w, g.id), epoca: rotuloEpoca({ grupo: g.grupo, epoca: g.ano } as RegistoEpoca), ano: anoDoTitulo(g.id, g.ano, g.grupo), grupo: '', clube: g.clube, nome: w.clubes[g.clube]?.nome ?? '', jogo: true, partilhado: false };
 }
 
 export function titulosDoClube(w: World, c: number, registos: RegistoEpoca[] = [], t?: Temporada | null): Titulo[] {
@@ -125,8 +137,9 @@ export function titulosDoClube(w: World, c: number, registos: RegistoEpoca[] = [
 }
 
 const pacoteDe = (w: World, c: number) => (w.liga[c] >= 0 ? w.pacotes.find((p) => p.manifest.id === w.ligas[w.liga[c]].pacote) : w.pacotes.find((p) => p.manifest.pais === w.clubes[c].pais)) ?? null;
-/** O ficheiro cobre os títulos nacionais deste clube? (7 países e clube ligado pelo fm_uid; senão não se sabe: "—"). */
-export const coberto = (w: World, c: number) => indice !== null && !base(w).semLigacao.has(c) && K.paises.includes(pacoteDe(w, c)?.manifest.id ?? '');
+/** Conhecem-se os títulos nacionais deste clube? (Países cobertos por inteiro ou clube do palmarés de 2026/27, e ligado pelo
+ *  fm_uid; senão não se sabe: "—".) */
+export const coberto = (w: World, c: number) => indice !== null && !base(w).semLigacao.has(c) && (base(w).cobertos.has(c) || K.paises.includes(pacoteDe(w, c)?.manifest.id ?? ''));
 const cobertoEuropa = (w: World, c: number) => indice !== null && !base(w).semLigacao.has(c) && pacoteDe(w, c)?.manifest.confederacao === 'UEFA';
 
 /** null = não há dados ("—"). */
@@ -137,19 +150,25 @@ export function contar(w: World, c: number, L: Titulo[]): Contadores {
   return { ligas: n((t) => t.tipo === 'liga' && t.nivel === 1, coberto(w, c)), tacas: n((t) => t.tipo === 'taca', coberto(w, c)), campeoes: n((t) => t.id === K.liga_dos_campeoes, coberto(w, c)) };
 }
 
-export interface GrupoPalmares { comp: string; id: string; seccao: string; total: number; noJogo: number; anos: { ano: number; epoca: string; grupo: string; jogo: boolean }[] }
-export interface VistaPalmares { contadores: Contadores; grupos: GrupoPalmares[]; total: number; noJogo: number; dados: boolean; /** Há dados reais dos títulos nacionais deste clube (28/12/2026): sem eles não se diz que nunca ganhou. */ coberto: boolean }
+export interface GrupoPalmares { comp: string; id: string; seccao: string; total: number; noJogo: number; anos: { ano: number; epoca: string; grupo: string; jogo: boolean; partilhado: boolean }[] }
+export interface VistaPalmares { contadores: Contadores; grupos: GrupoPalmares[]; total: number; noJogo: number; dados: boolean; /** Há dados reais dos títulos nacionais deste clube (28/12/2026): sem eles não se diz que nunca ganhou. */ coberto: boolean;
+  /** Títulos de clubes anteriores, extintos ou fundidos: à parte, fora de `grupos` e dos totais. */ antecessores: GrupoPalmares[] }
 
 const seccao = (t: Titulo) => (t.tipo === 'liga' && t.nivel !== 1 ? 'inferior' : t.tipo) as keyof typeof K.ordem;
 
-/** Palmarés agrupado por competição: mundiais, europeias, liga principal, taças e divisões inferiores. */
-export function vistaPalmares(w: World, c: number, registos: RegistoEpoca[] = [], t?: Temporada | null): VistaPalmares {
-  const L = titulosDoClube(w, c, registos, t), m = new Map<string, Titulo[]>();
+/** Títulos agrupados por competição, pela ordem de config/titulos.ts. */
+function agrupar(L: Titulo[]): GrupoPalmares[] {
+  const m = new Map<string, Titulo[]>();
   for (const x of L) { const l = m.get(x.comp); if (l) l.push(x); else m.set(x.comp, [x]); }
-  const grupos = [...m.values()].sort(([a], [b]) => K.ordem[seccao(a)] - K.ordem[seccao(b)] || a.nivel - b.nivel || a.ordem - b.ordem || a.comp.localeCompare(b.comp, 'pt'))
+  return [...m.values()].sort(([a], [b]) => K.ordem[seccao(a)] - K.ordem[seccao(b)] || a.nivel - b.nivel || a.ordem - b.ordem || a.comp.localeCompare(b.comp, 'pt'))
     .map((l) => ({ comp: l[0].comp, id: l[0].id, seccao: K.nomes[seccao(l[0])], total: l.length, noJogo: l.filter((x) => x.jogo).length,
-      anos: l.sort((a, b) => a.ano - b.ano).map((x) => ({ ano: x.ano, epoca: x.epoca, grupo: x.grupo, jogo: x.jogo })) }));
-  return { contadores: contar(w, c, L), grupos, total: L.length, noJogo: L.filter((x) => x.jogo).length, dados: coberto(w, c) || L.length > 0, coberto: coberto(w, c) };
+      anos: l.sort((a, b) => a.ano - b.ano).map((x) => ({ ano: x.ano, epoca: x.epoca, grupo: x.grupo, jogo: x.jogo, partilhado: x.partilhado })) }));
+}
+
+/** Palmarés de um clube: mundiais, europeias, liga principal, taças, taça da liga, supertaças, divisões inferiores e, à parte, antecessores. */
+export function vistaPalmares(w: World, c: number, registos: RegistoEpoca[] = [], t?: Temporada | null): VistaPalmares {
+  const L = titulosDoClube(w, c, registos, t);
+  return { contadores: contar(w, c, L), grupos: agrupar(L), antecessores: agrupar(base(w).antecessores.get(c) ?? []), total: L.length, noJogo: L.filter((x) => x.jogo).length, dados: coberto(w, c) || L.length > 0, coberto: coberto(w, c) };
 }
 
 /** Ano de fundação real, das folhas; null = sem dados. */
@@ -159,8 +178,8 @@ export const fundacaoReal = (w: World, c: number): number | null => indice?.fund
 
 export interface LinhaCampeao extends LinhaHistorico { grupo: string; anoTitulo: number }
 
-/** Ano em que acaba a época de uma linha do histórico ("2025–26" → 2026; ano civil → o próprio). */
-const anoFinal = (id: string, l: LinhaHistorico) => (id === 'UESC' || !/[–-]/.test(l.epoca) ? l.ano : l.ano + 1);
+/** Ano do título de uma linha do histórico ("2025–26" → 2026; ano civil → o próprio; supertaças → a edição). */
+const anoFinal = (id: string, l: LinhaHistorico) => (!/[–-]/.test(l.epoca) ? l.ano : anoDoTitulo(id, l.ano, ''));
 
 /**
  * Campeões por época: o ficheiro dos títulos manda no campeão (o mesmo do palmarés) e o histórico que já existia completa
@@ -215,6 +234,9 @@ function clubePorNome(w: World, id: string): (nome: string) => number | null {
   };
 }
 
+/** Só se conhecem os vencedores que estão nas divisões do palmarés de 2026/27: a lista de campeões tem falhas. */
+export const historicoParcial = (w: World, id: string) => (base(w).porComp.get(id) ?? []).some((x) => COMPETICOES_TITULOS[x.comp]?.parcial);
+
 /** Clubes com mais títulos de uma competição. */
 export function rankingTitulos(w: World, id: string, L: LinhaCampeao[]): { clube: string; idx: number | null; titulos: number; anteriores: number; vices: number; epocas: string[]; noJogo: number }[] {
   const ini = INICIO_HISTORICO[id] ?? 0, porNome = clubePorNome(w, id);
@@ -254,8 +276,8 @@ export function marcosPalmares(w: World, de: number, ate: number, registos: Regi
     if (g.dia < de || g.dia > ate) continue;
     const novo = tituloDoJogo(w, g), nome = w.clubes[g.clube].nome;
     const cob = novo.tipo === 'europeia' || novo.tipo === 'supertaca_europeia' ? cobertoEuropa(w, g.clube) : coberto(w, g.clube);
-    // Supertaças nacionais: sem histórico no ficheiro, não se sabe se é o primeiro ou o regresso.
-    if (!cob || novo.tipo === 'supertaca') continue;
+    // Supertaças nacionais: sem títulos reais importados, não se sabe se é o primeiro ou o regresso.
+    if (!cob || (novo.tipo === 'supertaca' && !base(w).porComp.has(g.id))) continue;
     const antes = titulosDoClube(w, g.clube, registos, t).filter((x) => !(x.jogo && x.id === g.id && x.epoca === novo.epoca));
     const daProva = antes.filter((x) => x.id === g.id), n = daProva.length + 1;
     const nacional = coberto(w, g.clube);
