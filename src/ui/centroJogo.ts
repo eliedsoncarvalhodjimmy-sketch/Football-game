@@ -31,6 +31,14 @@ interface Lance { tick: number; e: 0 | 1; tipo: 'golo' | 'autogolo' | 'amarelo' 
 const ICONE: Record<Lance['tipo'], string> = { golo: '⚽', autogolo: '⚽', amarelo: '🟨', segundo_amarelo: '🟨🟥', vermelho: '🟥', sub: '🔁', lesao: '✚', tactica: '📋' };
 const MOTIVO: Record<string, string> = { INFERIORIDADE: 'reorganiza-se com menos um', ATACAR: 'arrisca para chegar ao golo', FECHAR: 'fecha-se para segurar o resultado' };
 
+/** Relógio do jogo (segundos) com a pausa ao intervalo: `tick` é o do intervalo (null: ainda não chegou no filme) e `falta`
+ *  os segundos reais de pausa por gastar. O relógio nunca passa do intervalo sem os gastar, seja qual for a velocidade. */
+export function avancarRelogio(g: number, avanco: number, dt: number, maxG: number, tick: number | null, falta: number): { g: number; falta: number; parado: boolean } {
+  const alvo = Math.min(maxG, g + avanco), gi = tick === null ? Infinity : tick / 10 - 1;
+  if (falta <= 0 || alvo < gi) return { g: alvo, falta, parado: false };
+  return { g: gi, falta: g >= gi ? falta - dt : falta, parado: true };
+}
+
 /** Abre o centro de jogo a partir da vista (um jogo já jogado: com o filme, se ainda estiver na sessão; sem ele, o final). */
 export function abrirCentroJogo(v: VistaJogo2D, aoFechar: () => void, audio?: AudioManager): CentroJogo {
   const cab: CabecalhoFilme = v.filme?.cab ?? { equipas: v.config.equipas.map((q, e) => ({ nome: q.nome, formacao: q.formacao, jogadores: q.jogadores.map((p) => v.pessoas[p.id]), banco: ((v.config as { bancos?: { id: string }[][] }).bancos?.[e] ?? []).map((p) => v.pessoas[p.id]) })) as CabecalhoFilme['equipas'] };
@@ -56,6 +64,10 @@ export class CentroJogo {
   private vel: number = CENTRO_JOGO.velocidades[CENTRO_JOGO.velocidade_inicial];
   private pausa = false;
   private saltar = false;
+  /** Pausa ao intervalo (28/12/2026): tick do intervalo no filme, segundos reais por gastar e se está agora parado nele. */
+  private tickIntervalo: number | null = null;
+  private faltaIntervalo: number = CENTRO_JOGO.intervalo_s;
+  private noIntervalo = false;
   /** Sem o campo animado (18/12/2026) não há lances para ver devagar: o relógio corre sempre ao mesmo ritmo. */
   private lentos = false;
   /** Segundos de jogo dos lances (remates, penáltis, golos), por ordem, e o primeiro que ainda conta. */
@@ -145,6 +157,7 @@ export class CentroJogo {
     this.frames = p.desde + pos.length / 46;
     this.eventos.push(...p.eventos);
     const L = CENTRO_JOGO.lances;
+    for (const x of p.eventos) if (x[1] === 'intervalo') this.tickIntervalo = x[0];
     for (const x of p.eventos) if ((L.tipos as readonly string[]).includes(x[1])) this.lancesS.push(x[0] / 10);
     for (const x of p.estat) this.estat.push({ min: x.min, e: x.e, notas: new Map(x.notas) });
     if (p.fim) this.recebeuFim = true;
@@ -264,8 +277,13 @@ export class CentroJogo {
       return;
     }
     if (!this.semFilme) {
-      if (this.saltar) this.g = maxG;
-      else if (!this.pausa) { this.noLance = this.emLance(); this.g = Math.min(maxG, this.g + dt * (this.noLance ? CENTRO_JOGO.lances.segundos_por_segundo : CENTRO_JOGO.segundos_por_segundo) * this.vel); }
+      if (this.saltar) { this.g = maxG; this.noIntervalo = false; }
+      else if (!this.pausa) {
+        this.noLance = this.emLance();
+        const avanco = dt * (this.noLance ? CENTRO_JOGO.lances.segundos_por_segundo : CENTRO_JOGO.segundos_por_segundo) * this.vel;
+        const x = avancarRelogio(this.g, avanco, dt, maxG, this.tickIntervalo, this.faltaIntervalo);
+        this.g = x.g; this.faltaIntervalo = x.falta; this.noIntervalo = x.parado;
+      }
     }
     // Saltar (19/12/2026): o resto do jogo vem sem posições (modelo rápido), por isso aplica os eventos todos até ao fim.
     const tick = this.semFilme || (this.saltar && this.recebeuFim) ? TICKS : Math.round((this.g + 1) * 10);
@@ -321,9 +339,10 @@ export class CentroJogo {
     const golos = f ? f.golos : this.golos;
     const set = (sel: string, txt: string) => { const x = this.el.querySelector(sel) as HTMLElement; if (x.textContent !== txt) x.textContent = txt; };
     set('#cj-golos', `${golos[0]} – ${golos[1]}`);
-    set('#cj-tempo', acabou ? (f?.prol ? 'Final (120′)' : 'Final') : this.frames ? relogio(Math.min(TICKS, tick)) : 'A começar…');
+    set('#cj-tempo', acabou ? (f?.prol ? 'Final (120′)' : 'Final') : this.noIntervalo ? 'Intervalo' : this.frames ? relogio(Math.min(TICKS, tick)) : 'A começar…');
     set('#cj-extra', f?.pen ? `Penáltis ${f.pen[0]}–${f.pen[1]}` : f?.prol ? `Prolongamento: ${f.golos[0] - (v!.resultado[0])}–${f.golos[1] - (v!.resultado[1])}` : '');
-    const r = this.el.querySelector('#cj-relato') as HTMLElement, txt = acabou ? 'Fim do jogo' : this.relato;
+    const r = this.el.querySelector('#cj-relato') as HTMLElement, txt = acabou ? 'Fim do jogo' : this.noIntervalo ? 'Intervalo. A 2.ª parte começa já a seguir.' : this.relato;
+    r.classList.toggle('cj-intervalo', this.noIntervalo && !acabou);
     if (r.textContent !== txt) { r.textContent = txt; r.style.setProperty('--c', this.cores[this.relatoEq]); r.style.setProperty('--t', textoSobre(this.cores[this.relatoEq])); }
   }
 

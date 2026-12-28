@@ -23,6 +23,8 @@ export const JOGO_2D = {
 export const CENTRO_JOGO = {
   // 18/12/2026: sem o campo animado, o jogo corre mais depressa (90 s a 1×; era 30).
   segundos_por_segundo: 60, velocidades: [1, 2, 4, 8], velocidade_inicial: 0, fps_max: 30,
+  /** 28/12/2026 (pedido do utilizador): pausa ao intervalo, em segundos reais, igual em todas as velocidades. */
+  intervalo_s: 7,
   lances: { tipos: ['remate', 'cabeceamento', 'penalti', 'golo'], antes_s: 10, depois_s: 4, segundos_por_segundo: 2.5 },
 };
 
