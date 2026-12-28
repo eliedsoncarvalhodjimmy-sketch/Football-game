@@ -58,12 +58,19 @@ export function variacaoEsperada(idade: number, gr: boolean, ovr: number, pot: n
   return cresc - decl;
 }
 
+/** Soma dos pesos dos papéis de cada posição (constante, calculada uma vez). */
+const PESOS_POSICAO: Map<number, number>[] = [];
+
 /** Repartição do treino numa posição, acertada para a soma não mudar: o que se ganha a mais numa área perde-se nas outras
  *  (pelos pesos no OVR nos atributos que contam para a posição; pela média nos outros). */
 export function focoDaPosicao(foco: Float64Array, pos: number): Float64Array {
-  const out = Float64Array.from(foco), rel = RELEVANTES[pos], q = PESOS_OVR_POS[pos], pesos = new Map<number, number>();
+  const out = Float64Array.from(foco), rel = RELEVANTES[pos], q = PESOS_OVR_POS[pos];
+  let pesos = OVR_FM ? new Map<number, number>() : PESOS_POSICAO[pos];
   if (OVR_FM) q.idx.forEach((k, n) => pesos.set(k, q.w[n]));
-  else for (const r of PAPEIS_DA_POSICAO[POSICOES[pos]]) PESOS_PAPEL[r].forEach((w, k) => pesos.set(k, (pesos.get(k) ?? 0) + w));
+  else if (!pesos) {
+    pesos = PESOS_POSICAO[pos] = new Map();
+    for (const r of PAPEIS_DA_POSICAO[POSICOES[pos]]) PESOS_PAPEL[r].forEach((w, k) => pesos.set(k, (pesos.get(k) ?? 0) + w));
+  }
   for (const [ks, peso] of [[rel, (k: number) => pesos.get(k) ?? 0], [SECUNDARIOS[pos], () => 1]] as const) {
     let a = 0, b = 0;
     for (const k of ks) { const p = peso(k); a += p; b += p * foco[k]; }

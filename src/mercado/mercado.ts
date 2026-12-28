@@ -7,6 +7,7 @@ import { entradaReforco } from '../equipa/entrosamento.ts';
 import { ESC } from '../academia/academia.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { entradasJanela, falhouHaPouco, podeSair, precoEsperado } from './alvos.ts';
+import { negociosDoComprador, negociosDoJogador } from './indiceNegocios.ts';
 import { conhecerElegiveis, elegivel, recusaPolitica, soPelaClausula, temPolitica } from './politicaClube.ts';
 import { POLITICA_BASCA } from '../config/politicaClube.ts';
 import { Rng, hash32 } from '../core/rng.ts';
@@ -128,6 +129,14 @@ const data = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
 const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.round(x / 1e3)} mil €`);
 
 const JANELAS = new WeakMap<object, { dia: number; liga: boolean[] }>();
+
+/** «MM-DD» → MMDD, guardado (as janelas são regras fixas das ligas). */
+const MES_DIA = new Map<string, number>();
+function mesDia(x: string): number {
+  let v = MES_DIA.get(x);
+  if (v === undefined) { const [m, d] = x.split('-').map(Number); MES_DIA.set(x, (v = m * 100 + d)); }
+  return v;
+}
 
 export class Mercado {
   contratos = new Contratos();
@@ -299,8 +308,7 @@ export class Mercado {
     const d = new Date(dia * 864e5);
     const md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
     for (const x of jan) {
-      const [am, ad] = x.abre.split('-').map(Number), [fm, fdd] = x.fecha.split('-').map(Number);
-      const a = am * 100 + ad, f = fm * 100 + fdd;
+      const a = mesDia(x.abre), f = mesDia(x.fecha);
       if (a <= f ? md >= a && md <= f : md >= a || md <= f) return true;
     }
     return false;
@@ -442,7 +450,7 @@ export class Mercado {
    *  acima do nível do clube onde está). */
   aceitaPreContrato(j: number, dia: number) {
     const w = this.w, st = w.jogadores!, c = st.clube[j];
-    const interessados = new Set(this.negocios.filter((n) => n.jogador === j && n.estado !== 'falhou' && n.estado !== 'concluido').map((n) => n.comprador)).size;
+    const interessados = new Set(negociosDoJogador(this, j).filter((n) => n.estado !== 'falhou' && n.estado !== 'concluido').map((n) => n.comprador)).size;
     const estrela = c >= 0 && st.ovrNat(j) >= 35 + 0.6 * w.reputacao[c] + FC.procurado_margem;
     return interessados >= FC.procurado_interessados || estrela || this.oferecidoAgente.has(j) ? FC.pre_contrato_procurado : FC.pre_contrato_aceita;
   }
@@ -678,7 +686,7 @@ export class Mercado {
 
   abrir(tipo: TipoNegocio, j: number, comprador: number, dia: number, oferta: number, maximo: number, rng: Rng): Negocio | null {
     const st = this.w.jogadores!;
-    if (this.negocios.some((n) => n.jogador === j && n.comprador === comprador)) return null;
+    if (negociosDoJogador(this, j).some((n) => n.comprador === comprador)) return null;
     // Emprestado (19/12/2026): ninguém o contrata nem o pede emprestado até voltar ao dono (o pré-contrato é com o jogador).
     if (tipo !== 'pre_contrato' && tipo !== 'livre' && this.contratos.emprestimo.has(j)) return null;
     // Recém-contratado (19/12/2026): só se vende depois de 6 meses de contrato.
@@ -710,7 +718,7 @@ export class Mercado {
 
   /** Interessados activos no jogador (leilão). */
   interessados(j: number): Negocio[] {
-    return this.negocios.filter((n) => n.jogador === j && n.estado !== 'falhou' && n.estado !== 'concluido' && n.tipo !== 'pre_contrato');
+    return negociosDoJogador(this, j).filter((n) => n.estado !== 'falhou' && n.estado !== 'concluido' && n.tipo !== 'pre_contrato');
   }
 
   /** Avança um negócio uma ronda. */
@@ -1584,7 +1592,7 @@ export class Mercado {
       const feitos = this.reforcosJanela.get(c) ?? [];
       // 25/12/2026: os alvos da janela acabam quando o clube já contratou os que planeou (no Inverno, uma parte deles).
       const mesJ = new Date(segunda * 864e5).getUTCMonth(), quer = plano.alvos ?? PLANO_PLANTEL.necessidades_max;
-      const faltam = (mesJ >= 4 ? quer : Math.max(1, Math.round(quer * PLANO_PLANTEL.alvos.inverno))) - entradasJanela(this, c, segunda) - this.negocios.filter((n) => n.comprador === c && n.estado !== 'falhou' && n.estado !== 'concluido').length;
+      const faltam = (mesJ >= 4 ? quer : Math.max(1, Math.round(quer * PLANO_PLANTEL.alvos.inverno))) - entradasJanela(this, c, segunda) - negociosDoComprador(this, c).filter((n) => n.estado !== 'falhou' && n.estado !== 'concluido').length;
       let vagas = Math.max(0, faltam);
       const nec = plano.necessidades.filter((n) => n.motivo === 'profundidade' || (!feitos.includes(n.pos) && vagas-- > 0));
       // Estrelas livres (24/12/2026): conhecidas de todos; o clube aborda a melhor que o reforce (mesmo sem necessidade).
@@ -1761,7 +1769,7 @@ export class Mercado {
     let n = 0;
     for (const x of this.w.plantel[c] ?? []) if (st.posNat[x] === p && st.clube[x] === c) n++;
     if (n < PLANO_PLANTEL.max_mesma_posicao - 2) return true;
-    for (const x of this.negocios) if (x.comprador === c && x.estado !== 'falhou' && x.estado !== 'concluido' && st.posNat[x.jogador] === p) n++;
+    for (const x of negociosDoComprador(this, c)) if (x.estado !== 'falhou' && x.estado !== 'concluido' && st.posNat[x.jogador] === p) n++;
     return n < PLANO_PLANTEL.max_mesma_posicao;
   }
 
@@ -1814,7 +1822,7 @@ export class Mercado {
       }
       if (!lista.length || e.controlador(c).tipo === 'utilizador' || !this.janelaAberta(c, segunda + 3)) continue;
       if ((cedidos.get(c) ?? 0) >= EMPRESTIMOS.max_cedidos || !rng.chance(P.colocar_prob)) continue;
-      const j = lista.find((x) => st.clube[x] === c && !this.contratos.emprestimo.has(x) && !this.ficaJanela.has(x) && !this.negocios.some((n) => n.jogador === x));
+      const j = lista.find((x) => st.clube[x] === c && !this.contratos.emprestimo.has(x) && !this.ficaJanela.has(x) && !negociosDoJogador(this, x).length);
       if (j === undefined) continue;
       // Prompt 18: em vez de emprestar, fica (titular lesionado no grupo dele, treinador novo que quer vê-lo).
       { const mt = e.ia.mente, ctx = mt.contextos(c, segunda), g = this.grupo(j);
@@ -1831,7 +1839,7 @@ export class Mercado {
     const u = this.util;
     if (u && u.paraEmprestar.length && this.janelaAberta(u.clube, segunda + 3)) {
       const ru = Rng.de(w.semente, 'emprestar-util', segunda);
-      const j = u.paraEmprestar.find((x) => st.clube[x] === u.clube && !this.contratos.emprestimo.has(x) && !this.negocios.some((n) => n.jogador === x));
+      const j = u.paraEmprestar.find((x) => st.clube[x] === u.clube && !this.contratos.emprestimo.has(x) && !negociosDoJogador(this, x).length);
       const d = j === undefined ? -1 : this.destinoEmprestimo(j, u.clube, segunda, emJogo, recebidos, ru);
       if (j !== undefined && d >= 0) {
         this.scouting.conhecer(d, j, CONHECIMENTO.ganho_proposta, segunda);

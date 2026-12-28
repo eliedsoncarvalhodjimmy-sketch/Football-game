@@ -97,8 +97,15 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   // Pechincha: o contrato acaba e o vendedor não o vai renovar (prefere vender barato a perdê-lo a custo zero).
   if ((st.fimContrato[j] - dia) / 365 < P.fim_contrato.anos && (m.contratos.listado[j] > 0 || !m.planos.porClube.get(vend)?.lugar.has(j))) f.fim_contrato = P.fim_contrato.factor;
   // Importância no plantel e na filosofia.
-  const plantel = w.plantel[vend].filter((x) => st.clube[x] === vend).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
-  const ordem = plantel.indexOf(j);
+  // Ordem de j no plantel por OVR (os empates pela ordem do plantel), sem ordenar a lista toda.
+  const oj = st.ovrNat(j);
+  let ordem = -1, melhores = 0;
+  for (const x of w.plantel[vend]) {
+    if (st.clube[x] !== vend) continue;
+    if (x === j) ordem = 0;
+    else { const o = st.ovrNat(x); if (o > oj || (o === oj && ordem < 0)) melhores++; }
+  }
+  if (ordem === 0) ordem = melhores;
   f.importancia = ordem >= 0 && ordem < 3 ? P.chave : ordem >= 0 && ordem < 11 ? P.titular : 1;
   const casa = m.contratos.formadoClube[j] === vend && st.idade(j, dia) <= 23;
   if (casa) f.importancia *= P.jovem_casa;

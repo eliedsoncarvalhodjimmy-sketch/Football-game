@@ -12,6 +12,14 @@ export function ehProvaEuropeia(comp: string): boolean {
   return REGRAS_INSCRICAO.europa.competicoes.includes(comp.replace('_PO', ''));
 }
 
+/** Dia → AAAA-MM-DD, guardado: as mesmas datas de nascimento lêem-se em todas as listas da época. */
+const DATAS = new Map<number, string>();
+function dataIso(dia: number): string {
+  let x = DATAS.get(dia);
+  if (!x) DATAS.set(dia, (x = new Date(dia * 864e5).toISOString().slice(0, 10)));
+  return x;
+}
+
 /** Dados de inscrição de um jogador num clube. */
 export function jogadorInscricao(w: World, j: number, c: number, dia: number): JogadorInscricao {
   const st = w.jogadores!;
@@ -20,7 +28,7 @@ export function jogadorInscricao(w: World, j: number, c: number, dia: number): J
   const local = pais === pc || pais2 === pc;
   // Extracomunitário: de fora da confederação do país do clube (a UE não está nos dados).
   const naoUE = !local && CONFEDERACAO_PAIS[pais] !== CONFEDERACAO_PAIS[pc] && (!pais2 || CONFEDERACAO_PAIS[pais2] !== CONFEDERACAO_PAIS[pc]);
-  return { id: j, gr: st.posNat[j] === 0, idade: st.idade(j, dia), nascimento: new Date(st.nasc[j] * 864e5).toISOString().slice(0, 10), nacional: local, estrangeiro: !local, naoUE, formadoLocal: local, formadoClube: (w.mercado?.contratos.formadoClube[j] ?? -1) === c && local };
+  return { id: j, gr: st.posNat[j] === 0, idade: st.idade(j, dia), nascimento: dataIso(st.nasc[j]), nacional: local, estrangeiro: !local, naoUE, formadoLocal: local, formadoClube: (w.mercado?.contratos.formadoClube[j] ?? -1) === c && local };
 }
 
 /** Plantel que pode jogar um jogo europeu: a lista da época (criada no 1.º jogo; trocas até 3 para quem saiu). */
