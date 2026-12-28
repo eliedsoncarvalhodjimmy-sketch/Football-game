@@ -13,7 +13,8 @@ import { iniciarCoesao } from '../equipa/entrosamento.ts';
 import { garantirMarcas } from '../mercado/politicaClube.ts';
 import { sedeDoJogo, escolherCandidatura, desistirSede } from '../competicoes/finaisUefa/motor.ts';
 import { vistaCerimonia, type VistaCerimonia } from './vistaCerimonia.ts';
-import type { EscolhaPlaneamento } from '../gabinete/planeamento.ts';
+import { migrarPlaneamento, type EscolhaPlaneamento } from '../gabinete/planeamento.ts';
+import { soCurtoPrazo } from '../gabinete/objectivosAreas.ts';
 import { maxOlheiros, tectoOlheiro, G as G23, N23 } from '../economia/infra23.ts';
 import { proximaObra, obraEmCurso, lancarObra, obraBloco, orcamentoBloco, orcamentoProjecto, iniciarProjecto, fecharSectores, reconciliar23 } from '../economia/infra23Motor.ts';
 import { vistaSelecoes, type VistaSelecoes } from './vistasSelecoes.ts';
@@ -83,7 +84,7 @@ import { SCOUTS } from '../config/scouting.ts';
 import { TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { N_INFRA } from '../club/store.ts';
 import { custoObra } from '../club/controlador.ts';
-import { indiceRiqueza, fimDeEpoca } from '../economia/contratos.ts';
+import { indiceRiqueza, fimRenovacao } from '../economia/contratos.ts';
 import { alvoRenovacao, impedimento, pedidoInicial, abrir as abrirRenovStaff, responder as responderRenovStaff } from '../staff/renovacao.ts';
 import { RENOVACAO_STAFF, NOTIF_CONTRATO_DIAS } from '../config/negociacaoUtilizador.ts';
 import { Rng } from '../core/rng.ts';
@@ -789,12 +790,11 @@ export class Sessao {
         const [amin, amax] = RENOVACAO_STAFF.anos;
         if (!Number.isInteger(cmd.anos) || cmd.anos < amin || cmd.anos > amax) throw new Error(`Os anos vão de ${amin} a ${amax}.`);
         if (!(cmd.salario > 0)) throw new Error('Indica o salário.');
-        const fim = fimDeEpoca(w, c, dia + 120, cmd.anos); // como nos contratos novos: a menos de 4 meses do fim da época, conta a seguinte
-        if (fim <= a.contratoFim) throw new Error(`Com ${cmd.anos} ${cmd.anos === 1 ? 'ano' : 'anos'} o contrato não passa do actual: escolhe mais anos.`);
+        const fim = fimRenovacao(w, c, a.contratoFim, dia, cmd.anos, 120); // os anos somam-se ao contrato actual (27/12/2026)
         if (n?.estado !== 'aberta') { n = abrirRenovStaff(a.id, dia, pedidoInicial(w.semente, a.id, a.contratoFim, a.salario, a.mercado, a.idade)); sm.renovacoes.set(a.id, n); }
         const premio = Math.max(0, Math.round(cmd.premio ?? 0));
         if (responderRenovStaff(n, Math.round(cmd.salario), cmd.anos, premio, dia) === 'aceita') {
-          a.aplicar(Math.round(cmd.salario), fim, cmd.anos);
+          a.aplicar(Math.round(cmd.salario), fim, Math.max(1, Math.round((fim - dia) / 365)));
           if (premio > 0) w.economia!.clubes.lancar(c, 'staff', premio);
           w.economia!.registar(dia, c, 'staff', `renova com ${a.nome} até ${new Date(fim * 864e5).getUTCFullYear()} (${Math.round(cmd.salario).toLocaleString('pt-PT')} €/ano${premio ? `, prémio de assinatura de ${premio.toLocaleString('pt-PT')} €` : ''})`, Math.round(cmd.salario));
         }
@@ -1266,6 +1266,13 @@ export class Sessao {
     // 26/12/2026: os seleccionadores reais com o nível antigo (inflacionado) passam à escala dos treinadores de clube.
     w.selecoes?.nivelSeleccionadoresReais();
     w.economia?.mercadoT?.nivelReais();
+    // 27/12/2026: os objectivos passam a ser só de curto prazo e o Planeamento de Mercado muda de formato.
+    if (w.gabinete) {
+      const g = w.gabinete;
+      for (const o of g.objectivos.values()) if (o.areas) o.areas = soCurtoPrazo(o.areas);
+      if (g.reuniaoObj?.areas) g.reuniaoObj.areas.lista = soCurtoPrazo(g.reuniaoObj.areas.lista);
+      if (g.planeamento) g.planeamento = migrarPlaneamento(w, this.clube, g.planeamento, g.objectivos.get(g.planeamento.ano), this.hoje);
+    }
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: e.meta.semanas, dias: 0, comandos: (r.comandos ?? []).slice(0, e.meta.nComandos), jogos2d: { ...(r.jogos2d ?? {}) } };
     this.sim!.prepararSemana();
   }

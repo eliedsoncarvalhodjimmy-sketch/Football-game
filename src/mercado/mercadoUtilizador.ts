@@ -8,7 +8,7 @@ import { proibicaoContratar } from '../club/proibicao.ts';
 import { elegivel, recusaPolitica, soPelaClausula } from './politicaClube.ts';
 import type { Direito } from './direitos.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
-import { fimDeEpoca, fimEmprestimo, tectoSalario } from '../economia/contratos.ts';
+import { fimDeEpoca, fimEmprestimo, fimRenovacao, tectoSalario } from '../economia/contratos.ts';
 import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
 import { CONHECIMENTO } from '../config/scouting.ts';
 import { ESTATUTOS, EMPRESTIMOS, CONTRATO, FIM_CONTRATO } from '../config/contratosJogador.ts';
@@ -680,7 +680,7 @@ export class MercadoUtilizador {
   private renovar(n: NegUtilizador, p: PropostaJogador, dia: number) {
     const st = this.st, k = this.m.contratos, j = n.jogador, s = this.w.economia!.clubes;
     st.salario[j] = p.salario;
-    st.fimContrato[j] = fimDeEpoca(this.w, this.clube, dia + 60, p.anos);
+    st.fimContrato[j] = fimRenovacao(this.w, this.clube, st.fimContrato[j], dia, p.anos); // os anos somam-se ao contrato actual
     k.estatuto[j] = ESTATUTOS.indexOf(NJ.estatuto[p.papel]);
     k.descontentamento[j] = 0;
     this.m.bonus(j);

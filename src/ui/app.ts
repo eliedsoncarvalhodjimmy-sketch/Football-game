@@ -47,6 +47,7 @@ import { abrirCerimonia } from '../cutscene/cerimonia/ecra.ts';
 import { cerimoniaVista, esquecerCerimonias } from '../cutscene/cerimonia/progresso.ts';
 import { abrirCutscene } from './cutscene.ts';
 import { criarCenaEuropeia, carregarImagensCompeticao, libertarImagensCompeticao } from '../cutscene/cena.ts';
+import { textoSobre } from '../data/escudos.ts';
 import { carregarEscudosReais, libertarEscudosReais } from '../cutscene/escudosReais.ts';
 import { TL_CHAMPIONS } from '../cutscene/timelines/champions.ts';
 import { TL_EUROPA } from '../cutscene/timelines/europa.ts';
@@ -373,6 +374,7 @@ function ecraJogo() {
   const r = E.resumo!;
   document.documentElement.style.setProperty('--acento', r.clube.cores[0]);
   document.documentElement.style.setProperty('--acento-2', r.clube.cores[1]);
+  document.documentElement.style.setProperty('--acento-txt', textoSobre(r.clube.cores[0], r.clube.cores[1]));
   const activo = E.ecra === 'clube' || (E.ecra === 'jogador' && UI.voltar === 'clube') ? UI.clube.voltar : E.ecra === 'jogador' ? (UI.voltar === 'jogador' ? 'plantel' : UI.voltar) : E.ecra === 'negociacao' ? (['escritorio', 'mercado'].includes(UI.voltar) ? UI.voltar : 'mercado') : E.ecra === 'membroStaff' || E.ecra === 'procuraStaff' || E.ecra === 'impactoStaff' ? 'staff' : E.ecra === 'curso' ? 'escritorio' : E.ecra;
   const nav = (k: string, t: string) => `<a class="nav ${k === activo ? 'activo' : ''}" href="#" data-ecra="${k}">${svg(k)}${t}</a>`;
   raiz().innerHTML = `<div class="app">

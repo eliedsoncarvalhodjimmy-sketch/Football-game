@@ -8,6 +8,8 @@ import type { World } from '../engine/world.ts';
 import type { Mercado } from '../mercado/mercado.ts';
 import type { MotivoNecessidade } from '../mercado/planoPlantel.ts';
 import type { Posicao } from '../config/papeis.ts';
+import type { FocoMercado } from '../config/focoMercado.ts';
+import { prioridadesComFoco } from './focoMercado.ts';
 
 export type PerfilRecrutamento = 'jovem' | 'rendimento';
 export type Horizonte = 'curto' | 'medio' | 'longo';
@@ -21,6 +23,8 @@ export interface PlanoRecrutamento {
   ligas: number[];
   /** Dia da última revisão (Janeiro). */
   revisto: number;
+  /** Abordagem de mercado escolhida no Planeamento de Mercado (27/12/2026; só o clube do utilizador). */
+  foco?: FocoMercado | null;
 }
 
 export const NOME_PERFIL: Record<PerfilRecrutamento, string> = { jovem: 'jovem com margem de progressão', rendimento: 'rendimento imediato' };
@@ -73,11 +77,11 @@ export class PlanosRecrutamento {
       return { pos: n.pos, motivo: n.motivo, perfil: pf, horizonte: hz, idade: [...PR.idade[pf]] as [number, number],
         texto: `${posN}: ${n.motivo === 'profundidade' ? 'falta gente' : n.motivo === 'qualidade' ? 'subir o nível do titular' : 'preparar o sucessor'}; ${NOME_PERFIL[pf]}, ${NOME_HORIZONTE[hz]}` };
     });
-    const ant = this.porClube.get(c);
+    const ant = this.porClube.get(c), foco = ant?.ano === anoEpoca(dia) ? ant.foco : undefined;
     // Ligas: o chefe escolhe-as pelo perfil (o utilizador pode fixá-las à mão no Recrutamento; aí ficam as dele).
     const sc = this.m.scouting;
     if (!sc.fixas.has(c)) sc.atribuir(c, Rng.de(w.semente, 'scouts-plano', w.clubes[c].id, anoEpoca(dia), revisao ? 1 : 0), perfil);
-    this.porClube.set(c, { ano: anoEpoca(dia), dia: revisao && ant ? ant.dia : dia, perfil, horizonte, prioridades, orcamento: Math.max(0, Math.round(e.clubes.orcTransferencias[c])), ligas: [...new Set(sc.atribuicao[c] ?? [])], revisto: dia });
+    this.porClube.set(c, { ano: anoEpoca(dia), dia: revisao && ant ? ant.dia : dia, perfil, horizonte, prioridades: prioridadesComFoco(prioridades, foco), orcamento: Math.max(0, Math.round(e.clubes.orcTransferencias[c])), ligas: [...new Set(sc.atribuicao[c] ?? [])], revisto: dia, ...(foco ? { foco } : {}) });
   }
 
   /** Prioridade do plano para uma posição (ou undefined). */

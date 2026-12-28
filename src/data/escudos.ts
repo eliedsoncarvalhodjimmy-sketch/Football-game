@@ -93,3 +93,9 @@ export function escudoNeutro(largura = 34, classe = 'escudo'): string {
 function escaparXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
+
+/** Texto sobre a cor principal do clube: a segunda cor quando se lê bem (contraste ≥ `contraste_min`), senão branco ou preto. */
+export function textoSobre(fundo: string, preferida: string): string {
+  const l = luminancia(fundo), k = (h: string) => { const x = luminancia(h); return (Math.max(l, x) + 0.05) / (Math.min(l, x) + 0.05); };
+  return k(preferida) >= ESCUDOS.contraste_min ? preferida : corTextoSobre(fundo);
+}

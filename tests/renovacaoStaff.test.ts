@@ -41,12 +41,12 @@ describe('Renovações do staff e amigáveis no calendário', () => {
     expect(n.pedido.salario).toBeGreaterThanOrEqual(Math.round(RENOVACAO_STAFF.piso * r.pedido.salario / 1000) * 1000);
     expect(n.pedido.premio).toBeLessThanOrEqual(r.pedido.premio); // prémios pequenos arredondam aos milhares
     // Aceitar o novo pedido: salário e contrato mudam.
-    const caixa = w.economia!.clubes.caixa[c];
+    const caixa = w.economia!.clubes.caixa[c], anoFim = new Date(m.contratoFim * 864e5).getUTCFullYear();
     a.comando({ tipo: 'renovarStaff', membro: m.id, salario: n.pedido.salario, anos: n.pedido.anos, premio: n.pedido.premio });
     expect(n.estado).toBe('aceite');
     expect(w.economia!.clubes.caixa[c]).toBeLessThan(caixa); // prémio de assinatura pago
     expect(m.salario).toBe(n.pedido.salario);
-    expect(m.contratoFim).toBeGreaterThan(a.hoje + 365 * RENOVACAO.anos_maximos - 365);
+    expect(new Date(m.contratoFim * 864e5).getUTCFullYear()).toBe(anoFim + n.pedido.anos); // soma-se ao contrato actual
     // Ruptura: propostas ridículas acumulam tensão até romper; depois não se pode negociar durante a pausa.
     for (let k = 0; k < 10 && sm.renovacoes.get(m2.id)?.estado !== 'rompida'; k++) a.comando({ tipo: 'renovarStaff', membro: m2.id, salario: 1000, anos: 3 });
     expect(sm.renovacoes.get(m2.id)!.estado).toBe('rompida');

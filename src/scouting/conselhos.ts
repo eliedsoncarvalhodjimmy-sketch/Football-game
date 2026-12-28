@@ -2,6 +2,8 @@
 // O olheiro "vê" o OVR com um erro que depende da qualidade do departamento (avaliação dos olheiros e do chefe) e do
 // conhecimento do jogador; os conselhos decidem-se pelo que ele vê, e por isso podem estar errados. Cada conselho guarda
 // se acertou (pelos valores reais) só para os testes e o relatório: a vista nunca o mostra.
+import { FOCO_MERCADO } from '../config/focoMercado.ts';
+import { correspondeFoco, focoDe } from './focoMercado.ts';
 import { elegivel } from '../mercado/politicaClube.ts';
 import { hash32 } from '../core/rng.ts';
 import { CONSELHOS as K } from '../config/conselhos.ts';
@@ -67,13 +69,20 @@ export class Conselhos {
     const orc = Math.max(0, e.clubes.orcTransferencias[c]);
     const out: (Omit<Conselho, 'id' | 'semana'> & { p: number })[] = [];
     const recs: { j: number; preco: number; visto: number; g: string }[] = [];
+    // Abordagem de mercado do presidente (27/12/2026): os que lhe correspondem vêm primeiro; os livres também contam.
+    const foco = focoDe(w, c), serve = foco ? correspondeFoco(w, c, foco, dia) : () => false;
     const precos = new Map<number, number>();
     const precoDe = (j: number) => precos.get(j) ?? precos.set(j, precoPedido(w, this.m, j, c, dia, 1).preco).get(j)!;
     for (const j of sc.conhecidos(c)) {
       const cl = st.clube[j];
-      if (cl < 0 || cl === c || !elegivel(w, c, j)) continue;
+      if ((cl < 0 && !(foco === 'livres' && cl === -3)) || cl === c || !elegivel(w, c, j)) continue;
       const conh = sc.nivel(c, j, dia);
       if (conh < K.conhecimento_minimo) continue;
+      if (cl < 0) {
+        const g = grupoPos(st.posNat[j]), vis = this.visto(c, j, q, conh, ano);
+        if (vis >= pior[g]) out.push({ tipo: 'oportunidade', jogador: j, confianca: this.confianca(q, conh), certo: st.ovrNat(j) >= pior[g] - 2, p: 8 + vis - pior[g], texto: `Oportunidade: ${st.nomes[j]} está livre; só custa o salário e o prémio de assinatura.` });
+        continue;
+      }
       const g = grupoPos(st.posNat[j]), real = st.ovrNat(j), vis = this.visto(c, j, q, conh, ano);
       const conf = this.confianca(q, conh), nome = st.nomes[j];
       const valorReal = valorMercado(w, j, dia, e.inflacao), valorVisto = valorReal * Math.exp(V.por_ponto_ovr * (vis - real));
@@ -130,6 +139,7 @@ export class Conselhos {
       else if (meses <= K.perder_meses && meses > 0)
         out.push({ tipo: 'perder_valor', jogador: j, confianca: 90, certo: true, p: 4, texto: `${st.nomes[j]} acaba contrato em ${Math.round(meses)} meses: renova ou vende antes de sair a custo zero.` });
     }
+    if (foco) for (const x of out) if (x.tipo !== 'perder_valor' && x.tipo !== 'caro' && serve(x.jogador)) x.p += FOCO_MERCADO.conselho_bonus;
     return out.sort((a, b) => b.p - a.p || a.jogador - b.jogador).map(({ p: _p, ...x }) => x);
   }
 

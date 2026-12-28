@@ -49,7 +49,7 @@ import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { RUBRICAS, RECEITAS, N_INFRA } from '../club/store.ts';
 import { custoObra, factorCustoInfra } from '../club/controlador.ts';
-import { indiceRiqueza, tectoSalario } from '../economia/contratos.ts';
+import { indiceRiqueza, tectoSalario, fimRenovacao } from '../economia/contratos.ts';
 import { destinosPromocao } from '../staff/promocao.ts';
 import { alvoRenovacao, impedimento, pedidoInicial, exigido, abrir as abrirRenov, type RespostaRenov } from '../staff/renovacao.ts';
 import { RENOVACAO, RENOVACAO_STAFF, STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
@@ -77,7 +77,7 @@ export function vistaFilosofia(w: World, c: number, estilo: string | undefined, 
 export interface MembroVista { filosofia?: VistaFilosofia; foto?: string | null; rosto?: string; id: string; cargo: string; cargoId: string; nome: string; idade: number; val: ValoresStaff; atributos: [string, Par][]; salario: number; fim: number; extra: string; indemnizacao: number; renov?: VistaRenov; promover?: ('principal' | 'assistente')[] }
 /** Renovação negociada (15/12/2026): `pode` = porque não se pode negociar agora (null = pode); o pedido é o da negociação
  *  aberta ou o que a pessoa pediria ao abrir. */
-export interface VistaRenov { pode: string | null; pedido: { salario: number; anos: number; premio: number }; exigidoPorAnos: number[]; tensao: number | null; estado: 'aberta' | 'aceite' | 'rompida' | null;
+export interface VistaRenov { pode: string | null; pedido: { salario: number; anos: number; premio: number }; exigidoPorAnos: number[]; /** Ano em que o contrato acaba com cada duração (somada ao contrato actual). */ fimPorAnos: number[]; tensao: number | null; estado: 'aberta' | 'aceite' | 'rompida' | null;
   hist: { dia: string; salario: number; anos: number; premio: number; resposta: RespostaRenov; pedido: { salario: number; anos: number; premio: number } }[] }
 export interface VistaStaff {
   departamentos: { nome: string; sub: string; membros: MembroVista[] }[];
@@ -121,6 +121,7 @@ function vistaRenov(w: World, c: number, membro: string, dia: number): VistaReno
   const ref = n?.estado === 'aberta' ? n : abrirRenov(a.id, dia, pedidoInicial(w.semente, a.id, a.contratoFim, a.salario, a.mercado, a.idade));
   const [amin, amax] = RENOVACAO_STAFF.anos;
   return { pode: impedimento(a, n, dia), pedido: { ...ref.pedido }, exigidoPorAnos: Array.from({ length: amax - amin + 1 }, (_, k) => Math.round(exigido(ref, amin + k))),
+    fimPorAnos: Array.from({ length: amax - amin + 1 }, (_, k) => new Date(fimRenovacao(w, c, a.contratoFim, dia, amin + k, 120) * 864e5).getUTCFullYear()),
     tensao: n ? Math.round(n.tensao) : null, estado: n?.estado ?? null, hist: (n?.hist ?? []).map((h) => ({ ...h, dia: dataPt(h.dia) })) };
 }
 

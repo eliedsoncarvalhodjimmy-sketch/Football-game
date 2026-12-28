@@ -30,6 +30,12 @@ export function fimDeEpoca(w: World, c: number, dia: number, anos: number): numb
   return Math.floor(fim / 86400000);
 }
 
+/** Fim do contrato numa renovação (27/12/2026): os anos somam-se ao fim do contrato actual (até 2027, +2 anos → 2029).
+ *  Sem contrato em vigor conta de hoje (a menos de `folga` dias do fim da época, conta a seguinte). */
+export function fimRenovacao(w: World, c: number, fimActual: number, dia: number, anos: number, folga = 60): number {
+  return fimActual > dia ? Math.floor(Date.UTC(new Date(fimActual * 864e5).getUTCFullYear() + anos, 5, 30) / 864e5) : fimDeEpoca(w, c, dia + folga, anos);
+}
+
 /** Fim de um empréstimo de `meses` meses que começa em `dia` (17/12/2026). Sem meses: o fim da época (como antes).
  *  Se o fim cair a menos de 60 dias de um fim de época, acaba nesse fim de época. */
 export function fimEmprestimo(w: World, c: number, dia: number, meses?: number): number {

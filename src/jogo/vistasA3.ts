@@ -1,11 +1,12 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { NOME_FOCO } from '../config/focoMercado.ts';
 import { olharDe, valoresStaff, type ValoresStaff } from './vistaFichaStaff.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { restricoesMercado } from '../club/proibicao.ts';
 import { elegivel } from '../mercado/politicaClube.ts';
 import { rostoPackJogador } from './rostosPack.ts';
-import { tectoSalario, fimEmprestimo } from '../economia/contratos.ts';
+import { tectoSalario, fimEmprestimo, fimRenovacao } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { grupoPos } from '../mercado/valor.ts';
@@ -152,6 +153,8 @@ export interface VistaNegociacao {
    *  possíveis com o contrato do jogador. */
   emprestimo: { exigido: number; porAnoExtra: number; opcaoMinima: number; obrigacaoMinima: number; opcoes: number[]; duracoes: number[] } | null;
   posicao: string;
+  /** Renovação (27/12/2026): ano em que o contrato acaba com +1, +2… anos (somados ao contrato actual). */
+  fimRenovacao: number[] | null;
   /** Prompt 18, Bloco 4: dados reais para os motion graphics. */
   motion: DadosMotionNeg;
 }
@@ -177,6 +180,7 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
     papeis: NEG_JOGADOR.papeis, anos: NEG_JOGADOR.anos_opcoes, bonusTipos: NEG_JOGADOR.bonus_tipos, bonusModos: NEG_JOGADOR.bonus_modos, bonusN: NEG_JOGADOR.bonus_n,
     emprestimo: n.tipo === 'emprestimo' ? { exigido: Math.min(1, NEG_EMPRESTIMO.salario_base + (top.includes(j) ? NEG_EMPRESTIMO.salario_titular : 0)), porAnoExtra: NEG_EMPRESTIMO.salario_por_ano_extra, opcaoMinima: Math.round(NEG_EMPRESTIMO.opcao_minima * valor / 1e4) * 1e4, obrigacaoMinima: Math.round(NEG_EMPRESTIMO.obrigacao_minima * valor / 1e4) * 1e4, opcoes: NEG_EMPRESTIMO.opcoes_salario, duracoes: NEG_EMPRESTIMO.duracoes.filter((ms) => st.fimContrato[j] >= fimEmprestimo(w, c, dia, ms)) } : null,
     posicao: POSICOES[st.posNat[j]],
+    fimRenovacao: n.tipo === 'renovacao' ? NEG_JOGADOR.anos_opcoes.map((a) => new Date(fimRenovacao(w, c, st.fimContrato[j], dia, a) * 864e5).getUTCFullYear()) : null,
     motion: dadosMotionNeg(w, c, n, dia),
   };
 }
@@ -189,7 +193,7 @@ export interface VistaScouting {
   atribuicao: { id: string; nome: string; pais: string; familiaridade: number }[];
   ligasDisponiveis: { id: string; nome: string; pais: string; nivel: number; familiaridade: number }[];
   /** Plano de recrutamento da época (18/12/2026). */
-  plano: { perfil: string; horizonte: string; prioridades: string[]; orcamento: number; ligas: string[]; revisto: string | null } | null;
+  plano: { /** Abordagem de mercado do presidente. */ foco: string | null; perfil: string; horizonte: string; prioridades: string[]; orcamento: number; ligas: string[]; revisto: string | null } | null;
   /** `meses`: missões mensais (24/12/2026; sem ele, missão antiga em semanas); `mes` de cada nome: relatório mensal (0 = único). */
   missoes: { id: number; pais: string; paisNome: string; posicao: string; semanas: number; meses: number | null; relatorios: number; proximo: string | null; custo: number; estado: string; fim: string;
     relatorio: { mes: number; id: string; nome: string; pos: string; idade: number; nascimento: string; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; clube: string; destaque: string | null; estado: string; compensacao: number; pais: string }[] }[];
@@ -268,7 +272,7 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
   const ligaInfo = (li: number) => { const L = w.ligas[li]; const pk = w.pacotes.find((p) => p.ligas.includes(li)); return { id: L.regras.id, nome: L.regras.nome, pais: pk?.manifest.nome ?? '', nivel: L.regras.nivel, familiaridade: r1(sc.fam[c * sc.nLigas + li]) }; };
   void nomePais;
   return {
-    plano: (() => { const p = w.mercado!.recrutamento.porClube.get(c); return p ? { perfil: NOME_PERFIL[p.perfil], horizonte: NOME_HORIZONTE[p.horizonte], prioridades: p.prioridades.map((x) => x.texto), orcamento: Math.max(0, Math.round(e.clubes.orcTransferencias[c])), ligas: p.ligas.map((l) => w.ligas[l]?.regras.nome ?? '').filter(Boolean), revisto: p.revisto !== p.dia ? dataPt(p.revisto) : null } : null; })(),
+    plano: (() => { const p = w.mercado!.recrutamento.porClube.get(c); return p ? { foco: p.foco ? NOME_FOCO[p.foco] : null, perfil: NOME_PERFIL[p.perfil], horizonte: NOME_HORIZONTE[p.horizonte], prioridades: p.prioridades.map((x) => x.texto), orcamento: Math.max(0, Math.round(e.clubes.orcTransferencias[c])), ligas: p.ligas.map((l) => w.ligas[l]?.regras.nome ?? '').filter(Boolean), revisto: p.revisto !== p.dia ? dataPt(p.revisto) : null } : null; })(),
     recrutamento: e.nivel(c, 'recrutamento'), maxLigas: olheiros.length * SCOUTS.ligas_por_scout,
     equipa: ms.map((x) => {
       let tarefa = '';

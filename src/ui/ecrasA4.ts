@@ -44,7 +44,7 @@ function htmlRenov(id: string, nome: string, salario: number, fim: number, r: Vi
     ${acabou ? `<div class="rot">${r.estado === 'aceite' ? 'Renovação fechada.' : esc(r.pode ?? 'Negociação rompida.')}</div><div class="filtros"><button class="btn" data-renov-fechar="1">Fechar</button></div>`
       : `<div class="filtros renov-form"><label>Salário (€/ano) <input type="number" name="renov-sal" min="0" step="1000" value="${r.pedido.salario}"></label>
       <label>Prémio de assinatura (€) <input type="number" name="renov-premio" min="0" step="1000" value="${r.pedido.premio}"></label>
-      <label>Anos <select name="renov-anos">${r.exigidoPorAnos.map((_x, k) => `<option value="${k + 1}" ${k + 1 === r.pedido.anos ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></label>
+      <label>Anos <select name="renov-anos">${r.exigidoPorAnos.map((_x, k) => `<option value="${k + 1}" ${k + 1 === r.pedido.anos ? 'selected' : ''}>+${k + 1} (até ${r.fimPorAnos[k]})</option>`).join('')}</select></label>
       <button class="btn prim" data-renov-enviar="${esc(id)}" ${r.pode ? `disabled title="${esc(r.pode)}"` : ''}>Enviar proposta</button>
       ${r.estado === 'aberta' ? `<button class="btn" data-renov-desistir="${esc(id)}">Desistir</button>` : ''}<button class="btn" data-renov-fechar="1">Fechar</button></div>`}
   </section>`;

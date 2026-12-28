@@ -34,7 +34,7 @@ export const ESCUDOS = {
   /** Luminância relativa acima da qual uma cor conta como clara para a regra acima. */
   clara_acima: 0.4,
   texto_claro: '#FFFFFF',
-  texto_escuro: '#111111',
+  texto_escuro: '#111111', /** Contraste mínimo do texto sobre a cor do clube. */ contraste_min: 3,
   /** Proporção do desenho (viewBox 100 × 120). */
   altura_por_largura: 1.2,
 };

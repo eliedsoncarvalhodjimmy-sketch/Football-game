@@ -31,7 +31,7 @@ export interface ObjectivosEpoca extends EscolhaObjectivos {
   tacaId: string | null; contId: string | null;
   /** Ponto de partida (para medir o crescimento dos sócios e as obras). */
   adeptos0: number; infraNivel0: number;
-  /** Objectivos por áreas (24/12/2026): os de curto, médio e longo prazo, com o que já se mediu. */
+  /** Objectivos por áreas (24/12/2026): com o que já se mediu. */
   areas?: ObjArea[];
 }
 
@@ -47,7 +47,7 @@ export interface Reuniao {
   rec: Recomendacoes;
   /** A proposta da equipa (o que fica se o presidente não decidir). */
   proposta: EscolhaObjectivos;
-  /** Objectivos por áreas (24/12/2026): prioridades recomendadas e os objectivos de curto, médio e longo prazo. */
+  /** Objectivos por áreas (24/12/2026): prioridades recomendadas e os objectivos da época. */
   areas?: { prioridades: number[]; lista: ObjArea[] };
 }
 
@@ -140,8 +140,7 @@ export function prepararReuniao(w: World, c: number, dia: number, t: Temporada |
   const recInfra = infra.filter((x) => x.id !== 'nenhuma' && x.custo <= livre).sort((a, b) => a.nivel - b.nivel || a.custo - b.custo)[0]?.id ?? 'nenhuma';
   const ano = anoEpoca(dia);
   const prioridades = prioridadesRecomendadas(w, c, R.nivel);
-  const ant = [...(w.gabinete?.objectivos ?? [])].filter(([a]) => a < ano).sort((a, b) => b[0] - a[0])[0]?.[1];
-  const lista = objectivosAreas(w, c, dia, ano, { receita: base.receita, esperada }, liga, R.id, R.nivel, ant?.areas ?? []);
+  const lista = objectivosAreas(w, c, dia, ano, base.receita);
   const proposta: EscolhaObjectivos = { liga: recLiga, taca: taca?.rec ?? null, continental: cont?.rec ?? null, faturacao: rec.faturacao, salarios: rec.salarios, transferencias: rec.transferencias, camisolas: rec.camisolas, socios: rec.socios, infra: recInfra,
     prioridades, extras: Object.fromEntries(lista.map((o) => [o.id, o.escolha])) };
   return { ano, ligaId: R.id, n, esperada, base, liga, recLiga, taca, cont, infra, recInfra, rec, proposta, areas: { prioridades, lista } };
@@ -161,7 +160,8 @@ export function validar(r: Reuniao, x: EscolhaObjectivos) {
   if (x.prioridades !== undefined && !(x.prioridades.length === AREAS.length && x.prioridades.every((p) => Number.isInteger(p) && p >= 1 && p <= 5))) throw new Error('Prioridades inválidas.');
   for (const [id, k] of Object.entries(x.extras ?? {})) {
     const o = r.areas?.lista.find((y) => y.id === id);
-    if (!o || !Number.isInteger(k) || k < 0 || k >= o.opcoes.length) throw new Error('Objectivo de área inválido.');
+    if (!o) continue; // objectivos que já não existem (médio e longo prazo, comandos antigos)
+    if (!Number.isInteger(k) || k < 0 || k >= o.opcoes.length) throw new Error('Objectivo de área inválido.');
   }
 }
 
@@ -188,7 +188,7 @@ export function aplicarObjectivos(w: World, c: number, dia: number, r: Reuniao, 
 }
 
 export type EstadoObjectivo = 'cumprido' | 'em curso' | 'falhado';
-export interface LinhaAvaliacao { grupo: 'Desportivos' | 'Financeiros e comerciais' | 'Infraestruturas'; objectivo: string; actual: string; estado: EstadoObjectivo; area?: Area }
+export interface LinhaAvaliacao { grupo: 'Desportivos' | 'Financeiros e comerciais' | 'Infraestruturas'; objectivo: string; actual: string; estado: EstadoObjectivo; area?: Area; /** Prova sem objectivo marcado: não conta para nada. */ sem?: true }
 
 /** Nível atingido numa eliminatória (MataMata/Taça): `fim` = nível de quem ganha; d = rondas a contar do fim. */
 function nivelEliminatoria(fase: Map<number, number>, nRondas: number, venc: number | null, c: number, porFim: (d: number) => number, fim: number): { nivel: number; fora: boolean } | null {
@@ -233,7 +233,7 @@ export function avaliarObjectivos(w: World, c: number, o: ObjectivosEpoca, t: Te
     const n = tc ? nivelEliminatoria(tc.fase, tc.nRondas, tc.vencedorFinal, c, (d) => (d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0), 4) : null;
     const nivel = n?.nivel ?? 0, fora = !!n?.fora || !!tc?.terminada();
     out.push({ area: 'nacional', grupo: 'Desportivos', objectivo: `${tc?.nome ?? 'Taça'}: ${NOME_TACA[o.taca].toLowerCase()}`, actual: o.taca === 'nada' ? '—' : fora ? (nivel ? `chegou a: ${NOME_TACA[FASES_TACA[nivel]].replace(/^Chegar (à|aos|às) /, '').replace('Ganhar a taça', 'vencedor')}` : 'eliminado cedo') : 'em prova',
-      estado: o.taca === 'nada' ? 'cumprido' : est(nivel >= alvo, fora && nivel < alvo) });
+      estado: o.taca === 'nada' ? 'cumprido' : est(nivel >= alvo, fora && nivel < alvo), ...(o.taca === 'nada' ? { sem: true as const } : {}) });
   }
   // Prova continental.
   if (o.continental && o.contId) {
@@ -247,7 +247,7 @@ export function avaliarObjectivos(w: World, c: number, o: ObjectivosEpoca, t: Te
     if (fora && nivel === 0 && ac && (ac.participantes === null || ac.participantes.includes(c)) && !ac.terminada()) fora = false;
     out.push({ area: 'continental', grupo: 'Desportivos', objectivo: `${w.continental?.competicoes.find((x) => x.id === o.contId)?.nome ?? o.contId}: ${NOME_CONT[o.continental].toLowerCase()}`,
       actual: o.continental === 'nada' ? '—' : nivel ? `${fora ? 'chegou a' : 'já em'}: ${NOME_CONT[FASES_CONT[nivel]].replace(/^(Chegar (à|aos|às)|Passar às) /, '').replace('Ganhar a prova', 'vencedor')}` : fora ? 'fora da prova' : 'pré-eliminatória',
-      estado: o.continental === 'nada' ? 'cumprido' : est(nivel >= alvo, fora && nivel < alvo) });
+      estado: o.continental === 'nada' ? 'cumprido' : est(nivel >= alvo, fora && nivel < alvo), ...(o.continental === 'nada' ? { sem: true as const } : {}) });
   }
   // Financeiros e comerciais.
   const M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;

@@ -5,9 +5,13 @@ import { POSICOES } from '../config/papeis.ts';
 import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { Rng } from '../core/rng.ts';
+import { FOCO_MERCADO, type FocoMercado } from '../config/focoMercado.ts';
+import { correspondeFoco, focoDe } from '../scouting/focoMercado.ts';
+import { elegivel } from '../mercado/politicaClube.ts';
 import type { World } from '../engine/world.ts';
 
-export interface NecessidadeG { zona: string; motivo: 'qualidade' | 'profundidade' | 'sucessao'; texto: string; nivelTitular: number }
+export interface NecessidadeG { zona: string; motivo: 'qualidade' | 'profundidade' | 'sucessao'; texto: string; nivelTitular: number;
+  /** Só esta posição (sem ela, toda a zona). */ pos?: string }
 export interface Alvo { j: number; estimado: number; preco: number; opiniao: string }
 
 const ZONA_DE = new Map<string, string>(Object.entries(G.zonas).flatMap(([z, ps]) => ps.map((p) => [p, z] as [string, string])));
@@ -48,6 +52,18 @@ export function necessidades(w: World, c: number, dia: number): NecessidadeG[] {
   return out.sort((a, b) => b.u - a.u).slice(0, N.maximo).map(({ u: _u, ...x }) => x);
 }
 
+/** Necessidade de uma posição do plano de mercado (27/12/2026): o nível é o do titular mais fraco dessa posição. */
+export function necessidadeDaPosicao(w: World, c: number, q: { pos: string; motivo: NecessidadeG['motivo']; porque: string }): NecessidadeG {
+  const st = w.jogadores!, t = w.motor?.treinadores[c], f = FORMACAO_POR_ID[t?.formacoes?.[0] ?? '4-3-3'] ?? FORMACAO_POR_ID['4-3-3'];
+  const n = Math.max(1, f.lugares.filter((l) => l.pos === q.pos).length);
+  const js = plantelUtil(w, c).filter((j) => POSICOES[st.posNat[j]] === q.pos).map((j) => st.ovrNat(j)).sort((a, b) => b - a);
+  return { zona: ZONA_DE.get(q.pos) ?? 'MED', pos: q.pos, motivo: q.motivo, texto: q.porque, nivelTitular: js[n - 1] ?? js.at(-1) ?? 0 };
+}
+
+export const nomeClubeDe = (w: World, j: number) => (w.jogadores!.clube[j] >= 0 ? w.clubes[w.jogadores!.clube[j]].nome : 'livre');
+/** Custo de um alvo em texto (0: livre ou empréstimo). */
+export const custoAlvo = (a: Alvo) => (a.preco > 0 ? `~${(a.preco / 1e6).toFixed(1)} M€` : 'sem custo de compra');
+
 /** Atributo do chefe de recrutamento (o de maior nível do cargo); 10 sem chefe. */
 function chefe(w: World, c: number): { id: string; capacidade: number; potencial: number } {
   const m = [...(w.economia?.staff.porClube[c] ?? [])].filter((x) => x.cargo === 'chefe_recrutamento').sort((a, b) => b.nivel - a.nivel)[0];
@@ -70,24 +86,36 @@ const fimEpoca = (dia: number) => { const d = new Date(dia * 864e5); const ano =
 
 /** Alvos para uma necessidade: 3 jogadores de outros clubes, com preço estimado e a opinião do chefe. */
 export function alvosPara(w: World, c: number, n: NecessidadeG, dia: number, excluir = new Set<number>()): Alvo[] {
+  // Abordagem de mercado do presidente (27/12/2026): primeiro os que lhe correspondem; o resto completa a lista.
+  const foco = focoDe(w, c), com = foco ? alvosAte(w, c, n, dia, excluir, orcamento(w, c), foco) : [];
+  if (com.length >= G.alvos.por_necessidade) return com;
+  const fora = new Set([...excluir, ...com.map((a) => a.j)]);
+  return [...com, ...alvosGerais(w, c, n, dia, fora)].slice(0, G.alvos.por_necessidade);
+}
+
+function alvosGerais(w: World, c: number, n: NecessidadeG, dia: number, excluir: Set<number>): Alvo[] {
   const r = alvosAte(w, c, n, dia, excluir, orcamento(w, c));
   // Ninguém dentro do orçamento: o chefe mostra os melhores até ao triplo, avisando que passam do orçamento.
   return r.length ? r : alvosAte(w, c, n, dia, excluir, orcamento(w, c) * G.alvos.acima_orcamento).map((a) => ({ ...a, opiniao: `${a.opiniao}; acima do orçamento actual` }));
 }
 
-function alvosAte(w: World, c: number, n: NecessidadeG, dia: number, excluir: Set<number>, teto: number): Alvo[] {
+function alvosAte(w: World, c: number, n: NecessidadeG, dia: number, excluir: Set<number>, teto: number, foco: FocoMercado | null = null): Alvo[] {
   const st = w.jogadores!, A = G.alvos, ch = chefe(w, c), inf = w.economia?.inflacao ?? 1;
   const media = mediaOnze(w, c);
-  const minimo = n.motivo === 'profundidade' ? media - A.margem_profundidade : n.nivelTitular + A.ganho_min;
+  // Sem ninguém na posição, o nível pedido é o de uma alternativa.
+  const minimo = n.motivo === 'profundidade' || !n.nivelTitular ? media - A.margem_profundidade : n.nivelTitular + A.ganho_min;
+  const serve = foco ? correspondeFoco(w, c, foco, dia) : null, gratis = foco === 'livres' || foco === 'emprestimos';
+  const folga = foco === 'jovens' ? FOCO_MERCADO.jovens.margem_nivel : 0, idadeMax = foco === 'veteranos' ? FOCO_MERCADO.veteranos.idade[1] + 1 : A.idade_max;
   const cands: { j: number; s: number; preco: number }[] = [];
   for (let j = 0; j < st.n; j++) {
     const k = st.clube[j];
-    if (k < 0 || k === c || excluir.has(j) || zonaDe(w, j) !== n.zona) continue;
+    if ((k < 0 && !(k === -3 && foco === 'livres')) || k === c || excluir.has(j) || (n.pos ? POSICOES[st.posNat[j]] !== n.pos : zonaDe(w, j) !== n.zona)) continue;
     const ovr = st.ovrNat(j);
-    if (ovr < minimo || st.idade(j, dia) > A.idade_max) continue;
-    const preco = valorMercado(w, j, dia, inf);
+    if (ovr < minimo - folga || st.idade(j, dia) > idadeMax) continue;
+    if (serve && (!serve(j) || !elegivel(w, c, j) || (folga && ovr < minimo && st.pot[j] < media + A.ganho_min))) continue;
+    const preco = gratis ? 0 : valorMercado(w, j, dia, inf);
     if (preco > teto) continue;
-    cands.push({ j, s: (ovr - minimo + 1) / Math.sqrt(1 + preco / 1e6), preco });
+    cands.push({ j, s: ((foco === 'jovens' ? st.pot[j] - media : ovr - minimo) + folga + 1) / Math.sqrt(1 + preco / 1e6), preco });
   }
   cands.sort((a, b) => b.s - a.s || a.j - b.j);
   const fim = fimEpoca(dia);
@@ -95,10 +123,13 @@ function alvosAte(w: World, c: number, n: NecessidadeG, dia: number, excluir: Se
     const est = estimar(w, ch.id, j, st.ovrNat(j), ch.capacidade);
     const id = st.idade(j, dia), k = st.clube[j];
     const notas: string[] = [];
+    if (foco === 'livres') notas.push(k < 0 ? 'livre: só salário e prémio' : 'acaba contrato: dá para assinar já para a próxima época');
+    if (foco === 'emprestimos') notas.push('disponível por empréstimo');
+    if (foco === 'pouco_utilizados') notas.push(`joga pouco no ${w.clubes[k].nome}`);
     notas.push(est >= media + 2 ? 'titular imediato' : est >= n.nivelTitular ? 'luta pelo lugar' : 'boa alternativa');
     if (id <= 22) notas.push('com margem para crescer');
-    if (st.fimContrato[j] > 0 && st.fimContrato[j] <= fim) notas.push('contrato a acabar, deve sair barato');
-    if (w.economia && w.economia.calcularSaude(k) === 2) notas.push(`o ${w.clubes[k].nome} está em crise e precisa de vender`);
+    if (k >= 0 && foco !== 'livres' && st.fimContrato[j] > 0 && st.fimContrato[j] <= fim) notas.push('contrato a acabar, deve sair barato');
+    if (k >= 0 && w.economia && w.economia.calcularSaude(k) === 2) notas.push(`o ${w.clubes[k].nome} está em crise e precisa de vender`);
     if (preco > orcamento(w, c) * 0.8 && preco <= orcamento(w, c)) notas.push('esgota quase todo o orçamento');
     return { j, estimado: est, preco: Math.round(preco / 1e5) * 1e5, opiniao: notas.join('; ') };
   });
@@ -165,7 +196,7 @@ export function falaRecrutamentoPretemporada(w: World, c: number, dia: number): 
   for (const n of ns) {
     const a = alvosPara(w, c, n, dia, usados)[0];
     if (a) usados.add(a.j);
-    out.push(`${n.texto} ${a ? `Tenho o ${st.nomes[a.j]} (${w.clubes[st.clube[a.j]].nome}, nível estimado ${a.estimado}, ~${(a.preco / 1e6).toFixed(1)} M€): ${a.opiniao}.` : 'Com este orçamento não encontro ninguém melhor.'}`);
+    out.push(`${n.texto} ${a ? `Tenho o ${st.nomes[a.j]} (${nomeClubeDe(w, a.j)}, nível estimado ${a.estimado}, ${custoAlvo(a)}): ${a.opiniao}.` : 'Com este orçamento não encontro ninguém melhor.'}`);
   }
   return out;
 }

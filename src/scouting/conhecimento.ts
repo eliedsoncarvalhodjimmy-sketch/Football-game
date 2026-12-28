@@ -2,6 +2,8 @@
 // Cada clube só conhece os jogadores que os seus scouts viram, os que jogaram contra si e os que lhe foram propostos.
 // O conhecimento (0–100) decai com o tempo; cada atributo aparece como intervalo que estreita com as observações; os
 // ocultos aparecem tarde e o potencial é o último e o mais impreciso. O motor continua a usar os valores reais.
+import { FOCO_MERCADO } from '../config/focoMercado.ts';
+import { focoDe, ligasTopo } from './focoMercado.ts';
 import { elegivel, temPolitica } from '../mercado/politicaClube.ts';
 import { precisaoScout } from '../economia/infra23.ts';
 import { coberturaScouting } from '../economia/infra23Motor.ts';
@@ -233,6 +235,8 @@ export class Scouting {
     const fd0 = w.ligas[l0].regras.forca_desportiva;
     const conf0 = w.pacotes.find((p) => p.ligas.includes(l0))?.manifest.confederacao;
     const arq = e.ia?.arquetipo[c];
+    // Abordagem de mercado do utilizador (27/12/2026): ligas alternativas, ou as de topo para os pouco utilizados.
+    const foco = focoDe(w, c), topo = foco === 'ligas_alternativas' || foco === 'pouco_utilizados' ? ligasTopo(w) : null;
     const pesos = w.ligas.map((L, li) => {
       if (li === l0 || !L.clubes.length) return 0;
       const fd = L.regras.forca_desportiva;
@@ -245,6 +249,7 @@ export class Scouting {
       // Plano de recrutamento (18/12/2026): jovens → ligas baratas e de formação; rendimento imediato → ligas fortes.
       if (perfil === 'jovem') p *= Math.max(0.3, barato);
       else if (perfil === 'rendimento') p *= Math.max(0.3, fd / 50);
+      if (topo) p *= topo.has(li) === (foco === 'pouco_utilizados') ? FOCO_MERCADO.peso_ligas : 1 / FOCO_MERCADO.peso_ligas;
       return p;
     });
     const tot = pesos.reduce((a, b) => a + b, 0);

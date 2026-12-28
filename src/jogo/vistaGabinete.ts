@@ -17,8 +17,9 @@ import { falaRecrutamentoPretemporada } from '../gabinete/recrutamento.ts';
 import { avaliarObjectivos, anoEpoca, NOME_INFRA, type Reuniao, type LinhaAvaliacao } from '../gabinete/objectivos.ts';
 import { NOME_CONT, NOME_TACA, type EscolhaObjectivos } from '../gabinete/objectivosCalc.ts';
 import { OBJECTIVOS_EPOCA } from '../config/objectivos.ts';
-import { AREAS, OBJ_AREAS, type Area, type HorizonteObj } from '../config/objectivosAreas.ts';
-import { avaliarArea, confianca, horizonte, rotuloOpcao, textoObjArea, type LinhaArea, type ObjArea } from '../gabinete/objectivosAreas.ts';
+import { AREAS, OBJ_AREAS, type Area } from '../config/objectivosAreas.ts';
+import type { FocoMercado } from '../config/focoMercado.ts';
+import { avaliarArea, confianca, rotuloOpcao, NOME_OBJ_AREA, type LinhaArea, type ObjArea } from '../gabinete/objectivosAreas.ts';
 import type { Realismo } from '../gabinete/objectivosCalc.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 
@@ -134,7 +135,7 @@ export interface VistaObjectivos {
 }
 
 /** Objectivos por áreas (24/12/2026) na reunião: opções de cada objectivo e o parecer do staff por área. */
-export interface ObjAreaVista { id: string; area: Area; horizonte: HorizonteObj; ate: string; opcoes: { rot: string; texto: string; real: Realismo }[]; rec: number; escolha: number; vemDe: string | null }
+export interface ObjAreaVista { id: string; area: Area; nome: string; opcoes: { rot: string; real: Realismo }[]; rec: number; escolha: number }
 export interface VistaAreasAberta { prioridades: number[]; lista: ObjAreaVista[]; pareceres: Record<Area, { quem: PessoaVista | null; cargo: string; texto: string }> }
 export interface VistaAreasDecididas { prioridades: number[]; linhas: LinhaArea[]; confianca: { total: number; porArea: Record<Area, number | null> } }
 
@@ -144,11 +145,11 @@ const rotEp = (ano: number) => rotuloEpoca({ grupo: 'ago_mai', epoca: ano });
 function pareceresAreas(w: World, c: number, r: Reuniao, lista: readonly ObjArea[], p: VistaObjectivos['pessoas']): VistaAreasAberta['pareceres'] {
   const e = w.economia!, s = e.clubes, M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
   const nOlh = e.staff.membros(c, 'olheiro_jovens').length;
-  const vend = lista.find((o) => o.tipo === 'vendas_formados' && o.ano0 === o.ate);
+  const vend = lista.find((o) => o.tipo === 'vendas_formados');
   const fin = p.financeiro, com = p.comercial;
   return {
     base: { quem: p.juvenil ?? null, cargo: 'Chefe das categorias de base', texto: `${nOlh ? `Temos ${nOlh} ${nOlh === 1 ? 'olheiro' : 'olheiros'} de jovens; cada missão manda um relatório por mês com nomes novos.` : 'Não temos olheiros de jovens: sem eles não há captação lá fora.'}${vend ? ` Vender ${M(vend.opcoes[vend.rec])} em formados pede pelo menos uma venda no Verão.` : ' Ainda não há formados com valor para vender.'}` },
-    infra: { quem: fin, cargo: 'Director financeiro', texto: r.recInfra !== 'nenhuma' ? `A obra de ${NOME_INFRA[r.recInfra].toLowerCase()} cabe no orçamento deste ano. As grandes obras do estádio pedem financiamento e vários anos.` : 'Este ano não há folga para obras sem tocar na reserva; deixo-as para o médio prazo.' },
+    infra: { quem: fin, cargo: 'Director financeiro', texto: r.recInfra !== 'nenhuma' ? `A obra de ${NOME_INFRA[r.recInfra].toLowerCase()} cabe no orçamento deste ano. As grandes obras do estádio pedem financiamento e vários anos.` : 'Este ano não há folga para obras sem tocar na reserva; ficam para a próxima época.' },
     financeiro: { quem: fin ?? com, cargo: fin ? 'Director financeiro' : 'Director comercial', texto: `Conto facturar ${M(r.rec.faturacao)}. Para manter a reserva de ${M(r.rec.reserva)}, as transferências ficam até ${M(r.rec.transferenciasMax)}.${s.dividaBanco[c] + s.dividaOutros[c] > 1e6 ? ` A dívida está em ${M(s.dividaBanco[c] + s.dividaOutros[c])}.` : ''}` },
     nacional: { quem: p.treinador, cargo: 'Treinador', texto: `Pela força do plantel acabamos por volta do ${r.esperada}.º lugar.${r.esperada > 1 ? ' Subir mais pede reforços no onze.' : ' Somos favoritos.'}` },
     continental: { quem: p.treinador, cargo: 'Treinador', texto: r.cont ? `Na ${r.cont.nome}, «${NOME_CONT[r.cont.rec].toLowerCase()}» já é uma boa época.` : 'Esta época não jogamos as provas continentais; o objectivo é lá chegar.' },
@@ -157,8 +158,7 @@ function pareceresAreas(w: World, c: number, r: Reuniao, lista: readonly ObjArea
 
 function vistaAreasAberta(w: World, c: number, r: Reuniao, p: VistaObjectivos['pessoas']): VistaAreasAberta | null {
   if (!r.areas) return null;
-  const lista = r.areas.lista.map((o): ObjAreaVista => ({ id: o.id, area: o.area, horizonte: horizonte(o, r.ano), ate: rotEp(o.ate), rec: o.rec, escolha: o.escolha, vemDe: o.ano0 < r.ano ? rotEp(o.ano0) : null,
-    opcoes: o.opcoes.map((v, k) => ({ rot: rotuloOpcao(o, v), texto: textoObjArea(o, v), real: o.real[k] })) }));
+  const lista = r.areas.lista.map((o): ObjAreaVista => ({ id: o.id, area: o.area, nome: NOME_OBJ_AREA[o.tipo], rec: o.rec, escolha: o.escolha, opcoes: o.opcoes.map((v, k) => ({ rot: rotuloOpcao(o, v), real: o.real[k] })) }));
   return { prioridades: r.areas.prioridades, lista, pareceres: pareceresAreas(w, c, r, r.areas.lista, p) };
 }
 
@@ -192,21 +192,20 @@ export function vistaObjectivos(w: World, c: number, dia: number, t: Temporada |
   return { epoca: rotuloEpoca({ grupo: 'ago_mai', epoca: o.ano }), pessoas, aberta: null, decididos: { modo: o.modo, data: dataCurta(o.decidido), escolha: o, resumo, linhas, vArea } };
 }
 
-/** Planeamento de Mercado (24/12/2026): o plano do chefe de recrutamento e a decisão do presidente. */
+/** Planeamento de Mercado (simplificado a 27/12/2026): as posições e perfis que faltam e a abordagem de mercado. */
 export interface VistaPlaneamento {
   epoca: string; aberto: boolean; prazo: string; data: string; modo: 'presidente' | 'automatico' | null;
-  orcamento: { transferencias: number; folhaLivre: number; metaFormados: number };
-  vendas: { id: string; nome: string; pos: string; idade: number; valor: number; motivo: string; formado: boolean; aprovada: boolean }[];
-  posicoes: { pos: string; nome: string; n: number; idadeMax: number; valorMax: number; prioridade: number; fonte: string; perfil: string; retirada: boolean }[];
+  posicoes: { pos: string; nome: string; prioridade: number; porque: string; perfil: 'jovem' | 'rendimento'; idade: [number, number] }[];
+  recomendado: FocoMercado; recPorque: string; foco: FocoMercado | null;
   recrutamento: PessoaVista | null;
 }
 
 export function vistaPlaneamento(w: World, c: number, dia: number): VistaPlaneamento | null {
-  const p = w.gabinete?.planeamento, st = w.jogadores!;
+  const p = w.gabinete?.planeamento;
   if (!p || anoEpoca(dia) !== p.ano || (p.decidido && dia > p.decidido + 30)) return null;
-  return { epoca: rotEp(p.ano), aberto: !p.decidido, prazo: dataCurta(p.dia + OBJ_AREAS.planeamento.prazo_dias), data: dataCurta(p.decidido || p.dia), modo: p.modo, orcamento: p.orcamento,
-    vendas: p.vendas.map((v) => ({ id: st.ids[v.j], nome: st.nomes[v.j], pos: POSICOES[st.posNat[v.j]], idade: Math.floor(st.idade(v.j, dia)), valor: Math.round(v.valor), motivo: v.motivo, formado: v.formado, aprovada: v.aprovada })),
-    posicoes: p.posicoes.map((q) => ({ ...q, nome: NOME_POSICAO[q.pos] ?? q.pos })), recrutamento: pessoaStaff(w, c, 'chefe_recrutamento', 'Chefe de recrutamento') };
+  return { epoca: rotEp(p.ano), aberto: !p.decidido, prazo: dataCurta(p.dia + OBJ_AREAS.planeamento.prazo_dias), data: dataCurta(p.decidido || p.dia), modo: p.modo,
+    posicoes: p.posicoes.map((q) => ({ pos: q.pos, nome: NOME_POSICAO[q.pos] ?? q.pos, prioridade: q.prioridade, porque: q.porque, perfil: q.perfil, idade: [...q.idade] })),
+    recomendado: p.recomendado, recPorque: p.recPorque, foco: p.foco, recrutamento: pessoaStaff(w, c, 'chefe_recrutamento', 'Chefe de recrutamento') };
 }
 
 export interface VistaReunioes {

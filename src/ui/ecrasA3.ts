@@ -195,13 +195,15 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
   const ct = r.contrato!, pe = n.pede!;
   const av = avaliarJogador(pe, ct, p.valor, v.posicao);
   const eur = (k: string, rot: string, val: number) => `<label class="np-campo"><span>${rot}</span><input data-eur="${k}" inputmode="numeric" autocomplete="off" value="${fE(val)}"></label>`;
-  const b = ct.bonus;
-  return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar">Enviar proposta</button><button class="neg2-op" data-neg="papel">Papel: ${ct.papel}</button><button class="neg2-op" data-neg="anos">Duração: ${ct.anos} ${ct.anos === 1 ? 'ano' : 'anos'}</button><button class="neg2-op" data-neg="clausula">Cláusula de rescisão: ${ct.clausula ? 'sim' : 'não'}</button><button class="neg2-op" data-neg="bonus">Bónus por objectivos: ${b ? 'sim' : 'não'}</button>`)}
+  const b = ct.bonus, fimR = v.fimRenovacao?.[v.anos.indexOf(ct.anos)];
+  // Na renovação os anos somam-se ao contrato actual (27/12/2026): mostra-se até quando fica.
+  const dur = `${fimR ? '+' : ''}${ct.anos} ${ct.anos === 1 ? 'ano' : 'anos'}${fimR ? ` (até ${fimR})` : ''}`;
+  return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar">Enviar proposta</button><button class="neg2-op" data-neg="papel">Papel: ${ct.papel}</button><button class="neg2-op" data-neg="anos">Duração: ${dur}</button><button class="neg2-op" data-neg="clausula">Cláusula de rescisão: ${ct.clausula ? 'sim' : 'não'}</button><button class="neg2-op" data-neg="bonus">Bónus por objectivos: ${b ? 'sim' : 'não'}</button>`)}
     <aside class="neg2-painel">${orc}<div class="np-tit">${n.tipo === 'renovacao' ? 'Renovação' : n.tipo === 'pre_contrato' ? 'Pré-contrato' : 'Proposta ao jogador'} / <span>Contrato</span></div>${jog}
       <div class="np-l np-pad"><span>Salário actual</span><b>${p.salarioActual ? `${fE(p.salarioActual)}/ano` : '—'}</b></div>
       <div class="np-sec"><span class="np-ic">✎</span>Contrato</div>
       <div class="np-l np-pad"><span>Papel no plantel</span><b>${ct.papel} <small class="muted">(pede ${pe.papel})</small></b></div>
-      <div class="np-l np-pad"><span>Duração</span><b>${ct.anos} ${ct.anos === 1 ? 'ano' : 'anos'}</b></div>
+      <div class="np-l np-pad"><span>Duração</span><b>${dur}</b></div>
       ${ct.clausula ? eur('clausula', 'Cláusula de rescisão', ct.clausula) : ''}
       <div class="np-sec"><span class="np-ic">€</span>Financeiro</div>
       <label class="np-soma"><span>Salário por ano <small class="muted">(pede ${fE(pe.salario)})</small></span><input data-eur="salario" inputmode="numeric" autocomplete="off" value="${fE(ct.salario)}" aria-label="Salário anual em euros"><small class="np-sem">${fE(Math.round(ct.salario / 52 / 10) * 10)}/semana</small></label>
@@ -287,6 +289,7 @@ export function htmlScouting(v: VistaScouting, ui: UiAcademia, shortlist: LinhaM
     <section class="c s7"><h2>Relatório${ab && ab.relatorio.length ? ` · ${esc(ab.paisNome)} · ${ab.posicao}` : ''}</h2>${ab && ab.relatorio.length ? `<div class="relj">${[...new Set(ab.relatorio.map((x) => x.mes))].sort((p, q) => q - p).map((mes) => `${mes > 0 ? `<div class="rot" style="margin:6px 0 2px"><b>Relatório do mês ${mes}${ab.meses ? `/${ab.meses}` : ''}</b>${mes === Math.max(...ab.relatorio.map((y) => y.mes)) ? ' · novo' : ''}</div>` : ''}${ab.relatorio.filter((x) => x.mes === mes).map((x) => `<div class="relj-l"><span class="avatar avatar-ini" style="width:40px;height:40px;font-size:15px">${iniciais(x.nome)}</span><div><b>${esc(x.nome)}</b>${x.destaque ? ` <span class="chip info">${esc(x.destaque)}</span>` : ''}<div class="rot">${x.pos} · ${x.nascimento} · ${x.altura} cm · ${x.peso} kg · ${esc(x.clube)}</div></div><div class="relj-n"><span>OVR <b>${x.ovr[0]}–${x.ovr[1]}</b></span><span>PT <b>${x.pt[0]}–${x.pt[1]}</b></span></div>${x.estado === 'disponivel' ? `<button class="btn" data-contratar-jovem="${x.id}" data-nome="${esc(x.nome)}" data-valor="${x.compensacao}">Contratar · ${fM(x.compensacao)}</button>` : `<span class="chip ${x.estado === 'contratado' ? 'bom' : ''}">${x.estado === 'contratado' ? 'contratado' : 'indisponível'}</span>`}</div>`).join('')}`).join('')}</div><div class="rot" style="margin-top:6px">Contratar um jovem paga a compensação de formação e leva-o para o Sub-18.</div>` : '<div class="rot">Escolhe uma missão com relatório.</div>'}</section>
     ${v.plano ? `<section class="c s12"><h2>Plano de recrutamento da época <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">definido na reunião de início de época com o treinador${v.plano.revisto ? ` · revisto a ${v.plano.revisto}` : ''}</span></h2>
       <div class="linha-kv"><span>Perfil</span><b>${esc(v.plano.perfil)} · ${esc(v.plano.horizonte)}</b></div>
+      ${v.plano.foco ? `<div class="linha-kv"><span>Abordagem de mercado</span><b>${esc(v.plano.foco)}</b></div>` : ''}
       <div class="linha-kv"><span>Orçamento</span><b>${fM(v.plano.orcamento)}</b></div>
       ${v.plano.prioridades.map((t, i) => `<div class="linha-kv"><span>Prioridade ${i + 1}</span><b>${esc(t)}</b></div>`).join('') || '<div class="rot">Sem posições prioritárias.</div>'}
       <div class="linha-kv"><span>Ligas dos olheiros</span><b>${esc(v.plano.ligas.join(', ') || '—')}</b></div></section>` : ''}

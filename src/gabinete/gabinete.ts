@@ -26,16 +26,17 @@ import { CAMISOLAS } from '../config/camisolas.ts';
 import { F, N_F } from '../economia/adeptos22.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
 import { JUNIORES as JN } from '../config/academia.ts';
-import { POSICOES } from '../config/papeis.ts';
+import { NOME_POSICAO, POSICOES } from '../config/papeis.ts';
 import { PROPOSTAS_PATROCINIO as PP } from '../config/patrocinios.ts';
 import { prepararPropostas, NOME_PATROC } from '../economia/patrociniosUtil.ts';
 import { OBJECTIVOS_EPOCA as OBJ } from '../config/objectivos.ts';
 import { actualizarAreas } from './objectivosAreas.ts';
 import { OBJ_AREAS } from '../config/objectivosAreas.ts';
-import { aplicarPlaneamento, diaPlaneamento, escolhaDoChefe, proporPlaneamento, type EscolhaPlaneamento, type PlanoMercado } from './planeamento.ts';
+import { FOCO_MERCADO, NOME_FOCO } from '../config/focoMercado.ts';
+import { aplicarPlaneamento, diaPlaneamento, proporPlaneamento, type EscolhaPlaneamento, type PlanoMercado } from './planeamento.ts';
 import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_INFRA, type Reuniao, type ObjectivosEpoca } from './objectivos.ts';
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
-import { necessidades, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
+import { necessidades, necessidadeDaPosicao, nomeClubeDe, custoAlvo, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
 export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais';
 export interface Mensagem {
@@ -90,7 +91,7 @@ export class Gabinete {
   /** Reunião de objectivos (19/12/2026): a aberta (com o dia) e os objectivos decididos por época. */
   reuniaoObj: (Reuniao & { dia: number }) | null = null;
   objectivos = new Map<number, ObjectivosEpoca>();
-  /** Planeamento de Mercado da época (24/12/2026): aberto a 30 de Junho depois dos objectivos; decidido ou automático. */
+  /** Planeamento de Mercado da época: aberto a 30 de Junho depois dos objectivos; decidido ou automático. */
   planeamento: PlanoMercado | null = null;
 
   constructor(public w: World, public c: number) {}
@@ -120,36 +121,39 @@ export class Gabinete {
     }
     const r = this.reuniaoObj;
     if (r && !this.objectivos.has(r.ano) && d >= r.dia + OBJ.prazo_dias) this.decidirObjectivos(r.proposta, d, 'automatico');
-    // Objectivos por áreas (24/12/2026): o que se mede no prazo (melhor lugar, vendas de formados, épocas na Europa…).
+    // Objectivos por áreas (24/12/2026): o que se mede na época (vendas de formados, equipas de formação, lucro…).
     const vig = this.objectivosEmVigor();
-    if (vig?.areas) actualizarAreas(this.w, this.c, vig.areas, d, t);
+    if (vig?.areas) actualizarAreas(this.w, this.c, vig.areas, d);
     // Planeamento de Mercado: a 30 de Junho (ou logo que os objectivos fiquem fixados), dentro da janela da reunião.
     const o = this.objectivos.get(anoEpoca(d)), pm = this.planeamento;
     if (o && pm?.ano !== o.ano && naJanela(d) && d >= Math.max(diaPlaneamento(o.ano), o.decidido)) {
       const p = proporPlaneamento(this.w, this.c, d, o);
       this.planeamento = p;
-      const M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
+      const nome = (q: { pos: string }) => (NOME_POSICAO[q.pos as keyof typeof NOME_POSICAO] ?? q.pos).toLowerCase();
       this.pôr({ dia: d, autor: 'recrutamento', tipo: 'planeamento', titulo: 'Planeamento de Mercado', linhas: [
-        `Presidente, com os objectivos e as prioridades da reunião, preparei o plano de mercado: orçamento de ${M(p.orcamento.transferencias)}${p.orcamento.metaFormados ? ` e meta de ${M(p.orcamento.metaFormados)} em vendas de formados` : ''}.`,
-        p.posicoes.length ? `Posições a contratar: ${p.posicoes.map((x) => `${x.pos} (${x.fonte.toLowerCase()})`).join(', ')}.` : 'Não há posições prioritárias: ficamos atentos a oportunidades.',
-        p.vendas.length ? `Proponho ${p.vendas.length} ${p.vendas.length === 1 ? 'venda' : 'vendas'}.` : 'Não proponho vendas.',
-        `Aprove, altere ou retire em Reuniões. Sem decisão em ${OBJ_AREAS.planeamento.prazo_dias} dias, fica este plano.`,
+        p.posicoes.length ? `Presidente, faltam-nos: ${p.posicoes.map((q) => `${nome(q)} (prioridade ${OBJ_AREAS.prioridade[q.prioridade - 1].toLowerCase()})`).join(', ')}.` : 'Presidente, o plantel não tem posições a precisar de reforço: ficamos atentos a oportunidades.',
+        `Recomendo a abordagem «${NOME_FOCO[p.recomendado]}». ${p.recPorque}`,
+        `Escolha a abordagem em Reuniões. Sem decisão em ${OBJ_AREAS.planeamento.prazo_dias} dias, fica esta.`,
       ] });
     }
     const p = this.planeamento;
-    if (p && !p.decidido && d >= p.dia + OBJ_AREAS.planeamento.prazo_dias) this.decidirPlaneamento(escolhaDoChefe(p), d, 'automatico');
+    if (p && !p.decidido && d >= p.dia + OBJ_AREAS.planeamento.prazo_dias) this.decidirPlaneamento({}, d, 'automatico');
   }
 
-  /** Decisão do Planeamento de Mercado (presidente ou automática). */
+  /** Decisão do Planeamento de Mercado (presidente ou automática): fica a abordagem e o chefe traz os primeiros nomes. */
   decidirPlaneamento(x: EscolhaPlaneamento, dia: number, modo: 'presidente' | 'automatico') {
     const p = this.planeamento;
     if (!p || p.decidido) throw new Error('Não há planeamento de mercado aberto.');
     aplicarPlaneamento(this.w, this.c, p, x, dia, modo);
-    const ps = p.posicoes.filter((q) => !q.retirada), vs = p.vendas.filter((v) => v.aprovada), st = this.w.jogadores!;
-    this.pôr({ dia, autor: 'recrutamento', tipo: 'planeamento', titulo: modo === 'presidente' ? 'Planeamento de Mercado aprovado' : 'Planeamento de Mercado: fica o plano do chefe', linhas: [
-      ps.length ? `Vamos contratar: ${ps.map((q) => `${q.n}× ${q.pos} (até ${q.idadeMax} anos)`).join(', ')}.` : 'Sem posições a contratar: só oportunidades.',
-      vs.length ? `À venda: ${vs.map((v) => st.nomes[v.j]).join(', ')}.` : 'Sem vendas planeadas.',
-    ] });
+    const jogadores: NonNullable<Mensagem['jogadores']> = [], usados = new Set<number>();
+    for (const q of p.posicoes.slice(0, FOCO_MERCADO.posicoes_com_nomes)) for (const a of alvosPara(this.w, this.c, necessidadeDaPosicao(this.w, this.c, q), dia, usados)) {
+      usados.add(a.j);
+      jogadores.push(this.linhaAlvo(a, `${NOME_POSICAO[q.pos] ?? q.pos} — ${q.porque}`));
+    }
+    this.pôr({ dia, autor: 'recrutamento', tipo: 'planeamento', titulo: modo === 'presidente' ? 'Planeamento de Mercado aprovado' : 'Planeamento de Mercado: fica a recomendação do chefe', linhas: [
+      `Abordagem de mercado: ${NOME_FOCO[p.foco!]}. Os olheiros e os conselhos semanais dão-lhe preferência.`,
+      jogadores.length ? 'Os primeiros nomes para as posições mais urgentes:' : 'Ainda não tenho nomes ao nosso alcance; os olheiros vão procurar.',
+    ], jogadores });
   }
 
   /** Os objectivos da última época fixada (os de área mantêm-se até à reunião seguinte). */
@@ -487,7 +491,7 @@ export class Gabinete {
 
   private linhaAlvo(a: Alvo, grupo: string) {
     const st = this.w.jogadores!;
-    return { j: a.j, texto: `${this.w.clubes[st.clube[a.j]].nome} · ~${M(a.preco)} · ${a.opiniao}`, grupo, preco: a.preco, estimado: a.estimado };
+    return { j: a.j, texto: `${nomeClubeDe(this.w, a.j)} · ${custoAlvo(a)} · ${a.opiniao}`, grupo, preco: a.preco, estimado: a.estimado };
   }
 
   /** Relatório mensal (24/12/2026; era quinzenal) do chefe de desenvolvimento juvenil (18/12/2026): quem mais evoluiu, como vão as equipas nas

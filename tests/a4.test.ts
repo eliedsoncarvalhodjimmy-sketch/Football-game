@@ -27,7 +27,7 @@ describe('A4: decisões do Presidente', () => {
     a.comando({ tipo: 'propostaJogador', id: n.id, proposta: { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: 0, bonus: null } });
     expect(n.fase).toBe('concluida');
     const j = st.idx(r.id)!;
-    expect(new Date(st.fimContrato[j] * 864e5).getUTCFullYear()).toBeGreaterThan(r.fim);
+    expect(new Date(st.fimContrato[j] * 864e5).getUTCFullYear()).toBe(r.fim + 3); // os anos somam-se ao contrato actual (27/12/2026)
     // Staff: despedir um olheiro e contratar um livre do mesmo cargo.
     const vs = a.vista({ ecra: 'staff' });
     if (vs.ecra !== 'staff') throw new Error();

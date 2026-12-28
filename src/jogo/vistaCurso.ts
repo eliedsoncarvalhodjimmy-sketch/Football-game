@@ -70,7 +70,7 @@ export function datasCurso(w: World, c: number, dia: number, t: Temporada | null
   const O = OBJECTIVOS_EPOCA.reuniao, P = OBJ_AREAS.planeamento, G = CALENDARIO.inicio_gestao;
   add(na(G.mes, G.dia + 2), 'gestao', 'Passagem de época', 'Fecha a época e começa o planeamento da seguinte. Quem acaba contrato e não renovou sai a custo zero.');
   add(na(O.mes, O.dia), 'gestao', 'Reunião de objectivos', `Fixas os objectivos da época com a equipa. Tens ${OBJECTIVOS_EPOCA.prazo_dias} dias; sem resposta ficam as recomendações.`);
-  add(na(P.mes, P.dia), 'gestao', 'Planeamento de mercado', `Aprovas posições a reforçar, vendas e orçamento. Tens ${P.prazo_dias} dias.`);
+  add(na(P.mes, P.dia), 'gestao', 'Planeamento de mercado', `O chefe de recrutamento diz que posições faltam e escolhes a abordagem de mercado. Tens ${P.prazo_dias} dias.`);
   add(na(PROPOSTAS_PATROCINIO.aviso.mes, PROPOSTAS_PATROCINIO.aviso.dia), 'gestao', 'Propostas de patrocínio', 'Se um contrato comercial acabar nesta época, o director comercial traz as opções.');
   add(na(INTAKE.mes, 1), 'gestao', 'Nova geração da academia', 'Chegam os novos juniores ao Sub-18.');
   add(na(NXGN.mes, NXGN.dia), 'premios', 'Lista NXGN', 'Os melhores jovens do mundo: óptima lista para os olheiros.');
