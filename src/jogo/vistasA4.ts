@@ -1,6 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
-import { competicoesDosTitulos, historicoDaCompeticao, rankingTitulos } from '../historico/palmares.ts';
+import { competicoesDosTitulos, historicoDaCompeticao, rankingTitulos, vistaPalmares, type VistaPalmares } from '../historico/palmares.ts';
 import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
 import { mesesParaIdeias } from '../equipa/entrosamento.ts';
@@ -510,7 +510,9 @@ function fasesEliminar(w: World, t: Temporada, sub: string[], c: number, dataJ: 
 
 export interface VistaEscritorio {
   nome: string; clube: string; cores: [string, string]; desde: string;
-  carreira: Carreira | null; titulos: { comp: string; epoca: string }[];
+  carreira: Carreira | null;
+  /** Palmarés do clube (28/12/2026): os títulos de antes e os ganhos na carreira. */
+  palmares: VistaPalmares;
   compras: { nome: string; de: string; valor: number; data: string }[]; vendas: { nome: string; para: string; valor: number; data: string }[];
   injeccoes: number;
   renovacoes: { id: string; nome: string; pos: string; idade: number; ovr: number; salario: number; fim: number; pedido: number; descontente: boolean; negociacao: number | null; valor: number }[];
@@ -546,12 +548,9 @@ export function historicoTransferencias(w: World, c: number, desde = -Infinity):
   return [...porEpoca].sort((a, b) => b[0] - a[0]).map(([e, linhas]) => ({ epoca: rotuloEpoca({ grupo: 'ago_mai', epoca: e }), linhas }));
 }
 
-export function vistaEscritorio(w: World, c: number, dia: number, nome: string, carreira: Carreira | null, registos: Parameters<NonNullable<World['historico']>['competicao']>[1]): VistaEscritorio {
+export function vistaEscritorio(w: World, c: number, dia: number, nome: string, carreira: Carreira | null, registos: Parameters<NonNullable<World['historico']>['competicao']>[1], t?: Temporada | null): VistaEscritorio {
   const st = w.jogadores!, m = w.mercado!, e = w.economia!;
   const inicio = carreira?.inicio ?? dia;
-  const titulos: VistaEscritorio['titulos'] = [];
-  const h = w.historico;
-  if (h) for (const comp of h.competicoes(registos)) for (const l of h.competicao(comp, registos)) if (l.fonte === 'jogo' && l.clube === c) titulos.push({ comp, epoca: l.epoca });
   const reg = m.registo.filter((x) => x.dia >= inicio);
   const compras = reg.filter((x) => x.para === c && x.tipo !== 'emprestimo').map((x) => ({ nome: st.nomes[x.jogador], de: x.de >= 0 ? w.clubes[x.de].nome : 'livre', valor: x.fee, data: dataPt(x.dia) })).sort((a, b) => b.valor - a.valor);
   const vendas = reg.filter((x) => x.de === c && x.tipo !== 'emprestimo').map((x) => ({ nome: st.nomes[x.jogador], para: x.para >= 0 ? w.clubes[x.para].nome : '', valor: x.fee, data: dataPt(x.dia) })).sort((a, b) => b.valor - a.valor);
@@ -566,7 +565,7 @@ export function vistaEscritorio(w: World, c: number, dia: number, nome: string, 
   const vendAc = reg.filter((x) => x.de === c && x.tipo !== 'emprestimo' && x.tipo !== 'pre_contrato' && na.has(x.jogador));
   const academia = { noPlantel: formados.length, noPlantelIds: formados.map((j) => st.ids[j]),
     vendidos: vendAc.length, receitas: vendAc.reduce((t, x) => t + x.fee, 0), emprestados: [...m.contratos.emprestimo].filter(([j, em]) => em.dono === c && na.has(j)).length };
-  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, titulos, compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), balancos: e.clubes.livroClube === c ? [...e.clubes.balancosEpoca].reverse() : [], academia };
+  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, palmares: vistaPalmares(w, c, registos, t), compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), balancos: e.clubes.livroClube === c ? [...e.clubes.balancosEpoca].reverse() : [], academia };
 }
 
 export { rotuloEpoca };

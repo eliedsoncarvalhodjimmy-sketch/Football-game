@@ -6,7 +6,7 @@ import { clubesDaCamada, converterTitulos, type IndiceTitulos } from '../src/fm2
 import { definirTitulos, historicoDaCompeticao, marcosPalmares, rankingTitulos, vistaPalmares } from '../src/historico/palmares.ts';
 import { cartoesClubes, estrelasReputacao, grauDe, percentis } from '../src/jogo/escolhaClube.ts';
 import { corAcento, htmlClubeEscolha, htmlEstrelas, procurar } from '../src/ui/ecraEscolhaClube.ts';
-import { htmlPalmares } from '../src/ui/palmares.ts';
+import { htmlPalmares, htmlPalmaresEscritorio } from '../src/ui/palmares.ts';
 import { importarDadosReais, lerZipDadosReais } from '../src/dadosReais/importarZip.ts';
 import { DATA_SOURCE, FICHEIROS_FM27 as F } from '../src/config/fm27.ts';
 import { ESCOLHA_CLUBE, MARCOS_PALMARES } from '../src/config/titulos.ts';
@@ -123,6 +123,26 @@ describe('palmarés no jogo', () => {
     expect(htmlPalmares(v)).toContain('nesta carreira');
     // Clube de um país sem ficheiro: "—" até ganhar no jogo.
     expect(vistaPalmares(w, arg, [registo(2026, { tacas: { 'ENG-FAC': { vencedor: arg, finalista: a, final: '' } } as never })]).contadores).toMatchObject({ ligas: null, tacas: 1 });
+  });
+
+  it('Escritório: separa os títulos de antes dos ganhos por nós, em destaque; sem registo mostra "—" e nunca 0', async () => {
+    const { w, a, z, arg } = await cenario();
+    const antes = htmlPalmaresEscritorio(vistaPalmares(w, a), 'Alfa');
+    expect(antes).toContain('Ainda não ganhámos nenhum título');
+    expect(antes).not.toMatch(/pe-trofeu|pe-mais/);
+    const R = [registo(2026, { campeoes: { ENG1: a }, tacas: { 'ENG-FAC': { vencedor: a, finalista: a + 1, final: '' } } as never }), registo(2027, { campeoes: { ENG1: a } })];
+    const p = vistaPalmares(w, a, R), h = htmlPalmaresEscritorio(p, 'Alfa');
+    expect(p.noJogo).toBe(3);
+    expect(h).toContain(`<span>Antes de nós</span><b class="num">${p.total - 3}</b>`);
+    expect(h).toContain('<span>Connosco</span><b class="num">3</b>');
+    expect(h.match(/class="pe-trofeu"/g)).toHaveLength(3);
+    expect(h).toContain('+2 nossos');
+    // Os nossos do mais recente para o mais antigo.
+    expect(h.indexOf('Época 2027')).toBeLessThan(h.indexOf('Época 2026'));
+    expect(htmlPalmaresEscritorio(vistaPalmares(w, z), 'Zeta')).toContain('O Zeta ainda não tem títulos.');
+    const sem = htmlPalmaresEscritorio(vistaPalmares(w, arg), 'Sul');
+    expect(sem).toContain('<span>Antes de nós</span><b class="num">—</b>');
+    expect(sem).toContain('Não há registo dos títulos anteriores');
   });
 
   it('modo gerado: ninguém tem palmarés até ganhar, e o registo antigo sem supertaças serve', async () => {

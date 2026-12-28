@@ -139,6 +139,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.tabc) { U.comp.tab = d.tabc; U.comp.jornada = ''; if (d.tabc === 'Rankings') void X.carregarVista(); else X.desenharVista(alvo); return true; }
   if (d.cursoTab) { UI_CURSO.tab = d.cursoTab as typeof UI_CURSO.tab; X.desenharVista(alvo); return true; }
   if (d.cursoTema !== undefined) { UI_CURSO.tema = d.cursoTema; X.desenharVista(alvo); return true; }
+  if (d.escTab) { UI_ESCRITORIO.tab = d.escTab as typeof UI_ESCRITORIO.tab; X.desenharVista(alvo); return true; }
   if (d.escBalanco) { UI_ESCRITORIO.balanco = d.escBalanco; X.desenharVista(alvo); return true; }
   if (d.escEpoca) { UI_ESCRITORIO.epoca = d.escEpoca === '*' ? '' : d.escEpoca; X.desenharVista(alvo); return true; }
   if (d.rankAmb) { U.comp.rank = d.rankAmb as UiComp['rank']; void X.carregarVista(); return true; }

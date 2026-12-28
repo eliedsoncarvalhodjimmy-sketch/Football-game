@@ -138,7 +138,7 @@ export function contar(w: World, c: number, L: Titulo[]): Contadores {
 }
 
 export interface GrupoPalmares { comp: string; id: string; seccao: string; total: number; noJogo: number; anos: { ano: number; epoca: string; grupo: string; jogo: boolean }[] }
-export interface VistaPalmares { contadores: Contadores; grupos: GrupoPalmares[]; total: number; noJogo: number; dados: boolean }
+export interface VistaPalmares { contadores: Contadores; grupos: GrupoPalmares[]; total: number; noJogo: number; dados: boolean; /** Há dados reais dos títulos nacionais deste clube (28/12/2026): sem eles não se diz que nunca ganhou. */ coberto: boolean }
 
 const seccao = (t: Titulo) => (t.tipo === 'liga' && t.nivel !== 1 ? 'inferior' : t.tipo) as keyof typeof K.ordem;
 
@@ -149,7 +149,7 @@ export function vistaPalmares(w: World, c: number, registos: RegistoEpoca[] = []
   const grupos = [...m.values()].sort(([a], [b]) => K.ordem[seccao(a)] - K.ordem[seccao(b)] || a.nivel - b.nivel || a.ordem - b.ordem || a.comp.localeCompare(b.comp, 'pt'))
     .map((l) => ({ comp: l[0].comp, id: l[0].id, seccao: K.nomes[seccao(l[0])], total: l.length, noJogo: l.filter((x) => x.jogo).length,
       anos: l.sort((a, b) => a.ano - b.ano).map((x) => ({ ano: x.ano, epoca: x.epoca, grupo: x.grupo, jogo: x.jogo })) }));
-  return { contadores: contar(w, c, L), grupos, total: L.length, noJogo: L.filter((x) => x.jogo).length, dados: coberto(w, c) || L.length > 0 };
+  return { contadores: contar(w, c, L), grupos, total: L.length, noJogo: L.filter((x) => x.jogo).length, dados: coberto(w, c) || L.length > 0, coberto: coberto(w, c) };
 }
 
 /** Ano de fundação real, das folhas; null = sem dados. */

@@ -12,6 +12,7 @@ import { PROJECAO } from '../config/projecao.ts';
 import { htmlSeletorComp, nomeClube } from './ecraClube.ts';
 import { htmlCalendarioComp, type UiJornadas } from './ecraJornadas.ts';
 import { htmlFaseKO } from './ecraMataMata.ts';
+import { htmlPalmaresEscritorio } from './palmares.ts';
 
 const corN = (v: number) => (v >= 15 ? 'qa' : v >= 13 ? 'qb' : v >= 11 ? 'qc' : 'qd');
 const iniciais = (n: string) => n.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
@@ -278,10 +279,12 @@ export function htmlEscritorio(v: VistaEscritorio) {
   const soma = (l: { valor: number }[]) => l.reduce((t, x) => t + x.valor, 0);
   const mc = v.compras[0], mv = v.vendas[0];
   const pctV = k && k.jogos ? Math.round((k.v / k.jogos) * 100) : 0;
-  return `<section class="banner-mercado banner-esc"><img src="./img/escritorio.jpg" alt=""><div class="bm-topo">${escudo(v.cores, LOGOS.tamanho_ficha, ' escudo-ficha')}<h1>Escritório</h1><span>A carreira de ${esc(v.nome)} · Presidente do ${esc(v.clube)} desde ${v.desde}</span></div></section>
-  <div class="curso-topo"><button class="btn prim" data-ir="curso">Curso de Gestor</button><span class="rot">Datas importantes, finanças, mercado e tudo o que deves saber para gerir o clube.</span></div>
+  const topo = `<section class="banner-mercado banner-esc"><img src="./img/escritorio.jpg" alt=""><div class="bm-topo">${escudo(v.cores, LOGOS.tamanho_ficha, ' escudo-ficha')}<h1>Escritório</h1><span>A carreira de ${esc(v.nome)} · Presidente do ${esc(v.clube)} desde ${v.desde}</span></div></section>
+  <div class="tabs-fin" role="group" aria-label="Secções do Escritório">${([['geral', 'Visão geral'], ['palmares', 'Palmarés']] as const).map(([id, t]) => `<button data-esc-tab="${id}" class="${UI_ESCRITORIO.tab === id ? 'on' : ''}" aria-pressed="${UI_ESCRITORIO.tab === id}">${t}</button>`).join('')}</div>`;
+  if (UI_ESCRITORIO.tab === 'palmares') return topo + htmlPalmaresEscritorio(v.palmares, v.clube);
+  return `${topo}<div class="curso-topo"><button class="btn prim" data-ir="curso">Curso de Gestor</button><span class="rot">Datas importantes, finanças, mercado e tudo o que deves saber para gerir o clube.</span></div>
   <div class="grelha">
-    <section class="c s12"><h2>Resultados</h2><div class="car-res">${kpi(svg('classificacao'), 'Jogos', k?.jogos ?? 0)}${kpi('V', 'Vitórias', k?.v ?? 0, `${pctV}%`)}${kpi('E', 'Empates', k?.e ?? 0)}${kpi('D', 'Derrotas', k?.d ?? 0)}${kpi(svg('taca'), 'Títulos', v.titulos.length, v.titulos.length ? v.titulos.map((x) => `${x.comp} ${x.epoca}`).join(' · ') : 'ainda à espera do primeiro')}</div>
+    <section class="c s12"><h2>Resultados</h2><div class="car-res">${kpi(svg('classificacao'), 'Jogos', k?.jogos ?? 0)}${kpi('V', 'Vitórias', k?.v ?? 0, `${pctV}%`)}${kpi('E', 'Empates', k?.e ?? 0)}${kpi('D', 'Derrotas', k?.d ?? 0)}${kpi(svg('taca'), 'Títulos', v.palmares.noJogo, v.palmares.noJogo ? 'vê quais no Palmarés' : 'ainda à espera do primeiro')}</div>
       ${k ? `<div class="rot" style="margin-top:8px">Golos: ${k.gm} marcados, ${k.gs} sofridos${k.maiorVitoria ? ` · maior vitória: ${esc(k.maiorVitoria.texto)}` : ''}</div>` : ''}</section>
     <section class="c s6"><h2>Mercado</h2>
       ${kpi('↓', 'Maior contratação', mc ? esc(mc.nome) : '—', mc ? `vindo do ${esc(mc.de)} por ${fE(mc.valor)}` : '')}
@@ -309,7 +312,7 @@ function htmlBalancos(v: VistaEscritorio): string {
 }
 
 /** Filtro do histórico de transferências do Escritório ('' = todas as épocas). */
-export const UI_ESCRITORIO = { epoca: '', balanco: '' };
+export const UI_ESCRITORIO: { epoca: string; balanco: string; tab: 'geral' | 'palmares' } = { epoca: '', balanco: '', tab: 'geral' };
 
 const TIPO_HIST: Record<string, [string, string, string]> = { contratacao: ['Contratação', 'bom', 'De'], venda: ['Venda', 'mau', 'Para'], emp_chegada: ['Emprestado a nós', 'info', 'De'], emp_saida: ['Cedido', '', 'Para'] };
 export const SELO_BASCO = '<span class="chip selo-academia" title="Basco ou formado no País Basco: o Athletic Club pode contratá-lo">Basco</span>';

@@ -1560,3 +1560,26 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
   .carga-prof { grid-template-columns: minmax(0, 1fr); }
   .tab-carga td, .tab-carga th { padding-left: 4px; padding-right: 4px; letter-spacing: 0; } .tab-carga td:first-child { max-width: 122px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Escritório → Palmarés (28/12/2026): o que já havia, o que ganhámos (dourado) e tudo por competição. */
+.pe-topo { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 10px; align-items: stretch; }
+.pe-topo > div { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 14px 6px; border-radius: 12px; background: var(--cartao-2); text-align: center; overflow: hidden; }
+.pe-topo span { font-size: 13px; color: var(--suave); } .pe-topo b { font-size: 36px; line-height: 1.05; } .pe-topo small { font-size: 12px; color: var(--suave); }
+.pe-topo .nosso { background: linear-gradient(160deg, #3a2c0d, #1f1a10); box-shadow: inset 0 0 0 1px #b98a2e; }
+.pe-topo .nosso span, .pe-topo .nosso b, .pe-topo .nosso small { color: #f3cf73; position: relative; }
+.pe-topo .nosso svg { position: absolute; right: -10px; bottom: -14px; width: 84px; height: 84px; color: #f3cf73; opacity: .13; }
+.pe-nossos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.pe-trofeu { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: linear-gradient(160deg, #3a2c0d, #1f1a10); box-shadow: inset 0 0 0 1px #b98a2e; }
+.pe-trofeu b { display: block; color: #fff; } .pe-trofeu small { display: block; font-size: 12px; color: #cbb98c; } .pe-trofeu div > span { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: #f3cf73; }
+.pe-sim { display: grid; place-items: center; } .pe-sim svg { width: 30px; height: 30px; color: var(--suave); } .pe-trofeu .pe-sim svg { width: 38px; height: 38px; color: #f3cf73; }
+/* Muitos logos são escuros: fundo claro para se lerem no tema escuro. */
+.pe-logo { display: grid; place-items: center; background: #fff; border-radius: 10px; padding: 4px; } .pe-logo .logo-comp { object-fit: contain; }
+.pe-comp { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linha); }
+.pal-sec + .pe-comp { border-top: 0; }
+.pe-nome b { display: block; } .pe-nome small { font-size: 12px; color: var(--suave); }
+.pe-tot { display: flex; align-items: center; gap: 10px; } .pe-tot b { font-size: 26px; min-width: 32px; text-align: right; }
+.pe-mais { font-size: 12px; font-weight: 700; color: #f3cf73; border: 1px solid #b98a2e; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.pe-anos { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 5px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pe-anos span { padding: 2px 7px; border-radius: 6px; background: var(--cartao-2); color: #c3c8d1; } .pe-anos small { color: var(--suave); }
+.pe-anos .nosso { background: #e0b04a; color: #241a04; font-weight: 700; }
+@media (max-width: 640px) { .pe-anos { grid-column: 1 / -1; } .pe-topo { gap: 8px; } .pe-topo b { font-size: 30px; } .pe-topo > div { padding: 12px 4px; } }
