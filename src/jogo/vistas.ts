@@ -51,7 +51,7 @@ export type Escalao = 'principal' | 'sub21' | 'sub18';
 export interface LinhaJogador {
   j: number; id: string; nome: string; pos: Posicao; idade: number; ovr: number; pais: string;
   jogos: number; titular: number; golos: number; assist: number; amarelos: number; vermelhos: number;
-  papel: string; adequacao: number; moral: number; forma: number[]; condicao: number;
+  papel: string; moral: number; forma: number[]; condicao: number;
   /** Fadiga acumulada e ritmo de jogo (0–100), e o que a condição muda até amanhã (seta de tendência; Prompt 32). */
   fadiga: number; ritmo: number; tendencia: number;
   fimContrato: number | null; salario: number; estado: 'apto' | 'lesionado' | 'suspenso'; estadoTexto: string;
@@ -181,7 +181,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
   return {
     j, id: st.ids[j], nome: st.nomes[j], pos, idade, ovr: st.ovrNat(j), pais,
     jogos: st.eJogos[j], titular: st.eTitular[j], golos: st.eGolos[j], assist: st.eAssist[j], amarelos: st.eAmarelos[j], vermelhos: st.eVermelhos[j],
-    papel: PAPEIS[papel]?.nome ?? '', adequacao: Math.round(st.adequacao(j, papel)), moral: st.moral[j], forma, condicao: Math.round(cg.c), fadiga: Math.round(cg.f), ritmo: Math.round(cg.r), tendencia: tendenciaCondicao(st, j, dia),
+    papel: PAPEIS[papel]?.nome ?? '', moral: st.moral[j], forma, condicao: Math.round(cg.c), fadiga: Math.round(cg.f), ritmo: Math.round(cg.r), tendencia: tendenciaCondicao(st, j, dia),
     fimContrato: st.fimContrato[j] > 0 ? anoDe(st.fimContrato[j]) : null, salario: st.salario[j],
     estado: les ? 'lesionado' : susp ? 'suspenso' : 'apto',
     estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${textoRegresso(previsaoRegresso(w, j, dia))}`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',

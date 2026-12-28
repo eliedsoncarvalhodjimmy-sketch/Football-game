@@ -1,5 +1,6 @@
 // Ecrã de Finanças (Prompt 12, Bloco 5): cinco separadores (visão geral, receitas e despesas, transacções, projecções,
 // dívidas) e o painel da Direcção. Gráficos em SVG desenhados aqui, sem bibliotecas. Funciona a 390 px e em tablet.
+import { htmlDivisao } from './divisaoOrcamento.ts';
 import { valStaff } from './ecraStaff.ts';
 import type { VistaFinancas } from '../jogo/vistasA4.ts';
 import type { ContratoUi, VistaFinancasP12 } from '../jogo/vistaFinancasP12.ts';
@@ -119,7 +120,6 @@ const n0 = (x: number) => x.toLocaleString('pt-PT');
 function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null): string {
   const g = p.geral, d = p.direccao, a = v.adeptos;
   const pb = Math.round((a.precoFactor - 1) * 100);
-  const totalOrc = v.orcTransferencias + v.orcSalarios, tr = transfRasc ?? v.orcTransferencias;
   const kpi = (t: string, val: string, sub: string, c = '') => `<section class="c fin-kpi"><h2>${t}</h2><div class="num grande" ${c ? `style="color:${c}"` : ''}>${val}</div><div class="rot">${sub}</div></section>`;
   return `<div class="fin-kpis">
       ${kpi('Caixa', fM(g.caixa), 'saldo actual', g.caixa < 0 ? 'var(--mau)' : '')}
@@ -146,8 +146,7 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
             : `<div class="verba"><input type="number" min="0" step="100000" data-fin-verba-valor placeholder="valor (€)" aria-label="Valor da verba"><select data-fin-verba-destino aria-label="Destino da verba"><option value="transferencias">Transferências</option><option value="salarios">Salários</option><option value="infra">Infraestruturas</option></select><button class="btn prim" data-fin-verba="1">Pedir</button></div><div class="rot">uma vez por época · o accionista pode pôr até ${fM(d.capacidade)}</div>`}</div>
         </div></section>
       <section class="c s12"><h2>Orçamentos da época</h2><div class="grelha">${v.orcamentos.map((o) => `<div class="s3" style="min-width:0"><div class="rot">${esc(o.nome)}</div><div class="num medio" style="margin:6px 0">${fM(o.usado)} / ${fM(o.total)}</div><div class="barra"><i style="width:${o.total ? Math.min(100, (o.usado / o.total) * 100) : 0}%;${o.total && o.usado / o.total > 0.9 ? 'background:var(--aviso)' : ''}"></i></div></div>`).join('')}</div>
-        <div class="orc-ajuste"><label class="rot">Dividir o orçamento de salários e transferências (${fM(totalOrc)} no total)<input type="range" data-orc="1" min="0" max="${totalOrc}" step="${Math.max(10000, Math.round(totalOrc / 200 / 10000) * 10000)}" value="${tr}"></label>
-          <span>Transferências <b>${fM(tr)}</b> · Salários <b>${fM(totalOrc - tr)}</b></span>${transfRasc !== null && transfRasc !== v.orcTransferencias ? '<button class="btn prim" data-orc-aplicar="1">Aplicar</button>' : ''}</div></section>
+        ${htmlDivisao({ transferencias: v.orcTransferencias, salarios: v.orcSalarios, massa: v.orcamentos[0].usado }, transfRasc)}</section>
       <section class="c s6"><h2>Conselho e accionistas</h2>${v.dono ? `<div class="linha-kv"><span class="muted">Accionista de referência</span><span>${esc(v.dono.nome)} (${esc(v.dono.tipo)})</span></div>${v.dono.atributos.map(([k, x]) => `<div class="linha-kv"><span class="muted">${esc(k)}</span><span>${x}/20</span></div>`).join('')}` : '<div class="rot">Sem dados do conselho.</div>'}
         <div class="linha-kv"><span class="muted">Épocas seguidas a falhar o objectivo</span><span>${v.objectivoFalhado}</span></div>
         <div class="linha-kv"><span class="muted">Capital injectado nesta época</span><span>${fM(v.injeccoes)}</span></div></section>

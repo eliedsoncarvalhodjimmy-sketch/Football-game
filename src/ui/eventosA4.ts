@@ -1,6 +1,7 @@
 // Eventos dos ecrãs da A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório).
 import { mostrarExplicacao } from './ecraStaff.ts';
 import { UI_CURSO } from './ecraCurso.ts';
+import { UI_DIVISAO, actualizarDivisao, fixarLado, lerValorOrc, mexerLado, type LadoOrc } from './divisaoOrcamento.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import { UI_ESCRITORIO, type UiStaff, type UiComp } from './ecrasA4.ts';
 import type { UiProcura } from './ecraStaff.ts';
@@ -25,7 +26,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -110,6 +111,14 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     if (novo !== f && (await X.comando({ tipo: 'precoBilhete', factor: novo }))) void X.carregarVista();
     return true;
   }
+  if (d.orcMexe && U.vista?.ecra === 'financas') {
+    const [lado, s] = d.orcMexe.split(':') as [LadoOrc, string], v = U.vista.dados, total = v.orcTransferencias + v.orcSalarios;
+    U.orcRasc = mexerLado(lado, Number(s), Math.min(total, U.orcRasc ?? v.orcTransferencias), total);
+    actualizarDivisao(alvo, U.orcRasc);
+    return true;
+  }
+  if (d.orcPasso) { UI_DIVISAO.passo = Number(d.orcPasso); actualizarDivisao(alvo, U.orcRasc); return true; }
+  if (d.orcCancelar) { U.orcRasc = null; actualizarDivisao(alvo, null); return true; }
   if (d.orcAplicar && U.orcRasc !== null) {
     if (await X.comando({ tipo: 'orcamentos', transferencias: U.orcRasc })) { U.orcRasc = null; void X.carregarVista(); }
     return true;
@@ -164,6 +173,8 @@ export function mudancaA4(t: HTMLElement, alvo: HTMLElement): boolean {
     U.procura.f = { ...U.procura.f, [k]: v === '' ? undefined : num ? Number(v) : v };
     void X.carregarVista(); return true;
   }
+  // Ao sair do campo, mostra o valor que ficou (dentro do total).
+  if (el.dataset.orc) { actualizarDivisao(alvo, U.orcRasc); return true; }
   if (el.dataset.jornadaSel !== undefined) { U.comp.jornada = el.value; X.desenharVista(alvo); return true; }
   if (el.dataset.comp) { U.comp.comp = el.value; void X.carregarVista(); return true; }
   return false;
@@ -172,9 +183,10 @@ export function mudancaA4(t: HTMLElement, alvo: HTMLElement): boolean {
 export function entradaA4(t: HTMLInputElement, alvo: HTMLElement): boolean {
   if (entradaFin(t, alvo)) return true;
   if (!t.dataset.orc) return false;
-  X.UI.orcRasc = Number(t.value);
-  X.desenharVista(alvo);
-  alvo.querySelector<HTMLInputElement>('[data-orc]')?.focus();
+  const v = X.UI.vista, euros = lerValorOrc(t.value);
+  if (v?.ecra !== 'financas' || euros === null) return true;
+  X.UI.orcRasc = fixarLado(t.dataset.orc as LadoOrc, euros, v.dados.orcTransferencias + v.dados.orcSalarios);
+  actualizarDivisao(alvo, X.UI.orcRasc, t);
   return true;
 }
 

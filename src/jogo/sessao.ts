@@ -948,8 +948,9 @@ export class Sessao {
       case 'orcamentos': {
         const s = w.economia!.clubes;
         const total = s.orcSalarios[c] + s.orcTransferencias[c];
-        const t = Math.round(cmd.transferencias);
-        if (!(t >= 0 && t <= total)) throw new Error('Valor fora do orçamento total.');
+        // O ecrã soma valores já arredondados: até 1 € acima do total conta como o total.
+        const pedido = Math.round(cmd.transferencias), t = Math.min(pedido, total);
+        if (!(pedido >= 0 && pedido <= total + 1)) throw new Error('Valor fora do orçamento total.');
         s.orcTransferencias[c] = t;
         s.orcSalarios[c] = total - t;
         break;
