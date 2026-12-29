@@ -9,6 +9,7 @@ import { pesoJogadaOpcao } from './jogadas.ts';
 import { PORTADOR, DUELO, REMATE, FORA_DE_JOGO, ESTADO_JOGO, pesoOpcaoEstilo, type OpcaoPortador } from '../../config/match2d/fase3.ts';
 import { PASSE, DECISAO_PORTADOR, BOLA } from '../../config/match2d/bola.ts';
 import { ESTILOS_2D } from '../../config/match2d/estilos.ts';
+import { AJUSTE_GOLOS } from '../../config/match2d/fase6.ts';
 import { CAMPO_2D } from '../../config/match2d/fisica.ts';
 import { aleatorio } from '../decision/rng.ts';
 import { preverTrajectoria, velocidadePasse, tempoChegada, lancamentoAereo, preChegada, tempoChegadaPre, cotaFolga, trajectoriaRasteira } from './bola.ts';
@@ -254,7 +255,7 @@ export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Esc
   if (dGolo <= PORTADOR.remate_max_m) {
     const xg = xgEstimado(s, j);
     // Valor do remate (lógica do mapa de ameaça): xG − κ × V(origem); falhar custa a posse, como num passe (decisão 190).
-    const valor = xg - PORTADOR.remate_desconto_v * vOrig;
+    const valor = xg * (s.equipas[j.equipa].golos ?? 1) ** AJUSTE_GOLOS.decisao - PORTADOR.remate_desconto_v * vOrig;
     const pt = K * comPeso(valor - (1 - xg) * posse, pesoOpcaoEstilo(P, 'REMATAR', dGolo > 20) * (dGolo > 20 ? 1 + m * EJ.remate_longe : 1)) + ruido('rem');
     out.push({ tipo: 'REMATAR', pontuacao: pt, sucesso: xg, valor, xg });
   }
@@ -338,7 +339,7 @@ export function executarRemate(s: Estado2D, j: Jogador2D, semente: string, cabec
   const encostados = adv.filter((q) => dist(q.p, j.p) < 2).length;
   const naLinha = adv.filter((q) => dist(q.p, j.p) < d && distSeg(q.p, j.p, alvo) < 1.2).length;
   const pressao = Math.min(REMATE.pressao_max, REMATE.pressao * encostados + REMATE.pressao_linha * naLinha) * (cabeca && bolaParada ? REMATE.pressao_cabeca : 1);
-  let sigma = (REMATE.erro_base + REMATE.erro_ponto * Math.max(0, 20 - attr)) * (1 + d / REMATE.erro_dist_m) * (1 + pressao) * (g?.erro ?? 1);
+  let sigma = (REMATE.erro_base + REMATE.erro_ponto * Math.max(0, 20 - attr)) * (1 + d / REMATE.erro_dist_m) * (1 + pressao) * (g?.erro ?? 1) / (s.equipas[e].golos ?? 1) ** AJUSTE_GOLOS.erro;
   if (g?.gesto === 'R2' && g.limpo) sigma = Math.min(sigma, EXECUCAO.r2_erro_limpo);
   const ang = Math.atan2(alvo.y - s.bola.p.y, alvo.x - s.bola.p.x) + sigma * normal(chave + '|ang');
   let v = cabeca ? (bolaParada ? REMATE.v_cabeca_bp : REMATE.v_cabeca) : Math.min(REMATE.v_max, REMATE.v_base + REMATE.v_ponto * (longe ? accao(j, 'remate_longe') : accao(j, 'finalizacao')));

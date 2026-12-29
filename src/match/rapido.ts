@@ -12,7 +12,7 @@ import { DECISAO } from '../config/decisaoJogador.ts';
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { aplicarEstilos, estiloDe } from './estilos.ts';
 import { entrosamentoOnze, efeitoEntrosamento } from '../equipa/entrosamento.ts';
-import { hash32, Rng } from '../core/rng.ts';
+import { Rng } from '../core/rng.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { IDX_PAPEL, PAPEIS_DA_POSICAO, POSICOES } from '../config/papeis.ts';
 import { PESO_ASSIST_PAPEL, AUTORES, PESO_MARCADOR_PAPEL } from '../config/motor.ts';
@@ -29,6 +29,7 @@ import { passagem } from '../premios/janela.ts';
 import { pesoArranque } from '../engine/arranqueReal.ts';
 import { N_CAT, N_CAT_COMP } from '../players/store.ts';
 import { passagens } from '../players/passagens.ts';
+import { inspiracao, revelacao } from './autores.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
 import { GOLOS_LIGA, SIMULACAO_ONZE } from '../config/simulacao.ts';
 import { escolherOnze, tendenciaRodar, type EscolhaOnze, type OrientacaoOnze, type ProximoJogo } from './onze.ts';
@@ -159,6 +160,7 @@ export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: R
   let [l, m] = golosEsperados(casa.forcaAtaque * (1 + (sc?.atq ?? 0)), casa.forcaDefesa * (1 + (sc?.def ?? 0)), fora.forcaAtaque * (1 + (sf?.atq ?? 0)), fora.forcaDefesa * (1 + (sf?.def ?? 0)), neutro, SIMULACAO_ONZE);
   // Bolas paradas e guarda-redes (Prompt 31): mexem nos golos, não na força.
   l *= (sc?.golos ?? 1) * (sf?.sofridos ?? 1); m *= (sf?.golos ?? 1) * (sc?.sofridos ?? 1);
+  l *= comRevelacao(w, casa); m *= comRevelacao(w, fora);
   if (!neutro) l *= 1 + M.casa.estadio_cheio * Math.min(1, w.clubes[casa.clube].capacidade / 40000);
   const lg = w.liga[casa.clube];
   if (lg >= 0 && lg === w.liga[fora.clube]) { const g = GOLOS_LIGA[w.ligas[lg].regras.id] ?? 1; l *= g; m *= g; }
@@ -192,19 +194,8 @@ const PESO_ASSIST: number[] = (() => {
 const tipicas = (t: Record<string, number>) => { const v = new Array(30).fill(12); for (const k of Object.keys(PESO_MARCADOR_PAPEL)) v[IDX_PAPEL[k]] = t[k.split('_')[0]]; return v as number[]; };
 const TIPICA_GOLO = tipicas(AUTORES.golo.tipica), TIPICA_ASSIST = tipicas(AUTORES.assist.tipica);
 
-/** Época inspirada ou apagada (AUTORES.inspiracao): média 1, igual em todos os jogos da época. */
-export function inspiracao(w: World, j: number, tipo: 'golo' | 'assist'): number {
-  let m = inspirados.get(w);
-  if (!m || m.epoca !== w.epoca || m.semente !== w.semente || m.golo.length <= j) {
-    const n = Math.max(j + 1, w.jogadores!.n + 2000);
-    inspirados.set(w, (m = { epoca: w.epoca, semente: w.semente, golo: new Float64Array(n), assist: new Float64Array(n) }));
-  }
-  if (m[tipo][j]) return m[tipo][j];
-  const u = (k: number) => hash32('inspiracao', w.semente, w.epoca, j, tipo, k) / 4294967296, s = AUTORES.inspiracao;
-  return (m[tipo][j] = Math.exp(s * 2 * (u(0) + u(1) + u(2) - 1.5) - (s * s) / 2));
-}
-/** Memória da época (fora da gravação: o mesmo cálculo dá sempre o mesmo). */
-const inspirados = new WeakMap<World, { epoca: number; semente: number; golo: Float64Array; assist: Float64Array }>();
+/** A equipa cria mais com a revelação da época no onze. */
+const comRevelacao = (w: World, l: Lado) => 1 + AUTORES.revelacao.equipa * Math.max(0, ...l.escolha.onze.jogadores.map((j) => revelacao(w, j)));
 const PESO_CARTAO_POS: Record<string, number> = { GR: 0.2, DC: 1.3, DD: 1.2, DE: 1.2, ALD: 1.1, ALE: 1.1, MDC: 1.4, MC: 1.0, MO: 0.8, ED: 0.7, EE: 0.7, PL: 0.7 };
 
 export interface Participacao {
@@ -355,7 +346,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   for (const x of parts) {
     const fm = x.minutos / duracao;
     pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + pontuacao(st, x.j, 'finalizacao') / 20));
-    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (pontuacao(st, x.j, 'finalizacao') / TIPICA_GOLO[x.papel]) ** AUTORES.golo.expoente * inspiracao(w, x.j, 'golo') * marcadorArranque(w, x.j, dia));
+    const nota = pontuacao(st, x.j, 'finalizacao') / TIPICA_GOLO[x.papel];
+    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * nota ** AUTORES.golo.expoente * inspiracao(w, x.j, 'golo', nota) * marcadorArranque(w, x.j, dia));
     pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (pontuacao(st, x.j, 'criacao') / TIPICA_ASSIST[x.papel]) ** AUTORES.assist.expoente * inspiracao(w, x.j, 'assist'));
     pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));
   }

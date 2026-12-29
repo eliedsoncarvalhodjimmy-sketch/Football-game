@@ -15,9 +15,10 @@ import { ATRIBUTOS, N_ATR, OCULTOS, N_OCU } from '../config/atributos.ts';
 import { MARCADORES, type TipoMarcador } from '../config/accoes.ts';
 import { PAPEIS, POSICOES } from '../config/papeis.ts';
 import { ESTILOS_2D, type Estilo2D } from '../config/match2d/estilos.ts';
-import { JOGO_2D, TREINADOR_2D, FILME_2D, TACTICA_JOGO, SALTAR_2D } from '../config/match2d/fase6.ts';
+import { AJUSTE_GOLOS, JOGO_2D, TREINADOR_2D, FILME_2D, TACTICA_JOGO, SALTAR_2D } from '../config/match2d/fase6.ts';
 import { numerosDoClube } from '../players/numeros.ts';
-import { RAPIDO } from '../config/motor.ts';
+import { AUTORES, RAPIDO } from '../config/motor.ts';
+import { revelacao } from './autores.ts';
 import { Rng } from '../core/rng.ts';
 import { Notas2D, golo as autoriaGolo } from './notas2d.ts';
 import { Motor2D, type Config2D } from '../engine/match2d/Motor2D.ts';
@@ -105,6 +106,12 @@ export function estilo2D(w: World, c: number): Estilo2D {
   return p && p in ESTILOS_2D && p !== 'neutro' ? (p as Estilo2D) : 'neutro';
 }
 
+/** Factor dos golos de uma equipa no motor 2D: esperados ÷ o que ela lá costuma criar (AJUSTE_GOLOS). */
+export function factorGolos(estilo: string, contra: string, esperado: number): number {
+  const A = AJUSTE_GOLOS, x = Math.max(0.2, esperado);
+  return Math.max(A.limites[0], Math.min(A.limites[1], x ** (1 - A.expoente) / Math.exp(A.base + (A.ataque[estilo] ?? 0) + (A.contra[contra] ?? 0))));
+}
+
 /** CT do treinador do clube por fase (src/coaches/ct.ts); sem treinador, a equipa aplica o estilo por inteiro. */
 export const ct2D = (w: World, c: number) => ctClube(w, c);
 
@@ -113,9 +120,12 @@ function jogadorBase2D(w: World, j: number, factor: number, dia: number, numero:
   const st = w.jogadores!;
   const attrs: Record<string, number> = {}, ida = lado.viagem?.ida, efeito = efeitoJogador(st, j, dia, ida), condicao = cargaEm(st, j, dia, ida).c / 100;
   for (let a = 0; a < N_ATR; a++) {
-    const id = ATRIBUTOS[a].id, f = factor * (JOGO_2D.atributos_finalizacao.includes(id) ? JOGO_2D.finalizacao : 1) * factorAtributo(id, efeito);
-    attrs[id] = Math.max(1, Math.min(JOGO_2D.atributo_max, st.atr[j * N_ATR + a] * f));
+    const id = ATRIBUTOS[a].id, f = factor * factorAtributo(id, efeito), F = JOGO_2D.finalizacao, x = st.atr[j * N_ATR + a];
+    attrs[id] = Math.max(1, Math.min(JOGO_2D.atributo_max, (JOGO_2D.atributos_finalizacao.includes(id) ? F.base + F.por_ponto * x + (pos === 'PL' ? F.ponta : 0) : x) * f));
   }
+  // Revelação da época (29/12/2026): quem marca mais do que os atributos dizem.
+  const rv = revelacao(w, j);
+  if (rv) for (const [id, x] of Object.entries(AUTORES.revelacao.atributos)) attrs[id] = Math.min(JOGO_2D.atributo_max, attrs[id] + rv * x);
   // Ocultos (pressão, consistência, jogos importantes, …) e pés: as acções do 2D lêem-nos como os outros motores.
   const ocultos: Record<string, number> = {};
   for (let o = 0; o < N_OCU; o++) ocultos[OCULTOS[o].id] = st.ocu[j * N_OCU + o];
@@ -163,11 +173,13 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
     const x = extraDeSaida(w.jogadores!, lado, dia);
     for (const j of lado.escolha.onze.jogadores) { const m = minutosMax(w.jogadores!, lado, j); saida[`j${j}`] = [x(j, 0, 0) / 100, x(j, 9, 90) / 100, m]; }
   }
+  const esperado = xgJogo(w, casa, fora, neutro, Rng.de(0, 'xg2d', semente)).map((x) => Math.round(x * 1000) / 1000) as [number, number];
+  const [ec, ef] = [estilo2D(w, casa.clube), estilo2D(w, fora.clube)];
   return {
-    semente, bancos, pLesao, saida, xgEsperado: xgJogo(w, casa, fora, neutro, Rng.de(0, 'xg2d', semente)).map((x) => Math.round(x * 1000) / 1000) as [number, number], adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
+    semente, bancos, pLesao, saida, xgEsperado: esperado, adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
     equipas: [
-      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: estilo2D(w, casa.clube), ct: ct2D(w, casa.clube), staff: staff2D(casa.staff, ct2D(w, casa.clube)), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
-      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: estilo2D(w, fora.clube), ct: ct2D(w, fora.clube), staff: staff2D(fora.staff, ct2D(w, fora.clube)), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
+      { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: ec, golos: factorGolos(ec, ef, esperado[0]), ct: ct2D(w, casa.clube), staff: staff2D(casa.staff, ct2D(w, casa.clube)), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
+      { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: ef, golos: factorGolos(ef, ec, esperado[1]), ct: ct2D(w, fora.clube), staff: staff2D(fora.staff, ct2D(w, fora.clube)), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
     ],
   };
 }

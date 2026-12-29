@@ -34,6 +34,15 @@ export const AUTORES = {
   cantos: 0.12,
   /** Época inspirada ou apagada de cada jogador (desvio do logaritmo; sorteio próprio por jogador e época). */
   inspiracao: 0.14,
+  /** Foras de série (29/12/2026; pedido do utilizador: 40–60 golos em todas as provas numa equipa de topo, mais de 60 só em épocas raras):
+   *  avançados e extremos com a nota de finalização `nota` vezes a típica (por inteiro a partir de `cheia`). São regulares: a época varia
+   *  só `inspiracao`; pesam mais `peso`; e com a probabilidade `rara` têm uma época excepcional (× `peso_raro`). */
+  fora_de_serie: { nota: 1.22, cheia: 1.36, inspiracao: 0.07, peso: 1.1, rara: 0.05, peso_raro: 1.3 },
+  /** Revelação de uma época («one season wonder»): um avançado comum, entre as idades e os OVR dados (a perder efeito nas pontas,
+   *  `rampa` pontos), a quem numa época tudo sai bem. `chance` por jogador e época. Marca e assiste mais, a equipa cria mais com ele
+   *  em campo (`equipa`), o treinador não o tira (`onze`) e no motor 2D tem mais `atributos` nos atributos de quem marca. */
+  revelacao: { idade: [18, 29] as [number, number], ovr: [68, 81] as [number, number], rampa: 6, chance: 0.012, golo: 3, assist: 1.6, equipa: 0.14, onze: 0.12,
+    atributos: { fin: 4, msb: 3, cmp: 3, dec: 2, pen: 3 } as Record<string, number> },
 };
 
 export const RAPIDO = {

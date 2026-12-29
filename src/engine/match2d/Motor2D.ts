@@ -42,7 +42,8 @@ import type { Equipa, Estado2D, EstadoEquipa, Fase, Jogador2D, JogadorBase2D, V2
 /** `ct`: Conhecimento Táctico do treinador por fase (sem ele, a equipa aplica o estilo por inteiro). */
 export interface ConfigEquipa2D { nome: string; formacao: string; estilo: Estilo2D; jogadores: JogadorBase2D[]; ct?: Partial<Record<Fase, number>>;
   /** Prompt 13: marcadores escolhidos (ids); sem eles, o melhor em campo pela acção. */ marcadores?: MarcadoresBP;
-  /** Prompt 31: o staff neste jogo (preparação por fase, palestra, bolas paradas, GR, desgaste…). */ staff?: Staff2D }
+  /** Prompt 31: o staff neste jogo (preparação por fase, palestra, bolas paradas, GR, desgaste…). */ staff?: Staff2D;
+  /** Factor dos golos (AJUSTE_GOLOS, 29/12/2026; 1 ou ausente = o motor como é). */ golos?: number }
 export interface Config2D { equipas: [ConfigEquipa2D, ConfigEquipa2D]; posse?: Equipa; bola?: V2; semente?: string }
 
 const C = CAMPO_2D;
@@ -54,7 +55,12 @@ const TICKS_BLOCO = Math.round(BLOCO.periodo_s / TICK_S);
 const TICKS_INTERVALO = Math.round(45 * 60 / TICK_S);
 const TICKS_ACCAO = Math.round(COMPROMISSO_2D.acao_min_s / TICK_S);
 const outra = (e: Equipa): Equipa => (e === 0 ? 1 : 0);
+/** Probabilidade de o guarda-redes defender com o factor dos golos de quem remata. */
+const comGolos = (p: number, m?: number) => (m === undefined ? p : Math.max(0.05, 1 - Math.min(0.95, (1 - p) * m ** AJUSTE_GOLOS.defesa)));
+/** xG mostrado: com o factor dos golos de quem remata. */
+const xgCom = (xg: number, m?: number) => (m === undefined ? xg : Math.min(0.95, xg * m ** AJUSTE_GOLOS.xg));
 import { accao, oculto2D } from './accoes2d.ts';
+import { AJUSTE_GOLOS } from '../../config/match2d/fase6.ts';
 import { factorFaltas, probSocar, factorExcentricidade, factorComunicacao, factorDeterminacao } from '../../match/efeitos.ts';
 const at = (j: Jogador2D, k: string) => (j.attrs as Record<string, number | undefined>)[k] ?? 10;
 /** Altura do salto (m) e até onde chega a cabeça a saltar (DECISIONS 243). */
@@ -115,7 +121,7 @@ export class Motor2D {
       const c = cfg.equipas[e], b = { linhaDefX: 30, comprimento: 30, largura: 40, centroY: 34 };
       const fase: Fase = posse === e ? 'ATQ_CONSTRUCAO' : 'DEF_ORGANIZADA';
       const q: EstadoEquipa = { nome: c.nome, estilo: c.estilo, formacao: c.formacao, fase, faseDesde: 0, bloco: b, alvo: b, mistura: posse === e ? 1 : 0, subirAte: 0, mentalidade: 0, xRecuperacao: 0,
-        ct: c.ct, marcadores: c.marcadores, staff: c.staff, sofreuAos: -1, defice: 0, param: ESTILOS_2D[c.estilo], faseAlvo: null, faseAlvoDesde: 0 };
+        ct: c.ct, marcadores: c.marcadores, staff: c.staff, golos: c.golos, sofreuAos: -1, defice: 0, param: ESTILOS_2D[c.estilo], faseAlvo: null, faseAlvoDesde: 0 };
       aplicarCt(q);
       return q;
     };
@@ -604,10 +610,10 @@ export class Motor2D {
       const r = executarRemate(s, j, this.semente);
       b.v = r.v; b.vz = r.vz; b.z = 0.2; b.passe = null;
       b.remate = { de: j.id, xg, tick: s.tick };
-      s.estat.remates[e]++; s.estat.xg[e] += xg;
+      s.estat.remates[e]++; s.estat.xg[e] += xgCom(xg, s.equipas[e].golos);
       j.corpo = Math.atan2(b.v.y, b.v.x);
       if (r.gesto) this.registarGesto(r.gesto.id, j, r.gesto.limpo);
-      this.ev('remate', e, j, null, undefined, r.gesto?.id, xg);
+      this.ev('remate', e, j, null, undefined, r.gesto?.id, xgCom(xg, s.equipas[e].golos));
       return;
     }
     const r = executarBola(s, j, o, this.semente);
@@ -1180,7 +1186,7 @@ export class Motor2D {
             // Prompt 13: a oposição do GR ao remate (finalização; remate de longe quando o xG é baixo, < 0,05).
             const p = GR.defesa_base - (0.75 * d) / max - (vel - 20) / 35 + (accao(j, (b.remate.xg < 0.05 ? 'remate_longe' : 'finalizacao'), 'def') - 10) / 40;
             // Prompt 31: treinador de GR (±1% das defesas) e bolas paradas trabalhadas (±10% dos golos de cantos e livres, a favor e contra).
-            const pDef = Math.max(0.05, Math.min(0.97, p)) * (b.remate.bolaParada ? 1 - GR.cabeca_penal : 1) * (1 + (s.equipas[j.equipa].staff?.defesas ?? 0));
+            const pDef = comGolos(Math.max(0.05, Math.min(0.97, p)), s.equipas[outra(j.equipa)].golos) * (b.remate.bolaParada ? 1 - GR.cabeca_penal : 1) * (1 + (s.equipas[j.equipa].staff?.defesas ?? 0));
             const bpS = b.remate.bolaParada || b.remate.tipo === 'LIVRE' ? 1 + (s.equipas[outra(j.equipa)].staff?.bolasParadas ?? 0) - (s.equipas[j.equipa].staff?.bolasParadas ?? 0) : 1;
             if (this.r(`gr|${j.id}`) > (bpS === 1 ? pDef : 1 - (1 - Math.min(1, pDef)) * bpS)) continue;
           }
@@ -1348,8 +1354,8 @@ export class Motor2D {
     if (naAreaAdversaria(j) && !melhorColoc && !contraMao) {
       const xg = xgEstimado(s, j, true), r = executarRemate(s, j, this.semente, true, deBolaParada);
       b.v = r.v; b.vz = r.vz; b.remate = { de: j.id, xg, tick: s.tick, tipo: 'CABECA', bolaParada: deBolaParada };
-      s.estat.remates[e]++; s.estat.xg[e] += xg;
-      this.ev('remate', e, j, null, undefined, 'CABECA', xg);
+      s.estat.remates[e]++; s.estat.xg[e] += xgCom(xg, s.equipas[e].golos);
+      this.ev('remate', e, j, null, undefined, 'CABECA', xgCom(xg, s.equipas[e].golos));
       return;
     }
     const q = paraEquipa(e, j.p);

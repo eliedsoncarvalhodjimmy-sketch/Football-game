@@ -146,6 +146,7 @@ export interface EstadoEquipa {
   ct?: Partial<Record<Fase, number>>; marcadores?: MarcadoresBP; defice: number; param: ParametrosEstilo; faseAlvo: Fase | null; faseAlvoDesde: number;
   /** Prompt 31: o staff neste jogo e o tick do último golo sofrido (−1 = nenhum). */
   staff?: import('../../match/staffJogo.ts').Staff2D; sofreuAos?: number;
+  /** Factor dos golos (AJUSTE_GOLOS). */ golos?: number;
   /** x (no referencial da equipa) onde recuperou a bola (a transição acaba se não avançar). */
   xRecuperacao: number;
   /** Jogada-padrão activa (secção 11): qual, até que tick e desde quando. */

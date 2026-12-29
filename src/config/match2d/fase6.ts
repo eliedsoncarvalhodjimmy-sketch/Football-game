@@ -9,10 +9,23 @@ export const JOGO_2D = {
   /** Força relativa: os atributos multiplicam por (2 × força / (força + força do adversário)) ^ amplificacao. */
   amplificacao: 0.1,
   vantagem_casa: 0.13,
-  /** Os clubes reais marcam menos no motor 2D do que no modo rápido (atributos de finalização mais baixos do que nos
-   *  plantéis de teste): estes atributos multiplicam por isto para as médias de golos baterem. */
-  finalizacao: 1.38, atributos_finalizacao: ['fin', 'cmp', 'rld', 'cab'] as string[],
+  /** Atributos de finalização no motor 2D = base + por_ponto × atributo (29/12/2026; antes × 1,38 até 20: qualquer ponta-de-lança razoável
+   *  chegava ao máximo, o comum marcava como o fora de série e o ponta fazia metade dos golos da equipa). Os clubes reais têm finalização mais
+   *  baixa do que os plantéis de teste do motor; a base acerta as médias de golos; o ponta-de-lança (que já remata de mais perto) soma `ponta` (negativo). */
+  finalizacao: { base: 11.7, por_ponto: 0.4, ponta: -0.8 }, atributos_finalizacao: ['fin', 'cmp', 'rld', 'cab'] as string[],
   atributo_max: 20,
+};
+
+/** Golos do motor 2D acertados aos golos esperados do modelo calibrado (29/12/2026). Medido em 221 jogos com dados reais: o que uma equipa cria no
+ *  2D é ≈ e^(base + ataque[estilo] + contra[estilo do adversário]) × esperados^expoente — o tiki-taka criava metade do devido, o gegenpressing
+ *  mais do que devia e as equipas muito superiores ficavam aquém. O factor = esperados ÷ isso (entre os limites) fixa-se antes do jogo: o que o
+ *  utilizador muda durante o jogo continua a contar. Uma parte vai para a vontade de rematar, outra para a qualidade do remate (erro e defesas). */
+export const AJUSTE_GOLOS = {
+  base: -0.06, expoente: 0.42, limites: [0.45, 4] as [number, number],
+  ataque: { bloco_medio_baixo: 0.06, catenaccio: -0.33, contra_ataque: 0.2, futebol_total: -0.25, gegenpressen: 0.52, jogo_direto: -0.1, pelas_alas: 0.3, tiki_taka: -0.85 } as Record<string, number>,
+  contra: { bloco_medio_baixo: 0.24, catenaccio: 0.49, contra_ataque: 0.32, futebol_total: -0.28, gegenpressen: -0.49, jogo_direto: 0.03, pelas_alas: 0.08, tiki_taka: -0.39 } as Record<string, number>,
+  /** Expoentes do factor: na decisão de rematar, no erro do remate, nas defesas do guarda-redes e no xG mostrado. */
+  decisao: 0.7, erro: 0.35, defesa: 0.55, xg: 0.7,
 };
 
 /** Centro de jogo (17/12/2026): o ecrã reproduz o filme do jogo (jogado uma vez, no worker). A 1×, um minuto de jogo

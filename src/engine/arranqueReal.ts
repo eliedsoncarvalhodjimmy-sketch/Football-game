@@ -69,15 +69,20 @@ export function iniciarArranqueReal(w: World, d: DadosArranque): ArranqueReal {
 /** Clubes de grande reputação com o melhor plantel da liga (ARRANQUE_REAL.gigantes). */
 function pisoGigantes(w: World): Map<number, number> {
   const st = w.jogadores, G = A.gigantes, out = new Map<number, number>();
-  if (st) for (const l of w.ligas) {
-    const nivel = l.clubes.map((c) => { const o = w.plantel[c].map((j) => st.ovrNat(j)).sort((a, b) => b - a).slice(0, G.top); return o.reduce((s, x) => s + x, 0) / Math.max(1, o.length); });
-    const [max, segundo] = [...nivel].sort((a, b) => b - a), repMax = Math.max(...l.clubes.map((c) => w.reputacao[c]));
+  if (!st) return out;
+  const nivelDe = (c: number) => { const o = w.plantel[c].map((j) => st.ovrNat(j)).sort((a, b) => b - a).slice(0, G.top); return o.reduce((s, x) => s + x, 0) / Math.max(1, o.length); };
+  const niveis = w.ligas.map((l) => l.clubes.map(nivelDe)), mundo = Math.max(...niveis.flat());
+  w.ligas.forEach((l, k) => {
+    const nivel = niveis[k], [max, segundo] = [...nivel].sort((a, b) => b - a), repMax = Math.max(...l.clubes.map((c) => w.reputacao[c]));
+    const gigante = l.clubes.map((c, i) => w.reputacao[c] >= G.reputacao && nivel[i] >= max - G.margem);
+    const resto = Math.max(0, ...nivel.filter((_, i) => !gigante[i]));
     l.clubes.forEach((c, i) => {
-      if (w.reputacao[c] < G.reputacao || nivel[i] < max - G.margem) return;
-      const lider = nivel[i] === max && w.reputacao[c] === repMax;
-      out.set(c, G.piso + (lider ? G.extra * Math.max(0, 1 - (max - segundo) / G.vantagem) : 0));
+      if (!gigante[i]) return;
+      const lider = nivel[i] === max && w.reputacao[c] === repMax, avanco = lider ? max - segundo : nivel[i] - resto;
+      const p = G.piso + (lider ? G.extra : G.extra_outros) * Math.max(0, Math.min(1, 1 - avanco / G.vantagem));
+      out.set(c, nivel[i] >= mundo - G.margem ? Math.max(p, G.mundial) : p);
     });
-  }
+  });
   return out;
 }
 

@@ -3,6 +3,8 @@
 import { BANCO as B, CHAMADA as CH, CRITERIO_ONZE as K, SUBSTITUICOES as S } from '../config/criterioTreinador.ts';
 import { ESTATUTOS } from '../config/contratosJogador.ts';
 import { MINUTOS } from '../config/minutos.ts';
+import { AUTORES } from '../config/motor.ts';
+import { revelacao } from './autores.ts';
 import { POSICOES } from '../config/papeis.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { World } from '../engine/world.ts';
@@ -25,6 +27,7 @@ export function pesoTreinador(w: World, importancia = 0.7): (j: number) => numbe
       if (m.contratos.listado[j] >= 2) v -= K.quer_sair;
     }
     if (st.eJogos[j] >= C.jogos && st.eTitular[j] >= C.minimo * st.eJogos[j]) v += C.valor * importancia;
+    v += AUTORES.revelacao.onze * revelacao(w, j);
     return v;
   };
 }

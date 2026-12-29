@@ -17,9 +17,10 @@ export const ARRANQUE_REAL = {
   /** Calibração (scripts/arranque-real.ts): passo sobre a diferença de pontos por jogo e expoente nos goleadores. */
   calib_passo: 0.15,
   calib_expoente_marcador: 0.7,
-  /** Gigantes na 1.ª época (29/12/2026; pedido do utilizador: três grandes clubes pareciam fracos): os clubes com esta
+  /** Gigantes na 1.ª época (29/12/2026; pedido do utilizador: cinco grandes clubes pareciam fracos): os clubes com esta
    *  reputação e com o melhor plantel da sua liga (média dos 14 melhores a menos de `margem` pontos do melhor) nunca jogam abaixo
-   *  deste momento, seja pela má fase do relatório ou pela forma sorteada. O líder da liga (maior reputação e melhor plantel) com
-   *  menos de `vantagem` pontos sobre o segundo plantel ganha até `extra` (o líder de uma liga muito igual). */
-  gigantes: { reputacao: 86, top: 14, margem: 1.5, piso: 0.055, extra: 0.055, vantagem: 3 },
+   *  deste momento, seja pela má fase do relatório ou pela forma sorteada. Numa liga muito igual ganham até `extra`: o líder (maior
+   *  reputação e melhor plantel) com menos de `vantagem` pontos sobre o segundo plantel; os outros gigantes, com menos de `vantagem`
+   *  sobre o melhor plantel que não é de um gigante (`extra_outros`). Os que estão a menos de `margem` do melhor plantel do mundo têm `mundial`. */
+  gigantes: { reputacao: 84, top: 14, margem: 1.5, piso: 0.055, extra: 0.055, extra_outros: 0.03, vantagem: 3, mundial: 0.1 },
 } as const;
