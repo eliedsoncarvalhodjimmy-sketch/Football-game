@@ -79,7 +79,7 @@ describe('estatísticas por competição', () => {
     for (const j of t.jogos) if (j.comp === id && j.ev) golosLiga += j.ev.m[0].length + j.ev.m[1].length;
     expect(golosLiga).toBeGreaterThan(0);
     for (const x of v.marcadores) {
-      expect(x.j).toBeNull();
+      expect(x.j).toBeGreaterThan(0); // 29/12/2026 (pedido do utilizador): com os jogos do jogador nesta prova
       // Pode haver dois jogadores com o mesmo nome no clube: conta o que marcou mais.
       const ks = [...Array(st.n).keys()].filter((q) => st.nomes[q] === x.nome && w.clubes[st.clube[q]]?.nome === x.clube);
       if (ks.length) expect(x.g).toBeLessThanOrEqual(Math.max(...ks.map((q) => st.eGolos[q])));
