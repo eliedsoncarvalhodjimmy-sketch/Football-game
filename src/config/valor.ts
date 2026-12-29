@@ -77,7 +77,7 @@ export const PRECO = {
   /** Faixa realista da razão preço/valor (os extremos ficam raros): o preço final é limitado a isto. */
   razao: [0.6, 2.5] as [number, number],
   /** Preço pedido máximo (€), qualquer que seja o factor (talento, insubstituível, leilão); a cláusula de rescisão é à parte. */
-  preco_maximo: 300_000_000,
+  preco_maximo: 280_000_000,
   /** Pechincha (Bloco C): contrato a acabar (< x anos) que o vendedor não vai renovar (à venda ou sem lugar no plano). */
   fim_contrato: { anos: 1, factor: 0.8 },
   /** 17/12/2026 (utilizador: 181 M€ pelo Reece James): os prémios do vendedor (jogador-chave, concorrência, rival, presidente,
@@ -89,7 +89,17 @@ export const PRECO = {
   /** 17/12/2026 (utilizador: «negócios de 180M ou mais, mas raros e por jogadores que realmente os justifiquem»): 150 M€
    *  ou mais só por um jogador de valor ≥ 100 M€, pela cláusula ou pelo jovem de talento absurdo; os outros param abaixo. */
   /** `folga` (28/12/2026): ao negociar, a IA pede valor ≥ valor_min × (1 + folga), porque o valor mexe entre o acordo e o registo. */
-  caro: { limiar: 150_000_000, valor_min: 100_000_000, folga: 0.15 },
+  /** 29/12/2026 (utilizador): acima do limiar o tecto depende também de quem compra. `grande`: até 220 M€, para clubes ricos (receita)
+   *  e saudáveis que gastam em estrelas (arquétipo) ou com receita de topo. `excepcional`: até 280 M€, só pelos jogadores mais
+   *  valiosos do mundo, um por época no máximo e só em algumas épocas (`chance`). `multiplo`: nunca mais do que x vezes o valor. */
+  caro: { limiar: 150_000_000, valor_min: 100_000_000, folga: 0.05, multiplo: 1.8,
+    arquetipos: ['comprador_estrelas', 'magnata_impaciente'],
+    grande: { tecto: 220_000_000, receita: 400e6, receita_topo: 700e6 },
+    excepcional: { tecto: 280_000_000, valor: 140_000_000, receita: 600e6, chance: 0.12 },
+    /** Grande golpe do Verão: em cada época, cada clube que pode pagar estes preços tenta (com esta `chance`) uma estrela de `valor_min`
+     *  para cima que melhore o onze em `melhoria` pontos; um só negócio até `negocio` da receita e no máximo `max_epoca` no mundo. A estrela não
+     *  desce de clube: a reputação do vendedor passa a do comprador no máximo em `acima`. */
+    golpe: { chance: 0.4, melhoria: 2, acima: 2, negocio: 0.4, max_epoca: 3 } },
   talento: { idade: 20, potencial: 88, diferenca_reputacao: 15, por_ponto: 0.25, base: 85, factor_maximo: 3, razao_maxima: 6 },
 };
 

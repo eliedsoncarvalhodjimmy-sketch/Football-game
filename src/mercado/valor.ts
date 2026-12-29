@@ -1,5 +1,6 @@
 // Valor de mercado e preço pedido (Prompt 4, Bloco A). Todos os factores limitados e em config/valor.ts.
 import { soPelaClausula } from './politicaClube.ts';
+import { hash32 } from '../core/rng.ts';
 import { VALOR as V, PRECO as P } from '../config/valor.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { JUNIORES as J } from '../config/academia.ts';
@@ -254,6 +255,20 @@ export function tectoCaro(valor: number, preco: number, folga = 0): number {
 
 /** O mesmo para uma oferta, um pedido ou um leilão entre clubes da IA, com folga (o jovem de talento absurdo fica de fora). */
 export function tectoCaroJogador(w: World, j: number, dia: number, valor: number, preco: number): number {
-  const st = w.jogadores!, T = P.talento;
-  return st.idade(j, dia) <= T.idade + 1 && st.pot[j] >= T.potencial ? preco : tectoCaro(valor, preco, P.caro.folga);
+  return talentoAbsurdo(w, j, dia) ? preco : tectoCaro(valor, preco, P.caro.folga);
+}
+const talentoAbsurdo = (w: World, j: number, dia: number) => w.jogadores!.idade(j, dia) <= P.talento.idade + 1 && w.jogadores!.pot[j] >= P.talento.potencial;
+
+/** O máximo que um clube da IA paga por um jogador (29/12/2026): até 150 M€ para todos; acima disso só quando o nível do jogador, as
+ *  finanças e o arquétipo do comprador o justificam (PRECO.caro). */
+export function tectoComprador(w: World, m: Mercado, j: number, c: number, dia: number, valor: number): number {
+  const K = P.caro, e = w.economia!, R = e.clubes.receitaPrevista[c], abaixo = K.limiar - 10000;
+  if (tectoCaroJogador(w, j, dia, valor, K.limiar) < K.limiar || e.clubes.saude[c] > 0) return abaixo;
+  const estrelas = K.arquetipos.includes(e.ia?.arquetipo[c] ?? '');
+  if (R < K.grande.receita || (!estrelas && R < K.grande.receita_topo)) return abaixo;
+  const X = K.excepcional, epoca = w.epoca;
+  const excep = estrelas && valor >= X.valor && R >= X.receita && hash32('excepcional', w.semente, epoca) / 4294967296 < X.chance
+    && !m.registo.some((r) => r.fee > K.grande.tecto && r.dia > dia - 330);
+  // O jovem de talento absurdo vale pelo que vai ser: o múltiplo do valor não o trava.
+  return Math.max(abaixo, Math.min(excep ? X.tecto : K.grande.tecto, talentoAbsurdo(w, j, dia) ? Infinity : K.multiplo * valor));
 }

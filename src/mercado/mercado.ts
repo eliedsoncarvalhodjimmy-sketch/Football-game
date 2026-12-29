@@ -41,7 +41,7 @@ import { PROMOCAO, JUNIORES } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
-import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal, tectoCaroJogador } from './valor.ts';
+import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal, tectoCaroJogador, tectoComprador } from './valor.ts';
 import { saoRivais } from '../match/rapido.ts';
 import { aceita, minutosEsperados, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
 import { salarioMercado, indiceRiqueza, fimDeEpoca, fimEmprestimo, emprestimoAMeio, tectoSalario } from '../economia/contratos.ts';
@@ -76,6 +76,8 @@ export interface Negocio {
   porque?: string;
   /** Reforço "estrela" da janela (Bloco C). */
   estrela?: boolean;
+  /** Grande golpe do Verão (29/12/2026). */
+  golpe?: boolean;
   estado: EstadoNegocio;
   oferta: number;
   pedido: number;
@@ -701,8 +703,8 @@ export class Mercado {
     }
     // 28/12/2026: a IA também não oferece 150 M€ ou mais por quem não o justifica (antes só o pedido e o leilão tinham tecto).
     if (tipo === 'transferencia' && maximo >= PRECO.caro.limiar && vend !== this.util?.clube && comprador !== this.util?.clube) {
-      const t = (x: number) => tectoCaroJogador(this.w, j, dia, valorMercado(this.w, j, dia, this.w.economia!.inflacao), x);
-      oferta = t(oferta); maximo = t(maximo);
+      const t = tectoComprador(this.w, this, j, comprador, dia, valorMercado(this.w, j, dia, this.w.economia!.inflacao));
+      oferta = Math.min(oferta, t); maximo = Math.min(maximo, t);
     }
     const n: Negocio = {
       id: ++this.seq, tipo, jogador: j, vendedor: vend, comprador, estado: tipo === 'livre' || tipo === 'pre_contrato' ? 'termos' : 'oferta',
@@ -823,7 +825,7 @@ export class Mercado {
           ganha = [n, ...outros].sort((a, b) => b.maximo - a.maximo)[0];
           let final = Math.min(ganha.maximo, preco);
           // 27/12/2026: o leilão também respeita o tecto dos negócios muito caros (≥ 150 M€ só por quem o justifica).
-          if (n.tipo === 'transferencia' && !vendeUtil) final = tectoCaroJogador(w, n.jogador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao), final);
+          if (n.tipo === 'transferencia' && !vendeUtil) final = Math.min(final, ganha.comprador === this.util?.clube ? tectoCaroJogador(w, n.jogador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao), final) : tectoComprador(w, this, n.jogador, ganha.comprador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao)));
           ganha.oferta = Math.round(Math.max(ganha.oferta, final) / 10000) * 10000;
           for (const x of [n, ...outros]) x.rondas.push({ dia: n.dia, texto: `leilão entre ${[n, ...outros].map((y) => w.clubes[y.comprador].nome).join(' e ')}: o preço sobe até ${M(ganha.oferta)}` });
         }
@@ -1642,6 +1644,7 @@ export class Mercado {
       const ritmo = pico > 1 ? 1 : Math.max(0.3, 1 + EFEITO_DD.planeamento_prob * dN('planeamento'));
       const nCand = Math.max(5, Math.round(EFEITO_DD.candidatos_base + EFEITO_DD.candidatos_por_ponto * dN('rede')));
       const bNatural = PLANO_PLANTEL.bonus_natural * (1 + EFEITO_DD.adaptacao_natural * dN('adaptacao'));
+      this.grandeGolpe(c, segunda, plano, pl);
       for (const n of nec.slice(0, Math.min(PLANO_PLANTEL.tentativas_max, Math.max(PLANO_PLANTEL.tentativas_semana, nProf)))) {
         if (!rng.chance(Math.min(0.95, IA.prob_abordagem * pico * ritmo))) continue;
         // Orçamento da janela: o maior entre o da caixa e uma fracção da receita (pela ambição), mais as vendas da janela, até ao tecto.
@@ -1718,6 +1721,7 @@ export class Mercado {
           const pp = precoEsperado(w, this, j, c, segunda, this.ordem.get(j) ?? 99);
           const clau = this.contratos.clausula[j];
           const custo = Math.min(pp.preco, clau > 0 ? clau : Infinity);
+          if (custo >= PRECO.caro.limiar && custo > tectoComprador(w, this, j, c, segunda, pp.valor)) continue;
           if (custo > orcN || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
           // A estrela escolhe-se pelo nível (o custo só desempata); as outras pelo nível face ao custo.
           const v = est - n.nivelMin - descontoCarga(w, j, plano.jogos ?? 0) - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] || this.oferecidoAgente.has(j) ? 2 : 0) + (natural(j, n) ? bNatural : 0)
@@ -1761,6 +1765,44 @@ export class Mercado {
         if (nt) nt.porque = `${ddc ? `DD ${ddc.nome}` : 'direcção'}: ${n.texto}`;
       }
     }
+  }
+
+  /** Grande golpe do Verão (29/12/2026, PRECO.caro.golpe): um clube rico que gasta em estrelas vai a uma das mais valiosas do mundo. Só
+   *  com dinheiro, dentro do limite do plantel, e se ela melhorar mesmo o onze. Sorteio próprio (não mexe nos outros negócios). */
+  private grandeGolpe(c: number, segunda: number, plano: PlanoClube, pl: number[]) {
+    const w = this.w, st = w.jogadores!, e = w.economia!, s = e.clubes, K = PRECO.caro, G = K.golpe, R = s.receitaPrevista[c];
+    const mes = new Date(segunda * 864e5).getUTCMonth(), ano = new Date(segunda * 864e5).getUTCFullYear();
+    if (c === this.util?.clube || mes < 5 || mes > 7 || R < K.grande.receita || s.saude[c] > 0 || this.margemRestricaoFfp(c) !== null) return;
+    if (!K.arquetipos.includes(e.ia?.arquetipo[c] ?? '') && R < K.grande.receita_topo) return;
+    const rng = Rng.de(w.semente, 'golpe', w.clubes[c].id, ano);
+    if (!rng.chance(G.chance)) return;
+    const caros = this.registo.filter((r) => r.fee >= K.limiar && r.dia > segunda - 330);
+    if (caros.length >= G.max_epoca || caros.some((r) => r.para === c)) return;
+    if (this.negocios.some((n) => n.comprador === c && n.golpe && n.estado !== 'falhou' && n.estado !== 'concluido')) return;
+    const pagavel = Math.max(0, s.caixa[c] - (IA.reserva_meses / 12) * e.despesaAnual(c)) + folgaFinanciamento(e, c), PC = this.poderCompra(c);
+    const max = Math.min(G.negocio * R, pagavel, PC.tecto * R - (this.gastoJanela.get(c) ?? 0));
+    if (max < K.limiar) return;
+    const dn = e.donos[c], limitePSR = (IA.psr.custo_plantel_max + (dn ? IA.psr.bonus_dono[dn.tipo] ?? 0 : 0)) * R, custoPl = this.custoPlantel(c, segunda);
+    // O titular mais fraco de cada posição natural.
+    const titular = new Map<number, number>();
+    for (const j of pl) if (plano.lugar.get(j)?.titular) titular.set(st.posNat[j], Math.min(titular.get(st.posNat[j]) ?? 99, st.ovrNat(j)));
+    let melhor = -1, mv = 0, mp = 0;
+    for (let j = 0; j < st.n; j++) {
+      const t = titular.get(st.posNat[j]), v = st.clube[j];
+      if (t === undefined || v < 0 || v === c || w.liga[v] < 0 || w.reputacao[v] > w.reputacao[c] + G.acima || st.ovrNat(j) < t + G.melhoria || st.idade(j, segunda) > 29 || !elegivel(w, c, j) || this.contratos.emprestimo.has(j)) continue;
+      const valor = valorMercado(w, j, segunda, e.inflacao);
+      if (valor < K.valor_min * (1 + K.folga) || v === this.util?.clube || falhouHaPouco(this, c, j, segunda) || !podeSair(w, this, j, c, segunda, this.ordem.get(j) ?? 99)) continue;
+      const preco = precoEsperado(w, this, j, c, segunda, this.ordem.get(j) ?? 99).preco;
+      if (preco > max || preco > tectoComprador(w, this, j, c, segunda, valor) || this.inscricaoEntrada(j, c, 'transferencia', false)) continue;
+      if (custoPl + this.salarioMercado(j, c, segunda) + preco / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
+      const x = st.ovrNat(j) - t + rng.next() * 6;
+      if (x > mv) { mv = x; melhor = j; mp = preco; }
+    }
+    if (melhor < 0) return;
+    const n = this.abrir('transferencia', melhor, c, segunda + rng.int(0, 4), mp * IA.oferta_inicial[1], Math.min(max, mp * 1.15), rng);
+    if (!n) return;
+    n.golpe = true; n.estrela = true;
+    n.porque = `direcção: quer ${st.nomes[melhor]} como a grande contratação do Verão`;
   }
 
   /** Há lugar para mais um jogador da posição natural de j? (25/12/2026: nem reforços nem excedentes a mais no mesmo sítio;
