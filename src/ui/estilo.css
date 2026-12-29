@@ -1025,7 +1025,7 @@ body.ed-aberto { overflow: hidden; }
 .ed-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .ed-topo h2 { margin: 0; font-size: 20px; }
 .ed-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; }
-.ed-filtros input, .ed-filtros select, .ed-c input, .ed-c select, .ed-caixa input { background: var(--cartao-2); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 9px 10px; font: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
+.ed-filtros input, .ed-filtros select, .ed-c input, .ed-c select, .ed-caixa input, .ed-caixa select { background: var(--cartao-2); color: var(--texto); border: 1px solid var(--linha); border-radius: 8px; padding: 9px 10px; font: inherit; min-width: 0; width: 100%; box-sizing: border-box; }
 .ed-conta { color: var(--suave); font-size: 13px; margin: 6px 0; }
 .ed-tabela { overflow-x: auto; border: 1px solid var(--linha); border-radius: 10px; background: var(--cartao); }
 .ed-tabela table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -1680,3 +1680,17 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 .div-campo input { width: 100%; height: 48px; padding: 0 44px 0 12px; text-align: right; font-family: var(--f-num); font-size: 22px; font-weight: 600; color: var(--texto); background: var(--cartao-2); border: 1px solid var(--linha); border-radius: 10px; }
 .div-nota.mau { color: var(--mau); } .div-fim { display: flex; justify-content: flex-end; gap: 8px; } .div-fim[hidden] { display: none; } .div-fim .btn { min-height: 44px; min-width: 110px; }
 @media (max-width: 480px) { .div-linha { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* Galeria de rostos do editor (Prompt 34). */
+.gr-caixa { width: min(760px, 96vw); max-height: 92dvh; display: flex; flex-direction: column; }
+.gr-caixa .ed-topo { margin-bottom: 8px; }
+.gr-caixa .ed-topo h3 { margin: 0; }
+.gr-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.gr-filtros label { display: grid; gap: 3px; font-size: 12px; color: var(--suave); }
+.gr-filtros select { width: 100%; min-width: 0; }
+.gr-lista { display: grid; grid-auto-rows: max-content; align-content: start; flex: 1; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.gr-rosto { position: relative; padding: 0; border: 1px solid var(--linha); border-radius: 10px; background: #fff; overflow: hidden; cursor: pointer; }
+.gr-rosto img { display: block; width: 100%; aspect-ratio: 5 / 6; height: auto; object-fit: cover; }
+.gr-res img { opacity: .55; }
+.gr-dono { position: absolute; inset: auto 0 0 0; padding: 3px 4px; font-size: 11px; line-height: 1.2; color: #fff; background: rgba(0, 0, 0, .72); overflow-wrap: anywhere; }
+.gr-mais { grid-column: 1 / -1; }

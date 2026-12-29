@@ -33,14 +33,14 @@ export interface PessoaVista { nome: string; cargo: string; foto?: string | null
 export function pessoaTreinador(w: World, c: number): PessoaVista | null {
   const t = w.motor?.treinadores[c];
   if (!t) return null;
-  return { nome: t.nome, cargo: 'Treinador', foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c) };
+  return { nome: t.nome, cargo: 'Treinador', foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c, t.exJogador) };
 }
 
 /** Membro do staff de um cargo (o de maior nível). */
 export function pessoaStaff(w: World, c: number, cargo: string, rotulo: string): PessoaVista | null {
   const m = [...(w.economia?.staff.porClube[c] ?? [])].filter((x) => x.cargo === cargo).sort((a, b) => b.nivel - a.nivel)[0];
   if (!m) return null;
-  return { nome: m.nome, cargo: rotulo, foto: fotoPessoa('staff', m.id, m.exJogador) ?? fotoPorNome(m.nome, m.origem), rosto: rostoPessoa(w, m.id, m.pais, m.idade, c) };
+  return { nome: m.nome, cargo: rotulo, foto: fotoPessoa('staff', m.id, m.exJogador) ?? fotoPorNome(m.nome, m.origem), rosto: rostoPessoa(w, m.id, m.pais, m.idade, c, m.exJogador) };
 }
 
 export interface LinhaAmigavel { adversario: string; nome: string; cores: [string, string]; pais: string; reputacao: number; dia: number; data: string; local: LocalAmigavel; razao: string; resultado: string | null }

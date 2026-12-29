@@ -8,6 +8,7 @@ import { EDITOR } from '../config/editor.ts';
 import { corpoJogador } from '../academia/academia.ts';
 import type { World } from '../engine/world.ts';
 import { fotosGaleria } from './runtime.ts';
+import { rostoDoCaminho } from '../players/rostosPacote2.ts';
 import { aplicarJogador, valoresJogador } from './aplicar.ts';
 import { aplicarEntidade, chaveFoto, fichaEntidade, existeEntidade, entidadeGerada } from './entidades.ts';
 import { idReal } from '../players/fotosEditadas.ts';
@@ -208,7 +209,8 @@ export function camadaActual(w: World, dia: number, r: { edicoes?: CamadaEdicoes
   for (const [k, orig] of [...originais.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const i = k.indexOf(':'), alvo = k.slice(0, i) as AlvoEditor, id = k.slice(i + 1);
     const act = plano(w, alvo, id, dia), campos = Object.keys(orig);
-    if (w.fonte !== 'fm27') delete act.foto;
+    // Modo publicável: só saem rostos da galeria (o vazio só conta quando apaga um rosto da camada de base).
+    if (w.fonte !== 'fm27' && !rostoDoCaminho(String(act.foto ?? '')) && !(c[alvo] as Record<string, { foto?: string }> | undefined)?.[id]?.foto) delete act.foto;
     const e = edicaoDePlano(alvo, act, campos.filter((x) => x in act));
     if (alvo === 'jogador') c = fundirJogador(c, id, { ...(e as EdicaoJogador), ...(idReal(id) ? {} : { _semente: w.semente }) });
     else c = fundirPlano(c, alvo, id, { ...(e as EdicaoPlana), ...(entidadeGerada(w, alvo, id) ? { _semente: w.semente } : {}) });

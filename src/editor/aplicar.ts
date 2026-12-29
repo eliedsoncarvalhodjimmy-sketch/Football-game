@@ -9,6 +9,7 @@ import type { World } from '../engine/world.ts';
 import type { PlayerStore } from '../players/store.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import { fisicoEditado, fotosGaleria } from './runtime.ts';
+import { fotoAplicavel } from '../players/rostosPacote2.ts';
 import { validarJogador, type CamadaEdicoes, type EdicaoJogador } from './camada.ts';
 import { aplicarEntidade, existeEntidade } from './entidades.ts';
 
@@ -40,7 +41,7 @@ export function aplicarJogador(w: World, id: string, e: EdicaoJogador): number {
   if (e.ocu) for (const [k, v] of Object.entries(e.ocu)) st.ocu[j * N_OCU + IDX_OCU[k as keyof typeof IDX_OCU]] = Math.round(v);
   if (e.posicao !== undefined) { st.posNat[j] = IDX_POS[e.posicao as keyof typeof IDX_POS]; st.fam[j * N_POS + st.posNat[j]] = 20; }
   if (e.fam) for (const [k, v] of Object.entries(e.fam)) st.fam[j * N_POS + IDX_POS[k as keyof typeof IDX_POS]] = Math.round(v);
-  if (e.foto !== undefined && w.fonte === 'fm27') { if (e.foto) fotosGaleria.set(id, e.foto); else fotosGaleria.delete(id); }
+  if (e.foto !== undefined && fotoAplicavel(w.fonte, e.foto)) { if (e.foto) fotosGaleria.set(id, e.foto); else fotosGaleria.delete(id); }
   st.recalcular(j);
   // O potencial nunca fica abaixo do OVR natural; o tecto editado é o do utilizador (sem a regra do OVR, que o puxava para cima).
   if (e.potencial !== undefined) st.pot[j] = Math.max(1, Math.min(100, Math.round(e.potencial)));

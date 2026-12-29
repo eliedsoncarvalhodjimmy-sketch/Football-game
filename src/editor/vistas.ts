@@ -7,6 +7,7 @@ import { EDITOR } from '../config/editor.ts';
 import { ATRIBUTOS_DERIVADOS } from '../fm27/jogador.ts';
 import { corpoJogador } from '../academia/academia.ts';
 import { fotoJogador } from '../players/fotosEditadas.ts';
+import { caminhoAvatar } from '../players/rostosPacote2.ts';
 import { valorMercado } from '../mercado/valor.ts';
 import type { World } from '../engine/world.ts';
 import { avisosJogador, type CamadaEdicoes, type EdicaoJogador } from './camada.ts';
@@ -91,7 +92,7 @@ export function vistaEditorJogador(w: World, id: string, dia: number, camada: Ca
     leitura: { contrato: st.fimContrato[j] > 0 ? new Date(st.fimContrato[j] * 86400000).toISOString().slice(0, 10) : null, salario: st.salario[j], valor: Math.round(valorMercado(w, j, dia)) },
     resultado: res,
     avisos: avisosJogador({ altura_cm: f.altura_cm, peso_kg: f.peso_kg, idade: res.idade }),
-    foto: fotoJogador(id),
+    foto: fotoJogador(id) ?? caminhoAvatar(id),
     atributos: ATRIBUTOS.map((a) => ({ id: a.id, nome: a.nome as string, grupo: a.grupo, derivado: derivados.has(a.id) })),
     ocultos: OCULTOS.map((o) => ({ id: o.id, nome: o.nome as string })),
     posicoes: POSICOES.map((p) => ({ id: p, nome: NOME_POSICAO[p] })),

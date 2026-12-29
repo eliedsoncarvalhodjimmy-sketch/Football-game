@@ -6,7 +6,7 @@ import { vistaEntrosamentoPlantel, type VistaEntrosamentoPlantel } from './vista
 import { PREMIOS_HISTORICO } from '../config/historico.ts';
 import { emprestadosDe } from '../mercado/emprestados.ts';
 import { numerosDoClube, numeroDe } from '../players/numeros.ts';
-import { rostoPackJogador } from './rostosPack.ts';
+import { rostoDeJogador } from './rostosPack.ts';
 import { previsaoTreino } from '../players/treinoPosicao.ts';
 import { fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
@@ -186,7 +186,7 @@ export function linhaJogador(w: World, j: number, dia: number, escalao: Escalao 
     estado: les ? 'lesionado' : susp ? 'suspenso' : 'apto',
     estadoTexto: les ? `Lesão ${ESTADO.gravidade[st.lesaoTipo[j] - 1]?.tipo ?? ''} · ${textoRegresso(previsaoRegresso(w, j, dia))}`.replace('  ', ' ') : susp ? `Suspenso (${st.suspensao[j]} jogo${st.suspensao[j] > 1 ? 's' : ''})` : 'Apto',
     rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: ac?.juventude.paisRosto(j) ?? pais, idade, posicao: pos, clubeId: c >= 0 ? w.clubes[c].id : '' },
-      { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }),
+      { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, ...rostoDeJogador(w, j) }),
     escalao,
     ...(daNossaAcademia(w, j) ? { academia: true } : {}),
     ...(clubesComPolitica(w).size && basco(w, j) ? { basco: true } : {}),

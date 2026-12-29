@@ -4,6 +4,7 @@
 import { pedir } from './motor.ts';
 import { esc } from './ecras.ts';
 import { recortarFoto } from './recorteFoto.ts';
+import { abrirGaleriaRostos } from './galeriaRostos.ts';
 import { verificarSenhaEditor, mudarSenhaEditor } from '../storage/edicoes.ts';
 import { EDITOR } from '../config/editor.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
@@ -207,7 +208,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
           <section class="ed-sec ed-orig" id="ed-orig" hidden></section>
           ${alvo === 'pais' ? '' : `<section class="ed-sec"><h3>${esc(v.fotoRot)}</h3><div class="ed-foto"><div class="ed-fotoprev" id="ed-fp">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : `<span class="rot">sem ${alvo === 'clube' ? 'escudo carregado' : 'foto'}</span>`}</div>
             ${alvo === 'clube' ? '<div><div class="rot">Escudo genérico (cores)</div><div id="ed-escudo"></div></div>' : ''}
-            <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar ${alvo === 'clube' ? 'escudo' : 'foto'}<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-tirafoto">Remover</button>` : '<span class="rot">As imagens só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos e escudos genéricos.</span>'}</div></div></section>`}
+            <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar ${alvo === 'clube' ? 'escudo' : 'foto'}<input type="file" accept="image/*" id="ed-ficheiro" hidden></label>${alvo === 'treinador' || alvo === 'staff' ? '<button class="btn" id="ed-galeria">Escolher rosto</button>' : ''}<button class="btn" id="ed-tirafoto">Remover</button>` : alvo === 'treinador' || alvo === 'staff' ? '<button class="btn" id="ed-galeria">Escolher rosto</button><button class="btn" id="ed-tirafoto">Remover</button><span class="rot">As fotos carregadas só se usam com os dados privados (FM27).</span>' : '<span class="rot">As imagens só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos e escudos genéricos.</span>'}</div></div></section>`}
           ${v.seccoes.map((sec) => `<section class="ed-sec"><h3>${esc(sec.titulo)}</h3>${sec.nota ? `<div class="rot" style="margin-bottom:8px">${esc(sec.nota)}</div>` : ''}<div class="ed-grelha">${sec.campos.map((c) => `<label class="ed-c"><span>${rot(c)}</span>${input(c)}</label>`).join('')}</div></section>`).join('')}
         </div>
         <aside class="ed-res"><h4>Só leitura</h4>${v.leitura.map(([k, x]) => `<div class="ed-lin">${esc(k)} <b>${esc(x)}</b></div>`).join('')}${v.real ? '' : ''}</aside>
@@ -227,6 +228,10 @@ export async function abrirEditor(ctx: ContextoEditor) {
       if (url) { foto = url; fundo.querySelector('#ed-fp')!.innerHTML = `<img src="${url}" alt="">`; }
     });
     fundo.querySelector('#ed-tirafoto')?.addEventListener('click', () => { foto = ''; fundo.querySelector('#ed-fp')!.innerHTML = '<span class="rot">sem imagem</span>'; });
+    fundo.querySelector('#ed-galeria')?.addEventListener('click', async () => {
+      const url = await abrirGaleriaRostos('s', (await vista<'editorRostos'>({ ecra: 'editorRostos' })).dados);
+      if (url) { foto = url; fundo.querySelector('#ed-fp')!.innerHTML = `<img src="${url}" alt="">`; }
+    });
     fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
     for (const b of ['#ed-volta', '#ed-cancela']) fundo.querySelector(b)!.addEventListener('click', () => void lista());
     fundo.querySelector('#ed-grava')!.addEventListener('click', async () => {
@@ -258,7 +263,7 @@ export async function abrirEditor(ctx: ContextoEditor) {
         <div class="ed-form">
           <section class="ed-sec ed-orig" id="ed-orig" hidden></section>
           <section class="ed-sec"><h3>Foto</h3><div class="ed-foto"><div class="ed-fotoprev" id="ed-fp">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : '<span class="rot">sem foto</span>'}</div>
-            <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar foto<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-tirafoto">Remover foto</button>` : '<span class="rot">As fotos só se usam com os dados privados (FM27). No modo publicável o jogo mostra os rostos genéricos.</span>'}</div></div></section>
+            <div class="ed-fotobtn">${emFm ? `<label class="btn" style="cursor:pointer">Mudar foto<input type="file" accept="image/*" id="ed-ficheiro" hidden></label><button class="btn" id="ed-galeria">Escolher rosto</button><button class="btn" id="ed-tirafoto">Remover foto</button>` : '<button class="btn" id="ed-galeria">Escolher rosto</button><button class="btn" id="ed-tirafoto">Remover</button><span class="rot">As fotos carregadas só se usam com os dados privados (FM27).</span>'}</div></div></section>
           <section class="ed-sec"><h3>Dados</h3><div class="ed-grelha">
             ${campo('Nome', `<input type="text" data-f="nome" value="${esc(orig.nome)}" maxlength="60">`)}
             ${campo('Nacionalidade', `<select data-f="nacionalidade">${v.paises.map((p) => `<option ${p === orig.nacionalidade ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`)}
@@ -333,6 +338,10 @@ export async function abrirEditor(ctx: ContextoEditor) {
       if (url) { foto = url; fundo.querySelector('#ed-fp')!.innerHTML = `<img src="${url}" alt="">`; }
     });
     fundo.querySelector('#ed-tirafoto')?.addEventListener('click', () => { foto = ''; fundo.querySelector('#ed-fp')!.innerHTML = '<span class="rot">sem foto</span>'; });
+    fundo.querySelector('#ed-galeria')?.addEventListener('click', async () => {
+      const url = await abrirGaleriaRostos('j', (await vista<'editorRostos'>({ ecra: 'editorRostos' })).dados);
+      if (url) { foto = url; fundo.querySelector('#ed-fp')!.innerHTML = `<img src="${url}" alt="">`; }
+    });
     fundo.querySelector('#ed-fechar')!.addEventListener('click', fechar);
     for (const b of ['#ed-volta', '#ed-cancela']) fundo.querySelector(b)!.addEventListener('click', () => void lista());
     fundo.querySelector('#ed-grava')!.addEventListener('click', async () => {

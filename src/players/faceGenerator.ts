@@ -24,6 +24,7 @@ import { generatePlayerFaceSemCache as rostoV1Congelado } from './rostosV1/faceG
 
 import { fotoJogador } from './fotosEditadas.ts';
 import { ficheiroRostoFm27 } from './rostosFm27.ts';
+import { avatarFixo, ficheiroRosto2, SILHUETA, svgSilhueta } from './rostosPacote2.ts';
 
 const BASE_SITIO: string = ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL) ?? '/';
 /** Foto num avatar SVG (viewBox 200×240, cantos arredondados). */
@@ -197,14 +198,18 @@ export interface OpcoesRosto {
   /** Cara fotográfica do pack FM27 (índice; src/players/rostosFm27.ts), escolhida pela vista com o clube à vista. Só
    *  substitui o rosto automático: uma foto escolhida pelo utilizador (edições, galeria) ganha sempre. */
   rostoFm27?: number;
+  /** Rosto da reserva geral escolhido pela vista (id do pacote 2 ou 'rNNN'; Prompt 34): ganha ao automático. */
+  rosto?: string;
+  /** Rostos ilustrados (índices) já usados por colegas de plantel com avatar próprio: o automático passa ao seguinte. */
+  evitar?: ReadonlySet<number>;
 }
 
 /** Algoritmo v2 (o actual): traços + camadas → SVG. */
 /** Índice do rosto ilustrado (v3) do jogador: tom de pele e cor do cabelo dos traços gerados pela nacionalidade; os
  *  rostos de veterano só a partir dos 33 anos. */
-export function rostoDoJogador(p: Player): number {
+export function rostoDoJogador(p: Player, evitar?: ReadonlySet<number>): number {
   const t = gerarTracos(p);
-  return escolherRosto(`${sementeJogador(p)}`, t.pele, t.corCabelo, t.idade >= 33);
+  return escolherRosto(`${sementeJogador(p)}`, t.pele, t.corCabelo, t.idade >= 33, evitar);
 }
 
 /** Cores da pele e do cabelo do jogador (as do rosto ilustrado), para os jogadores no campo 3D. */
@@ -237,10 +242,14 @@ export function generatePlayerFace(player: Player, opcoes: OpcoesRosto = {}): st
   // Foto do Editor de base de dados (uso pessoal, só no fm27; DECISIONS 273).
   const foto = fotoJogador(player.id);
   if (foto) return svgImagem(foto, `fe${player.id.replace(/\W/g, '')}`, opcoes.largura);
+  // Avatar próprio do jogador (Prompt 34; privado) e depois o rosto da reserva geral escolhido pela vista.
+  const ref = avatarFixo(player.id) ?? opcoes.rosto;
+  if (ref) return ref === SILHUETA ? svgSilhueta(opcoes.largura) : svgImagem(`${BASE_SITIO}${ficheiroRosto2(ref)}`, `rp${ref}`, opcoes.largura);
   if (opcoes.rostoFm27 != null && opcoes.rostoFm27 >= 0) return svgImagem(`${BASE_SITIO}${ficheiroRostoFm27(opcoes.rostoFm27)}`, `rf${opcoes.rostoFm27}`, opcoes.largura);
   const versao = player.faceVersion ?? FACE_VERSAO_ATUAL;
   const algoritmo = ALGORITMOS[versao];
   if (!algoritmo) throw new Error(`Versão de rosto desconhecida: ${versao}`);
+  if (opcoes.evitar?.size && versao === 'v3') { const i = rostoDoJogador(player, opcoes.evitar); return svgRostoIlustrado(i, `ri${i}`, opcoes.largura); }
   const kit = opcoes.kit ?? kitDoClube(player.clubeId);
   const idade = clamp(Math.round(player.idade || 25), 15, 45);
   const chave = `${versao}|${player.id}|${nacionalidadeRosto(player)}|${idade}|${kit.primaryColor}|${kit.secondaryColor}|${kit.pattern}|${kit.collar ?? ''}|${opcoes.largura ?? ''}`;

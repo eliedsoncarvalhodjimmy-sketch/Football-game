@@ -28,3 +28,4 @@ dummy-non-existing-folder/
 data/validacao/
 # Música da cerimónia (Prompt 27): extraída do protótipo, sem licença conhecida — só no aparelho, fora do repositório.
 public/audio/cut_cerimonia.mp3
+__pycache__/

@@ -3,6 +3,7 @@
 // (`futceo_edicoes`: jogadores e staff por fm_uid, clubes por id_clube_folhas). Puro: a validação dos ids é no worker.
 import { EDITOR } from '../config/editor.ts';
 import { camadaVazia, validarJogador, type CamadaEdicoes, type EdicaoJogador, type EdicaoPlana } from './camada.ts';
+import { rostoDoCaminho } from '../players/rostosPacote2.ts';
 
 export interface LeituraEdicoes {
   camada: CamadaEdicoes;
@@ -30,7 +31,7 @@ function lerJogador(id: string, e: unknown, erros: string[], avisos: string[]): 
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(e)) {
     if (!CAMPOS_JOGADOR.has(k)) { avisos.push(`jogador ${id}: campo "${k}" ignorado.`); continue; }
-    if (k === 'foto' && v !== '' && (typeof v !== 'string' || !FOTO.test(v))) { erros.push(`jogador ${id}: foto inválida (data URL WebP, JPG ou PNG).`); return null; }
+    if (k === 'foto' && v !== '' && (typeof v !== 'string' || !(FOTO.test(v) || rostoDoCaminho(v)))) { erros.push(`jogador ${id}: foto inválida (data URL WebP, JPG ou PNG).`); return null; }
     out[k] = v;
   }
   const er = validarJogador(out as EdicaoJogador);
@@ -50,7 +51,7 @@ function lerPlano(alvo: string, id: string, e: unknown, erros: string[], avisos:
     else avisos.push(`${alvo} ${id}: campo "${k}" ignorado (valor não é texto nem número).`);
   }
   const foto = e.foto;
-  if (foto !== undefined && foto !== '' && (typeof foto !== 'string' || !FOTO.test(foto))) { erros.push(`${alvo} ${id}: foto inválida.`); return null; }
+  if (foto !== undefined && foto !== '' && (typeof foto !== 'string' || !(FOTO.test(foto) || rostoDoCaminho(foto)))) { erros.push(`${alvo} ${id}: foto inválida.`); return null; }
   const p: EdicaoPlana = { campos };
   if (typeof foto === 'string') p.foto = foto;
   if (typeof e._semente === 'number') p._semente = e._semente;

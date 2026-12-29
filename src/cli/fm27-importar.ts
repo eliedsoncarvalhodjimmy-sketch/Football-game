@@ -32,6 +32,8 @@ for (const [cam, txt] of Object.entries(ficheiros)) { const p = join(saida, cam)
 // Edições do Editor de base de dados (DECISIONS 273): voltam a entrar no pacote refeito.
 // Caras fotográficas do pack FM27 (índice feito por scripts/rostos/pack-fm27-indice.ts).
 if (existsSync(join(RAIZ_REPO, 'data/fm27/rostos-fm27/indice.json'))) writeFileSync(join(saida, '_fm27/rostos.json'), readFileSync(join(RAIZ_REPO, 'data/fm27/rostos-fm27/indice.json'), 'utf8'));
+// Avatares próprios dos principais jogadores (feito por scripts/rostos/avatares-principais.py).
+if (existsSync(join(pasta, 'avatares.json'))) writeFileSync(join(saida, '_fm27/avatares.json'), ler('avatares.json'));
 if (existsSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'))) writeFileSync(join(saida, '_fm27/edicoes.json'), JSON.stringify(JSON.parse(readFileSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'), 'utf8'))));
 // Seleccionadores das selecções (DECISIONS 282; privado): entram no pacote refeito.
 if (existsSync(join(pasta, F.selecoes))) writeFileSync(join(saida, '_fm27/selecoes.json'), JSON.stringify(JSON.parse(ler(F.selecoes))));

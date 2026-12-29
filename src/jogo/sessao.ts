@@ -78,7 +78,7 @@ import type { Mandato } from '../economia/director.ts';
 import { pedirVerba } from '../economia/projeccao.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
-import { rostoPackJogador } from './rostosPack.ts';
+import { marcarRostos2, nomesDosDonos, rostoDeJogador, type MarcaRostos2 } from './rostosPack.ts';
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
 import { vistaMembroStaff, propostaStaff, acharTreinador, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
 import { MercadoUtilizador, type TipoNeg, type PropostaJogador, type RespostaOferta } from '../mercado/mercadoUtilizador.ts';
@@ -224,7 +224,7 @@ export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando[
 export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
   | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'carga' } | { ecra: 'membroStaff'; id: string } | { ecra: 'procuraStaff'; filtros?: FiltrosStaff } | { ecra: 'impactoStaff' } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
-  | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
+  | { ecra: 'editorRostos' } | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
   | { ecra: 'editorEntidades'; alvo: AlvoEntidade; filtros: FiltrosEntidade } | { ecra: 'editorEntidade'; alvo: AlvoEntidade; id: string }
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
   | { ecra: 'reunioes' };
@@ -232,7 +232,7 @@ export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'
   | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
   | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'carga'; dados: VistaCarga } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'procuraStaff'; dados: VistaProcuraStaff } | { ecra: 'impactoStaff'; dados: VistaImpacto } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
-  | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
+  | { ecra: 'editorRostos'; dados: Record<string, string> } | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
   | { ecra: 'editorEntidades'; dados: ReturnType<typeof listaEntidades> } | { ecra: 'editorEntidade'; dados: FichaEntidade }
   | { ecra: 'editorRegisto'; dados: VistaEditorRegisto } | { ecra: 'editorOriginais'; dados: VistaEditorOriginais } | { ecra: 'editorExportar'; dados: CamadaEdicoes }
   | { ecra: 'editorRelatorio'; dados: RelatorioImportacao | null }
@@ -280,6 +280,8 @@ export interface RegistoJogo {
   /** Prompt 17: camada de edições com que a carreira começou (a gravação é auto-suficiente) e marca de save editado. */
   edicoes?: CamadaEdicoes;
   editado?: boolean;
+  /** Prompt 34: marca do pacote 2 de rostos (posta uma vez; sem ela, a gravação é anterior). */
+  rostos2?: MarcaRostos2;
   /** Paragem 3: registo das alterações feitas em carreira e edições importadas que ficaram em quarentena (não se perdem). */
   alteracoes?: Alteracao[];
   quarentenaEdicoes?: CamadaEdicoes;
@@ -420,6 +422,7 @@ export class Sessao {
     this.clube = -1;
     this.carreira = null;
     this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [], ...(camada ? { edicoes: camada, editado: true } : {}) };
+    this.registo.rostos2 = this.w.rostos2 = marcarRostos2(this.w, diaInicioMundo(), this.w.fonte !== 'fm27');
     prog('pronto', 1, 'Mundo pronto');
     return this.paises();
   }
@@ -1102,6 +1105,7 @@ export class Sessao {
     }
     if (p.ecra === 'editorExportar') return { ecra: 'editorExportar', dados: camadaActual(w, dia, this.registo) };
     if (p.ecra === 'editorRelatorio') return { ecra: 'editorRelatorio', dados: this.relatorio };
+    if (p.ecra === 'editorRostos') return { ecra: 'editorRostos', dados: nomesDosDonos(w) };
     if (p.ecra === 'editorLista') return { ecra: 'editorLista', dados: vistaEditorLista(w, p.filtros, dia, this.registo?.edicoes ?? null) };
     if (p.ecra === 'editorEntidades') return { ecra: 'editorEntidades', dados: listaEntidades(w, p.alvo, p.filtros, this.registo?.edicoes?.[p.alvo]) };
     if (p.ecra === 'editorEntidade') return { ecra: 'editorEntidade', dados: fichaEntidade(w, p.alvo, p.id, dia, this.registo?.edicoes?.[p.alvo]?.[p.id]) };
@@ -1432,6 +1436,8 @@ export class Sessao {
     for (let d = this.sim!.diaSemana; d < nd; d++) { aplicarAte(n, d); this.avancarDia(); }
     aplicarAte(n, nd);
     this.registo = { ...r, versaoMotor: VERSAO_MOTOR, semanas: n, dias: nd, comandos: validos, jogos2d: this.registo!.jogos2d };
+    // Prompt 34: gravações anteriores ao pacote 2 de rostos ficam marcadas agora (só quem entrar depois recebe rostos novos).
+    this.registo.rostos2 = this.w!.rostos2 = r.rostos2 ?? marcarRostos2(this.w!, this.hoje, false);
     this.imprensaLida = r.imprensaLida ?? 0;
     this.notifLidas = new Set(r.notifLidas ?? []);
     this.gabineteLido = r.gabineteLido ?? 0;
@@ -1542,7 +1548,7 @@ export class Sessao {
       for (const j of w.plantel[c] ?? []) {
         if (st.clube[j] !== c) continue;
         out[`j${j}`] = generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: st.paises[st.pais[j]] ?? '', idade: Math.floor(st.idade(j, dia)), posicao: POSICOES[st.posNat[j]], clubeId: w.clubes[c].id },
-          { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) });
+          { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, ...rostoDeJogador(w, j) });
       }
     }
     return out;

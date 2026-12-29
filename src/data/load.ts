@@ -1,5 +1,6 @@
 // Carregamento dos pacotes através de uma DataSource.
 import type { IndiceRostosFm27 } from '../players/rostosFm27.ts';
+import type { IndiceAvatares } from '../players/rostosPacote2.ts';
 import type { DadosArranque } from '../engine/arranqueReal.ts';
 import type { IndiceTitulos } from '../fm27/titulos.ts';
 import type { IndiceEdicoes } from '../players/fotosEditadas.ts';
@@ -53,7 +54,7 @@ export interface Dados {
   /** Contagens de registos por pacote e origem, para o validate-pack. */
   contagens: Record<string, Record<string, Record<Origem | 'sem_origem', number>>>;
   /** Importação do FM27 (Prompt 13): assinatura dos ficheiros e clubes donos fora do mundo (empréstimos). */
-  fm27?: { staff?: { fichas: string; topo: string } | null; assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null; rostos?: IndiceRostosFm27 | null; arranque?: DadosArranque | null; titulos?: IndiceTitulos | null } | null;
+  fm27?: { staff?: { fichas: string; topo: string } | null; assinatura: string; externos: { id: string; nome: string }[]; edicoes?: IndiceEdicoes | null; selecoes?: DadosSelecoesFm27 | null; rostos?: IndiceRostosFm27 | null; avatares?: IndiceAvatares | null; arranque?: DadosArranque | null; titulos?: IndiceTitulos | null } | null;
 }
 
 const ORIGENS: Origem[] = ['real', 'gerado', 'teste', 'manual'];
@@ -122,13 +123,15 @@ export async function carregarDados(ds: DataSource): Promise<Dados> {
       } catch (e) { erros.push(`${id}/selecoes.json ou livres.json: ${(e as Error).message}`); }
       // Caras fotográficas do pack FM27 (uso pessoal; src/players/rostosFm27.ts).
       const rosTxt = await ds.lerTexto(id, 'rostos.json');
+      // Avatares próprios dos principais jogadores (Prompt 34; privado).
+      const avaTxt = await ds.lerTexto(id, 'avatares.json');
       // Arranque realista da 1.ª época (relatório do utilizador; privado).
       const arrTxt = await ds.lerTexto(id, 'arranque.json');
       // Títulos reais dos clubes (Prompt 29; privados): fora do mundo e das gravações.
       const titTxt = await ds.lerTexto(id, 'titulos.json');
       // Fichas do staff e treinadores de topo (Prompt 30; privados): lidas só quando o mundo precisa delas.
       const ficTxt = await ds.lerTexto(id, 'staff.csv'), topoTxt = await ds.lerTexto(id, 'staff_topo.csv');
-      if (a) fm27 = { staff: ficTxt ? { fichas: ficTxt, topo: topoTxt ?? '' } : null, assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes, rostos: rosTxt ? json<IndiceRostosFm27>(rosTxt, `${id}/rostos.json`, erros) : null, arranque: arrTxt ? json<DadosArranque>(arrTxt, `${id}/arranque.json`, erros) : null, titulos: titTxt ? json<IndiceTitulos>(titTxt, `${id}/titulos.json`, erros) : null };
+      if (a) fm27 = { staff: ficTxt ? { fichas: ficTxt, topo: topoTxt ?? '' } : null, assinatura: a.assinatura, externos: ext ? parseCsv(ext).map((l) => ({ id: l.id, nome: l.nome })) : [], edicoes: edTxt ? json<IndiceEdicoes>(edTxt, `${id}/edicoes.json`, erros) : null, selecoes, rostos: rosTxt ? json<IndiceRostosFm27>(rosTxt, `${id}/rostos.json`, erros) : null, avatares: avaTxt ? json<IndiceAvatares>(avaTxt, `${id}/avatares.json`, erros) : null, arranque: arrTxt ? json<DadosArranque>(arrTxt, `${id}/arranque.json`, erros) : null, titulos: titTxt ? json<IndiceTitulos>(titTxt, `${id}/titulos.json`, erros) : null };
       continue;
     }
     if (id.startsWith('_')) continue;

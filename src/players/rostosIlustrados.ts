@@ -29,8 +29,8 @@ const TOM_TRACO: Record<HairColorId, Tom> = {
 const POR_PELE: number[][] = Array.from({ length: 8 }, (_, p) => ROSTOS.flatMap((r, i) => (r[0] === p ? [i] : [])));
 const TOM: Tom[] = ROSTOS.map((r) => tomCabelo(r[2]));
 
-/** Índice do rosto de um jogador. `pele` e `cabelo`: os traços do avatar gerado (nacionalidade); `veterano`: 33+ anos. */
-export function escolherRosto(semente: string, pele: number, cabelo: HairColorId, veterano: boolean): number {
+/** Rostos que servem: do tom de pele e, se houver três ou mais, também da cor do cabelo. */
+function candidatos(pele: number, cabelo: HairColorId, veterano: boolean): { lista: number[]; cands: number[] } {
   // Mesmo tom de pele (se faltar, o vizinho mais perto); rostos de veterano só para os mais velhos.
   let cands: number[] = [];
   for (const d of [0, 1, -1, 2, -2]) {
@@ -44,7 +44,18 @@ export function escolherRosto(semente: string, pele: number, cabelo: HairColorId
   const alvo = TOM_TRACO[cabelo];
   const mesmo = cands.filter((i) => TOM[i] === alvo || (alvo === 'escuro' && TOM[i] === 'careca'));
   const lista = mesmo.length >= 3 ? mesmo : cands;
-  return lista[hashSeed(semente) % lista.length];
+  return { lista, cands };
+}
+/** Quantos rostos antigos servem a um tom de pele e a uma cor de cabelo. */
+export const nCandidatos = (pele: number, cabelo: HairColorId) => candidatos(pele, cabelo, false).lista.length;
+
+/** Índice do rosto de um jogador. `pele` e `cabelo`: os traços do avatar gerado (nacionalidade); `veterano`: 33+ anos.
+ *  `evitar`: rostos já usados por colegas de plantel (passa ao seguinte da mesma lista e, esgotada, ao tom vizinho). */
+export function escolherRosto(semente: string, pele: number, cabelo: HairColorId, veterano: boolean, evitar?: ReadonlySet<number>): number {
+  const { lista, cands } = candidatos(pele, cabelo, veterano);
+  const h = hashSeed(semente);
+  if (evitar?.size) for (const l of [lista, cands, ...[1, -1].map((d) => (POR_PELE[pele + d] ?? []).filter((i) => veterano || !ROSTOS[i][3]))]) for (let k = 0; k < l.length; k++) { const i = l[(h + k) % l.length]; if (!evitar.has(i)) return i; }
+  return lista[h % lista.length];
 }
 
 /** Aparência do rosto para os jogadores no campo 3D: cor da pele, cor do cabelo (null = careca) e o tipo de cabelo. */

@@ -4,6 +4,7 @@ import { iniciarCarga } from '../match/carga.ts';
 import { iniciarCoesao } from '../equipa/entrosamento.ts';
 import { novoEstadoFinais } from '../competicoes/finaisUefa/sedes.ts';
 import { definirRostosFm27 } from '../players/rostosFm27.ts';
+import { definirAvatares } from '../players/rostosPacote2.ts';
 import { JanelaPremios } from '../premios/janela.ts';
 import { Prestigio } from '../premios/prestigio.ts';
 import { Nxgn } from '../scouting/nxgn.ts';
@@ -135,6 +136,8 @@ export class World {
   carreiras: import('../players/carreira.ts').CarreiraEpocas | null = null;
   /** Estatísticas da época por jogador, clube e competição (29/12/2026; criado no primeiro jogo). */
   passagens: import('../players/passagens.ts').Passagens | null = null;
+  /** Pacote 2 de rostos (Prompt 34): quem entrou depois desta marca pode receber os rostos novos (cópia de RegistoJogo.rostos2). */
+  rostos2: import('../jogo/rostosPack.ts').MarcaRostos2 | null = null;
   /** Gabinete do presidente: mensagens do treinador e do chefe de recrutamento (só leitura do mundo). */
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
   /** Balneário do clube do utilizador (18/12/2026): queixas, capitão, folga e bónus. */
@@ -253,6 +256,7 @@ export function religarModulos(w: World, d: Dados) {
   ligarStaffFm(d);
   definirFotosEditadas(d.fm27?.edicoes ?? null);
   definirRostosFm27(d.fm27?.rostos ?? null);
+  definirAvatares(d.fm27?.avatares ?? null);
   definirSelecoesFm27(d.fm27?.selecoes ?? null);
   definirTitulos(d.fm27?.titulos ?? null);
   if (w.jogadores && d.fm27) quarentenaFotos((id) => w.jogadores?.idx(id) !== undefined);
@@ -277,6 +281,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   // Fotos da camada de edições: só no fm27; o modo gerado limpa qualquer camada que um mundo anterior tenha deixado.
   definirFotosEditadas(d.fm27?.edicoes ?? null);
   definirRostosFm27(d.fm27?.rostos ?? null);
+  definirAvatares(d.fm27?.avatares ?? null);
   definirSelecoesFm27(d.fm27?.selecoes ?? null);
   definirTitulos(d.fm27?.titulos ?? null);
   // FM27: clubes donos fora do mundo (só para o regresso dos emprestados), sem liga, sem plantel.

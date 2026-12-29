@@ -49,6 +49,9 @@ function candidatas(conj: ConjuntoRosto, pele: number, cabelo: HairColorId): num
   return listas;
 }
 
+/** Quantas caras do pack servem a um tom de pele e a uma cor de cabelo. */
+export const nCandidatasFm27 = (conj: ConjuntoRosto, pele: number, cabelo: HairColorId) => candidatas(conj, pele, cabelo)[0]?.length ?? 0;
+
 /** Cara de uma pessoa (índice) ou -1 se o pack não estiver carregado. `ocupadas`: caras já usadas no clube (nunca a mesma
  *  cara duas vezes no mesmo plantel ou staff); se as preferidas estiverem todas ocupadas, passa à lista seguinte. */
 export function escolherRostoFm27(semente: string, conj: ConjuntoRosto, pele: number, cabelo: HairColorId, ocupadas?: ReadonlySet<number>): number {

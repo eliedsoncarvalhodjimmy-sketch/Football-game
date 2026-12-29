@@ -6,7 +6,7 @@ import { CALENDARIO_PREMIOS as CAL } from '../config/premios.ts';
 import { CERIMONIA_CUTSCENE as CC } from '../config/cerimonia.ts';
 import { ISO2_BANDEIRA } from '../config/bandeiras.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
-import { rostoPackJogador } from './rostosPack.ts';
+import { rostoDeJogador } from './rostosPack.ts';
 import { hash32 } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 
@@ -60,7 +60,7 @@ export function vistaCerimonia(w: World, ano: number, c: number): VistaCerimonia
       return {
         k: `${p.premio}:${j}`, lugar: i + 1, nome: x.jogador, idade, clube: x.clube, cores, pos, pais, bandeira: bandeira(pais),
         rosto: valido ? generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: w.academia?.juventude.paisRosto(j) ?? pais, idade: idade ?? Math.floor(st.idade(j, dia)), posicao: pos, clubeId: clubeIdx >= 0 ? w.clubes[clubeIdx].id : '' },
-          { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, rostoFm27: rostoPackJogador(w, j) }) : '',
+          { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, ...rostoDeJogador(w, j) }) : '',
         j: f ? f.j : null, g: f ? f.g : null, a: f ? f.a : null, titulos: f?.t ?? [],
         gr: f?.gr ? { cs: f.gr[0], gs: f.gr[1], df: f.gr[2], pen: f.gr[3] } : null,
         me: clubeIdx >= 0 ? clubeIdx === c : x.clube === w.clubes[c]?.nome,

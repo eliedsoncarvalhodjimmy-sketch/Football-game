@@ -116,7 +116,8 @@ function pacoteImagens(): Plugin {
       handler() {
         if (!PACOTE_IMAGENS) return;
         const raiz = resolve(__dirname, outDir);
-        for (const pasta of ['rostos', 'logos', 'romano', 'edicoes', 'premios', 'entrada']) {
+        // O pacote 2 de rostos (Prompt 34) fica solto na APK (cada imagem só se lê quando aparece); no link vai num pacote, pelo limite de ficheiros.
+        for (const pasta of ['rostos', ...(process.env.FUTCEO_APK === '1' ? [] : ['rostos2']), 'logos', 'romano', 'edicoes', 'premios', 'entrada']) {
           const dir = resolve(raiz, pasta);
           if (!existsSync(dir)) continue;
           const out: Record<string, string> = {};

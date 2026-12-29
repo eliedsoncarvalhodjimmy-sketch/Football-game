@@ -25,6 +25,7 @@ import { coresComEscudo } from '../data/escudos.ts';
 import { DATA_SOURCE } from '../config/fm27.ts';
 import { EDITOR } from '../config/editor.ts';
 import { fotosGaleria } from './runtime.ts';
+import { fotoAplicavel } from '../players/rostosPacote2.ts';
 
 import type { AlvoEntidade, EdicaoPlana } from './camada.ts';
 export type { AlvoEntidade, EdicaoPlana };
@@ -336,7 +337,7 @@ const cor = (v: string | number, k: string) => { const t = String(v).trim(); if 
 const desconhecido = (k: string): never => { throw new Error(`Campo desconhecido: ${k}.`); };
 
 function aplicarFoto(w: World, alvo: AlvoEntidade, id: string, foto: string | undefined) {
-  if (foto === undefined || w.fonte !== 'fm27') return;
+  if (foto === undefined || !fotoAplicavel(w.fonte, foto)) return;
   if (foto) fotosGaleria.set(chaveFoto(alvo, id), foto); else fotosGaleria.delete(chaveFoto(alvo, id));
 }
 
