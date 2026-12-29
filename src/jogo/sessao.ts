@@ -1,6 +1,7 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { migrarPassagens } from '../players/passagens.ts';
 import { ENTRADA } from '../config/entrada.ts';
 import { siglaTv } from '../config/marcadores.ts';
 import { previsaoRegresso, textoRegresso } from '../staff/efeitos.ts';
@@ -1275,6 +1276,8 @@ export class Sessao {
     if (!w.coesao && w.jogadores) iniciarCoesao(w, this.hoje);
     // 25/12/2026: política do Athletic (gravações antigas: marca os jogadores bascos).
     garantirMarcas(w);
+    // 29/12/2026: estatísticas por clube e competição (gravações antigas com a época a meio).
+    { const t = this.sim?.temporada; if (t) migrarPassagens(w, t.jogos, (c) => t.catComp(c), t.base); }
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);
     w.mercado?.religar();
@@ -1478,6 +1481,7 @@ export class Sessao {
     const prox = t && proximo ? this.jogoResumo(t, proximo) : null;
     const st = w.jogadores!, dia = this.hoje;
     const plantel = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c);
+    const pelo = (j: number) => w.passagens?.noClube(j, c);
     const top = (f: (j: number) => number) => [...plantel].sort((a, b) => f(b) - f(a) || st.ovrNat(b) - st.ovrNat(a)).slice(0, 5)
       .map((j) => ({ jogador: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], v: f(j) }));
     const e = w.economia, s = e?.clubes;
@@ -1506,7 +1510,7 @@ export class Sessao {
       proximo: prox && proximo ? { ...prox, dias: prox.dia - dia, formaMeu: forma(c), formaAdv: forma(proximo.casa === c ? proximo.fora : proximo.casa) } : null,
       objectivo: e?.objectivos[c] ?? '',
       financas: e && s ? { estado: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável', caixa: Math.round(s.caixa[c]), transferencias: Math.round(s.orcTransferencias[c]), massa: Math.round(massa), orcSalarios: Math.round(s.orcSalarios[c]), divida: Math.round(s.divida(c)), receita: Math.round(receita), fairPlay: receita > 0 ? Math.round((massa / receita / e.limiteFairPlay(c)) * 100) : null } : null,
-      destaques: { jogos: top((j) => st.eJogos[j]), golos: top((j) => st.eGolos[j]), assist: top((j) => st.eAssist[j]) },
+      destaques: { jogos: top((j) => pelo(j)?.jogos ?? 0), golos: top((j) => pelo(j)?.golos ?? 0), assist: top((j) => pelo(j)?.assist ?? 0) },
       tarefas,
       diaSemana: sim.diaSemana,
       jogoHoje: this.jogoHoje(),

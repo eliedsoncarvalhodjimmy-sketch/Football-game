@@ -339,8 +339,8 @@ export interface VistaCompeticoes {
   calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
   /** Todos os jogos da competição, por jornada ou fase (28/12/2026). */
   jornadas: VistaJornadas;
-  marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
-  assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean }[];
+  marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean; /** Outros clubes por que jogou nesta prova; clube actual, se já saiu. */ antes: string | null; agora: string | null }[];
+  assistentes: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean; /** Outros clubes por que jogou nesta prova; clube actual, se já saiu. */ antes: string | null; agora: string | null }[];
   historico: { epoca: string; campeao: string; vice: string; terceiro: string; marcador: string; final: string; fonte: string; coresCampeao: [string, string] | null; coresVice: [string, string] | null; grupo: string }[];
   /** Épocas anteriores ao início oficial da competição (à parte da lista). */
   historicoAntes: VistaCompeticoes['historico'];
@@ -435,17 +435,15 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   }).sort((a, b) => a.dia - b.dia).map(({ dia: _d, ...x }) => x);
   // Estatísticas da competição seleccionada (22/12/2026: antes eram as da época toda, em todas as competições): golos e
   // assistências dos jogos desta prova (nas continentais, com o play-off e as eliminatórias).
-  const ids = new Set([id, `${id}_pe`, `${id}_ko`]);
-  const gC = new Map<number, number>(), aC = new Map<number, number>();
-  for (const jg of t?.jogos ?? []) if (ids.has(jg.comp) && jg.ev) for (const k of [0, 1] as const) {
-    for (const x of jg.ev.m[k]) gC.set(x, (gC.get(x) ?? 0) + 1);
-    for (const x of jg.ev.a?.[k] ?? []) aC.set(x, (aC.get(x) ?? 0) + 1);
-  }
-  const pl = [...new Set([...gC.keys(), ...aC.keys()])].filter((j) => st.clube[j] >= 0);
-  const G = (j: number) => gC.get(j) ?? 0, A = (j: number) => aC.get(j) ?? 0;
-  const linha = (j: number) => { const k = st.clube[j]; return { nome: st.nomes[j], clube: w.clubes[k].nome, cores: w.clubes[k].cores, pos: POSICOES[st.posNat[j]], j: null, g: G(j), a: A(j), meu: k === c }; };
-  const marcadores = [...pl].sort((a, b) => G(b) - G(a) || A(b) - A(a)).slice(0, 20).filter((j) => G(j) > 0).map(linha);
-  const assistentes = [...pl].sort((a, b) => A(b) - A(a) || G(b) - G(a)).slice(0, 20).filter((j) => A(j) > 0).map(linha);
+  // 29/12/2026: com os jogos do jogador nesta prova; o clube é aquele por que os fez, e quem já saiu diz para onde.
+  const daProva = t ? w.passagens?.daProva(id) ?? [] : [];
+  const linha = (x: (typeof daProva)[number]) => {
+    const k = x.clubes[x.clubes.length - 1], agora = st.clube[x.j];
+    return { nome: st.nomes[x.j], clube: w.clubes[k].nome, cores: w.clubes[k].cores, pos: POSICOES[st.posNat[x.j]], j: x.jogos, g: x.golos, a: x.assist, meu: k === c,
+      antes: x.clubes.length > 1 ? x.clubes.slice(0, -1).map((y) => w.clubes[y].nome).join(', ') : null, agora: agora === k ? null : agora >= 0 ? w.clubes[agora].nome : 'sem clube' };
+  };
+  const marcadores = daProva.filter((x) => x.golos > 0).sort((a, b) => b.golos - a.golos || a.jogos - b.jogos || b.assist - a.assist || a.j - b.j).slice(0, 20).map(linha);
+  const assistentes = daProva.filter((x) => x.assist > 0).sort((a, b) => b.assist - a.assist || a.jogos - b.jogos || b.golos - a.golos || a.j - b.j).slice(0, 20).map(linha);
   const h = w.historico;
   // Logos no histórico: o nome guardado procura o clube do mundo com o mesmo nome (sem par, fica só o texto).
   const coresDe = coresHistorico(w);

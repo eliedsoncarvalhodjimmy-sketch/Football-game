@@ -391,8 +391,8 @@ export class Temporada {
     const det = (k: 0 | 1) => d2 ? { marcadores: d2.marcadores[k], assistencias: d2.assistencias[k], rematesPor: d2.rematesPor[k], amarelos: d2.amarelos[k], vermelhos: d2.vermelhos[k], minutos: d2.minutos[k],
       entradas: d2.entradas?.[k], lesoes: d2.lesoes?.[k], notas: d2.notas?.[k] } : undefined;
     const cc = this.catComp(j.comp), fcarga = casa.clube === u ? frasesCarga(w, casa, fora, dia, [j.r.gc, j.r.gf]) : fora.clube === u ? frasesCarga(w, fora, casa, dia, [j.r.gf, j.r.gc]) : null;
-    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC, prol[0], cc);
-    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF, prol[1], cc);
+    const rc = registarLado(w, casa, j.r.gc, j.r.gf, xgTot[0], duracao, dia, rng, rival, det(0), ctxC, prol[0], cc, j.comp);
+    const rf = registarLado(w, fora, j.r.gf, j.r.gc, xgTot[1], duracao, dia, rng, rival, det(1), ctxF, prol[1], cc, j.comp);
     const saldo = Math.sign(j.r.gc - j.r.gf);
     for (const [l, r, k] of [[casa, rc, 0], [fora, rf, 1]] as const) reagir(w, l, estr[k].filter((x) => !r.participantes?.includes(x)), (r.participantes ?? []).slice(11), k ? -saldo : saldo, mud[k], dia);
     if (casa.clube === u || fora.clube === u) { const eu = casa.clube === u ? 0 : 1, g: [number, number] = eu ? [j.r.gf, j.r.gc] : [j.r.gc, j.r.gf]; reg.depois(g, fcarga!); }

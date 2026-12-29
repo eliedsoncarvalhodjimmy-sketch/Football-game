@@ -133,6 +133,8 @@ export class World {
   /** Prompt 32: registo da carga física (criado no primeiro jogo; src/match/registoCarga.ts). */
   carga: import('../match/registoCarga.ts').RegistoCarga | null = null;
   carreiras: import('../players/carreira.ts').CarreiraEpocas | null = null;
+  /** Estatísticas da época por jogador, clube e competição (29/12/2026; criado no primeiro jogo). */
+  passagens: import('../players/passagens.ts').Passagens | null = null;
   /** Gabinete do presidente: mensagens do treinador e do chefe de recrutamento (só leitura do mundo). */
   gabinete: import('../gabinete/gabinete.ts').Gabinete | null = null;
   /** Balneário do clube do utilizador (18/12/2026): queixas, capitão, folga e bónus. */

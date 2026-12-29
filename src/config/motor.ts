@@ -10,7 +10,30 @@ export const MOTOR = {
  *  mc_cri 0,22; mo_che 0,6; ext_cla 0,45; ext_inv 0,65; pl_fin 1,2; pl_f9 0,75; pl_piv 1; pl_pre 0,9. */
 export const PESO_MARCADOR_PAPEL: Record<string, number> = {
   gr_cla: 0.001, gr_lib: 0.001, dc_def: 0.09, dc_con: 0.08, lat_def: 0.06, lat_ofe: 0.12, ala: 0.15, mdc_tri: 0.08, mdc_con: 0.1,
-  mc_b2b: 0.32, mc_cri: 0.24, mc_cob: 0.12, mo_10: 0.45, mo_che: 0.55, ext_cla: 0.4, ext_inv: 0.5, pl_fin: 0.8, pl_f9: 0.55, pl_piv: 0.7, pl_pre: 0.65,
+  mc_b2b: 0.32, mc_cri: 0.24, mc_cob: 0.12, mo_10: 0.45, mo_che: 0.55, ext_cla: 0.45, ext_inv: 0.5, pl_fin: 0.8, pl_f9: 0.55, pl_piv: 0.7, pl_pre: 0.65,
+};
+
+/** Peso de cada papel nas assistências (de um jogador típico desse papel). */
+export const PESO_ASSIST_PAPEL: Record<string, number> = {
+  gr_cla: 0.01, gr_lib: 0.03, dc_def: 0.06, dc_con: 0.12, lat_def: 0.18, lat_ofe: 0.4, ala: 0.45, mdc_tri: 0.12, mdc_con: 0.35,
+  mc_b2b: 0.35, mc_cri: 0.6, mc_cob: 0.2, mo_10: 0.8, mo_che: 0.4, ext_cla: 0.7, ext_inv: 0.55, pl_fin: 0.3, pl_f9: 0.6, pl_piv: 0.35, pl_pre: 0.3,
+};
+
+/**
+ * Quem marca e quem assiste (29/12/2026; o utilizador: os foras de série marcam pouco e os melhores marcadores são iguais em
+ * todas as ligas). O peso do papel multiplica-se por (nota do jogador ÷ nota típica do papel) ^ expoente: um jogador normal fica
+ * como estava e um fora de série pesa duas a três vezes mais do que um ponta-de-lança normal.
+ */
+export const AUTORES = {
+  /** Nota típica (0–20) de finalização e de criação por papel (a primeira parte do nome). */
+  golo: { expoente: 3.7, tipica: { gr: 6, dc: 10.2, lat: 10.6, ala: 10.8, mdc: 11.3, mc: 12, mo: 12.2, ext: 12.2, pl: 13.2 } as Record<string, number> },
+  assist: { expoente: 3.3, tipica: { gr: 8, dc: 11.7, lat: 12.8, ala: 13, mdc: 12.6, mc: 13.3, mo: 13.9, ext: 13.8, pl: 12.3 } as Record<string, number> },
+  /** Golos de penálti: a fracção dos golos da equipa que é do marcador de serviço (o melhor em campo pelo atributo Penáltis). */
+  penaltis: 0.09,
+  /** Assistências de bola parada: a fracção que é de quem bate os cantos (o melhor em campo pelo atributo Cantos). */
+  cantos: 0.12,
+  /** Época inspirada ou apagada de cada jogador (desvio do logaritmo; sorteio próprio por jogador e época). */
+  inspiracao: 0.14,
 };
 
 export const RAPIDO = {

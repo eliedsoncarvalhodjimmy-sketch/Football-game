@@ -29,6 +29,8 @@ export interface ArranqueReal {
   momento: Map<number, number>;
   /** Multiplicador do peso de marcador por índice de jogador. */
   marcador: Map<number, number>;
+  /** Momento mínimo dos gigantes na 1.ª época (falta nas gravações anteriores a 29/12/2026). */
+  piso?: Map<number, number>;
 }
 
 const dia = (s: string) => Math.round(new Date(`${s}T00:00:00Z`).getTime() / 86400000);
@@ -61,7 +63,22 @@ export function iniciarArranqueReal(w: World, d: DadosArranque): ArranqueReal {
     const k = cal?.marcadores[`${m.nome}|${m.clube}`] ?? 1 + A.marcador_por_golo_jogo * (m.golos / m.j);
     marcador.set(j, Math.max(A.marcador_min, Math.min(A.marcador_max, k)));
   }
-  return { epoca: d.epoca, diaRef: dia(d.data || A.data_reserva), diaFim: dia(A.fim), momento, marcador };
+  return { epoca: d.epoca, diaRef: dia(d.data || A.data_reserva), diaFim: dia(A.fim), momento, marcador, piso: pisoGigantes(w) };
+}
+
+/** Clubes de grande reputação com o melhor plantel da liga (ARRANQUE_REAL.gigantes). */
+function pisoGigantes(w: World): Map<number, number> {
+  const st = w.jogadores, G = A.gigantes, out = new Map<number, number>();
+  if (st) for (const l of w.ligas) {
+    const nivel = l.clubes.map((c) => { const o = w.plantel[c].map((j) => st.ovrNat(j)).sort((a, b) => b - a).slice(0, G.top); return o.reduce((s, x) => s + x, 0) / Math.max(1, o.length); });
+    const [max, segundo] = [...nivel].sort((a, b) => b - a), repMax = Math.max(...l.clubes.map((c) => w.reputacao[c]));
+    l.clubes.forEach((c, i) => {
+      if (w.reputacao[c] < G.reputacao || nivel[i] < max - G.margem) return;
+      const lider = nivel[i] === max && w.reputacao[c] === repMax;
+      out.set(c, G.piso + (lider ? G.extra * Math.max(0, 1 - (max - segundo) / G.vantagem) : 0));
+    });
+  }
+  return out;
 }
 
 type ComEstilo = Pick<Treinador, 'perfil' | 'formacoes' | 'instrucoes' | 'papeis'>;

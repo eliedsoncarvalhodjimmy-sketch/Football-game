@@ -12,10 +12,10 @@ import { DECISAO } from '../config/decisaoJogador.ts';
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
 import { aplicarEstilos, estiloDe } from './estilos.ts';
 import { entrosamentoOnze, efeitoEntrosamento } from '../equipa/entrosamento.ts';
-import { Rng } from '../core/rng.ts';
+import { hash32, Rng } from '../core/rng.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { IDX_PAPEL, PAPEIS_DA_POSICAO, POSICOES } from '../config/papeis.ts';
-import { PESO_MARCADOR_PAPEL } from '../config/motor.ts';
+import { PESO_ASSIST_PAPEL, AUTORES, PESO_MARCADOR_PAPEL } from '../config/motor.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
 import { ESTADO as E } from '../config/estado.ts';
 import { LESOES_CARGA as LC, RITMO } from '../config/cargaFisica.ts';
@@ -28,6 +28,7 @@ import { ESTATISTICAS_JANELA } from '../config/premios.ts';
 import { passagem } from '../premios/janela.ts';
 import { pesoArranque } from '../engine/arranqueReal.ts';
 import { N_CAT, N_CAT_COMP } from '../players/store.ts';
+import { passagens } from '../players/passagens.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
 import { GOLOS_LIGA, SIMULACAO_ONZE } from '../config/simulacao.ts';
 import { escolherOnze, tendenciaRodar, type EscolhaOnze, type OrientacaoOnze, type ProximoJogo } from './onze.ts';
@@ -69,10 +70,12 @@ export function formaEpoca(w: World, c: number, dia?: number): number {
   const rng = Rng.de(w.semente, 'formaEpoca', w.clubes[c].id, g, w.epocaPorGrupo[g] ?? w.epoca);
   const f = clamp(rng.normal(0, M.forma_epoca.desvio), -M.forma_epoca.limite, M.forma_epoca.limite);
   // Arranque realista da 1.ª época (fm27): o momento do relatório substitui a forma sorteada e desvanece depois.
-  const m = w.arranqueReal?.momento.get(c);
-  if (m === undefined || dia === undefined || g !== 'ago_mai') return f;
+  const a = w.arranqueReal, m = a?.momento.get(c);
+  // Gigantes (29/12/2026): na 1.ª época nunca abaixo do piso.
+  const piso = a?.piso && (w.epocaPorGrupo[g] ?? w.epoca) === a.epoca ? a.piso.get(c) ?? -1 : -1;
+  if (m === undefined || dia === undefined || g !== 'ago_mai') return Math.max(piso, f);
   const k = pesoArranque(w, dia);
-  return m * k + f * (1 - k);
+  return Math.max(piso, m * k + f * (1 - k));
 }
 
 /** Modificadores de uma equipa para um jogo (cada um com limite; total limitado a ±15%). */
@@ -182,13 +185,18 @@ const PESO_MARCADOR: number[] = (() => {
 })();
 const PESO_ASSIST: number[] = (() => {
   const v = new Array(30).fill(0.1);
-  const def: Record<string, number> = {
-    gr_cla: 0.01, gr_lib: 0.03, dc_def: 0.06, dc_con: 0.12, lat_def: 0.18, lat_ofe: 0.4, ala: 0.45, mdc_tri: 0.12, mdc_con: 0.35,
-    mc_b2b: 0.35, mc_cri: 0.6, mc_cob: 0.2, mo_10: 0.8, mo_che: 0.4, ext_cla: 0.7, ext_inv: 0.55, pl_fin: 0.3, pl_f9: 0.6, pl_piv: 0.35, pl_pre: 0.3,
-  };
-  for (const [k, x] of Object.entries(def)) v[IDX_PAPEL[k]] = x;
+  for (const [k, x] of Object.entries(PESO_ASSIST_PAPEL)) v[IDX_PAPEL[k]] = x;
   return v;
 })();
+/** Nota típica de cada papel (AUTORES). */
+const tipicas = (t: Record<string, number>) => { const v = new Array(30).fill(12); for (const k of Object.keys(PESO_MARCADOR_PAPEL)) v[IDX_PAPEL[k]] = t[k.split('_')[0]]; return v as number[]; };
+const TIPICA_GOLO = tipicas(AUTORES.golo.tipica), TIPICA_ASSIST = tipicas(AUTORES.assist.tipica);
+
+/** Época inspirada ou apagada (AUTORES.inspiracao): média 1, igual em todos os jogos da época. */
+export function inspiracao(w: World, j: number, tipo: 'golo' | 'assist'): number {
+  const u = (k: number) => hash32('inspiracao', w.semente, w.epoca, j, tipo, k) / 4294967296, s = AUTORES.inspiracao;
+  return Math.exp(s * 2 * (u(0) + u(1) + u(2) - 1.5) - (s * s) / 2);
+}
 const PESO_CARTAO_POS: Record<string, number> = { GR: 0.2, DC: 1.3, DD: 1.2, DE: 1.2, ALD: 1.1, ALE: 1.1, MDC: 1.4, MC: 1.0, MO: 0.8, ED: 0.7, EE: 0.7, PL: 0.7 };
 
 export interface Participacao {
@@ -206,6 +214,18 @@ function escolherPonderado(rng: Rng, itens: Participacao[], peso: (p: Participac
   let r = rng.next() * s;
   for (const p of itens) if (p.j !== excluir && (r -= peso(p)) < 0) return p;
   return null;
+}
+
+/** Quem bate os penáltis ou os cantos: o melhor nesse atributo entre os que estavam em campo num minuto ao acaso. */
+function batedor(st: PlayerStore, parts: Participacao[], atr: number, rng: Rng): Participacao | null {
+  const minuto = rng.next() * Math.max(...parts.map((p) => p.minutos));
+  let m: Participacao | null = null, v = -1;
+  for (const p of parts) {
+    if (p.pos === 'GR' || (p.titular ? p.minutos < minuto : false) || (!p.titular && minuto < Math.max(...parts.map((q) => q.minutos)) - p.minutos)) continue;
+    const x = st.atr[p.j * N_ATR + atr] + st.ovrNat(p.j) / 100;
+    if (x > v) { v = x; m = p; }
+  }
+  return m;
 }
 
 /** Minutos das substituições planeadas de uma equipa (algumas ao intervalo; no máximo as que o banco permite). */
@@ -317,7 +337,7 @@ function marcadorArranque(w: World, j: number, dia: number): number {
   return k === undefined ? 1 : 1 + (k - 1) * pesoArranque(w, dia);
 }
 
-export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela, golosProl = 0, catComp = -1): ResumoLado {
+export function registarLado(w: World, lado: Lado, golos: number, sofridos: number, xg: number, duracao: number, dia: number, rng: Rng, rival: boolean, d?: DetalheLado, ctx?: CtxJanela, golosProl = 0, catComp = -1, comp = ''): ResumoLado {
   const st = w.jogadores!;
   const eStaff = (a: keyof typeof IFM) => lado.staff?.e[IFM[a]] ?? 0;
   const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng, golos - sofridos);
@@ -327,8 +347,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   for (const x of parts) {
     const fm = x.minutos / duracao;
     pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + pontuacao(st, x.j, 'finalizacao') / 20));
-    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.4 + st.atr[x.j * N_ATR + IDX.fin] / 20) * marcadorArranque(w, x.j, dia));
-    pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (0.4 + pontuacao(st, x.j, 'criacao') / 20));
+    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * (pontuacao(st, x.j, 'finalizacao') / TIPICA_GOLO[x.papel]) ** AUTORES.golo.expoente * inspiracao(w, x.j, 'golo') * marcadorArranque(w, x.j, dia));
+    pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (pontuacao(st, x.j, 'criacao') / TIPICA_ASSIST[x.papel]) ** AUTORES.assist.expoente * inspiracao(w, x.j, 'assist'));
     pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));
   }
   if (d) registarDetalhe(st, r, d);
@@ -342,12 +362,14 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   // 22/12/2026: no motor 2D o prolongamento não é jogado; os golos dele (`golosProl`) ganham autor como no modo rápido.
   for (let g = 0; g < (d ? golosProl : golos); g++) {
     if (rng.chance(RAPIDO.autogolos)) continue; // autogolo do adversário
-    const m = escolherPonderado(rng, parts, (x) => pGolo.get(x.j)!);
+    // Penálti: marca quem os bate, sem assistência.
+    const penalti = rng.chance(AUTORES.penaltis), m = penalti ? batedor(st, parts, IDX.pen, rng) : escolherPonderado(rng, parts, (x) => pGolo.get(x.j)!);
     if (!m) continue;
     st.eGolos[m.j]++;
     r.marcadores.push(m.j);
-    if (rng.chance(RAPIDO.golos_com_assistencia)) {
-      const a = escolherPonderado(rng, parts, (x) => pAssist.get(x.j)!, m.j);
+    if (!penalti && rng.chance(RAPIDO.golos_com_assistencia / (1 - AUTORES.penaltis))) {
+      const canto = rng.chance(AUTORES.cantos) ? batedor(st, parts, IDX.can, rng) : null;
+      const a = canto && canto.j !== m.j ? canto : escolherPonderado(rng, parts, (x) => pAssist.get(x.j)!, m.j);
       if (a) { st.eAssist[a.j]++; r.assistencias.push(a.j); }
     }
   }
@@ -427,7 +449,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     st.minMes[j] += p.minutos;
     st.eNotas[j] += Math.round(nota * 10);
     if (p.pos === 'GR') st.eSofridos[j] += sofridos;
-    if (catComp >= 0) { const ik = j * N_CAT_COMP + catComp; st.kJogos[ik]++; st.kMinutos[ik] += p.minutos; st.kNotas[ik] += Math.round(nota * 10); }
+    if (catComp >= 0) { const ik = j * N_CAT_COMP + catComp; st.kJogos[ik]++; st.kMinutos[ik] += p.minutos; st.kNotas[ik] += Math.round(nota * 10); if (comp) passagens(w).somar(j, lado.clube, comp, { jogos: 1, minutos: p.minutos, notas: Math.round(nota * 10) }); }
     if (ctx) {
       const k = passagem(w, j, lado.clube);
       st.wJogos[j]++;
@@ -444,8 +466,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   if (lado.viagem) for (const j of [...lado.escolha.onze.jogadores, ...lado.escolha.banco]) { consolidar(st, j, dia, ida); marcarViagem(st, j, lado.viagem.volta); }
   for (const j of w.plantel[lado.clube] ?? []) if (dia - st.diaCarga[j] >= 7) consolidar(st, j, dia);
   if (catComp >= 0) {
-    for (const j of r.marcadores) st.kGolos[j * N_CAT_COMP + catComp]++;
-    for (const j of r.assistencias) st.kAssist[j * N_CAT_COMP + catComp]++;
+    for (const j of r.marcadores) { st.kGolos[j * N_CAT_COMP + catComp]++; if (comp) passagens(w).somar(j, lado.clube, comp, { golos: 1 }); }
+    for (const j of r.assistencias) { st.kAssist[j * N_CAT_COMP + catComp]++; if (comp) passagens(w).somar(j, lado.clube, comp, { assist: 1 }); }
   }
   if (ctx) registarJanelaLado(w, lado, parts, r, sofridos, dia, ctx);
   return r;

@@ -449,6 +449,11 @@ td.r, th.r { text-align: right; }
 .hj-tit { font-family: var(--f-num); font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #cfd3da; }
 .hj-grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; }
 .hj-comp table { font-size: 13px; } .hj-comp tr.tot td { border-top: 1px solid rgba(255,255,255,.25); }
+.hj-comp tr.grp td { padding-top: 9px; color: var(--texto); border-top: 1px solid rgba(255,255,255,.14); }
+/* Marcadores e assistentes de uma competição (29/12/2026): jogos e golos sempre à vista no telemóvel. */
+.est-comp { width: 100%; } .est-comp th, .est-comp td { padding-left: 6px; padding-right: 6px; white-space: normal; } .est-comp td.r, .est-comp th { white-space: nowrap; }
+.est-comp .muted { font-size: 12px; } .clb-n { display: inline-flex; align-items: center; gap: 6px; } .clb-sob { display: none; margin-top: 3px; }
+@media (max-width: 620px) { .est-comp .clb { display: none; } .est-comp .clb-sob { display: block; } }
 .hj-est { display: grid; text-align: center; background: #263049; border-radius: 6px; padding: 4px; } .hj-est span { font-size: 11px; color: #b9bcc2; text-transform: uppercase; } .hj-est b { font-family: var(--f-num); font-size: 19px; }
 .hj-est.laranja b { background: #f08a3c; color: #111; border-radius: 4px; margin: 2px auto 0; padding: 0 10px; }
 .hj-pot { display: flex; align-items: center; gap: 10px; background: #1b2236; border-radius: 8px; padding: 8px 12px; } .hj-pot span:first-child { flex: 1; font-family: var(--f-num); font-size: 17px; text-transform: uppercase; }

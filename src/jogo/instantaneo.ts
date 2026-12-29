@@ -59,6 +59,7 @@ import { CacheRatings } from '../match/ratings.ts';
 import { HistoricoMundo } from '../historico/historico.ts';
 import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import { CarreiraEpocas } from '../players/carreira.ts';
+import { Passagens } from '../players/passagens.ts';
 import { PlanosRecrutamento } from '../scouting/planoRecrutamento.ts';
 import { FichasStaff } from '../staff/fichas.ts';
 import { QuadroStaff } from '../staff/quadro.ts';
@@ -71,7 +72,7 @@ const CLASSES: Record<string, abstract new (...a: never[]) => unknown> = {
   Nxgn, Scouting, Conselhos, MissoesJovens, Romano, Imprensa, TreinoPosicao, PlayerStore, ControladorUtilizador, IAClubes,
   ControladorIA, ClubStore, MenteClubes, Direccao, Atractividade, MercadoUtilizador, Contratos, Direitos, Mercado, PlanosPlantel,
   MinutosJogadores, PlanosRecrutamento, LigasJuvenis, Academia, PreTemporada, Gabinete, Balneario, GeradorNomes, StaffMundo, MercadoTreinadores, Carteira,
-  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas, Juventude, ValoresMercado, FichasStaff, QuadroStaff, RegistoCarga,
+  GestaoDividas, Economia, Dividas, VendasCamisolas, CacheAccoes, MotorMundo, Notas2D, CacheRatings, HistoricoMundo, MundoSelecoes, CarreiraEpocas, Passagens, Juventude, ValoresMercado, FichasStaff, QuadroStaff, RegistoCarga,
 };
 const NOME = new Map<object, string>(Object.entries(CLASSES).map(([n, c]) => [c.prototype as object, n]));
 const BASE = new Set<object | null>([Object.prototype, Array.prototype, Map.prototype, Set.prototype, Date.prototype, RegExp.prototype, null]);
@@ -209,7 +210,7 @@ export function completarObjecto(o: Record<string, unknown>, modelo: Map<string,
 /** Campos novos (objectos de classes) que a sessão cria ao abrir um estado antigo, em vez de refazer a carreira. */
 // Prompt 28: `World.finais` (dados simples) não se copia do mundo novo — a simulação cria-o no 1.º dia da gravação antiga;
 // o mesmo com `World.coesao` (25/12/2026), medido pelo tempo do treinador no clube.
-const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']), World: new Set(['finais', 'coesao', 'fichas', 'quadro', 'carga']) };
+const MIGRADOS_NA_SESSAO: Record<string, Set<string>> = { Academia: new Set(['juventude']), IAClubes: new Set(['estilo', 'estiloDesde']), World: new Set(['finais', 'coesao', 'fichas', 'quadro', 'carga', 'passagens']) };
 
 /** Devolve as classes a um estado clonado (sem as funções: o dono religa-as). Com `modelos` (estado de outra
  *  compilação), completa os campos novos; se algum não se puder completar, lança erro (refaz-se a carreira). */

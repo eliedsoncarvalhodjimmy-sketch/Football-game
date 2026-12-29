@@ -11,10 +11,15 @@ export const ARRANQUE_REAL = {
   limite: 0.32,
   /** Multiplicador do peso de marcador dos goleadores listados (limites). */
   marcador_min: 1,
-  marcador_max: 2.5, // 22/12/2026: 4 → 2,5 (goleadores de liga a mais na 1.ª época)
+  marcador_max: 1.5, // 22/12/2026: 4 → 2,5; 29/12/2026: 2,5 → 1,5 (a qualidade já pesa muito mais: AUTORES em motor.ts)
   /** Multiplicador inicial dos goleadores, por golo por jogo real (antes de calibrar). */
   marcador_por_golo_jogo: 1.2,
   /** Calibração (scripts/arranque-real.ts): passo sobre a diferença de pontos por jogo e expoente nos goleadores. */
   calib_passo: 0.15,
   calib_expoente_marcador: 0.7,
+  /** Gigantes na 1.ª época (29/12/2026; pedido do utilizador: três grandes clubes pareciam fracos): os clubes com esta
+   *  reputação e com o melhor plantel da sua liga (média dos 14 melhores a menos de `margem` pontos do melhor) nunca jogam abaixo
+   *  deste momento, seja pela má fase do relatório ou pela forma sorteada. O líder da liga (maior reputação e melhor plantel) com
+   *  menos de `vantagem` pontos sobre o segundo plantel ganha até `extra` (o líder de uma liga muito igual). */
+  gigantes: { reputacao: 86, top: 14, margem: 1.5, piso: 0.055, extra: 0.055, vantagem: 3 },
 } as const;

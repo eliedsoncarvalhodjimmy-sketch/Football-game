@@ -262,14 +262,16 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
     // Potencial dinâmico (Bloco C), com os minutos da época que acaba.
     w.academia?.ajustarPotenciais([...t.ligas.values()].flatMap((c) => c.clubes), dia);
     // Carreira (18/12/2026): a linha da época de cada jogador (clube e selecção), antes de as estatísticas se zerarem.
-    w.carreiras?.fecharEpoca(st, ep, new Set([...t.ligas.values()].flatMap((c) => c.clubes.flatMap((x) => w.plantel[x] ?? []))), grupo === 'ago_mai');
+    w.carreiras?.fecharEpoca(st, ep, new Set([...t.ligas.values()].flatMap((c) => c.clubes.flatMap((x) => w.plantel[x] ?? []))), grupo === 'ago_mai', w.passagens);
     for (const [id, c] of t.ligas) {
       if (w.carga && w.motor) w.carga.fecharEpoca(w, ep, c.clubes, w.motor.clubeUtilizador, id);
       const js = c.clubes.flatMap((x) => w.plantel[x] ?? []);
-      reg.jogadores[id] = js.filter((j) => st.eJogos[j] > 0).sort((a, b) => st.eGolos[b] - st.eGolos[a] || st.eAssist[b] - st.eAssist[a]).slice(0, 10)
-        .map((j) => ({ j, nome: st.nomes[j], clube: st.clube[j], golos: st.eGolos[j], assist: st.eAssist[j], jogos: st.eJogos[j], nota: st.eJogos[j] ? st.eNotas[j] / st.eJogos[j] / 10 : 0 }));
+      // Só o que fizeram nesta liga (29/12/2026: antes contavam todas as provas e os jogos feitos noutras ligas).
+      reg.jogadores[id] = (w.passagens?.daProva(id) ?? []).filter((x) => x.jogos > 0).sort((a, b) => b.golos - a.golos || b.assist - a.assist || a.jogos - b.jogos || a.j - b.j).slice(0, 10)
+        .map((x) => ({ j: x.j, nome: st.nomes[x.j], clube: x.clubes[x.clubes.length - 1], golos: x.golos, assist: x.assist, jogos: x.jogos, nota: x.notas / x.jogos / 10 }));
       st.zerarEstatisticas(js, ep);
     }
+    if (grupo === 'ago_mai') w.passagens?.limpar();
     if (w.mercado) w.mercado.fimDeContratos(t, dia);
     else w.economia?.renovarContratos(t, dia);
     const rngJ = Rng.de(w.semente, 'renovacao', grupo, ep);

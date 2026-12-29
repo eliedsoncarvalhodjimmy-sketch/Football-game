@@ -40,6 +40,9 @@ export function vistaRankings(w: World, clubeUtil: number, compId: string, ambit
     js.push(j);
   }
   const ep = periodo === 'epoca';
+  // Na liga contam só os golos pelos clubes dela (29/12/2026: quem chegou a meio da época não traz os da outra liga).
+  const daLiga = new Set(li >= 0 ? w.ligas[li].clubes : []);
+  const golosEpoca = (j: number) => (amb === 'liga' ? (w.passagens?.de(j) ?? []).reduce((s, x) => s + (daLiga.has(x.clube) ? x.golos : 0), 0) : st.eGolos[j]);
   const linha = (j: number, v: number, estimado: boolean): LinhaRanking => {
     const c = st.clube[j];
     return { id: st.ids[j], nome: st.nomes[j], clube: c >= 0 ? w.clubes[c].nome : 'Sem clube', cores: c >= 0 ? w.clubes[c].cores : null, pais: st.paises[st.pais[j]], pos: POSICOES[st.posNat[j]], v, estimado, meu: c === clubeUtil && c >= 0 };
@@ -49,7 +52,7 @@ export function vistaRankings(w: World, clubeUtil: number, compId: string, ambit
   return {
     ambito: amb, periodo, pais, liga,
     tabelas: [
-      tabela('golos', ep ? 'Melhores marcadores da época (clubes)' : 'Melhores marcadores de sempre (clubes)', ep ? (j) => st.eGolos[j] : (j) => st.cGolos[j], () => false),
+      tabela('golos', ep ? 'Melhores marcadores da época (clubes)' : 'Melhores marcadores de sempre (clubes)', ep ? golosEpoca : (j) => st.cGolos[j], () => false),
       tabela('internacionalizacoes', ep ? 'Mais internacionalizações na época' : 'Mais internacionalizações', ep ? (j) => st.eSelJogos[j] : (j) => st.internacionalizacoes[j], (j) => st.intEstimada[j] === 1),
       tabela('golos_selecao', ep ? 'Melhores marcadores das selecções na época' : 'Melhores marcadores das selecções', ep ? (j) => st.eSelGolos[j] : (j) => st.selGolos[j], () => false),
     ],

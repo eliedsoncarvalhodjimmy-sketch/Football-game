@@ -7,6 +7,7 @@
 // selecção (eSelJogos, eSelGolos); o registo por época (todas as épocas jogadas) é esta tabela compacta.
 import { MAXIMO_CARREIRA, MARCOS_CARREIRA as M } from '../config/carreira.ts';
 import type { PlayerStore } from './store.ts';
+import type { Passagens } from './passagens.ts';
 import type { World } from '../engine/world.ts';
 
 /** Um jogo que se fecha uma vez. */
@@ -38,17 +39,34 @@ export class CarreiraEpocas {
     }
   }
 
+  private linha(j: number, epoca: number, clube: number, x: { jogos: number; golos: number; assist: number }): number {
+    if (this.n === this.rJog.length) this.crescer();
+    const i = this.n++;
+    this.rJog[i] = j; this.rAnt[i] = this.ult[j]; this.ult[j] = i; this.rEpoca[i] = epoca; this.rClube[i] = clube;
+    this.rJogos[i] = Math.min(255, x.jogos); this.rGolos[i] = Math.min(255, Math.max(0, x.golos)); this.rAssist[i] = Math.min(255, Math.max(0, x.assist));
+    this.rSelJogos[i] = 0; this.rSelGolos[i] = 0;
+    return i;
+  }
+
   /** Fim da época de um grupo de calendário: uma linha para cada jogador com jogos pelo clube (os de `clubeJs`) e, se
    *  `selecao` (o grupo de Agosto a Maio, o das janelas FIFA), pela selecção — que então se zera. */
-  fecharEpoca(st: PlayerStore, epoca: number, clubeJs: Set<number>, selecao: boolean) {
+  fecharEpoca(st: PlayerStore, epoca: number, clubeJs: Set<number>, selecao: boolean, passagens: Passagens | null = null) {
     if (this.ult.length < st.n) { const u = new Int32Array(st.cap).fill(-1); u.set(this.ult); this.ult = u; }
     for (let j = 0; j < st.n; j++) {
       const clube = clubeJs.has(j) && st.eJogos[j] > 0, sel = selecao && st.eSelJogos[j] > 0;
       if (!clube && !sel) continue;
-      if (this.n === this.rJog.length) this.crescer();
-      const i = this.n++;
-      this.rJog[i] = j; this.rAnt[i] = this.ult[j]; this.ult[j] = i; this.rEpoca[i] = epoca; this.rClube[i] = clube ? st.clube[j] : -1;
-      this.rJogos[i] = clube ? Math.min(255, st.eJogos[j]) : 0; this.rGolos[i] = clube ? Math.min(255, st.eGolos[j]) : 0; this.rAssist[i] = clube ? Math.min(255, st.eAssist[j]) : 0;
+      // Quem mudou de clube a meio da época tem uma linha por clube (29/12/2026), a do clube actual por fim.
+      const antes = { jogos: 0, golos: 0, assist: 0 };
+      if (clube && passagens) for (const c of new Set(passagens.de(j).map((x) => x.clube))) {
+        if (c === st.clube[j]) continue;
+        const x = passagens.noClube(j, c);
+        if (!x.jogos) continue;
+        this.linha(j, epoca, c, x);
+        antes.jogos += x.jogos; antes.golos += x.golos; antes.assist += x.assist;
+      }
+      const aqui = { jogos: st.eJogos[j] - antes.jogos, golos: st.eGolos[j] - antes.golos, assist: st.eAssist[j] - antes.assist }, tem = clube && aqui.jogos > 0;
+      if (!tem && !sel) continue;
+      const i = this.linha(j, epoca, tem ? st.clube[j] : -1, tem ? aqui : { jogos: 0, golos: 0, assist: 0 });
       this.rSelJogos[i] = sel ? st.eSelJogos[j] : 0; this.rSelGolos[i] = sel ? st.eSelGolos[j] : 0;
     }
     if (selecao) { st.eSelJogos.fill(0); st.eSelGolos.fill(0); }

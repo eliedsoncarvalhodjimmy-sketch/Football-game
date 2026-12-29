@@ -11,7 +11,7 @@ import { previsaoTreino } from '../players/treinoPosicao.ts';
 import { fisicoEdicoes } from '../players/fotosEditadas.ts';
 import { fisicoEditado } from '../editor/runtime.ts';
 import type { World } from '../engine/world.ts';
-import { N_CAT_COMP, type PlayerStore } from '../players/store.ts';
+import { type PlayerStore } from '../players/store.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { ATRIBUTOS, N_ATR, IDX, OCULTOS, type GrupoAtributo, type IdAtributo } from '../config/atributos.ts';
 import { MARCADORES, type IdAccao, type TipoMarcador } from '../config/accoes.ts';
@@ -91,7 +91,7 @@ export interface VistaJogador {
   carga: CargaJogadorVista | null;
   minutos: number; notaMedia: number | null; lesoesEpoca: number;
   /** Época por competição (24/12/2026) e o total (inclui a selecção). */
-  porComp: { comp: string; jogos: number; minutos: number; golos: number; assist: number | null; nota: number | null }[];
+  porComp: { /** Clube por que os fez ('' = selecção ou outras). */ clube: string; comp: string; jogos: number; minutos: number; golos: number; assist: number | null; nota: number | null }[];
   valor: number | null;
   meu: boolean;
   /** Despromoção possível (só no clube do utilizador; 18/12/2026): escalão de destino. */
@@ -209,7 +209,9 @@ export function vistaPlantel(w: World, c: number, dia: number): VistaPlantel {
   const ac = w.academia;
   const ordem = (a: LinhaJogador, b: LinhaJogador) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr;
   const nums = numerosDoClube(w, c);
-  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia), valor: Math.round(valorMercado(w, j, dia)), numero: nums.get(j) })).sort(ordem);
+  // Jogos, golos e assistências só por este clube (29/12/2026; os de antes estão na ficha).
+  const pelo = (j: number) => { const x = w.passagens?.noClube(j, c); return { jogos: x?.jogos ?? 0, golos: x?.golos ?? 0, assist: x?.assist ?? 0 }; };
+  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia), ...pelo(j), valor: Math.round(valorMercado(w, j, dia)), numero: nums.get(j) })).sort(ordem);
   const jov = (lista: number[] | undefined, e: Escalao) => (lista ?? []).filter((j) => st.clube[j] === c).map((j) => linhaJogador(w, j, dia, e)).sort(ordem);
   const emprestados: LinhaEmprestado[] = emprestadosDe(w, c, dia).map((x) => {
     const l = linhaJogador(w, x.j, dia), cl = w.clubes[x.clube];
@@ -311,28 +313,22 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
   };
 }
 
-const NOME_CAT_COMP = ['Liga', 'Taça', 'Supertaça', 'Competições continentais'];
-/** Estatísticas da época por competição: liga, taça, supertaça e continental (nome da prova em que o clube jogou),
- *  «Outras» para o que não cabe nelas (ou o que veio de gravações anteriores a 24/12/2026) e a selecção. */
+/** Estatísticas da época por clube e por competição (29/12/2026: antes por tipo de prova e sempre no clube actual), «Outras»
+ *  para o que não cabe nelas e a selecção. */
 function estatPorComp(w: World, j: number, t: Temporada | null): VistaJogador['porComp'] {
-  const st = w.jogadores!, c = st.clube[j], out: VistaJogador['porComp'] = [];
-  const nomes: (string | null)[] = [null, null, null, null];
-  if (t && c >= 0) for (const g of t.jogos) {
-    if (g.casa !== c && g.fora !== c) continue;
-    const k = t.catComp(g.comp);
-    if (k < 0 || nomes[k]) continue;
-    const base = g.comp.replace(/_(pe|ko)$/, '');
-    nomes[k] = t.comps.find((x) => x.id === g.comp)?.nome ?? t.continentais.get(base)?.nome ?? t.comps.find((x) => x.id === base)?.nome ?? null;
-  }
+  const st = w.jogadores!, out: VistaJogador['porComp'] = [];
+  const nomeProva = (id: string) => t?.comps.find((x) => x.id === id)?.nome ?? t?.continentais.get(id)?.nome ?? id;
+  const l = w.passagens?.de(j) ?? [], ordem = [...new Set(l.map((x) => x.clube))];
+  // O clube actual primeiro; dentro de cada clube, a ordem em que entrou em cada prova, com a liga à frente.
+  ordem.sort((a, b) => Number(b === st.clube[j]) - Number(a === st.clube[j]));
   let sj = 0, sm = 0, sg = 0, sa = 0, sn = 0;
-  for (let k = 0; k < N_CAT_COMP; k++) {
-    const i = j * N_CAT_COMP + k, n = st.kJogos[i];
-    sj += n; sm += st.kMinutos[i]; sg += st.kGolos[i]; sa += st.kAssist[i]; sn += st.kNotas[i];
-    if (n) out.push({ comp: nomes[k] ?? NOME_CAT_COMP[k], jogos: n, minutos: st.kMinutos[i], golos: st.kGolos[i], assist: st.kAssist[i], nota: r1(st.kNotas[i] / n / 10) });
+  for (const c of ordem) for (const x of l.filter((y) => y.clube === c).sort((a, b) => Number(t?.ligas.has(b.comp) ?? false) - Number(t?.ligas.has(a.comp) ?? false))) {
+    sj += x.jogos; sm += x.minutos; sg += x.golos; sa += x.assist; sn += x.notas;
+    out.push({ clube: w.clubes[c]?.nome ?? '—', comp: nomeProva(x.comp), jogos: x.jogos, minutos: x.minutos, golos: x.golos, assist: x.assist, nota: x.jogos ? r1(x.notas / x.jogos / 10) : null });
   }
   const oj = st.eJogos[j] - sj;
-  if (oj > 0) out.push({ comp: 'Outras', jogos: oj, minutos: Math.max(0, st.eMinutos[j] - sm), golos: Math.max(0, st.eGolos[j] - sg), assist: Math.max(0, st.eAssist[j] - sa), nota: r1((st.eNotas[j] - sn) / oj / 10) });
-  if (st.eSelJogos[j]) out.push({ comp: `Selecção (${st.paises[st.pais[j]] ?? ''})`, jogos: st.eSelJogos[j], minutos: 0, golos: st.eSelGolos[j], assist: null, nota: null });
+  if (oj > 0) out.push({ clube: '', comp: 'Outras', jogos: oj, minutos: Math.max(0, st.eMinutos[j] - sm), golos: Math.max(0, st.eGolos[j] - sg), assist: Math.max(0, st.eAssist[j] - sa), nota: r1((st.eNotas[j] - sn) / oj / 10) });
+  if (st.eSelJogos[j]) out.push({ clube: '', comp: `Selecção (${st.paises[st.pais[j]] ?? ''})`, jogos: st.eSelJogos[j], minutos: 0, golos: st.eSelGolos[j], assist: null, nota: null });
   return out;
 }
 
@@ -341,7 +337,16 @@ const epocaTxt = (a: number) => `${a}/${String((a + 1) % 100).padStart(2, '0')}`
 function carreiraJogador(w: World, j: number): VistaJogador['carreira'] {
   const st = w.jogadores!, nomeC = (c: number) => (c >= 0 ? w.clubes[c]?.nome ?? '—' : '—');
   const epocas: VistaJogador['carreira']['epocas'] = [];
-  if (st.eJogos[j] || st.eSelJogos[j]) epocas.push({ epoca: epocaTxt(w.epoca), clube: nomeC(st.clube[j]), jogos: st.eJogos[j], golos: st.eGolos[j], assist: st.eAssist[j], selJogos: st.eSelJogos[j], selGolos: st.eSelGolos[j], actual: true });
+  // Época em curso: uma linha por clube (29/12/2026); a do clube actual leva a selecção.
+  const antes = { jogos: 0, golos: 0, assist: 0 }, saidas: VistaJogador['carreira']['epocas'] = [];
+  for (const c of new Set((w.passagens?.de(j) ?? []).map((x) => x.clube))) {
+    if (c === st.clube[j]) continue;
+    const x = w.passagens!.noClube(j, c);
+    antes.jogos += x.jogos; antes.golos += x.golos; antes.assist += x.assist;
+    saidas.unshift({ epoca: epocaTxt(w.epoca), clube: nomeC(c), ...x, selJogos: 0, selGolos: 0, actual: true });
+  }
+  if (st.eJogos[j] || st.eSelJogos[j]) epocas.push({ epoca: epocaTxt(w.epoca), clube: nomeC(st.clube[j]), jogos: st.eJogos[j] - antes.jogos, golos: st.eGolos[j] - antes.golos, assist: st.eAssist[j] - antes.assist, selJogos: st.eSelJogos[j], selGolos: st.eSelGolos[j], actual: true });
+  epocas.push(...saidas);
   for (const e of w.carreiras?.epocas(j) ?? []) epocas.push({ epoca: epocaTxt(e.epoca), clube: nomeC(e.clube), jogos: e.jogos, golos: e.golos, assist: e.assist, selJogos: e.selJogos, selGolos: e.selGolos, actual: false });
   return {
     epocas,
