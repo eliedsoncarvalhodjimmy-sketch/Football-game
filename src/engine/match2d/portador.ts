@@ -210,7 +210,7 @@ export function avaliarPortador(s: Estado2D, j: Jogador2D, semente: string): Esc
         sucesso = Math.max(sucesso, duelo);
       }
     }
-    const valor = ameaca(dT) - vOrig;
+    const bruto = ameaca(dT) - vOrig, valor = bruto > 0 && dT.x > PORTADOR.ponta_x && origem.x > PORTADOR.ponta_origem_x && r.chave.startsWith('PL') ? bruto * PORTADOR.ponta_valor : bruto;
     const perda = aereo ? dT : { x: (origem.x + dT.x) / 2, y: (origem.y + dT.y) / 2 };
     const custo = ameaca({ x: C.comprimento - perda.x, y: C.largura - perda.y });
     const [dMin, dMax] = PASSE.distancia_ideal;

@@ -161,7 +161,10 @@ export function candidatas(s: Estado2D, j: Jogador2D, cx: ContextoEquipa, outros
     }
     // Largura: os jogadores das alas encostam à linha, à altura da âncora.
     // (Com a bola na zona de cruzamento o extremo do lado contrário deixa a linha: vai ao segundo poste.)
-    if (largo(j) && !(cx.bolaCruzamento && /^(ED|EE|ME|MD)$/.test(j.chave) && Math.abs(cx.bola.y - anc.y) > 25))
+    const X = SB.extremo, ladoAnc = anc.y < C.largura / 2 ? -1 : 1;
+    const dentroArea = /^(ED|EE|ME|MD)$/.test(j.chave) && cx.bola.x > X.bola_x && (cx.bola.y - anc.y) * -ladoAnc > X.lado_m && !cx.maisRecuados.includes(j.id);
+    if (dentroArea) add('OCUPAR_AREA', X.util, paraAbsoluto(e, { x: Math.max(cx.bola.x - 5, Math.min(X.x_max, cx.foraDeJogo - 0.8)), y: C.largura / 2 + ladoAnc * X.dy }));
+    if (largo(j) && !dentroArea && !(cx.bolaCruzamento && /^(ED|EE|ME|MD)$/.test(j.chave) && Math.abs(cx.bola.y - anc.y) > 25))
       add('DAR_LARGURA', 0.9 + (Math.abs(cx.bola.y - anc.y) > 25 && !cx.bolaCruzamento ? 0.3 : 0), paraAbsoluto(e, { x: anc.x, y: anc.y < C.largura / 2 ? SB.largura_m : C.largura - SB.largura_m }));
     // Profundidade: nas costas da linha (com o portador pronto); senão, em linha com o último defensor.
     const espacoAtras = C.comprimento - 6 - cx.foraDeJogo;

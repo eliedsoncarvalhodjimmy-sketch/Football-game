@@ -43,7 +43,11 @@ export const PORTADOR = {
   proteger_max_s: 2,
   /** Remate: valor = xG − x × V(origem) (decisão 190). Com 0,75 havia ~5 remates de pé por equipa (reais: ~10);
    *  DECISIONS 247. */
-  remate_desconto_v: 0.45, // 25/12/2026: 0,66 → 0,45 (havia ~8 remates por equipa; reais 12)
+  /** Passe para o ponta-de-lança perto da área (a mais de `ponta_x`), com a equipa já instalada (portador a mais de
+   *  `ponta_origem_x`; a bola longa não conta): os centrais vigiam-no, por isso o portador conta só com esta fracção da
+   *  ameaça ganha (29/12/2026: recebia quase todas as bolas de golo). */
+  ponta_x: 75, ponta_origem_x: 60, ponta_valor: 0.45,
+  remate_desconto_v: 0.41, // 29/12/2026: 0,45 → 0,41 (extremos na área); 25/12/2026: 0,66 → 0,45 (havia ~8 remates por equipa; reais 12)
   /** Cruzamento rasteiro (atraso, tenso ao primeiro poste): com a linha pelo chão livre (folga ≥ x s) e a menos de y m,
    *  sai rasteiro; DECISIONS 247. */
   cruz_rasteiro_folga: 0.25, cruz_rasteiro_m: 22,
@@ -126,7 +130,7 @@ export const REMATE = {
   /** Um remate que entra até x ticks depois, desviado pelo guarda-redes, pelo poste ou por um defesa, é de quem rematou. */
   desvio_ticks: 15,
   /** Erro do ângulo (rad): (base + por ponto abaixo de 20) × (1 + d ÷ 30) × (1 + pressão). */
-  erro_base: 0.084, erro_ponto: 0.009, pressao: 0.7,
+  erro_base: 0.075, erro_ponto: 0.009, pressao: 0.7,
   /** O erro do remate cresce com a distância: × (1 + d / erro_dist_m). */
   erro_dist_m: 27,
   /** Aponta a x m para dentro do poste do lado oposto ao guarda-redes. */
@@ -201,6 +205,10 @@ export const SEM_BOLA = {
   zonas_area: [[99, 30.5], [98, 39], [94, 34], [86, 34], [90, 26]] as [number, number][], area_max: 4,
   /** Utilidade de ocupar a área (antes 1,3: com a bola no flanco ficavam 1–2 na área; com 1,7 os cruzamentos passavam a faixa e os cantos caíam). */
   area_util: 1.35,
+  /** Extremos no último terço (29/12/2026): com a bola para lá de `bola_x`, o extremo do lado contrário (a mais de `lado_m` da bola, ao
+   *  través) ataca a área ao segundo poste, a `dy` m do eixo e em linha com o último defensor, até `x_max`; o lateral dá a largura. Antes
+   *  ficava colado à linha e o ponta-de-lança fazia quase metade dos remates. */
+  extremo: { bola_x: 66, lado_m: 12, dy: 9, x_max: 96, util: 1.7 },
   /** Largura: a x m da linha lateral. */
   largura_m: 4,
   /** Equilíbrio defensivo: fica pelo menos x m atrás da bola. */
@@ -231,7 +239,7 @@ export const PESO_PAPEL: Record<string, Pesos> = {
   mo_che: { ATACAR_PROFUNDIDADE: 1.1, OCUPAR_AREA: 1.4, APOIO_FRONTAL: 1.0, OFERECER_APOIO: 0.8 },
   ext_cla: { DAR_LARGURA: 1.5, ATACAR_PROFUNDIDADE: 1.0, OCUPAR_AREA: 0.8, MARCAR: 1.0, OFERECER_APOIO: 0.8 },
   ext_inv: { APOIO_FRONTAL: 1.2, ATACAR_PROFUNDIDADE: 1.1, OCUPAR_AREA: 1.0, DAR_LARGURA: 0.7, FECHAR_LINHA_PASSE: 1.0 },
-  pl_fin: { ATACAR_PROFUNDIDADE: 1.5, OCUPAR_AREA: 1.5, OFERECER_APOIO: 0.6, APOIO_FRONTAL: 0.5, PRESSIONAR: 0.7 },
+  pl_fin: { ATACAR_PROFUNDIDADE: 1.3, OCUPAR_AREA: 1.5, OFERECER_APOIO: 0.6, APOIO_FRONTAL: 0.5, PRESSIONAR: 0.7 },
   pl_f9: { APOIO_FRONTAL: 1.5, OFERECER_APOIO: 1.2, ATACAR_PROFUNDIDADE: 0.5, OCUPAR_AREA: 0.9, FECHAR_LINHA_PASSE: 1.1 },
   pl_piv: { OFERECER_APOIO: 1.0, OCUPAR_AREA: 1.5, ATACAR_PROFUNDIDADE: 0.4, PRESSIONAR: 0.5 },
   pl_pre: { ATACAR_PROFUNDIDADE: 1.3, OCUPAR_AREA: 1.2, PRESSIONAR: 1.5 },
