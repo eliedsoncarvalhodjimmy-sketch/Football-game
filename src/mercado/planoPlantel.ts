@@ -55,6 +55,9 @@ export interface PlanoClube {
   insubstituiveis: Set<number>;
 }
 
+/** Índices dos atributos de cada estilo (só leitura). */
+const INDICES = new WeakMap<object, number[]>();
+
 export class PlanosPlantel {
   porClube = new Map<number, PlanoClube>();
   /** Nível médio dos titulares por liga (para o alvo "dos rivais"), recalculado com os planos. */
@@ -81,7 +84,10 @@ export class PlanosPlantel {
     const base = st.ovrPos(j, pos) * factorFamiliaridade(st.fam[j * N_POS + IDX_POS[pos]]);
     const attrs = P.estilo[estilo]?.[ZONA[pos]];
     if (!attrs?.length) return base;
-    const m = attrs.reduce((a, k) => a + st.atr[j * N_ATR + IDX[k as keyof typeof IDX]], 0) / attrs.length;
+    let ks = INDICES.get(attrs), m = 0;
+    if (!ks) INDICES.set(attrs, (ks = attrs.map((k) => IDX[k as keyof typeof IDX])));
+    for (const k of ks) m += st.atr[j * N_ATR + k];
+    m /= ks.length;
     return (1 - P.peso_estilo) * base + P.peso_estilo * m * 5;
   }
 

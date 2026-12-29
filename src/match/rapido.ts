@@ -194,9 +194,17 @@ const TIPICA_GOLO = tipicas(AUTORES.golo.tipica), TIPICA_ASSIST = tipicas(AUTORE
 
 /** Época inspirada ou apagada (AUTORES.inspiracao): média 1, igual em todos os jogos da época. */
 export function inspiracao(w: World, j: number, tipo: 'golo' | 'assist'): number {
+  let m = inspirados.get(w);
+  if (!m || m.epoca !== w.epoca || m.semente !== w.semente || m.golo.length <= j) {
+    const n = Math.max(j + 1, w.jogadores!.n + 2000);
+    inspirados.set(w, (m = { epoca: w.epoca, semente: w.semente, golo: new Float64Array(n), assist: new Float64Array(n) }));
+  }
+  if (m[tipo][j]) return m[tipo][j];
   const u = (k: number) => hash32('inspiracao', w.semente, w.epoca, j, tipo, k) / 4294967296, s = AUTORES.inspiracao;
-  return Math.exp(s * 2 * (u(0) + u(1) + u(2) - 1.5) - (s * s) / 2);
+  return (m[tipo][j] = Math.exp(s * 2 * (u(0) + u(1) + u(2) - 1.5) - (s * s) / 2));
 }
+/** Memória da época (fora da gravação: o mesmo cálculo dá sempre o mesmo). */
+const inspirados = new WeakMap<World, { epoca: number; semente: number; golo: Float64Array; assist: Float64Array }>();
 const PESO_CARTAO_POS: Record<string, number> = { GR: 0.2, DC: 1.3, DD: 1.2, DE: 1.2, ALD: 1.1, ALE: 1.1, MDC: 1.4, MC: 1.0, MO: 0.8, ED: 0.7, EE: 0.7, PL: 0.7 };
 
 export interface Participacao {

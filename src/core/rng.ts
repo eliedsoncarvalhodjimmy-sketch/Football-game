@@ -6,6 +6,14 @@
 export function hash32(...parts: (string | number)[]): number {
   let h = 0x811c9dc5;
   for (const p of parts) {
+    // Inteiros: os mesmos algarismos, sem criar texto (29/12/2026; é a chamada mais frequente do mercado).
+    if (typeof p === 'number' && p >= 0 && p < 1e9 && Number.isInteger(p)) {
+      let d = 1;
+      while (d * 10 <= p) d *= 10;
+      for (let r = p; d >= 1; d = Math.trunc(d / 10)) { const q = (r / d) | 0; r -= q * d; h = Math.imul(h ^ (48 + q), 0x01000193); }
+      h = Math.imul(h ^ 0x7c, 0x01000193);
+      continue;
+    }
     const s = String(p);
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);

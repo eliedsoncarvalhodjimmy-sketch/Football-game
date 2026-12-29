@@ -4,7 +4,12 @@ import type { World } from '../engine/world.ts';
 import { N_CAT_COMP } from './store.ts';
 
 /** Prova de um jogo sem a fase (play-off, eliminatórias): a Champions é uma só. */
-export const provaBase = (comp: string) => comp.replace(/_(pe|ko)$/, '');
+export function provaBase(comp: string): string {
+  let b = bases.get(comp);
+  if (b === undefined) bases.set(comp, (b = comp.replace(/_(pe|ko)$/, '')));
+  return b;
+}
+const bases = new Map<string, string>();
 
 export interface Passagem { j: number; clube: number; comp: string; jogos: number; minutos: number; golos: number; assist: number; /** Soma das notas × 10. */ notas: number }
 

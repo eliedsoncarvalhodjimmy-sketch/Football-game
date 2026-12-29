@@ -155,6 +155,8 @@ export const PLANO_PLANTEL = {
   oferecer: { por_semana: 2, amostra: 24, preco: 0.9, reputacao_acima: 5 },
   /** Ninguém compra nem recebe mais um jogador de uma posição natural em que já tem x (25/12/2026). */
   max_mesma_posicao: 5,
+  /** Um clube da IA não faz mais de x contratações por janela (com as que estão em curso), salvo com o plantel abaixo do mínimo (29/12/2026). */
+  entradas_max: 10,
   /** Clube com o nível dos titulares x pontos abaixo da média da liga: +1 necessidade (luta pela permanência). */
   abaixo_da_liga: 3,
   /** Um jogador não encaixa no sistema (descontente do treinador): nível no sistema < OVR − x. */

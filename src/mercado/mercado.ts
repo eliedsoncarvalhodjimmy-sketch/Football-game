@@ -567,7 +567,7 @@ export class Mercado {
     const out: { j: number; est: number }[] = [];
     for (const j of sc.conhecidos(c)) {
       const d = st.clube[j];
-      if (d < 0 || d === c || w.liga[d] < 0 || !elegivel(w, c, j) || this.grupo(j) !== g || this.contratos.emprestimo.has(j)) continue;
+      if (d < 0 || d === c || this.grupo(j) !== g || w.liga[d] < 0 || !elegivel(w, c, j) || this.contratos.emprestimo.has(j)) continue;
       const id = st.idade(j, dia);
       if (id < i0 || id > i1) continue;
       if (sc.nivel(c, j, dia) < CONHECIMENTO.minimo_alvo) continue;
@@ -696,6 +696,9 @@ export class Mercado {
     if ((tipo === 'transferencia' || tipo === 'clausula') && this.vendivelEm(j) > dia) return null;
     // Proibição de contratar (src/club/proibicao.ts): o clube não abre negócios de entrada.
     if (proibicaoContratar(this.w.economia, comprador) || recusaPolitica(this.w, comprador, j)) return null;
+    // 29/12/2026: ninguém refaz o plantel inteiro numa janela (a IA; o utilizador decide o seu).
+    if (tipo !== 'pre_contrato' && comprador !== this.util?.clube && entradasJanela(this, comprador, dia) + negociosDoComprador(this, comprador).filter((n) => n.estado !== 'falhou' && n.estado !== 'concluido' && n.tipo !== 'pre_contrato').length >= PLANO_PLANTEL.entradas_max
+      && this.plantel(comprador).length >= PLANO_PLANTEL.minimo_plantel) return null;
     const vend = tipo === 'livre' ? -1 : st.clube[j];
     // Deadline Day: nos últimos dias da janela a IA entra em pânico e paga mais (oferta e lance máximo).
     if (tipo === 'transferencia' && this.janelaAberta(comprador, dia) && this.fimJanela(comprador, dia) - dia <= DEADLINE.panico_dias) {

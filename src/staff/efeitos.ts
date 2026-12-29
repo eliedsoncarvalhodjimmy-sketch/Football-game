@@ -138,7 +138,13 @@ export function areasCom(w: World, c: number, entra: { id: string; papel: PapelS
 
 // ---------------------------------------------------------------- treino e evolução (4.2)
 
-const mediaE = (x: EfeitosClube, pesos: Partial<Record<AtributoFM, number>>) => { let s = 0, p = 0; for (const [a, v] of Object.entries(pesos)) { s += v! * x.e[IFM[a as AtributoFM]]; p += v!; } return s / p; };
+const PARES = new WeakMap<object, [number, number][]>();
+const mediaE = (x: EfeitosClube, pesos: Partial<Record<AtributoFM, number>>) => {
+  let l = PARES.get(pesos), s = 0, p = 0;
+  if (!l) PARES.set(pesos, (l = Object.entries(pesos).map(([a, v]) => [IFM[a as AtributoFM], v!])));
+  for (const [k, v] of l) { s += v * x.e[k]; p += v; }
+  return s / p;
+};
 /** Ritmo da evolução pelo staff (fracção, ±TECTOS.fora): `junior` = Sub-21 e Sub-18. */
 export function ritmoTreino(x: EfeitosClube, gr: boolean, junior: boolean): number {
   const t = clamp(mediaE(x, gr ? EVJ.gr : EVJ.campo) - FS.perda * x.falta, -1, 1), J = EVJ.jovens;

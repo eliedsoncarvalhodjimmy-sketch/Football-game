@@ -9,7 +9,7 @@ import { saoRivais } from '../match/rapido.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
 
-interface Contagem { dia: number; n: number; saidas: Map<number, number>; entradas: Map<number, number>; falhados: Set<number>; fala: number }
+interface Contagem { dia: number; n: number; saidas: Map<number, number>; falhados: Set<number>; fala: number }
 const memoria = new WeakMap<Mercado, Contagem>();
 const CHAVE = 1e6;
 
@@ -21,16 +21,15 @@ function inicios(dia: number): [number, number] {
 
 function contar(m: Mercado, dia: number): Contagem {
   let x = memoria.get(m);
-  if (!x || x.dia !== dia) x = { dia, n: -1, saidas: new Map(), entradas: new Map(), falhados: new Set(), fala: -1 };
+  if (!x || x.dia !== dia) x = { dia, n: -1, saidas: new Map(), falhados: new Set(), fala: -1 };
   if (x.n !== m.registo.length) {
-    x.saidas.clear(); x.entradas.clear();
-    const [epoca, janela] = inicios(dia);
+    x.saidas.clear();
+    const [epoca] = inicios(dia);
     for (let i = m.registo.length - 1; i >= 0; i--) {
       const r = m.registo[i];
       if (r.dia < epoca) break;
       if (r.tipo === 'formacao') continue;
       if (r.de >= 0) x.saidas.set(r.de, (x.saidas.get(r.de) ?? 0) + 1);
-      if (r.para >= 0 && r.dia >= janela) x.entradas.set(r.para, (x.entradas.get(r.para) ?? 0) + 1);
     }
     x.n = m.registo.length;
   }
@@ -49,7 +48,20 @@ function contar(m: Mercado, dia: number): Contagem {
 /** Jogadores que saíram do clube desde 1 de Junho (vendas, cláusulas, empréstimos e livres). */
 export const saidasEpoca = (m: Mercado, c: number, dia: number) => contar(m, dia).saidas.get(c) ?? 0;
 /** Jogadores que entraram no clube na janela em curso. */
-export const entradasJanela = (m: Mercado, c: number, dia: number) => contar(m, dia).entradas.get(c) ?? 0;
+export function entradasJanela(m: Mercado, c: number, dia: number): number {
+  const [epoca, janela] = inicios(dia);
+  let x = entradas.get(m);
+  if (!x || x.janela !== janela || x.n !== m.registo.length) {
+    entradas.set(m, (x = { janela, n: m.registo.length, por: new Map() }));
+    for (let i = m.registo.length - 1; i >= 0 && m.registo[i].dia >= epoca; i--) {
+      const r = m.registo[i];
+      if (r.tipo !== 'formacao' && r.para >= 0 && r.dia >= janela) x.por.set(r.para, (x.por.get(r.para) ?? 0) + 1);
+    }
+  }
+  return x.por.get(c) ?? 0;
+}
+/** Memória própria: só muda com a janela e com os negócios fechados (não com o dia). */
+const entradas = new WeakMap<Mercado, { janela: number; n: number; por: Map<number, number> }>();
 /** O clube já falhou um negócio com este jogador há pouco tempo? */
 export const falhouHaPouco = (m: Mercado, c: number, j: number, dia: number) => contar(m, dia).falhados.has(c * CHAVE + j);
 
