@@ -592,6 +592,8 @@ function servicoSim(ligar: boolean) {
 async function relatarFechoAnterior() {
   try {
     const p = (window as unknown as { Capacitor?: { Plugins?: Record<string, Record<string, (() => Promise<{ texto?: string }>) | undefined>> } }).Capacitor?.Plugins?.Simulacao;
+    // 29/12/2026: 20 s abertos sem fechar = arranque bom (senão, a APK oferece o modo leve na abertura seguinte).
+    setTimeout(() => void p?.arranqueOk?.()?.catch(() => undefined), 20000);
     const r = await p?.ultimoFecho?.();
     if (!r?.texto) return;
     registarErro('android', r.texto);

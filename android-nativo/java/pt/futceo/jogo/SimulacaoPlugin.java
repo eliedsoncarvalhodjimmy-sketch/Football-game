@@ -37,6 +37,13 @@ public class SimulacaoPlugin extends Plugin {
     call.resolve(r);
   }
 
+  /** 29/12/2026: a página abriu bem (chamado uns segundos depois de estar pronta). */
+  @PluginMethod
+  public void arranqueOk(PluginCall call) {
+    try { getContext().getSharedPreferences("futceo", android.content.Context.MODE_PRIVATE).edit().putInt("arranques_falhados", 0).apply(); } catch (Exception e) { }
+    call.resolve();
+  }
+
   @PluginMethod
   public void parar(PluginCall call) {
     try {

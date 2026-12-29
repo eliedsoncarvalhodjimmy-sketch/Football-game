@@ -56,6 +56,8 @@ export function registarImagensLocais(imagens: Record<string, Uint8Array>): void
 /** Carrega os pacotes (se o build os tiver) e passa a trocar os caminhos nas imagens que entram na página. */
 export async function iniciarPacoteImagens(base: string): Promise<void> {
   if (typeof __FUTCEO_PACOTE_IMAGENS__ === 'undefined' || !__FUTCEO_PACOTE_IMAGENS__) return;
+  // Modo leve da APK (?leve=1, depois de falhas seguidas ao abrir): sem as imagens em memória.
+  if (new URLSearchParams(location.search).has('leve')) return;
   for (const f of PACOTES) {
     try {
       const r = await fetch(`${base}${f}`);
