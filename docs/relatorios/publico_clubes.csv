@@ -1,214 +1,214 @@
 clube_id,clube,liga,jogos,publico_medio,lotacao,ocupacao_pct,melhor_casa,pior_casa,bilhetes_epoca,preco_bilhete_epoca,origem
-africa_unificada_001,"Ikekope City",AFR1,23,24131,26400,91.4,26400,20986,6045,120,gerado
-africa_unificada_002,"Racing Ngoussou",AFR1,23,21038,27800,75.7,23292,18720,5260,109,gerado
-africa_unificada_003,"Royal Adetsho",AFR1,23,14338,19600,73.2,15392,12567,3776,99,gerado
-africa_unificada_004,"Ittihad Bir Kebira",AFR1,23,12985,26200,49.6,14347,11579,3628,92,gerado
-africa_unificada_005,"Olympique Dar Ghaba",AFR1,23,5746,14400,39.9,6421,5303,1618,212,gerado
-africa_unificada_006,"Nadi Bir Hajar",AFR1,23,7569,17900,42.3,8978,6931,2019,167,gerado
-africa_unificada_007,"US Lumbakoro",AFR1,23,7631,18500,41.2,8752,6717,1845,194,gerado
-africa_unificada_008,"Chabab Dar Mrah",AFR1,23,6595,18100,36.4,7705,5635,1626,221,gerado
-africa_unificada_009,"Nadi Dar Lahmar",AFR1,23,5080,16500,30.8,5986,4620,1388,167,gerado
-africa_unificada_010,"Sunyanyi Stars",AFR1,23,3753,13400,28.0,4247,3165,917,228,gerado
-africa_unificada_011,"Ikelolo United",AFR1,23,4101,14500,28.3,4825,3550,1043,223,gerado
-africa_unificada_012,"AS Moyambo",AFR1,23,2802,10200,27.5,3061,2554,704,238,gerado
-africa_unificada_013,"Adenyi Stars",AFR1,23,3259,11900,27.4,3693,2781,784,235,gerado
-africa_unificada_014,"AS Dakounda",AFR1,23,2988,11900,25.1,3239,2616,820,197,gerado
-africa_unificada_015,"Chabab Oued Zitouna",AFR1,23,3188,12500,25.5,3581,2646,808,222,gerado
-africa_unificada_016,"Daring Club Dakoudougou",AFR1,23,2897,12300,23.6,3413,2464,737,223,gerado
-africa_unificada_017,"Étoile de Bordj Ksar Jdid",AFR1,23,3016,13200,22.9,3388,2669,822,194,gerado
-africa_unificada_018,"Olympique Ain Mrah",AFR1,23,3085,14000,22.0,3612,2721,760,219,gerado
-africa_unificada_019,"Chabab Bir Bahri",AFR1,23,1724,7700,22.4,1873,1583,466,178,gerado
-africa_unificada_020,"Zwenyi City",AFR1,23,3338,15100,22.1,3967,3029,876,181,gerado
-africa_unificada_021,"Chabab Bordj Rmel",AFR1,23,3493,16500,21.2,4165,3112,922,170,gerado
-africa_unificada_022,"AS Dakoubé",AFR1,23,1986,9600,20.7,2267,1718,482,220,gerado
-africa_unificada_023,"Chabab Oued Ghaba",AFR1,23,2220,10700,20.8,2660,1944,539,207,gerado
-africa_unificada_024,"Zwedongo Stars",AFR1,23,1530,9300,16.5,1766,1334,380,203,gerado
+africa_unificada_001,"Ikekope City",AFR1,23,24204,26400,91.7,26400,21715,6045,120,gerado
+africa_unificada_002,"Racing Ngoussou",AFR1,23,20958,27800,75.4,23292,18625,5260,109,gerado
+africa_unificada_003,"Royal Adetsho",AFR1,23,14288,19600,72.9,15430,12629,3776,99,gerado
+africa_unificada_004,"Ittihad Bir Kebira",AFR1,23,13088,26200,50.0,14474,12126,3628,92,gerado
+africa_unificada_005,"Olympique Dar Ghaba",AFR1,23,5790,14400,40.2,6426,5385,1618,212,gerado
+africa_unificada_006,"Nadi Bir Hajar",AFR1,23,7346,17900,41.0,8497,6688,2019,167,gerado
+africa_unificada_007,"US Lumbakoro",AFR1,23,7449,18500,40.3,8483,6705,1845,194,gerado
+africa_unificada_008,"Chabab Dar Mrah",AFR1,23,6581,18100,36.4,7312,5726,1626,221,gerado
+africa_unificada_009,"Nadi Dar Lahmar",AFR1,23,5090,16500,30.8,5921,4495,1388,167,gerado
+africa_unificada_010,"Sunyanyi Stars",AFR1,23,3761,13400,28.1,4306,3189,917,228,gerado
+africa_unificada_011,"Ikelolo United",AFR1,23,4099,14500,28.3,4825,3493,1043,223,gerado
+africa_unificada_012,"AS Moyambo",AFR1,23,2797,10200,27.4,3092,2498,704,238,gerado
+africa_unificada_013,"Adenyi Stars",AFR1,23,3300,11900,27.7,3840,2867,784,235,gerado
+africa_unificada_014,"AS Dakounda",AFR1,23,2979,11900,25.0,3221,2623,820,197,gerado
+africa_unificada_015,"Chabab Oued Zitouna",AFR1,23,3242,12500,25.9,3669,2707,808,222,gerado
+africa_unificada_016,"Daring Club Dakoudougou",AFR1,23,2903,12300,23.6,3385,2472,737,223,gerado
+africa_unificada_017,"Étoile de Bordj Ksar Jdid",AFR1,23,3062,13200,23.2,3391,2693,822,194,gerado
+africa_unificada_018,"Olympique Ain Mrah",AFR1,23,3058,14000,21.8,3542,2760,760,219,gerado
+africa_unificada_019,"Chabab Bir Bahri",AFR1,23,1723,7700,22.4,1845,1583,466,178,gerado
+africa_unificada_020,"Zwenyi City",AFR1,23,3367,15100,22.3,4033,3047,876,181,gerado
+africa_unificada_021,"Chabab Bordj Rmel",AFR1,23,3467,16500,21.0,4068,3096,922,170,gerado
+africa_unificada_022,"AS Dakoubé",AFR1,23,1998,9600,20.8,2258,1730,482,220,gerado
+africa_unificada_023,"Chabab Oued Ghaba",AFR1,23,2165,10700,20.2,2666,1865,539,207,gerado
+africa_unificada_024,"Zwedongo Stars",AFR1,23,1514,9300,16.3,1730,1297,380,203,gerado
 arg_001,"Club Atlético Coronel Arroyito",ARG1,15,45200,45200,100.0,45200,45200,26226,115,real
 arg_002,"Unión de Puerto Ceibos",ARG1,15,56800,56800,100.0,56800,56800,32057,123,real
-arg_003,"Unión de Colonia Alamos",ARG1,15,46171,46700,98.9,46700,44010,29239,99,gerado
-arg_004,"Club Atlético General Ceibos",ARG1,15,40030,40600,98.6,40600,37763,25419,99,gerado
-arg_005,"Ferro Paso Moreira",ARG1,14,37672,42100,89.5,39262,35788,24328,94,gerado
-arg_006,"Club Atlético Puerto Chañares",ARG1,14,28892,33500,86.2,31006,27307,16778,149,gerado
-arg_007,"Club Atlético Villa Quintana",ARG1,14,25225,31500,80.1,27036,22874,14466,175,gerado
-arg_008,"Sportivo Villa Chañares",ARG1,15,17113,22900,74.7,18330,16019,10093,252,gerado
-arg_009,"Deportivo Paso Pinares",ARG1,14,8587,14700,58.4,9362,8034,5662,216,gerado
-arg_010,"Unión de Paso Toscas",ARG1,15,23654,42500,55.7,25745,22019,13689,197,gerado
-arg_011,"Sportivo Coronel Chañares",ARG1,15,12055,20800,58.0,12637,11616,7419,226,gerado
-arg_012,"Club Atlético Villa Alamos",ARG1,15,7713,14600,52.8,8299,7007,5012,197,gerado
-arg_013,"Deportivo Puerto Chañares",ARG1,15,13728,25800,53.2,14502,12804,8785,185,gerado
-arg_014,"Unión de Villa Bellavista",ARG1,14,13120,25400,51.7,14318,12253,8161,204,gerado
-arg_015,"Unión de Colonia Ceibos",ARG1,14,10992,24600,44.7,12146,10409,6869,216,gerado
-arg_016,"Sportivo General Alamos",ARG1,14,10099,24000,42.1,10780,9673,6613,195,gerado
-arg_017,"Sportivo Paso Lagunita",ARG1,15,10757,25400,42.3,11268,9912,6969,197,gerado
-arg_018,"Sportivo Barrio Moreira",ARG1,15,5406,12900,41.9,6198,4979,3481,204,gerado
-arg_019,"Club Atlético Paso Bellavista",ARG1,14,8093,19700,41.1,8519,7525,5070,198,gerado
-arg_020,"Juventud Villa Moreira",ARG1,15,7853,19200,40.9,8592,7450,4813,203,gerado
-arg_021,"Club Atlético Colonia Toscas",ARG1,15,5868,15500,37.9,6238,5556,3701,189,gerado
-arg_022,"Juventud General Alamos",ARG1,14,6518,18000,36.2,6965,5806,3797,244,gerado
-arg_023,"Club Atlético Paso Quintana",ARG1,15,4790,13900,34.5,5110,4320,2764,223,gerado
-arg_024,"Sportivo Barrio Toscas",ARG1,14,6326,18500,34.2,7022,5848,3614,236,gerado
-arg_025,"Club Atlético Puerto Tala",ARG1,14,1904,5500,34.6,2105,1770,1197,177,gerado
-arg_026,"Club Atlético Puerto Pradera",ARG1,14,7022,20200,34.8,7447,6613,4428,190,gerado
-arg_027,"Deportivo Coronel Sauces",ARG1,15,3913,12100,32.3,4249,3680,2512,188,gerado
-arg_028,"Social Puerto Quintana",ARG1,14,4643,14500,32.0,5090,4305,3063,180,gerado
-arg_029,"Club Atlético Villa Arroyito",ARG1,14,6102,19800,30.8,6367,5586,3730,188,gerado
-arg_030,"Deportivo Villa Toscas",ARG1,14,2956,10600,27.9,3112,2808,1841,182,gerado
+arg_003,"Unión de Colonia Alamos",ARG1,15,45896,46700,98.3,46700,43771,29239,99,gerado
+arg_004,"Club Atlético General Ceibos",ARG1,15,39996,40600,98.5,40600,37453,25419,99,gerado
+arg_005,"Ferro Paso Moreira",ARG1,14,37715,42100,89.6,39377,35788,24328,94,gerado
+arg_006,"Club Atlético Puerto Chañares",ARG1,14,28784,33500,85.9,31166,27511,16778,149,gerado
+arg_007,"Club Atlético Villa Quintana",ARG1,14,24900,31500,79.0,26463,22792,14466,175,gerado
+arg_008,"Sportivo Villa Chañares",ARG1,15,16960,22900,74.1,18330,15814,10093,252,gerado
+arg_009,"Deportivo Paso Pinares",ARG1,14,8557,14700,58.2,9362,8030,5662,216,gerado
+arg_010,"Unión de Paso Toscas",ARG1,15,23894,42500,56.2,26196,22666,13689,197,gerado
+arg_011,"Sportivo Coronel Chañares",ARG1,15,12081,20800,58.1,12720,11639,7419,226,gerado
+arg_012,"Club Atlético Villa Alamos",ARG1,15,7761,14600,53.2,8327,7007,5012,197,gerado
+arg_013,"Deportivo Puerto Chañares",ARG1,15,13802,25800,53.5,14745,12804,8785,185,gerado
+arg_014,"Unión de Villa Bellavista",ARG1,14,13312,25400,52.4,14501,12508,8161,204,gerado
+arg_015,"Unión de Colonia Ceibos",ARG1,14,11016,24600,44.8,12186,10403,6869,216,gerado
+arg_016,"Sportivo General Alamos",ARG1,14,10112,24000,42.1,10762,9723,6613,195,gerado
+arg_017,"Sportivo Paso Lagunita",ARG1,15,10708,25400,42.2,11191,9919,6969,197,gerado
+arg_018,"Sportivo Barrio Moreira",ARG1,15,5397,12900,41.8,6097,5016,3481,204,gerado
+arg_019,"Club Atlético Paso Bellavista",ARG1,14,8119,19700,41.2,8548,7577,5070,198,gerado
+arg_020,"Juventud Villa Moreira",ARG1,15,7844,19200,40.9,8563,7383,4813,203,gerado
+arg_021,"Club Atlético Colonia Toscas",ARG1,15,5851,15500,37.8,6238,5564,3701,189,gerado
+arg_022,"Juventud General Alamos",ARG1,14,6522,18000,36.2,6965,5817,3797,244,gerado
+arg_023,"Club Atlético Paso Quintana",ARG1,15,4780,13900,34.4,5110,4320,2764,223,gerado
+arg_024,"Sportivo Barrio Toscas",ARG1,14,6336,18500,34.3,7063,5927,3614,236,gerado
+arg_025,"Club Atlético Puerto Tala",ARG1,14,1897,5500,34.5,2085,1770,1197,177,gerado
+arg_026,"Club Atlético Puerto Pradera",ARG1,14,6984,20200,34.6,7372,6577,4428,190,gerado
+arg_027,"Deportivo Coronel Sauces",ARG1,15,3917,12100,32.4,4271,3690,2512,188,gerado
+arg_028,"Social Puerto Quintana",ARG1,14,4712,14500,32.5,5109,4459,3063,180,gerado
+arg_029,"Club Atlético Villa Arroyito",ARG1,14,6087,19800,30.7,6357,5572,3730,188,gerado
+arg_030,"Deportivo Villa Toscas",ARG1,14,2957,10600,27.9,3112,2802,1841,182,gerado
 aut_001,"TSV Kirchfeld",AUT1,11,33200,33200,100.0,33200,33200,14782,157,gerado
-aut_002,"Eintracht Dornau",AUT1,11,15354,15900,96.6,15900,14292,7175,130,gerado
-aut_003,"FC Kirchstetten",AUT1,11,13727,20600,66.6,15163,12523,6559,121,gerado
-aut_004,"VfL Haseldorf",AUT1,11,13810,22800,60.6,15324,13209,6158,147,gerado
-aut_005,"FC Buchau",AUT1,11,9781,18500,52.9,10983,8877,4786,121,gerado
-aut_006,"FC Rheindorf",AUT1,11,7854,16000,49.1,8563,7495,3750,131,gerado
-aut_007,"SpVgg Falstetten",AUT1,11,4206,9100,46.2,4464,3873,1956,113,gerado
-aut_008,"Eintracht Berndorf",AUT1,11,4467,10400,43.0,4795,4064,2129,112,gerado
-aut_009,"FSV Rheinrode",AUT1,11,6119,15000,40.8,7109,5523,2755,110,gerado
-aut_010,"VfB Eichburg",AUT1,11,5809,13952,41.6,6125,5379,2779,103,gerado
-aut_011,"SC Grünstadt",AUT1,11,3875,10900,35.6,4228,3514,1758,108,gerado
-aut_012,"FC Hohenwangen",AUT1,11,2547,9500,26.8,2767,2317,1126,117,gerado
+aut_002,"Eintracht Dornau",AUT1,11,15255,15900,95.9,15900,14292,7175,130,gerado
+aut_003,"FC Kirchstetten",AUT1,11,13804,20600,67.0,15130,12902,6559,121,gerado
+aut_004,"VfL Haseldorf",AUT1,11,13846,22800,60.7,15301,13209,6158,147,gerado
+aut_005,"FC Buchau",AUT1,11,9944,18500,53.8,11370,9134,4786,121,gerado
+aut_006,"FC Rheindorf",AUT1,11,7906,16000,49.4,8617,7560,3750,131,gerado
+aut_007,"SpVgg Falstetten",AUT1,11,4203,9100,46.2,4487,3864,1956,113,gerado
+aut_008,"Eintracht Berndorf",AUT1,11,4476,10400,43.0,4866,4091,2129,112,gerado
+aut_009,"FSV Rheinrode",AUT1,11,6019,15000,40.1,7021,5381,2755,110,gerado
+aut_010,"VfB Eichburg",AUT1,11,5803,13952,41.6,6110,5338,2779,103,gerado
+aut_011,"SC Grünstadt",AUT1,11,3811,10900,35.0,4188,3464,1758,108,gerado
+aut_012,"FC Hohenwangen",AUT1,11,2570,9500,27.1,2774,2337,1126,117,gerado
 bel_001,"FC Bergville",BEL1,17,45900,45900,100.0,45900,45900,25471,165,gerado
 bel_002,"RFC Molgem",BEL1,17,21900,21900,100.0,21900,21900,12371,256,gerado
 bel_003,"FC Molsart",BEL1,17,20900,20900,100.0,20900,20900,11969,219,gerado
-bel_004,"Royal Hoogmeer",BEL1,17,28118,30400,92.5,30400,26333,16125,178,gerado
-bel_005,"FC Herenkerke",BEL1,17,14912,19200,77.7,15868,14104,8452,254,gerado
-bel_006,"Union Beaugem",BEL1,17,17216,22500,76.5,19128,15744,9876,249,gerado
-bel_007,"FC Westgem",BEL1,17,10739,15400,69.7,12108,9618,6167,243,gerado
-bel_008,"RFC Oostmeer",BEL1,17,10068,15900,63.3,11357,9157,5513,262,gerado
-bel_009,"Union Termont",BEL1,17,10379,17700,58.6,11530,9850,5864,235,gerado
-bel_010,"KV Lierzele",BEL1,17,8351,15400,54.2,9112,7928,4865,234,gerado
-bel_011,"KSC Maasvelde",BEL1,17,5939,10500,56.6,6412,5459,3277,241,gerado
-bel_012,"KAS Oostmeer",BEL1,17,8487,15900,53.4,8848,8010,4504,268,gerado
-bel_013,"KSC Vergem",BEL1,17,6742,12560,53.7,7555,6100,3634,250,gerado
-bel_014,"Union Bergbroek",BEL1,17,7938,16300,48.7,8830,7320,4605,207,gerado
-bel_015,"KSC Oostrode",BEL1,17,5323,12000,44.4,5929,4778,2978,226,gerado
-bel_016,"KSC Verdijk",BEL1,17,5112,11800,43.3,5512,4855,3001,211,gerado
-bel_017,"KAS Ronsevelde",BEL1,17,3477,8500,40.9,3863,3116,1912,218,gerado
-bel_018,"Sporting Oostdijk",BEL1,17,3979,9800,40.6,4439,3748,2204,218,gerado
-bel_019,"FC Beauzele",BEL2,11,10338,10600,97.5,10600,9356,5729,74,gerado
-bel_020,"Royal Ronsevelde",BEL2,11,5588,7400,75.5,5930,5053,3156,73,gerado
-bel_021,"KSC Herendijk",BEL2,11,7682,10800,71.1,8159,7190,4525,64,gerado
-bel_022,"KSC Hooghout",BEL2,11,3461,6400,54.1,3749,3274,1880,73,gerado
-bel_023,"FC Herenmont",BEL2,11,1639,3300,49.7,1769,1569,941,61,gerado
-bel_024,"RFC Maasbroek",BEL2,11,3782,7800,48.5,4092,3554,2225,61,gerado
-bel_025,"Union Vermont",BEL2,11,2712,6500,41.7,2984,2414,1541,58,gerado
-bel_026,"KSC Terville",BEL2,11,2005,5700,35.2,2124,1911,1132,59,gerado
-bel_027,"Sporting Hoogrode",BEL2,11,1170,3700,31.6,1286,999,639,64,gerado
-bel_028,"KAS Liermeer",BEL2,11,1372,4700,29.2,1497,1260,782,55,gerado
-bel_029,"FC Herenhout",BEL2,11,626,2400,26.1,684,575,372,51,gerado
-bel_030,"RFC Hoogrode",BEL2,11,805,3300,24.4,886,692,447,57,gerado
+bel_004,"Royal Hoogmeer",BEL1,17,27799,30400,91.4,30400,25914,16125,178,gerado
+bel_005,"FC Herenkerke",BEL1,17,14831,19200,77.2,16147,14081,8452,254,gerado
+bel_006,"Union Beaugem",BEL1,17,17311,22500,76.9,19059,15886,9876,249,gerado
+bel_007,"FC Westgem",BEL1,17,10748,15400,69.8,11990,9751,6167,243,gerado
+bel_008,"RFC Oostmeer",BEL1,17,10143,15900,63.8,11357,9351,5513,262,gerado
+bel_009,"Union Termont",BEL1,17,10393,17700,58.7,11437,9742,5864,235,gerado
+bel_010,"KV Lierzele",BEL1,17,8286,15400,53.8,8899,7886,4865,234,gerado
+bel_011,"KSC Maasvelde",BEL1,17,5948,10500,56.7,6570,5358,3277,241,gerado
+bel_012,"KAS Oostmeer",BEL1,17,8348,15900,52.5,8664,7953,4504,268,gerado
+bel_013,"KSC Vergem",BEL1,17,6769,12560,53.9,7548,6092,3634,250,gerado
+bel_014,"Union Bergbroek",BEL1,17,7955,16300,48.8,8797,7287,4605,207,gerado
+bel_015,"KSC Oostrode",BEL1,17,5350,12000,44.6,5957,4834,2978,226,gerado
+bel_016,"KSC Verdijk",BEL1,17,5085,11800,43.1,5485,4797,3001,211,gerado
+bel_017,"KAS Ronsevelde",BEL1,17,3454,8500,40.6,3803,3087,1912,218,gerado
+bel_018,"Sporting Oostdijk",BEL1,17,3973,9800,40.5,4488,3755,2204,218,gerado
+bel_019,"FC Beauzele",BEL2,11,10306,10600,97.2,10600,9319,5729,74,gerado
+bel_020,"Royal Ronsevelde",BEL2,11,5543,7400,74.9,5930,4980,3156,73,gerado
+bel_021,"KSC Herendijk",BEL2,11,7701,10800,71.3,8159,7296,4525,64,gerado
+bel_022,"KSC Hooghout",BEL2,11,3416,6400,53.4,3679,3249,1880,73,gerado
+bel_023,"FC Herenmont",BEL2,11,1627,3300,49.3,1753,1542,941,61,gerado
+bel_024,"RFC Maasbroek",BEL2,11,3827,7800,49.1,4117,3596,2225,61,gerado
+bel_025,"Union Vermont",BEL2,11,2732,6500,42.0,3008,2435,1541,58,gerado
+bel_026,"KSC Terville",BEL2,11,2001,5700,35.1,2116,1920,1132,59,gerado
+bel_027,"Sporting Hoogrode",BEL2,11,1165,3700,31.5,1291,1001,639,64,gerado
+bel_028,"KAS Liermeer",BEL2,11,1378,4700,29.3,1505,1271,782,55,gerado
+bel_029,"FC Herenhout",BEL2,11,629,2400,26.2,684,578,372,51,gerado
+bel_030,"RFC Hoogrode",BEL2,11,807,3300,24.5,895,692,447,57,gerado
 bra_001,"Atlético Pouso das Pedras",BRA1,19,47200,47200,100.0,47200,47200,6669,386,gerado
 bra_002,"Rio do Angico Futebol Clube",BRA1,19,44300,44300,100.0,44300,44300,6548,352,gerado
-bra_003,"Esporte Clube Ribeirão da Cascata",BRA1,19,46147,46700,98.8,46700,44303,7417,260,gerado
-bra_004,"Clube Atlético Pouso das Pedras",BRA1,19,33862,36600,92.5,36600,31682,4788,367,gerado
-bra_005,"Grêmio Campo do Cajueiro",BRA1,19,45905,48300,95.0,48300,43041,6633,333,gerado
-bra_006,"América de Campo do Cedro",BRA1,19,29273,36500,80.2,31453,27188,4542,278,gerado
-bra_007,"América de Vila das Garças",BRA1,19,22608,40700,55.5,24151,20081,3711,271,gerado
-bra_008,"Associação Rio dos Ventos",BRA1,19,22197,40100,55.4,24998,21016,3505,284,gerado
-bra_009,"Esporte Clube Campo do Cajueiro",BRA1,19,19039,33200,57.3,21645,17582,2739,312,gerado
-bra_010,"Campo dos Ventos Futebol Clube",BRA1,19,16688,31900,52.3,18451,15123,2730,245,gerado
-bra_011,"Serra do Sertão Futebol Clube",BRA1,19,18100,34600,52.3,20454,16180,2822,240,gerado
-bra_012,"Clube Atlético Lagoa do Pequi",BRA1,19,13654,28500,47.9,14946,12022,2049,244,gerado
-bra_013,"Associação Porto do Angico",BRA1,19,14195,29100,48.8,15232,13112,2216,229,gerado
-bra_014,"Associação Serra do Jatobá",BRA1,19,11399,26100,43.7,13131,10328,1626,250,gerado
-bra_015,"Grêmio Barra das Palmeiras",BRA1,19,10165,25100,40.5,11351,8767,1601,188,gerado
-bra_016,"Atlético Barra dos Ventos",BRA1,19,8082,19200,42.1,9318,7142,1219,170,gerado
-bra_017,"Atlético Barra das Palmeiras",BRA1,19,11918,29500,40.4,13151,10329,1652,276,gerado
-bra_018,"Associação Lagoa da Cascata",BRA1,19,7407,20800,35.6,8809,6725,1134,186,gerado
-bra_019,"Grêmio Campo do Sertão",BRA1,19,7317,21300,34.4,8146,6710,1122,176,gerado
-bra_020,"Campo do Cajueiro Futebol Clube",BRA1,19,8534,23400,36.5,9268,7337,1247,189,gerado
+bra_003,"Esporte Clube Ribeirão da Cascata",BRA1,19,46404,46700,99.4,46700,45036,7417,260,gerado
+bra_004,"Clube Atlético Pouso das Pedras",BRA1,19,33707,36600,92.1,36600,31326,4788,367,gerado
+bra_005,"Grêmio Campo do Cajueiro",BRA1,19,45788,48300,94.8,48300,42948,6633,333,gerado
+bra_006,"América de Campo do Cedro",BRA1,19,29220,36500,80.1,32105,27188,4542,278,gerado
+bra_007,"América de Vila das Garças",BRA1,19,22575,40700,55.5,24151,20033,3711,271,gerado
+bra_008,"Associação Rio dos Ventos",BRA1,19,22075,40100,55.0,24903,20823,3505,284,gerado
+bra_009,"Esporte Clube Campo do Cajueiro",BRA1,19,19021,33200,57.3,21389,17476,2739,312,gerado
+bra_010,"Campo dos Ventos Futebol Clube",BRA1,19,16683,31900,52.3,18487,15147,2730,245,gerado
+bra_011,"Serra do Sertão Futebol Clube",BRA1,19,18080,34600,52.3,20231,16141,2822,240,gerado
+bra_012,"Clube Atlético Lagoa do Pequi",BRA1,19,13587,28500,47.7,15001,12104,2049,244,gerado
+bra_013,"Associação Porto do Angico",BRA1,19,14402,29100,49.5,15907,13258,2216,229,gerado
+bra_014,"Associação Serra do Jatobá",BRA1,19,11222,26100,43.0,12879,10003,1626,250,gerado
+bra_015,"Grêmio Barra das Palmeiras",BRA1,19,10063,25100,40.1,11180,8767,1601,188,gerado
+bra_016,"Atlético Barra dos Ventos",BRA1,19,8035,19200,41.8,9165,7128,1219,170,gerado
+bra_017,"Atlético Barra das Palmeiras",BRA1,19,12065,29500,40.9,13511,10534,1652,276,gerado
+bra_018,"Associação Lagoa da Cascata",BRA1,19,7386,20800,35.5,8445,6591,1134,186,gerado
+bra_019,"Grêmio Campo do Sertão",BRA1,19,7398,21300,34.7,8146,6710,1122,176,gerado
+bra_020,"Campo do Cajueiro Futebol Clube",BRA1,19,8582,23400,36.7,9375,7350,1247,189,gerado
 bra_021,"Esporte Clube Campo do Angico",BRA2,19,16300,16300,100.0,16300,16300,2515,131,gerado
-bra_022,"Esporte Clube Campo do Sertão",BRA2,19,24904,25500,97.7,25500,23312,3865,99,gerado
-bra_023,"Campo da Cascata Futebol Clube",BRA2,19,15828,20200,78.4,17310,13757,2661,86,gerado
-bra_024,"Clube Atlético Lagoa da Cascata",BRA2,19,10638,16000,66.5,11723,9880,1765,126,gerado
-bra_025,"Sociedade Esportiva Morro das Araras",BRA2,19,7204,13000,55.4,7922,6700,1197,106,gerado
-bra_026,"Grêmio Vale do Buriti",BRA2,19,6290,12600,49.9,7150,5795,975,127,gerado
-bra_027,"Grêmio Arraial dos Ventos",BRA2,19,6592,14100,46.8,7904,5978,1110,109,gerado
-bra_028,"Atlético Lagoa da Cascata",BRA2,19,3997,9900,40.4,4540,3660,664,98,gerado
-bra_029,"Campo do Ipê Futebol Clube",BRA2,19,4711,11600,40.6,5277,3931,697,122,gerado
-bra_030,"Lagoa do Ipê Futebol Clube",BRA2,19,5304,12600,42.1,6203,4773,766,128,gerado
-bra_031,"Arraial do Pequi Futebol Clube",BRA2,19,6515,17400,37.4,7078,5653,949,150,gerado
-bra_032,"Grêmio Vila do Ipê",BRA2,19,4305,11900,36.2,4783,3870,696,101,gerado
-bra_033,"Esporte Clube Morro do Cajueiro",BRA2,19,4565,14000,32.6,4986,4147,759,106,gerado
-bra_034,"Esporte Clube Rio do Buriti",BRA2,19,4585,13700,33.5,5441,4002,735,104,gerado
-bra_035,"Barra do Angico Futebol Clube",BRA2,19,3268,10400,31.4,3645,2906,516,95,gerado
-bra_036,"Atlético Lagoa do Ipê",BRA2,19,2833,9100,31.1,3293,2604,461,89,gerado
-bra_037,"Grêmio Pouso do Cedro",BRA2,19,1995,6900,28.9,2224,1754,314,82,gerado
-bra_038,"Serra do Pequi Futebol Clube",BRA2,19,2548,9000,28.3,2848,2222,410,95,gerado
-bra_039,"Porto das Garças Futebol Clube",BRA2,19,2773,10100,27.5,3119,2513,432,97,gerado
-bra_040,"Esporte Clube Arraial das Pedras",BRA2,19,1833,9000,20.4,2122,1561,287,92,gerado
-col_001,"Juventud Cerro Tablada",COL1,19,31217,31300,99.7,31300,30225,7432,89,gerado
-col_002,"Club Loma Quebrada",COL1,19,30072,39600,75.9,33973,27590,7755,88,gerado
-col_003,"Club Cerro Arenal",COL1,19,21612,28700,75.3,24547,19502,5498,78,gerado
-col_004,"Deportivo Llano Lucero",COL1,19,11365,21200,53.6,12398,9972,2815,158,gerado
-col_005,"Atlético Puerto Portillo",COL1,19,9142,18800,48.6,10126,8331,2584,153,gerado
-col_006,"Atlético Monte Floresta",COL1,19,7703,18300,42.1,8912,6971,2115,153,gerado
-col_007,"Real Valle Cumbre",COL1,19,5927,14900,39.8,6420,5231,1637,148,gerado
-col_008,"Unión Puerto Cumbre",COL1,19,5470,14700,37.2,6005,4906,1311,182,gerado
-col_009,"Juventud Valle Esperanza",COL1,19,7429,20900,35.5,8298,6591,1931,153,gerado
-col_010,"Unión Villa Alameda",COL1,19,4489,13601,33.0,5340,3982,1180,163,gerado
-col_011,"Atlético Puerto Tablada",COL1,19,3578,11200,31.9,4145,3111,907,177,gerado
-col_012,"Club Loma Mirador",COL1,19,4524,15700,28.8,4998,4181,1136,171,gerado
-col_013,"Deportivo Llano Arenal",COL1,19,4821,16300,29.6,5337,4398,1174,172,gerado
-col_014,"Unión Paso Rosario Alto",COL1,19,3111,12400,25.1,3440,2829,850,145,gerado
-col_015,"Unión Villa Lucero",COL1,19,2496,9600,26.0,2859,2231,660,136,gerado
-col_016,"Unión Valle Rosario Alto",COL1,19,3028,12400,24.4,3416,2772,721,174,gerado
-col_017,"Club Villa Lucero",COL1,19,3002,11250,26.7,3254,2814,810,134,gerado
-col_018,"Atlético Río Floresta",COL1,19,2396,9400,25.5,2627,2219,549,173,gerado
-col_019,"Club Llano Cumbre",COL1,19,2557,11000,23.2,2856,2417,645,155,gerado
-col_020,"Deportivo Paso Rosario Alto",COL1,19,2427,11000,22.1,2691,2174,573,158,gerado
-cro_001,"HNK Zažec",CRO1,18,35419,37900,93.5,37900,33613,16104,100,gerado
-cro_002,"NK Slagrad",CRO1,18,17372,27600,62.9,19200,15537,7715,217,gerado
-cro_003,"GNK Brekovo",CRO1,18,2973,7400,40.2,3286,2639,1359,208,gerado
-cro_004,"GNK Vikovo",CRO1,18,4716,12600,37.4,5454,4252,2136,194,gerado
-cro_005,"NK Nojan",CRO1,18,5582,15600,35.8,6266,5096,2474,200,gerado
-cro_006,"NK Novac",CRO1,18,4121,13500,30.5,4571,3755,1801,194,gerado
-cro_007,"NK Slaven Vigrad",CRO1,18,3266,11500,28.4,3575,2830,1473,177,gerado
-cro_008,"NK Dragovac",CRO1,18,2064,7400,27.9,2275,1894,957,169,gerado
-cro_009,"NK Brepje",CRO1,18,1089,5000,21.8,1220,990,502,160,gerado
-cro_010,"NK Dranica",CRO1,18,1990,9800,20.3,2113,1720,908,155,gerado
-cze_001,"FC Podín nad Lesem",CZE1,15,44164,45500,97.1,45500,42742,18993,100,gerado
-cze_002,"Baník Luhov",CZE1,15,27230,33500,81.3,29071,25715,13301,135,gerado
-cze_003,"SK Rychany",CZE1,15,18276,27200,67.2,19363,17626,8242,149,gerado
-cze_004,"SK Ostec",CZE1,15,13569,22900,59.3,14412,12743,6179,176,gerado
-cze_005,"Baník Slavov",CZE1,15,9501,18300,51.9,10542,8983,4500,181,gerado
-cze_006,"SK Luhnice",CZE1,15,8814,19500,45.2,9545,7902,4338,155,gerado
-cze_007,"FC Kostov",CZE1,15,9804,22400,43.8,10848,8691,4310,185,gerado
-cze_008,"Slavoj Kostov",CZE1,15,4642,12800,36.3,4876,4301,2120,171,gerado
-cze_009,"Slavoj Podště",CZE1,15,6799,17700,38.4,7513,6288,3007,178,gerado
-cze_010,"FK Slavště",CZE1,15,4956,14300,34.7,5413,4474,2154,192,gerado
-cze_011,"SK Lesov",CZE1,15,4635,14100,32.9,5027,4337,2090,176,gerado
-cze_012,"SK Klatná",CZE1,15,6621,21000,31.5,7289,5922,3108,144,gerado
-cze_013,"TJ Strakov",CZE1,15,2867,10600,27.0,3263,2500,1233,167,gerado
-cze_014,"Viktoria Zábnice",CZE1,15,2688,10900,24.7,2825,2516,1191,174,gerado
-cze_015,"FK Klatovice",CZE1,15,1768,7200,24.6,1922,1667,817,139,gerado
-cze_016,"SK Podkov",CZE1,15,1422,7400,19.2,1506,1312,626,164,gerado
+bra_022,"Esporte Clube Campo do Sertão",BRA2,19,24819,25500,97.3,25500,23043,3865,99,gerado
+bra_023,"Campo da Cascata Futebol Clube",BRA2,19,15763,20200,78.0,17310,13751,2661,86,gerado
+bra_024,"Clube Atlético Lagoa da Cascata",BRA2,19,10654,16000,66.6,11654,9704,1765,126,gerado
+bra_025,"Sociedade Esportiva Morro das Araras",BRA2,19,7070,13000,54.4,7409,6732,1197,106,gerado
+bra_026,"Grêmio Vale do Buriti",BRA2,19,6156,12600,48.9,6940,5494,975,127,gerado
+bra_027,"Grêmio Arraial dos Ventos",BRA2,19,6517,14100,46.2,7423,6010,1110,109,gerado
+bra_028,"Atlético Lagoa da Cascata",BRA2,19,4060,9900,41.0,4529,3731,664,98,gerado
+bra_029,"Campo do Ipê Futebol Clube",BRA2,19,4700,11600,40.5,5292,3956,697,122,gerado
+bra_030,"Lagoa do Ipê Futebol Clube",BRA2,19,5370,12600,42.6,6157,4807,766,128,gerado
+bra_031,"Arraial do Pequi Futebol Clube",BRA2,19,6514,17400,37.4,7184,5644,949,150,gerado
+bra_032,"Grêmio Vila do Ipê",BRA2,19,4326,11900,36.4,4901,3971,696,101,gerado
+bra_033,"Esporte Clube Morro do Cajueiro",BRA2,19,4570,14000,32.6,5162,4059,759,106,gerado
+bra_034,"Esporte Clube Rio do Buriti",BRA2,19,4598,13700,33.6,5294,4058,735,104,gerado
+bra_035,"Barra do Angico Futebol Clube",BRA2,19,3257,10400,31.3,3680,2943,516,95,gerado
+bra_036,"Atlético Lagoa do Ipê",BRA2,19,2808,9100,30.9,3250,2572,461,89,gerado
+bra_037,"Grêmio Pouso do Cedro",BRA2,19,2018,6900,29.2,2277,1774,314,82,gerado
+bra_038,"Serra do Pequi Futebol Clube",BRA2,19,2564,9000,28.5,2847,2245,410,95,gerado
+bra_039,"Porto das Garças Futebol Clube",BRA2,19,2747,10100,27.2,3139,2385,432,97,gerado
+bra_040,"Esporte Clube Arraial das Pedras",BRA2,19,1837,9000,20.4,2138,1553,287,92,gerado
+col_001,"Juventud Cerro Tablada",COL1,19,31192,31300,99.7,31300,29943,7432,89,gerado
+col_002,"Club Loma Quebrada",COL1,19,30008,39600,75.8,34503,27573,7755,88,gerado
+col_003,"Club Cerro Arenal",COL1,19,21123,28700,73.6,24155,19295,5498,78,gerado
+col_004,"Deportivo Llano Lucero",COL1,19,11669,21200,55.0,12788,10340,2815,158,gerado
+col_005,"Atlético Puerto Portillo",COL1,19,9154,18800,48.7,10156,8405,2584,153,gerado
+col_006,"Atlético Monte Floresta",COL1,19,7624,18300,41.7,8978,6971,2115,153,gerado
+col_007,"Real Valle Cumbre",COL1,19,6085,14900,40.8,6840,5466,1637,148,gerado
+col_008,"Unión Puerto Cumbre",COL1,19,5298,14700,36.0,5832,4858,1311,182,gerado
+col_009,"Juventud Valle Esperanza",COL1,19,7641,20900,36.6,8388,6804,1931,153,gerado
+col_010,"Unión Villa Alameda",COL1,19,4470,13601,32.9,5340,4039,1180,163,gerado
+col_011,"Atlético Puerto Tablada",COL1,19,3592,11200,32.1,4145,3128,907,177,gerado
+col_012,"Club Loma Mirador",COL1,19,4534,15700,28.9,4874,4201,1136,171,gerado
+col_013,"Deportivo Llano Arenal",COL1,19,4760,16300,29.2,5431,4356,1174,172,gerado
+col_014,"Unión Paso Rosario Alto",COL1,19,3207,12400,25.9,3615,2813,850,145,gerado
+col_015,"Unión Villa Lucero",COL1,19,2522,9600,26.3,2856,2272,660,136,gerado
+col_016,"Unión Valle Rosario Alto",COL1,19,3005,12400,24.2,3265,2766,721,174,gerado
+col_017,"Club Villa Lucero",COL1,19,3036,11250,27.0,3294,2814,810,134,gerado
+col_018,"Atlético Río Floresta",COL1,19,2344,9400,24.9,2675,2140,549,173,gerado
+col_019,"Club Llano Cumbre",COL1,19,2565,11000,23.3,2865,2413,645,155,gerado
+col_020,"Deportivo Paso Rosario Alto",COL1,19,2411,11000,21.9,2691,2135,573,158,gerado
+cro_001,"HNK Zažec",CRO1,18,35154,37900,92.8,37641,32836,16104,100,gerado
+cro_002,"NK Slagrad",CRO1,18,17389,27600,63.0,18933,16049,7715,217,gerado
+cro_003,"GNK Brekovo",CRO1,18,3003,7400,40.6,3332,2650,1359,208,gerado
+cro_004,"GNK Vikovo",CRO1,18,4743,12600,37.6,5560,4221,2136,194,gerado
+cro_005,"NK Nojan",CRO1,18,5683,15600,36.4,6271,5171,2474,200,gerado
+cro_006,"NK Novac",CRO1,18,4121,13500,30.5,4569,3738,1801,194,gerado
+cro_007,"NK Slaven Vigrad",CRO1,18,3285,11500,28.6,3619,2874,1473,177,gerado
+cro_008,"NK Dragovac",CRO1,18,2079,7400,28.1,2294,1911,957,169,gerado
+cro_009,"NK Brepje",CRO1,18,1083,5000,21.7,1199,990,502,160,gerado
+cro_010,"NK Dranica",CRO1,18,1938,9800,19.8,2055,1714,908,155,gerado
+cze_001,"FC Podín nad Lesem",CZE1,15,44137,45500,97.0,45500,42726,18993,100,gerado
+cze_002,"Baník Luhov",CZE1,15,27065,33500,80.8,29098,25668,13301,135,gerado
+cze_003,"SK Rychany",CZE1,15,18318,27200,67.3,19485,17453,8242,149,gerado
+cze_004,"SK Ostec",CZE1,15,13362,22900,58.4,14197,12466,6179,176,gerado
+cze_005,"Baník Slavov",CZE1,15,9567,18300,52.3,10542,8936,4500,181,gerado
+cze_006,"SK Luhnice",CZE1,15,8921,19500,45.8,9591,7973,4338,155,gerado
+cze_007,"FC Kostov",CZE1,15,9808,22400,43.8,10750,8808,4310,185,gerado
+cze_008,"Slavoj Kostov",CZE1,15,4567,12800,35.7,4842,4258,2120,171,gerado
+cze_009,"Slavoj Podště",CZE1,15,6749,17700,38.1,7433,6127,3007,178,gerado
+cze_010,"FK Slavště",CZE1,15,4914,14300,34.4,5413,4495,2154,192,gerado
+cze_011,"SK Lesov",CZE1,15,4703,14100,33.4,5030,4364,2090,176,gerado
+cze_012,"SK Klatná",CZE1,15,6723,21000,32.0,7372,5950,3108,144,gerado
+cze_013,"TJ Strakov",CZE1,15,2817,10600,26.6,3183,2486,1233,167,gerado
+cze_014,"Viktoria Zábnice",CZE1,15,2700,10900,24.8,2906,2524,1191,174,gerado
+cze_015,"FK Klatovice",CZE1,15,1772,7200,24.6,1938,1684,817,139,gerado
+cze_016,"SK Podkov",CZE1,15,1431,7400,19.3,1511,1330,626,164,gerado
 den_001,"FC Brolev",DEN1,11,31300,31300,100.0,31300,31300,14006,149,gerado
 den_002,"AC Vestersted",DEN1,11,35800,35800,100.0,35800,35800,15791,152,gerado
-den_003,"Hedested IF",DEN1,11,15192,18900,80.4,16203,13813,7243,121,gerado
-den_004,"FC Østerløse",DEN1,11,14760,18200,81.1,16262,13462,7086,119,gerado
-den_005,"FC Solholm",DEN1,11,13069,18200,71.8,14479,12250,5929,137,gerado
-den_006,"AC Østerager",DEN1,11,10025,16200,61.9,11037,9155,4319,141,gerado
-den_007,"Strandager BK",DEN1,11,12816,20400,62.8,14574,11709,5612,132,gerado
-den_008,"Vesterager IF",DEN1,11,9751,17600,55.4,10679,9256,4232,135,gerado
-den_009,"Lundlev IF",DEN1,11,8865,15400,57.6,10053,7935,3967,114,gerado
-den_010,"FC Skovager",DEN1,11,4012,10000,40.1,4356,3652,1888,112,gerado
-den_011,"FC Nørholm",DEN1,11,3964,10000,39.6,4163,3804,1693,125,gerado
-den_012,"Fjorlev BK",DEN1,11,2687,8700,30.9,2925,2498,1228,107,gerado
-ecu_001,"Sporting Loma Tablada",ECU1,15,26334,32000,82.3,30711,23891,7770,47,gerado
-ecu_002,"Real Cerro Corral",ECU1,15,15800,21500,73.5,17206,14362,3949,100,gerado
-ecu_003,"Real Cerro Rosario Alto",ECU1,15,13872,20500,67.7,14789,12599,3991,60,gerado
-ecu_004,"Unión Cerro Alameda",ECU1,15,10796,19800,54.5,12113,10188,3073,77,gerado
-ecu_005,"Atlético Monte Soledad",ECU1,15,6516,14800,44.0,7074,6020,1783,107,gerado
-ecu_006,"Club Loma Tablada",ECU1,15,4105,9800,41.9,4928,3682,1126,108,gerado
-ecu_007,"Atlético Monte Cumbre",ECU1,15,5250,14600,36.0,5897,4708,1319,120,gerado
-ecu_008,"Club Monte Cumbre",ECU1,15,3444,10300,33.4,3890,3112,816,122,gerado
-ecu_009,"Club Cerro Alameda",ECU1,15,5235,16700,31.3,6005,4820,1308,114,gerado
-ecu_010,"Unión Puerto Arenal",ECU1,15,3369,11300,29.8,3742,3066,839,113,gerado
-ecu_011,"Deportivo Río Palmar",ECU1,15,3199,11700,27.3,3508,2962,794,108,gerado
-ecu_012,"Unión Llano Floresta",ECU1,15,2676,10800,24.8,2900,2486,718,85,gerado
-ecu_013,"Atlético Monte Lucero",ECU1,15,1575,6700,23.5,1777,1460,442,84,gerado
-ecu_014,"Sporting Río Mirador",ECU1,15,2949,12500,23.6,3256,2777,810,90,gerado
-ecu_015,"Deportivo Valle Mirador",ECU1,15,2711,11100,24.4,3061,2376,672,97,gerado
-ecu_016,"Atlético Valle Mirador",ECU1,15,1539,7300,21.1,1688,1431,390,90,gerado
+den_003,"Hedested IF",DEN1,11,15201,18900,80.4,16203,13966,7243,121,gerado
+den_004,"FC Østerløse",DEN1,11,14711,18200,80.8,16047,13477,7086,119,gerado
+den_005,"FC Solholm",DEN1,11,12992,18200,71.4,14419,12157,5929,137,gerado
+den_006,"AC Østerager",DEN1,11,10134,16200,62.6,11059,9308,4319,141,gerado
+den_007,"Strandager BK",DEN1,11,12801,20400,62.7,14340,11697,5612,132,gerado
+den_008,"Vesterager IF",DEN1,11,9693,17600,55.1,10679,9256,4232,135,gerado
+den_009,"Lundlev IF",DEN1,11,8682,15400,56.4,9659,7917,3967,114,gerado
+den_010,"FC Skovager",DEN1,11,4105,10000,41.0,4497,3622,1888,112,gerado
+den_011,"FC Nørholm",DEN1,11,3877,10000,38.8,4068,3717,1693,125,gerado
+den_012,"Fjorlev BK",DEN1,11,2713,8700,31.2,2950,2531,1228,107,gerado
+ecu_001,"Sporting Loma Tablada",ECU1,15,26317,32000,82.2,30230,23988,7770,47,gerado
+ecu_002,"Real Cerro Corral",ECU1,15,15615,21500,72.6,16966,14362,3949,100,gerado
+ecu_003,"Real Cerro Rosario Alto",ECU1,15,13804,20500,67.3,15003,12599,3991,60,gerado
+ecu_004,"Unión Cerro Alameda",ECU1,15,10805,19800,54.6,12223,10179,3073,77,gerado
+ecu_005,"Atlético Monte Soledad",ECU1,15,6560,14800,44.3,7259,6049,1783,107,gerado
+ecu_006,"Club Loma Tablada",ECU1,15,4070,9800,41.5,4795,3669,1126,108,gerado
+ecu_007,"Atlético Monte Cumbre",ECU1,15,5318,14600,36.4,6013,4734,1319,120,gerado
+ecu_008,"Club Monte Cumbre",ECU1,15,3432,10300,33.3,3865,3112,816,122,gerado
+ecu_009,"Club Cerro Alameda",ECU1,15,5185,16700,31.0,5957,4667,1308,114,gerado
+ecu_010,"Unión Puerto Arenal",ECU1,15,3475,11300,30.8,3903,3219,839,113,gerado
+ecu_011,"Deportivo Río Palmar",ECU1,15,3192,11700,27.3,3506,2871,794,108,gerado
+ecu_012,"Unión Llano Floresta",ECU1,15,2670,10800,24.7,2898,2433,718,85,gerado
+ecu_013,"Atlético Monte Lucero",ECU1,15,1577,6700,23.5,1778,1450,442,84,gerado
+ecu_014,"Sporting Río Mirador",ECU1,15,2979,12500,23.8,3246,2762,810,90,gerado
+ecu_015,"Deportivo Valle Mirador",ECU1,15,2630,11100,23.7,2982,2376,672,97,gerado
+ecu_016,"Atlético Valle Mirador",ECU1,15,1601,7300,21.9,1729,1488,390,90,gerado
 eng_001,"Brackcombe Town",ENG1,19,95000,95000,100.0,95000,95000,64607,1010,gerado
 eng_002,"Carnley Albion",ENG1,19,43100,43100,100.0,43100,43100,30176,870,gerado
 eng_003,"Quendale Athletic",ENG1,19,48300,48300,100.0,48300,48300,33130,917,gerado
@@ -222,201 +222,201 @@ eng_010,"Duncester United",ENG1,19,35400,35400,100.0,35400,35400,23865,859,gerad
 eng_011,"Netherenwick Athletic",ENG1,19,25000,25000,100.0,25000,25000,17324,783,gerado
 eng_012,"Stourby City",ENG1,19,28170,28170,100.0,28170,28170,19648,718,gerado
 eng_013,"Eversbridge United",ENG1,19,31800,31800,100.0,31800,31800,22605,696,gerado
-eng_014,"Carnby Wanderers",ENG1,19,33502,33600,99.7,33600,32530,22718,829,gerado
-eng_015,"Netherenwick Wanderers",ENG1,19,27674,27700,99.9,27700,27212,19422,708,gerado
-eng_016,"Radton Borough",ENG1,19,31446,31504,99.8,34600,31140,21979,669,gerado
-eng_017,"Thornford Albion",ENG1,19,36266,36600,99.1,36600,34680,24933,788,gerado
-eng_018,"Yarmerholt Borough",ENG1,19,29553,32100,92.1,31585,27524,20149,730,gerado
-eng_019,"Oakholt City",ENG1,19,20816,26400,78.8,22695,19188,14172,695,gerado
-eng_020,"AFC Stouringham",ENG1,19,26782,35900,74.6,27983,25292,17952,787,gerado
+eng_014,"Carnby Wanderers",ENG1,19,33418,33600,99.5,33600,32274,22718,829,gerado
+eng_015,"Netherenwick Wanderers",ENG1,19,27669,27700,99.9,27700,27110,19422,708,gerado
+eng_016,"Radton Borough",ENG1,19,31447,31504,99.8,34600,31140,21979,669,gerado
+eng_017,"Thornford Albion",ENG1,19,36243,36600,99.0,36600,34944,24933,788,gerado
+eng_018,"Yarmerholt Borough",ENG1,19,29581,32100,92.2,31616,27798,20149,730,gerado
+eng_019,"Oakholt City",ENG1,19,20884,26400,79.1,22654,19184,14172,695,gerado
+eng_020,"AFC Stouringham",ENG1,19,26951,35900,75.1,28387,25472,17952,787,gerado
 eng_021,"Falbridge City",ENG2,23,31000,31000,100.0,31000,31000,21551,472,gerado
 eng_022,"Ashingbridge City",ENG2,23,22500,22500,100.0,22500,22500,15586,421,gerado
 eng_023,"Dunworth City",ENG2,23,25500,25500,100.0,25500,25500,17541,464,gerado
 eng_024,"Grimport City",ENG2,23,29900,29900,100.0,29900,29900,21045,425,gerado
 eng_025,"Marlport Borough",ENG2,23,23100,23100,100.0,23100,23100,16382,400,gerado
-eng_026,"Peningwick Town",ENG2,23,25313,26200,96.6,26200,24265,17925,466,gerado
-eng_027,"Grimbury City",ENG2,23,24790,25700,96.5,25700,23243,17628,437,gerado
-eng_028,"Grimbridge Albion",ENG2,23,15717,18600,84.5,16413,14715,11021,421,gerado
-eng_029,"Grimenham City",ENG2,23,16248,21500,75.6,17539,15159,11655,424,gerado
-eng_030,"Hollinbridge Wanderers",ENG2,23,16211,22900,70.8,17586,14941,11770,378,gerado
-eng_031,"Falwick Town",ENG2,23,8088,13500,59.9,8682,7395,5668,403,gerado
-eng_032,"Brackport City",ENG2,23,7440,12500,59.5,8073,7039,5180,422,gerado
-eng_033,"Grimbury United",ENG2,23,11618,19500,59.6,12360,11071,8157,409,gerado
-eng_034,"Elverbury United",ENG2,23,8604,16100,53.4,9699,7936,6136,406,gerado
-eng_035,"Grimbury Athletic",ENG2,23,6755,12500,54.0,7349,6183,4806,416,gerado
-eng_036,"Ashcester County",ENG2,23,6327,12600,50.2,6670,5781,4565,372,gerado
-eng_037,"Stourmerport Athletic",ENG2,23,7620,15100,50.5,8153,7059,5281,427,gerado
-eng_038,"Langstead Athletic",ENG2,23,6235,12600,49.5,7171,5801,4463,408,gerado
-eng_039,"Whitholt Athletic",ENG2,23,6467,13900,46.5,7009,6050,4548,396,gerado
-eng_040,"Stourdale Athletic",ENG2,23,7702,16800,45.8,8448,7091,5364,432,gerado
-eng_041,"Penbridge City",ENG2,23,5064,10800,46.9,5345,4735,3574,378,gerado
-eng_042,"Dunby Town",ENG2,23,8105,17200,47.1,8758,7612,5748,362,gerado
-eng_043,"Thornholt City",ENG2,23,7189,15300,47.0,7910,6709,4947,414,gerado
-eng_044,"Dunminster Rangers",ENG2,23,5013,13500,37.1,5311,4645,3389,401,gerado
+eng_026,"Peningwick Town",ENG2,23,25395,26200,96.9,26200,24468,17925,466,gerado
+eng_027,"Grimbury City",ENG2,23,24814,25700,96.6,25700,23318,17628,437,gerado
+eng_028,"Grimbridge Albion",ENG2,23,15699,18600,84.4,16517,14722,11021,421,gerado
+eng_029,"Grimenham City",ENG2,23,16256,21500,75.6,17571,14883,11655,424,gerado
+eng_030,"Hollinbridge Wanderers",ENG2,23,16238,22900,70.9,17715,14983,11770,378,gerado
+eng_031,"Falwick Town",ENG2,23,7983,13500,59.1,8484,7350,5668,403,gerado
+eng_032,"Brackport City",ENG2,23,7364,12500,58.9,7928,6904,5180,422,gerado
+eng_033,"Grimbury United",ENG2,23,11493,19500,58.9,12249,11058,8157,409,gerado
+eng_034,"Elverbury United",ENG2,23,8577,16100,53.3,9676,7862,6136,406,gerado
+eng_035,"Grimbury Athletic",ENG2,23,6783,12500,54.3,7382,6219,4806,416,gerado
+eng_036,"Ashcester County",ENG2,23,6351,12600,50.4,6707,5779,4565,372,gerado
+eng_037,"Stourmerport Athletic",ENG2,23,7641,15100,50.6,8209,7084,5281,427,gerado
+eng_038,"Langstead Athletic",ENG2,23,6227,12600,49.4,7110,5839,4463,408,gerado
+eng_039,"Whitholt Athletic",ENG2,23,6460,13900,46.5,7004,6045,4548,396,gerado
+eng_040,"Stourdale Athletic",ENG2,23,7759,16800,46.2,8400,7240,5364,432,gerado
+eng_041,"Penbridge City",ENG2,23,5085,10800,47.1,5388,4735,3574,378,gerado
+eng_042,"Dunby Town",ENG2,23,8183,17200,47.6,8860,7725,5748,362,gerado
+eng_043,"Thornholt City",ENG2,23,7064,15300,46.2,7701,6549,4947,414,gerado
+eng_044,"Dunminster Rangers",ENG2,23,4971,13500,36.8,5234,4534,3389,401,gerado
 eng_045,"Thornminster United",ENG3,23,17600,17600,100.0,17600,17600,12136,265,gerado
-eng_046,"Thorncester Town",ENG3,23,14264,14300,99.7,14300,13913,9923,255,gerado
-eng_047,"Brackworth Town",ENG3,23,22214,22900,97.0,22900,21108,15902,173,gerado
-eng_048,"Whitham Albion",ENG3,23,9896,12200,81.1,10758,8875,6995,257,gerado
-eng_049,"Duncombe Rangers",ENG3,23,7773,11200,69.4,8148,7241,5536,223,gerado
-eng_050,"Dunbury United",ENG3,23,8392,12300,68.2,9177,7953,6213,207,gerado
-eng_051,"Elverfield County",ENG3,23,3856,6200,62.2,4194,3521,2704,248,gerado
-eng_052,"Shelminster Town",ENG3,23,6604,11600,56.9,7232,6028,4712,240,gerado
-eng_053,"Oakport Albion",ENG3,23,6487,12400,52.3,6779,5847,4574,246,gerado
-eng_054,"Marlwick City",ENG3,23,3404,7100,47.9,3642,3055,2440,224,gerado
-eng_055,"Netherford City",ENG3,23,4668,9800,47.6,4985,4139,3331,240,gerado
-eng_056,"Stourminster Athletic",ENG3,23,4882,10400,46.9,5382,4592,3539,239,gerado
-eng_057,"Kellby United",ENG3,23,3090,8300,37.2,3379,2866,2169,236,gerado
-eng_058,"Stourfield United",ENG3,23,3628,9900,36.6,3880,3373,2568,242,gerado
-eng_059,"Carncombe Town",ENG3,23,4266,11400,37.4,4492,4021,3051,210,gerado
-eng_060,"Elverport Wanderers",ENG3,23,3672,9800,37.5,3955,3406,2666,201,gerado
-eng_061,"Netherby Athletic",ENG3,23,2168,6400,33.9,2372,1959,1596,194,gerado
-eng_062,"Marlcester Rovers",ENG3,23,2998,8600,34.9,3199,2808,2058,235,gerado
-eng_063,"Yarford Town",ENG3,23,2640,8300,31.8,2823,2419,1877,208,gerado
-eng_064,"Pencester Rangers",ENG3,23,2763,9100,30.4,3096,2505,2002,218,gerado
-eng_065,"Bromingby Town",ENG3,23,1797,6200,29.0,1939,1613,1253,221,gerado
-eng_066,"Whitmouth United",ENG3,23,1546,5900,26.2,1660,1431,1130,192,gerado
-eng_067,"Netherenmouth Borough",ENG3,23,1564,5800,27.0,1645,1465,1091,207,gerado
-eng_068,"Draycombe City",ENG3,23,1920,7300,26.3,2043,1824,1340,226,gerado
-eng_069,"Morfield Athletic",ENG4,23,11865,12000,98.9,12000,11081,8319,210,gerado
-eng_070,"Falham Town",ENG4,23,3172,4700,67.5,3461,2883,2254,210,gerado
-eng_071,"Ashmouth Town",ENG4,23,7996,11600,68.9,8556,7167,5805,183,gerado
-eng_072,"Ashcester Town",ENG4,23,3814,5700,66.9,4208,3486,2783,186,gerado
-eng_073,"Netherhurst City",ENG4,23,3365,6100,55.2,3746,3080,2505,166,gerado
-eng_074,"Langcombe Albion",ENG4,23,4603,8500,54.2,4925,4234,3305,213,gerado
-eng_075,"Ashham City",ENG4,23,3668,7400,49.6,3912,3313,2587,201,gerado
-eng_076,"Quencester Town",ENG4,23,3559,8100,43.9,3808,3238,2547,212,gerado
-eng_077,"Carnwick United",ENG4,23,2933,6500,45.1,3144,2606,2064,194,gerado
-eng_078,"Marlwick United",ENG4,23,2632,6600,39.9,2889,2454,1859,208,gerado
-eng_079,"Penenton United",ENG4,23,1815,4900,37.0,1982,1712,1304,159,gerado
-eng_080,"Shelingmouth Rangers",ENG4,23,1351,4500,30.0,1503,1222,990,147,gerado
-eng_081,"Shelham City",ENG4,23,2107,7100,29.7,2315,1910,1541,167,gerado
-eng_082,"Thornby Town",ENG4,23,1337,4500,29.7,1435,1229,947,178,gerado
-eng_083,"Thornham United",ENG4,23,1474,5000,29.5,1641,1377,1053,188,gerado
-eng_084,"Quenhurst United",ENG4,23,1148,4300,26.7,1247,1052,842,160,gerado
-eng_085,"Grimton United",ENG4,23,1667,6200,26.9,1833,1507,1167,192,gerado
-eng_086,"Elverdale United",ENG4,23,1252,4700,26.6,1316,1114,882,188,gerado
-eng_087,"Wexdale City",ENG4,23,953,3500,27.2,1034,871,661,184,gerado
-eng_088,"Stourencester City",ENG4,23,1306,5400,24.2,1373,1169,911,188,gerado
-eng_089,"Yarham Town",ENG4,23,973,3900,24.9,1030,878,660,186,gerado
-eng_090,"Calworth County",ENG4,23,823,3400,24.2,879,731,585,175,gerado
-eng_091,"Dundale County",ENG4,23,939,4300,21.8,994,826,654,186,gerado
-eng_092,"Quenmere Town",ENG4,23,723,4400,16.4,777,673,513,146,gerado
+eng_046,"Thorncester Town",ENG3,23,14249,14300,99.6,14300,13953,9923,255,gerado
+eng_047,"Brackworth Town",ENG3,23,22263,22900,97.2,22900,20898,15902,173,gerado
+eng_048,"Whitham Albion",ENG3,23,9852,12200,80.8,10601,8801,6995,257,gerado
+eng_049,"Duncombe Rangers",ENG3,23,7805,11200,69.7,8187,7266,5536,223,gerado
+eng_050,"Dunbury United",ENG3,23,8393,12300,68.2,9158,7958,6213,207,gerado
+eng_051,"Elverfield County",ENG3,23,3886,6200,62.7,4211,3541,2704,248,gerado
+eng_052,"Shelminster Town",ENG3,23,6651,11600,57.3,7240,6122,4712,240,gerado
+eng_053,"Oakport Albion",ENG3,23,6464,12400,52.1,6854,5870,4574,246,gerado
+eng_054,"Marlwick City",ENG3,23,3404,7100,47.9,3663,3053,2440,224,gerado
+eng_055,"Netherford City",ENG3,23,4671,9800,47.7,5047,4159,3331,240,gerado
+eng_056,"Stourminster Athletic",ENG3,23,4921,10400,47.3,5425,4652,3539,239,gerado
+eng_057,"Kellby United",ENG3,23,3049,8300,36.7,3382,2796,2169,236,gerado
+eng_058,"Stourfield United",ENG3,23,3621,9900,36.6,3885,3361,2568,242,gerado
+eng_059,"Carncombe Town",ENG3,23,4244,11400,37.2,4505,4014,3051,210,gerado
+eng_060,"Elverport Wanderers",ENG3,23,3671,9800,37.5,3973,3385,2666,201,gerado
+eng_061,"Netherby Athletic",ENG3,23,2166,6400,33.8,2345,1953,1596,194,gerado
+eng_062,"Marlcester Rovers",ENG3,23,2986,8600,34.7,3176,2785,2058,235,gerado
+eng_063,"Yarford Town",ENG3,23,2655,8300,32.0,2851,2420,1877,208,gerado
+eng_064,"Pencester Rangers",ENG3,23,2769,9100,30.4,3063,2530,2002,218,gerado
+eng_065,"Bromingby Town",ENG3,23,1789,6200,28.9,1920,1608,1253,221,gerado
+eng_066,"Whitmouth United",ENG3,23,1556,5900,26.4,1686,1439,1130,192,gerado
+eng_067,"Netherenmouth Borough",ENG3,23,1556,5800,26.8,1655,1457,1091,207,gerado
+eng_068,"Draycombe City",ENG3,23,1924,7300,26.4,2043,1826,1340,226,gerado
+eng_069,"Morfield Athletic",ENG4,23,11890,12000,99.1,12000,11100,8319,210,gerado
+eng_070,"Falham Town",ENG4,23,3167,4700,67.4,3426,2883,2254,210,gerado
+eng_071,"Ashmouth Town",ENG4,23,8001,11600,69.0,8627,7268,5805,183,gerado
+eng_072,"Ashcester Town",ENG4,23,3811,5700,66.9,4169,3500,2783,186,gerado
+eng_073,"Netherhurst City",ENG4,23,3369,6100,55.2,3691,3084,2505,166,gerado
+eng_074,"Langcombe Albion",ENG4,23,4597,8500,54.1,4895,4241,3305,213,gerado
+eng_075,"Ashham City",ENG4,23,3672,7400,49.6,3912,3313,2587,201,gerado
+eng_076,"Quencester Town",ENG4,23,3548,8100,43.8,3806,3247,2547,212,gerado
+eng_077,"Carnwick United",ENG4,23,2912,6500,44.8,3176,2591,2064,194,gerado
+eng_078,"Marlwick United",ENG4,23,2644,6600,40.1,2911,2482,1859,208,gerado
+eng_079,"Penenton United",ENG4,23,1796,4900,36.7,1964,1685,1304,159,gerado
+eng_080,"Shelingmouth Rangers",ENG4,23,1355,4500,30.1,1503,1222,990,147,gerado
+eng_081,"Shelham City",ENG4,23,2111,7100,29.7,2314,1912,1541,167,gerado
+eng_082,"Thornby Town",ENG4,23,1336,4500,29.7,1436,1213,947,178,gerado
+eng_083,"Thornham United",ENG4,23,1488,5000,29.8,1647,1391,1053,188,gerado
+eng_084,"Quenhurst United",ENG4,23,1158,4300,26.9,1246,1076,842,160,gerado
+eng_085,"Grimton United",ENG4,23,1663,6200,26.8,1826,1501,1167,192,gerado
+eng_086,"Elverdale United",ENG4,23,1244,4700,26.5,1320,1120,882,188,gerado
+eng_087,"Wexdale City",ENG4,23,952,3500,27.2,1023,871,661,184,gerado
+eng_088,"Stourencester City",ENG4,23,1313,5400,24.3,1387,1198,911,188,gerado
+eng_089,"Yarham Town",ENG4,23,965,3900,24.7,1026,869,660,186,gerado
+eng_090,"Calworth County",ENG4,23,823,3400,24.2,881,730,585,175,gerado
+eng_091,"Dundale County",ENG4,23,941,4300,21.9,1001,824,654,186,gerado
+eng_092,"Quenmere Town",ENG4,23,722,4400,16.4,783,671,513,146,gerado
 esp_001,"Olmedosa CF",ESP1,19,44800,44800,100.0,44800,44800,35093,2057,real
 esp_002,"CF Alcormonte",ESP1,19,37300,37300,100.0,37300,37300,27778,753,real
 esp_003,"UD Mirallosa",ESP1,19,63400,63400,100.0,63400,63400,45901,800,gerado
 esp_004,"Real Riberrada",ESP1,19,29600,29600,100.0,29600,29600,21884,704,gerado
 esp_005,"Olmevega CF",ESP1,19,42000,42000,100.0,42000,42000,30229,764,gerado
-esp_006,"Atlético Hinovega",ESP1,19,47767,47900,99.7,47900,46837,37245,615,gerado
-esp_007,"Monvega CF",ESP1,19,23852,24100,99.0,24100,22940,17332,711,gerado
-esp_008,"CD Salatejo",ESP1,19,26100,27400,95.3,27400,24891,19011,703,gerado
-esp_009,"CD Mirallosa",ESP1,19,30632,34000,90.1,33308,29328,22604,699,gerado
-esp_010,"Real Tarrariza",ESP1,19,27793,31800,87.4,28987,26764,20517,640,gerado
-esp_011,"Albarrada CF",ESP1,19,18866,21500,87.8,20939,17605,14411,587,gerado
-esp_012,"CD Gualrejo",ESP1,19,27003,32200,83.9,28639,25835,19905,655,gerado
-esp_013,"Cervevega CF",ESP1,19,19282,25000,77.1,21081,18005,14889,563,gerado
-esp_014,"Racing Loremonte",ESP1,19,19137,29600,64.7,20462,17914,14957,541,gerado
-esp_015,"UD Salalmar",ESP1,19,12776,20000,63.9,13674,11814,9700,551,gerado
-esp_016,"UD Torreriza",ESP1,19,12632,21500,58.8,13291,11783,9890,564,gerado
-esp_017,"Real Hinonueva",ESP1,19,19071,32900,58.0,20088,17896,14159,575,gerado
-esp_018,"Real Calamonte",ESP1,19,8760,15100,58.0,9446,8021,6864,514,gerado
-esp_019,"CD Tarrariza",ESP1,19,13400,24400,54.9,14417,12570,9814,585,gerado
-esp_020,"Deportivo Torredrón",ESP1,19,4625,9029,51.2,5235,4306,3586,489,gerado
+esp_006,"Atlético Hinovega",ESP1,19,47766,47900,99.7,47900,46823,37245,615,gerado
+esp_007,"Monvega CF",ESP1,19,23856,24100,99.0,24100,22796,17332,711,gerado
+esp_008,"CD Salatejo",ESP1,19,26171,27400,95.5,27400,24774,19011,703,gerado
+esp_009,"CD Mirallosa",ESP1,19,30523,34000,89.8,33201,29262,22604,699,gerado
+esp_010,"Real Tarrariza",ESP1,19,27765,31800,87.3,29006,26780,20517,640,gerado
+esp_011,"Albarrada CF",ESP1,19,18933,21500,88.1,21191,17472,14411,587,gerado
+esp_012,"CD Gualrejo",ESP1,19,27128,32200,84.2,28709,25894,19905,655,gerado
+esp_013,"Cervevega CF",ESP1,19,19312,25000,77.2,21269,17935,14889,563,gerado
+esp_014,"Racing Loremonte",ESP1,19,19091,29600,64.5,20462,17856,14957,541,gerado
+esp_015,"UD Salalmar",ESP1,19,12796,20000,64.0,13589,11866,9700,551,gerado
+esp_016,"UD Torreriza",ESP1,19,12659,21500,58.9,13346,11783,9890,564,gerado
+esp_017,"Real Hinonueva",ESP1,19,19067,32900,58.0,20088,17862,14159,575,gerado
+esp_018,"Real Calamonte",ESP1,19,8758,15100,58.0,9453,8025,6864,514,gerado
+esp_019,"CD Tarrariza",ESP1,19,13335,24400,54.7,14478,12347,9814,585,gerado
+esp_020,"Deportivo Torredrón",ESP1,19,4619,9029,51.2,5235,4306,3586,489,gerado
 esp_021,"UD Calanueva",ESP2,21,26300,26300,100.0,26300,26300,19135,365,gerado
 esp_022,"Real Monmonte",ESP2,21,23800,23800,100.0,23800,23800,16953,388,gerado
-esp_023,"CD Miravega",ESP2,21,14151,15700,90.1,15460,13110,10893,320,gerado
-esp_024,"Miravega CF",ESP2,21,17276,19300,89.5,18194,16409,13694,303,gerado
-esp_025,"CD Alcordosa",ESP2,21,15618,18900,82.6,16570,15132,12590,285,gerado
-esp_026,"UD Calamonte",ESP2,21,13893,20100,69.1,14669,13301,11268,284,gerado
-esp_027,"Real Hinollosa",ESP2,21,14482,20600,70.3,15464,13768,10793,343,gerado
-esp_028,"Mirarejo CF",ESP2,21,11818,18600,63.5,12524,11146,8967,340,gerado
-esp_029,"Atlético Perambre",ESP2,21,9145,14200,64.4,9758,8547,7119,286,gerado
-esp_030,"Atlético Zarasierra",ESP2,21,9247,14300,64.7,9901,8655,7267,293,gerado
-esp_031,"Real Peramonte",ESP2,21,5137,9400,54.7,5530,4805,3985,291,gerado
-esp_032,"CF Moncedo",ESP2,21,7222,14500,49.8,7620,6599,5749,284,gerado
-esp_033,"Ribecedo CF",ESP2,21,9442,18600,50.8,10136,8861,7543,259,gerado
-esp_034,"Real Loreriza",ESP2,21,6113,13400,45.6,6606,5819,4858,286,gerado
-esp_035,"SD Riberejo",ESP2,21,4241,10100,42.0,4506,3797,3203,309,gerado
-esp_036,"Real Saladrón",ESP2,21,4373,10400,42.0,4774,3986,3475,282,gerado
-esp_037,"Tarrarrada CF",ESP2,21,3763,9700,38.8,4013,3468,2762,322,gerado
-esp_038,"CF Zaralmar",ESP2,21,4914,12400,39.6,5383,4545,3756,290,gerado
-esp_039,"CD Tarrarejo",ESP2,21,5542,13800,40.2,5888,5176,4240,280,gerado
-esp_040,"Calatejo CF",ESP2,21,2401,7000,34.3,2584,2222,1786,280,gerado
-esp_041,"CD Benarrada",ESP2,21,3079,9300,33.1,3312,2768,2409,262,gerado
-esp_042,"CF Valrrada",ESP2,21,1606,6300,25.5,1702,1458,1186,305,gerado
+esp_023,"CD Miravega",ESP2,21,14146,15700,90.1,15460,13110,10893,320,gerado
+esp_024,"Miravega CF",ESP2,21,17259,19300,89.4,18229,16437,13694,303,gerado
+esp_025,"CD Alcordosa",ESP2,21,15567,18900,82.4,16503,15098,12590,285,gerado
+esp_026,"UD Calamonte",ESP2,21,13903,20100,69.2,14656,13408,11268,284,gerado
+esp_027,"Real Hinollosa",ESP2,21,14459,20600,70.2,15464,13681,10793,343,gerado
+esp_028,"Mirarejo CF",ESP2,21,11836,18600,63.6,12528,10971,8967,340,gerado
+esp_029,"Atlético Perambre",ESP2,21,9187,14200,64.7,9758,8614,7119,286,gerado
+esp_030,"Atlético Zarasierra",ESP2,21,9242,14300,64.6,9926,8605,7267,293,gerado
+esp_031,"Real Peramonte",ESP2,21,5125,9400,54.5,5513,4791,3985,291,gerado
+esp_032,"CF Moncedo",ESP2,21,7225,14500,49.8,7641,6599,5749,284,gerado
+esp_033,"Ribecedo CF",ESP2,21,9405,18600,50.6,10036,8815,7543,259,gerado
+esp_034,"Real Loreriza",ESP2,21,6116,13400,45.6,6578,5801,4858,286,gerado
+esp_035,"SD Riberejo",ESP2,21,4264,10100,42.2,4572,3816,3203,309,gerado
+esp_036,"Real Saladrón",ESP2,21,4371,10400,42.0,4789,3969,3475,282,gerado
+esp_037,"Tarrarrada CF",ESP2,21,3754,9700,38.7,3995,3462,2762,322,gerado
+esp_038,"CF Zaralmar",ESP2,21,4913,12400,39.6,5367,4560,3756,290,gerado
+esp_039,"CD Tarrarejo",ESP2,21,5540,13800,40.1,5904,5181,4240,280,gerado
+esp_040,"Calatejo CF",ESP2,21,2397,7000,34.2,2572,2228,1786,280,gerado
+esp_041,"CD Benarrada",ESP2,21,3077,9300,33.1,3306,2768,2409,262,gerado
+esp_042,"CF Valrrada",ESP2,21,1612,6300,25.6,1727,1463,1186,305,gerado
 europa_resto_001,"IK Åkerby",EUR1,19,33700,33700,100.0,33700,33700,8932,124,gerado
-europa_resto_002,"Fehérfüred ETO",EUR1,19,28499,29700,96.0,29700,26386,7540,158,gerado
-europa_resto_003,"Ağbulaq FK",EUR1,19,14336,18800,76.3,15219,12461,3518,235,gerado
-europa_resto_004,"Ironi Kfar Shaked",EUR1,19,22243,31400,70.8,24640,20647,5993,128,gerado
-europa_resto_005,"Asteras Ano Limni",EUR1,19,12555,23100,54.3,13553,11507,3521,219,gerado
-europa_resto_006,"Metalurh Kameyne",EUR1,19,8527,16700,51.1,9667,7696,2260,237,gerado
-europa_resto_007,"Maccabi Kiryat Tamar",EUR1,19,6653,16600,40.1,7642,5937,1631,264,gerado
-europa_resto_008,"Ironi Neve Nitzan",EUR1,19,9178,23100,39.7,10339,8361,2454,224,gerado
-europa_resto_009,"Palaiokampos FC",EUR1,19,6900,16300,42.3,7825,6476,1631,257,gerado
-europa_resto_010,"Orichori FC",EUR1,19,5656,14500,39.0,6329,5212,1477,228,gerado
-europa_resto_011,"Björkholms AIK",EUR1,19,6079,16800,36.2,6907,5426,1585,217,gerado
-europa_resto_012,"Kővár ETO",EUR1,19,5435,15800,34.4,5889,4855,1424,215,gerado
-europa_resto_013,"Viitorul Munuța",EUR1,19,4774,15000,31.8,5471,4279,1261,223,gerado
-europa_resto_014,"CS Turuța",EUR1,19,3431,10700,32.1,3819,3029,813,236,gerado
-europa_resto_015,"Dynamo Zelepil",EUR1,19,4424,15000,29.5,4969,4025,1181,202,gerado
-europa_resto_016,"Vasas Hegyszeg",EUR1,19,3526,12300,28.7,3988,3111,923,195,gerado
-europa_resto_017,"Uluyurd İK",EUR1,19,4646,16100,28.9,5040,4326,1122,230,gerado
-europa_resto_018,"Västerbergas IF",EUR1,19,2766,10600,26.1,3092,2530,734,181,gerado
-europa_resto_019,"Polissia Novochyn",EUR1,19,2586,10500,24.6,2913,2338,643,221,gerado
-europa_resto_020,"FC Valenești",EUR1,19,1464,6400,22.9,1678,1279,374,182,gerado
+europa_resto_002,"Fehérfüred ETO",EUR1,19,28540,29700,96.1,29700,26627,7540,158,gerado
+europa_resto_003,"Ağbulaq FK",EUR1,19,14233,18800,75.7,15122,12461,3518,235,gerado
+europa_resto_004,"Ironi Kfar Shaked",EUR1,19,21850,31400,69.6,23864,20137,5993,128,gerado
+europa_resto_005,"Asteras Ano Limni",EUR1,19,12531,23100,54.2,13383,11616,3521,219,gerado
+europa_resto_006,"Metalurh Kameyne",EUR1,19,8587,16700,51.4,9571,7875,2260,237,gerado
+europa_resto_007,"Maccabi Kiryat Tamar",EUR1,19,6682,16600,40.3,7923,6030,1631,264,gerado
+europa_resto_008,"Ironi Neve Nitzan",EUR1,19,9214,23100,39.9,10719,8508,2454,224,gerado
+europa_resto_009,"Palaiokampos FC",EUR1,19,6965,16300,42.7,7812,6405,1631,257,gerado
+europa_resto_010,"Orichori FC",EUR1,19,5741,14500,39.6,6540,5212,1477,228,gerado
+europa_resto_011,"Björkholms AIK",EUR1,19,5941,16800,35.4,6703,5282,1585,217,gerado
+europa_resto_012,"Kővár ETO",EUR1,19,5465,15800,34.6,6126,4855,1424,215,gerado
+europa_resto_013,"Viitorul Munuța",EUR1,19,4894,15000,32.6,5590,4439,1261,223,gerado
+europa_resto_014,"CS Turuța",EUR1,19,3467,10700,32.4,3883,3101,813,236,gerado
+europa_resto_015,"Dynamo Zelepil",EUR1,19,4420,15000,29.5,4997,4071,1181,202,gerado
+europa_resto_016,"Vasas Hegyszeg",EUR1,19,3543,12300,28.8,3926,3171,923,195,gerado
+europa_resto_017,"Uluyurd İK",EUR1,19,4673,16100,29.0,5251,4204,1122,230,gerado
+europa_resto_018,"Västerbergas IF",EUR1,19,2738,10600,25.8,3033,2523,734,181,gerado
+europa_resto_019,"Polissia Novochyn",EUR1,19,2533,10500,24.1,2809,2338,643,221,gerado
+europa_resto_020,"FC Valenești",EUR1,19,1461,6400,22.8,1703,1281,374,182,gerado
 fra_001,"AS Fonteville",FRA1,17,36800,36800,100.0,36800,36800,21022,482,real
 fra_002,"AS Fonteroc",FRA1,17,58600,58600,100.0,58600,58600,30839,563,gerado
 fra_003,"AS Montbrun",FRA1,17,34900,34900,100.0,34900,34900,18452,524,gerado
 fra_004,"Racing Club de Saint-Court",FRA1,17,58000,58000,100.0,58000,58000,33538,416,gerado
 fra_005,"Racing Club de Bellegarde",FRA1,17,47500,47500,100.0,47500,47500,25509,471,gerado
 fra_006,"SC Fonteville",FRA1,17,42600,42600,100.0,42600,42600,23034,472,gerado
-fra_007,"US Fonteval",FRA1,17,42071,42200,99.7,42200,41331,23839,423,gerado
-fra_008,"AJ Villegarde",FRA1,17,31359,32000,98.0,32000,29815,16841,479,gerado
-fra_009,"SC Plessis-Court",FRA1,17,17968,20800,86.4,19862,16711,9539,446,gerado
-fra_010,"Olympique de Beauchamp",FRA1,17,13080,15400,84.9,14086,12449,6866,448,gerado
-fra_011,"AS Verfort",FRA1,17,20655,26000,79.4,22862,19185,10872,444,gerado
-fra_012,"US Marmont",FRA1,17,16135,20300,79.5,17488,15081,9110,385,gerado
-fra_013,"SC Beauroc",FRA1,17,9976,12556,79.5,10882,8910,5340,446,gerado
-fra_014,"SC Chantebrun",FRA1,17,10626,16600,64.0,11788,9637,6135,371,gerado
-fra_015,"FC Clairmont",FRA1,17,12743,19800,64.4,13667,12129,6858,390,gerado
-fra_016,"US Fontegarde",FRA1,17,15313,25200,60.8,16093,14054,8090,449,gerado
-fra_017,"FC Fontebrun",FRA1,17,9770,16300,59.9,10546,8700,5134,430,gerado
-fra_018,"US Marferrand",FRA1,17,9550,17100,55.8,10486,8502,4871,427,gerado
+fra_007,"US Fonteval",FRA1,17,42018,42200,99.6,42200,41331,23839,423,gerado
+fra_008,"AJ Villegarde",FRA1,17,31461,32000,98.3,32000,29815,16841,479,gerado
+fra_009,"SC Plessis-Court",FRA1,17,17928,20800,86.2,19932,16740,9539,446,gerado
+fra_010,"Olympique de Beauchamp",FRA1,17,13028,15400,84.6,14144,12213,6866,448,gerado
+fra_011,"AS Verfort",FRA1,17,20318,26000,78.1,22768,18794,10872,444,gerado
+fra_012,"US Marmont",FRA1,17,16157,20300,79.6,17521,15010,9110,385,gerado
+fra_013,"SC Beauroc",FRA1,17,10053,12556,80.1,10832,8927,5340,446,gerado
+fra_014,"SC Chantebrun",FRA1,17,10645,16600,64.1,11788,9592,6135,371,gerado
+fra_015,"FC Clairmont",FRA1,17,12767,19800,64.5,13667,12166,6858,390,gerado
+fra_016,"US Fontegarde",FRA1,17,15396,25200,61.1,16547,14134,8090,449,gerado
+fra_017,"FC Fontebrun",FRA1,17,9878,16300,60.6,10619,8864,5134,430,gerado
+fra_018,"US Marferrand",FRA1,17,9685,17100,56.6,10486,8692,4871,427,gerado
 fra_019,"En Avant Plessis-Garde",FRA2,17,23000,23000,100.0,23000,23000,12335,211,gerado
-fra_020,"FC Rochelieu",FRA2,17,16435,16500,99.6,16500,15806,9574,167,gerado
-fra_021,"FC Sauvegarde",FRA2,17,12086,13100,92.3,13100,11047,6798,201,gerado
-fra_022,"FC Fontechamp",FRA2,17,16121,16900,95.4,16900,15495,8761,207,gerado
-fra_023,"FC Plessis-Champ",FRA2,17,10525,14200,74.1,11046,9722,5926,201,gerado
-fra_024,"AS Chantegarde",FRA2,17,7694,10800,71.2,8227,7284,4227,190,gerado
-fra_025,"SC Fontebrun",FRA2,17,6343,10400,61.0,6839,6039,3721,167,gerado
-fra_026,"AS Sauvecourt",FRA2,17,6643,11100,59.8,7170,6053,3699,191,gerado
-fra_027,"AJ Villelieu",FRA2,17,3254,6100,53.3,3517,3032,1880,160,gerado
-fra_028,"Olympique de Verbois",FRA2,17,2667,5400,49.4,2818,2426,1609,140,gerado
-fra_029,"AS Plessis-Ville",FRA2,17,3648,8000,45.6,3820,3447,1963,177,gerado
-fra_030,"US Valchamp",FRA2,17,3649,8300,44.0,3981,3457,2000,193,gerado
-fra_031,"AS Chanteville",FRA2,17,3371,7300,46.2,3596,3180,1806,180,gerado
-fra_032,"AS Marcourt",FRA2,17,4623,11000,42.0,5056,4165,2515,185,gerado
-fra_033,"US Villemont",FRA2,17,4725,10900,43.3,5162,4299,2542,179,gerado
-fra_034,"Racing Club de Villeferrand",FRA2,17,1737,5000,34.7,1945,1573,988,152,gerado
-fra_035,"US Sauvefort",FRA2,17,2189,6200,35.3,2403,1980,1140,174,gerado
-fra_036,"FC Beauville",FRA2,17,1022,4100,24.9,1119,887,527,163,gerado
+fra_020,"FC Rochelieu",FRA2,17,16463,16500,99.8,16500,16005,9574,167,gerado
+fra_021,"FC Sauvegarde",FRA2,17,12335,13100,94.2,13100,11473,6798,201,gerado
+fra_022,"FC Fontechamp",FRA2,17,16098,16900,95.3,16900,15462,8761,207,gerado
+fra_023,"FC Plessis-Champ",FRA2,17,10322,14200,72.7,10822,9501,5926,201,gerado
+fra_024,"AS Chantegarde",FRA2,17,7692,10800,71.2,8126,7284,4227,190,gerado
+fra_025,"SC Fontebrun",FRA2,17,6400,10400,61.5,6957,6045,3721,167,gerado
+fra_026,"AS Sauvecourt",FRA2,17,6731,11100,60.6,7208,6084,3699,191,gerado
+fra_027,"AJ Villelieu",FRA2,17,3277,6100,53.7,3501,3032,1880,160,gerado
+fra_028,"Olympique de Verbois",FRA2,17,2641,5400,48.9,2764,2409,1609,140,gerado
+fra_029,"AS Plessis-Ville",FRA2,17,3618,8000,45.2,3787,3385,1963,177,gerado
+fra_030,"US Valchamp",FRA2,17,3638,8300,43.8,3974,3449,2000,193,gerado
+fra_031,"AS Chanteville",FRA2,17,3354,7300,45.9,3586,3150,1806,180,gerado
+fra_032,"AS Marcourt",FRA2,17,4613,11000,41.9,5091,4100,2515,185,gerado
+fra_033,"US Villemont",FRA2,17,4708,10900,43.2,5154,4291,2542,179,gerado
+fra_034,"Racing Club de Villeferrand",FRA2,17,1730,5000,34.6,1916,1565,988,152,gerado
+fra_035,"US Sauvefort",FRA2,17,2196,6200,35.4,2408,1967,1140,174,gerado
+fra_036,"FC Beauville",FRA2,17,1002,4100,24.4,1085,859,527,163,gerado
 fra_037,"Racing Club de Verville",FRA3,17,13900,13900,100.0,13900,13900,7168,72,gerado
-fra_038,"AJ Sauvemont",FRA3,17,5696,7900,72.1,6131,5367,3211,108,gerado
-fra_039,"FC Villechamp",FRA3,17,4432,6700,66.2,4680,4093,2553,105,gerado
-fra_040,"FC Saint-Lieu",FRA3,17,3331,5000,66.6,3675,3034,1846,111,gerado
-fra_041,"En Avant Rochemont",FRA3,17,3796,5600,67.8,4113,3491,2090,109,gerado
-fra_042,"Olympique de Verfort",FRA3,17,2694,6300,42.8,2941,2553,1592,91,gerado
-fra_043,"SC Fontecluse",FRA3,17,2211,5100,43.4,2359,2025,1298,87,gerado
-fra_044,"Olympique de Villemesnil",FRA3,17,1476,3600,41.0,1653,1330,845,84,gerado
-fra_045,"SC Bellelieu",FRA3,17,1760,4700,37.5,1908,1631,991,107,gerado
-fra_046,"AS Rocheville",FRA3,17,1448,4100,35.3,1603,1350,802,100,gerado
-fra_047,"FC Montcluse",FRA3,17,1386,4000,34.6,1601,1261,763,104,gerado
-fra_048,"AS Villeroc",FRA3,17,1564,4400,35.6,1710,1489,860,103,gerado
-fra_049,"Olympique de Bellemesnil",FRA3,17,1804,5500,32.8,1911,1713,982,96,gerado
-fra_050,"AS Rochebois",FRA3,17,988,3100,31.9,1069,921,551,100,gerado
-fra_051,"FC Marcluse",FRA3,17,1057,3500,30.2,1194,939,570,95,gerado
-fra_052,"SC Belleroc",FRA3,17,1079,3500,30.8,1142,1027,634,76,gerado
-fra_053,"SC Montcluse",FRA3,17,935,3300,28.3,1002,877,528,79,gerado
-fra_054,"AS Villecourt",FRA3,17,876,3400,25.8,961,744,461,96,gerado
+fra_038,"AJ Sauvemont",FRA3,17,5678,7900,71.9,6070,5331,3211,108,gerado
+fra_039,"FC Villechamp",FRA3,17,4456,6700,66.5,4673,4081,2553,105,gerado
+fra_040,"FC Saint-Lieu",FRA3,17,3322,5000,66.4,3675,3038,1846,111,gerado
+fra_041,"En Avant Rochemont",FRA3,17,3748,5600,66.9,4030,3368,2090,109,gerado
+fra_042,"Olympique de Verfort",FRA3,17,2692,6300,42.7,2874,2547,1592,91,gerado
+fra_043,"SC Fontecluse",FRA3,17,2203,5100,43.2,2369,2053,1298,87,gerado
+fra_044,"Olympique de Villemesnil",FRA3,17,1449,3600,40.3,1653,1329,845,84,gerado
+fra_045,"SC Bellelieu",FRA3,17,1750,4700,37.2,1890,1626,991,107,gerado
+fra_046,"AS Rocheville",FRA3,17,1444,4100,35.2,1580,1346,802,100,gerado
+fra_047,"FC Montcluse",FRA3,17,1409,4000,35.2,1643,1273,763,104,gerado
+fra_048,"AS Villeroc",FRA3,17,1585,4400,36.0,1730,1499,860,103,gerado
+fra_049,"Olympique de Bellemesnil",FRA3,17,1823,5500,33.2,1962,1728,982,96,gerado
+fra_050,"AS Rochebois",FRA3,17,1005,3100,32.4,1084,937,551,100,gerado
+fra_051,"FC Marcluse",FRA3,17,1064,3500,30.4,1205,939,570,95,gerado
+fra_052,"SC Belleroc",FRA3,17,1082,3500,30.9,1142,1027,634,76,gerado
+fra_053,"SC Montcluse",FRA3,17,935,3300,28.3,1003,895,528,79,gerado
+fra_054,"AS Villecourt",FRA3,17,881,3400,25.9,962,752,461,96,gerado
 ger_001,"SV Mühlwangen",GER1,17,54000,54000,100.0,54000,54000,29606,681,real
 ger_002,"Eintracht Steiningen",GER1,17,41569,41569,100.0,45300,40770,22663,560,gerado
 ger_003,"FC Grüntal",GER1,17,64600,64600,100.0,64600,64600,36728,564,gerado
@@ -428,421 +428,421 @@ ger_008,"TSV Tannau",GER1,17,30300,30300,100.0,30300,30300,17189,493,gerado
 ger_009,"FC Tannfeld",GER1,17,44800,44800,100.0,44800,44800,25556,495,gerado
 ger_010,"Eintracht Grünheim",GER1,17,26200,26200,100.0,26200,26200,14688,517,gerado
 ger_011,"TSV Hohenau",GER1,17,30300,30300,100.0,30300,30300,16940,512,gerado
-ger_012,"SpVgg Neubrück",GER1,17,30099,30300,99.3,30300,28889,16865,492,gerado
-ger_013,"SV Hohenbach",GER1,17,15987,16400,97.5,16400,14489,9247,467,gerado
-ger_014,"SV Eichdorf",GER1,17,18942,19500,97.1,19500,17400,10466,475,gerado
-ger_015,"SC Buchstetten",GER1,17,24708,25800,95.8,25800,23150,13983,456,gerado
-ger_016,"Grüntaler SV",GER1,17,24740,26200,94.4,26200,22633,13489,468,gerado
-ger_017,"Westerauer SV",GER1,17,15908,20800,76.5,17255,14763,8397,569,gerado
-ger_018,"SV Haselbach",GER1,17,14560,17455,83.4,15347,13645,8154,423,gerado
+ger_012,"SpVgg Neubrück",GER1,17,30076,30300,99.3,30300,28889,16865,492,gerado
+ger_013,"SV Hohenbach",GER1,17,16032,16400,97.8,16400,14525,9247,467,gerado
+ger_014,"SV Eichdorf",GER1,17,18963,19500,97.2,19500,17400,10466,475,gerado
+ger_015,"SC Buchstetten",GER1,17,24517,25800,95.0,25549,22954,13983,456,gerado
+ger_016,"Grüntaler SV",GER1,17,24641,26200,94.0,26200,22633,13489,468,gerado
+ger_017,"Westerauer SV",GER1,17,15963,20800,76.7,17282,15075,8397,569,gerado
+ger_018,"SV Haselbach",GER1,17,14569,17455,83.5,15561,13625,8154,423,gerado
 ger_019,"FC Mühlfeld",GER2,17,32500,32500,100.0,32500,32500,19222,236,gerado
 ger_020,"Eintracht Altenhausen",GER2,17,23600,23600,100.0,23600,23600,13842,250,gerado
 ger_021,"SV Steinbrück",GER2,17,22900,22900,100.0,22900,22900,13444,242,gerado
-ger_022,"SpVgg Zellheim",GER2,17,22933,23000,99.7,23000,22161,12581,286,gerado
-ger_023,"Falstadter SV",GER2,17,12348,12800,96.5,12800,11416,7388,216,gerado
-ger_024,"FC Zellau",GER2,17,17850,21700,82.3,20372,16557,10809,229,gerado
-ger_025,"SV Eichstetten",GER2,17,11458,17200,66.6,12332,10730,7020,212,gerado
-ger_026,"SC Westerberg",GER2,17,8793,15200,57.8,9274,8258,5362,223,gerado
-ger_027,"FC Grünburg",GER2,17,8742,14600,59.9,9511,8248,5173,219,gerado
-ger_028,"SV Haselburg",GER2,17,8736,14900,58.6,9367,8204,5284,207,gerado
-ger_029,"Westerbrücker SV",GER2,17,7201,13100,55.0,7776,6419,4316,209,gerado
-ger_030,"Rheintaler SV",GER2,17,8218,14600,56.3,8669,7525,4758,224,gerado
-ger_031,"VfB Steintal",GER2,17,5187,10100,51.4,5650,4785,3145,197,gerado
-ger_032,"SV Westeringen",GER2,17,5006,9600,52.1,5419,4562,2982,205,gerado
-ger_033,"FC Oberau",GER2,17,6397,12500,51.2,6869,5969,3869,214,gerado
-ger_034,"VfL Buchbach",GER2,17,6168,12400,49.7,6577,5843,3537,224,gerado
-ger_035,"VfL Oberingen",GER2,17,4349,9500,45.8,4809,3971,2585,192,gerado
-ger_036,"SC Lindenrode",GER2,17,2611,6198,42.1,2907,2438,1536,198,gerado
+ger_022,"SpVgg Zellheim",GER2,17,22974,23000,99.9,23000,22552,12581,286,gerado
+ger_023,"Falstadter SV",GER2,17,12423,12800,97.1,12800,11416,7388,216,gerado
+ger_024,"FC Zellau",GER2,17,17589,21700,81.1,20372,16464,10809,229,gerado
+ger_025,"SV Eichstetten",GER2,17,11499,17200,66.9,12364,10825,7020,212,gerado
+ger_026,"SC Westerberg",GER2,17,8750,15200,57.6,9226,8231,5362,223,gerado
+ger_027,"FC Grünburg",GER2,17,8770,14600,60.1,9554,8238,5173,219,gerado
+ger_028,"SV Haselburg",GER2,17,8735,14900,58.6,9371,8203,5284,207,gerado
+ger_029,"Westerbrücker SV",GER2,17,7211,13100,55.0,7776,6521,4316,209,gerado
+ger_030,"Rheintaler SV",GER2,17,8220,14600,56.3,8782,7560,4758,224,gerado
+ger_031,"VfB Steintal",GER2,17,5181,10100,51.3,5653,4785,3145,197,gerado
+ger_032,"SV Westeringen",GER2,17,4965,9600,51.7,5345,4578,2982,205,gerado
+ger_033,"FC Oberau",GER2,17,6359,12500,50.9,6833,5969,3869,214,gerado
+ger_034,"VfL Buchbach",GER2,17,6228,12400,50.2,6698,5934,3537,224,gerado
+ger_035,"VfL Oberingen",GER2,17,4386,9500,46.2,4834,4037,2585,192,gerado
+ger_036,"SC Lindenrode",GER2,17,2616,6198,42.2,2938,2436,1536,198,gerado
 ger_037,"SpVgg Steinhausen",GER3,19,17600,17600,100.0,17600,17600,10314,132,gerado
-ger_038,"SC Buchbrück",GER3,19,12501,13900,89.9,13295,11457,7710,150,gerado
-ger_039,"VfL Westeringen",GER3,19,10062,10900,92.3,10739,9268,6116,143,gerado
-ger_040,"VfB Steinburg",GER3,19,8126,10500,77.4,8631,7701,4945,137,gerado
-ger_041,"TSV Zellhausen",GER3,19,6956,11800,58.9,7351,6507,4241,142,gerado
-ger_042,"FC Zellfeld",GER3,19,5957,11000,54.2,6667,5515,3666,130,gerado
-ger_043,"FC Haselburg",GER3,19,5012,10100,49.6,5476,4647,3080,126,gerado
-ger_044,"FC Eichdorf",GER3,19,4524,10000,45.2,4840,4208,2794,125,gerado
-ger_045,"VfB Steinheim",GER3,19,4555,9900,46.0,4860,4194,2683,145,gerado
-ger_046,"Eintracht Neuberg",GER3,19,4664,10400,44.9,5026,4384,2715,163,gerado
-ger_047,"SV Eichberg",GER3,19,3656,8400,43.5,4057,3455,2098,137,gerado
-ger_048,"Hohenauer SV",GER3,19,3130,8200,38.2,3523,2912,1921,127,gerado
-ger_049,"FC Dornwangen",GER3,19,3943,10300,38.3,4205,3701,2405,129,gerado
-ger_050,"SC Oberwangen",GER3,19,3374,8500,39.7,3690,3202,1966,134,gerado
-ger_051,"SV Hohenstadt",GER3,19,2884,7500,38.5,3086,2692,1749,126,gerado
-ger_052,"SC Waldstadt",GER3,19,1420,4000,35.5,1546,1314,848,129,gerado
-ger_053,"SV Zellingen",GER3,19,1379,3380,40.8,1495,1253,813,117,gerado
-ger_054,"SV Oberwangen",GER3,19,1995,6700,29.8,2163,1830,1181,132,gerado
-ger_055,"VfB Bernstetten",GER3,19,1562,5600,27.9,1685,1454,916,124,gerado
-ger_056,"SC Steinheim",GER3,19,1294,4700,27.5,1440,1154,773,121,gerado
+ger_038,"SC Buchbrück",GER3,19,12630,13900,90.9,13391,11561,7710,150,gerado
+ger_039,"VfL Westeringen",GER3,19,10080,10900,92.5,10711,9175,6116,143,gerado
+ger_040,"VfB Steinburg",GER3,19,8078,10500,76.9,8558,7670,4945,137,gerado
+ger_041,"TSV Zellhausen",GER3,19,6936,11800,58.8,7338,6459,4241,142,gerado
+ger_042,"FC Zellfeld",GER3,19,5965,11000,54.2,6667,5502,3666,130,gerado
+ger_043,"FC Haselburg",GER3,19,5015,10100,49.7,5544,4535,3080,126,gerado
+ger_044,"FC Eichdorf",GER3,19,4501,10000,45.0,4764,4218,2794,125,gerado
+ger_045,"VfB Steinheim",GER3,19,4509,9900,45.5,4843,4157,2683,145,gerado
+ger_046,"Eintracht Neuberg",GER3,19,4695,10400,45.1,5095,4398,2715,163,gerado
+ger_047,"SV Eichberg",GER3,19,3668,8400,43.7,4057,3477,2098,137,gerado
+ger_048,"Hohenauer SV",GER3,19,3174,8200,38.7,3573,2957,1921,127,gerado
+ger_049,"FC Dornwangen",GER3,19,3948,10300,38.3,4248,3739,2405,129,gerado
+ger_050,"SC Oberwangen",GER3,19,3355,8500,39.5,3626,3127,1966,134,gerado
+ger_051,"SV Hohenstadt",GER3,19,2892,7500,38.6,3081,2704,1749,126,gerado
+ger_052,"SC Waldstadt",GER3,19,1417,4000,35.4,1529,1308,848,129,gerado
+ger_053,"SV Zellingen",GER3,19,1370,3380,40.5,1495,1241,813,117,gerado
+ger_054,"SV Oberwangen",GER3,19,1987,6700,29.7,2157,1815,1181,132,gerado
+ger_055,"VfB Bernstetten",GER3,19,1555,5600,27.8,1678,1453,916,124,gerado
+ger_056,"SC Steinheim",GER3,19,1305,4700,27.8,1440,1164,773,121,gerado
 gre_001,"Asteras Oristathmos",GRE1,13,35200,35200,100.0,35200,35200,15159,213,gerado
-gre_002,"Kalalimni FC",GRE1,13,22873,30500,75.0,24610,21146,10365,190,gerado
-gre_003,"Atromitos Peristathmos",GRE1,13,17461,27800,62.8,19370,15843,7895,184,gerado
-gre_004,"Asteras Thalassopyrgos",GRE1,13,11465,20160,56.9,12186,10909,5431,163,gerado
-gre_005,"Atromitos Agia Stathmos",GRE1,13,11046,24400,45.3,11556,10355,5035,176,gerado
-gre_006,"Asteras Ano Chori",GRE1,13,5846,15100,38.7,6088,5433,2577,178,gerado
-gre_007,"Oristathmos FC",GRE1,13,8844,22000,40.2,9682,8171,4167,144,gerado
-gre_008,"AE Thalassopyrgos",GRE1,13,7459,19600,38.1,8294,7003,3463,153,gerado
-gre_009,"Asteras Thalassopolis",GRE1,13,4087,12600,32.4,4474,3687,1899,152,gerado
-gre_010,"Iraklis Palaiokastro",GRE1,13,5138,15100,34.0,5514,4698,2413,134,gerado
-gre_011,"Asteras Orinisi",GRE1,13,4333,15200,28.5,4601,4069,1839,162,gerado
-gre_012,"Perikastro FC",GRE1,13,3179,11300,28.1,3357,2916,1503,137,gerado
-gre_013,"Panathlitikos Kato Kastro",GRE1,13,2913,10500,27.7,3189,2618,1295,147,gerado
-gre_014,"Asteras Thalassopotamos",GRE1,13,1564,6200,25.2,1685,1400,670,149,gerado
+gre_002,"Kalalimni FC",GRE1,13,23127,30500,75.8,24516,21652,10365,190,gerado
+gre_003,"Atromitos Peristathmos",GRE1,13,17547,27800,63.1,19301,16240,7895,184,gerado
+gre_004,"Asteras Thalassopyrgos",GRE1,13,11388,20160,56.5,12195,10808,5431,163,gerado
+gre_005,"Atromitos Agia Stathmos",GRE1,13,11093,24400,45.5,11644,10451,5035,176,gerado
+gre_006,"Asteras Ano Chori",GRE1,13,5838,15100,38.7,6151,5427,2577,178,gerado
+gre_007,"Oristathmos FC",GRE1,13,8711,22000,39.6,9392,8080,4167,144,gerado
+gre_008,"AE Thalassopyrgos",GRE1,13,7448,19600,38.0,8294,6944,3463,153,gerado
+gre_009,"Asteras Thalassopolis",GRE1,13,4068,12600,32.3,4474,3640,1899,152,gerado
+gre_010,"Iraklis Palaiokastro",GRE1,13,5197,15100,34.4,5518,4814,2413,134,gerado
+gre_011,"Asteras Orinisi",GRE1,13,4286,15200,28.2,4567,4021,1839,162,gerado
+gre_012,"Perikastro FC",GRE1,13,3197,11300,28.3,3363,2916,1503,137,gerado
+gre_013,"Panathlitikos Kato Kastro",GRE1,13,2902,10500,27.6,3176,2611,1295,147,gerado
+gre_014,"Asteras Thalassopotamos",GRE1,13,1572,6200,25.4,1704,1407,670,149,gerado
 ita_001,"FC Casteldorato",ITA1,19,95000,95000,100.0,95000,95000,45585,757,gerado
 ita_002,"AS Torrefranco",ITA1,19,51400,51400,100.0,51400,51400,24264,719,gerado
 ita_003,"AC Valfiore",ITA1,19,49500,49500,100.0,49500,49500,25536,585,gerado
 ita_004,"Virtus Casteldorato",ITA1,19,46900,46900,100.0,46900,46900,22593,618,gerado
 ita_005,"Torrefranco Calcio",ITA1,19,31300,31300,100.0,31300,31300,14913,644,gerado
 ita_006,"Poggiovecchio Calcio",ITA1,19,47000,47000,100.0,47000,47000,24613,537,gerado
-ita_007,"Fontemarino Calcio",ITA1,19,37158,37400,99.4,37400,36135,18303,582,gerado
-ita_008,"AC Fontebello",ITA1,19,37185,38300,97.1,38300,34170,17688,648,gerado
-ita_009,"SS Valfranco",ITA1,19,32228,33300,96.8,33300,30489,15582,585,gerado
-ita_010,"US Montechiaro",ITA1,19,27352,33300,82.1,28655,25622,14045,533,gerado
-ita_011,"FC Fontefranco",ITA1,19,20134,28400,70.9,21477,18601,10015,557,gerado
-ita_012,"AS Casteldorato",ITA1,19,10238,14700,69.6,11092,9512,5237,517,gerado
-ita_013,"SS Valchiaro",ITA1,19,23534,34000,69.2,24543,21687,11263,623,gerado
-ita_014,"US Rocnuovo",ITA1,19,24060,33900,71.0,26387,22425,11262,603,gerado
-ita_015,"AC Pontemarino",ITA1,19,22508,34100,66.0,24739,20292,11377,501,gerado
-ita_016,"US Ponterosso",ITA1,19,17747,28300,62.7,18839,16275,8594,553,gerado
-ita_017,"Pro Villaverde",ITA1,19,11972,19800,60.5,13355,10865,5969,512,gerado
-ita_018,"FC Torredorato",ITA1,19,18364,31700,57.9,19398,17176,8782,597,gerado
-ita_019,"Polisportiva Borgovecchio",ITA1,19,15190,26000,58.4,16752,14094,7252,545,gerado
-ita_020,"AC Fontefranco",ITA1,19,6569,13586,48.4,7106,6076,3298,469,gerado
+ita_007,"Fontemarino Calcio",ITA1,19,37089,37400,99.2,37400,36135,18303,582,gerado
+ita_008,"AC Fontebello",ITA1,19,37550,38300,98.0,38300,34463,17688,648,gerado
+ita_009,"SS Valfranco",ITA1,19,32277,33300,96.9,33300,30656,15582,585,gerado
+ita_010,"US Montechiaro",ITA1,19,27298,33300,82.0,28510,25743,14045,533,gerado
+ita_011,"FC Fontefranco",ITA1,19,20147,28400,70.9,21361,18715,10015,557,gerado
+ita_012,"AS Casteldorato",ITA1,19,10216,14700,69.5,11092,9489,5237,517,gerado
+ita_013,"SS Valchiaro",ITA1,19,23728,34000,69.8,25122,21687,11263,623,gerado
+ita_014,"US Rocnuovo",ITA1,19,23734,33900,70.0,26387,22015,11262,603,gerado
+ita_015,"AC Pontemarino",ITA1,19,22419,34100,65.7,24760,20612,11377,501,gerado
+ita_016,"US Ponterosso",ITA1,19,17771,28300,62.8,18839,16297,8594,553,gerado
+ita_017,"Pro Villaverde",ITA1,19,12075,19800,61.0,13355,11151,5969,512,gerado
+ita_018,"FC Torredorato",ITA1,19,18422,31700,58.1,19398,17234,8782,597,gerado
+ita_019,"Polisportiva Borgovecchio",ITA1,19,15222,26000,58.5,16767,14255,7252,545,gerado
+ita_020,"AC Fontefranco",ITA1,19,6504,13586,47.9,7062,6018,3298,469,gerado
 ita_021,"Pro Torrelungo",ITA2,19,21800,21800,100.0,21800,21800,10454,218,gerado
 ita_022,"Polisportiva Poggioantico",ITA2,19,28300,28300,100.0,28300,28300,14624,146,gerado
-ita_023,"AS Pontenuovo",ITA2,19,17420,17500,99.5,17500,16552,9285,143,gerado
-ita_024,"FC Poggioalto",ITA2,19,14884,17000,87.6,16158,13956,7774,194,gerado
-ita_025,"US Castelchiaro",ITA2,19,16092,19800,81.3,17242,14856,8666,170,gerado
-ita_026,"AC Castelchiaro",ITA2,19,9946,14600,68.1,11001,9344,5293,201,gerado
-ita_027,"US Torrefranco",ITA2,19,8818,15300,57.6,9193,8035,4572,220,gerado
-ita_028,"AC Serravecchio",ITA2,19,10047,17100,58.8,10706,9144,5296,187,gerado
-ita_029,"SS Serrachiaro",ITA2,19,7348,13500,54.4,7942,6883,3859,201,gerado
-ita_030,"US Valalto",ITA2,19,7466,13600,54.9,8403,6950,3748,216,gerado
-ita_031,"SS Rocfiore",ITA2,19,8091,15700,51.5,8974,7787,4286,194,gerado
-ita_032,"San Vecchio Calcio",ITA2,19,6616,13700,48.3,7181,6086,3478,193,gerado
-ita_033,"Borgomarino Calcio",ITA2,19,6134,12700,48.3,6374,5705,3191,192,gerado
-ita_034,"Poggionuovo Calcio",ITA2,19,5398,11100,48.6,5952,4963,2642,221,gerado
-ita_035,"US Borgofiore",ITA2,19,3896,10200,38.2,4458,3561,1949,217,gerado
-ita_036,"Virtus Rocmarino",ITA2,19,3182,8600,37.0,3454,2913,1644,186,gerado
-ita_037,"Castelmarino Calcio",ITA2,19,3191,8800,36.3,3469,2885,1653,188,gerado
-ita_038,"Pro Valnuovo",ITA2,19,3296,8900,37.0,3600,2938,1671,189,gerado
-ita_039,"AC Torrefranco",ITA2,19,2788,8400,33.2,3031,2539,1378,211,gerado
-ita_040,"Polisportiva Fontefranco",ITA2,19,2018,7300,27.6,2147,1828,1038,179,gerado
+ita_023,"AS Pontenuovo",ITA2,19,17358,17500,99.2,17500,16718,9285,143,gerado
+ita_024,"FC Poggioalto",ITA2,19,14624,17000,86.0,15616,13752,7774,194,gerado
+ita_025,"US Castelchiaro",ITA2,19,16082,19800,81.2,16977,14834,8666,170,gerado
+ita_026,"AC Castelchiaro",ITA2,19,10097,14600,69.2,11209,9656,5293,201,gerado
+ita_027,"US Torrefranco",ITA2,19,8886,15300,58.1,9220,8138,4572,220,gerado
+ita_028,"AC Serravecchio",ITA2,19,10002,17100,58.5,10812,9144,5296,187,gerado
+ita_029,"SS Serrachiaro",ITA2,19,7331,13500,54.3,7819,6883,3859,201,gerado
+ita_030,"US Valalto",ITA2,19,7476,13600,55.0,8403,6950,3748,216,gerado
+ita_031,"SS Rocfiore",ITA2,19,8076,15700,51.4,8951,7835,4286,194,gerado
+ita_032,"San Vecchio Calcio",ITA2,19,6564,13700,47.9,7182,6017,3478,193,gerado
+ita_033,"Borgomarino Calcio",ITA2,19,6096,12700,48.0,6458,5705,3191,192,gerado
+ita_034,"Poggionuovo Calcio",ITA2,19,5425,11100,48.9,5934,5007,2642,221,gerado
+ita_035,"US Borgofiore",ITA2,19,3904,10200,38.3,4458,3611,1949,217,gerado
+ita_036,"Virtus Rocmarino",ITA2,19,3207,8600,37.3,3465,2943,1644,186,gerado
+ita_037,"Castelmarino Calcio",ITA2,19,3281,8800,37.3,3542,2946,1653,188,gerado
+ita_038,"Pro Valnuovo",ITA2,19,3285,8900,36.9,3624,2892,1671,189,gerado
+ita_039,"AC Torrefranco",ITA2,19,2786,8400,33.2,3036,2513,1378,211,gerado
+ita_040,"Polisportiva Fontefranco",ITA2,19,2004,7300,27.5,2145,1825,1038,179,gerado
 jpn_001,"Matsuno FC",JPN1,19,46900,46900,100.0,46900,46900,20051,185,gerado
 jpn_002,"Stella Hoshigawa",JPN1,19,28900,28900,100.0,28900,28900,12768,279,gerado
 jpn_003,"Ishioka SC",JPN1,19,35600,35600,100.0,35600,35600,15428,153,gerado
 jpn_004,"Fortuna Sakuhara",JPN1,19,27200,27200,100.0,27200,27200,12105,188,gerado
 jpn_005,"Azul Hanazawa",JPN1,19,19900,19900,100.0,19900,19900,8756,266,gerado
-jpn_006,"Stella Kirisaki",JPN1,19,25232,25400,99.3,25400,24381,11698,183,gerado
-jpn_007,"Hanashima United",JPN1,19,12734,13000,98.0,13000,11760,5625,331,gerado
-jpn_008,"Fortuna Kirisaki",JPN1,19,21976,22700,96.8,22700,20967,10164,149,gerado
-jpn_009,"Fujihara FC",JPN1,19,15657,16600,94.3,16600,14019,7133,229,gerado
-jpn_010,"Vento Okagawa",JPN1,19,15358,20800,73.8,16834,13983,7007,236,gerado
-jpn_011,"Nagakubo FC",JPN1,19,18636,24100,77.3,20157,17346,8673,167,gerado
-jpn_012,"Stella Yamasaki",JPN1,19,14297,18900,75.6,14989,13646,6452,251,gerado
-jpn_013,"Azul Hanamori",JPN1,19,12363,16845,73.4,13588,11268,5645,299,gerado
-jpn_014,"Akino United",JPN1,19,6985,10100,69.2,8025,6150,3081,316,gerado
-jpn_015,"Yamazawa FC",JPN1,19,8261,12600,65.6,8806,7427,3689,285,gerado
-jpn_016,"Vento Takamori",JPN1,19,12881,19700,65.4,13943,11924,5733,187,gerado
-jpn_017,"Stella Yamano",JPN1,19,9949,16300,61.0,11270,9240,4508,226,gerado
-jpn_018,"Kawamori United",JPN1,19,7414,13600,54.5,8356,6736,3530,257,gerado
-jpn_019,"Nagamori FC",JPN1,19,9886,17400,56.8,11439,9077,4497,221,gerado
-jpn_020,"Stella Kiritani",JPN1,19,6954,14700,47.3,7857,6197,3287,230,gerado
+jpn_006,"Stella Kirisaki",JPN1,19,25229,25400,99.3,25400,24022,11698,183,gerado
+jpn_007,"Hanashima United",JPN1,19,12743,13000,98.0,13000,11689,5625,331,gerado
+jpn_008,"Fortuna Kirisaki",JPN1,19,22178,22700,97.7,22700,21532,10164,149,gerado
+jpn_009,"Fujihara FC",JPN1,19,15665,16600,94.4,16600,14019,7133,229,gerado
+jpn_010,"Vento Okagawa",JPN1,19,15626,20800,75.1,17006,14128,7007,236,gerado
+jpn_011,"Nagakubo FC",JPN1,19,18693,24100,77.6,20314,17518,8673,167,gerado
+jpn_012,"Stella Yamasaki",JPN1,19,14364,18900,76.0,15040,13672,6452,251,gerado
+jpn_013,"Azul Hanamori",JPN1,19,12489,16845,74.1,13543,11314,5645,299,gerado
+jpn_014,"Akino United",JPN1,19,6911,10100,68.4,7709,6053,3081,316,gerado
+jpn_015,"Yamazawa FC",JPN1,19,8337,12600,66.2,9202,7516,3689,285,gerado
+jpn_016,"Vento Takamori",JPN1,19,12875,19700,65.4,13943,12071,5733,187,gerado
+jpn_017,"Stella Yamano",JPN1,19,9866,16300,60.5,11270,9026,4508,226,gerado
+jpn_018,"Kawamori United",JPN1,19,7435,13600,54.7,8384,6878,3530,257,gerado
+jpn_019,"Nagamori FC",JPN1,19,9845,17400,56.6,11354,9077,4497,221,gerado
+jpn_020,"Stella Kiritani",JPN1,19,6914,14700,47.0,7696,6189,3287,230,gerado
 jpn_021,"Takamine FC",JPN2,19,17200,17200,100.0,17200,17200,7554,135,gerado
-jpn_022,"Yamamine FC",JPN2,19,16267,16300,99.8,16300,15664,7082,147,gerado
-jpn_023,"Yamahara SC",JPN2,19,13351,15300,87.3,14275,12425,6328,104,gerado
-jpn_024,"Fujigawa FC",JPN2,19,11221,14200,79.0,12473,10325,5163,132,gerado
-jpn_025,"Azul Yamano",JPN2,19,8467,10900,77.7,9205,7897,4004,160,gerado
-jpn_026,"Sakuhara FC",JPN2,19,10905,13200,82.6,11517,9942,5014,126,gerado
-jpn_027,"Azul Sakumura",JPN2,19,9243,13200,70.0,9888,8389,4518,139,gerado
-jpn_028,"Nagano FC",JPN2,19,9855,13800,71.4,10771,9180,4505,104,gerado
-jpn_029,"Vento Kirino",JPN2,19,6377,11200,56.9,6904,5891,2941,156,gerado
-jpn_030,"Kiritani FC",JPN2,19,5347,9300,57.5,5761,5018,2578,138,gerado
-jpn_031,"Fortuna Takaoka",JPN2,19,4602,8800,52.3,4985,4239,2165,142,gerado
-jpn_032,"Azul Kirisaki",JPN2,19,3620,8000,45.3,3960,3144,1657,166,gerado
-jpn_033,"Matsumori Blaze",JPN2,19,3561,8600,41.4,3933,3248,1637,156,gerado
-jpn_034,"Vento Matsutani",JPN2,19,2605,6900,37.8,2727,2375,1171,153,gerado
-jpn_035,"Kawashima FC",JPN2,19,3244,8700,37.3,3533,2930,1461,148,gerado
-jpn_036,"Hanagawa SC",JPN2,19,3024,8700,34.8,3197,2801,1322,157,gerado
-jpn_037,"Takasaki Blaze",JPN2,19,2358,6900,34.2,2550,2195,1117,132,gerado
-jpn_038,"Fortuna Hanano",JPN2,19,3272,9200,35.6,3537,2907,1417,152,gerado
-jpn_039,"Fortuna Ishimori",JPN2,19,2561,8100,31.6,2773,2358,1137,145,gerado
-jpn_040,"Yamamori SC",JPN2,19,2466,9800,25.2,2665,2218,1088,150,gerado
-kor_001,"Namgok Citizen",KOR1,17,31540,32400,97.3,32400,29726,7995,96,gerado
-kor_002,"Daeju Hawks",KOR1,17,15852,25700,61.7,16840,14602,4280,192,gerado
-kor_003,"Hwacheon United",KOR1,17,9114,15600,58.4,9949,8203,2460,184,gerado
-kor_004,"Hwadong Citizen",KOR1,16,11074,23200,47.7,12337,10157,2848,186,gerado
-kor_005,"Jinwon Hawks",KOR1,16,8467,18500,45.8,9198,7829,2079,177,gerado
-kor_006,"Namcheon Citizen",KOR1,17,7563,17700,42.7,8505,6777,1923,185,gerado
-kor_007,"Hangok Phoenix",KOR1,16,7185,16000,44.9,8105,6470,1751,182,gerado
-kor_008,"Munrim Dragons",KOR1,17,5249,15000,35.0,5562,4926,1287,189,gerado
-kor_009,"Seogang FC",KOR1,16,4218,14000,30.1,4647,3787,1125,158,gerado
-kor_010,"Muncheon FC",KOR1,17,2478,10100,24.5,2709,2231,616,173,gerado
-kor_011,"Handong FC",KOR1,16,3856,15300,25.2,4269,3580,954,170,gerado
-kor_012,"Daeju Phoenix",KOR1,16,2965,13900,21.3,3273,2639,713,160,gerado
-ksa_001,"Al Sidra Club",KSA1,17,54332,54400,99.9,54400,53236,13289,236,real
-ksa_002,"Ain Thuraya Club",KSA1,17,9809,17800,55.1,11061,9008,2554,349,real
-ksa_003,"Ras Rayyan Sharq FC",KSA1,17,15198,29400,51.7,17127,13879,3843,352,gerado
-ksa_004,"Wadi Dhafra Club",KSA1,17,11869,26000,45.6,13628,10747,3016,360,gerado
-ksa_005,"Ain Thuraya FC",KSA1,17,6580,18200,36.2,7454,6130,1687,320,gerado
-ksa_006,"Ras Saqr FC",KSA1,17,4519,14300,31.6,5359,3937,1169,294,gerado
-ksa_007,"Wadi Qamar Club",KSA1,17,5886,18600,31.6,6733,5211,1580,300,gerado
-ksa_008,"Al Barq SC",KSA1,17,5041,16500,30.6,5793,4543,1268,307,gerado
-ksa_009,"Ras Sahil FC",KSA1,17,5757,20500,28.1,6578,5335,1389,325,gerado
-ksa_010,"Ain Thuraya SC",KSA1,17,3759,13300,28.3,4494,3309,899,301,gerado
-ksa_011,"Jabal Manar Club",KSA1,17,3146,12200,25.8,3503,2806,813,308,gerado
-ksa_012,"Umm Barq Club",KSA1,17,2866,11900,24.1,3333,2550,689,290,gerado
-ksa_013,"Umm Rayyan Sharq Club",KSA1,17,2433,10700,22.7,2784,2176,584,301,gerado
-ksa_014,"Umm Qamar FC",KSA1,17,3118,14700,21.2,3585,2885,783,288,gerado
-ksa_015,"Umm Saqr Club",KSA1,17,3121,14100,22.1,3390,2796,741,294,gerado
-ksa_016,"Jabal Faisaliyah Jadida FC",KSA1,17,1221,5489,22.2,1345,1117,300,293,gerado
-ksa_017,"Ain Qamar Club",KSA1,17,2552,13045,19.6,2752,2397,667,264,gerado
-ksa_018,"Wadi Barq FC",KSA1,17,1365,7700,17.7,1522,1219,318,274,gerado
-ksa_019,"Bab Saqr Club",KSA2,17,7754,10400,74.6,8459,7214,2051,134,gerado
-ksa_020,"Wadi Dhafra FC",KSA2,17,6962,10600,65.7,7665,6453,1871,125,gerado
-ksa_021,"Umm Rimal Club",KSA2,17,3165,8500,37.2,3427,2829,860,116,gerado
-ksa_022,"Ain Wahat Club",KSA2,17,2544,7300,34.9,2723,2170,640,123,gerado
-ksa_023,"Ras Barq FC",KSA2,17,2820,8000,35.2,3000,2579,701,123,gerado
-ksa_024,"Ain Sahil FC",KSA2,17,2163,7200,30.0,2384,1908,576,121,gerado
-ksa_025,"Umm Manar SC",KSA2,17,1588,5700,27.9,1712,1414,415,119,gerado
-ksa_026,"Wadi Faisaliyah Jadida FC",KSA2,17,1920,6300,30.5,2082,1789,475,113,gerado
-ksa_027,"Ain Saqr FC",KSA2,17,1704,6000,28.4,1941,1575,443,110,gerado
-ksa_028,"Jabal Thuraya Club",KSA2,17,1416,5500,25.8,1544,1296,363,108,gerado
-ksa_029,"Bab Barq FC",KSA2,17,950,3500,27.1,1071,891,225,119,gerado
-ksa_030,"Ras Saqr SC",KSA2,17,731,3800,19.2,796,661,182,116,gerado
-ksa_031,"Bab Rayyan Sharq FC",KSA2,17,949,4700,20.2,1027,892,240,108,gerado
-ksa_032,"Jabal Zahra Club",KSA2,17,946,4800,19.7,999,894,251,101,gerado
-ksa_033,"Wadi Manar FC",KSA2,17,853,4800,17.8,965,760,216,106,gerado
-ksa_034,"Wadi Wahat Club",KSA2,17,829,4600,18.0,895,778,212,105,gerado
-ksa_035,"Bab Sidra FC",KSA2,17,474,2611,18.2,556,437,118,102,gerado
-ksa_036,"Ras Rimal SC",KSA2,17,540,3500,15.4,575,471,125,112,gerado
+jpn_022,"Yamamine FC",JPN2,19,16280,16300,99.9,16300,15917,7082,147,gerado
+jpn_023,"Yamahara SC",JPN2,19,13203,15300,86.3,14031,12280,6328,104,gerado
+jpn_024,"Fujigawa FC",JPN2,19,10977,14200,77.3,11888,10008,5163,132,gerado
+jpn_025,"Azul Yamano",JPN2,19,8421,10900,77.3,9148,7885,4004,160,gerado
+jpn_026,"Sakuhara FC",JPN2,19,10591,13200,80.2,11046,9942,5014,126,gerado
+jpn_027,"Azul Sakumura",JPN2,19,9412,13200,71.3,10094,8640,4518,139,gerado
+jpn_028,"Nagano FC",JPN2,19,9891,13800,71.7,10784,9180,4505,104,gerado
+jpn_029,"Vento Kirino",JPN2,19,6311,11200,56.3,6895,5817,2941,156,gerado
+jpn_030,"Kiritani FC",JPN2,19,5474,9300,58.9,5761,5139,2578,138,gerado
+jpn_031,"Fortuna Takaoka",JPN2,19,4625,8800,52.6,5040,4263,2165,142,gerado
+jpn_032,"Azul Kirisaki",JPN2,19,3648,8000,45.6,3991,3157,1657,166,gerado
+jpn_033,"Matsumori Blaze",JPN2,19,3606,8600,41.9,3966,3238,1637,156,gerado
+jpn_034,"Vento Matsutani",JPN2,19,2644,6900,38.3,2806,2387,1171,153,gerado
+jpn_035,"Kawashima FC",JPN2,19,3261,8700,37.5,3533,2916,1461,148,gerado
+jpn_036,"Hanagawa SC",JPN2,19,3052,8700,35.1,3247,2890,1322,157,gerado
+jpn_037,"Takasaki Blaze",JPN2,19,2358,6900,34.2,2549,2210,1117,132,gerado
+jpn_038,"Fortuna Hanano",JPN2,19,3286,9200,35.7,3536,2907,1417,152,gerado
+jpn_039,"Fortuna Ishimori",JPN2,19,2562,8100,31.6,2723,2389,1137,145,gerado
+jpn_040,"Yamamori SC",JPN2,19,2446,9800,25.0,2589,2210,1088,150,gerado
+kor_001,"Namgok Citizen",KOR1,17,31560,32400,97.4,32400,29742,7995,96,gerado
+kor_002,"Daeju Hawks",KOR1,17,15884,25700,61.8,16908,14794,4280,192,gerado
+kor_003,"Hwacheon United",KOR1,17,9055,15600,58.0,10037,8193,2460,184,gerado
+kor_004,"Hwadong Citizen",KOR1,16,11015,23200,47.5,12462,10160,2848,186,gerado
+kor_005,"Jinwon Hawks",KOR1,16,8380,18500,45.3,9162,7770,2079,177,gerado
+kor_006,"Namcheon Citizen",KOR1,17,7565,17700,42.7,8505,6720,1923,185,gerado
+kor_007,"Hangok Phoenix",KOR1,16,7081,16000,44.3,8105,6418,1751,182,gerado
+kor_008,"Munrim Dragons",KOR1,17,5305,15000,35.4,5745,4980,1287,189,gerado
+kor_009,"Seogang FC",KOR1,16,4230,14000,30.2,4647,3787,1125,158,gerado
+kor_010,"Muncheon FC",KOR1,17,2479,10100,24.5,2709,2231,616,173,gerado
+kor_011,"Handong FC",KOR1,16,3891,15300,25.4,4269,3623,954,170,gerado
+kor_012,"Daeju Phoenix",KOR1,16,2978,13900,21.4,3273,2652,713,160,gerado
+ksa_001,"Al Sidra Club",KSA1,17,54322,54400,99.9,54400,53080,13289,236,real
+ksa_002,"Ain Thuraya Club",KSA1,17,10108,17800,56.8,11729,9283,2554,349,real
+ksa_003,"Ras Rayyan Sharq FC",KSA1,17,15224,29400,51.8,16984,14063,3843,352,gerado
+ksa_004,"Wadi Dhafra Club",KSA1,17,11788,26000,45.3,13650,10759,3016,360,gerado
+ksa_005,"Ain Thuraya FC",KSA1,17,6493,18200,35.7,7163,5838,1687,320,gerado
+ksa_006,"Ras Saqr FC",KSA1,17,4496,14300,31.4,5291,3879,1169,294,gerado
+ksa_007,"Wadi Qamar Club",KSA1,17,5889,18600,31.7,6733,5153,1580,300,gerado
+ksa_008,"Al Barq SC",KSA1,17,4992,16500,30.3,5741,4625,1268,307,gerado
+ksa_009,"Ras Sahil FC",KSA1,17,5913,20500,28.8,6765,5514,1389,325,gerado
+ksa_010,"Ain Thuraya SC",KSA1,17,3716,13300,27.9,4307,3250,899,301,gerado
+ksa_011,"Jabal Manar Club",KSA1,17,3224,12200,26.4,3503,2925,813,308,gerado
+ksa_012,"Umm Barq Club",KSA1,17,2772,11900,23.3,3188,2558,689,290,gerado
+ksa_013,"Umm Rayyan Sharq Club",KSA1,17,2461,10700,23.0,2741,2262,584,301,gerado
+ksa_014,"Umm Qamar FC",KSA1,17,3178,14700,21.6,3585,2917,783,288,gerado
+ksa_015,"Umm Saqr Club",KSA1,17,3099,14100,22.0,3418,2796,741,294,gerado
+ksa_016,"Jabal Faisaliyah Jadida FC",KSA1,17,1217,5489,22.2,1350,1092,300,293,gerado
+ksa_017,"Ain Qamar Club",KSA1,17,2538,13045,19.5,2752,2343,667,264,gerado
+ksa_018,"Wadi Barq FC",KSA1,17,1330,7700,17.3,1461,1178,318,274,gerado
+ksa_019,"Bab Saqr Club",KSA2,17,7680,10400,73.8,8214,7215,2051,134,gerado
+ksa_020,"Wadi Dhafra FC",KSA2,17,6960,10600,65.7,7685,6462,1871,125,gerado
+ksa_021,"Umm Rimal Club",KSA2,17,3231,8500,38.0,3640,2965,860,116,gerado
+ksa_022,"Ain Wahat Club",KSA2,17,2502,7300,34.3,2724,2131,640,123,gerado
+ksa_023,"Ras Barq FC",KSA2,17,2759,8000,34.5,2963,2535,701,123,gerado
+ksa_024,"Ain Sahil FC",KSA2,17,2228,7200,30.9,2468,2009,576,121,gerado
+ksa_025,"Umm Manar SC",KSA2,17,1601,5700,28.1,1742,1417,415,119,gerado
+ksa_026,"Wadi Faisaliyah Jadida FC",KSA2,17,1902,6300,30.2,2028,1789,475,113,gerado
+ksa_027,"Ain Saqr FC",KSA2,17,1702,6000,28.4,1941,1574,443,110,gerado
+ksa_028,"Jabal Thuraya Club",KSA2,17,1430,5500,26.0,1575,1328,363,108,gerado
+ksa_029,"Bab Barq FC",KSA2,17,947,3500,27.1,1052,884,225,119,gerado
+ksa_030,"Ras Saqr SC",KSA2,17,730,3800,19.2,780,671,182,116,gerado
+ksa_031,"Bab Rayyan Sharq FC",KSA2,17,946,4700,20.1,1046,892,240,108,gerado
+ksa_032,"Jabal Zahra Club",KSA2,17,959,4800,20.0,1029,902,251,101,gerado
+ksa_033,"Wadi Manar FC",KSA2,17,858,4800,17.9,987,765,216,106,gerado
+ksa_034,"Wadi Wahat Club",KSA2,17,830,4600,18.1,905,771,212,105,gerado
+ksa_035,"Bab Sidra FC",KSA2,17,464,2611,17.8,529,427,118,102,gerado
+ksa_036,"Ras Rimal SC",KSA2,17,539,3500,15.4,580,479,125,112,gerado
 mex_001,"Independiente Paso Portillo",MEX1,17,44300,44300,100.0,44300,44300,11353,196,gerado
-mex_002,"Juventud Llano Ceibal",MEX1,17,31336,31600,99.2,31600,30572,8303,249,gerado
-mex_003,"Atlético Cerro Portillo",MEX1,17,24755,26000,95.2,26000,23316,6455,239,gerado
-mex_004,"Unión Paso Portillo",MEX1,17,24604,31400,78.4,26881,22817,6168,269,gerado
-mex_005,"Deportivo Llano Alameda",MEX1,17,27279,34600,78.8,30632,25595,7210,215,gerado
-mex_006,"Real Río Tablada",MEX1,17,17292,26300,65.8,18297,16258,4592,265,gerado
-mex_007,"Unión Monte Esperanza",MEX1,17,7181,11800,60.9,7995,6447,1879,276,gerado
-mex_008,"Real Llano Portillo",MEX1,17,10890,18500,58.9,12144,10080,2612,283,gerado
-mex_009,"Unión Río Cumbre",MEX1,17,12921,24600,52.5,14531,11205,3316,309,gerado
-mex_010,"Independiente Cerro Soledad",MEX1,17,14318,26100,54.9,16215,13231,3674,248,gerado
-mex_011,"Deportivo Villa Ceibal",MEX1,17,7413,13800,53.7,8555,6580,1900,262,gerado
-mex_012,"Real Monte Tablada",MEX1,17,12992,25800,50.4,14027,11317,3282,265,gerado
-mex_013,"Atlético Loma Aguada",MEX1,17,11321,25000,45.3,12148,10158,2794,241,gerado
-mex_014,"Deportivo Río Arenal",MEX1,17,7954,19400,41.0,9089,7172,2010,250,gerado
-mex_015,"Juventud Cerro Esperanza",MEX1,17,6856,16000,42.9,7431,6184,1580,277,gerado
-mex_016,"Deportivo Llano Portillo",MEX1,17,7423,19400,38.3,8342,6689,1828,221,gerado
-mex_017,"Juventud Puerto Floresta",MEX1,17,7179,18900,38.0,8105,6644,1740,241,gerado
-mex_018,"Deportivo Llano Esperanza",MEX1,17,2880,9450,30.5,3296,2681,786,209,gerado
+mex_002,"Juventud Llano Ceibal",MEX1,17,31519,31600,99.7,31600,30820,8303,249,gerado
+mex_003,"Atlético Cerro Portillo",MEX1,17,24523,26000,94.3,26000,23034,6455,239,gerado
+mex_004,"Unión Paso Portillo",MEX1,17,25409,31400,80.9,28301,23359,6168,269,gerado
+mex_005,"Deportivo Llano Alameda",MEX1,17,27699,34600,80.1,30632,25842,7210,215,gerado
+mex_006,"Real Río Tablada",MEX1,17,17430,26300,66.3,18297,16645,4592,265,gerado
+mex_007,"Unión Monte Esperanza",MEX1,17,7241,11800,61.4,7995,6536,1879,276,gerado
+mex_008,"Real Llano Portillo",MEX1,17,10951,18500,59.2,12144,9925,2612,283,gerado
+mex_009,"Unión Río Cumbre",MEX1,17,12823,24600,52.1,14531,11121,3316,309,gerado
+mex_010,"Independiente Cerro Soledad",MEX1,17,14205,26100,54.4,15713,13257,3674,248,gerado
+mex_011,"Deportivo Villa Ceibal",MEX1,17,7426,13800,53.8,8631,6575,1900,262,gerado
+mex_012,"Real Monte Tablada",MEX1,17,13110,25800,50.8,14218,11290,3282,265,gerado
+mex_013,"Atlético Loma Aguada",MEX1,17,11087,25000,44.3,12007,9935,2794,241,gerado
+mex_014,"Deportivo Río Arenal",MEX1,17,7926,19400,40.9,8899,7144,2010,250,gerado
+mex_015,"Juventud Cerro Esperanza",MEX1,17,6640,16000,41.5,7068,6153,1580,277,gerado
+mex_016,"Deportivo Llano Portillo",MEX1,17,7393,19400,38.1,8342,6595,1828,221,gerado
+mex_017,"Juventud Puerto Floresta",MEX1,17,7213,18900,38.2,8120,6699,1740,241,gerado
+mex_018,"Deportivo Llano Esperanza",MEX1,17,2880,9450,30.5,3296,2682,786,209,gerado
 ned_001,"FC Grokerk",NED1,17,51300,51300,100.0,51300,51300,36985,178,real
 ned_002,"Achilles Rijszand",NED1,17,27700,27700,100.0,27700,27700,20323,395,gerado
 ned_003,"Alderdrecht Boys",NED1,17,33600,33600,100.0,33600,33600,25418,220,gerado
 ned_004,"VV Alderveen",NED1,17,28500,28500,100.0,28500,28500,21141,283,gerado
 ned_005,"VV Meervoort",NED1,17,28080,28080,100.0,28080,28080,20519,284,gerado
 ned_006,"SC Bloemdam",NED1,17,26600,26600,100.0,26600,26600,19266,330,gerado
-ned_007,"SC Bloemveen",NED1,17,23200,23200,100.0,23200,23200,18032,208,gerado
+ned_007,"SC Bloemveen",NED1,17,23200,23200,100.0,23200,23200,17936,208,gerado
 ned_008,"SC Groveen",NED1,17,18700,18700,100.0,18700,18700,13819,307,gerado
 ned_009,"Sparta Veldemond",NED1,17,20200,20200,100.0,20200,20200,14955,286,gerado
 ned_010,"Dijkwijk Boys",NED1,17,22900,22900,100.0,22900,22900,17664,219,gerado
 ned_011,"Sparta Veldeloo",NED1,17,12100,12100,100.0,12100,12100,9202,285,gerado
-ned_012,"VV Groveen",NED1,17,18192,18200,100.0,18200,18071,13775,290,gerado
-ned_013,"VV Oudveen",NED1,17,11607,12500,92.9,12500,11074,8876,267,gerado
-ned_014,"FC Eemdrecht",NED1,17,12599,14100,89.4,13369,11467,9636,273,gerado
-ned_015,"SC Ledezand",NED1,17,10525,11700,90.0,11566,9628,7780,291,gerado
-ned_016,"FC Grodam",NED1,17,7430,8600,86.4,8081,6478,5486,292,gerado
-ned_017,"FC Meerhorst",NED1,17,9116,11400,80.0,9734,8548,6659,289,gerado
-ned_018,"FC Dijkwijk",NED1,17,6434,9000,71.5,7041,6001,4691,282,gerado
+ned_012,"VV Groveen",NED1,17,18185,18200,99.9,18200,18073,13775,290,gerado
+ned_013,"VV Oudveen",NED1,17,11683,12500,93.5,12500,11138,8876,267,gerado
+ned_014,"FC Eemdrecht",NED1,17,12692,14100,90.0,13454,11532,9636,273,gerado
+ned_015,"SC Ledezand",NED1,17,10505,11700,89.8,11589,9574,7780,291,gerado
+ned_016,"FC Grodam",NED1,17,7407,8600,86.1,7998,6453,5486,292,gerado
+ned_017,"FC Meerhorst",NED1,17,9118,11400,80.0,9734,8548,6659,289,gerado
+ned_018,"FC Dijkwijk",NED1,17,6422,9000,71.4,7064,5935,4691,282,gerado
 ned_019,"FC Ledebroek",NED2,19,11600,11600,100.0,11600,11600,8778,98,gerado
 ned_020,"SC Eemdrecht",NED2,19,11800,11800,100.0,11800,11800,8613,112,gerado
 ned_021,"VV Bloemdrecht",NED2,19,7700,7700,100.0,7700,7700,5818,99,gerado
 ned_022,"FC Alderwijk",NED2,19,7200,7200,100.0,7200,7200,5467,104,gerado
-ned_023,"VV Bloembroek",NED2,19,5329,6100,87.4,5749,4949,3994,128,gerado
-ned_024,"VV Eemsum",NED2,19,6196,7100,87.3,6465,5918,4785,116,gerado
-ned_025,"Meerveen Boys",NED2,19,4542,5700,79.7,5008,4069,3525,116,gerado
-ned_026,"Achilles Ledevoort",NED2,19,4894,6700,73.0,5212,4466,3780,107,gerado
-ned_027,"Sparta Slootdrecht",NED2,19,2545,3800,67.0,2672,2343,1929,118,gerado
-ned_028,"SC Rijsvoort",NED2,19,3465,5600,61.9,3818,3203,2692,112,gerado
-ned_029,"SC Breehorst",NED2,19,2958,5300,55.8,3185,2700,2383,95,gerado
-ned_030,"FC Meerzand",NED2,19,2220,3900,56.9,2384,2078,1722,105,gerado
-ned_031,"Sparta Rijssum",NED2,19,2804,5400,51.9,3063,2523,2086,129,gerado
-ned_032,"Sparta Breedam",NED2,19,2328,4400,52.9,2471,2135,1799,104,gerado
-ned_033,"SC Meerkerk",NED2,19,2238,4700,47.6,2395,2134,1750,110,gerado
-ned_034,"FC Veldebroek",NED2,19,2091,4200,49.8,2245,1983,1575,101,gerado
-ned_035,"SC Hoornmond",NED2,19,2239,4600,48.7,2410,2029,1700,113,gerado
-ned_036,"FC Alderkerk",NED2,19,2134,4800,44.5,2329,1959,1650,107,gerado
-ned_037,"SC Eemdam",NED2,19,1027,2500,41.1,1136,924,780,108,gerado
-ned_038,"VV Ledekerk",NED2,19,1353,3600,37.6,1429,1251,1049,95,gerado
+ned_023,"VV Bloembroek",NED2,19,5333,6100,87.4,5758,4930,3994,128,gerado
+ned_024,"VV Eemsum",NED2,19,6218,7100,87.6,6504,5937,4785,116,gerado
+ned_025,"Meerveen Boys",NED2,19,4534,5700,79.5,4978,4091,3525,116,gerado
+ned_026,"Achilles Ledevoort",NED2,19,4928,6700,73.5,5306,4484,3780,107,gerado
+ned_027,"Sparta Slootdrecht",NED2,19,2545,3800,67.0,2695,2348,1929,118,gerado
+ned_028,"SC Rijsvoort",NED2,19,3473,5600,62.0,3825,3207,2692,112,gerado
+ned_029,"SC Breehorst",NED2,19,2951,5300,55.7,3185,2690,2383,95,gerado
+ned_030,"FC Meerzand",NED2,19,2218,3900,56.9,2372,2080,1722,105,gerado
+ned_031,"Sparta Rijssum",NED2,19,2784,5400,51.6,3040,2540,2086,129,gerado
+ned_032,"Sparta Breedam",NED2,19,2345,4400,53.3,2477,2145,1799,104,gerado
+ned_033,"SC Meerkerk",NED2,19,2238,4700,47.6,2392,2129,1750,110,gerado
+ned_034,"FC Veldebroek",NED2,19,2097,4200,49.9,2252,1983,1575,101,gerado
+ned_035,"SC Hoornmond",NED2,19,2251,4600,48.9,2420,2058,1700,113,gerado
+ned_036,"FC Alderkerk",NED2,19,2114,4800,44.0,2262,1951,1650,107,gerado
+ned_037,"SC Eemdam",NED2,19,1027,2500,41.1,1138,916,780,108,gerado
+ned_038,"VV Ledekerk",NED2,19,1353,3600,37.6,1424,1250,1049,95,gerado
 nor_001,"Lienbø BK",NOR1,15,36300,36300,100.0,36300,36300,16828,119,gerado
 nor_002,"Åsvik FK",NOR1,15,25700,25700,100.0,25700,25700,11871,172,gerado
-nor_003,"Skogdal IL",NOR1,15,24148,28200,85.6,26487,22881,11057,131,gerado
-nor_004,"Fjellvang IL",NOR1,15,14517,21500,67.5,15632,13593,7207,156,gerado
-nor_005,"Strømvang FK",NOR1,15,10432,17900,58.3,11451,9573,5117,149,gerado
-nor_006,"IK Nordbø",NOR1,15,11793,20000,59.0,13364,11073,5383,181,gerado
-nor_007,"Skogvik IL",NOR1,15,8213,14900,55.1,8977,7413,3882,165,gerado
-nor_008,"Elvesund Fotball",NOR1,15,10700,19400,55.2,11814,9886,4814,185,gerado
-nor_009,"Bergdal BK",NOR1,15,7539,15400,49.0,8090,6989,3412,183,gerado
-nor_010,"IK Lienstad",NOR1,15,5880,14700,40.0,6478,5348,2667,169,gerado
-nor_011,"Liendal IL",NOR1,15,3432,9000,38.1,3600,3147,1655,131,gerado
-nor_012,"Bjørstad FK",NOR1,15,4316,11400,37.9,4886,4019,1951,164,gerado
-nor_013,"Elvefjord BK",NOR1,15,3267,8900,36.7,3613,3001,1512,144,gerado
-nor_014,"Viknes BK",NOR1,15,2809,8600,32.7,3092,2579,1273,152,gerado
-nor_015,"Liennes IL",NOR1,15,2481,7600,32.6,2766,2172,1178,134,gerado
-nor_016,"Åsnes IL",NOR1,15,2430,8600,28.3,2678,2166,1131,133,gerado
+nor_003,"Skogdal IL",NOR1,15,24305,28200,86.2,25470,23022,11057,131,gerado
+nor_004,"Fjellvang IL",NOR1,15,14546,21500,67.7,15671,13731,7207,156,gerado
+nor_005,"Strømvang FK",NOR1,15,10404,17900,58.1,11366,9494,5117,149,gerado
+nor_006,"IK Nordbø",NOR1,15,11808,20000,59.0,13477,10999,5383,181,gerado
+nor_007,"Skogvik IL",NOR1,15,8190,14900,55.0,8977,7513,3882,165,gerado
+nor_008,"Elvesund Fotball",NOR1,15,10677,19400,55.0,11743,9735,4814,185,gerado
+nor_009,"Bergdal BK",NOR1,15,7480,15400,48.6,7942,7034,3412,183,gerado
+nor_010,"IK Lienstad",NOR1,15,5843,14700,39.7,6349,5396,2667,169,gerado
+nor_011,"Liendal IL",NOR1,15,3416,9000,38.0,3600,3133,1655,131,gerado
+nor_012,"Bjørstad FK",NOR1,15,4328,11400,38.0,4893,4041,1951,164,gerado
+nor_013,"Elvefjord BK",NOR1,15,3266,8900,36.7,3627,2993,1512,144,gerado
+nor_014,"Viknes BK",NOR1,15,2807,8600,32.6,3092,2577,1273,152,gerado
+nor_015,"Liennes IL",NOR1,15,2485,7600,32.7,2783,2171,1178,134,gerado
+nor_016,"Åsnes IL",NOR1,15,2432,8600,28.3,2682,2186,1131,133,gerado
 pol_001,"KS Grorów",POL1,17,28100,28100,100.0,28100,28100,13100,212,gerado
-pol_002,"KS Piaszów",POL1,17,23880,24500,97.5,24500,22270,11256,201,gerado
-pol_003,"KS Miszów",POL1,17,14973,20600,72.7,15750,14219,7059,220,gerado
-pol_004,"MKS Staszów",POL1,17,18199,23900,76.1,20566,16996,8285,221,gerado
-pol_005,"Stal Zieniewo",POL1,17,11135,18800,59.2,12054,10197,5061,217,gerado
-pol_006,"KS Jagórz",POL1,17,7185,14100,51.0,7861,6657,3367,217,gerado
-pol_007,"Stal Groszów",POL1,17,8080,17000,47.5,9066,7443,3570,218,gerado
-pol_008,"Górnik Raków",POL1,17,6903,14200,48.6,7591,6304,3271,185,gerado
-pol_009,"Polonia Raków",POL1,17,8540,20900,40.9,9573,7804,3930,202,gerado
-pol_010,"MKS Dęby",POL1,17,3525,8179,43.1,3851,3124,1662,162,gerado
-pol_011,"Minica KS",POL1,17,3444,8600,40.0,3723,3264,1589,179,gerado
-pol_012,"KS Piarów",POL1,17,4057,11400,35.6,4492,3773,1778,194,gerado
-pol_013,"Unia Biarów",POL1,17,4425,12900,34.3,4954,4137,1995,173,gerado
-pol_014,"Sparta Bialin",POL1,17,2526,7500,33.7,2679,2368,1170,165,gerado
-pol_015,"MKS Dęnica",POL1,17,2895,8600,33.7,3194,2576,1311,168,gerado
-pol_016,"Polonia Stawice",POL1,17,3586,11200,32.0,3924,3361,1555,208,gerado
-pol_017,"Polonia Kralin",POL1,17,4171,13400,31.1,4800,3685,1774,201,gerado
-pol_018,"Górnik Ostgórz",POL1,17,722,3300,21.9,780,672,321,177,gerado
+pol_002,"KS Piaszów",POL1,17,23847,24500,97.3,24500,22270,11256,201,gerado
+pol_003,"KS Miszów",POL1,17,15062,20600,73.1,15959,14205,7059,220,gerado
+pol_004,"MKS Staszów",POL1,17,18129,23900,75.9,20060,16990,8285,221,gerado
+pol_005,"Stal Zieniewo",POL1,17,11252,18800,59.9,12072,10372,5061,217,gerado
+pol_006,"KS Jagórz",POL1,17,7251,14100,51.4,7861,6700,3367,217,gerado
+pol_007,"Stal Groszów",POL1,17,7997,17000,47.0,8727,7344,3570,218,gerado
+pol_008,"Górnik Raków",POL1,17,6800,14200,47.9,7462,6199,3271,185,gerado
+pol_009,"Polonia Raków",POL1,17,8552,20900,40.9,9573,7804,3930,202,gerado
+pol_010,"MKS Dęby",POL1,17,3471,8179,42.4,3843,3124,1662,162,gerado
+pol_011,"Minica KS",POL1,17,3431,8600,39.9,3683,3263,1589,179,gerado
+pol_012,"KS Piarów",POL1,17,4064,11400,35.6,4509,3753,1778,194,gerado
+pol_013,"Unia Biarów",POL1,17,4381,12900,34.0,4954,4122,1995,173,gerado
+pol_014,"Sparta Bialin",POL1,17,2526,7500,33.7,2734,2351,1170,165,gerado
+pol_015,"MKS Dęnica",POL1,17,2911,8600,33.9,3200,2637,1311,168,gerado
+pol_016,"Polonia Stawice",POL1,17,3583,11200,32.0,3903,3361,1555,208,gerado
+pol_017,"Polonia Kralin",POL1,17,4156,13400,31.0,4778,3623,1774,201,gerado
+pol_018,"Górnik Ostgórz",POL1,17,718,3300,21.8,784,674,321,177,gerado
 por_001,"Atlético de Torre de Carvide",POR1,17,62500,62500,100.0,62500,62500,48072,243,real
 por_002,"Futebol Clube de Azenha de Alvarim",POR1,17,39800,39800,100.0,39800,39800,29873,260,gerado
-por_003,"Clube Desportivo de Vila do Vale",POR1,17,33327,36100,92.3,34717,32136,25280,210,gerado
-por_004,"Atlético de Serra do Freixo",POR1,17,19383,23400,82.8,20782,18129,9204,256,gerado
-por_005,"Clube Desportivo de Serra do Freixo",POR1,17,34071,41300,82.5,36658,31375,14803,204,gerado
-por_006,"União de Casal das Lajes",POR1,17,15795,24600,64.2,17406,14329,7227,286,gerado
-por_007,"Grupo Desportivo de Azenha de Rebordelo",POR1,17,17990,28300,63.6,19106,16594,8667,219,gerado
-por_008,"Clube Desportivo de Serra de Marvila",POR1,17,12847,22500,57.1,13959,11682,5923,226,gerado
-por_009,"Grupo Desportivo de Lugar de Rebordelo",POR1,17,6945,12200,56.9,7471,6370,3171,206,gerado
-por_010,"Grupo Desportivo de Quinta do Vale",POR1,17,7778,15800,49.2,8411,6864,3394,252,gerado
-por_011,"União de Quinta das Lajes",POR1,17,7030,14900,47.2,7608,6598,3049,230,gerado
-por_012,"Grupo Desportivo de Póvoa da Fonteira",POR1,17,7754,16300,47.6,8474,6746,3445,236,gerado
-por_013,"Sporting Clube de Barca das Lajes",POR1,17,7320,15100,48.5,8131,6713,3143,240,gerado
-por_014,"União de Póvoa do Penedo",POR1,17,5313,13400,39.6,5599,4986,2466,204,gerado
-por_015,"Futebol Clube de Vila de Marvila",POR1,17,4826,12400,38.9,5416,4423,2270,187,gerado
-por_016,"Académico de Azenha de Alvarim",POR1,17,4253,11500,37.0,4513,3675,1992,190,gerado
-por_017,"Futebol Clube de Lugar do Freixo",POR1,17,3461,9800,35.3,3823,3174,1621,185,gerado
-por_018,"Académico de Póvoa da Fonteira",POR1,17,2798,8300,33.7,3179,2592,1291,176,gerado
+por_003,"Clube Desportivo de Vila do Vale",POR1,17,33160,36100,91.9,34348,31963,25280,210,gerado
+por_004,"Atlético de Serra do Freixo",POR1,17,19660,23400,84.0,21083,18253,9204,256,gerado
+por_005,"Clube Desportivo de Serra do Freixo",POR1,17,33761,41300,81.7,35905,30749,14803,204,gerado
+por_006,"União de Casal das Lajes",POR1,17,15669,24600,63.7,17442,14215,7227,286,gerado
+por_007,"Grupo Desportivo de Azenha de Rebordelo",POR1,17,18063,28300,63.8,19257,16690,8667,219,gerado
+por_008,"Clube Desportivo de Serra de Marvila",POR1,17,12766,22500,56.7,13668,11510,5923,226,gerado
+por_009,"Grupo Desportivo de Lugar de Rebordelo",POR1,17,6929,12200,56.8,7512,6460,3171,206,gerado
+por_010,"Grupo Desportivo de Quinta do Vale",POR1,17,7750,15800,49.0,8528,6946,3394,252,gerado
+por_011,"União de Quinta das Lajes",POR1,17,7080,14900,47.5,7630,6623,3049,230,gerado
+por_012,"Grupo Desportivo de Póvoa da Fonteira",POR1,17,7803,16300,47.9,8635,6709,3445,236,gerado
+por_013,"Sporting Clube de Barca das Lajes",POR1,17,7274,15100,48.2,8211,6663,3143,240,gerado
+por_014,"União de Póvoa do Penedo",POR1,17,5308,13400,39.6,5527,4880,2466,204,gerado
+por_015,"Futebol Clube de Vila de Marvila",POR1,17,4856,12400,39.2,5423,4431,2270,187,gerado
+por_016,"Académico de Azenha de Alvarim",POR1,17,4283,11500,37.2,4544,3675,1992,190,gerado
+por_017,"Futebol Clube de Lugar do Freixo",POR1,17,3506,9800,35.8,3881,3220,1621,185,gerado
+por_018,"Académico de Póvoa da Fonteira",POR1,17,2783,8300,33.5,3137,2576,1291,176,gerado
 por_019,"Sporting Clube de Barca do Vale",POR2,17,13800,13800,100.0,13800,13800,6525,68,gerado
-por_020,"Académico de Quinta das Lajes",POR2,17,11148,11200,99.5,11200,10740,5292,87,gerado
-por_021,"Clube Desportivo de Torre do Penedo",POR2,17,5772,8200,70.4,6268,5263,2801,109,gerado
-por_022,"Grupo Desportivo de Azenha do Souto",POR2,17,4226,7700,54.9,4586,3797,2075,100,gerado
-por_023,"Grupo Desportivo de Torre da Lagoa",POR2,17,4390,8900,49.3,4842,4038,2058,122,gerado
-por_024,"Futebol Clube de Barca de Marvila",POR2,17,4035,7900,51.1,4416,3674,1850,114,gerado
-por_025,"União de Póvoa de Marvila",POR2,17,1830,4300,42.6,2120,1666,845,105,gerado
-por_026,"Clube Desportivo de Barca de Rebordelo",POR2,17,2445,5700,42.9,2761,2154,1215,91,gerado
-por_027,"Clube Desportivo de Ponte do Penedo",POR2,17,2834,7000,40.5,3103,2651,1251,119,gerado
-por_028,"Clube Desportivo de Quinta de Carvide",POR2,17,2229,6500,34.3,2393,2038,986,109,gerado
-por_029,"Clube Desportivo de Casal do Outeiro",POR2,17,1432,4200,34.1,1556,1254,699,82,gerado
-por_030,"Clube Desportivo de Torre do Outeiro",POR2,17,2342,7000,33.5,2713,2127,1168,94,gerado
-por_031,"Futebol Clube de Casal de Alvarim",POR2,17,1142,3600,31.7,1220,1027,544,82,gerado
-por_032,"Clube Desportivo de Lugar de Carvide",POR2,17,1216,3900,31.2,1307,1100,545,103,gerado
-por_033,"União de Barca da Lagoa",POR2,17,2016,6300,32.0,2305,1790,951,97,gerado
-por_034,"Clube Desportivo de Ponte do Outeiro",POR2,17,1047,4000,26.2,1177,965,506,83,gerado
-por_035,"Grupo Desportivo de Casal da Lagoa",POR2,17,1067,3900,27.4,1162,988,488,91,gerado
-por_036,"Futebol Clube de Ponte do Souto",POR2,17,691,2565,26.9,757,643,313,78,gerado
+por_020,"Académico de Quinta das Lajes",POR2,17,11140,11200,99.5,11200,10600,5292,87,gerado
+por_021,"Clube Desportivo de Torre do Penedo",POR2,17,5790,8200,70.6,6236,5265,2801,109,gerado
+por_022,"Grupo Desportivo de Azenha do Souto",POR2,17,4210,7700,54.7,4658,3835,2075,100,gerado
+por_023,"Grupo Desportivo de Torre da Lagoa",POR2,17,4347,8900,48.8,4771,3995,2058,122,gerado
+por_024,"Futebol Clube de Barca de Marvila",POR2,17,4009,7900,50.7,4433,3674,1850,114,gerado
+por_025,"União de Póvoa de Marvila",POR2,17,1805,4300,42.0,2085,1617,845,105,gerado
+por_026,"Clube Desportivo de Barca de Rebordelo",POR2,17,2453,5700,43.0,2772,2159,1215,91,gerado
+por_027,"Clube Desportivo de Ponte do Penedo",POR2,17,2822,7000,40.3,3080,2631,1251,119,gerado
+por_028,"Clube Desportivo de Quinta de Carvide",POR2,17,2236,6500,34.4,2373,2038,986,109,gerado
+por_029,"Clube Desportivo de Casal do Outeiro",POR2,17,1449,4200,34.5,1554,1270,699,82,gerado
+por_030,"Clube Desportivo de Torre do Outeiro",POR2,17,2329,7000,33.3,2706,2137,1168,94,gerado
+por_031,"Futebol Clube de Casal de Alvarim",POR2,17,1141,3600,31.7,1228,1043,544,82,gerado
+por_032,"Clube Desportivo de Lugar de Carvide",POR2,17,1225,3900,31.4,1307,1108,545,103,gerado
+por_033,"União de Barca da Lagoa",POR2,17,2030,6300,32.2,2303,1787,951,97,gerado
+por_034,"Clube Desportivo de Ponte do Outeiro",POR2,17,1063,4000,26.6,1207,983,506,83,gerado
+por_035,"Grupo Desportivo de Casal da Lagoa",POR2,17,1057,3900,27.1,1162,960,488,91,gerado
+por_036,"Futebol Clube de Ponte do Souto",POR2,17,689,2565,26.9,738,643,313,78,gerado
 sco_001,"Ardmuir Academicals",SCO1,17,49200,49200,100.0,49200,49200,26212,117,real
 sco_002,"Dalmore",SCO1,16,26400,26400,100.0,26400,26400,13861,224,real
 sco_003,"Kilness",SCO1,17,26000,26000,100.0,26000,26000,13913,139,gerado
-sco_004,"Craiglochy Thistle",SCO1,17,16835,17100,98.4,17100,15902,9262,210,gerado
-sco_005,"Kinness",SCO1,16,19186,21200,90.5,20598,17841,11061,109,gerado
-sco_006,"Lochcairn Thistle",SCO1,16,15207,19600,77.6,16923,13449,8562,155,gerado
-sco_007,"Ballin Thistle",SCO1,17,7907,12700,62.3,8373,7229,4450,199,gerado
-sco_008,"Kincairn Thistle",SCO1,17,8821,14300,61.7,10197,7854,4833,226,gerado
-sco_009,"Kinlin United",SCO1,16,9721,15900,61.1,10779,8437,5143,187,gerado
-sco_010,"Invercairn",SCO1,16,8105,13100,61.9,8798,7318,4433,201,gerado
-sco_011,"Dalness",SCO1,16,2861,6300,45.4,3218,2606,1610,165,gerado
-sco_012,"Dalarn United",SCO1,17,2249,5400,41.7,2423,2080,1224,171,gerado
+sco_004,"Craiglochy Thistle",SCO1,17,16834,17100,98.4,17100,15734,9262,210,gerado
+sco_005,"Kinness",SCO1,16,18986,21200,89.6,20468,17832,11061,109,gerado
+sco_006,"Lochcairn Thistle",SCO1,16,15227,19600,77.7,17140,13696,8562,155,gerado
+sco_007,"Ballin Thistle",SCO1,17,7943,12700,62.5,8451,7370,4450,199,gerado
+sco_008,"Kincairn Thistle",SCO1,17,8873,14300,62.0,10464,7832,4833,226,gerado
+sco_009,"Kinlin United",SCO1,16,9594,15900,60.3,10693,8329,5143,187,gerado
+sco_010,"Invercairn",SCO1,16,8198,13100,62.6,8789,7318,4433,201,gerado
+sco_011,"Dalness",SCO1,16,2842,6300,45.1,3173,2610,1610,165,gerado
+sco_012,"Dalarn United",SCO1,17,2262,5400,41.9,2429,2112,1224,171,gerado
 sco_013,"Dalarn Thistle",SCO2,18,8200,8200,100.0,8200,8200,4708,100,gerado
-sco_014,"Glenwick",SCO2,18,6637,7700,86.2,7315,6104,3668,116,gerado
-sco_015,"Bencairn Rovers",SCO2,18,4473,6600,67.8,4905,4116,2629,91,gerado
-sco_016,"Balmuir",SCO2,18,3651,6500,56.2,3988,3421,2023,114,gerado
-sco_017,"Ardlochy Athletic",SCO2,18,2239,4500,49.8,2465,2063,1269,95,gerado
-sco_018,"Dalie",SCO2,18,1329,3000,44.3,1441,1224,801,84,gerado
-sco_019,"Torness Thistle",SCO2,18,1140,2900,39.3,1217,1012,646,83,gerado
-sco_020,"Auchbrae",SCO2,18,853,2200,38.8,926,790,487,82,gerado
-sco_021,"Inverarn Thistle",SCO2,18,675,1900,35.5,757,631,371,101,gerado
-sco_022,"Balgowan Athletic",SCO2,18,929,2800,33.2,1002,861,512,96,gerado
+sco_014,"Glenwick",SCO2,18,6655,7700,86.4,7315,6158,3668,116,gerado
+sco_015,"Bencairn Rovers",SCO2,18,4422,6600,67.0,4781,4100,2629,91,gerado
+sco_016,"Balmuir",SCO2,18,3626,6500,55.8,3954,3366,2023,114,gerado
+sco_017,"Ardlochy Athletic",SCO2,18,2222,4500,49.4,2419,2046,1269,95,gerado
+sco_018,"Dalie",SCO2,18,1342,3000,44.7,1454,1242,801,84,gerado
+sco_019,"Torness Thistle",SCO2,18,1159,2900,40.0,1233,1022,646,83,gerado
+sco_020,"Auchbrae",SCO2,18,855,2200,38.9,927,802,487,82,gerado
+sco_021,"Inverarn Thistle",SCO2,18,672,1900,35.4,750,626,371,101,gerado
+sco_022,"Balgowan Athletic",SCO2,18,934,2800,33.4,1029,875,512,96,gerado
 sui_001,"TSV Kirchbrück",SUI1,16,35600,35600,100.0,35600,35600,20271,232,gerado
 sui_002,"SC Berningen",SUI1,16,19300,19300,100.0,19300,19300,10719,212,gerado
-sui_003,"FC Mühlrode",SUI1,16,22762,23400,97.3,23400,21736,12606,236,gerado
-sui_004,"FSV Bernrode",SUI1,17,16150,19900,81.2,18076,14759,9194,211,gerado
-sui_005,"FC Bernfeld",SUI1,17,16041,18893,84.9,17215,14992,9502,191,gerado
-sui_006,"TSV Dorningen",SUI1,16,14709,23300,63.1,16481,13694,7998,241,gerado
-sui_007,"Lindeningener SV",SUI1,17,13692,22500,60.9,15252,12914,7705,204,gerado
-sui_008,"FC Dornfeld",SUI1,17,6607,11700,56.5,7040,5981,3898,170,gerado
-sui_009,"FC Mühlingen",SUI1,17,8187,15000,54.6,8575,7548,4471,211,gerado
-sui_010,"VfB Neustetten",SUI1,17,5164,10000,51.6,5628,4738,2896,188,gerado
-sui_011,"FC Kirchburg",SUI1,16,8020,15300,52.4,8345,7696,4443,192,gerado
-sui_012,"FC Dorndorf",SUI1,16,6343,14700,43.1,6969,5671,3346,219,gerado
+sui_003,"FC Mühlrode",SUI1,16,22466,23400,96.0,23400,21342,12606,236,gerado
+sui_004,"FSV Bernrode",SUI1,17,16298,19900,81.9,18076,14748,9194,211,gerado
+sui_005,"FC Bernfeld",SUI1,17,16152,18893,85.5,17791,14998,9502,191,gerado
+sui_006,"TSV Dorningen",SUI1,16,14708,23300,63.1,16481,13783,7998,241,gerado
+sui_007,"Lindeningener SV",SUI1,17,13660,22500,60.7,14912,12904,7705,204,gerado
+sui_008,"FC Dornfeld",SUI1,17,6690,11700,57.2,7156,6080,3898,170,gerado
+sui_009,"FC Mühlingen",SUI1,17,8243,15000,55.0,8708,7548,4471,211,gerado
+sui_010,"VfB Neustetten",SUI1,17,5149,10000,51.5,5625,4689,2896,188,gerado
+sui_011,"FC Kirchburg",SUI1,16,8019,15300,52.4,8619,7665,4443,192,gerado
+sui_012,"FC Dorndorf",SUI1,16,6322,14700,43.0,6969,5671,3346,219,gerado
 tur_001,"Çamçay Belediyespor",TUR1,17,33800,33800,100.0,33800,33800,15849,345,gerado
 tur_002,"Gölkent Belediyespor",TUR1,17,54500,54500,100.0,54500,54500,23580,274,gerado
-tur_003,"Taşderespor",TUR1,17,52455,52700,99.5,52700,50991,23419,176,gerado
-tur_004,"Sudere FK",TUR1,17,22576,30300,74.5,24378,21110,10170,355,gerado
-tur_005,"Yıldıztepe İdmanyurdu",TUR1,17,17645,27700,63.7,19019,16331,8262,349,gerado
-tur_006,"Demirkayaspor",TUR1,17,22113,35900,61.6,23937,20952,9976,367,gerado
-tur_007,"Kızılkent İdmanyurdu",TUR1,17,11467,19500,58.8,12417,10609,5223,350,gerado
-tur_008,"Suyalıspor",TUR1,17,11915,23700,50.3,13392,10716,5272,349,gerado
-tur_009,"Dağtepe FK",TUR1,17,9617,20200,47.6,10462,8933,4549,299,gerado
-tur_010,"Kızılyalıspor",TUR1,17,8018,17200,46.6,8576,7424,3482,349,gerado
-tur_011,"Sudere İdmanyurdu",TUR1,17,7066,16300,43.4,7700,6589,3051,339,gerado
-tur_012,"Yıldızköyspor",TUR1,17,7330,18400,39.8,7785,6374,3133,320,gerado
-tur_013,"Taşdere Belediyespor",TUR1,17,8032,20000,40.2,9111,7307,3487,324,gerado
-tur_014,"Demiryalı Belediyespor",TUR1,17,6687,18100,36.9,7330,5949,3040,286,gerado
-tur_015,"Kızıldere İdmanyurdu",TUR1,17,5456,16000,34.1,5814,5036,2310,315,gerado
-tur_016,"Akpınarspor",TUR1,17,3740,11700,32.0,3911,3336,1745,264,gerado
-tur_017,"Dağyalı FK",TUR1,17,3489,11400,30.6,3884,2983,1508,311,gerado
-tur_018,"Demirkaya İdmanyurdu",TUR1,17,2633,9500,27.7,2821,2320,1176,265,gerado
+tur_003,"Taşderespor",TUR1,17,52156,52700,99.0,52700,50917,23419,176,gerado
+tur_004,"Sudere FK",TUR1,17,22549,30300,74.4,24346,21146,10170,355,gerado
+tur_005,"Yıldıztepe İdmanyurdu",TUR1,17,17892,27700,64.6,19231,16594,8262,349,gerado
+tur_006,"Demirkayaspor",TUR1,17,22619,35900,63.0,24790,21626,9976,367,gerado
+tur_007,"Kızılkent İdmanyurdu",TUR1,17,11495,19500,58.9,12471,10651,5223,350,gerado
+tur_008,"Suyalıspor",TUR1,17,11957,23700,50.4,13485,11028,5272,349,gerado
+tur_009,"Dağtepe FK",TUR1,17,9576,20200,47.4,10314,8900,4549,299,gerado
+tur_010,"Kızılyalıspor",TUR1,17,8006,17200,46.5,8755,7424,3482,349,gerado
+tur_011,"Sudere İdmanyurdu",TUR1,17,6887,16300,42.3,7423,6508,3051,339,gerado
+tur_012,"Yıldızköyspor",TUR1,17,7301,18400,39.7,7878,6370,3133,320,gerado
+tur_013,"Taşdere Belediyespor",TUR1,17,7973,20000,39.9,8891,7282,3487,324,gerado
+tur_014,"Demiryalı Belediyespor",TUR1,17,6681,18100,36.9,7222,5962,3040,286,gerado
+tur_015,"Kızıldere İdmanyurdu",TUR1,17,5443,16000,34.0,5836,5036,2310,315,gerado
+tur_016,"Akpınarspor",TUR1,17,3779,11700,32.3,3935,3415,1745,264,gerado
+tur_017,"Dağyalı FK",TUR1,17,3476,11400,30.5,3747,2959,1508,311,gerado
+tur_018,"Demirkaya İdmanyurdu",TUR1,17,2611,9500,27.5,2810,2309,1176,265,gerado
 tur_019,"Akpınar FK",TUR2,19,12400,12400,100.0,12400,12400,5463,109,gerado
-tur_020,"Sukent FK",TUR2,19,13438,15700,85.6,14251,12755,6460,90,gerado
-tur_021,"Kızıldere Gençlik",TUR2,19,6583,11000,59.8,7053,6003,3055,130,gerado
-tur_022,"Gökkentspor",TUR2,19,5776,9700,59.5,6244,5499,2671,150,gerado
-tur_023,"Demirbağ Gençlik",TUR2,19,5490,11300,48.6,5836,4847,2581,156,gerado
-tur_024,"Gölhanspor",TUR2,19,3833,8300,46.2,4206,3455,1841,137,gerado
-tur_025,"Taşbağspor",TUR2,19,3477,7400,47.0,3913,3176,1685,124,gerado
-tur_026,"Gökbağ FK",TUR2,19,3591,7700,46.6,3852,3273,1706,137,gerado
-tur_027,"Dağovaspor",TUR2,19,3069,6600,46.5,3336,2787,1355,160,gerado
-tur_028,"Yıldızpınar FK",TUR2,19,1604,3800,42.2,1747,1487,713,155,gerado
-tur_029,"Karapınarspor",TUR2,19,2899,8300,34.9,3098,2616,1341,145,gerado
-tur_030,"Gökkaya FK",TUR2,19,2390,7400,32.3,2592,2195,1164,119,gerado
-tur_031,"Çamdere Belediyespor",TUR2,19,2929,9600,30.5,3204,2645,1287,154,gerado
-tur_032,"Akköy Belediyespor",TUR2,19,2506,8200,30.6,2833,2284,1186,127,gerado
-tur_033,"Demirderespor",TUR2,19,1890,6800,27.8,2211,1721,924,114,gerado
-tur_034,"Ovayurt FK",TUR2,19,1122,4400,25.5,1284,1030,527,125,gerado
-tur_035,"Taşbağ İdmanyurdu",TUR2,19,1675,6500,25.8,1882,1547,722,146,gerado
-tur_036,"Yeşilova Gençlik",TUR2,19,1268,5100,24.9,1353,1151,612,118,gerado
-tur_037,"Aktepespor",TUR2,19,1145,4900,23.4,1283,999,543,118,gerado
-tur_038,"Sukaya Belediyespor",TUR2,19,1099,5000,22.0,1173,1030,488,131,gerado
-uae_001,"Jabal Dhafra FC",UAE1,13,17399,32000,54.4,18677,16591,4442,131,gerado
-uae_002,"Wadi Thuraya Club",UAE1,13,7819,16500,47.4,9088,7413,2149,113,gerado
-uae_003,"Jabal Rimal Club",UAE1,13,5936,15500,38.3,6639,5513,1693,107,gerado
-uae_004,"Wadi Ghazal FC",UAE1,13,4403,17600,25.0,4727,3895,1164,122,gerado
-uae_005,"Umm Wahat SC",UAE1,13,4057,16600,24.4,4381,3754,1058,113,gerado
-uae_006,"Bab Qamar Club",UAE1,13,2293,9700,23.6,2601,1989,568,112,gerado
-uae_007,"Ras Dhafra SC",UAE1,13,3695,15300,24.2,4271,3337,990,104,gerado
-uae_008,"Wadi Bustan Club",UAE1,13,2839,14600,19.4,3123,2636,742,110,gerado
-uae_009,"Al Manar Club",UAE1,13,2363,13100,18.0,2580,2130,664,95,gerado
-uae_010,"Wadi Nour FC",UAE1,13,1573,9000,17.5,1807,1468,399,118,gerado
-uae_011,"Ras Wahat SC",UAE1,13,1886,12100,15.6,2073,1662,453,111,gerado
-uae_012,"Ain Nakheel Club",UAE1,13,1459,10200,14.3,1636,1230,342,117,gerado
-uae_013,"Umm Bustan Club",UAE1,13,1026,7400,13.9,1136,912,245,105,gerado
-uae_014,"Jabal Dhafra Club",UAE1,13,1124,8400,13.4,1232,1016,303,86,gerado
-uru_001,"Deportivo Río Rosario Alto",URU1,15,34853,41400,84.2,36772,32342,8560,75,gerado
-uru_002,"Unión Loma Palmar",URU1,15,18379,28100,65.4,20675,16574,5205,113,gerado
-uru_003,"Deportivo Monte Corral",URU1,15,9687,18100,53.5,10428,9083,2704,118,gerado
-uru_004,"Sporting Monte Mirador",URU1,15,4519,11700,38.6,5373,4035,1253,101,gerado
-uru_005,"Club Río Corral",URU1,15,5113,13400,38.2,5944,4589,1271,118,gerado
-uru_006,"Club Valle Soledad",URU1,15,6505,18300,35.5,7047,5734,1592,128,gerado
-uru_007,"Club Monte Corral",URU1,15,4101,13000,31.5,4653,3784,1036,114,gerado
-uru_008,"Deportivo Loma Cumbre",URU1,15,3925,12600,31.1,4294,3583,1103,96,gerado
-uru_009,"Deportivo Cerro Cumbre",URU1,15,2750,10900,25.2,3122,2498,765,87,gerado
-uru_010,"Club Cerro Mirador",URU1,15,1966,7600,25.9,2174,1828,481,108,gerado
-uru_011,"Juventud Valle Palmar",URU1,15,2160,9200,23.5,2419,1955,563,100,gerado
+tur_020,"Sukent FK",TUR2,19,13246,15700,84.4,14071,12464,6460,90,gerado
+tur_021,"Kızıldere Gençlik",TUR2,19,6558,11000,59.6,7118,6000,3055,130,gerado
+tur_022,"Gökkentspor",TUR2,19,5820,9700,60.0,6357,5496,2671,150,gerado
+tur_023,"Demirbağ Gençlik",TUR2,19,5477,11300,48.5,5875,4881,2581,156,gerado
+tur_024,"Gölhanspor",TUR2,19,3802,8300,45.8,4090,3485,1841,137,gerado
+tur_025,"Taşbağspor",TUR2,19,3486,7400,47.1,3907,3166,1685,124,gerado
+tur_026,"Gökbağ FK",TUR2,19,3670,7700,47.7,3935,3345,1706,137,gerado
+tur_027,"Dağovaspor",TUR2,19,3100,6600,47.0,3389,2833,1355,160,gerado
+tur_028,"Yıldızpınar FK",TUR2,19,1607,3800,42.3,1761,1459,713,155,gerado
+tur_029,"Karapınarspor",TUR2,19,2899,8300,34.9,3127,2630,1341,145,gerado
+tur_030,"Gökkaya FK",TUR2,19,2382,7400,32.2,2595,2195,1164,119,gerado
+tur_031,"Çamdere Belediyespor",TUR2,19,2935,9600,30.6,3244,2631,1287,154,gerado
+tur_032,"Akköy Belediyespor",TUR2,19,2479,8200,30.2,2809,2281,1186,127,gerado
+tur_033,"Demirderespor",TUR2,19,1897,6800,27.9,2171,1731,924,114,gerado
+tur_034,"Ovayurt FK",TUR2,19,1123,4400,25.5,1282,1029,527,125,gerado
+tur_035,"Taşbağ İdmanyurdu",TUR2,19,1668,6500,25.7,1873,1540,722,146,gerado
+tur_036,"Yeşilova Gençlik",TUR2,19,1250,5100,24.5,1353,1142,612,118,gerado
+tur_037,"Aktepespor",TUR2,19,1145,4900,23.4,1275,1004,543,118,gerado
+tur_038,"Sukaya Belediyespor",TUR2,19,1104,5000,22.1,1169,1035,488,131,gerado
+uae_001,"Jabal Dhafra FC",UAE1,13,17424,32000,54.4,18756,16701,4442,131,gerado
+uae_002,"Wadi Thuraya Club",UAE1,13,7872,16500,47.7,9074,7132,2149,113,gerado
+uae_003,"Jabal Rimal Club",UAE1,13,5885,15500,38.0,6594,5433,1693,107,gerado
+uae_004,"Wadi Ghazal FC",UAE1,13,4370,17600,24.8,4727,3884,1164,122,gerado
+uae_005,"Umm Wahat SC",UAE1,13,4107,16600,24.7,4432,3782,1058,113,gerado
+uae_006,"Bab Qamar Club",UAE1,13,2284,9700,23.5,2601,1959,568,112,gerado
+uae_007,"Ras Dhafra SC",UAE1,13,3665,15300,24.0,4183,3337,990,104,gerado
+uae_008,"Wadi Bustan Club",UAE1,13,2820,14600,19.3,3123,2630,742,110,gerado
+uae_009,"Al Manar Club",UAE1,13,2377,13100,18.1,2580,2130,664,95,gerado
+uae_010,"Wadi Nour FC",UAE1,13,1567,9000,17.4,1807,1422,399,118,gerado
+uae_011,"Ras Wahat SC",UAE1,13,1906,12100,15.8,2101,1662,453,111,gerado
+uae_012,"Ain Nakheel Club",UAE1,13,1457,10200,14.3,1636,1230,342,117,gerado
+uae_013,"Umm Bustan Club",UAE1,13,1031,7400,13.9,1143,903,245,105,gerado
+uae_014,"Jabal Dhafra Club",UAE1,13,1124,8400,13.4,1230,1015,303,86,gerado
+uru_001,"Deportivo Río Rosario Alto",URU1,15,34843,41400,84.2,37644,32629,8560,75,gerado
+uru_002,"Unión Loma Palmar",URU1,15,18525,28100,65.9,20205,16716,5205,113,gerado
+uru_003,"Deportivo Monte Corral",URU1,15,9680,18100,53.5,10322,9073,2704,118,gerado
+uru_004,"Sporting Monte Mirador",URU1,15,4469,11700,38.2,5373,4082,1253,101,gerado
+uru_005,"Club Río Corral",URU1,15,4963,13400,37.0,5739,4471,1271,118,gerado
+uru_006,"Club Valle Soledad",URU1,15,6492,18300,35.5,7047,5737,1592,128,gerado
+uru_007,"Club Monte Corral",URU1,15,4085,13000,31.4,4646,3680,1036,114,gerado
+uru_008,"Deportivo Loma Cumbre",URU1,15,3873,12600,30.7,4260,3583,1103,96,gerado
+uru_009,"Deportivo Cerro Cumbre",URU1,15,2792,10900,25.6,3252,2464,765,87,gerado
+uru_010,"Club Cerro Mirador",URU1,15,1933,7600,25.4,2103,1816,481,108,gerado
+uru_011,"Juventud Valle Palmar",URU1,15,2101,9200,22.8,2323,1918,563,100,gerado
 uru_012,"Juventud Puerto Alameda",URU1,15,2097,8800,23.8,2231,1934,556,94,gerado
-uru_013,"Club Monte Arenal",URU1,15,2121,9100,23.3,2318,1930,506,116,gerado
-uru_014,"Juventud Llano Soledad",URU1,15,1329,6300,21.1,1457,1190,318,104,gerado
-uru_015,"Atlético Paso Tablada",URU1,15,1549,7500,20.7,1706,1383,419,87,gerado
-uru_016,"Atlético Río Esperanza",URU1,15,932,5600,16.7,1004,852,223,96,gerado
+uru_013,"Club Monte Arenal",URU1,15,2099,9100,23.1,2313,1916,506,116,gerado
+uru_014,"Juventud Llano Soledad",URU1,15,1348,6300,21.4,1501,1197,318,104,gerado
+uru_015,"Atlético Paso Tablada",URU1,15,1644,7500,21.9,1802,1496,419,87,gerado
+uru_016,"Atlético Río Esperanza",URU1,15,925,5600,16.5,999,840,223,96,gerado
 usa_001,"Bay Heights United",USA1,15,30800,30800,100.0,30800,30800,16342,339,real
 usa_002,"Redville FC",USA1,14,28620,28620,100.0,28620,28620,15618,311,gerado
 usa_003,"Real Summit Rock",USA1,14,40700,40700,100.0,40700,40700,21769,163,gerado
@@ -850,26 +850,26 @@ usa_004,"Redville United",USA1,15,28800,28800,100.0,28800,28800,15340,236,gerado
 usa_005,"Summit Rock SC",USA1,15,25500,25500,100.0,25500,25500,13527,270,gerado
 usa_006,"Iron Valley SC",USA1,14,27500,27500,100.0,27500,27500,14518,254,gerado
 usa_007,"Falcon Rock FC",USA1,15,25000,25000,100.0,25000,25000,13312,275,gerado
-usa_008,"Red Bluff United",USA1,15,21740,21800,99.7,21800,21202,11653,312,gerado
-usa_009,"Cedar Springs SC",USA1,14,30199,30500,99.0,30500,28844,16758,208,gerado
-usa_010,"Iron Creek United",USA1,14,23656,28200,83.9,25440,22199,13202,289,gerado
-usa_011,"Sun Ridge United",USA1,14,16118,19100,84.4,17536,15283,9103,278,gerado
-usa_012,"Cedar Heights FC",USA1,15,16053,19600,81.9,17021,15196,8791,286,gerado
-usa_013,"Silver Falls United",USA1,14,14414,18100,79.6,15540,13589,8028,318,gerado
-usa_014,"Real Pine Falls",USA1,14,16501,19900,82.9,17645,15444,8959,279,gerado
-usa_015,"Real Copperville",USA1,14,20433,27100,75.4,21387,19353,11263,227,gerado
-usa_016,"Athletic Granite Bluff",USA1,15,14449,20300,71.2,15251,13239,8013,299,gerado
-usa_017,"Pine Springs FC",USA1,14,14558,19900,73.2,16058,13540,8164,252,gerado
-usa_018,"Copper Ridge United",USA1,15,13201,19100,69.1,13800,12416,7521,301,gerado
-usa_019,"Silver Falls FC",USA1,15,12456,18800,66.3,13650,11584,6908,300,gerado
-usa_020,"Iron Creek FC",USA1,15,15482,23300,66.4,17071,14254,8325,312,gerado
-usa_021,"Harbor Springs FC",USA1,14,14097,22400,62.9,14789,13294,7711,296,gerado
-usa_022,"Stoneton FC",USA1,15,13058,22200,58.8,13689,11987,7143,232,gerado
-usa_023,"Cedar Creek United",USA1,15,11062,19500,56.7,11982,10078,6270,269,gerado
-usa_024,"Prairie Falls United",USA1,14,5564,9273,60.0,5798,5182,2998,293,gerado
-usa_025,"Athletic Lake Harbor",USA1,15,6044,10087,59.9,6666,5659,3256,284,gerado
-usa_026,"Falcon Springs SC",USA1,14,6612,13500,49.0,7096,6112,3548,287,gerado
-usa_027,"Athletic River Ridge",USA1,14,8504,17700,48.0,9202,7665,4539,305,gerado
-usa_028,"Iron Bluff City SC",USA1,15,6254,13500,46.3,6613,5743,3338,280,gerado
-usa_029,"Summit Bluff SC",USA1,14,6145,14700,41.8,6572,5766,3332,293,gerado
-usa_030,"Real Summit Valley",USA1,15,4621,13200,35.0,4896,4356,2485,273,gerado
+usa_008,"Red Bluff United",USA1,15,21743,21800,99.7,21800,21182,11653,312,gerado
+usa_009,"Cedar Springs SC",USA1,14,29952,30500,98.2,30500,28333,16758,208,gerado
+usa_010,"Iron Creek United",USA1,14,24390,28200,86.5,26395,23223,13202,289,gerado
+usa_011,"Sun Ridge United",USA1,14,16335,19100,85.5,17907,15532,9103,278,gerado
+usa_012,"Cedar Heights FC",USA1,15,16042,19600,81.8,16797,15090,8791,286,gerado
+usa_013,"Silver Falls United",USA1,14,14364,18100,79.4,15540,13468,8028,318,gerado
+usa_014,"Real Pine Falls",USA1,14,16453,19900,82.7,17774,15250,8959,279,gerado
+usa_015,"Real Copperville",USA1,14,20371,27100,75.2,21387,19364,11263,227,gerado
+usa_016,"Athletic Granite Bluff",USA1,15,14414,20300,71.0,15083,13239,8013,299,gerado
+usa_017,"Pine Springs FC",USA1,14,14460,19900,72.7,15748,13540,8164,252,gerado
+usa_018,"Copper Ridge United",USA1,15,13179,19100,69.0,13800,12425,7521,301,gerado
+usa_019,"Silver Falls FC",USA1,15,12536,18800,66.7,13839,11605,6908,300,gerado
+usa_020,"Iron Creek FC",USA1,15,15449,23300,66.3,16886,14488,8325,312,gerado
+usa_021,"Harbor Springs FC",USA1,14,14168,22400,63.3,14817,13394,7711,296,gerado
+usa_022,"Stoneton FC",USA1,15,13015,22200,58.6,13484,11876,7143,232,gerado
+usa_023,"Cedar Creek United",USA1,15,11039,19500,56.6,12005,10078,6270,269,gerado
+usa_024,"Prairie Falls United",USA1,14,5499,9273,59.3,5716,5108,2998,293,gerado
+usa_025,"Athletic Lake Harbor",USA1,15,6014,10087,59.6,6666,5570,3256,284,gerado
+usa_026,"Falcon Springs SC",USA1,14,6648,13500,49.2,7096,6180,3548,287,gerado
+usa_027,"Athletic River Ridge",USA1,14,8517,17700,48.1,9202,7698,4539,305,gerado
+usa_028,"Iron Bluff City SC",USA1,15,6183,13500,45.8,6613,5569,3338,280,gerado
+usa_029,"Summit Bluff SC",USA1,14,6150,14700,41.8,6565,5725,3332,293,gerado
+usa_030,"Real Summit Valley",USA1,15,4669,13200,35.4,4943,4422,2485,273,gerado

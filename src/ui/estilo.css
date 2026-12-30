@@ -1706,8 +1706,12 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 /* Prompt 35: público dos jogos, bilhetes de época e quotas */
 .pub { display: block; color: var(--suave); font-size: 11px; white-space: nowrap; }
 .pub-prev { text-align: center; margin-top: 10px; }
+.tab-pub i { display: none; font-style: normal; }
+@media (max-width: 640px) { .tab-pub { table-layout: fixed; width: 100%; } .tab-pub .pb-l { display: none; } .tab-pub th i { display: inline; } .tab-pub td i { display: block; color: var(--suave); font-size: 12px; }
+  .tab-pub th, .tab-pub td { padding-left: 3px; padding-right: 3px; font-size: 13px; } .tab-pub th { white-space: normal; font-size: 10px; letter-spacing: 0; vertical-align: bottom; } .tab-pub th:first-child { width: 36%; }
+  .tab-pub .clube-lig { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: center; } .tab-pub .clube-lig b { white-space: normal; line-height: 1.25; } }
 .cj-pub { display: block; margin-top: 2px; font-size: 13px; color: var(--texto); text-transform: none; letter-spacing: 0; }
-.cj-outro .pub { grid-column: 1 / -1; text-align: center; }
+.jor-jogo .pub, .cj-outro .pub { grid-column: 1 / -1; text-align: center; }
 .tab-pub td, .tab-pub th { padding: 7px 6px; }
 .tab-pub .clube-lig { display: inline-flex; align-items: center; gap: 6px; }
 .bil { display: grid; gap: 10px; margin-top: 8px; }

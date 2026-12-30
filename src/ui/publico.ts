@@ -23,7 +23,7 @@ export function textoPrevisao(v: PublicoVista): string {
 /** Tabela do público da liga (separador das Competições). */
 export function htmlTabelaPublico(l: PublicoClube[], escudo: (c: [string, string], w: number) => string, esc: (s: string) => string): string {
   const v = (x: number | null) => (x === null ? '—' : nAdeptos(x));
-  return `<section class="c"><h2>Público da época</h2><div class="tab-wrap"><table class="tab-pub"><thead><tr><th>Clube</th><th class="r">Média</th><th class="r">Ocup.</th><th class="r">Melhor</th><th class="r">Pior</th><th class="r">B. época</th></tr></thead><tbody>${l.map((x) =>
-    `<tr class="${x.meu ? 'meu' : ''}"><td><span class="clube-lig" data-clube="${esc(x.id)}" role="link" tabindex="0">${escudo(x.cores, 18)} <b>${esc(x.clube)}</b></span></td><td class="r num">${v(x.media)}</td><td class="r num">${x.ocupacao === null ? '—' : `${x.ocupacao}%`}</td><td class="r num">${v(x.melhor)}</td><td class="r num">${v(x.pior)}</td><td class="r num">${nAdeptos(x.titulares)}</td></tr>`).join('')}</tbody></table></div>
+  return `<section class="c"><h2>Público da época</h2><div class="tab-wrap"><table class="tab-pub"><thead><tr><th>Clube</th><th class="r">Média</th><th class="r">Ocup.</th><th class="r">Melhor<i> / pior</i></th><th class="r pb-l">Pior</th><th class="r">B. época</th></tr></thead><tbody>${l.map((x) =>
+    `<tr class="${x.meu ? 'meu' : ''}"><td><span class="clube-lig" data-clube="${esc(x.id)}" role="link" tabindex="0">${escudo(x.cores, 18)} <b>${esc(x.clube)}</b></span></td><td class="r num">${v(x.media)}</td><td class="r num">${x.ocupacao === null ? '—' : `${x.ocupacao}%`}</td><td class="r num">${v(x.melhor)}<i>${v(x.pior)}</i></td><td class="r num pb-l">${v(x.pior)}</td><td class="r num">${nAdeptos(x.titulares)}</td></tr>`).join('')}</tbody></table></div>
     <div class="rot" style="margin-top:8px">Jogos em casa da liga. B. época = bilhetes de época vendidos.</div></section>`;
 }

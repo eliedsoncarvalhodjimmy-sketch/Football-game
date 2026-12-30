@@ -80,7 +80,9 @@ export function preverVenda(x: Float64Array, o: number, v: EntradaVenda): Venda 
   const rs = clamp(Sc.renovacao + (Sc.renovacao_satisf * (x[o + F.SAT_ANT] - 50)) / 50 - (v.crise ? Sc.crise : 0), 0.75, 0.99) * Math.min(1, Math.sqrt(efQ));
   let soc = soc0 * rs + (1 - Sc.renovacao) * alvo + Sc.adesao * Math.max(0, alvo - soc0 * rs - (1 - Sc.renovacao) * alvo);
   if (x[o + F.MUDOU] < 0) soc *= 1 - (Sc.choque_descida[0] + Sc.choque_descida[1]) / 2;
-  soc = Math.round(clamp(soc, soc0 * (1 + (v.crise ? L.socios_crise : L.socios[0])), soc0 * (1 + L.socios[1])));
+  // Quota abusiva: além do limite anual, sai de sócio a mesma parte que se afasta do estádio.
+  const saem = Math.min(B.abuso.maximo, B.abuso.afastam * Math.max(0, v.quota / Math.max(1e-6, v.refQuota) - B.abuso.limite));
+  soc = Math.round(clamp(soc, soc0 * (1 + (v.crise ? L.socios_crise : L.socios[0])), soc0 * (1 + L.socios[1])) * (1 - saem));
   const sub = (p: number, ant: number) => (ant > 0 ? p / (ant * (1 + v.inflacao)) - 1 : 0);
   const r = reaccao(sub(v.preco, x[o + F.P_LA]), sub(v.quota, x[o + F.QUOTA]), v.boa ?? x[o + F.CLASS]);
   return { vendas, renovacoes, novos: vendas - renovacoes, fila, procura, tecto, efeito, factor, termos, receita: vendas * v.preco, socios: soc, receitaQuotas: soc * v.quota, perdidos: Math.max(0, naRef - vendas), satisfacao: r.sat, risco: r.risco, subida: r.subida };

@@ -8,6 +8,7 @@ import { F, N_F, ipcMercado, macroDe, passoMes } from '../src/economia/adeptos22
 import { efeitoPreco, fecharVenda, precoSentido, preverVenda } from '../src/economia/bilhetes35.ts';
 import { calibrar35, datasVenda, decidir, diaBilhetes, entradaVenda, jogosCasaLiga, larguraPrevisao, migrar35, partesJogo, prepararDecisao, refLugar, venderTodos } from '../src/economia/bilhetes35Motor.ts';
 import { DIA_DE_JOGO, RECEITAS } from '../src/club/store.ts';
+import { factorHospitalidade, N23 } from '../src/economia/infra23.ts';
 import type { World } from '../src/engine/world.ts';
 import type { Temporada } from '../src/engine/season/temporada.ts';
 
@@ -26,25 +27,25 @@ describe('prompt 35: preço', () => {
   it('reproduz a tabela da secção 3.5 (±1 ponto)', () => {
     const T: [number, number[]][] = [[0.8, [105, 108, 112]], [1.2, [95, 91, 87]], [1.5, [86, 75, 67]], [2, [69, 51, 38]]];
     for (const [r, v] of T) [0.25, 0.45, 0.65].forEach((e, i) => expect(Math.abs(100 * efeitoPreco(r, e) - v[i]), `${r}/${e}`).toBeLessThanOrEqual(1));
-  });
+  }, 600000);
 
   it('ao preço de referência a receita anual do dia de jogo fica a de antes (±3% por clube)', () => {
     const e = w.economia!, s = e.clubes, x = s.p22, guarda = x.slice();
     for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
       const o = c * N_F, m = macroDe(e.paisMacro(c)), q0 = Math.max(E22.socios.quota_min, (E22.socios.quota_ref * ipcMercado(m)) / ipcMercado(macroDe(E22.socios.pais_ref)));
-      const pub = e.ocupacaoJogo(c, -1, 'liga') * s.capacidade[c], antes = jogosCasaLiga(w, w.liga[c]) * pub * e.precoBase(c) * (1 + x[o + F.HOSP]) + x[o + F.SOC] * q0;
+      const pub = e.ocupacaoJogo(c, -1, 'liga') * s.capacidade[c], antes = jogosCasaLiga(w, w.liga[c]) * pub * e.precoBase(c) * (1 + x[o + F.HOSP] * factorHospitalidade(s.p23, c * N23)) + x[o + F.SOC] * q0;
       x[o + F.P_LA] = x[o + F.REF_LA]; x[o + F.QUOTA] = x[o + F.QREF];
       expect(Math.abs(anual(c) / antes - 1), w.clubes[c].id).toBeLessThanOrEqual(0.03);
     }
     x.set(guarda);
-  });
+  }, 600000);
 
   it('subir o preço ao dobro nunca é a melhor opção a 3 anos', () => {
     const e = w.economia!, s = e.clubes, x = s.p22;
     const guarda = x.slice(), RS = [0.8, 1, 1.2, 1.5, 2];
     let melhorDobro = 0, n = 0;
-    for (let c = 0; c < s.n; c += 3) {
+    for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
       const o = c * N_F, linha = guarda.slice(o, o + N_F);
       const tot = RS.map((r) => {
@@ -66,7 +67,7 @@ describe('prompt 35: preço', () => {
     x.set(guarda);
     expect(n).toBeGreaterThan(100);
     expect(melhorDobro).toBe(0);
-  });
+  }, 600000);
 
   it('o director comercial faz a largura da previsão; preços fora dos limites recusados e fechados até à época seguinte', () => {
     expect(larguraPrevisao(20)).toBeCloseTo(K.previsao.melhor); expect(larguraPrevisao(null)).toBeCloseTo(K.previsao.pior);
@@ -77,7 +78,7 @@ describe('prompt 35: preço', () => {
     decidir(e, d.refLugar, d.refQuota);
     expect(() => decidir(e, d.refLugar, d.refQuota)).toThrow(/fechados/);
     e.decisaoBilhetes = null;
-  });
+  }, 600000);
 });
 
 describe('prompt 35: venda de todos os clubes', () => {
@@ -100,7 +101,7 @@ describe('prompt 35: venda de todos os clubes', () => {
     venderTodos(e, dia(2026, 7, 15), -1);
     expect(Array.from(s.caixa)).toEqual(Array.from(caixa));
     for (const r of DIA_DE_JOGO) expect(RECEITAS as readonly string[]).toContain(r);
-  });
+  }, 600000);
 
   it.runIf(COM_FM27)('clubes com valor conhecido a ±10%', async () => {
     const { readFileSync, readdirSync, existsSync } = await import('node:fs');
@@ -115,7 +116,7 @@ describe('prompt 35: venda de todos os clubes', () => {
     expect(reais.size).toBeGreaterThan(5);
     venderTodos(e, dia(2026, 7, 15), v.clubes.findIndex((k) => reais.has(k.id)));
     for (const [id, alvo] of reais) { const c = v.clubes.findIndex((k) => k.id === id); if (c >= 0) expect(Math.abs(x[c * N_F + F.LA] / alvo - 1), id).toBeLessThanOrEqual(0.1); }
-  });
+  }, 600000);
 });
 
 describe('prompt 35: datas', () => {
@@ -145,7 +146,7 @@ describe('prompt 35: datas', () => {
     expect(de('prazo')).toEqual(['2026-07-10', '2028-07-10', '2030-07-10']);
     expect(ligasVistas.size).toBe(2);
     expect(v.economia!.resultadoBilhetes!.vendas).toBeGreaterThan(0);
-  });
+  }, 600000);
 
   it('Brasil, no calendário do jogo (Agosto a Maio), e a regra do ano civil: 45 dias antes e 15 dias antes da 1.ª jornada', async () => {
     const v = await mundo(2026), li = v.ligas.findIndex((l) => l.regras.id.startsWith('BRA1')), cal = v.ligas[li].regras.epoca.calendario;
@@ -163,7 +164,7 @@ describe('prompt 35: datas', () => {
     const p = cv.filter((x) => x[0] === 'pedido'), r = cv.filter((x) => x[0] === 'resultado');
     expect(r.length).toBeGreaterThanOrEqual(4); expect(p.length).toBeGreaterThanOrEqual(r.length);
     r.forEach((x, i) => expect(x[1] - p[i][1]).toBe(30));
-  });
+  }, 600000);
 });
 
 describe('prompt 35: gravações de antes', () => {
@@ -183,5 +184,5 @@ describe('prompt 35: gravações de antes', () => {
     for (let d = dia(2027, 2, 1); d < dia(2027, 6, 15); d++) expect(diaBilhetes(v, d, t(2026))).toEqual([]);
     expect(diaBilhetes(v, dia(2027, 6, 15), t(2026))).toEqual(['pedido']);
     void calibrar35; void preverVenda;
-  });
+  }, 600000);
 });

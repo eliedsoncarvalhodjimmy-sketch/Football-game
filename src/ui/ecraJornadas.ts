@@ -26,7 +26,7 @@ function htmlJornada(v: VistaCompeticoes, ui: UiJornadas): string {
   const linhas = j.jogos.map((x) => {
     const cab = x.dia !== dia ? `<div class="jor-dia">${DIAS[new Date(x.dia * 864e5).getUTCDay()]}, ${x.data}</div>` : '';
     dia = x.dia;
-    return `${cab}<div class="jor-jogo${x.meu ? ' meu' : ''}">${eq(x.casa, 'casa')}<span class="jor-res">${x.r ? `<b class="num">${x.r[0]}–${x.r[1]}</b>` : '<span class="jor-vs">VS</span>'}${x.nota ? x.nota.split(' · ').map((n) => `<small>${n}</small>`).join('') : ''}${curtoPublico(x.pub)}</span>${eq(x.fora, 'fora')}</div>`;
+    return `${cab}<div class="jor-jogo${x.meu ? ' meu' : ''}">${eq(x.casa, 'casa')}<span class="jor-res">${x.r ? `<b class="num">${x.r[0]}–${x.r[1]}</b>` : '<span class="jor-vs">VS</span>'}${x.nota ? x.nota.split(' · ').map((n) => `<small>${n}</small>`).join('') : ''}</span>${eq(x.fora, 'fora')}${curtoPublico(x.pub)}</div>`;
   }).join('');
   return `<section class="c jor"><div class="jor-nav">${seta(i - 1, '‹', 'Jornada anterior')}<select data-jornada-sel aria-label="Escolher jornada">${jornadas.map((x, k) => `<option value="${esc(x.id)}"${k === i ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>${seta(i + 1, '›', 'Jornada seguinte')}</div>
     <div class="jor-sub">${j.datas} · <span class="jor-${j.estado}">${ESTADO[j.estado]}</span></div>${linhas}${i !== actual ? `<div class="jor-ir"><button class="btn" data-jornada="${esc(jornadas[actual].id)}">Ir para a jornada actual</button></div>` : ''}</section>`;

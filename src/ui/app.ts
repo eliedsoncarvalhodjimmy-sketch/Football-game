@@ -745,7 +745,8 @@ async function simularDias(ate = Infinity) {
     else { recuperacoesSim = 0; ecraJogo(); }
     return;
   }
-  if (!jogoAberto) ecraJogo();
+  // 30/12/2026: jogo fechado antes de o dia acabar de se calcular → redesenha (senão o botão ficava em "A simular…").
+  if (!jogoAberto || !document.querySelector('.centro-jogo, .cutscene')) ecraJogo();
 }
 
 // ---------------------------------------------------------------- Notificações (16/12/2026)

@@ -3240,3 +3240,7 @@ cerca de 6,5 dos 10 asiáticos.
 - (30/12/2026) Prompt 35: as propostas de compra ao clube do utilizador chegam em valores redondos (antes €20 328 682).
 - (30/12/2026) A 390 px: a tabela do Balanço mostra sempre as duas colunas de valores (os nomes quebram) e o botão Continuar volta ao tamanho normal.
 - (30/12/2026) Centro de jogo, topo (pedido do utilizador): faixa do marcador mais baixa, escudo ao lado do nome, marcadores alinhados por baixo de um só traço, velocidade, pausa e "Saltar para o fim" numa só linha, e o relato num cartão escuro com a cor da equipa na margem (mais forte num golo). A braçadeira deixa de tapar a nota.
+- (30/12/2026) Fecho do jogo antes de o dia acabar de se calcular: o ecrã redesenha-se quando o dia termina (antes o botão ficava preso em "A simular…").
+- (30/12/2026) P35, 6.3: quem pede salário muito acima do seu nível atrai menos clubes também para compra (`salario_alto` 0,6), e os clubes da IA só cedem para o estrangeiro, sem lacuna do outro lado, em 60% dos casos (`emprestimo_fora`).
+- (30/12/2026) P35, medição a 10 épocas: a quota de empréstimos nas transferências internacionais baixou de 40% para 34% no mundo gerado e ficou em 28% nos dados reais; a 5 épocas são 30% e 28%.
+- (30/12/2026) P35, preço: acima de 1,5 vezes a quota recomendada, além do limite anual, sai de sócio a mesma parte que se afasta do estádio (30% por cada 100% a mais, até 35%) [C]. Sem isto, nos clubes em que as quotas são mais de metade do dia de jogo, duplicar os preços compensava a 3 anos.
