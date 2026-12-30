@@ -33,6 +33,9 @@ export function ajustarDescanso(jogos: JogoR[], semana: number, base: number, ul
   const ultimoDia = (j: JogoR) => { const p = perm.get(j); return abs(j, p ? Math.max(...p) : j.dia); };
   const primeiroDia = (j: JogoR) => { const p = perm.get(j); return abs(j, p ? Math.min(...p) : j.dia); };
   const prev = new Map(ultimo);
+  // Os jogos já marcados a seguir, por clube (com o último dia possível de cada um).
+  const aSeguir = new Map<number, { dia: number; ate: number }[]>();
+  for (const x of seguintes) { const y = { dia: abs(x), ate: ultimoDia(x) }; for (const c of [x.casa, x.fora]) { const l = aSeguir.get(c); if (l) l.push(y); else aSeguir.set(c, [y]); } }
   // Por ordem cronológica: o meio da semana antes do fim-de-semana.
   const ordem = [...jogos].sort((a, b) => primeiroDia(a) - primeiroDia(b) || a.dia - b.dia);
   const porFazer = new Set(ordem);
@@ -45,7 +48,8 @@ export function ajustarDescanso(jogos: JogoR[], semana: number, base: number, ul
       const prox = (c: number) => {
         let m = Infinity;
         for (const x of porFazer) if (x.casa === c || x.fora === c) m = Math.min(m, ultimoDia(x));
-        for (const x of seguintes) if ((x.casa === c || x.fora === c) && abs(x) > abs(j)) m = Math.min(m, ultimoDia(x));
+        const hoje = abs(j);
+        for (const x of aSeguir.get(c) ?? []) if (x.dia > hoje) m = Math.min(m, x.ate);
         return m;
       };
       const pc = [prev.get(j.casa) ?? -Infinity, prev.get(j.fora) ?? -Infinity];

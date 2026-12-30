@@ -73,6 +73,16 @@ function ganhoTroca(V: readonly Float64Array[], act: Float64Array, fixo: Uint8Ar
   return g;
 }
 
+/** Listas de trabalho de uma escolha do onze, reaproveitadas entre escolhas (milhares por semana): `escolherOnze` devolve-as todas no fim. */
+const LISTAS: Float64Array[] = [];
+let emUso = 0;
+function listaTrabalho(n: number): Float64Array {
+  let l = LISTAS[emUso];
+  if (!l || l.length < n) l = LISTAS[emUso] = new Float64Array(Math.max(n, 128));
+  emUso++;
+  return l;
+}
+
 /** Preenche um plano com os melhores jogadores disponíveis, em conjunto (escolha por lugar e depois trocas até não haver ganho). `pesos`: o
  *  que cada um vale hoje (rendimento previsto − custo + minutos; 1 = neutro) e `pesosGR` o mesmo para os guarda-redes. `linhas` guarda o valor
  *  dos mesmos candidatos em cada posição e papel entre planos (só vale com os mesmos candidatos e pesos); `base`, o mesmo antes dos pesos. */
@@ -97,10 +107,10 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, p
     const feita = linhas?.get(chave);
     if (feita) return feita;
     // O valor sem pesos (guardado em `base`) não muda com o que cada um vale hoje: serve às várias tentativas do mesmo onze.
-    const v = new Float64Array(n), pp0 = querGR ? pesosGR : pesos;
+    const v = base ? listaTrabalho(n) : new Float64Array(n), pp0 = querGR ? pesosGR : pesos;
     let b = base?.get(chave);
     if (!b) {
-      b = new Float64Array(2 * n);
+      b = base ? listaTrabalho(2 * n) : new Float64Array(2 * n);
       for (let k = 0; k < n; k++) {
         const j = candidatos[k];
         if (querGR !== (st.posNat[j] === GR)) { b[2 * k + 1] = -1; continue; }
@@ -192,7 +202,7 @@ export function tendenciaRodar(t: Treinador, extra = 0): number {
  *  `minutos` que lhe convém dar, `vermelho` = condição abaixo de 75 ou risco vermelho, `criterio` = forma, moral, promessas e orientações. */
 export interface PesoCandidato { ef: number; custo: number; minutos: number; vermelho: boolean; criterio: number }
 
-const xa: Carga = { c: 0, f: 0, r: 0 };
+const xa: Carga = { c: 0, f: 0, r: 0 }, xSem: Carga = { c: 0, f: 0, r: 0 }, xCom: Carga = { c: 0, f: 0, r: 0 };
 export function pesarCandidato(st: PlayerStore, j: number, dia: number, o: OrientacaoOnze): PesoCandidato {
   const imp = o.importancia ?? 0.7, x = cargaEm(st, j, dia, o.ida, xa), M = Q.minutos;
   let criterio = o.peso ? o.peso(j) : 1;
@@ -211,8 +221,9 @@ export function pesarCandidato(st: PlayerStore, j: number, dia: number, o: Orien
     const rr = fraccaoRecuperacao(st.atr[j * N_ATR + IDX.ffn], st.idade(j, dia), x.f), c = x.c, f = x.f, r = x.r;
     for (const p of o.proximos) {
       const g = p.dia - dia, q = (1 - rr) ** g, z = (1 - FADIGA.desce_dia) ** g;
-      const sem = efeitoCarga({ c: 100 - (100 - c) * q, f: f * z, r }), com: Carga = { c: 100 - (100 - c + dg) * q, f: (f + fg) * z, r };
-      custo += Math.min(Q.peso_max, p.imp / Math.max(0.2, imp)) * (sem - efeitoCarga(com) + Q.risco * (cargaMuscular(com, g, recaida) - 1));
+      xSem.c = 100 - (100 - c) * q; xSem.f = f * z; xSem.r = r;
+      xCom.c = 100 - (100 - c + dg) * q; xCom.f = (f + fg) * z; xCom.r = r;
+      custo += Math.min(Q.peso_max, p.imp / Math.max(0.2, imp)) * (efeitoCarga(xSem) - efeitoCarga(xCom) + Q.risco * (cargaMuscular(xCom, g, recaida) - 1));
     }
     const T1 = Q.tendencia;
     custo *= Q.escala * (T1.minimo + ((T1.maximo - T1.minimo) * (o.tendencia ?? 50)) / 100);
@@ -251,7 +262,7 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const tend = orient.tendencia ?? tendenciaRodar(t), o = { ...orient, tendencia: tend };
   const pc = cand.map((j) => pesarCandidato(st, j, dia, o)), pesos = Float32Array.from(pc, (p) => pesoDe(p, imp)), pesosGR = pesosGuardaRedes(st, cand, imp, tend, !!orient.taca);
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
-  const linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
+  const listas0 = emUso, linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
   const avaliar = (p0: Plano, jogadores?: number[]) => {
     const js = jogadores ?? preencher(st, cand, p0, pesos, pesosGR, linhas, base0).jogadores;
     // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
@@ -292,6 +303,7 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
     for (let k = 1; k <= 4 && demais(js); k++) js = preencher(st, cand, escolhido.p, pesos.map((x, i) => x + ((base[i] - x) * k) / 4), pesosGR, undefined, base0).jogadores;
     if (js !== escolhido.jogadores) escolhido = avaliar(escolhido.p, js);
   }
+  emUso = listas0;
   const usados = new Set(escolhido.jogadores);
   const banco = orient.semBanco ? [] : escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia);
   return {

@@ -47,11 +47,12 @@ export function comMedia(ct: CtFases, m: number): CtFases {
 
 // ---------------------------------------------------------------- CT pelos atributos da ficha (Prompt 31, 3.1)
 
-const media = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 /** O que a pessoa sabe em cada fase, sem estilo: 60% conhecimento táctico e treino táctico, 40% os atributos da fase. */
 export function saberPorFase(a: (id: AtributoFM) => number): CtFases {
-  const geral = media(CA.geral.map(a));
-  return Object.fromEntries(FASES_CT.map((f) => [f, CA.peso_geral * geral + CA.peso_fase * media(CA.fase[f].map(a))])) as CtFases;
+  const med = (l: readonly AtributoFM[]) => { let s = 0; for (const x of l) s += a(x); return s / l.length; };
+  const geral = med(CA.geral), r = {} as CtFases;
+  for (const f of FASES_CT) r[f] = CA.peso_geral * geral + CA.peso_fase * med(CA.fase[f]);
+  return r;
 }
 /** Fase-chave de um estilo: a do mínimo mais alto. */
 export const faseChave = (e: string): Fase | null => { const m = CT_MINIMO[e as IdEstilo]; return m ? FASES_CT.reduce((a, f) => (m[f] > m[a] ? f : a)) : null; };

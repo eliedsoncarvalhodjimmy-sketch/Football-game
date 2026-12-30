@@ -21,7 +21,7 @@
     "exemplo-decisao": "tsx src/cli/exemplo-decisao.ts",
     "fm27:importar": "tsx src/cli/fm27-importar.ts",
     "fm27:titulos": "tsx src/cli/fm27-titulos.ts",
-    "test:gerado": "FUTCEO_FONTE=gerado vitest run",
+    "test:gerado": "FUTCEO_FONTE=gerado vitest run --exclude tests/dividas_estabilidade.test.ts && FUTCEO_FONTE=gerado vitest run tests/dividas_estabilidade.test.ts",
     "test:fm27": "FUTCEO_FONTE=fm27 vitest run"
   },
   "devDependencies": {

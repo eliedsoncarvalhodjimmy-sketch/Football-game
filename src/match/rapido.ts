@@ -345,8 +345,8 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   const pRemate = new Map<number, number>(), pGolo = new Map<number, number>(), pAssist = new Map<number, number>(), pCartao = new Map<number, number>();
   for (const x of parts) {
     const fm = x.minutos / duracao;
-    pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + pontuacao(st, x.j, 'finalizacao') / 20));
-    const nota = pontuacao(st, x.j, 'finalizacao') / TIPICA_GOLO[x.papel];
+    const fin = pontuacao(st, x.j, 'finalizacao'), nota = fin / TIPICA_GOLO[x.papel];
+    pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + fin / 20));
     pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * nota ** AUTORES.golo.expoente * inspiracao(w, x.j, 'golo', nota) * marcadorArranque(w, x.j, dia));
     pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (pontuacao(st, x.j, 'criacao') / TIPICA_ASSIST[x.papel]) ** AUTORES.assist.expoente * inspiracao(w, x.j, 'assist'));
     pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));

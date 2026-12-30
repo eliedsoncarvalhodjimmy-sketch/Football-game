@@ -15,7 +15,7 @@ const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 /** Interpolação numa tabela crescente. */
 export function interpolar(t: Tabela, x: number): number {
   if (x <= t[0][0]) return t[0][1];
-  for (let k = 1; k < t.length; k++) if (x <= t[k][0]) { const [a, va] = t[k - 1], [b, vb] = t[k]; return va + ((vb - va) * (x - a)) / (b - a); }
+  for (let k = 1; k < t.length; k++) if (x <= t[k][0]) { const p = t[k - 1], q = t[k], a = p[0], va = p[1]; return va + ((q[1] - va) * (x - a)) / (q[0] - a); }
   return t[t.length - 1][1];
 }
 

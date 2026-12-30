@@ -17,6 +17,13 @@ function membros(w: World, c: number): { j: number; academia: boolean }[] {
   return [...princ.map((j) => ({ j, academia: false })), ...jov.map((j) => ({ j, academia: true }))];
 }
 
+/** Os mesmos membros, sem ordem (quem está nas duas listas conta como da equipa principal). */
+function membrosSemOrdem(w: World, c: number): number[] {
+  const st = w.jogadores!, ac = w.academia, r = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c), n = r.length;
+  for (const L of [ac?.sub21[c], ac?.sub18[c]]) if (L) for (const j of L) if (st.clube[j] === c) { let k = 0; while (k < n && r[k] !== j) k++; if (k === n) r.push(j); }
+  return r;
+}
+
 /** Primeiro número livre para j: o preferido, um clássico da posição, ou o primeiro livre do intervalo. */
 function escolher(w: World, j: number, academia: boolean, usados: Set<number>, preferido = true): number {
   const st = w.jogadores!;
@@ -30,13 +37,13 @@ function escolher(w: World, j: number, academia: boolean, usados: Set<number>, p
 /** Números do clube (jogador → número), sem gravar nada. */
 export function numerosDoClube(w: World, c: number): Map<number, number> {
   const st = w.jogadores!, res = new Map<number, number>(), usados = new Set<number>();
-  const ms = membros(w, c);
+  const todos = membrosSemOrdem(w, c);
   // 1. Os já fixados no clube (por ordem de chegada; num conflito fica o primeiro).
   const chegada = w.mercado?.contratos.chegada;
-  const fixos = ms.filter((m) => st.numeroClube[m.j] === c + 1 && st.numero[m.j] > 0).sort((a, b) => (chegada?.[a.j] ?? 0) - (chegada?.[b.j] ?? 0) || a.j - b.j);
-  for (const m of fixos) if (!usados.has(st.numero[m.j])) { res.set(m.j, st.numero[m.j]); usados.add(st.numero[m.j]); }
+  const fixos = todos.filter((j) => st.numeroClube[j] === c + 1 && st.numero[j] > 0).sort((a, b) => (chegada?.[a] ?? 0) - (chegada?.[b] ?? 0) || a - b);
+  for (const j of fixos) if (!usados.has(st.numero[j])) { res.set(j, st.numero[j]); usados.add(st.numero[j]); }
   // 2. Os outros (chegados, promovidos, sem número): pela ordem do plantel.
-  for (const m of ms) if (!res.has(m.j)) { const n = escolher(w, m.j, m.academia, usados); if (n) { res.set(m.j, n); usados.add(n); } }
+  if (res.size < todos.length) for (const m of membros(w, c)) if (!res.has(m.j)) { const n = escolher(w, m.j, m.academia, usados); if (n) { res.set(m.j, n); usados.add(n); } }
   return res;
 }
 
@@ -102,8 +109,9 @@ export function herdarNumeros(w: World, c: number, dia: number): number {
  *  quem chega (livre, promovido) fica com um número que esteja disponível. */
 export function fixarNumeros(w: World, c: number, dia: number, pedido?: (j: number, n: number, dono: number) => void, aberta = true) {
   const st = w.jogadores!;
+  // Quase sempre não chegou ninguém: só se ordena o plantel quando é preciso.
+  if (membrosSemOrdem(w, c).every((j) => st.numeroClube[j] === c + 1)) return;
   const novos = membros(w, c).filter((m) => st.numeroClube[m.j] !== c + 1);
-  if (!novos.length) return;
   const res = numerosDoClube(w, c);
   const por = new Map([...res].map(([x, n]) => [n, x]));
   for (const m of novos) {

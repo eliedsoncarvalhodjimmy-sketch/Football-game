@@ -214,8 +214,8 @@ export class PlanosPlantel {
     for (const [pos, occ] of ocupados) {
       const tits = occ.filter((j) => lugar.get(j)!.titular);
       for (const j of tits) {
-        const alt = pares.filter((x) => x.pos === pos && x.j !== j && x.nivel >= lugar.get(j)!.nivel - P.insubstituivel_margem);
-        if (!alt.length) insubstituiveis.add(j);
+        const minimo = lugar.get(j)!.nivel - P.insubstituivel_margem;
+        if (!pares.some((x) => x.pos === pos && x.j !== j && x.nivel >= minimo)) insubstituiveis.add(j);
       }
     }
     const excedentes: { j: number; motivo: string }[] = [], emprestar: number[] = [];
