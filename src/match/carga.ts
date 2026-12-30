@@ -56,20 +56,25 @@ export function cargaEm(st: PlayerStore, j: number, dia: number, ida?: ViagemDia
     const util = cl >= 0 && cl === st.clubeAmigaveis;
     let liga = proximaLiga(d0 + 1);
     const fixo = R.base + R.fisico.por_ponto * (ffn - R.fisico.neutro) - R.idade.por_ano * Math.max(0, idade - R.idade.acima) + (idade < R.jovem.ate + 1 ? R.jovem.bonus : 0);
+    // As constantes lêem-se uma vez: o ciclo corre milhões de vezes por semana.
+    const { acima, por_ponto } = R.fadiga, [r0, r1] = R.limites, { folga, leve } = R.dia, desce = 1 - F.desce_dia, forte = F.treino_forte, ano = 365.2425;
+    const { dias: preDias, tecto, por_dia } = T.pre_epoca, porUtil = util ? T.pre_epoca_utilizador : 1, { dias_antes, sem_jogar } = T.ferias, semJogo = T.folga_dias, perda = T.perda_dia, chaoLesao = T.chao.lesao, chaoFerias = T.chao.ferias, chaoTreino = T.chao.treino;
+    const idaDia = ida ? ida.dia : -1;
     for (let d = d0 + 1; d <= dia; d++) {
-      if (d > liga) liga = inicioLiga(Math.floor(1970 + liga / 365.2425) + 1);
+      if (d > liga) liga = inicioLiga(Math.floor(1970 + liga / ano) + 1);
       const g = d - ult, faltam = liga - d, lesionado = d < lesao;
-      const pre = faltam < T.pre_epoca.dias && d >= fer;
-      const ferias = d < fer || (!pre && faltam < T.ferias.dias_antes && g > T.ferias.sem_jogar && d > sel);
+      const pre = faltam < preDias && d >= fer;
+      const ferias = d < fer || (!pre && faltam < dias_antes && g > sem_jogar && d > sel);
       const k = ferias || lesionado || d <= sel ? -1 : (g - 1) % 7;
-      let rr = clamp(f > R.fadiga.acima ? fixo - R.fadiga.por_ponto * (f - R.fadiga.acima) : fixo, R.limites[0], R.limites[1]) * (ferias ? R.dia.folga : k < 0 ? R.dia.leve : semana.rec[k]) * staff;
-      f *= 1 - F.desce_dia;
-      if (k >= 0 && semana.forte[k]) f += F.treino_forte;
+      const x = f > acima ? fixo - por_ponto * (f - acima) : fixo;
+      let rr = (x < r0 ? r0 : x > r1 ? r1 : x) * (ferias ? folga : k < 0 ? leve : semana.rec[k]) * staff;
+      f *= desce;
+      if (k >= 0 && semana.forte[k]) f += forte;
       if (d === vd) { rr *= st.vRec[j]; f += st.vFad[j]; }
-      if (ida && d === ida.dia) { rr *= ida.recuperacao; f += ida.fadiga; }
+      if (d === idaDia) { rr *= ida!.recuperacao; f += ida!.fadiga; }
       c += (100 - c) * rr;
-      if (pre && !lesionado) { if (r < T.pre_epoca.tecto) r += (T.pre_epoca.tecto - r) * T.pre_epoca.por_dia * (util ? T.pre_epoca_utilizador : 1); }
-      else if (g > T.folga_dias) { const chao = lesionado ? T.chao.lesao : ferias ? T.chao.ferias : T.chao.treino; if (r > chao) r = Math.max(chao, r - T.perda_dia); }
+      if (pre && !lesionado) { if (r < tecto) r += (tecto - r) * por_dia * porUtil; }
+      else if (g > semJogo) { const chao = lesionado ? chaoLesao : ferias ? chaoFerias : chaoTreino; if (r > chao) r = Math.max(chao, r - perda); }
     }
     if (f > 100) f = 100;
   }

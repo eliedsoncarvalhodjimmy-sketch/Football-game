@@ -126,11 +126,14 @@ export function parteMinutosPorOrdem(w: World, st: PlayerStore): (i: number) => 
 export function evoluirMes(w: World, st: PlayerStore, dia: number, ctx: ContextoEvolucao, so?: (i: number) => boolean) {
   const rng = Rng.de(w.semente, 'evolucao', dia);
   // Staff de cada clube (Prompt 31): para onde vai a evolução (por posição) e quanto se atrasa o declínio.
-  const focos = new Map<number, Float64Array[] | null>(), sm = w.economia?.staff, velhos = new Map<number, number>();
+  const focos = new Map<number, Float64Array[] | null>(), reps = new Map<number, Float64Array>(), sm = w.economia?.staff, velhos = new Map<number, number>();
   const foco = (c: number, pos: number) => {
     let f = focos.get(c);
     if (f === undefined) { f = sm?.porClube[c]?.length ? [] : null; focos.set(c, f); }
-    return f && (f[pos] ??= focoDaPosicao(reparticaoTreino(efeitosClube(w, c)), pos));
+    if (!f || f[pos]) return f && f[pos];
+    let rep = reps.get(c);
+    if (!rep) reps.set(c, (rep = reparticaoTreino(efeitosClube(w, c))));
+    return (f[pos] = focoDaPosicao(rep, pos));
   };
   const velho = (c: number) => { let v = velhos.get(c); if (v === undefined) velhos.set(c, (v = efeitoDeclinio(eArea(w, c, 'fisico')))); return v; };
   for (let i = 0; i < st.n; i++) {

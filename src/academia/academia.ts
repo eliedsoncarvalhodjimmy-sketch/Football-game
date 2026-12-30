@@ -98,6 +98,9 @@ export function corpoJogador(id: string, pos: string, idade: number, impulsao = 
 
 const estrelas = (pot: number) => clamp(Math.round(((pot - 40) / 12) * 2) / 2, 0.5, 5);
 
+/** Soma da evolução dos jovens do mundo (fora da gravação), refeita quando algum clube fecha a época. */
+const SOMA_EVOLUCAO = new WeakMap<Map<number, number>, number>();
+
 export class Academia {
   escalao = new Uint8Array(0);
   /** OVR no fim da última época (para a "evolução recente"). */
@@ -739,6 +742,7 @@ export class Academia {
       if (w.economia?.controlador(c).tipo === 'utilizador') this.excedente.set(c, { dia, jogadores: exc });
       else for (const j of exc) this.libertar(j, dia);
     }
+    SOMA_EVOLUCAO.delete(this.evolucaoEpoca);
     const js = this.jovens(c);
     if (js.length) this.evolucaoEpoca.set(c, js.reduce((s, j) => s + st.ovrNat(j) - this.ovrInicio[j], 0) / js.length); else this.evolucaoEpoca.delete(c);
     for (const j of js) this.ovrInicio[j] = st.ovrNat(j);
@@ -748,8 +752,8 @@ export class Academia {
   evolucaoJovens(c: number): number {
     const v = this.evolucaoEpoca.get(c);
     if (v === undefined) return 0;
-    let s = 0;
-    for (const x of this.evolucaoEpoca.values()) s += x;
+    let s = SOMA_EVOLUCAO.get(this.evolucaoEpoca);
+    if (s === undefined) { s = 0; for (const x of this.evolucaoEpoca.values()) s += x; SOMA_EVOLUCAO.set(this.evolucaoEpoca, s); }
     return v - s / this.evolucaoEpoca.size;
   }
 

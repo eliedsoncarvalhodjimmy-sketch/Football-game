@@ -59,6 +59,9 @@ export interface ContextoRevisao {
 const COLUNAS_U8 = ['grupo', 'grupo0', 'ovr', 'pot', 'ritmo', 'desemprego', 'maFase', 'marca'] as const;
 const EST = 1, EDITADO = 2;
 
+/** Lista de trabalho de `aplicar` (milhares de vezes por revisão). */
+const PARTES = new Float64Array(N_FM);
+
 export class FichasStaff {
   /** Pessoa de cada linha ('' = linha livre). */
   ids: string[] = [];
@@ -272,7 +275,7 @@ export class FichasStaff {
     const g = this.grupo[i], p = PESOS[g], b = FORMULA[GRUPOS_STAFF[g]].b;
     const apt = g === this.grupo0[i] ? 1 : factorAptidao(APT_DO_GRUPO[g] < 0 ? 10 : this.apt[i * N_APT + APT_DO_GRUPO[g]]);
     // Parte de cada atributo: os da função primeiro (pelo peso, com alguma variação); no declínio, a ordem de queda.
-    const q = new Float64Array(N_FM);
+    const q = PARTES;
     let maior = 0;
     for (let k = 0; k < N_FM; k++) maior = Math.max(maior, p[k]);
     for (let k = 0; k < N_FM; k++) q[k] = p[k] ? (0.35 + 0.65 * (p[k] / maior)) * (0.6 + 0.8 * rng.next()) * (d < 0 ? CAI[k] : 1) : 0;

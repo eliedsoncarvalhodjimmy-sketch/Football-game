@@ -254,7 +254,7 @@ export class Scouting {
     if (m.size > K.maximo_por_clube && !(temPolitica(this.w, c) && elegivel(this.w, c, j))) {
       // Esquece o menos conhecido (amostra de 30, para não ordenar tudo).
       let pior = -1, pv = Infinity, k = 0;
-      for (const [x, v] of m) { if (++k > 30) break; const nv = Math.floor(v / 65536); if (nv < pv) { pv = nv; pior = x; } }
+      for (const x of m.keys()) { if (++k > 30) break; const nv = Math.floor(m.get(x)! / 65536); if (nv < pv) { pv = nv; pior = x; } }
       if (pior >= 0) m.delete(pior);
     }
   }

@@ -228,7 +228,7 @@ export class MundoSelecoes {
       a.push(j);
     }
     const ovr = new Map<number, number>();
-    for (const a of porPais.values()) { for (const j of a) ovr.set(j, st.ovrNat(j)); a.sort((x, y) => ovr.get(y)! - ovr.get(x)! || x - y); }
+    for (const a of porPais.values()) { for (const j of a) ovr.set(j, st.ovrNat(j)); a.sort((x, y) => st.ovrNat(y) - st.ovrNat(x) || x - y); }
     this.convocados = new Map(); this.onze = new Map(); this.forca = new Map();
     for (const c of this.codigos) {
       const a = porPais.get(c) ?? [];

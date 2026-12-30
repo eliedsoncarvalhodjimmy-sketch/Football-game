@@ -5,7 +5,7 @@ import { N_ATR, N_OCU } from '../config/atributos.ts';
 import { ACCOES, type IdAccao, type PesosAccao } from '../config/accoes.ts';
 import { pesosDensos, factorPeFraco, CacheAccoes } from './accoes.ts';
 import { factorVersatilidade } from './efeitos.ts';
-import { PAPEIS, IDX_PAPEL, POSICOES, factorFamiliaridade, N_POS, N_PAPEIS } from '../config/papeis.ts';
+import { PAPEIS, IDX_PAPEL, IDX_POS, factorFamiliaridade, N_POS, N_PAPEIS } from '../config/papeis.ts';
 import { RATINGS, COMPOSICAO_RATING, BOLAS_PARADAS_RATING, CONTRIBUICAO, SOMA_CONTRIBUICAO, SINERGIA_FALSO9, PENALIZACAO_PAPEL, INDICE_ATAQUE, INDICE_DEFESA, CONVERSAO_FORCA, type Rating } from '../config/ratings.ts';
 import { FORMACOES, EFEITO_INSTRUCOES, type Instrucoes, type Formacao } from '../config/tacticas.ts';
 import type { PlayerStore } from '../players/store.ts';
@@ -69,7 +69,12 @@ const CONTRIB_NORM: Record<string, Partial<Record<Rating, number>>> = Object.fro
   }),
 );
 const CONTRIB_IDX: Partial<Record<Rating, number>>[] = PAPEIS.map((p) => CONTRIB_NORM[p.id] ?? {});
-const CONTRIB_LISTA = CONTRIB_IDX.map((c) => (Object.entries(c) as [Rating, number][]).filter(([k]) => k !== 'bolas_paradas'));
+/** Contribuição de um papel para um rating: índice do rating, nome e peso. */
+type Contribuicao = readonly [number, Rating, number];
+const contribuicoes = (c: Partial<Record<Rating, number>>): Contribuicao[] => (Object.entries(c) as [Rating, number][]).filter(([k]) => k !== 'bolas_paradas').map(([k, v]) => [RATINGS.indexOf(k), k, v]);
+const CONTRIB_LISTA = CONTRIB_IDX.map(contribuicoes);
+const INSTRUCOES = Object.entries(EFEITO_INSTRUCOES).map(([ins, ef]) => [ins as keyof Instrucoes, Object.entries(ef) as [Rating, number][]] as const);
+const LISTA_ATAQUE = Object.entries(INDICE_ATAQUE) as [Rating, number][], LISTA_DEFESA = Object.entries(INDICE_DEFESA) as [Rating, number][];
 const F9 = IDX_PAPEL.pl_f9;
 const INTERIORES = new Set([IDX_PAPEL.mc_b2b, IDX_PAPEL.mo_che, IDX_PAPEL.mc_cri]);
 
@@ -116,7 +121,11 @@ export function factorLugar(st: PlayerStore, j: number, pos: number, papel: numb
   return fam * (1 - Math.min(PENALIZACAO_PAPEL.maximo, PENALIZACAO_PAPEL.por_ponto * dif));
 }
 
-export function calcularRatings(st: PlayerStore, onze: Onze): RatingsEquipa {
+/** Pontuações já feitas de cada jogador (uma por rating e, no fim, a das bolas paradas), para comparar vários planos com os mesmos
+ *  jogadores. Só vale enquanto os atributos não mudam (uma escolha do onze). */
+export type MemoPontuacao = Map<number, Float64Array>;
+
+export function calcularRatings(st: PlayerStore, onze: Onze, memo: MemoPontuacao = new Map()): RatingsEquipa {
   const r = Object.fromEntries(RATINGS.map((k) => [k, 0])) as ValoresRatings;
   const factores: number[] = [];
   // Sinergia do falso 9: adequação do jogador no papel de falso 9 (se existir).
@@ -129,7 +138,7 @@ export function calcularRatings(st: PlayerStore, onze: Onze): RatingsEquipa {
   let maxBpa = 0;
   onze.jogadores.forEach((j, s) => {
     const papel = onze.papeis[s];
-    const pos = POSICOES.indexOf(onze.formacao.lugares[s].pos);
+    const pos = IDX_POS[onze.formacao.lugares[s].pos];
     const f = factorLugar(st, j, pos, papel);
     factores.push(f);
     let lista = CONTRIB_LISTA[papel];
@@ -137,22 +146,24 @@ export function calcularRatings(st: PlayerStore, onze: Onze): RatingsEquipa {
       const c = { ...CONTRIB_IDX[papel] };
       c.finalizacao = (c.finalizacao ?? 0) + SINERGIA_FALSO9.finalizacao_interiores * sinergia;
       c.criacao = (c.criacao ?? 0) + SINERGIA_FALSO9.criacao_combinacao * sinergia;
-      lista = (Object.entries(c) as [Rating, number][]).filter(([k]) => k !== 'bolas_paradas');
+      lista = contribuicoes(c);
     }
-    for (const [k, v] of lista) r[k] += v * pontuacao(st, j, k) * f;
-    if (onze.formacao.lugares[s].pos !== 'GR') maxBpa = Math.max(maxBpa, pontuacaoBolasParadas(st, j) * f);
+    let pt = memo.get(j);
+    if (!pt) memo.set(j, (pt = new Float64Array(RATINGS.length + 1).fill(-1)));
+    for (const [i, k, v] of lista) { if (pt[i] < 0) pt[i] = pontuacao(st, j, k); r[k] += v * pt[i] * f; }
+    if (onze.formacao.lugares[s].pos !== 'GR') { const i = RATINGS.length; if (pt[i] < 0) pt[i] = pontuacaoBolasParadas(st, j); maxBpa = Math.max(maxBpa, pt[i] * f); }
   });
   for (const k of RATINGS) if (k !== 'bolas_paradas') r[k] /= REFERENCIA[k];
   r.bolas_paradas = BOLAS_PARADAS_RATING.marcador * maxBpa + BOLAS_PARADAS_RATING.aereo * r.aereo;
   // Instruções de equipa.
-  for (const [ins, efeitos] of Object.entries(EFEITO_INSTRUCOES) as [keyof Instrucoes, Partial<Record<string, number>>][]) {
+  for (const [ins, efeitos] of INSTRUCOES) {
     const v = onze.instrucoes[ins];
     if (!v) continue;
-    for (const [k, e] of Object.entries(efeitos)) r[k as Rating] *= 1 + v * e!;
+    for (const [k, e] of efeitos) r[k] *= 1 + v * e;
   }
   let ia = 0, id = 0;
-  for (const [k, p] of Object.entries(INDICE_ATAQUE)) ia += p! * r[k as Rating];
-  for (const [k, p] of Object.entries(INDICE_DEFESA)) id += p! * r[k as Rating];
+  for (const [k, p] of LISTA_ATAQUE) ia += p * r[k];
+  for (const [k, p] of LISTA_DEFESA) id += p * r[k];
   const fa = CONVERSAO_FORCA.ataque.a + CONVERSAO_FORCA.ataque.b * ia;
   const fd = CONVERSAO_FORCA.defesa.a + CONVERSAO_FORCA.defesa.b * id;
   const media = (fa + fd) / 2;
@@ -172,7 +183,7 @@ export class CacheRatings {
   }
   pedidos = 0;
 
-  obter(clube: number, st: PlayerStore, onze: Onze): RatingsEquipa {
+  obter(clube: number, st: PlayerStore, onze: Onze, memo?: MemoPontuacao): RatingsEquipa {
     this.pedidos++;
     const i = onze.instrucoes;
     const chave = `${onze.formacao.id}|${onze.papeis.join(',')}|${onze.jogadores.join(',')}|${i.mentalidade}${i.pressao}${i.linha}${i.largura}${i.ritmo}${i.passe ?? 0}`;
@@ -181,7 +192,7 @@ export class CacheRatings {
     const c = m.get(chave);
     if (c) return c;
     this.calculos++;
-    const v = calcularRatings(st, onze);
+    const v = calcularRatings(st, onze, memo);
     if (m.size >= 8) m.delete(m.keys().next().value!);
     m.set(chave, v);
     return v;

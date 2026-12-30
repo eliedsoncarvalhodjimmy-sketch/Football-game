@@ -13,7 +13,7 @@ import { escolherBanco } from './criterio.ts';
 import type { Rng } from '../core/rng.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { Treinador } from '../coaches/store.ts';
-import { factorLugar, calcularRatings, type CacheRatings } from './ratings.ts';
+import { factorLugar, calcularRatings, type CacheRatings, type MemoPontuacao } from './ratings.ts';
 import type { Onze } from './ratings.ts';
 
 export interface Plano {
@@ -262,14 +262,14 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const tend = orient.tendencia ?? tendenciaRodar(t), o = { ...orient, tendencia: tend };
   const pc = cand.map((j) => pesarCandidato(st, j, dia, o)), pesos = Float32Array.from(pc, (p) => pesoDe(p, imp)), pesosGR = pesosGuardaRedes(st, cand, imp, tend, !!orient.taca);
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
-  const listas0 = emUso, linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
+  const memo: MemoPontuacao = new Map(), listas0 = emUso, linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
   const avaliar = (p0: Plano, jogadores?: number[]) => {
     const js = jogadores ?? preencher(st, cand, p0, pesos, pesosGR, linhas, base0).jogadores;
     // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
     const s = p0.formacao.lugares.findIndex((l) => l.pos === 'GR'), rg = s >= 0 ? melhorPapelGR(st, js[s]) : -1;
     const p = rg < 0 || rg === p0.papeis[s] ? p0 : { ...p0, papeis: p0.papeis.map((x, i) => (i === s ? rg : x)) };
     const onze = { formacao: p.formacao, papeis: p.papeis, jogadores: js, instrucoes: t.instrucoes };
-    const r = cache ? cache.obter(t.clube, st, onze) : calcularRatings(st, onze);
+    const r = cache ? cache.obter(t.clube, st, onze, memo) : calcularRatings(st, onze, memo);
     return { p, jogadores: js, valor: r.forcaAtaque + r.forcaDefesa };
   };
   const avaliados = planos.map((p) => avaliar(p));

@@ -133,7 +133,7 @@ const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const data = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
 const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.round(x / 1e3)} mil €`);
 
-const JANELAS = new WeakMap<object, { dia: number; liga: boolean[] }>();
+const JANELAS = new WeakMap<object, Map<number, boolean[]>>();
 
 /** «MM-DD» → MMDD, guardado (as janelas são regras fixas das ligas). */
 const MES_DIA = new Map<string, number>();
@@ -307,9 +307,12 @@ export class Mercado {
     const l = this.w.liga[c];
     if (l < 0) return true;
     // As janelas são regras fixas da liga: a conta do dia serve para todos os clubes dela (memória fora da gravação).
+    // Guardam-se os últimos dias perguntados: a semana inteira pergunta-se clube a clube.
     let m = JANELAS.get(this);
-    if (!m || m.dia !== dia) JANELAS.set(this, m = { dia, liga: [] });
-    return m.liga[l] ??= this.janelaDaLiga(l, dia);
+    if (!m) JANELAS.set(this, m = new Map());
+    let x = m.get(dia);
+    if (!x) { if (m.size >= 16) m.clear(); m.set(dia, x = []); }
+    return x[l] ??= this.janelaDaLiga(l, dia);
   }
 
   private janelaDaLiga(l: number, dia: number): boolean {
@@ -502,7 +505,7 @@ export class Mercado {
     const w = this.w, st = w.jogadores!, e = w.economia!;
     let f = 0;
     for (const j of this.plantel(c)) { const em = this.contratos.emprestimo.get(j); f += st.salario[j] * (em ? em.salarioReceptor : 1); }
-    for (const [j, em] of this.contratos.emprestimo) if (em.dono === c) f += st.salario[j] * (1 - em.salarioReceptor);
+    this.contratos.emprestimo.forEach((em, j) => { if (em.dono === c) f += st.salario[j] * (1 - em.salarioReceptor); });
     e.clubes.folha[c] = f;
   }
 

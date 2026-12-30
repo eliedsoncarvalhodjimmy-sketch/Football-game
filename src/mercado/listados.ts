@@ -197,11 +197,17 @@ export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond:
 /** Um clube na Europa e o outro fora dela. */
 const outroLado = (m: Mercado, a: number, b: number) => europeia(m.atractividade.regiao[a] ?? 'outra') !== europeia(m.atractividade.regiao[b] ?? 'outra');
 
-/** Do maior `q` para o menor, só até onde for preciso (monte binário: quase sempre se pára muito antes do fim). */
-function* porOrdem<T extends { q: number }>(a: T[]): Generator<T> {
-  const desce = (i: number, n: number) => { for (;;) { let k = 2 * i + 1; if (k >= n) return; if (k + 1 < n && a[k + 1].q > a[k].q) k++; if (a[i].q >= a[k].q) return; [a[i], a[k]] = [a[k], a[i]]; i = k; } };
-  for (let i = (a.length >> 1) - 1; i >= 0; i--) desce(i, a.length);
-  for (let n = a.length; n > 0; n--) { yield a[0]; a[0] = a[n - 1]; desce(0, n - 1); }
+/** Listas de trabalho de `candidatos` (milhares de chamadas por semana, com centenas de clubes cada). */
+let QS = new Float64Array(512), US = new Float64Array(512), CASA = new Int32Array(0), MONTE = new Int32Array(512);
+/** Desce o elemento `i` no monte dos `n` primeiros (o de maior `QS` em cima). */
+function desce(i: number, n: number) {
+  for (;;) {
+    let k = 2 * i + 1;
+    if (k >= n) return;
+    if (k + 1 < n && QS[MONTE[k + 1]] > QS[MONTE[k]]) k++;
+    if (QS[MONTE[i]] >= QS[MONTE[k]]) return;
+    const t = MONTE[i]; MONTE[i] = MONTE[k]; MONTE[k] = t; i = k;
+  }
 }
 
 /** Clubes que olham para o anúncio, do que melhor encaixa para o que encaixa pior. `cont` recebe quantos caem em cada filtro;
@@ -209,8 +215,9 @@ function* porOrdem<T extends { q: number }>(a: T[]): Generator<T> {
 export function candidatos(m: Mercado, j: number, modo: ModoLista, cond: Condicoes, dia: number, cont?: Map<Filtro | 'ok', number>, todos = false, minimo?: (c: number) => number): { c: number; a: Avaliacao }[] {
   const w = m.w, st = w.jogadores!, x = indice(m, dia), util = m.util?.clube ?? -1, dono = st.clube[j];
   const [ab, ac] = modo === 'emprestimo' ? [L.emprestimo.acima, L.emprestimo.abaixo] : [L.venda.acima, L.venda.fundo];
-  const out: { c: number; a: Avaliacao }[] = [], viaveis = new Map<number, { v: Vaga; q: number; u: number }>(), olha = hashCom(w.semente, 'olha', st.ids[j]), cai = (f: Filtro | 'ok') => { if (cont) cont.set(f, (cont.get(f) ?? 0) + 1); };
+  const out: { c: number; a: Avaliacao }[] = [], viaveis: Vaga[] = [], olha = hashCom(w.semente, 'olha', st.ids[j]), cai = (f: Filtro | 'ok') => { if (cont) cont.set(f, (cont.get(f) ?? 0) + 1); };
   const [r0, r1] = L.reputacao[modo], rc = w.reputacao[dono];
+  if (CASA.length < w.clubes.length) CASA = new Int32Array(w.clubes.length);
   for (const p of posicoesDe(m, j)) {
     const l = x.pos[p], ovr = st.ovrPos(j, POSICOES[p]);
     // Procura binária do primeiro clube com titular ≥ OVR − acima; pára em OVR + abaixo.
@@ -221,17 +228,25 @@ export function candidatos(m: Mercado, j: number, modo: ModoLista, cond: Condico
       if (v.c === dono || v.c === util) continue;
       if (dr < r0 || dr > r1) { cai('reputacao'); continue; }
       if (v.n >= v.max) { cai('plantel'); continue; }
-      const tem = viaveis.get(v.c), u = tem ? tem.u : olha(w.clubes[v.c].id) / 4294967296;
+      const lugar = CASA[v.c] - 1, u = lugar >= 0 ? US[lugar] : olha(w.clubes[v.c].id) / 4294967296;
       // Ordem barata: papel provável e proximidade; as contas caras só se fazem até haver quem chegue.
       const q = (ovr >= v.tit ? 1 : 0) + (v.n < 2 ? 1 : 0) + (modo === 'emprestimo' && w.clubes[v.c].pais === w.clubes[dono].pais ? 1 : 0) + dr / 60 + u;
-      if (!tem || tem.q < q) viaveis.set(v.c, { v, q, u });
+      if (lugar >= 0) { if (QS[lugar] < q) { QS[lugar] = q; viaveis[lugar] = v; } continue; }
+      const n = viaveis.length;
+      if (n >= QS.length) { const q2 = new Float64Array(2 * n), u2 = new Float64Array(2 * n); q2.set(QS); u2.set(US); QS = q2; US = u2; MONTE = new Int32Array(2 * n); }
+      QS[n] = q; US[n] = u; viaveis.push(v); CASA[v.c] = n + 1;
     }
   }
   // Com poucos clubes possíveis, quem o põe no mercado insiste com cada um: cada um olha com mais atenção.
-  const [pc, pk] = L.poucos, insiste = 1 + pk * clamp(1 - viaveis.size / pc, 0, 1);
-  let vistos = 0;
-  for (const { v } of porOrdem([...viaveis.values()])) {
+  const [pc, pk] = L.poucos, insiste = 1 + pk * clamp(1 - viaveis.length / pc, 0, 1);
+  // Do mais provável para o menos (monte: só se ordenam os que se vêem).
+  const total = viaveis.length;
+  for (let k = 0; k < total; k++) { MONTE[k] = k; CASA[viaveis[k].c] = 0; }
+  for (let i = (total >> 1) - 1; i >= 0; i--) desce(i, total);
+  for (let n = total, vistos = 0; n > 0; n--) {
     if (!todos && vistos++ >= L.avaliam) break;
+    const v = viaveis[MONTE[0]];
+    MONTE[0] = MONTE[n - 1]; desce(0, n - 1);
     const r = avaliar(m, j, v.c, modo, cond, dia, v, minimo ? minimo(v.c) / insiste : 0, true);
     cai(r.ok ? 'ok' : r.filtro!);
     if (r.ok) { out.push({ c: v.c, a: r }); if (!todos && out.length >= L.olham) break; }
