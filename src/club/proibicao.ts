@@ -16,7 +16,9 @@ const M = (x: number) => `${(x / 1e6).toFixed(1).replace('.', ',')} M€`;
 
 /** Dívida a clubes e atletas (capital dos contratos do credor «Clubes e atletas» + parcelas de transferências por pagar). */
 export function dividaClubesAtletas(e: Economia, c: number): number {
-  return e.dividas.soma(c, (k) => k.credor === 'clubes') + (e.clubes.dividaParcelas[c] ?? 0);
+  let s = 0;
+  for (const k of e.dividas.de(c)) if (k.credor === 'clubes') s += k.capital;
+  return s + (e.clubes.dividaParcelas[c] ?? 0);
 }
 
 export function proibicaoContratar(e: Economia | null | undefined, c: number): Proibicao | null {

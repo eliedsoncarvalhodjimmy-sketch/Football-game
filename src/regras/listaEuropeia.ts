@@ -4,7 +4,7 @@
 // pode trocar 3 jogadores depois (substitui quem saiu do clube). Sem limite de estrangeiros nas provas europeias.
 import type { World } from '../engine/world.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
-import { REGRAS_INSCRICAO, escolherListaEuropeia, validarListaEuropeia, type JogadorInscricao } from './inscricao.ts';
+import { REGRAS_INSCRICAO, regrasDoPais, escolherListaEuropeia, validarListaEuropeia, type JogadorInscricao } from './inscricao.ts';
 
 export interface ListaEuropeia { ano: number; ids: Set<number>; trocas: number; avisos: string[] }
 
@@ -28,7 +28,7 @@ export function jogadorInscricao(w: World, j: number, c: number, dia: number): J
   const local = pais === pc || pais2 === pc;
   // Extracomunitário: de fora da confederação do país do clube (a UE não está nos dados).
   const naoUE = !local && CONFEDERACAO_PAIS[pais] !== CONFEDERACAO_PAIS[pc] && (!pais2 || CONFEDERACAO_PAIS[pais2] !== CONFEDERACAO_PAIS[pc]);
-  return { id: j, gr: st.posNat[j] === 0, idade: st.idade(j, dia), nascimento: dataIso(st.nasc[j]), nacional: local, estrangeiro: !local, naoUE, formadoLocal: local, formadoClube: (w.mercado?.contratos.formadoClube[j] ?? -1) === c && local };
+  return { id: j, gr: st.posNat[j] === 0, idade: st.idade(j, dia), nascimento: regrasDoPais(pc).nascidos_depois_de ? dataIso(st.nasc[j]) : undefined, nacional: local, estrangeiro: !local, naoUE, formadoLocal: local, formadoClube: (w.mercado?.contratos.formadoClube[j] ?? -1) === c && local };
 }
 
 /** Plantel que pode jogar um jogo europeu: a lista da época (criada no 1.º jogo; trocas até 3 para quem saiu). */

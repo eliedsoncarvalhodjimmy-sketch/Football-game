@@ -125,8 +125,18 @@ export function factorLugar(st: PlayerStore, j: number, pos: number, papel: numb
  *  jogadores. Só vale enquanto os atributos não mudam (uma escolha do onze). */
 export type MemoPontuacao = Map<number, Float64Array>;
 
-export function calcularRatings(st: PlayerStore, onze: Onze, memo: MemoPontuacao = new Map()): RatingsEquipa {
-  const r = Object.fromEntries(RATINGS.map((k) => [k, 0])) as ValoresRatings;
+const BANCO: Float64Array[] = [];
+let tomadas = 0;
+/** Listas de pontuações reaproveitadas entre escolhas do onze (uma por jogador e escolha): `libertar` devolve as tomadas desde `marca`. */
+export const pontuacoes = { marca: () => tomadas, libertar: (n: number) => { tomadas = n; } };
+function listaPontuacao(emprestada: boolean): Float64Array {
+  if (!emprestada) return new Float64Array(RATINGS.length + 1).fill(-1);
+  return (BANCO[tomadas++] ??= new Float64Array(RATINGS.length + 1)).fill(-1);
+}
+const ZEROS = Object.fromEntries(RATINGS.map((k) => [k, 0])) as ValoresRatings;
+
+export function calcularRatings(st: PlayerStore, onze: Onze, partilhado?: MemoPontuacao): RatingsEquipa {
+  const r: ValoresRatings = { ...ZEROS }, memo: MemoPontuacao = partilhado ?? new Map();
   const factores: number[] = [];
   // Sinergia do falso 9: adequação do jogador no papel de falso 9 (se existir).
   let sinergia = 0;
@@ -149,7 +159,7 @@ export function calcularRatings(st: PlayerStore, onze: Onze, memo: MemoPontuacao
       lista = contribuicoes(c);
     }
     let pt = memo.get(j);
-    if (!pt) memo.set(j, (pt = new Float64Array(RATINGS.length + 1).fill(-1)));
+    if (!pt) memo.set(j, (pt = listaPontuacao(!!partilhado)));
     for (const [i, k, v] of lista) { if (pt[i] < 0) pt[i] = pontuacao(st, j, k); r[k] += v * pt[i] * f; }
     if (onze.formacao.lugares[s].pos !== 'GR') { const i = RATINGS.length; if (pt[i] < 0) pt[i] = pontuacaoBolasParadas(st, j); maxBpa = Math.max(maxBpa, pt[i] * f); }
   });

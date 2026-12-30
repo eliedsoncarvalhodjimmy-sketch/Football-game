@@ -14,7 +14,7 @@ import { escolherBanco } from './criterio.ts';
 import type { Rng } from '../core/rng.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { Treinador } from '../coaches/store.ts';
-import { factorLugar, calcularRatings, type CacheRatings, type MemoPontuacao } from './ratings.ts';
+import { factorLugar, calcularRatings, pontuacoes, type CacheRatings, type MemoPontuacao } from './ratings.ts';
 import type { Onze } from './ratings.ts';
 
 export interface Plano {
@@ -270,7 +270,7 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const pc = cand.map((j) => pesarCandidato(st, j, dia, o)), pesos = Float32Array.from(pc, (p) => pesoDe(p, imp)), pesosGR = pesosGuardaRedes(st, cand, imp, tend, !!orient.taca, certo);
   if (certo.size) cand.forEach((j, k) => { if (certo.has(j)) pesos[k] = Math.max(1, pesos[k]) * ORIENTACOES.aposta.forca; });
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
-  const memo: MemoPontuacao = new Map(), listas0 = emUso, linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
+  const memo: MemoPontuacao = new Map(), listas0 = emUso, pontos0 = pontuacoes.marca(), linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
   const avaliar = (p0: Plano, jogadores?: number[]) => {
     const js = jogadores ?? preencher(st, cand, p0, pesos, pesosGR, linhas, base0).jogadores;
     // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
@@ -311,7 +311,7 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
     for (let k = 1; k <= 4 && demais(js); k++) js = preencher(st, cand, escolhido.p, pesos.map((x, i) => x + ((base[i] - x) * k) / 4), pesosGR, undefined, base0).jogadores;
     if (js !== escolhido.jogadores) escolhido = avaliar(escolhido.p, js);
   }
-  emUso = listas0;
+  emUso = listas0; pontuacoes.libertar(pontos0);
   const usados = new Set(escolhido.jogadores);
   const banco = orient.semBanco ? [] : escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia, ap?.banco);
   return {

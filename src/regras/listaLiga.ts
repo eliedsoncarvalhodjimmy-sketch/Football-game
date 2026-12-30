@@ -11,8 +11,8 @@ export interface ListaLiga { dia: number; aberta: boolean; ids: Set<number> }
 function escolher(w: World, c: number, js: number[], dia: number) {
   const st = w.jogadores!;
   // 30/12/2026: quem o treinador aceitou utilizar mais tem lugar na lista do clube do utilizador.
-  const m = w.motor, pedidos = new Set(c === m?.clubeUtilizador ? m.orientacoes.filter((o) => o.tipo === 'jogador' && o.decisao !== 'ignora' && o.treinador === m.treinadores[c].id).map((o) => o.j) : []), p = (j: number) => (pedidos.has(j) ? 1 : 0);
-  const ord = [...js].sort((a, b) => p(b) - p(a) || st.ovrNat(b) - st.ovrNat(a) || a - b).map((j) => jogadorInscricao(w, j, c, dia));
+  const m = w.motor, pedidos = c === m?.clubeUtilizador ? m.orientacoes.filter((o) => o.tipo === 'jogador' && o.decisao !== 'ignora' && o.treinador === m.treinadores[c].id).map((o) => o.j) : [], p = (j: number) => (pedidos.includes(j) ? 1 : 0);
+  const ord = [...js].sort(pedidos.length ? (a, b) => p(b) - p(a) || st.ovrNat(b) - st.ovrNat(a) || a - b : (a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).map((j) => jogadorInscricao(w, j, c, dia));
   return escolherListaLiga(ord, regrasDoPais(w.clubes[c].pais), w.epoca);
 }
 

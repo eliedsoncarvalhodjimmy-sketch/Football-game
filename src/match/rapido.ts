@@ -210,12 +210,12 @@ export interface Participacao {
   titular: boolean;
 }
 
-function escolherPonderado(rng: Rng, itens: Participacao[], peso: (p: Participacao) => number, excluir = -1): Participacao | null {
+function escolherPonderado(rng: Rng, itens: Participacao[], pesos: ArrayLike<number>, excluir = -1): Participacao | null {
   let s = 0;
-  for (const p of itens) if (p.j !== excluir) s += peso(p);
+  for (let k = 0; k < itens.length; k++) if (itens[k].j !== excluir) s += pesos[k];
   if (s <= 0) return null;
   let r = rng.next() * s;
-  for (const p of itens) if (p.j !== excluir && (r -= peso(p)) < 0) return p;
+  for (let k = 0; k < itens.length; k++) if (itens[k].j !== excluir && (r -= pesos[k]) < 0) return itens[k];
   return null;
 }
 
@@ -357,34 +357,34 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   const parts = d ? detalheParticipacoes(lado, d, duracao) : participacoes(st, lado, duracao, dia, rng, golos - sofridos);
   const r: ResumoLado = { participantes: parts.map((x) => x.j), golos, remates: 0, marcadores: [], assistencias: [], amarelos: [], vermelhos: [], lesoes: [] };
   // Pesos de cada participante, calculados uma vez por jogo.
-  const pRemate = new Map<number, number>(), pGolo = new Map<number, number>(), pAssist = new Map<number, number>(), pCartao = new Map<number, number>();
+  const pRemate: number[] = [], pGolo: number[] = [], pAssist: number[] = [], pCartao: number[] = [];
   for (const x of parts) {
     const fm = x.minutos / duracao;
     const fin = pontuacao(st, x.j, 'finalizacao'), nota = fin / TIPICA_GOLO[x.papel];
-    pRemate.set(x.j, fm * PESO_MARCADOR[x.papel] * (0.5 + fin / 20));
-    pGolo.set(x.j, fm * PESO_MARCADOR[x.papel] * nota ** AUTORES.golo.expoente * inspiracao(w, x.j, 'golo', nota) * marcadorArranque(w, x.j, dia));
-    pAssist.set(x.j, fm * PESO_ASSIST[x.papel] * (pontuacao(st, x.j, 'criacao') / TIPICA_ASSIST[x.papel]) ** AUTORES.assist.expoente * inspiracao(w, x.j, 'assist'));
-    pCartao.set(x.j, fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));
+    pRemate.push(fm * PESO_MARCADOR[x.papel] * (0.5 + fin / 20));
+    pGolo.push(fm * PESO_MARCADOR[x.papel] * nota ** AUTORES.golo.expoente * inspiracao(w, x.j, 'golo', nota) * marcadorArranque(w, x.j, dia));
+    pAssist.push(fm * PESO_ASSIST[x.papel] * (pontuacao(st, x.j, 'criacao') / TIPICA_ASSIST[x.papel]) ** AUTORES.assist.expoente * inspiracao(w, x.j, 'assist'));
+    pCartao.push(fm * (PESO_CARTAO_POS[x.pos] ?? 1) * factorFaltas(st.atr[x.j * N_ATR + IDX.agr], st.oculto(x.j, 'jsu'), st.atr[x.j * N_ATR + IDX.des]));
   }
   if (d) registarDetalhe(st, r, d);
   // Remates: golos + falhados (conversão-alvo ≈ 11%).
   const falhados = d ? 0 : rng.poisson(Math.max(0.3, xg * (1 / RAPIDO.conversao - 1)));
   if (!d) r.remates = golos + falhados;
   for (let k = 0; !d && k < r.remates; k++) {
-    const p = escolherPonderado(rng, parts, (x) => pRemate.get(x.j)!);
+    const p = escolherPonderado(rng, parts, pRemate);
     if (p) st.eRemates[p.j]++;
   }
   // 22/12/2026: no motor 2D o prolongamento não é jogado; os golos dele (`golosProl`) ganham autor como no modo rápido.
   for (let g = 0; g < (d ? golosProl : golos); g++) {
     if (rng.chance(RAPIDO.autogolos)) continue; // autogolo do adversário
     // Penálti: marca quem os bate, sem assistência.
-    const penalti = rng.chance(AUTORES.penaltis), m = penalti ? batedor(st, parts, IDX.pen, rng) : escolherPonderado(rng, parts, (x) => pGolo.get(x.j)!);
+    const penalti = rng.chance(AUTORES.penaltis), m = penalti ? batedor(st, parts, IDX.pen, rng) : escolherPonderado(rng, parts, pGolo);
     if (!m) continue;
     st.eGolos[m.j]++;
     r.marcadores.push(m.j);
     if (!penalti && rng.chance(RAPIDO.golos_com_assistencia / (1 - AUTORES.penaltis))) {
       const canto = rng.chance(AUTORES.cantos) ? batedor(st, parts, IDX.can, rng) : null;
-      const a = canto && canto.j !== m.j ? canto : escolherPonderado(rng, parts, (x) => pAssist.get(x.j)!, m.j);
+      const a = canto && canto.j !== m.j ? canto : escolherPonderado(rng, parts, pAssist, m.j);
       if (a) { st.eAssist[a.j]++; r.assistencias.push(a.j); }
     }
   }
@@ -392,7 +392,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   const fCart = (rival ? M.rivalidade.cartoes : 1) * factorCartoes(eStaff('autoridade'));
   const nAm = d ? 0 : rng.poisson(RAPIDO.amarelos_por_equipa * fCart);
   for (let k = 0; k < nAm; k++) {
-    const p = escolherPonderado(rng, parts, (x) => pCartao.get(x.j)!);
+    const p = escolherPonderado(rng, parts, pCartao);
     if (!p) continue;
     st.eAmarelos[p.j]++;
     r.amarelos.push(p.j);
@@ -400,7 +400,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     if (st.amarelos[p.j] % E.amarelos_suspensao === 0) st.suspensao[p.j]++;
   }
   if (!d && rng.chance(RAPIDO.vermelhos_por_equipa * fCart)) {
-    const p = escolherPonderado(rng, parts, (x) => pCartao.get(x.j)!);
+    const p = escolherPonderado(rng, parts, pCartao);
     if (p) { st.eVermelhos[p.j]++; r.vermelhos.push(p.j); st.suspensao[p.j] += E.jogos_vermelho; }
   }
   // Os suspensos que não jogaram cumprem um jogo de castigo.

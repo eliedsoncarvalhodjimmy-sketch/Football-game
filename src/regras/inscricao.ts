@@ -13,8 +13,12 @@ export const REGRAS_INSCRICAO = INSC_JSON as unknown as { defeito: RegrasInscric
 
 /** Regras do país da liga (defeito do Prompt 20 para os países sem regra própria). */
 export function regrasDoPais(pais: string): RegrasInscricao {
-  return { ...REGRAS_INSCRICAO.defeito, ...(REGRAS_INSCRICAO.ligas[pais] ?? {}) } as RegrasInscricao;
+  let r = POR_PAIS.get(pais);
+  if (!r) POR_PAIS.set(pais, (r = Object.freeze({ ...REGRAS_INSCRICAO.defeito, ...(REGRAS_INSCRICAO.ligas[pais] ?? {}) } as RegrasInscricao)));
+  return r;
 }
+/** Regras já juntas de cada país (a config não muda durante o jogo). */
+const POR_PAIS = new Map<string, RegrasInscricao>();
 
 /** Limite de estrangeiros por jogo num ano (Brasil desce 9 → 5 de 2026 a 2030; depois fica no último). */
 export function maxEstrangeirosJogo(r: RegrasInscricao, ano: number): number | null {
@@ -69,18 +73,24 @@ export function escolherListaLiga(ordenados: JogadorInscricao[], r: RegrasInscri
   const max = r.max_plantel_lista ?? Infinity, me = maxEstrangeirosLista(r, ano);
   const maxVelhos = me != null && r.min_estrangeiros_jovens && r.nascidos_depois_de ? me - r.min_estrangeiros_jovens : null;
   const escolha: JogadorInscricao[] = [], tem = new Set<number>();
-  const conta = (f: (j: JogadorInscricao) => boolean) => escolha.filter(f).length;
+  // Contagens dos que já entraram, para não voltar a percorrer a lista a cada candidato.
+  let naoFormados = 0, naoUE = 0, estrangeiros = 0, velhos = 0;
+  const velho = (x: JogadorInscricao) => x.estrangeiro && (x.nascimento ?? '') <= r.nascidos_depois_de!;
   const cabe = (j: JogadorInscricao) => {
     if (tem.has(j.id) || escolha.length >= max) return false;
-    if (r.max_nao_formados != null && !j.formadoLocal && conta((x) => !x.formadoLocal) >= r.max_nao_formados) return false;
-    if (r.max_nao_UE != null && j.naoUE && conta((x) => x.naoUE) >= r.max_nao_UE) return false;
-    if (me != null && j.estrangeiro && conta((x) => x.estrangeiro) >= me) return false;
-    const velho = (x: JogadorInscricao) => x.estrangeiro && (x.nascimento ?? '') <= r.nascidos_depois_de!;
-    if (maxVelhos != null && velho(j) && conta(velho) >= maxVelhos) return false;
+    if (r.max_nao_formados != null && !j.formadoLocal && naoFormados >= r.max_nao_formados) return false;
+    if (r.max_nao_UE != null && j.naoUE && naoUE >= r.max_nao_UE) return false;
+    if (me != null && j.estrangeiro && estrangeiros >= me) return false;
+    if (maxVelhos != null && velho(j) && velhos >= maxVelhos) return false;
     return true;
   };
-  const pega = (j: JogadorInscricao) => { if (cabe(j)) { tem.add(j.id); escolha.push(j); } };
-  const minimo = (f: (j: JogadorInscricao) => boolean, n: number) => { for (const j of cand) { if (conta(f) >= n) break; if (f(j)) pega(j); } };
+  const pega = (j: JogadorInscricao) => {
+    if (!cabe(j)) return false;
+    tem.add(j.id); escolha.push(j);
+    if (!j.formadoLocal) naoFormados++; if (j.naoUE) naoUE++; if (j.estrangeiro) estrangeiros++; if (maxVelhos != null && velho(j)) velhos++;
+    return true;
+  };
+  const minimo = (f: (j: JogadorInscricao) => boolean, n: number) => { let k = 0; for (const j of escolha) if (f(j)) k++; for (const j of cand) { if (k >= n) break; if (f(j) && pega(j)) k++; } };
   minimo((j) => j.gr, 2);
   minimo((j) => j.formadoClube, r.min_formados_clube ?? 0);
   minimo((j) => j.formadoLocal, r.min_formados_localmente ?? 0);
