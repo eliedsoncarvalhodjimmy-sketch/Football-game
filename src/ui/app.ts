@@ -335,12 +335,23 @@ async function continuar(g: Gravacao) {
   c.fechar();
 }
 
+/** Gravações automáticas que falharam (sem espaço, por exemplo): a simulação continua e avisa-se no fim, uma vez. */
+let semGravar = '', avisouGravar = false;
+function avisarSemGravar() {
+  if (!semGravar || avisouGravar) return;
+  avisouGravar = true;
+  alert(`O telemóvel não está a conseguir guardar a carreira (${semGravar}). Liberta espaço e carrega em Guardar antes de fechar o jogo.`);
+}
+
 async function gravar(automatica: boolean) {
   if (!E.conta || !E.resumo || !E.registo || E.ranhura === null) return;
   E.aGravar = true;
   const r = E.resumo;
-  await guardar({ conta: E.conta, ranhura: E.ranhura, clube: r.clube.nome, cores: r.clube.cores, liga: r.clube.ligaNome, data: r.data, epoca: r.epoca, semanas: E.registo.semanas, gravadoEm: Date.now(), automatica, registo: E.registo });
-  E.aGravar = false;
+  await guardar({ conta: E.conta, ranhura: E.ranhura, clube: r.clube.nome, cores: r.clube.cores, liga: r.clube.ligaNome, data: r.data, epoca: r.epoca, semanas: E.registo.semanas, gravadoEm: Date.now(), automatica, registo: E.registo }).then(() => { semGravar = ''; avisouGravar = false; }).catch((e) => {
+    semGravar = (e as Error)?.message || 'sem espaço';
+    registarErro('gravação', semGravar);
+    if (!automatica) throw e;
+  }).finally(() => { E.aGravar = false; });
 }
 
 // ---------------------------------------------------------------- jogo
@@ -705,6 +716,7 @@ async function simularDias(ate = Infinity) {
       }
       const r = await pedir<'dia'>({ tipo: 'avancarDia' });
       E.resumo = r.resumo; E.registo = r.registo;
+      if (r.semEstado >= INTERFACE.avisa_sem_estado) { semGravar ||= 'o estado do mundo não ficou gravado'; registarErro('gravação', `estado do mundo por gravar há ${r.semEstado} semanas`); }
       actualizarBadgeNotif(r.resumo.notificacoes);
       UI.rascunho = null; UI.formacaoVer = null;
       if (INTERFACE.gravacao_automatica_cada_dia || (r.registo.dias === 0 && r.registo.semanas % INTERFACE.gravacao_automatica_semanas === 0)) await gravar(true);
@@ -730,6 +742,7 @@ async function simularDias(ate = Infinity) {
     }
   }
   SIM.aCorrer = false; E.aAvancar = false;
+  avisarSemGravar();
   SIM.parou = !SIM.jogo && !SIM.avisos.length;
   marcarSim(null); void manterEcra(false); servicoSim(false);
   if (calAberto && !recuperar) {

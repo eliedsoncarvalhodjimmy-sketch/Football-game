@@ -487,7 +487,7 @@ export class Academia {
     const st = this.w.jogadores!;
     this.tirar(j);
     // A maior parte dos libertados segue para divisões abaixo das simuladas (deixa o mundo do jogo); alguns ficam livres.
-    const fica = Rng.de(this.w.semente, 'libertado', j).chance(PR.prob_livre);
+    const fica = Rng.de(this.w.semente, 'libertado', st.chaveSorte(j)).chance(PR.prob_livre);
     if (this.w.mercado && fica && st.ovrNat(j) >= PR.livre_minimo && st.idade(j, dia) >= 17) this.w.mercado.tornarLivre(j, dia);
     else st.clube[j] = -2;
   }

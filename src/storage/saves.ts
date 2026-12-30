@@ -23,26 +23,37 @@ const BD = 'futceo-gravacoes', LOJA = 'ranhuras';
 const memoria = new Map<string, Gravacao>();
 const chave = (conta: string, r: number) => `${conta}/${r}`;
 
+/** Uma só ligação (30/12/2026): antes abria-se outra a cada gravação (uma por dia simulado) e nenhuma se fechava. */
+let ligacao: Promise<IDBDatabase | null> | null = null;
 function abrir(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-  return new Promise((ok) => {
+  return (ligacao ??= new Promise((ok) => {
     try {
       const r = indexedDB.open(BD, 1);
       r.onupgradeneeded = () => r.result.createObjectStore(LOJA);
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => ok(null);
-    } catch { ok(null); }
-  });
+      r.onsuccess = () => {
+        // Fechada pelo sistema ou por outra versão: a próxima gravação volta a abrir.
+        r.result.onclose = () => { ligacao = null; };
+        r.result.onversionchange = () => { r.result.close(); ligacao = null; };
+        ok(r.result);
+      };
+      r.onerror = () => { ligacao = null; ok(null); };
+    } catch { ligacao = null; ok(null); }
+  }));
 }
 
 async function tx<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
   const db = await abrir();
   if (!db) return null;
   return new Promise((ok, erro) => {
-    const t = db.transaction(LOJA, modo);
-    const req = f(t.objectStore(LOJA));
-    t.oncomplete = () => ok(req.result);
-    t.onerror = () => erro(t.error);
+    try {
+      const t = db.transaction(LOJA, modo);
+      const req = f(t.objectStore(LOJA));
+      t.oncomplete = () => ok(req.result);
+      t.onerror = () => erro(t.error);
+      // Sem espaço no aparelho a transacção é cancelada: sem isto, a promessa nunca acabava e a simulação ficava presa.
+      t.onabort = () => erro(t.error ?? new Error('gravação cancelada'));
+    } catch (e) { ligacao = null; erro(e); }
   });
 }
 

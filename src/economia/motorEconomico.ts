@@ -1703,7 +1703,10 @@ export class Economia {
   /** Eventos de rotina (empréstimos, amortizações, injecções, avisos, staff) só ficam 2 épocas; os importantes (vendas, administrações, treinadores, filosofia, crises, pontos) ficam sempre. */
   podarEventos(dia: number) {
     const rotina = new Set(['emprestimo_banco', 'amortizacao', 'injeccao_anual', 'capital_dono', 'emprestimo_dono', 'aviso', 'aviso_ffp', 'staff', 'fim_proibicao', 'divida', 'atraso']);
-    this.eventos = this.eventos.filter((x) => !rotina.has(x.tipo) || dia - x.dia < EVENTOS_RETENCAO_DIAS);
+    // 30/12/2026: com um clube escolhido, os dos outros clubes também só ficam 2 épocas (os ecrãs mostram só os do clube do
+    // utilizador; a imprensa só lê os da semana). Eram 2,7 MB por época na gravação.
+    const cu = this.w.motor?.clubeUtilizador ?? -1;
+    this.eventos = this.eventos.filter((x) => dia - x.dia < EVENTOS_RETENCAO_DIAS || (!rotina.has(x.tipo) && (cu < 0 || x.clube === cu)));
   }
 
   massaSalarialReal(c: number): number {

@@ -94,5 +94,21 @@ describe('estado gravado', () => {
     expect(b.semanasRestauradas).toBe(7);
     expect(typeof b.w!.motor!.jogo2d).toBe('function');
     expect(b.ultimoJogo2D?.chave).toBe(a.ultimoJogo2D?.chave);
+    // A app fecha entre gravar o estado do fim da semana e gravar a carreira (30/12/2026): abre-se no estado, sem refazer nada.
+    for (let d = 0; d < 6; d++) a.avancarDia();
+    const atrasado = JSON.parse(JSON.stringify(a.registo));
+    expect(atrasado.dias).toBe(6);
+    a.avancarDia();
+    expect(n).toBe(8);
+    const c = new Sessao(fontePacotes());
+    await c.carregar(JSON.parse(JSON.stringify(atrasado)));
+    expect(c.semanasRestauradas).toBe(8);
+    expect(c.registo).toEqual(a.registo);
+    expect(digest(c)).toEqual(digest(a));
+    // Se a gravação tem uma ordem que o estado não conhece, o estado não serve.
+    const outra = { ...atrasado, comandos: [...atrasado.comandos, { semana: 7, dia: 5, tipo: 'marcador', dados: { tipo: 'marcador', marcador: 'penaltis', jogador: a.w!.jogadores!.ids[a.w!.plantel[a.clube][3]] } }] };
+    const d2 = new Sessao(fontePacotes());
+    await d2.carregar(JSON.parse(JSON.stringify(outra)));
+    expect(d2.semanasRestauradas).toBe(0);
   }, 600000);
 });

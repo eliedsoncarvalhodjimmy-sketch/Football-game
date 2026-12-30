@@ -1,6 +1,7 @@
 // Ponto de entrada do motor. O mundo avança semana a semana por data real
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
+import { mesVagas } from '../players/vagas.ts';
 import { diaBilhetes } from '../economia/bilhetes35Motor.ts';
 import { mensagemBilhetes } from '../gabinete/bilhetes.ts';
 import { registoCarga } from '../match/registoCarga.ts';
@@ -224,6 +225,7 @@ export class Simulador {
           ac?.ligas.zerarRitmo();
           this.w.mercado?.minutos.fecharMes(); // o mercado lê-os no dia 8 (Prompt 18: o contador já estava a zero)
           st.minMes.fill(0);
+          mesVagas(this.w, d);
           m?.cache.limpar();
           this.w.economia?.mes(d);
           this.w.academia?.mes(d);

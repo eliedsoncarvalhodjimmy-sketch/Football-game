@@ -184,6 +184,10 @@ export class PlayerStore {
   paises: string[] = [];
   private idxPais = new Map<string, number>();
   private porId = new Map<string, number>();
+  /** Lugares livres para jogadores novos, os marcados este ano e quantas vezes cada lugar já serviu (`vagas.ts`). */
+  vagas: number[] = [];
+  porVagar: number[] = [];
+  usos = new Map<number, number>();
 
   constructor(cap = 1024) {
     this.cap = 0;
@@ -263,9 +267,11 @@ export class PlayerStore {
 
   /** Acrescenta um jogador (atributos já preenchidos depois com `atr`). Devolve o índice. */
   novo(id: string, nome: string, pais: string): number {
+    const vago = this.vagas.pop();
+    if (vago !== undefined) this.reaproveitar(vago);
     // Cresce aos poucos (25/12/2026): duplicar deixava até metade da capacidade vazia, e a gravação leva-a toda.
-    if (this.n === this.cap) this.crescer(this.cap + Math.max(CRESCIMENTO.minimo, Math.ceil(this.cap * CRESCIMENTO.fraccao)));
-    const i = this.n++;
+    if (vago === undefined && this.n === this.cap) this.crescer(this.cap + Math.max(CRESCIMENTO.minimo, Math.ceil(this.cap * CRESCIMENTO.fraccao)));
+    const i = vago ?? this.n++;
     this.ids[i] = id;
     this.nomes[i] = nome;
     this.porId.set(id, i);
@@ -278,6 +284,26 @@ export class PlayerStore {
     this.ritmo[i] = ESTADO.ritmo_inicial;
     this.entrosamento[i] = 50;
     return i;
+  }
+
+  /** Limpa a linha de um lugar vago (tudo a zero, como num lugar novo). */
+  private reaproveitar(i: number) {
+    for (const v of Object.values(this)) {
+      // Só as tabelas por jogador (as por clube são mais curtas do que a capacidade).
+      if (!ArrayBuffer.isView(v) || (v as Uint8Array).length < this.cap) continue;
+      const a = v as Uint8Array, k = a.length / this.cap;
+      a.fill(0, i * k, (i + 1) * k);
+    }
+    this.wClube.fill(-1, i * 2, i * 2 + 2);
+    this.hClube.fill(-1, i * 3, i * 3 + 3);
+    if (this.porId.get(this.ids[i]) === i) this.porId.delete(this.ids[i]);
+    this.usos.set(i, (this.usos.get(i) ?? 0) + 1);
+  }
+
+  /** Chave do jogador para sorteios que não podem repetir o resultado de quem ocupou antes o mesmo lugar. */
+  chaveSorte(i: number): number | string {
+    const u = this.usos.get(i);
+    return u ? `${i}#${u}` : i;
   }
 
   a(i: number, k: number): number {

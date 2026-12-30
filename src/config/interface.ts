@@ -10,6 +10,10 @@ export const INTERFACE = {
   gravacao_automatica_semanas: 1,
   /** 16/12/2026 (pedido do utilizador: "nada se perde"): na simulação dia a dia grava-se no fim de cada dia. */
   gravacao_automatica_cada_dia: true,
+  /** Semanas seguidas sem conseguir gravar o estado do mundo até avisar (abrir a carreira ficaria lento). */
+  avisa_sem_estado: 2,
+  /** APK: tempo sem uso até largar da memória o ficheiro com os dados do jogo (ms). */
+  dados_largar_ms: 5000,
   /** Ecrã de carregamento: fecha quando o jogo está pronto (sem tempo mínimo) ou ao tocar. */
   carregamento_minimo_ms: 0,
   /** Simulação dia a dia no calendário: pausa entre dias (ms). Com o cálculo do dia, cada dia leva 3 a 5 s e o

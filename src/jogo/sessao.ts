@@ -1243,7 +1243,8 @@ export class Sessao {
     const raiz = this.raizEstado();
     raiz.__runtime = { fisico: [...fisicoEditado], fotos: [...fotosGaleria], originais: [...originais] };
     return prepararEstado({ build: BUILD, semente: r.semente, clube: r.clube, fonte: r.fonte ?? 'gerado', assinaturaFm27: r.assinaturaFm27 ?? '',
-      semanas: r.semanas, nComandos: r.comandos.length, impressao: impressao(JSON.stringify([r.edicoes ?? null, r.comandos])) }, raiz);
+      semanas: r.semanas, nComandos: r.comandos.length, impressao: impressao(JSON.stringify([r.edicoes ?? null, r.comandos])),
+      registo: { ...r, edicoes: undefined, comandos: [...r.comandos] } }, raiz);
   }
 
   /** A meta do estado serve para reconstruir `r`? (mesma carreira, os mesmos comandos até lá). 'mesma' = mesma
@@ -1255,6 +1256,19 @@ export class Sessao {
     const antes = (r.comandos ?? []).filter((c) => c.semana < m.semanas);
     if (antes.length !== m.nComandos || impressao(JSON.stringify([r.edicoes ?? null, antes])) !== m.impressao) return null;
     return m.build === BUILD ? 'mesma' : 'outra';
+  }
+
+  /** A app fechou entre gravar o estado do fim da semana e gravar a carreira (o último dia da semana): o estado está um dia
+   *  à frente do registo. Continua-se desse dia; refazer a carreira toda levaria minutos ao fim de algumas épocas. */
+  private async registoAdiantado(r: RegistoJogo): Promise<RegistoJogo> {
+    if (r.versaoMotor !== VERSAO_MOTOR || (r.dias ?? 0) !== 6) return r;
+    const m = await lerMetaEstado(chaveEstado(r.semente, r.clube)), g = m?.registo;
+    if (!m || !g || m.semanas !== r.semanas + 1) return r;
+    const cmds = r.comandos ?? [];
+    if (JSON.stringify(g.comandos.slice(0, cmds.length)) !== JSON.stringify(cmds)) return r;
+    const n: RegistoJogo = { ...g, edicoes: r.edicoes };
+    if (!n.edicoes) delete n.edicoes;
+    return this.metaServe(m, n) ? n : r;
   }
 
   /** Estado gravado que serve para reconstruir `r`; de outra compilação, com os modelos dos campos (de um mundo novo,
@@ -1272,6 +1286,10 @@ export class Sessao {
       await this.novoMundo(r.semente, (x, f, t) => prog(x, 0.1 * f, t), r.edicoes);
       this.comecar(r.clube, r.perfil, r.inicio ?? null);
       modelos = recolherModelos(this.raizEstado());
+      this.w = null; this.sim = null;
+    } else {
+      // 30/12/2026: nem os pacotes em bruto nem a carreira que estava aberta ficam na memória enquanto se abre esta.
+      this.aliviarDados();
       this.w = null; this.sim = null;
     }
     e ??= await lerEstado(chave);
@@ -1444,6 +1462,7 @@ export class Sessao {
     let k0 = 0, est: EstadoGravado | null = null;
     this.estadoOutraCompilacao = false;
     if (!op.semEstado) {
+      try { r = await this.registoAdiantado(r); } catch { /* sem o estado: abre-se do registo */ }
       let x: { e: EstadoGravado; modelos: Modelos | null } | null = null;
       try { x = await this.estadoPara(r, prog); } catch { x = null; }
       if (x) {

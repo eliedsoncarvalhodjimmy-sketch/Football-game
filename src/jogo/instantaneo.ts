@@ -89,6 +89,9 @@ export interface MetaEstado {
   /** Comandos aplicados até aqui (quantos e uma impressão digital). */
   nComandos: number;
   impressao: string;
+  /** Registo da carreira neste ponto, sem as edições (30/12/2026): se a app fechar entre gravar este estado e gravar a
+   *  carreira, o estado fica um dia à frente e a carreira continua daqui em vez de se refazer desde o início. */
+  registo?: import('./sessao.ts').RegistoJogo;
 }
 export interface EstadoGravado { meta: MetaEstado; raiz: Record<string, unknown>; classes: object[]; nomes: string[] }
 

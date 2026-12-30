@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import { resolve, relative } from 'node:path';
 import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, copyFileSync, writeFileSync, rmSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { createHash } from 'node:crypto';
+import { empacotarDados } from './src/data/pacoteDados.ts';
 
 /**
  * Prompt 14: logos dos clubes e competições, da pasta local logos/ (fora do repositório; marcas registadas, uso privado).
@@ -225,6 +227,33 @@ function rostosFm27(): Plugin {
 /** Modo fm27 com a importação feita (senão: gerado em tudo, sem dados nem logos do FM27 no pacote). */
 const FM27_ACTIVO = process.env.FUTCEO_FONTE !== 'gerado' && existsSync(resolve(__dirname, 'packs-fm27/_fm27/assinatura.json'));
 
+/** APK (30/12/2026): os CSV e JSON do jogo vão num ficheiro binário em assets/ e não no código (src/data/pacoteDados.ts). As mesmas
+ *  pastas e a mesma regra do GlobSource: os de packs-fm27/ só no modo fm27 com a importação. */
+const APK = process.env.FUTCEO_APK === '1';
+const DADOS_APK = APK ? (() => {
+  const fs: Record<string, string> = {};
+  const andar = (d: string, ext: RegExp, fundo: boolean) => {
+    for (const n of readdirSync(resolve(__dirname, d))) {
+      const f = resolve(__dirname, d, n);
+      if (n.startsWith('.')) continue;
+      if (statSync(f).isDirectory()) { if (fundo) andar(`${d}/${n}`, ext, true); } else if (ext.test(n)) fs[`/${d}/${n}`] = readFileSync(f, 'utf8');
+    }
+  };
+  andar('packs', /\.(json|csv)$/, true);
+  andar('data/geo', /\.csv$/, false);
+  if (FM27_ACTIVO) andar('packs-fm27', /\.(json|csv)$/, true);
+  const b = empacotarDados(fs);
+  return { b, nome: `dados-${createHash('sha256').update(b).digest('hex').slice(0, 8)}.bin` };
+})() : null;
+function dadosApk(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'futceo-dados-apk', apply: 'build',
+    configResolved(c) { outDir = c.build.outDir; },
+    closeBundle() { if (DADOS_APK && existsSync(resolve(__dirname, outDir, 'assets'))) writeFileSync(resolve(__dirname, outDir, 'assets', DADOS_APK.nome), DADOS_APK.b); },
+  };
+}
+
 /** APK (15/12/2026): com FUTCEO_APK=1 a página leva uma política de segurança (CSP) que só deixa carregar e contactar a
  *  própria app — nenhum pedido sai para a internet, mesmo que algum código o tentasse. */
 function soLocal(): Plugin {
@@ -234,11 +263,14 @@ function soLocal(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [logosLocais(), fotosJornalista(), fotosPrivadas('premios'), fotosPrivadas('entrada'), fotosEditadas(), rostosFm27(), pacoteImagens(), listaAssets(), soLocal()],
+  plugins: [logosLocais(), fotosJornalista(), fotosPrivadas('premios'), fotosPrivadas('entrada'), fotosEditadas(), rostosFm27(), pacoteImagens(), dadosApk(), listaAssets(), soLocal()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
-  resolve: { alias: FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }] },
+  resolve: { alias: [
+    ...(FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }]),
+    ...(APK ? [{ find: /^\.\.\/data\/GlobSource\.ts$/, replacement: resolve(__dirname, 'src/data/GlobSourceFicheiro.ts') }] : []),
+  ] },
   // Prompt 13, Bloco 4: sem a importação do FM27 (packs-fm27/), o modo fm27 é o gerado (config/fm27.ts).
-  define: { __FUTCEO_FM27_IMPORTADO__: JSON.stringify(FM27_ACTIVO), __FUTCEO_PACOTE_IMAGENS__: JSON.stringify(PACOTE_IMAGENS), __FUTCEO_VERSAO__: JSON.stringify(process.env.FUTCEO_VERSAO ?? ''), __FUTCEO_BUILD__: JSON.stringify(String(Date.now())) },
+  define: { __FUTCEO_DADOS__: JSON.stringify(DADOS_APK?.nome ?? ''), __FUTCEO_FM27_IMPORTADO__: JSON.stringify(FM27_ACTIVO), __FUTCEO_PACOTE_IMAGENS__: JSON.stringify(PACOTE_IMAGENS), __FUTCEO_VERSAO__: JSON.stringify(process.env.FUTCEO_VERSAO ?? ''), __FUTCEO_BUILD__: JSON.stringify(String(Date.now())) },
   worker: { format: 'es' },
   // JSX dos componentes React (rostos e página de teste) sem plugin: o esbuild do Vite trata do .tsx.
   esbuild: { jsx: 'automatic' },

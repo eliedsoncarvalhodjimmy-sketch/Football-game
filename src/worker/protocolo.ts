@@ -20,7 +20,7 @@ export type Resposta =
   | { id: number; tipo: 'paises'; paises: PaisEscolha[] }
   | { id: number; tipo: 'estado'; resumo: Resumo; registo: RegistoJogo }
   /** Simulação dia a dia: o estado depois de um dia e o que apareceu de novo (pára a simulação). */
-  | { id: number; tipo: 'dia'; resumo: Resumo; registo: RegistoJogo; avisos: AvisoDia[] }
+  | { id: number; tipo: 'dia'; resumo: Resumo; registo: RegistoJogo; avisos: AvisoDia[]; /** Semanas seguidas em que o estado não se conseguiu gravar. */ semEstado: number }
   | { id: number; tipo: 'vista'; vista: Vista }
   | { id: number; tipo: 'ok' }
   | { id: number; tipo: 'edicoes'; edicoes: CamadaEdicoes | null }

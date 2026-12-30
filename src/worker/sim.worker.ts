@@ -9,6 +9,9 @@ import { definirDadosReais } from '../dadosReais/runtime.ts';
 import { abrirEstados, gravarEstado, chaveEstado } from '../storage/estadoGravado.ts';
 import { INTERFACE } from '../config/interface.ts';
 
+/** Semanas seguidas em que o estado não ficou gravado (sem espaço, por exemplo): a interface avisa. */
+let semEstado = 0;
+
 const pronta: Promise<TSessao> = (async () => {
   const camada = await lerCamadaDadosReais();
   if (camada) definirDadosReais(camada);
@@ -20,9 +23,10 @@ const pronta: Promise<TSessao> = (async () => {
     const r = s.registo;
     if (!r || r.semanas % INTERFACE.estado_cada_semanas !== 0) return;
     let g: ReturnType<typeof s.estadoGravado> = null;
-    try { g = s.estadoGravado(); } catch (e) { console.warn('Estado gravado:', (e as Error).message); return; }
+    const falhou = (e?: unknown) => { semEstado++; if (e) console.warn('Estado gravado:', (e as Error).message); };
+    try { g = s.estadoGravado(); } catch (e) { falhou(e); return; }
     if (!g) return;
-    try { void gravarEstado(chaveEstado(r.semente, r.clube), g.estado); } catch (e) { console.warn('Estado gravado:', (e as Error).message); } finally { g.repor(); }
+    try { void gravarEstado(chaveEstado(r.semente, r.clube), g.estado).then((ok) => { if (ok) semEstado = 0; else falhou(); }); } catch (e) { falhou(e); } finally { g.repor(); }
   };
   return s;
 })();
@@ -65,7 +69,7 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
           catch (e2) { throw comLocal(e2 as Error); }
         } finally { sessao.aoFilme = null; }
         const avisos = [...sessao.marcasAtencao()].filter(([k]) => !antes.has(k)).map(([, v]) => v);
-        responder({ id: p.id, tipo: 'dia', resumo: sessao.resumo(), registo: sessao.registo!, avisos });
+        responder({ id: p.id, tipo: 'dia', resumo: sessao.resumo(), registo: sessao.registo!, avisos, semEstado });
         break;
       }
       case 'saltarJogo': sessao.saltarJogo = true; responder({ id: p.id, tipo: 'ok' }); break;

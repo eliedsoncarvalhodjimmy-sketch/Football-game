@@ -24,3 +24,7 @@ export const ESTADO = {
 /** Base de jogadores (25/12/2026): ao encher, a capacidade cresce esta fracção (mínimo de lugares), em vez de duplicar.
  *  A gravação leva a capacidade inteira; duplicar deixava até metade vazia (+60 MB numa carreira de 4 épocas). */
 export const CRESCIMENTO = { fraccao: 0.125, minimo: 4096 };
+
+/** Lugares de quem deixou o futebol sem nunca jogar (30/12/2026; `players/vagas.ts`): marcam-se em Fevereiro e, se
+ *  continuarem sem uso, servem para os jovens que entram depois de Maio. */
+export const VAGAS = { mes_marca: 2, mes_liberta: 5 };
