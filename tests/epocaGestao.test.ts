@@ -15,15 +15,18 @@ import { JUNIORES } from '../src/config/academia.ts';
 
 describe('Época: estatísticas, condição, finanças e imprensa', () => {
   it('migra as contas antigas para as rubricas novas sem perder valores', () => {
-    const s = new ClubStore();
-    s.crescer(2);
-    const n = s.n;
-    const por = N_RUB - 4, velho = new Float64Array(n * por);
-    for (let i = 0; i < velho.length; i++) velho[i] = i + 1;
-    s.contas = velho;
-    s.migrarRubricas();
-    expect(s.contas.length).toBe(n * N_RUB);
-    for (let c = 0; c < n; c++) for (let k = 0; k < por; k++) expect(s.contas[c * N_RUB + k]).toBe(c * por + k + 1);
+    // Formatos que existiram: até 24/12/2026 (6 receitas e 10 despesas) e até ao Prompt 35 (as mesmas 6 e 14 despesas).
+    const receitas = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras'], despesas = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes', 'operacionais', 'outros_salarios', 'viagens', 'bonus'];
+    for (const nomes of [[...receitas, ...despesas.slice(0, 10)], [...receitas, ...despesas]]) {
+      const s = new ClubStore();
+      s.crescer(2);
+      const n = s.n, por = nomes.length, velho = new Float64Array(n * por);
+      for (let i = 0; i < velho.length; i++) velho[i] = i + 1;
+      s.contas = velho;
+      s.migrarRubricas();
+      expect(s.contas.length).toBe(n * N_RUB);
+      for (let c = 0; c < n; c++) for (const r of RUBRICAS) { const k = nomes.indexOf(r); expect(s.conta(c, r), r).toBe(k < 0 ? 0 : c * por + k + 1); }
+    }
     expect(RUBRICAS).toContain('viagens');
   });
 
