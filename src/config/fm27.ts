@@ -63,6 +63,8 @@ export const FICHEIROS_FM27 = {
   palmares_fonte: 'palmares_2026_27.md',
   palmares: 'palmares_2026_27.json',
   clubes_fm27: 'futceo_clubes_fm27.csv',
+  /** Bilhetes de época reais por fm_uid (Prompt 35): lugares, tecto e preço; editável, privado, opcional. */
+  bilhetes: 'bilhetes_epoca_reais.csv',
   /** OVR e POT dos treinadores de topo (Prompt 30): fm_uid,nome,ovr,pot; editável, privado, opcional. */
   staff_topo: 'staff_topo.csv',
   /** Pacotes gerados pelo importador (sobrepõem-se a packs/ no modo fm27). Fora do repositório. */

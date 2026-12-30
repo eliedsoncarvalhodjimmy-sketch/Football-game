@@ -1,5 +1,7 @@
 // Ecrã de Finanças (Prompt 12, Bloco 5): cinco separadores (visão geral, receitas e despesas, transacções, projecções,
 // dívidas) e o painel da Direcção. Gráficos em SVG desenhados aqui, sem bibliotecas. Funciona a 390 px e em tablet.
+import { DIA_DE_JOGO } from '../club/store.ts';
+import { htmlBilhetes, htmlResultado } from './cartaoBilhetes.ts';
 import { htmlDivisao } from './divisaoOrcamento.ts';
 import { valStaff } from './ecraStaff.ts';
 import type { VistaFinancas } from '../jogo/vistasA4.ts';
@@ -141,7 +143,7 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
         <div class="dir-grelha">
           <div><div class="rot">Meta da época</div><b>${esc(d.meta || '—')}</b></div>
           <div><div class="rot">Directiva de vendas</div><b class="dv-${d.directiva.nivel}">${d.directiva.nivel === 'livre' ? 'Livre' : d.directiva.nivel === 'equilibrar' ? 'Equilibrar contas' : 'Vendas obrigatórias'}</b><div class="rot">${esc(d.directiva.texto)}</div></div>
-          <div><div class="rot">Preço dos bilhetes</div><div style="display:flex;align-items:center;gap:6px;margin-top:4px"><button class="btn" data-bil="-1" aria-label="Baixar o preço">−</button><b style="min-width:56px;text-align:center">${pb > 0 ? '+' : ''}${pb}%</b><button class="btn" data-bil="1" aria-label="Subir o preço">+</button></div><div class="rot">ocupação ${a.ocupacao}% · ${fM(a.receitaJogo)} por jogo</div></div>
+          <div><div class="rot">Preço dos bilhetes avulsos</div><div style="display:flex;align-items:center;gap:6px;margin-top:4px"><button class="btn" data-bil="-1" aria-label="Baixar o preço">−</button><b style="min-width:56px;text-align:center">${pb > 0 ? '+' : ''}${pb}%</b><button class="btn" data-bil="1" aria-label="Subir o preço">+</button></div><div class="rot">ocupação ${a.ocupacao}% · ${fM(a.receitaJogo)} por jogo</div></div>
           <div><div class="rot">Pedido de verba extra</div>${d.verbaPedida ? `<div class="rot" style="margin-top:4px">${esc(d.verbaTexto || 'Já pediste nesta época.')}</div>`
             : `<div class="verba"><input type="number" min="0" step="100000" data-fin-verba-valor placeholder="valor (€)" aria-label="Valor da verba"><select data-fin-verba-destino aria-label="Destino da verba"><option value="transferencias">Transferências</option><option value="salarios">Salários</option><option value="infra">Infraestruturas</option></select><button class="btn prim" data-fin-verba="1">Pedir</button></div><div class="rot">uma vez por época · o accionista pode pôr até ${fM(d.capacidade)}</div>`}</div>
         </div></section>
@@ -150,13 +152,14 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
       <section class="c s6"><h2>Conselho e accionistas</h2>${v.dono ? `<div class="linha-kv"><span class="muted">Accionista de referência</span><span>${esc(v.dono.nome)} (${esc(v.dono.tipo)})</span></div>${v.dono.atributos.map(([k, x]) => `<div class="linha-kv"><span class="muted">${esc(k)}</span><span>${x}/20</span></div>`).join('')}` : '<div class="rot">Sem dados do conselho.</div>'}
         <div class="linha-kv"><span class="muted">Épocas seguidas a falhar o objectivo</span><span>${v.objectivoFalhado}</span></div>
         <div class="linha-kv"><span class="muted">Capital injectado nesta época</span><span>${fM(v.injeccoes)}</span></div></section>
+      ${v.bil ? `<section class="c s12"><h2>Bilhetes de época e quotas ${v.bil.ano}/${String(v.bil.ano + 1).slice(2)}</h2>${htmlBilhetes(v.bil)}</section>` : v.bilRes ? `<section class="c s12"><h2>Bilhetes de época e quotas ${v.bilRes.ano}/${String(v.bilRes.ano + 1).slice(2)}</h2>${htmlResultado(v.bilRes)}<div class="rot">${esc(v.bilRes.causa)}</div></section>` : ''}
       <section class="c s6"><h2>Adeptos e sócios</h2>
         <div class="linha-kv"><span class="muted">Núcleo fiel</span><span>${n0(a.nucleo)}</span></div>
         <div class="linha-kv"><span class="muted">Casuais (região)</span><span>${n0(a.casuais)}</span></div>
         <div class="linha-kv"><span class="muted">Globais</span><span>${n0(a.globais)}</span></div>
         <div class="linha-kv"><span class="muted">Satisfação dos adeptos</span><span style="color:${a.satisfacao < 30 ? 'var(--mau)' : a.satisfacao < 45 ? 'var(--aviso)' : 'inherit'}">${a.satisfacao}/100</span></div>
         <div class="linha-kv"><span class="muted">Sócios</span><span>${n0(a.socios)} · quota ${a.quota} €/ano</span></div>
-        <div class="linha-kv"><span class="muted">Lugares anuais / estádio</span><span>${n0(a.lugaresAnuais)} / ${n0(a.capacidade)}</span></div>
+        <div class="linha-kv"><span class="muted">Bilhetes de época / estádio</span><span>${n0(a.lugaresAnuais)} / ${n0(a.capacidade)}</span></div>
         ${a.filaEspera ? `<div class="linha-kv"><span class="muted">Lista de espera</span><span>${n0(a.filaEspera)}</span></div>` : ''}
         <div class="linha-kv"><span class="muted">Ocupação ${a.ocupacaoEpoca === null ? 'prevista' : 'da época'}</span><span>${a.ocupacaoEpoca ?? a.ocupacao}%</span></div>
         <div class="linha-kv"><span class="muted">Camisolas por ano</span><span>${n0(a.camisolasAno)}</span></div></section>
@@ -235,9 +238,12 @@ function receitasDespesas(p: VistaFinancasP12): string {
 function receitaAncora(p: VistaFinancasP12, ver: boolean): string {
   const r = p.receita, a = r.ancora;
   const tot = r.partes.reduce((s, x) => s + x.epoca, 0), totAnt = r.partes.every((x) => x.anterior === null) ? null : r.partes.reduce((s, x) => s + (x.anterior ?? 0), 0);
-  const ref: Record<string, number | null> = a ? { comercial: a.comercial, bilheteira: a.matchday, tv: a.tv } : {};
+  const ref: Record<string, number | null> = a ? { comercial: a.comercial, dia_jogo: a.matchday, tv: a.tv } : {};
+  // Prompt 35: o dia de jogo tem quatro linhas; a âncora real compara-se com a soma delas.
+  const dj = r.partes.filter((x) => (DIA_DE_JOGO as readonly string[]).includes(x.cat)), partes: (typeof r.partes[number] & { soma?: boolean })[] = [];
+  for (const x of r.partes) { partes.push(x); if (x === dj.at(-1)) partes.push({ cat: 'dia_jogo', nome: 'Dia de jogo (soma)', epoca: dj.reduce((s, y) => s + y.epoca, 0), anterior: dj.every((y) => y.anterior === null) ? null : dj.reduce((s, y) => s + (y.anterior ?? 0), 0), soma: true }); }
   const desvio = (v: number, alvo: number | null | undefined) => (alvo ? `${v >= alvo ? '+' : '−'}${Math.abs(Math.round((100 * (v - alvo)) / alvo))}%` : '—');
-  const linhas = r.partes.map((x) => `<tr><td>${esc(x.nome)}</td><td class="r num">${fM(x.epoca)}</td><td class="r num">${x.anterior === null ? '—' : fM(x.anterior)}</td>${a ? `<td class="r num">${ref[x.cat] ? fM(ref[x.cat]!) : '—'}</td><td class="r num">${x.anterior !== null && ref[x.cat] ? desvio(x.anterior, ref[x.cat]) : '—'}</td>` : ''}</tr>`).join('');
+  const linhas = partes.map((x) => `<tr${x.soma ? ' class="muted"' : ''}><td>${x.soma ? '<i>' : ''}${esc(x.nome)}${x.soma ? '</i>' : ''}</td><td class="r num">${fM(x.epoca)}</td><td class="r num">${x.anterior === null ? '—' : fM(x.anterior)}</td>${a ? `<td class="r num">${ref[x.cat] ? fM(ref[x.cat]!) : '—'}</td><td class="r num">${x.anterior !== null && ref[x.cat] ? desvio(x.anterior, ref[x.cat]) : '—'}</td>` : ''}</tr>`).join('');
   const tabela = `<div class="tab-wrap"><table class="tab-trans"><thead><tr><th>Parte</th><th class="r num">Esta época</th><th class="r num">Época passada</th>${a ? '<th class="r num">Âncora</th><th class="r num">Desvio</th>' : ''}</tr></thead><tbody>${linhas}
     <tr><td><b>Total</b></td><td class="r num"><b>${fM(tot)}</b></td><td class="r num"><b>${totAnt === null ? '—' : fM(totAnt)}</b></td>${a ? `<td class="r num"><b>${fM(a.total)}</b></td><td class="r num"><b>${totAnt !== null ? desvio(totAnt, a.total) : '—'}</b></td>` : ''}</tr></tbody></table></div>`;
   const det = a && ver ? `<section class="c s12"><h2>Âncora real</h2>

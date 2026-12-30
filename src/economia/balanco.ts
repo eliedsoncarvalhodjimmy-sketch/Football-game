@@ -17,7 +17,7 @@ export interface Balanco {
 export interface BalancoAnual { epoca: string; dia: number; linhas: { id: string; nome: string; valor: number; sub?: boolean; tipo: 'receita' | 'despesa' }[]; receitas: number; despesas: number; impostos: number; total: number }
 
 const RECEITAS: [string, string][] = [
-  ['bilheteira', 'Bilheteira e sócios'], ['tv', 'Direitos de transmissão (TV)'], ['comercial', 'Patrocínios, camisolas e comercial'],
+  ['bilhetes_epoca', 'Bilhetes de época'], ['quotas', 'Quotas de sócios'], ['bilheteira', 'Bilheteira (avulsos)'], ['hospitalidade', 'Hospitalidade'], ['tv', 'Direitos de transmissão (TV)'], ['comercial', 'Patrocínios, camisolas e comercial'],
   ['transferencias', 'Transferências de jogadores'], ['premios', 'Prémios de competição'], ['outras', 'Outras receitas'],
 ];
 const DESPESAS: [string, string][] = [

@@ -1,6 +1,7 @@
 // Ficha de qualquer clube (aberta das Competições), selector de competições com logos e pesquisa de clubes, e o
 // calendário do clube do utilizador (modal do protótipo, botão ao lado da gravação). Só HTML e o modal; os cliques
 // da ficha e do selector são ligados em app.ts (delegação por data-*).
+import { curtoPublico, nAdeptos, textoPublico } from './publico.ts';
 import { atrsStaff, htmlQuadro, valStaff } from './ecraStaff.ts';
 import { htmlPalmares, htmlResumoPalmares } from './palmares.ts';
 import { htmlFilosofia } from './ecrasA4.ts';
@@ -55,7 +56,7 @@ export function htmlSeletorComp(v: VistaCompeticoes, ui: UiSeletor) {
 export interface UiClube { id: string; tab: 'geral' | 'plantel' | 'staff' | 'palmares'; plantel: 'principal' | 'sub21' | 'sub18'; voltar: string }
 
 const ROT_TIPO: Record<string, string> = { liga: 'Liga', taca: 'Taça', ucl: 'UCL', uel: 'UEL', uecl: 'UECL', cont: 'Cont.', amig: 'Amigável' };
-const linhaJogo = (j: JogoClube) => `<div class="jogo-l"><span class="muted">${fData(j.dia)}<div class="rot">${esc(j.compNome)}</div></span><span>${j.casa ? 'vs' : '@'} ${nomeClube(j.advId, j.adv, j.advCores)}</span>${j.res ? `<span><b class="num" style="font-size:18px">${j.res}</b> <span class="res ${j.resultado}">${j.resultado}</span></span>` : `<span class="chip info">${ROT_TIPO[j.tipo] ?? ''}</span>`}</div>`;
+const linhaJogo = (j: JogoClube) => `<div class="jogo-l"><span class="muted">${fData(j.dia)}<div class="rot">${esc(j.compNome)}</div></span><span>${j.casa ? 'vs' : '@'} ${nomeClube(j.advId, j.adv, j.advCores)}${j.pub ? `<div>${curtoPublico(j.pub)}</div>` : ''}</span>${j.res ? `<span><b class="num" style="font-size:18px">${j.res}</b> <span class="res ${j.resultado}">${j.resultado}</span></span>` : `<span class="chip info">${ROT_TIPO[j.tipo] ?? ''}</span>`}</div>`;
 
 function tabelaPlantel(l: LinhaMercado[], meu: boolean) {
   if (!l.length) return '<div class="rot">Sem jogadores neste escalão.</div>';
@@ -90,7 +91,7 @@ export function htmlClube(v: VistaClube, ui: UiClube) {
     </div></section>`;
   return cab + `<div class="grelha">
     ${htmlResumoPalmares(v.palmares)}
-    <section class="c s4"><h2>Clube</h2>${kv('Estádio', `${esc(v.estadio || '—')}${v.capacidade ? ` · ${v.capacidade.toLocaleString('pt-PT')} lugares` : ''}`)}${kv('Reputação', String(v.reputacao))}${kv('Saúde financeira', v.saude)}${kv('Valor do plantel', fM(v.valorPlantel))}${kv('Idade média', v.idadeMedia ? String(v.idadeMedia).replace('.', ',') : '—')}${kv('Jogadores', `${v.plantel.principal.length} · Sub-21 ${v.plantel.sub21.length} · Sub-18 ${v.plantel.sub18.length}`)}</section>
+    <section class="c s4"><h2>Clube</h2>${kv('Estádio', `${esc(v.estadio || '—')}${v.capacidade ? ` · ${v.capacidade.toLocaleString('pt-PT')} lugares` : ''}`)}${v.publico ? `${kv('Público médio', v.publico.media === null ? (v.publico.anterior ? `${nAdeptos(v.publico.anterior)} (época passada)` : '—') : `${nAdeptos(v.publico.media)} · ${v.publico.ocupacao}%`)}${v.publico.media !== null ? kv('Melhor / pior casa', `${nAdeptos(v.publico.melhor!)} / ${nAdeptos(v.publico.pior!)}`) : ''}${kv('Bilhetes de época', nAdeptos(v.publico.titulares))}` : ''}${kv('Reputação', String(v.reputacao))}${kv('Saúde financeira', v.saude)}${kv('Valor do plantel', fM(v.valorPlantel))}${kv('Idade média', v.idadeMedia ? String(v.idadeMedia).replace('.', ',') : '—')}${kv('Jogadores', `${v.plantel.principal.length} · Sub-21 ${v.plantel.sub21.length} · Sub-18 ${v.plantel.sub18.length}`)}</section>
     <section class="c s4"><h2>Treinador</h2>${v.treinador ? `${kv('Nome', `<b class="clic" data-membro-staff="tr:${esc(v.treinador.id)}" role="link" tabindex="0">${esc(v.treinador.nome)}</b> ${valStaff(v.treinador.val)}`)}${kv('Idade', String(v.treinador.idade))}${kv('Estilo', esc(v.treinador.estilo))}${kv('Formação', esc(v.treinador.formacao || '—'))}` : '<div class="rot">Sem treinador.</div>'}${v.filosofia ? kv('Filosofia do clube', v.meu ? `<select data-filosofia="1" aria-label="Filosofia de jogo do clube">${v.filosofia.opcoes.map((o) => `<option value="${o.id}"${o.id === v.filosofia!.id ? ' selected' : ''}>${esc(o.nome)}</option>`).join('')}</select>` : esc(v.filosofia.nome)) : ''}
       <h2 style="margin-top:12px">Forma</h2><div class="forma-cl">${v.forma.length ? v.forma.map((r) => `<span class="res ${r}">${r}</span>`).join('') : '<span class="rot">Ainda sem jogos.</span>'}</div></section>
     <section class="c s4"><h2>Melhores jogadores</h2>${[...v.plantel.principal].sort((a, b) => b.ovr[0] + b.ovr[1] - a.ovr[0] - a.ovr[1]).slice(0, 6).map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade}</span></span>${ovrN(x.ovr)}</div>`).join('') || '<div class="rot">—</div>'}</section>
@@ -153,7 +154,7 @@ export function abrirCalendario(v: VistaCalendario, cores: [string, string], sim
     const res = j.res ? `<div class="c2-res r-${j.resultado}">${esc(j.res)}</div>` : '<span>vs</span>';
     const nos = escudo(cores, 30), eles = j.porSortear ? '<span class="c2-esc c2-q">?</span>' : escudo(j.advCores, 30);
     const txt = j.porSortear ? 'Adversário por sortear' : j.res ? (j.resultado === 'V' ? 'Vitória' : j.resultado === 'D' ? 'Derrota' : 'Empate') : 'Por jogar';
-    return `<div class="c2-bloco c2-jogo"><div class="c2-rot">${esc(j.compNome)}</div><div class="c2-pj">${nos}${res}${eles}</div><b>${esc(j.adv)}</b><div class="c2-rot">${j.casa ? 'em casa' : 'fora'} · ${txt}</div></div>`;
+    return `<div class="c2-bloco c2-jogo"><div class="c2-rot">${esc(j.compNome)}</div><div class="c2-pj">${nos}${res}${eles}</div><b>${esc(j.adv)}</b><div class="c2-rot">${j.casa ? 'em casa' : 'fora'} · ${txt}</div>${j.pub ? `<div class="c2-rot">${textoPublico(j.pub)}</div>` : ''}</div>`;
   };
   const mudarMes = (n: number) => { const b = new Date(mes); mes = Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + n, 1); desenhar(); };
   el.addEventListener('click', (e) => {

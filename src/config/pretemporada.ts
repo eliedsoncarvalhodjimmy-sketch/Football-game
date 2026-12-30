@@ -27,9 +27,9 @@ export const PRETEMPORADA = {
   /** 18/12/2026: jovens dos Sub-21/Sub-18 chamados à pré-temporada (os de maior potencial): `alvo_plantel` − tamanho do
    *  plantel principal, entre `minimo` e `maximo` (plantel de 25 → 10; de 22 → 12). Todos rodam pelos amigáveis. */
   jovens: { minimo: 10, maximo: 12, alvo_plantel: 34 },
-  /** Receitas: em casa, uma fracção da bilheteira de um jogo de liga; fora, um cachet pela reputação (€ por ponto
+  /** Receitas: em casa, os bilhetes vendidos (Prompt 35, `publicoJogo.ts`); fora, um cachet pela reputação (€ por ponto
    *  acima de 20), multiplicado na digressão. */
-  receitas: { bilheteira_casa: 0.35, cachet_base: 40_000, cachet_por_ponto: 6_000, mult_digressao: 3 },
+  receitas: { cachet_base: 40_000, cachet_por_ponto: 6_000, mult_digressao: 3 },
   /** Avaliação (nota média nos amigáveis) para as recomendações do treinador. */
   avaliacao: { promover: 6.9, emprestar: 5.9, idade_jovem: 21 },
 } as const;

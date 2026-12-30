@@ -5,7 +5,7 @@ import type { Temporada } from '../engine/season/temporada.ts';
 import type { Competicao, JogoR } from '../engine/competitions/base.ts';
 import { CALENDARIO } from '../config/calendario.ts';
 
-export interface JogoJornada { dia: number; data: string; casa: number; fora: number; r: [number, number] | null; nota: string; meu: boolean }
+export interface JogoJornada { dia: number; data: string; casa: number; fora: number; r: [number, number] | null; nota: string; meu: boolean; /** Público (Prompt 35). */ pub?: [number, number] }
 export interface VistaJornadas {
   /** Clubes citados nos jogos (os jogos guardam só o índice, para a vista ficar leve). */
   clubes: { id: string; nome: string; cores: [string, string] }[];
@@ -49,7 +49,7 @@ export function vistaJornadas(w: World, t: Temporada | null, comp: Competicao | 
         const n: string[] = [];
         if (j.r && j.ida?.r) n.push(`agr. ${j.r.gc + j.ida.r.gf}–${j.r.gf + j.ida.r.gc}`);
         if (j.r?.pen) n.push(`${j.r.pen[0]}–${j.r.pen[1]} g.p.`); else if (j.r?.prol) n.push('a.p.');
-        return { dia: dia(j), data: data(dia(j)), casa: clube(j.casa), fora: clube(j.fora), r: j.r ? [j.r.gc, j.r.gf] : null, nota: n.join(' · '), meu: j.casa === c || j.fora === c };
+        return { dia: dia(j), data: data(dia(j)), casa: clube(j.casa), fora: clube(j.fora), r: j.r ? [j.r.gc, j.r.gf] : null, nota: n.join(' · '), meu: j.casa === c || j.fora === c, ...(j.r && j.pub ? { pub: j.pub } : {}) };
       }) });
   });
   return v;

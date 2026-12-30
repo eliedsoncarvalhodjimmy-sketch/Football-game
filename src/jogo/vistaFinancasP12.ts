@@ -14,7 +14,7 @@ import { projectar, saldoEFolego, directivaVendas, type Projeccao } from '../eco
 import { capacidadeRestante } from '../club/financas.ts';
 
 export const NOME_CAT: Record<string, string> = {
-  tv: 'Direitos de TV', bilheteira: 'Bilheteira', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
+  tv: 'Direitos de TV', bilhetes_epoca: 'Bilhetes de época', quotas: 'Quotas de sócios', bilheteira: 'Bilheteira (avulsos)', hospitalidade: 'Hospitalidade', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
   salarios: 'Salários dos jogadores', staff: 'Treinador e equipa técnica', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Imposto sobre o lucro (10 de Junho)', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
   operacionais: 'Custos operacionais (energia, segurança, seguros, eventos, IT, marketing)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
   emprestimos: 'Empréstimos recebidos', capital: 'Capital e doações', amortizacao: 'Amortização de dívida', ajustes: 'Ajustes',
@@ -196,8 +196,8 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
 function receitaClube(w: World, c: number): VistaFinancasP12['receita'] {
   const e = w.economia!, s = e.clubes;
   const ult = (s.balancos[c] ?? []).at(-1);
-  const partes = (['comercial', 'bilheteira', 'tv', 'premios', 'outras'] as const).map((r) => ({
-    cat: r, nome: r === 'bilheteira' ? 'Matchday (bilheteira)' : NOME_CAT[r],
+  const partes = (['comercial', 'bilhetes_epoca', 'quotas', 'bilheteira', 'hospitalidade', 'tv', 'premios', 'outras'] as const).map((r) => ({
+    cat: r, nome: NOME_CAT[r],
     epoca: Math.round(s.contas[c * N_RUB + RUBRICAS.indexOf(r)]), anterior: ult ? Math.round(ult.receitas[r] ?? 0) : null,
   }));
   const lg = e.ligacoes.find((x) => x.clube === c), a = e.ancoraDe.get(c);

@@ -1,5 +1,7 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { publicoClube, type Pub, type PublicoClube } from './vistaPublico.ts';
+import { vistaBilhetes, type ResultadoBilhetes, type VistaBilhetes } from './vistaBilhetes.ts';
 import { competicoesDosTitulos, historicoDaCompeticao, historicoParcial, rankingTitulos, vistaPalmares, type VistaPalmares } from '../historico/palmares.ts';
 import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
@@ -176,7 +178,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
 // ---------------------------------------------------------------- Finanças e Conselho
 
 const NOME_RUBRICA: Record<string, string> = {
-  tv: 'Direitos de TV', bilheteira: 'Bilheteira', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
+  tv: 'Direitos de TV', bilhetes_epoca: 'Bilhetes de época', quotas: 'Quotas de sócios', bilheteira: 'Bilheteira (avulsos)', hospitalidade: 'Hospitalidade', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
   salarios: 'Salários dos jogadores', staff: 'Treinador e equipa técnica', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Imposto sobre o lucro (10 de Junho)', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
   operacionais: 'Custos operacionais (energia, segurança, seguros, eventos, IT, marketing)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
 };
@@ -203,11 +205,13 @@ export interface VistaFinancas {
   camisolas: { preco: number; unidades: number; semNome: number; faturacao: number; receita: number; mediaAno: number;
     meses: { mes: string; unidades: number; faturacao: number }[]; top: { id: string; nome: string; unidades: number; faturacao: number }[] } | null;
   injeccoes: number; epoca: string;
+  /** Prompt 35: preços por decidir (ou venda em curso) e último resultado. */
+  bil: VistaBilhetes | null; bilRes: ResultadoBilhetes | null;
   /** Prompt 12: separadores do ecrã de Finanças e painel da Direcção. */
   p12: VistaFinancasP12;
 }
 
-export function vistaFinancas(w: World, c: number, dia: number, epoca: string, ano = 0): VistaFinancas {
+export function vistaFinancas(w: World, c: number, dia: number, epoca: string, ano = 0, t?: Temporada): VistaFinancas {
   const e = w.economia!, s = e.clubes;
   const receita = e.estimarReceita(c), massa = e.massaSalarialReal(c);
   const conta = (k: number) => s.contas[c * RUBRICAS.length + k];
@@ -245,7 +249,7 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
     camisolas, adeptos: { base: Math.round(s.adeptos[c] * 1000), fidelidade: s.fidelidade[c], capacidade: s.capacidade[c], precoFactor: f, receitaJogo: Math.round(actual), receitaBase: Math.round(base),
       ocupacao: Math.round(100 * e.ocupacaoJogo(c, -1, 'liga')), ocupacaoBase: Math.min(100, ocup(base, 1)), patrocinio: Math.round(s.patrocinio[c]), patrocinioFim: s.patrocinioFim[c], ...adeptos22(w, c) },
     bilhete: { minimo: BILHETE_UTILIZADOR.minimo, maximo: BILHETE_UTILIZADOR.maximo, passo: BILHETE_UTILIZADOR.passo },
-    injeccoes: Math.round(s.injeccoes[c]), epoca,
+    injeccoes: Math.round(s.injeccoes[c]), epoca, bil: vistaBilhetes(w, c, dia, t), bilRes: e.resultadoBilhetes,
     p12: vistaFinancasP12(w, c, dia, ano, textoObjectivo(e.objectivos[c]) ?? ''),
   };
 }
@@ -335,8 +339,10 @@ export interface VistaCompeticoes {
     proj: { pos: number; rf: number; ru: number; rs: number; nota: number } | null }[] | null;
   /** Estado da projecção da competição da tabela: data (feita ou prevista) e se é europeia. */
   projecao: { data: string; feita: boolean; europa: boolean } | null;
-  jogos: { ronda: string; data: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean }[];
-  calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string }[];
+  jogos: { ronda: string; data: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; meu: boolean; pub: Pub | null }[];
+  calendario: { data: string; comp: string; casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; emCasa: boolean; resultado: string; pub: Pub | null }[];
+  /** Público da época dos clubes da liga, por média (Prompt 35). */
+  publico: PublicoClube[] | null;
   /** Todos os jogos da competição, por jornada ou fase (28/12/2026). */
   jornadas: VistaJornadas;
   marcadores: { nome: string; clube: string; cores: [string, string]; pos: string; j: number | null; g: number; a: number; meu: boolean; /** Outros clubes por que jogou nesta prova; clube actual, se já saiu. */ antes: string | null; agora: string | null }[];
@@ -414,7 +420,7 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   }
   const res = (j: JogoR) => (j.r ? `${j.r.gc}–${j.r.gf}${j.r.pen ? ` (${j.r.pen[0]}–${j.r.pen[1]} g.p.)` : ''}` : '');
   const dataJ = (j: JogoR) => dataPt(j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0));
-  const jogos = t && comp && !(comp instanceof CompLiga) ? t.jogos.filter((j) => j.comp === id).slice(-60).reverse().map((j) => ({ ronda: `Ronda ${j.ronda}`, data: dataJ(j), casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), meu: j.casa === c || j.fora === c })) : [];
+  const jogos = t && comp && !(comp instanceof CompLiga) ? t.jogos.filter((j) => j.comp === id).slice(-60).reverse().map((j) => ({ ronda: `Ronda ${j.ronda}`, data: dataJ(j), casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), pub: j.r ? j.pub ?? null : null, meu: j.casa === c || j.fora === c })) : [];
   // Taças e supertaças (18/12/2026): eliminatórias por ronda, com o nome pela distância à final.
   const nomeTaca = (nR: number) => (r: number) => (r === nR ? 'Final' : r === nR - 1 ? 'Meias-finais' : r === nR - 2 ? 'Quartos-de-final' : r === nR - 3 ? 'Oitavos-de-final' : `${r}.ª eliminatória`);
   const nomeDaRonda = comp instanceof Taca || comp instanceof Supertaca ? nomeTaca(comp.nRondas)
@@ -430,7 +436,7 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   const calendario = meus.map((j) => {
     const emCasa = j.casa === c;
     const gm = j.r ? (emCasa ? j.r.gc : j.r.gf) : 0, gs = j.r ? (emCasa ? j.r.gf : j.r.gc) : 0;
-    return { dia: j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0), data: dataJ(j), comp: t?.comps.find((x) => x.id === j.comp)?.nome ?? j.comp, casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), emCasa,
+    return { dia: j.diaAbs ?? (t ? t.base + j.semana * 7 + j.dia : 0), data: dataJ(j), comp: t?.comps.find((x) => x.id === j.comp)?.nome ?? j.comp, casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), pub: j.r ? j.pub ?? null : null, emCasa,
       resultado: !j.r ? '' : gm > gs ? 'V' : gm < gs ? 'D' : j.r.pen ? ((emCasa ? j.r.pen[0] > j.r.pen[1] : j.r.pen[1] > j.r.pen[0]) ? 'V' : 'D') : 'E' };
   }).sort((a, b) => a.dia - b.dia).map(({ dia: _d, ...x }) => x);
   // Estatísticas da competição seleccionada (22/12/2026: antes eram as da época toda, em todas as competições): golos e
@@ -458,7 +464,8 @@ export function vistaCompeticoes(w: World, c: number, t: Temporada | null, regis
   for (const x of h?.competicoes(registos) ?? []) if (!comps2.some((y) => y.id === x)) comps2.push({ id: x, nome: cfgSupertaca(x)?.nome ?? x, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   for (const x of soTitulos) if (!comps2.some((y) => y.id === x.id)) comps2.push({ id: x.id, nome: x.nome, tipo: 'historico', minha: false, grupo: 'Só histórico' });
   const clubesV = w.clubes.map((k, i) => ({ k, i })).filter(({ i }) => w.liga[i] >= 0).map(({ k, i }) => ({ id: k.id, nome: k.nome, cores: k.cores, liga: w.ligas[w.liga[i]].regras.nome, ligaId: w.ligas[w.liga[i]].regras.id, pais: w.pacotes.find((p) => p.ligas.includes(w.liga[i]))?.manifest.nome ?? '' }));
-  return { comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, jornadas, marcadores, assistentes, historico, historicoAntes, parcial: historicoParcial(w, id), titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
+  const publico = comp instanceof CompLiga ? comp.clubes.map((k) => publicoClube(w, k, k === c)).filter((x): x is PublicoClube => !!x).sort((a, b) => (b.media ?? b.anterior ?? 0) - (a.media ?? a.anterior ?? 0) || b.titulares - a.titulares) : null;
+  return { publico, comps: comps2, clubes: clubesV, sel: id, tipoSel: comp?.tipo ?? (cfgSupertaca(id) ? 'supertaca' : ''), tabela, jogos, calendario, jornadas, marcadores, assistentes, historico, historicoAntes, parcial: historicoParcial(w, id), titulos, inicio: INICIO_HISTORICO[id] ?? null, premios, fases, faseLiga, projecao };
 }
 
 /** Plantel principal de um clube: jogadores, nacionais (do país do clube), idade média e folha salarial anual. */

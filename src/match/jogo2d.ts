@@ -163,7 +163,7 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
   const nome = (c: number) => w.clubes[c].nome;
   const e23 = w.economia, mc = !neutro && e23 && casa.clube < e23.clubes.n ? modificadorCasa(e23.clubes.p23, casa.clube * N23) : 1;
   // Prompt 23: relvado, estado do estádio e pista mexem pouco na vantagem de casa (metade do efeito no modo rápido).
-  const fc = factorForca(casa, fora, true, neutro) * (1 + (mc - 1) / 2), ff = factorForca(fora, casa, false, neutro);
+  const fc = factorForca(casa, fora, true, neutro) * (1 + (mc * (neutro ? 1 : casa.ambiente ?? 1) - 1) / 2), ff = factorForca(fora, casa, false, neutro);
   const bancos: [JogadorBase2D[], JogadorBase2D[]] = [banco2D(w, casa, fc, dia), banco2D(w, fora, ff, dia)];
   const pLesao: Record<string, number> = {}, saida: Record<string, [number, number, number]> = {};
   for (const [lado, banco] of [[casa, bancos[0]], [fora, bancos[1]]] as const) {

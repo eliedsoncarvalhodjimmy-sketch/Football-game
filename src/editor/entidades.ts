@@ -1,6 +1,7 @@
 // Editor de base de dados, Paragem 2 (Prompt 17; DECISIONS 277): treinador, staff e clube (com infraestruturas, finanças e
 // direcção). As edições são planas (chave → valor) e ficam na mesma camada dos jogadores; aqui está a ficha (o que a
 // interface desenha) e a aplicação ao mundo. Mudar um nível de infraestrutura define o estado: não cobra obra.
+import { F, N_F } from '../economia/adeptos22.ts';
 import { FASES_CT, NOME_FASE_CT } from '../config/match2d/ct.ts';
 import { comMedia, ctDaFicha } from '../coaches/ct.ts';
 import type { Fase } from '../engine/match2d/tipos.ts';
@@ -209,6 +210,7 @@ export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana)
   const estadio: CampoFicha[] = [
     { k: 'estadio', rot: 'Nome do estádio', tipo: 'texto', valor: k.estadio },
     { k: 'capacidade', rot: 'Capacidade (lugares)', tipo: 'num', valor: s ? s.capacidade[c] : k.capacidade, min: 0, max: L.capacidade },
+    ...(s ? [{ k: 'tecto_lugares_anuais', rot: 'Máximo de bilhetes de época (0 = 80% da lotação)', tipo: 'num', valor: Math.round(s.p22[c * N_F + F.TECTO]), min: 0, max: L.capacidade } as CampoFicha] : []),
   ];
   const seccoes: FichaEntidade['seccoes'] = [{ titulo: 'Dados', nota: 'O escudo genérico segue as cores e o nome.', campos: marcar(dados, ed, undefined, false) }, { titulo: 'Estádio', campos: marcar(estadio, ed, undefined, false) }];
   if (s && e) {
@@ -436,6 +438,7 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
     else if (ch === 'estadio') { const t = txt(v, 'Estádio'); acoes.push(() => { k.estadio = t; }); }
     else if (ch === 'capacidade') { const n = Math.round(num(v, 'Capacidade', 0, L.capacidade)); acoes.push(() => { k.capacidade = n; if (s) s.capacidade[c] = n; }); }
     else if (!s || !eco) desconhecido(ch);
+    else if (ch === 'tecto_lugares_anuais') { const n = Math.round(num(v, 'Máximo de bilhetes de época', 0, L.capacidade)); acoes.push(() => { s.p22[c * N_F + F.TECTO] = n; }); }
     else if (ch === 'infra:estadio') throw new Error('O nível do estádio é derivado da ficha (Prompt 23): edita o estado, a capacidade ou a categoria.');
     else if (ch.startsWith('infra:') && (TIPOS_INFRA as readonly string[]).includes(ch.slice(6))) {
       // Treino/médico/academia pelo nível antigo: a Qualidade dos dois blocos que dá esse nível com a condição actual.

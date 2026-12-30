@@ -16,8 +16,13 @@ export const F = {
   ROY: 54, PRECO_CAM: 55, NOVO_EST: 56, BOICOTE: 57, CLAUS_DESC: 58, CLAUS_EUR: 59, RARO: 60, HOSP: 61, SOC_INI: 62, SOC_MAX: 63,
   CAM_EPOCA: 64, ROY_EPOCA: 65, EST_ALVO: 66, LA_REF: 67, LOC0: 68, TV0: 69, INICIADO: 70, CHEGOU: 71,
   REP0: 72, B_REP: 73, GLOBAL: 74, FAS_ANT: 75,
+  // Prompt 35: procura média do ano 0 (corrente e de base), fracção com bilhete de época, tecto à mão, factores do bilhete
+  // avulso e da hospitalidade (calibração do dia de jogo), preços em vigor e do ano anterior, venda da época, estado para a
+  // próxima venda e público da época (média, melhor e pior casa).
+  DEM0: 76, DEMB: 77, LAFRAC: 78, TECTO: 79, KA: 80, KH: 81, P_LA: 82, P_LA_ANT: 83, REF_LA: 84, LA_ANT: 85, SOC_ANT: 86, QUOTA_ANT: 87, QREF: 88,
+  VENDA_ANO: 89, RENOV: 90, MENSAL: 91, MUDOU: 92, CLASS: 93, OCUP0: 94, OCUP_ANT: 95, PUB_N: 96, PUB_SOMA: 97, PUB_MAX: 98, PUB_MIN: 99, PUB_ANT: 100, SOC_EPOCA: 101, PUB_LOT: 102,
 } as const;
-export const N_F = 76;
+export const N_F = 103;
 
 /** Eventos (bits) devolvidos pelas actualizações; o motor regista-os e a imprensa noticia-os. */
 export const EV = {
@@ -219,6 +224,8 @@ export interface CtxAno {
   /** Clube do utilizador (21/12/2026): contratos com propostas do director comercial (bits 1 principal, 2 secundários,
    *  4 equipamento: não renovam aqui) e bónus próprios do principal/equipamento (sem os bónus genéricos). */
   naoRenovar?: number; semBonusPrincipal?: boolean; semBonusKit?: boolean;
+  /** Prompt 35: sócios, quotas e lugares anuais decidem-se na venda de Julho (bilhetes35.ts), não aqui. */
+  vendaJulho?: boolean;
 }
 
 export interface FechoAno { eventos: number; bonus: number; renovado: { tipo: 'principal' | 'secundarios' | 'equipamento'; valor: number; anos: number }[] }
@@ -251,6 +258,8 @@ export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio):
   // Prestígio.
   x[o + F.TIT_NAC] = x[o + F.TIT_NAC] * P.decai_nac + (c.campeao ? 1 : 0);
   x[o + F.TIT_EUR] = x[o + F.TIT_EUR] * P.decai_eur + c.tituloEuropeu;
+  x[o + F.CLASS] = c.posScore - x[o + F.POS_MED];
+  x[o + F.MUDOU] = c.desceu ? -1 : c.subiu ? 1 : 0;
   x[o + F.POS_MED] = (1 - P.media_pos) * x[o + F.POS_MED] + P.media_pos * c.posScore;
   // Choques de satisfação.
   let sat = x[o + F.SAT];
@@ -276,32 +285,35 @@ export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio):
   // Europa: presença da época que acabou (alvo dos globais na época seguinte).
   x[o + F.EUROPA_ANT] = x[o + F.EUROPA];
   x[o + F.EUROPA] = c.europa;
-  // Sócios: renovação pela satisfação da época (atraso), adesões para o alvo, quota indexada à inflação.
-  const renov = clamp(Sc.renovacao + (Sc.renovacao_satisf * (x[o + F.SAT_ANT] - 50)) / 50 - (c.crise ? Sc.crise : 0), 0.75, 0.99);
-  const local = x[o + F.N] + 0.3 * x[o + F.C];
-  const alvoSoc = x[o + F.SOC_K] * local;
-  const soc0 = x[o + F.SOC];
-  let soc = soc0 * renov + (1 - Sc.renovacao) * alvoSoc + Sc.adesao * Math.max(0, alvoSoc - soc0 * renov - (1 - Sc.renovacao) * alvoSoc);
-  if (c.desceu) soc *= 1 - unif(rng, Sc.choque_descida);
-  soc = clamp(soc, soc0 * (1 + (c.crise ? L.socios_crise : L.socios[0])), soc0 * (1 + L.socios[1]));
-  x[o + F.SOC] = Math.max(0, soc);
-  if (soc > x[o + F.SOC_MAX] + Sc.recorde_minimo) { if (x[o + F.SOC_MAX] > 0) ev |= EV.RECORDE_SOCIOS; x[o + F.SOC_MAX] = soc; }
-  x[o + F.QUOTA] *= 1 + c.inflacao;
-  // Lugares anuais (chão da ocupação; reagem com 1 ano de atraso) e lista de espera.
-  const cap = Math.max(1, c.capacidade);
-  const procura = x[o + F.LA] + x[o + F.AVULSA0] * (x[o + F.C] / Math.max(1e-6, x[o + F.C_REF])) * x[o + F.FDIV];
-  if (procura > cap) x[o + F.FILA] += LG.fila_entrada * (procura - cap);
-  x[o + F.FILA] = Math.min(cap, x[o + F.FILA] * LG.fila_decai);
-  const laAlvo = Math.min(LG.tecto * cap, x[o + F.LA_REF] * (local / Math.max(1e-6, x[o + F.LOC0])) * x[o + F.FDIV]);
-  const renovLA = clamp(renov - (c.desceu ? LG.descida : 0), 0.6, 0.99);
-  const fica = x[o + F.LA] * renovLA, gap = laAlvo - fica;
-  let novos = 0;
-  if (gap > 0) {
-    const daFila = Math.min(x[o + F.FILA], LG.fila_uso * x[o + F.FILA]);
-    novos = Math.min(gap, (1 - Sc.renovacao) * laAlvo + LG.adesao * gap + daFila);
-    x[o + F.FILA] = Math.max(0, x[o + F.FILA] - Math.max(0, novos - (1 - Sc.renovacao) * laAlvo - LG.adesao * gap));
+  if (c.vendaJulho) x[o + F.QREF] *= 1 + c.inflacao;
+  else {
+    // Sócios: renovação pela satisfação da época (atraso), adesões para o alvo, quota indexada à inflação.
+    const renov = clamp(Sc.renovacao + (Sc.renovacao_satisf * (x[o + F.SAT_ANT] - 50)) / 50 - (c.crise ? Sc.crise : 0), 0.75, 0.99);
+    const local = x[o + F.N] + 0.3 * x[o + F.C];
+    const alvoSoc = x[o + F.SOC_K] * local;
+    const soc0 = x[o + F.SOC];
+    let soc = soc0 * renov + (1 - Sc.renovacao) * alvoSoc + Sc.adesao * Math.max(0, alvoSoc - soc0 * renov - (1 - Sc.renovacao) * alvoSoc);
+    if (c.desceu) soc *= 1 - unif(rng, Sc.choque_descida);
+    soc = clamp(soc, soc0 * (1 + (c.crise ? L.socios_crise : L.socios[0])), soc0 * (1 + L.socios[1]));
+    x[o + F.SOC] = Math.max(0, soc);
+    if (soc > x[o + F.SOC_MAX] + Sc.recorde_minimo) { if (x[o + F.SOC_MAX] > 0) ev |= EV.RECORDE_SOCIOS; x[o + F.SOC_MAX] = soc; }
+    x[o + F.QUOTA] *= 1 + c.inflacao;
+    // Lugares anuais (chão da ocupação; reagem com 1 ano de atraso) e lista de espera.
+    const cap = Math.max(1, c.capacidade);
+    const procura = x[o + F.LA] + x[o + F.AVULSA0] * (x[o + F.C] / Math.max(1e-6, x[o + F.C_REF])) * x[o + F.FDIV];
+    if (procura > cap) x[o + F.FILA] += LG.fila_entrada * (procura - cap);
+    x[o + F.FILA] = Math.min(cap, x[o + F.FILA] * LG.fila_decai);
+    const laAlvo = Math.min(LG.tecto * cap, x[o + F.LA_REF] * (local / Math.max(1e-6, x[o + F.LOC0])) * x[o + F.FDIV]);
+    const renovLA = clamp(renov - (c.desceu ? LG.descida : 0), 0.6, 0.99);
+    const fica = x[o + F.LA] * renovLA, gap = laAlvo - fica;
+    let novos = 0;
+    if (gap > 0) {
+      const daFila = Math.min(x[o + F.FILA], LG.fila_uso * x[o + F.FILA]);
+      novos = Math.min(gap, (1 - Sc.renovacao) * laAlvo + LG.adesao * gap + daFila);
+      x[o + F.FILA] = Math.max(0, x[o + F.FILA] - Math.max(0, novos - (1 - Sc.renovacao) * laAlvo - LG.adesao * gap));
+    }
+    x[o + F.LA] = Math.min(cap, fica + novos);
   }
-  x[o + F.LA] = Math.min(cap, fica + novos);
   // Preço dos bilhetes: esgotado várias semanas → sobe (máx. +8% acima da inflação); vazio → desconto.
   const jogos = x[o + F.JOGOS], fracEsg = jogos ? x[o + F.ESG] / jogos : 0, ocMed = jogos ? x[o + F.OCUP_SOMA] / jogos : 1;
   let real = 1;
@@ -309,7 +321,10 @@ export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio):
   else if (ocMed < Oc.vazio) real = 1 - Oc.desconto;
   x[o + F.INFL] *= 1 + c.inflacao;
   x[o + F.PRECO] = Math.max(Oc.preco_min * x[o + F.INFL], x[o + F.PRECO] * (1 + c.inflacao) * real);
+  if (jogos) x[o + F.OCUP_ANT] = ocMed;
+  if (x[o + F.PUB_N]) x[o + F.PUB_ANT] = x[o + F.PUB_SOMA] / x[o + F.PUB_N];
   x[o + F.ESG] = 0; x[o + F.JOGOS] = 0; x[o + F.OCUP_SOMA] = 0;
+  x[o + F.PUB_N] = x[o + F.PUB_SOMA] = x[o + F.PUB_MAX] = x[o + F.PUB_MIN] = x[o + F.PUB_LOT] = 0;
   // Descida/subida: procura avulsa (mediana −22% → ocupação ≈ −12%: os lugares anuais reagem com 1 ano de atraso).
   if (c.desceu) x[o + F.FDIV] *= clamp(Math.exp(rng.normal(Math.log(Oc.descida.mediana), Oc.descida.desvio)), Oc.descida.min, Oc.descida.max);
   if (c.subiu) x[o + F.FDIV] = Math.min(Oc.subida_max, x[o + F.FDIV] * unif(rng, Oc.subida));
@@ -375,7 +390,7 @@ export function fechoAno(x: Float64Array, o: number, c: CtxAno, rng: Aleatorio):
   crescerBase(x, o, c.rep);
   // Início da época seguinte (limites anuais).
   x[o + F.N_INI] = x[o + F.N]; x[o + F.C_INI] = x[o + F.C]; x[o + F.G_INI] = x[o + F.G];
-  x[o + F.CAM_INI] = x[o + F.CAM]; x[o + F.SOC_INI] = x[o + F.SOC];
+  x[o + F.CAM_INI] = x[o + F.CAM]; if (!c.vendaJulho) x[o + F.SOC_INI] = x[o + F.SOC];
   x[o + F.COM_INI] = comercialAno(x, o);
   x[o + F.CAM_EPOCA] = 0; x[o + F.ROY_EPOCA] = 0; x[o + F.CHEGOU] = 0;
   return { eventos: ev, bonus, renovado };

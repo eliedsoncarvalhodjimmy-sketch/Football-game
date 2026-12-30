@@ -32,6 +32,10 @@ export interface JogoR extends Jogo {
   ev?: { m: [number[], number[]]; v: [number[], number[]]; a?: [number[], number[]] };
   /** Viagens a países distantes de cada lado [casa, fora] (Prompt 32; ausente se nenhum viajou). */
   viagens?: [ViagemJogo | null, ViagemJogo | null];
+  /** Público: [bilhetes, lotação desse dia] (Prompt 35; decidido antes de se jogar). */
+  pub?: [number, number];
+  /** Receita do jogo em casa do utilizador: [avulsos, hospitalidade] (€). */
+  rec?: [number, number];
   /** Fechado na carreira dos jogadores (contado uma vez; src/players/carreira.ts). */
   fechado?: 1;
 }

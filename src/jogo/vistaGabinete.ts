@@ -1,3 +1,4 @@
+import { vistaBilhetes, type ResultadoBilhetes, type VistaBilhetes } from './vistaBilhetes.ts';
 import { opcoesCandidatura } from '../competicoes/finaisUefa/motor.ts';
 import { NOME_COMP_FINAL } from '../config/finais_uefa.ts';
 import { NOME_PATROC } from '../economia/patrociniosUtil.ts';
@@ -108,6 +109,8 @@ export interface MensagemVista {
   /** Balneário (18/12/2026): o jogador que fala (capitão ou queixoso) e o pedido com as opções de resposta. */
   quem: (PessoaVista & { id: string; capitao: boolean }) | null;
   pedido: PedidoVista | null;
+  /** Prompt 35: cartão dos preços (só a mensagem da época em decisão) e resultado das vendas. */
+  bil: VistaBilhetes | null; bilRes: ResultadoBilhetes | null;
   /** Propostas de patrocínio ainda por fechar (21/12/2026). */
   patroc: { tipo: string; nome: string; escolha: number; recomendada: number; opcoes: { nome: string; valor: number; anos: number; texto: string }[] }[] | null;
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
@@ -226,6 +229,7 @@ export interface VistaReunioes {
 }
 
 export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?: Temporada): VistaReunioes {
+  const bil = vistaBilhetes(w, c, dia, t);
   const st = w.jogadores!;
   const g = w.gabinete;
   const cap = w.balneario?.capitaoActual(dia) ?? -1;
@@ -245,6 +249,8 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?
         return { concurso: cc.id, escolha: u?.escolha ?? null, fechada: cc.fase === 'dossiers' || cc.fase === 'decidido',
           opcoes: opcoesCandidatura(w, w.finais, cc).map((o) => ({ ...o, nome: `${NOME_COMP_FINAL[o.comp]} ${o.ano}` })) };
       })(),
+      bil: m.bil !== undefined && m.bil === bil?.ano ? bil : null,
+      bilRes: m.bilRes !== undefined && w.economia?.resultadoBilhetes?.ano === m.bilRes ? w.economia.resultadoBilhetes : null,
       patroc: m.patroc !== undefined ? (w.economia?.patrocPropostas ?? []).filter((p) => p.ano === m.patroc).map((p) => ({ tipo: p.tipo, nome: NOME_PATROC[p.tipo], escolha: p.escolha ?? p.recomendada, recomendada: p.recomendada,
         opcoes: p.opcoes.map((o) => ({ nome: o.nome, valor: o.valor, anos: o.anos, texto: [o.ucl ? `+${Math.round(o.ucl * 100)}% Champions` : '', o.uel ? `+${Math.round(o.uel * 100)}% Liga Europa` : '', o.titulo ? `+${Math.round(o.titulo * 100)}% título` : ''].filter(Boolean).join(' · ') })) })) : null,
       quem: m.quem !== undefined && st.clube[m.quem] >= 0 ? { id: st.ids[m.quem], nome: st.nomes[m.quem], cargo: `${POSICOES[st.posNat[m.quem]]}${cap === m.quem ? ' · Capitão' : ''}`, rosto: linhaJogador(w, m.quem, dia).rosto, capitao: cap === m.quem } : null,

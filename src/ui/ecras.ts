@@ -1,5 +1,6 @@
 // Ecrãs da Parte A2 (desenho do protótipo, dados reais do motor): Início, Plantel, Ficha do jogador e Táctica.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
+import { textoPrevisao, textoPublico, textoReceita } from './publico.ts';
 import { htmlEntrosamento } from './ecrasA4.ts';
 import type { Resumo, Zona } from '../jogo/sessao.ts';
 import type { VistaPlantel, VistaJogador, VistaTactica, LinhaJogador } from '../jogo/vistas.ts';
@@ -67,7 +68,7 @@ export function htmlInicio(r: Resumo) {
     <section class="c s8"><h2>Próximo jogo</h2>${p ? `<div class="proximo">
         <div class="equipa">${escudo(r.clube.cores, 52)}<b>${esc(r.clube.nome)}</b>${forma(p.formaMeu)}</div>
         <div class="vs"><div class="rot">${esc(p.comp)}</div><div class="num grande">${p.emCasa ? 'Casa' : 'Fora'}</div><div class="rot">${p.data}</div><div class="chip aviso" style="margin-top:8px">${p.dias <= 0 ? 'esta semana' : `${p.dias} dia${p.dias === 1 ? '' : 's'}`}</div></div>
-        <div class="equipa">${escudo(p.coresAdv, 52)}<b>${esc(p.adversario)}</b>${forma(p.formaAdv)}</div></div>` : '<div class="rot">Sem jogos marcados nas próximas semanas (pré-época).</div>'}</section>
+        <div class="equipa">${escudo(p.coresAdv, 52)}<b>${esc(p.adversario)}</b>${forma(p.formaAdv)}</div></div>${p.publico ? `<div class="rot pub-prev">${textoPrevisao(p.publico)}</div>` : ''}` : '<div class="rot">Sem jogos marcados nas próximas semanas (pré-época).</div>'}</section>
     <section class="c s4"><h2>Objectivo da época</h2><div class="num" style="font-size:26px;line-height:1.1">${esc(textoObjectivo(r.objectivo) ?? '—')}</div><div class="rot" style="margin-top:6px">Fixado na reunião de objectivos (1 de Julho); sem ela, pelo dono do clube.</div>
       <div class="linha-kv" style="margin-top:10px"><span class="muted">Posição actual</span><b>${r.posicao ?? '–'}.º</b></div><div class="linha-kv"><span class="muted">Reputação</span><b>${r.clube.reputacao}</b></div></section>
     <section class="c s7"><h2>${urlLogoCompeticao(r.clube.liga) ? `${logoCompeticao(r.clube.liga, r.clube.ligaNome)} ` : ''}${esc(r.clube.ligaNome)}<span class="acao" data-ir="classificacao">Ver tabela completa</span></h2>${tabelaLiga(r, false)}</section>
@@ -79,7 +80,7 @@ export function htmlInicio(r: Resumo) {
       <div class="linha-kv"><span class="muted">Dívida</span><span>${fM(f.divida)} ${f.receita > 0 ? `<span class="muted">(${v1(f.divida / f.receita)}× a receita)</span>` : ''}</span></div>` : '<div class="rot">Sem dados.</div>'}</section>
     ${destaque('Mais jogos', 'jogos', 'jogos')}${destaque('Melhores marcadores', 'golos', 'golos')}${destaque('Mais assistências', 'assist', 'assist.')}
     <section class="c s6"><h2>Tarefas pendentes</h2>${r.tarefas.length ? r.tarefas.slice(0, 7).map((t) => `<div class="linha-kv ${t.jogador ? 'clic' : ''}" ${t.jogador ? `data-jogador="${t.jogador}"` : t.tipo === 'treinador' || t.tipo === 'sugestao' ? 'data-ir="tactica"' : t.tipo === 'pretemporada' || t.tipo === 'gabinete' ? 'data-ir="reunioes"' : ''}><span><span class="chip ${chip[t.tipo]}"><span class="pt"></span>${rotTarefa[t.tipo]}</span> ${esc(t.texto)}</span><span class="muted">${esc(t.detalhe)}</span></div>`).join('') : '<div class="rot">Nada pendente.</div>'}</section>
-    <section class="c s6"><h2>Últimos resultados</h2>${r.ultimos.length ? r.ultimos.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span><b>${esc(x.casa)}</b> – <b>${esc(x.fora)}</b><div class="rot">${esc(x.comp)}</div></span><span><b class="num" style="font-size:18px">${x.emCasa ? `${x.gc}-${x.gf}` : `${x.gf}-${x.gc}`}</b> <span class="res ${x.resultado}">${x.resultado}</span></span></div>`).join('') : '<div class="rot">A época ainda não começou para o clube.</div>'}
+    <section class="c s6"><h2>Últimos resultados</h2>${r.ultimos.length ? r.ultimos.map((x) => `<div class="jogo-l"><span class="muted">${x.data}</span><span><b>${esc(x.casa)}</b> – <b>${esc(x.fora)}</b><div class="rot">${esc(x.comp)}</div>${x.publico?.pub ? `<div class="rot">${textoPublico(x.publico.pub)}</div>` : ''}${x.publico?.receita ? `<div class="rot">${textoReceita(x.publico.receita)}</div>` : ''}</span><span><b class="num" style="font-size:18px">${x.emCasa ? `${x.gc}-${x.gf}` : `${x.gf}-${x.gc}`}</b> <span class="res ${x.resultado}">${x.resultado}</span></span></div>`).join('') : '<div class="rot">A época ainda não começou para o clube.</div>'}
       <div class="rot" style="margin-top:8px">As notícias chegam com o motor de imprensa (Bloco C).</div></section>
   </div>`;
 }

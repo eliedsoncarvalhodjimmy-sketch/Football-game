@@ -3,6 +3,7 @@
 // enquanto o dia corre (posições a cada segundo, acontecimentos, estatísticas e notas a cada minuto) e só o reproduz:
 // nada se volta a simular na página. Painéis como num centro de jogo: marcador com marcadores e assistências, relato,
 // mini-campo, estatísticas, lances (golos, cartões, lesões, substituições), equipas com notas, banco e outros jogos.
+import { curtoPublico, textoPublico } from './publico.ts';
 import type { InfoJogo2D, VistaJogo2D } from '../jogo/sessao.ts';
 import type { CabecalhoFilme, EventoFilme, PedacoFilme, PessoaFilme, EstatJogo2D } from '../match/jogo2d.ts';
 import type { AudioManager } from '../audio/AudioManager.ts';
@@ -109,7 +110,7 @@ export class CentroJogo {
     el.className = 'centro-jogo';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `${info.nomes[0]} contra ${info.nomes[1]}`);
     const vels = CENTRO_JOGO.velocidades;
-    el.innerHTML = `<div class="cj-topo"><span>${esc(info.competicao)} · ${esc(info.data)}</span><button class="btn" id="cj-fechar" hidden>Fechar</button></div>
+    el.innerHTML = `<div class="cj-topo"><span>${esc(info.competicao)} · ${esc(info.data)}${info.pub ? `<small class="cj-pub">${info.estadio ? `${esc(info.estadio)} · ` : ''}${textoPublico(info.pub)}</small>` : ''}</span><button class="btn" id="cj-fechar" hidden>Fechar</button></div>
       <div class="cj-placar">
         <div class="cj-tv">${htmlMarcador(this.tv)}</div>
         <div class="cj-eq">${escudo(info.cores[0], 34)}<b>${esc(info.nomes[0])}</b><div class="cj-marc" id="cj-m0"></div></div>
@@ -444,7 +445,7 @@ export class CentroJogo {
       }).join('') : '<p class="cj-vazio">Sem outros jogos neste dia.</p>';
       // 22/12/2026: no fim, o resumo da jornada/eliminatória (jogados e por jogar).
       if (acabou && v.ronda && v.ronda.jogos.length > 1) {
-        q('#cj-outros').innerHTML = `<p class="cj-ronda-tit"><b>${esc(v.ronda.titulo)}</b></p>` + v.ronda.jogos.map((o) => `<div class="cj-outro${o.meu ? ' meu' : ''}"><span>${esc(o.casa)}</span><b>${o.r ?? `<small>${esc(o.quando)}</small>`}</b><span>${esc(o.fora)}${o.nota ? ` <small class="muted">(${esc(o.nota)})</small>` : ''}</span></div>`).join('');
+        q('#cj-outros').innerHTML = `<p class="cj-ronda-tit"><b>${esc(v.ronda.titulo)}</b></p>` + v.ronda.jogos.map((o) => `<div class="cj-outro${o.meu ? ' meu' : ''}"><span>${esc(o.casa)}</span><b>${o.r ?? `<small>${esc(o.quando)}</small>`}</b><span>${esc(o.fora)}${o.nota ? ` <small class="muted">(${esc(o.nota)})</small>` : ''}</span>${o.r ? curtoPublico(o.pub) : ''}</div>`).join('');
       }
     }
   }

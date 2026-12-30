@@ -10,6 +10,7 @@ import { MUNDO } from '../config/mundo.ts';
 import { importarFm27 } from '../fm27/importador.ts';
 import { RAIZ_REPO } from '../data/fonteNode.ts';
 import { ligarStaffAoMapa } from '../fm27/staff.ts';
+import { aplicarBilhetesReais } from '../fm27/bilhetes.ts';
 import { clubesDaCamada, converterTitulos } from '../fm27/titulos.ts';
 import type { FicheiroPalmares } from '../fm27/palmares.ts';
 import { STAFF_SAVE } from '../dadosReais/importarZip.ts';
@@ -40,6 +41,8 @@ if (existsSync(join(pasta, F.selecoes))) writeFileSync(join(saida, '_fm27/seleco
 if (existsSync(join(pasta, F.arranque))) writeFileSync(join(saida, '_fm27/arranque.json'), JSON.stringify(JSON.parse(ler(F.arranque))));
 // OVR e POT dos treinadores de topo (Prompt 30).
 if (existsSync(join(pasta, F.staff_topo))) writeFileSync(join(saida, '_fm27', F.staff_topo), ler(F.staff_topo));
+// Bilhetes de época reais (Prompt 35): colunas de financas.csv.
+if (existsSync(join(pasta, F.bilhetes)) && existsSync(join(pasta, F.clubes_fm27))) for (const [cam, txt] of Object.entries(aplicarBilhetesReais(ficheiros, ler(F.bilhetes), ler(F.clubes_fm27)).mudados)) { ficheiros[cam] = txt; writeFileSync(join(saida, cam), txt); }
 // Títulos reais dos clubes (Prompt 29).
 if (existsSync(join(pasta, F.titulos)) && existsSync(join(pasta, F.clubes_fm27))) {
   const x = converterTitulos(ler(F.titulos), clubesDaCamada(ficheiros), ler(F.clubes_fm27), ler(F.clubes_reais), null, existsSync(join(pasta, F.palmares)) ? JSON.parse(ler(F.palmares)) as FicheiroPalmares : null);

@@ -1,6 +1,8 @@
 // Ponto de entrada do motor. O mundo avança semana a semana por data real
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
+import { diaBilhetes } from '../economia/bilhetes35Motor.ts';
+import { mensagemBilhetes } from '../gabinete/bilhetes.ts';
 import { registoCarga } from '../match/registoCarga.ts';
 import { semanaCoesao } from '../equipa/entrosamento.ts';
 import { diaFinais } from '../competicoes/finaisUefa/motor.ts';
@@ -121,6 +123,8 @@ export class Simulador {
     if (d < 6) this.w.mercado?.dia(this.segunda, this.segunda + d);
     // Prompt 32: história diária da carga do plantel do utilizador.
     { const u = this.w.motor?.clubeUtilizador ?? -1; if (u >= 0 && this.w.jogadores) registoCarga(this.w).dia(this.w, u, this.segunda + d); }
+    // Prompt 35: bilhetes de época e quotas (o dia que começa): preços a 15 de Junho, venda de todos os clubes a 15 de Julho.
+    for (const q of diaBilhetes(this.w, this.segunda + d + 1, this.temporadas)) mensagemBilhetes(this.w, this.w.motor!.clubeUtilizador, this.segunda + d + 1, q);
     // Gabinete (16/12/2026): análises, reuniões, alertas e antevisões no próprio dia.
     this.w.gabinete?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
     // Balneário (18/12/2026): queixas, folga, bónus do capitão e prazos dos pedidos.

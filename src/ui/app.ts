@@ -1,3 +1,4 @@
+import { textoPrevisao } from './publico.ts';
 import { iniciarPacoteImagens } from './pacoteImagens.ts';
 declare const __FUTCEO_VERSAO__: string;
 import type { EscolhaTreino } from '../config/condicao.ts';
@@ -618,7 +619,7 @@ function painelSim() {
   if (SIM.aCorrer) h = `<div class="c2-rot">A simular dia a dia…</div><b>${esc(r.data)}</b><button class="btn" data-sim="parar">Parar</button>`;
   else if (SIM.jogo) {
     const j = SIM.jogo;
-    h = `<div class="c2-rot">Dia de jogo · ${esc(j.comp)}</div><b>${esc(j.casa)} – ${esc(j.fora)}</b><div class="c2-rot">O jogo só é simulado com a tua autorização. Podes mexer na táctica antes.</div>
+    h = `<div class="c2-rot">Dia de jogo · ${esc(j.comp)}</div><b>${esc(j.casa)} – ${esc(j.fora)}</b>${j.publico ? `<div class="c2-rot">${textoPrevisao(j.publico)}</div>` : ''}<div class="c2-rot">O jogo só é simulado com a tua autorização. Podes mexer na táctica antes.</div>
       <button class="btn prim" data-sim="jogar">Jogar</button><button class="btn" data-sim-ir="plantel">Ver a equipa</button>`;
   } else if (SIM.avisos.length) {
     h = `<div class="c2-rot">Simulação parada · ${esc(r.data)}</div><ul class="c2-avisos">${SIM.avisos.slice(0, 6).map((a) => `<li><button class="c2-aviso" data-sim-ir="${SIM.avisos.indexOf(a)}">${esc(a.texto)}</button></li>`).join('')}${SIM.avisos.length > 6 ? `<li class="c2-rot">e mais ${SIM.avisos.length - 6}</li>` : ''}</ul>

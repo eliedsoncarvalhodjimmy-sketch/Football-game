@@ -56,6 +56,8 @@ export interface Lado {
   /** O staff neste jogo (Prompt 31): o modo rápido lê os multiplicadores, o motor 2D as fases e os duelos. */
   staff?: StaffLado | null;
   /** Prompt 32: viagem distante, próximo jogo e limites de minutos deste lado. */
+  /** Prompt 35: público do jogo face ao habitual em casa (multiplica pouco os golos da casa; 1 = o habitual). */
+  ambiente?: number;
   viagem?: ViagemClube | null; proximos?: readonly ProximoJogo[]; importancia?: number; limite?: (j: number) => number; perfil?: string;
   /** O que pesou na escolha e quem podia ser escolhido (para explicar as alterações). */
   orient?: OrientacaoOnze; convocaveis?: readonly number[];
@@ -166,6 +168,7 @@ export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: R
   if (lg >= 0 && lg === w.liga[fora.clube]) { const g = GOLOS_LIGA[w.ligas[lg].regras.id] ?? 1; l *= g; m *= g; }
   // Prompt 23: relvado, estado do estádio e pista (pequeno).
   if (!neutro && w.economia && casa.clube < w.economia.clubes.n) l *= modificadorCasa(w.economia.clubes.p23, casa.clube * N23);
+  if (!neutro) l *= casa.ambiente ?? 1;
   if (saoRivais(w, casa.clube, fora.clube)) {
     // Jogos importantes (Prompt 13): nos derbies, quem cresce nos grandes jogos ataca melhor (±5%).
     const imp = (l: Lado) => factorImportante(l.escolha.onze.jogadores.reduce((x, j) => x + w.jogadores!.oculto(j, 'jim'), 0) / l.escolha.onze.jogadores.length);

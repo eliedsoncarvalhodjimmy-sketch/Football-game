@@ -2,6 +2,8 @@
 // fora ou digressão, cada um com a razão); o utilizador ajusta e aprova (comando `planoPretemporada`). Sem aprovação, o
 // plano do treinador é adoptado quando chega o 1.º amigável. Os amigáveis dão minutos, entrosamento, receitas e
 // carga física como os outros jogos (Prompt 32: ritmo, cansaço e, nas digressões distantes, a viagem); no fim, o treinador avalia os jovens e os reforços. Determinístico (semente).
+import { partesJogo } from '../economia/bilhetes35Motor.ts';
+import { publicoDe } from '../economia/publicoJogo.ts';
 import { PRETEMPORADA as P } from '../config/pretemporada.ts';
 import { modelo } from '../engine/calendar/scheduler.ts';
 import { Rng } from '../core/rng.ts';
@@ -27,6 +29,8 @@ export interface Amigavel {
   /** Razão do treinador (vazia nos jogos acrescentados pelo utilizador). */
   razao: string;
   resultado?: { gm: number; gs: number };
+  /** Prompt 35: público e lotação (jogos em casa). */
+  pub?: [number, number];
   /** Viagem a um país distante (Prompt 32). */
   viagem?: { para: string; km: number; fusos: number };
 }
@@ -213,7 +217,12 @@ export class PreTemporada {
     if (e) {
       const R = P.receitas;
       const rot = `Amigável: ${w.clubes[c].nome} – ${w.clubes[a.adv].nome}`;
-      if (a.local === 'casa') { const v = Math.round(e.receitaJogo(c, a.adv, 'liga') * R.bilheteira_casa); e.clubes.lancar(c, 'bilheteira', v, rot); p.receitas += v; }
+      if (a.local === 'casa') {
+        // Prompt 35: público do amigável (15 a 60% da procura de um jogo da liga) aos preços de taça.
+        const pub = publicoDe(w, { casa: c, fora: a.adv, tipo: 'amigavel', dia: a.dia, chave: `ami|${a.dia}|${c}|${a.adv}` }), q = partesJogo(e, c, 'taca', pub.total, 0), v = Math.round(q.avulsos), h = Math.round(q.hospitalidade);
+        a.pub = [pub.total, pub.lotacao];
+        e.clubes.lancar(c, 'bilheteira', v, rot); e.clubes.lancar(c, 'hospitalidade', h, rot); p.receitas += v + h;
+      }
       else { const v = Math.round((R.cachet_base + R.cachet_por_ponto * Math.max(0, w.reputacao[c] - 20)) * (a.local === 'neutro' ? R.mult_digressao : 1)); e.clubes.lancar(c, 'outras', v, rot); p.receitas += v; }
     }
   }

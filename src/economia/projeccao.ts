@@ -2,6 +2,8 @@
 // (vender um jogador, subir os bilhetes, falhar a Europa, renegociar como o director aconselha). As prestações saem dos
 // contratos reais (juros e capital, pagamentos finais incluídos). Também o painel da Direcção: directiva de vendas e
 // pedido de verba extra ao accionista de referência.
+import { BILHETES } from '../config/bilhetesEpoca.ts';
+import { F, N_F } from './adeptos22.ts';
 import { adeptosActivos } from './adeptos.ts';
 import { CUSTOS_CLUBE, DESPESAS as DP } from '../config/economia.ts';
 import { ECRA_FINANCAS as EF, DIRECCAO as DR, ANGARIACAO as AG, ACCOES_CRISE as AC, ATRASOS as ATR } from '../config/dividas.ts';
@@ -71,6 +73,13 @@ function receitaEuropa(e: Economia, c: number): number {
   return e.europaUltima.get(c) ?? 0;
 }
 
+/** Mês da projecção (1–12) em que cai a venda de 15 de Julho. */
+function mesDaVenda(dia: number): number {
+  const a = new Date(dia * 864e5).getUTCFullYear(), [mm, dd] = BILHETES.datas.resultado, d = (y: number) => Date.UTC(y, mm - 1, dd) / 864e5;
+  const q = d(a) > dia ? d(a) : d(a + 1);
+  return Math.min(12, Math.floor((q - dia) / (365 / 12)) + 1);
+}
+
 export function projectar(e: Economia, c: number, dia: number, cen: Cenarios = {}): Projeccao {
   const s = e.clubes;
   // Custos operacionais + outros salários (CUSTOS_CLUBE) e, em média, viagens, bónus, multas e imposto sobre o lucro.
@@ -98,15 +107,18 @@ export function projectar(e: Economia, c: number, dia: number, cen: Cenarios = {
     }
     if (!a.recomendacoes.length) notas.push(e.gestaoDividas.director(c) ? 'Renegociar: o director não recomenda nenhuma renegociação.' : 'Renegociar: sem Director Financeiro não há recomendação.');
   }
-  const receitaMes = (receitaAno * (1 - imposto)) / 12, despesaMes = despesaAno / 12;
+  // Prompt 35: bilhetes de época e quotas entram de uma vez a 15 de Julho (gravações de antes: ao mês até lá).
+  const x = s.p22, o = c * N_F, lote = Math.min(receitaAno, x[o + F.LA] * x[o + F.P_LA] + x[o + F.SOC] * x[o + F.QUOTA]) * (1 - imposto), mLote = mesDaVenda(dia);
+  const receitaMes = (receitaAno * (1 - imposto) - lote) / 12, despesaMes = despesaAno / 12;
   const meses: MesProjectado[] = [];
   const epocas: Projeccao['epocas'] = [];
   let acR = 0, acD = 0, acP = 0;
   for (let m = 1; m <= 36; m++) {
     const p = pagarMes(ks);
-    caixa += receitaMes - despesaMes - p;
-    acR += receitaMes; acD += despesaMes; acP += p;
-    if (m <= 12) meses.push({ mes: m, receita: Math.round(receitaMes), despesa: Math.round(despesaMes), prestacoes: Math.round(p), saldo: Math.round(caixa) });
+    const rm = receitaMes + (m % 12 === mLote % 12 ? lote : 0);
+    caixa += rm - despesaMes - p;
+    acR += rm; acD += despesaMes; acP += p;
+    if (m <= 12) meses.push({ mes: m, receita: Math.round(rm), despesa: Math.round(despesaMes), prestacoes: Math.round(p), saldo: Math.round(caixa) });
     if (m % 12 === 0) { epocas.push({ epoca: m / 12, receita: Math.round(acR), despesa: Math.round(acD), prestacoes: Math.round(acP), saldo: Math.round(caixa) }); acR = acD = acP = 0; }
   }
   return { meses, epocas, notas };

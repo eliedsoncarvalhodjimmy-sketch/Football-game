@@ -1,5 +1,6 @@
 // Ecrãs da Parte A4 (desenho do protótipo, dados reais do motor): Staff, Finanças e Conselho, Infraestruturas,
 // Competições e Escritório. Só HTML; os eventos são ligados em eventosA4.ts.
+import { curtoPublico, htmlTabelaPublico } from './publico.ts';
 import type { VistaEntrosamento } from '../jogo/vistaEntrosamento.ts';
 import { tabelaBalanco } from './ecraFinancas.ts';
 import type { VistaFilosofia, VistaMembroStaff, VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
@@ -203,7 +204,7 @@ export interface UiComp extends UiJornadas { comp: string; tab: string; premio: 
   /** Fase escolhida nas continentais ('' = fase de liga ou a primeira). */
   fase?: string;
   /** Tabela (24/12/2026): vista clássica ou "Plantel e projecção", e o clube com o porquê da projecção aberto. */
-  vistaTab?: 'class' | 'proj'; projDet?: string }
+  vistaTab?: 'class' | 'proj' | 'pub'; projDet?: string }
 const ZONA_TL: Record<string, string> = { oitavos: 'ucl', po_ko: 'playoff', ucl: 'ucl', uel: 'uel', uecl: 'uecl', cont: 'ucl', sobe: 'ucl', po_sobe: 'uel', po_desce: 'playoff', desce: 'desc' };
 
 export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
@@ -243,17 +244,18 @@ export function htmlCompeticoes(v: VistaCompeticoes, ui: UiComp) {
   const fase = nomesF.includes(ui.fase ?? '') ? ui.fase! : v.fases.at(-1)?.nome ?? nomesF[0] ?? '';
   const filtroF = nomesF.length > 1 ? `<div class="filtros"><div class="seg" role="group" aria-label="Fase">${nomesF.map((n) => `<button data-fasec="${esc(n)}" class="${n === fase ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div>` : '';
   if (nomesF.length && fase !== 'Fase de liga' && fase !== 'Jogos') return cab + filtroF + htmlFaseKO(v.sel, nomeSel, fase, v.fases.find((x) => x.nome === fase)?.eliminatorias ?? []);
-  if (v.tabela && ui.vistaTab === 'proj') return cab + filtroF + segTabela(ui) + htmlTabelaProjecao(v, ui);
-  if (v.tabela) return cab + filtroF + segTabela(ui) + `<section class="tabela-liga">
+  if (v.publico && ui.vistaTab === 'pub') return cab + filtroF + segTabela(ui, true) + htmlTabelaPublico(v.publico, escudo, esc);
+  if (v.tabela && ui.vistaTab === 'proj') return cab + filtroF + segTabela(ui, !!v.publico) + htmlTabelaProjecao(v, ui);
+  if (v.tabela) return cab + filtroF + segTabela(ui, !!v.publico) + `<section class="tabela-liga">
     <div class="tl-linha tl-cab"><span class="tl-pos">Pos</span><span class="tl-clube"></span><span>J</span><span>V</span><span>E</span><span>D</span><span class="tl-g" title="Golos marcados">GM</span><span class="tl-g" title="Golos sofridos">GS</span><span title="Diferença de golos">DG</span><span class="tl-pts">Pts</span></div>
     ${v.tabela.map((t) => `<div class="tl-linha ${t.meu ? 'meu' : ''}"><span class="tl-pos z-${ZONA_TL[t.zona] ?? 'nada'}">${String(t.pos).padStart(2, '0')}</span><span class="tl-clube clube-lig" data-clube="${esc(t.id)}" role="link" tabindex="0">${escudo(t.cores, 22)}<b>${esc(t.clube)}</b></span><span>${t.j}</span><span>${t.v}</span><span>${t.e}</span><span>${t.d}</span><span class="tl-g">${t.gm}</span><span class="tl-g">${t.gs}</span><span>${t.gm - t.gs > 0 ? '+' : ''}${t.gm - t.gs}</span><span class="tl-pts">${t.pts}</span></div>`).join('')}
   </section>${v.faseLiga ? `<div class="tl-leg"><span><i class="z-ucl"></i>${v.faseLiga.directos[0]}.º–${v.faseLiga.directos[1]}.º: oitavos-de-final</span><span><i class="z-playoff"></i>${v.faseLiga.playoff[0]}.º–${v.faseLiga.playoff[1]}.º: play-off</span><span><i class="z-nada"></i>Eliminados</span></div>` : ''}`;
   if (taca && !v.fases.length) return cab + `<section class="c"><div class="rot">${v.tipoSel === 'supertaca' ? 'Supertaça sem participantes nesta época.' : v.tipoSel === 'taca' ? 'A taça ainda não começou: as eliminatórias aparecem aqui à medida que são sorteadas.' : 'Ainda sem participantes: as eliminatórias aparecem aqui quando forem conhecidos.'}</div></section>`;
-  return cab + filtroF + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa, 20)} – ${nomeClube(x.idFora, x.fora, x.coresFora, 20)}</span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
+  return cab + filtroF + `<section class="c"><h2>Jogos</h2>${v.jogos.map((x) => `<div class="jogo-l ${x.meu ? 'meu-l' : ''}"><span class="muted">${x.data}<div class="rot">${x.ronda}</div></span><span>${nomeClube(x.idCasa, x.casa, x.coresCasa, 20)} – ${nomeClube(x.idFora, x.fora, x.coresFora, 20)}${x.pub ? `<div>${curtoPublico(x.pub)}</div>` : ''}</span><span><b class="num" style="font-size:18px">${x.res || '—'}</b></span></div>`).join('') || '<div class="rot">Ainda sem jogos nesta competição (ou não é desta época).</div>'}</section>`;
 }
 
 /** Alternador da tabela (24/12/2026): Classificação | Plantel e projecção. */
-const segTabela = (ui: UiComp) => `<div class="filtros"><div class="seg" role="group" aria-label="Vista da tabela"><button data-vtab="class" class="${ui.vistaTab !== 'proj' ? 'on' : ''}">Classificação</button><button data-vtab="proj" class="${ui.vistaTab === 'proj' ? 'on' : ''}">Plantel e projecção</button></div></div>`;
+const segTabela = (ui: UiComp, pub: boolean) => `<div class="filtros"><div class="seg" role="group" aria-label="Vista da tabela"><button data-vtab="class" class="${ui.vistaTab !== 'proj' && !(pub && ui.vistaTab === 'pub') ? 'on' : ''}">Classificação</button><button data-vtab="proj" class="${ui.vistaTab === 'proj' ? 'on' : ''}">Plantel e projecção</button>${pub ? `<button data-vtab="pub" class="${ui.vistaTab === 'pub' ? 'on' : ''}">Público</button>` : ''}</div></div>`;
 
 /** Vista "Plantel e projecção": posição projectada (fixa desde a data da projecção) contra a actual, tamanho do plantel,
  *  nacionais, idade média e folha salarial actual. Tocar na projecção mostra o porquê (três ordens e a nota). */

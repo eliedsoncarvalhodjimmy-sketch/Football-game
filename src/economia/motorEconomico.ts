@@ -50,6 +50,9 @@ import { VendasCamisolas } from './camisolas.ts';
 import { E22, ANCORAS_22, CHOQUES_22, PAIS_MACRO, type Ancora22 } from '../config/economia22.ts';
 import { aplicarPropostas, bonusTermos, NOME_PATROC, type PropostaPatroc, type TermosPatroc } from './patrociniosUtil.ts';
 import { MACRO_22 } from './ligasEconomia.ts';
+import { BILHETES } from '../config/bilhetesEpoca.ts';
+import { precoSentido } from './bilhetes35.ts';
+import { acertoMensal, calibrar35, fraccaoLugares, jogosCasaLiga, partesJogo, refLugar, type DecisaoBilhetes, type ResultadoBilhetes } from './bilhetes35Motor.ts';
 import { G as G23, N23, factorAmbiente, factorAluguer, factorHospitalidade, factorCapacidade, registarPressao } from './infra23.ts';
 import { iniciar23, calibrar23, semana23, licenca23, fecharEpoca23, decidirObraIA, obraBloco, suspenderBlocos, efeitoCamposTreino, efeitoGinasio, efeitoClinica, efeitoReabilitacao } from './infra23Motor.ts';
 import { INSTALACOES } from '../config/infraestruturas/instalacoes.ts';
@@ -681,7 +684,13 @@ export class Economia {
   bilheteiraPrevista(c: number): number {
     const l = this.w.liga[c];
     if (l < 0) return 0;
-    return this.jogosCasaPrevistos(c) * this.receitaJogo(c, -1, 'liga') + this.quotasAno(c);
+    const s = this.clubes, x = s.p22, o = c * N_F;
+    if (!(x[o + F.KA] > 0)) return this.jogosCasaPrevistos(c) * this.receitaJogo(c, -1, 'liga') + this.quotasAno(c);
+    // Prompt 35: bilhetes de época + avulsos e hospitalidade dos jogos da liga + 2 jogos de taça + quotas. Com a venda da
+    // época ainda por fazer contam os preços de referência.
+    const porVender = !x[o + F.MENSAL] && x[o + F.VENDA_ANO] !== epocaDoClube(this.w, c), J = jogosCasaLiga(this.w, l);
+    const total = s.capacidade[c] * factorCapacidade(s.p23, c * N23) * this.ocupacaoJogo(c, -1, 'liga'), r = partesJogo(this, c, 'liga', total, x[o + F.LA]);
+    return x[o + F.LA] * (porVender ? refLugar(this, c) : x[o + F.P_LA]) + J * (r.avulsos + r.hospitalidade) + (this.jogosCasaPrevistos(c) - J) * this.receita22(c, 'liga', total) + x[o + F.SOC] * (porVender ? x[o + F.QREF] : x[o + F.QUOTA]);
   }
 
   jogosCasaPrevistos(c: number): number {
@@ -788,10 +797,23 @@ export class Economia {
       });
     }
     for (let c = n0; c < n; c++) this.dividirComercial22(c, financas.get(w.clubes[c].id));
+    // Prompt 35: bilhetes de época, avulsos, hospitalidade e quotas ao preço de referência = o dia de jogo calibrado acima.
+    calibrar35(this, n0, n, financas as Map<string, Record<string, string | undefined>>);
     for (let c = n0; c < n; c++) s.receitaPrevista[c] = this.estimarReceita(c);
   }
 
-  /** Preço dos bilhetes escolhido pelo utilizador (multiplicador; 1 = o preço base do clube). */
+  /** Prompt 35: preços da próxima época por decidir (ou decididos) e o último resultado, do clube do utilizador; clubes a jogar
+   *  à porta fechada (jogos que faltam). */
+  decisaoBilhetes: DecisaoBilhetes | null = null;
+  resultadoBilhetes: ResultadoBilhetes | null = null;
+  portaFechada = new Map<number, number>();
+  /** OVR (1–20) de quem trata da bilheteira: director comercial, senão o financeiro; null = ninguém. */
+  ovrComercial(c: number): number | null {
+    const l = this.staff.porClube[c] ?? [], m = l.find((x) => x.cargo === 'diretor_comercial') ?? l.find((x) => x.cargo === 'diretor_financeiro');
+    return m ? m.nivel : null;
+  }
+
+  /** Preço dos bilhetes avulsos escolhido pelo utilizador (multiplicador; 1 = o preço base do clube). */
   precoBilhete = new Map<number, number>();
 
   /** Lança a obra do tipo dado (próximo nível): custo pago por semana até ao fim. */
@@ -850,20 +872,32 @@ export class Economia {
 
   /** Receita de um jogo em casa (adversário −1 = médio): público × preço × (1 + hospitalidade). */
   receitaJogo(c: number, adv: number, tipo: 'liga' | 'taca' | 'continental' | 'playoff', dia?: number): number {
-    const w = this.w, s = this.clubes;
+    const s = this.clubes;
     if (c >= s.n) return 0;
+    const lugares = s.capacidade[c] * factorCapacidade(s.p23, c * N23), total = lugares * this.ocupacaoJogo(c, adv, tipo, dia);
+    if (s.p22[c * N_F + F.KA] > 0) { const r = partesJogo(this, c, tipo, total, s.p22[c * N_F + F.LA]); return r.avulsos + r.hospitalidade + r.lugares; }
+    return this.receita22(c, tipo, total) * (this.precoBilhete.get(c) ?? 1);
+  }
+
+  /** Receita de `total` adeptos aos preços do Prompt 22 (bilhete médio e hospitalidade juntos): base da calibração do dia de jogo. */
+  private receita22(c: number, tipo: 'liga' | 'taca' | 'continental' | 'playoff', total: number): number {
+    const s = this.clubes;
+    let p = this.precoBase(c);
+    if (tipo === 'continental') p *= B.preco_continental;
+    else if (tipo === 'taca') p *= B.preco_taca;
+    else if (tipo === 'playoff') p *= B.preco_playoff;
+    return total * p * (1 + s.p22[c * N_F + F.HOSP] * factorHospitalidade(s.p23, c * N23));
+  }
+
+  /** Bilhete médio de um jogo da liga do clube (€), sem o preço escolhido pelo utilizador. */
+  precoBase(c: number): number {
+    const w = this.w, s = this.clubes;
     const rep = w.reputacao[c];
     const ind = indiceRiqueza(w, c);
     const x = s.p22, o = c * N_F;
     let preco = B.preco_base * Math.pow(ind / 100, B.expoente_riqueza) * (B.piso_preco_reputacao + (1 - B.piso_preco_reputacao) * rep / 100);
     preco *= 1 + EI.estadio_preco * (this.nivel(c, 'estadio') - 5);
-    if (tipo === 'continental') preco *= B.preco_continental;
-    else if (tipo === 'taca') preco *= B.preco_taca;
-    else if (tipo === 'playoff') preco *= B.preco_playoff;
-    preco *= (this.precoBilhete.get(c) ?? 1) * (x[o + F.PRECO] || 1);
-    preco *= this.factorBilhete.get(c) ?? 1;
-    const lugares = s.capacidade[c] * factorCapacidade(s.p23, c * N23);
-    return lugares * this.ocupacaoJogo(c, adv, tipo, dia) * preco * (1 + x[o + F.HOSP] * factorHospitalidade(s.p23, c * N23));
+    return preco * (x[o + F.PRECO] || 1) * (this.factorBilhete.get(c) ?? 1);
   }
 
   // ---------------------------------------------------------------- semana e mês
@@ -920,15 +954,25 @@ export class Economia {
       if (j.neutro || w.liga[j.casa] < 0) continue;
       const tipo = sup ? 'taca' : CONTINENTAIS.has(j.comp) ? 'continental' : this.ligaIds.has(j.comp) ? 'liga' : j.comp.includes('PO') || j.comp.includes('BAR') ? 'playoff' : 'taca';
       const diaJ = j.diaAbs ?? segunda;
-      this.receber(j.casa, 'bilheteira', this.receitaJogo(j.casa, j.fora, tipo, diaJ));
+      // Prompt 35: público do jogo (já decidido antes de se jogar); na liga o titular do bilhete de época já pagou em Julho.
+      const oJ = j.casa * N_F, lot = s.capacidade[j.casa] * factorCapacidade(s.p23, j.casa * N23);
+      const total = j.pub ? j.pub[0] : lot * this.ocupacaoJogo(j.casa, j.fora, tipo, diaJ), r = partesJogo(this, j.casa, tipo, total, s.p22[oJ + F.LA]);
+      this.receber(j.casa, 'bilheteira', r.avulsos);
+      this.receber(j.casa, 'hospitalidade', r.hospitalidade);
+      if (j.casa === w.motor?.clubeUtilizador) j.rec = [Math.round(r.avulsos), Math.round(r.hospitalidade)];
+      if (this.portaFechada.has(j.casa)) { const k = this.portaFechada.get(j.casa)! - 1; if (k > 0) this.portaFechada.set(j.casa, k); else this.portaFechada.delete(j.casa); }
+      if (r.lugares > 0 && s.p22[oJ + F.MENSAL]) this.receber(j.casa, 'bilhetes_epoca', r.lugares);
       if (tipo === 'liga' && j.casa < s.n) {
         // Ocupação da época (preço do ano seguinte): jogos esgotados e média.
-        const oc = this.ocupacaoJogo(j.casa, j.fora, tipo, diaJ), o = j.casa * N_F;
+        const oc = total / Math.max(1, j.pub?.[1] ?? lot), o = oJ, x = s.p22;
         // Prompt 23: procura do jogo antes do limite da lotação (pressão de lotação).
         const capEf = s.capacidade[j.casa] * factorCapacidade(s.p23, j.casa * N23);
         registarPressao(s.p23, j.casa * N23, this.procuraJogo(j.casa, j.fora, tipo, diaJ), Math.max(1, capEf));
         s.p22[o + F.JOGOS]++; s.p22[o + F.OCUP_SOMA] += oc;
         if (oc >= E22.ocupacao.esgotado) s.p22[o + F.ESG]++;
+        x[o + F.PUB_N]++; x[o + F.PUB_SOMA] += total; x[o + F.PUB_LOT] += j.pub?.[1] ?? lot;
+        if (total > x[o + F.PUB_MAX]) x[o + F.PUB_MAX] = total;
+        if (!x[o + F.PUB_MIN] || total < x[o + F.PUB_MIN]) x[o + F.PUB_MIN] = total;
       }
     }
   }
@@ -1073,10 +1117,11 @@ export class Economia {
       const reps = cs.map((c) => w.reputacao[c]), mu = reps.reduce((p, q) => p + q, 0) / reps.length;
       const sd = Math.sqrt(reps.reduce((p, q) => p + (q - mu) ** 2, 0) / reps.length) || 1;
       const alvo = cfg?.ocupacao_media_alvo ?? Oc.generica.ocupacao;
+      const ordRep = [...L.clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a] || a - b), frac = new Map(cs.map((c) => [c, fraccaoLugares(L.regras.id, ordRep.indexOf(c))]));
       const definir = (aa: number) => {
         for (const c of cs) {
-          const o = c * N_F, cap = Math.max(1, s.capacidade[c]), D = Math.exp(aa + Oc.dispersao * (w.reputacao[c] - mu) / sd) * cap;
-          x[o + F.LA] = Math.min(E22.lugares.tecto * cap, E22.lugares.fraccao * Math.min(D, cap));
+          const o = c * N_F, cap = Math.max(1, s.capacidade[c]), fr = frac.get(c)!, D = Math.exp(aa + Oc.dispersao * (w.reputacao[c] - mu) / sd) * cap;
+          x[o + F.LA] = Math.min(E22.lugares.tecto * cap, fr * Math.min(D, cap));
           x[o + F.AVULSA0] = Math.max(0, D - x[o + F.LA]);
           x[o + F.C_REF] = x[o + F.C];
         }
@@ -1114,7 +1159,7 @@ export class Economia {
       if (fG !== undefined) x[o + F.G] = Math.max(0, fG);
       if (fC !== undefined) x[o + F.C_REF] = x[o + F.C];
       const la = num('lugares_anuais');
-      if (la !== undefined) { const D = x[o + F.LA] + x[o + F.AVULSA0]; x[o + F.LA] = clamp(la, 0, s.capacidade[c]); x[o + F.AVULSA0] = Math.max(0, D - x[o + F.LA]); }
+      if (la !== undefined) { const D = x[o + F.LA] + x[o + F.AVULSA0]; x[o + F.LA] = clamp(la, 0, s.capacidade[c]); x[o + F.AVULSA0] = Math.max(0, Math.max(D, Math.min(s.capacidade[c], x[o + F.LA] / BILHETES.tecto)) - x[o + F.LA]); }
       x[o + F.FILA] = num('fila_espera') ?? 0;
       x[o + F.UNID0] = num('camisolas_ano') ?? x[o + F.UNID0];
       s.adeptos[c] = x[o + F.N] + x[o + F.C] + x[o + F.G];
@@ -1182,18 +1227,21 @@ export class Economia {
       if (w.liga[c] < 0) continue;
       const o = c * N_F;
       if (!x[o + F.INICIADO]) continue;
-      const r = passoMes(x, o, { mes, ano, rep: w.reputacao[c], forma: s.forma[c] || x[o + F.FORMA_ESP], saude: s.administracaoAte[c] ? 3 : s.saude[c], estrelaAlvo: this.estrelaAlvo(c), precoRel: this.precoRelativo(c) });
+      const r = passoMes(x, o, { mes, ano, rep: w.reputacao[c], forma: s.forma[c] || x[o + F.FORMA_ESP], saude: s.administracaoAte[c] ? 3 : s.saude[c], estrelaAlvo: this.estrelaAlvo(c), precoRel: precoSentido(x, o, this.precoRelativo(c)) });
       s.adeptos[c] = x[o + F.N] + x[o + F.C] + x[o + F.G];
       if (r.royalties > 0) this.receber(c, 'comercial', r.royalties);
       // Clube do utilizador: vendas a mais por números novos, jogadores em grande forma e reforços (25/12/2026).
       if (c === (w.motor?.clubeUtilizador ?? -1) && this.camisolas.extraPorPagar > 0) { this.receber(c, 'comercial', this.camisolas.extraPorPagar); this.camisolas.extraPorPagar = 0; }
-      const q = this.quotasAno(c) / 12;
-      if (q > 0) this.receber(c, 'bilheteira', q);
+      // Prompt 35: as quotas entram na caixa a 15 de Julho; depois só se acertam os sócios que entram e saem. Gravações de
+      // antes acabam a época em curso ao mês.
+      if (x[o + F.MENSAL]) this.receber(c, 'quotas', this.quotasAno(c) / 12);
+      else { const v = acertoMensal(this, c, mes); if (v > 0) this.receber(c, 'quotas', v, 'Sócios novos'); else if (v < 0) s.lancar(c, 'quotas', v, 'Sócios que saíram'); }
       if (r.eventos) this.eventos22(dia, c, r.eventos);
     }
   }
 
   /** Textos dos eventos do Prompt 22 (alertas na UI e imprensa). */
+  eventosAdeptos(dia: number, c: number, ev: number) { this.eventos22(dia, c, ev); }
   private eventos22(dia: number, c: number, ev: number, extra?: { renovado?: { tipo: string; valor: number; anos: number }[] }) {
     const s = this.clubes, x = s.p22, o = c * N_F, nome = this.w.clubes[c].nome, M = (v: number) => `${(v / 1e6).toFixed(1).replace('.', ',')} M€`;
     const sat = Math.round(x[o + F.SAT]);
@@ -1245,7 +1293,7 @@ export class Economia {
         finalEuropeia: finalEur.has(c), ucl: ucl.has(c), desceu: descidos.has(c), subiu: subidos.has(c), posScore: pos.get(c) ?? x[o + F.POS_MED], crise: s.saude[c] >= 2,
         mPatroc: this.mPatroc.get(pm) ?? 1, choqueRenovacao: CHOQUES_22.renovacao[pm]?.[ano] ?? 0,
         fTV: Math.pow(Math.max(1, this.ligaIds.has(ligaNova) ? this.tvTotal(w.ligaPorId(ligaNova).regras) : x[o + F.TV0]) / Math.max(1, x[o + F.TV0]), E22.comercial.expoente_tv),
-        sector, inflacao: inflacao22(m, ano + 1),
+        sector, inflacao: inflacao22(m, ano + 1), vendaJulho: true,
       };
       // Clube do utilizador (21/12/2026): propostas do director comercial e bónus próprios dos contratos escolhidos.
       const util = c === (w.motor?.clubeUtilizador ?? -1);

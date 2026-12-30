@@ -1,3 +1,4 @@
+import { publicoClube, type Pub, type PublicoClube } from './vistaPublico.ts';
 import { vistaFilosofia, type VistaFilosofia } from './vistasA4.ts';
 import { olharDe, principaisStaff, valoresStaff, vistaQuadro, type LinhaQuadro, type Par, type ValoresStaff } from './vistaFichaStaff.ts';
 // Ficha de qualquer clube (aberta das Competições) e o calendário do clube do utilizador (botão ao lado da gravação).
@@ -24,6 +25,8 @@ const anoDe = (dia: number) => new Date(dia * DIA_MS).getUTCFullYear();
 export interface JogoClube {
   dia: number; comp: string; compNome: string; tipo: TipoJogoCal; casa: boolean;
   adv: string; advId: string; advCores: [string, string]; res: string; resultado: '' | 'V' | 'E' | 'D';
+  /** Público do jogo já jogado (Prompt 35). */
+  pub?: Pub | null;
   /** Ronda futura (taça, continentais) ainda sem sorteio: o clube joga-a se continuar em prova. */
   porSortear?: boolean;
 }
@@ -40,6 +43,8 @@ export interface VistaClube {
   /** Prompt 29: títulos reais e os ganhos no jogo. */
   palmares: VistaPalmares;
   forma: ('V' | 'E' | 'D')[];
+  /** Público dos jogos em casa da época (Prompt 35). */
+  publico: PublicoClube | null;
   ultimos: JogoClube[]; proximos: JogoClube[];
   plantel: { principal: LinhaMercado[]; sub21: LinhaMercado[]; sub18: LinhaMercado[] };
   staff: { id: string; cargo: string; nome: string; idade: number; val: ValoresStaff; filosofia?: VistaFilosofia }[];
@@ -106,14 +111,14 @@ export function jogosDoClube(w: World, t: Temporada, c: number): JogoClube[] {
   for (let s = t.semana; s < CALENDARIO.semanas_por_epoca; s++) for (const cp of t.comps) for (const j of cp.jogosPrevistos?.(s) ?? []) {
     if ((j.casa === c || j.fora === c) && !j.r && !vistos.has(j)) { meus.push(j); vistos.add(j); }
   }
-  return meus.map((j) => {
+  return meus.map((j): JogoClube => {
     const casa = j.casa === c, adv = casa ? j.fora : j.casa;
     const gm = j.r ? (casa ? j.r.gc : j.r.gf) : 0, gs = j.r ? (casa ? j.r.gf : j.r.gc) : 0;
     const resultado: JogoClube['resultado'] = !j.r ? '' : gm > gs ? 'V' : gm < gs ? 'D' : j.r.pen ? ((casa ? j.r.pen[0] > j.r.pen[1] : j.r.pen[1] > j.r.pen[0]) ? 'V' : 'D') : 'E';
     return {
       dia: j.diaAbs ?? t.base + j.semana * 7 + j.dia, comp: j.comp, compNome: nomeCompCal(t, j.comp), tipo: tipoDe(t, j.comp), casa,
       adv: w.clubes[adv].nome, advId: w.clubes[adv].id, advCores: w.clubes[adv].cores,
-      res: j.r ? `${gm}–${gs}${j.r.pen ? ` (g.p.)` : ''}` : '', resultado,
+      res: j.r ? `${gm}–${gs}${j.r.pen ? ` (g.p.)` : ''}` : '', resultado, pub: j.r ? j.pub ?? null : null,
     };
   }).concat(rondasPorSortear(t, c, meus)).sort((a, b) => a.dia - b.dia);
 }
@@ -171,6 +176,7 @@ export function vistaClube(w: World, cUtil: number, c: number, dia: number, t: T
     saude: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável',
     valorPlantel: principal.reduce((s, j) => s + valorMercado(w, j, dia, e?.inflacao ?? 1), 0),
     idadeMedia: principal.length ? Math.round((principal.reduce((s, j) => s + st.idade(j, dia), 0) / principal.length) * 10) / 10 : 0,
+    publico: publicoClube(w, c, meu),
     forma: jogados.slice(-5).map((x) => x.resultado as 'V' | 'E' | 'D'),
     ultimos: jogados.slice(-5).reverse(), proximos: jogos.filter((x) => !x.resultado && !x.porSortear).slice(0, 5),
     plantel: {
@@ -202,7 +208,7 @@ export function vistaCalendario(w: World, c: number, dia: number, t: Temporada |
     if (a.dia < inicio || a.dia > fim) continue;
     const k = w.clubes[a.adv], r = a.resultado;
     jogos.push({ dia: a.dia, comp: 'amigavel', compNome: a.local === 'neutro' ? 'Amigável (digressão)' : 'Amigável', tipo: 'amig', casa: a.local !== 'fora', adv: k.nome, advId: k.id, advCores: k.cores,
-      res: r ? `${r.gm}–${r.gs}` : '', resultado: !r ? '' : r.gm > r.gs ? 'V' : r.gm < r.gs ? 'D' : 'E' });
+      res: r ? `${r.gm}–${r.gs}` : '', resultado: !r ? '' : r.gm > r.gs ? 'V' : r.gm < r.gs ? 'D' : 'E', pub: r ? a.pub ?? null : null });
   }
   jogos.sort((x, y) => x.dia - y.dia);
   return { hoje: dia, inicio, fim, jogos, janela, paragens, selecoes, janelaAgora: { aberta, dias: d + 1 - dia } };

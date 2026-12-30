@@ -1,6 +1,7 @@
 // Ecrã da Imprensa (Prompt 16, Bloco C): botão ao lado do Calendário, com contador de itens novos. Separadores
 // (24/12/2026): Nacionais, Internacionais, Mercado (jornalista, transferências e rumores), Relatório semanal,
 // Resultados da jornada, Top 50 e Deadline Day. Cada item liga ao ecrã respectivo.
+import { curtoPublico } from './publico.ts';
 import { lerFreqFinais, mostrarFinais } from '../competicoes/finaisUefa/frequencia.ts';
 import type { VistaImprensa, LinhaImprensa } from '../jogo/vistaImprensa.ts';
 import type { Ligacao } from '../imprensa/imprensa.ts';
@@ -58,7 +59,7 @@ export function htmlImprensa(v: VistaImprensa, ui: UiImprensa): string {
     const ronda = `<select data-imp-ronda aria-label="Jornada">${R.rondas.slice().reverse().map((n) => `<option value="${n}" ${n === R.ronda ? 'selected' : ''}>Jornada ${n}</option>`).join('')}</select>`;
     corpo = R.comps.length ? `<section class="c"><div class="filtros">${sel} ${ronda} <button class="btn" data-imp-comp-ver="${esc(R.comp)}">Classificação</button></div>
       <h2>${esc(R.compNome)}: jornada ${R.ronda}</h2>
-      ${R.jogos.map((j) => `<div class="jogo-l${j.meu ? ' meu' : ''}"><span class="muted">${esc(j.data)}</span><span>${nomeClube(j.idCasa, j.casa, j.coresCasa)} – ${nomeClube(j.idFora, j.fora, j.coresFora)}</span><b class="num">${esc(j.res)}</b></div>`).join('')}</section>
+      ${R.jogos.map((j) => `<div class="jogo-l${j.meu ? ' meu' : ''}"><span class="muted">${esc(j.data)}</span><span>${nomeClube(j.idCasa, j.casa, j.coresCasa)} – ${nomeClube(j.idFora, j.fora, j.coresFora)}${j.pub ? `<div>${curtoPublico(j.pub)}</div>` : ''}</span><b class="num">${esc(j.res)}</b></div>`).join('')}</section>
       <section class="c"><h2>Destaques da jornada</h2>${R.destaques.length ? R.destaques.map((x) => item(x)).join('') : '<div class="rot">Jornada sem destaques.</div>'}</section>`
       : '<section class="c"><div class="rot">Ainda não houve jogos.</div></section>';
   }

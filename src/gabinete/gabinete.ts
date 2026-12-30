@@ -44,7 +44,7 @@ import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_I
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, necessidadeDaPosicao, nomeClubeDe, custoAlvo, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais';
+export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -64,6 +64,9 @@ export interface Mensagem {
   prep?: [string, number][];
   /** Patrocínios (21/12/2026): época das propostas do director comercial (as opções ficam na economia). */
   patroc?: number;
+  /** Prompt 35: época dos preços por decidir (cartão) e época do resultado das vendas. */
+  bil?: number;
+  bilRes?: number;
   /** Prompt 28: mensagem das finais UEFA — importância (2 essencial mínima, 1 essencial, 0 pormenor) e concurso da
    *  candidatura do utilizador (botões de escolha). */
   fin?: number;

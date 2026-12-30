@@ -1,6 +1,9 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { publicoDoJogo } from '../economia/publicoJogo.ts';
+import { publicoVista, type Pub, type PublicoVista } from './vistaPublico.ts';
+import { fecharDecisao, migrar35 } from '../economia/bilhetes35Motor.ts';
 import { migrarPassagens } from '../players/passagens.ts';
 import { ENTRADA } from '../config/entrada.ts';
 import { siglaTv } from '../config/marcadores.ts';
@@ -150,6 +153,8 @@ export type Comando =
   // 21/12/2026: contratar staff de outro clube (paga a compensação ao clube de origem).
   | { tipo: 'contratarStaffFora'; membro: string }
   // 21/12/2026: escolher uma das propostas de patrocínio do director comercial.
+  // Prompt 35: preços do bilhete de época e da quota de sócio para a próxima época.
+  | { tipo: 'bilhetesEpoca'; ano: number; lugar: number; quota: number }
   | { tipo: 'patrocinio'; contrato: 'principal' | 'secundarios' | 'equipamento'; opcao: number }
   // Prompt 28: candidatura do estádio às finais UEFA e desistência de uma final já atribuída.
   | { tipo: 'candidaturaFinal'; concurso: number; escolha: 'esta' | 'qualquer' | 'nao' | 'adiar'; comp?: 'UCL' | 'UEL' | 'UECL' | 'UESC'; ano?: number }
@@ -299,7 +304,9 @@ export interface LigaEscolha { id: string; nome: string; nivel: number; clubes: 
 export interface PaisEscolha { id: string; nome: string; ligas: LigaEscolha[] }
 
 export interface JogoResumo { dia: number; data: string; comp: string; casa: string; fora: string; emCasa: boolean; gc: number | null; gf: number | null; resultado: 'V' | 'E' | 'D' | null;
-  coresCasa: [string, string]; coresFora: [string, string]; adversario: string; coresAdv: [string, string] }
+  coresCasa: [string, string]; coresFora: [string, string]; adversario: string; coresAdv: [string, string];
+  /** Prompt 35: público (ou previsão, antes do jogo) e receita dos jogos em casa. */
+  publico: PublicoVista | null }
 export type Zona = ReturnType<typeof zonasLiga>[number];
 export interface Destaque { jogador: string; nome: string; pos: string; v: number }
 export interface Resumo {
@@ -345,6 +352,8 @@ export interface InfoJogo2D {
   chave: string; nomes: [string, string]; siglas: [string, string]; cores: [[string, string], [string, string]]; data: string; competicao: string;
   dadosCutscene: DadosCutscene | null; escudoCasaId: string; escudoForaId: string;
   lotacao: number; jogoImportante: boolean;
+  /** Prompt 35: estádio e público do jogo. */
+  estadio: string; pub: Pub | null;
   /** Rostos (SVG) dos jogadores dos dois plantéis, por id do filme ("j123"), para o campo do centro de jogo (18/12/2026). */
   rostos?: Record<string, string>;
   /** 18/12/2026: ordem da braçadeira de cada equipa (ids `j<índice>`; o 1.º em campo é o capitão). */
@@ -371,7 +380,7 @@ export interface VistaJogo2D extends InfoJogo2D {
   /** Prompt 31: o que o staff fez neste jogo (até três frases, só quando contou). */
   staff: string[];
   /** 22/12/2026: resumo da jornada ou da eliminatória (todos os jogos da mesma ronda: jogados e por jogar). */
-  ronda?: { titulo: string; jogos: { casa: string; fora: string; r: string | null; quando: string; nota: string; meu: boolean }[] };
+  ronda?: { titulo: string; jogos: { casa: string; fora: string; r: string | null; quando: string; nota: string; meu: boolean; pub: Pub | null }[] };
   /** O filme (só o último jogo jogado nesta sessão; uma gravação carregada não o tem). */
   filme: { cab: CabecalhoFilme; pedacos: PedacoFilme[] } | null;
 }
@@ -777,6 +786,11 @@ export class Sessao {
         e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, OVR ${w.fichas.ovrDe(mb.id)})${o >= 0 || deQ >= 0 ? ` ao ${w.clubes[o >= 0 ? o : deQ].nome}` : ''}`, p.salario);
         break;
       }
+      case 'bilhetesEpoca': {
+        if (w.economia!.decisaoBilhetes?.ano !== cmd.ano) throw new Error('Essa decisão já passou.');
+        fecharDecisao(w.economia!, this.clube, cmd.lugar, cmd.quota, this.hoje, this.sim?.temporadas.get('ago_mai'));
+        break;
+      }
       case 'patrocinio': {
         const p = w.economia!.patrocPropostas.find((x) => x.tipo === cmd.contrato);
         if (!p) throw new Error('Já não há propostas para esse contrato.');
@@ -1080,7 +1094,7 @@ export class Sessao {
       if (this.registo) this.registo.gabineteLido = this.gabineteLido;
       return { ecra: 'reunioes', dados };
     }
-    if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0) }; }
+    if (p.ecra === 'financas') { const t = this.temporada(); return { ecra: 'financas', dados: vistaFinancas(w, this.clube, dia, t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '', t?.ano ?? 0, t ?? undefined) }; }
     if (p.ecra === 'infra') return { ecra: 'infra', dados: vistaInfra(w, this.clube, dia) };
     if (p.ecra === 'carga') return { ecra: 'carga', dados: vistaCarga(w, this.clube, dia, this.temporada()) };
     if (p.ecra === 'impactoStaff') return { ecra: 'impactoStaff', dados: vistaImpacto(w, this.clube, dia) };
@@ -1267,7 +1281,7 @@ export class Sessao {
     // Prompt 32: gravações sem a carga física ganham o estado de partida.
     if (w.jogadores) { if (migrarCarga(w.jogadores, this.hoje)) w.economia?.actualizarCondicao(this.hoje); w.jogadores.clubeAmigaveis = this.clube; }
     // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.
-    if (w.economia) { w.economia.clubes.migrarRubricas(); reconciliar23(w.economia); }
+    if (w.economia) { w.economia.clubes.migrarRubricas(); reconciliar23(w.economia); migrar35(w.economia, this.hoje); }
     // Prompt 24: gravações antigas não têm as classes juvenis; os jogadores existentes ficam com os defaults (formação =
     // nacionalidade, PA equivalente ao potencial) — nada se apaga.
     if (w.academia && !w.academia.juventude) w.academia.juventude = new Juventude(w, w.academia);
@@ -1465,7 +1479,7 @@ export class Sessao {
     const nomeComp = t.comps.find((x) => x.id === j.comp)?.nome ?? j.comp;
     const adv = emCasa ? j.fora : j.casa;
     return { dia, data: dataPt(dia), comp: nomeComp, casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, emCasa, gc, gf,
-      coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, adversario: w.clubes[adv].nome, coresAdv: w.clubes[adv].cores,
+      coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, adversario: w.clubes[adv].nome, coresAdv: w.clubes[adv].cores, publico: publicoVista(w, t, j, this.clube),
       resultado: r ? (gc! > gf! ? 'V' : gc! < gf! ? 'D' : r.pen ? ((emCasa ? r.pen[0] > r.pen[1] : r.pen[1] > r.pen[0]) ? 'V' : 'D') : 'E') : null };
   }
 
@@ -1580,14 +1594,22 @@ export class Sessao {
       const ida = t.jogos.find((j) => j.comp === p.comp && j.ronda === p.ronda && !j.ida && j.casa === fora && j.fora === casa && j.r);
       if (ida?.r) primeiraMao = [ida.r.gf, ida.r.gc];
     }
-    const lotacao = sede ? 1 : w.economia ? w.economia.ocupacaoJogo(casa, fora, idComp ? 'continental' : 'liga') : 1;
+    let pub: Pub | null = null, neutro = !!sede;
+    if (p) for (const t of this.sim?.temporadas.values() ?? []) {
+      const igual = (j: JogoR) => j.comp === p.comp && j.ronda === p.ronda && !!j.ida === p.segundaMao && j.casa === casa && j.fora === fora, j = t.jogos.find(igual) ?? t.pendentes.find(igual);
+      if (!j) continue;
+      const q = publicoDoJogo(w, t, j);
+      if (q) { pub = [q.total, q.lotacao]; neutro = q.neutro; }
+      break;
+    }
+    const lotacao = pub ? pub[0] / Math.max(1, pub[1]) : 1;
     let competicao = p?.comp ?? '';
     for (const t of this.sim?.temporadas.values() ?? []) { const c = t.comps.find((x) => x.id === p?.comp); if (c) { competicao = c.nome; break; } }
     return {
       chave, nomes: [w.clubes[casa].nome, w.clubes[fora].nome], siglas: [sigla(casa), sigla(fora)], cores: [cor(casa), cor(fora)], data: dataPt(dia), competicao,
       comp: p?.comp ?? '', ...(primeiraMao ? { primeiraMao } : {}),
       dadosCutscene, escudoCasaId: w.clubes[casa].id, escudoForaId: w.clubes[fora].id, rostos: this.rostosJogo(casa, fora, dia), capitaes: [bracadeira(w, casa, dia).slice(0, 8).map((j) => `j${j}`), bracadeira(w, fora, dia).slice(0, 8).map((j) => `j${j}`)],
-      lotacao, jogoImportante: idComp !== null,
+      lotacao, jogoImportante: idComp !== null, estadio: sede?.nome ?? (neutro ? 'Campo neutro' : w.clubes[casa].estadio), pub,
     };
   }
 
@@ -1642,7 +1664,7 @@ export class Sessao {
         if (j.r && j.ida?.r) nota = `agr. ${j.r.gc + j.ida.r.gf}–${j.r.gf + j.ida.r.gc}`;
         if (j.r?.pen) nota += `${nota ? ', ' : ''}pen. ${j.r.pen[0]}–${j.r.pen[1]}`;
         else if (j.r?.prol) nota += `${nota ? ', ' : ''}a.p.`;
-        return { casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, r: j.r ? `${j.r.gc} – ${j.r.gf}` : null, quando: dataPt(dia(j)), nota, meu: j === meu };
+        return { casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, r: j.r ? `${j.r.gc} – ${j.r.gf}` : null, pub: j.pub ?? null, quando: dataPt(dia(j)), nota, meu: j === meu };
       });
       return { titulo, jogos };
     }

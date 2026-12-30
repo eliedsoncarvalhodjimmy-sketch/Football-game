@@ -1,5 +1,6 @@
 // Ecrã "Reuniões" (14/12/2026): a reunião de pré-temporada com o treinador (e o chefe de recrutamento) e as mensagens
 // do gabinete (antevisões, análises, pedidos, alvos, jovens, alertas).
+import { entradaBilhetes, eventoBilhetes, htmlBilhetes, htmlResultado } from './cartaoBilhetes.ts';
 import { lerFreqFinais, mostrarFinais } from '../competicoes/finaisUefa/frequencia.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import type { VistaReunioes, PessoaVista, MensagemVista, VistaPretemporada, PedidoVista, VistaObjectivos } from '../jogo/vistaGabinete.ts';
@@ -26,7 +27,7 @@ export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', fil
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -212,6 +213,7 @@ const totalBonus = (x: number, y: number, res: number, max: number) => {
 
 /** Barra e custo ao vivo enquanto o presidente escreve os valores do bónus. */
 export function entradaReunioes(t: HTMLInputElement): boolean {
+  if (entradaBilhetes(t)) return true;
   const dd = t.dataset;
   const k = t.dataset.objNum as keyof EscolhaObjectivos | undefined;
   if (k) {
@@ -249,6 +251,8 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'emprestados' ? `<div class="reu-accoes"><button class="btn prim" data-ir="emprestados">Ver os emprestados no Plantel</button></div>`
     : m.tipo === 'contrato' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:renovacao">Propor renovação</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
     : m.cand ? htmlCandidatura(m.cand)
+    : m.bil ? htmlBilhetes(m.bil)
+    : m.bilRes ? htmlResultado(m.bilRes)
     : m.patroc?.length ? m.patroc.map((p) => `<div class="reu-patroc"><b>${esc(p.nome)}</b>${p.opcoes.map((o, k) => `<div class="reu-accoes"><button class="btn ${k === p.escolha ? 'prim' : ''}" data-patroc="${p.tipo}:${k}" aria-pressed="${k === p.escolha}">${k === p.escolha ? '✓ ' : ''}${esc(o.nome)}${k === p.recomendada ? ' ★' : ''}</button><span class="rot">${(o.valor / 1e6).toFixed(1).replace('.', ',')} M€/ano · ${o.anos} épocas${o.texto ? ` · ${esc(o.texto)}` : ''}</span></div>`).join('')}</div>`).join('') : '';
   const arr = `<span class="reu-arr"><button class="btn mini" data-reu-arq="${m.id}" title="${m.arquivada ? 'Desarquivar' : 'Arquivar'}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}" title="Eliminar" aria-label="Eliminar">✕</button></span>`;
   const nomeQuem = m.quem ? `<div class="rot clic" data-jogador="${m.quem.id}">${esc(m.quem.nome)}${m.quem.capitao ? ' <span class="cap-c" title="Capitão">C</span>' : ''}</div>` : '';
@@ -295,6 +299,7 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
     if (await X.comando({ tipo: 'candidaturaFinal', concurso: Number(concurso), escolha: escolha as 'esta' | 'qualquer' | 'nao' | 'adiar', ...(comp ? { comp: comp as 'UCL' | 'UEL' | 'UECL' | 'UESC', ano: Number(ano) } : {}) })) void X.carregarVista();
     return true;
   }
+  if (d.bilp || d.bilok) return eventoBilhetes(d, X.comando, X.carregarVista);
   if (d.patroc) {
     const [contrato, k] = d.patroc.split(':');
     if (await X.comando({ tipo: 'patrocinio', contrato: contrato as 'principal' | 'secundarios' | 'equipamento', opcao: Number(k) })) void X.carregarVista();

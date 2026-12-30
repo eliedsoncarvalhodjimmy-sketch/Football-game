@@ -21,7 +21,7 @@ export interface VistaImprensa {
   relatorios: { data: string; foraEpoca: boolean; pausa: boolean; tom: Tom; itens: { cat: string; titulo: string; texto: string; ligacao: Ligacao | null }[] }[];
   resultados: {
     comps: { id: string; nome: string; grupo: string; minha: boolean }[]; comp: string; compNome: string; rondas: number[]; ronda: number;
-    jogos: { casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; data: string; meu: boolean }[];
+    jogos: { casa: string; fora: string; idCasa: string; idFora: string; coresCasa: [string, string]; coresFora: [string, string]; res: string; data: string; meu: boolean; pub: [number, number] | null }[];
     destaques: { cat: string; titulo: string; texto: string; ligacao: Ligacao | null }[];
   };
   conferencias: { disponivel: false; texto: string };
@@ -66,7 +66,7 @@ export function vistaImprensa(w: World, c: number, temporadas: Temporada[], lido
     relatorios: (im?.relatorios ?? []).slice().reverse().map((r) => ({ data: dataPt(r.segunda), foraEpoca: r.foraEpoca, pausa: r.pausa, tom: r.tom, itens: r.itens })),
     resultados: {
       comps, comp: id, compNome, rondas, ronda,
-      jogos: daRonda.map((j) => ({ casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), data: dataPt(j.diaAbs ?? 0), meu: j.casa === c || j.fora === c })),
+      jogos: daRonda.map((j) => ({ casa: w.clubes[j.casa].nome, fora: w.clubes[j.fora].nome, idCasa: w.clubes[j.casa].id, idFora: w.clubes[j.fora].id, coresCasa: w.clubes[j.casa].cores, coresFora: w.clubes[j.fora].cores, res: res(j), pub: j.pub ?? null, data: dataPt(j.diaAbs ?? 0), meu: j.casa === c || j.fora === c })),
       destaques: daRonda.length ? destaquesJogos(w, daRonda, compNome, js.filter((j) => j.ronda < ronda), [Math.min(...dias), Math.max(...dias)], clubes) : [],
     },
     conferencias: { disponivel: false, texto: 'Conferências de imprensa: ainda não disponíveis. Os guiões já existem (data/imprensa/guioes.md) e vão ligar-se aqui.' },

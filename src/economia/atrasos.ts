@@ -2,6 +2,7 @@
 // que deixaram a caixa negativa ficam em atraso. 1.º mês: aviso do credor (o que acontece se não regularizar).
 // A partir do 2.º mês seguido: as consequências do Bloco 1, por credor. Acabam quando a caixa volta a positiva.
 // Lógica pura e determinística (sementes por clube, contrato e dia).
+import { diaDeJogo } from '../club/store.ts';
 import { Rng } from '../core/rng.ts';
 import { PROIBICAO_CONTRATAR } from '../config/divida.ts';
 import { ATRASOS as A, DEF_CREDOR, type Credor } from '../config/dividas.ts';
@@ -107,7 +108,7 @@ function sancionar(e: Economia, c: number, k: ContratoDivida, n: number, dia: nu
       s.lancar(c, 'manutencao', apoios);
       let txt = `perda de apoios (${M(apoios)}/mês)`;
       if (n >= A.camara_estadio_meses) {
-        const renda = (A.camara_estadio * (s.balancos[c].at(-1)?.receitas.bilheteira ?? receita * 0.2)) / 12;
+        const renda = (A.camara_estadio * ((s.balancos[c].at(-1) && diaDeJogo(s.balancos[c].at(-1)!.receitas)) || receita * 0.2)) / 12;
         s.lancar(c, 'manutencao', renda);
         txt += `; sem o estádio municipal: renda de ${M(renda)} noutro estádio`;
       }

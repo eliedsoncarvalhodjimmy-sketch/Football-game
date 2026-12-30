@@ -1,5 +1,6 @@
 // Uma época do mundo inteiro, semana a semana. Todas as ligas usam o mesmo
 // modo de simulação; os jogos são independentes da ordem (RNG por jogo).
+import { ambientePublico, publicoDoJogo } from '../../economia/publicoJogo.ts';
 import { frasesCarga, registoCarga } from '../../match/registoCarga.ts';
 import { estrelasForaDoOnze, reagir } from '../../match/reaccoes.ts';
 import { frasesStaff } from '../../match/staffJogo.ts';
@@ -288,6 +289,8 @@ export class Temporada {
   }
 
   private simular(j: JogoR) {
+    // Prompt 35: o público decide-se antes do jogo (alimenta o ambiente e a receita).
+    if (this.w.economia && !j.pub) { const p = publicoDoJogo(this.w, this, j, this.base + j.semana * 7 + j.dia); if (p) j.pub = [p.total, p.lotacao]; }
     if (MOTOR.modo_forca === 'onze' && this.w.jogadores && this.w.motor) return this.simularOnze(j);
     const w = this.w;
     const rng = Rng.de(w.semente, 'jogo', this.ano, j.comp, j.ronda, j.casa, j.fora, j.ida ? 2 : 1);
@@ -316,6 +319,7 @@ export class Temporada {
     const pl: [number[], number[]] | undefined = ehProvaEuropeia(j.comp) ? [plantelEuropeu(w, j.casa, this.ano, dia), plantelEuropeu(w, j.fora, this.ano, dia)]
       : nacional ? [plantelLiga(w, j.casa, dia), plantelLiga(w, j.fora, dia)] : undefined;
     const [casa, fora] = prepararLados(w, j.casa, j.fora, dia, rng, pl, [this.contexto(j, j.casa, dia), this.contexto(j, j.fora, dia)]);
+    if (w.economia) { const p = publicoDoJogo(w, this, j, dia); if (p) casa.ambiente = ambientePublico(w, j.casa, p); }
     return { casa, fora, dia, rng, chave: `${this.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}|${j.ida ? 2 : 1}` };
   }
 

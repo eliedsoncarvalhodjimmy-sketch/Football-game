@@ -7,7 +7,13 @@ import { N_F as N_P22 } from '../economia/adeptos22.ts';
 import { N23 } from '../economia/infra23.ts';
 import type { BalancoAnual } from '../economia/balanco.ts';
 
-export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras'] as const;
+// Prompt 35: 'bilheteira' = bilhetes avulsos; os bilhetes de época, as quotas e a hospitalidade têm linhas próprias.
+export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras', 'bilhetes_epoca', 'quotas', 'hospitalidade'] as const;
+/** Rubricas do dia de jogo (a soma é a antiga «bilheteira»). */
+export const DIA_DE_JOGO = ['bilhetes_epoca', 'quotas', 'bilheteira', 'hospitalidade'] as const;
+/** Total de dia de jogo de um balanço (os de antes do Prompt 35 têm tudo em «bilheteira»). */
+export const diaDeJogo = (r: Record<string, number>) => DIA_DE_JOGO.reduce((a, k) => a + (r[k] ?? 0), 0);
+const RECEITAS_ANTIGAS = 6;
 // 24/12/2026: custos operacionais, outros salários, viagens e bónus (no fim, para as gravações antigas: `migrarRubricas`).
 export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes', 'operacionais', 'outros_salarios', 'viagens', 'bonus'] as const;
 export const RUBRICAS = [...RECEITAS, ...DESPESAS_R] as const;
@@ -143,13 +149,14 @@ export class ClubStore {
     this.n = novo;
   }
 
-  /** Gravações anteriores a 24/12/2026 têm menos rubricas por clube: as contas passam ao passo novo (as antigas mantêm o índice). */
+  /** Gravações anteriores têm menos rubricas por clube: as contas passam ao passo novo (24/12/2026: despesas no fim; Prompt 35:
+   *  três receitas novas a seguir às seis de antes, por isso as despesas avançam). */
   migrarRubricas() {
     if (!this.n) return;
     const por = this.contas.length / this.n;
     if (por === N_RUB || !Number.isInteger(por) || por > N_RUB) return;
     const b = new Float64Array(this.n * N_RUB);
-    for (let c = 0; c < this.n; c++) for (let k = 0; k < por; k++) b[c * N_RUB + k] = this.contas[c * por + k];
+    for (let c = 0; c < this.n; c++) for (let k = 0; k < por; k++) b[c * N_RUB + (k < RECEITAS_ANTIGAS ? k : k + RECEITAS.length - RECEITAS_ANTIGAS)] = this.contas[c * por + k];
     this.contas = b;
   }
 

@@ -47,7 +47,9 @@ export function fichaClube(w: World, c: number): string[] {
 /** Linhas para financas.csv de um pacote (valores actuais, editáveis à mão). */
 export const CABECALHO_FINANCAS = ['clube', 'nome', 'caixa', 'divida_banco', 'divida_dono', 'adeptos', 'fidelidade', 'capacidade', 'patrocinio', ...TIPOS_INFRA.map((t) => `infra_${t}`), 'origem',
   // Prompt 22 (editáveis; vazio = calculado pelo jogo).
-  'fas_nucleo', 'fas_casuais', 'fas_globais', 'socios', 'lugares_anuais', 'fila_espera', 'camisolas_ano', 'patrocinio_fim', 'contrato_secundarios', 'contrato_secundarios_fim', 'contrato_equipamento', 'contrato_equipamento_fim', 'contrato_outros'];
+  'fas_nucleo', 'fas_casuais', 'fas_globais', 'socios', 'lugares_anuais', 'fila_espera', 'camisolas_ano', 'patrocinio_fim', 'contrato_secundarios', 'contrato_secundarios_fim', 'contrato_equipamento', 'contrato_equipamento_fim', 'contrato_outros',
+  // Prompt 35 (editáveis; vazio = 80% da lotação e preços calculados).
+  'tecto_lugares_anuais', 'preco_lugar_anual', 'quota_socio'];
 
 export function linhasFinancas(w: World, pacote: string): string[][] {
   const s = w.economia!.clubes;
@@ -56,7 +58,8 @@ export function linhasFinancas(w: World, pacote: string): string[][] {
   const out: string[][] = [];
   for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
     out.push([w.clubes[c].id, w.clubes[c].nome, String(Math.round(s.caixa[c])), String(Math.round(s.dividaBanco[c])), String(Math.round(s.dividaDono[c])), String(Math.round(s.adeptos[c])), String(s.fidelidade[c]), String(s.capacidade[c]), String(Math.round(s.patrocinio[c])), ...TIPOS_INFRA.map((_, k) => String(s.infra[c * N_INFRA + k])), s.origem[c],
-      ...[F.N, F.C, F.G, F.SOC, F.LA, F.FILA, F.UNID0, F.PRINC_FIM, F.SEC, F.SEC_FIM, F.KIT, F.KIT_FIM, F.OUTROS].map((k) => String(Math.round(s.p22[c * N_F + k])))]);
+      ...[F.N, F.C, F.G, F.SOC, F.LA, F.FILA, F.UNID0, F.PRINC_FIM, F.SEC, F.SEC_FIM, F.KIT, F.KIT_FIM, F.OUTROS].map((k) => String(Math.round(s.p22[c * N_F + k]))),
+      s.p22[c * N_F + F.TECTO] ? String(Math.round(s.p22[c * N_F + F.TECTO])) : '', ...[F.REF_LA, F.QREF].map((k) => String(Math.round(s.p22[c * N_F + k])))]);
   }
   return out;
 }
