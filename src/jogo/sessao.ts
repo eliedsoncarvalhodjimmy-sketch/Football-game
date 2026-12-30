@@ -89,7 +89,7 @@ import { N_INFRA } from '../club/store.ts';
 import { custoObra } from '../club/controlador.ts';
 import { indiceRiqueza, fimRenovacao } from '../economia/contratos.ts';
 import { alvoRenovacao, impedimento, pedidoInicial, abrir as abrirRenovStaff, responder as responderRenovStaff } from '../staff/renovacao.ts';
-import { RENOVACAO_STAFF, NOTIF_CONTRATO_DIAS } from '../config/negociacaoUtilizador.ts';
+import { RENOVACAO_STAFF, NOTIF_CONTRATO_DIAS, AVISO_JANELA_DIAS } from '../config/negociacaoUtilizador.ts';
 import { Rng } from '../core/rng.ts';
 import { STAFF_UTILIZADOR, BILHETE_UTILIZADOR, OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { FORMACAO_POR_ID, type Instrucoes } from '../config/tacticas.ts';
@@ -615,7 +615,9 @@ export class Sessao {
 
   private aplicar(cmd: Comando) {
     const w = this.w!, st = w.jogadores!, c = this.clube, m = w.motor!;
-    const dia = this.sim!.segunda;
+    // Prompt 35: as acções do mercado e as obras contam no dia de hoje (antes contavam na segunda-feira da semana: a 1 de Julho,
+    // uma quarta-feira, a janela ainda parecia fechada até à segunda-feira seguinte).
+    const dia = this.sim!.segunda, hoje = this.hoje;
     const idx = (id: string) => { const j = st.idx(id); if (j === undefined || st.clube[j] !== c) throw new Error('Jogador fora do clube.'); return j; };
     switch (cmd.tipo) {
       case 'editarJogador': {
@@ -678,24 +680,24 @@ export class Sessao {
       case 'negociar': {
         const j = st.idx(cmd.jogador);
         if (j === undefined) throw new Error('Jogador desconhecido.');
-        this.util().abrir(j, cmd.negocio, dia);
+        this.util().abrir(j, cmd.negocio, hoje);
         break;
       }
       case 'propostaClube': {
         const t = cmd.troca ? idx(cmd.troca) : null;
-        this.util().propostaClube(cmd.id, { valor: cmd.valor, vendaFutura: cmd.vendaFutura, parcelas: cmd.parcelas, troca: t }, dia);
+        this.util().propostaClube(cmd.id, { valor: cmd.valor, vendaFutura: cmd.vendaFutura, parcelas: cmd.parcelas, troca: t }, hoje);
         break;
       }
-      case 'propostaEmprestimo': this.util().propostaEmprestimo(cmd.id, { salario: cmd.salario, opcao: cmd.opcao, ...(cmd.meses ? { meses: cmd.meses, obrigacao: !!cmd.obrigacao } : {}) }, dia); break;
-      case 'propostaJogador': this.util().propostaJogador(cmd.id, cmd.proposta, dia); break;
-      case 'desistir': this.util().desistir(cmd.id, dia); break;
+      case 'propostaEmprestimo': this.util().propostaEmprestimo(cmd.id, { salario: cmd.salario, opcao: cmd.opcao, ...(cmd.meses ? { meses: cmd.meses, obrigacao: !!cmd.obrigacao } : {}) }, hoje); break;
+      case 'propostaJogador': this.util().propostaJogador(cmd.id, cmd.proposta, hoje); break;
+      case 'desistir': this.util().desistir(cmd.id, hoje); break;
       case 'responderOferta': this.util().responder(cmd.negocio, cmd.resposta); break;
       case 'recompra': this.util().decidirRecompra(cmd.negocio, cmd.exercer); break;
       case 'listar': this.util().listar(idx(cmd.jogador), cmd.listado); break;
       case 'emprestar': this.util().emprestar(idx(cmd.jogador), cmd.sim); break;
-      case 'rescindir': this.util().rescindir(idx(cmd.jogador), dia); break;
-      case 'devolverEmprestado': this.util().devolver(idx(cmd.jogador), dia); break;
-      case 'mudarNumero': this.util().mudarNumero(idx(cmd.jogador), Math.round(cmd.numero), dia, !!cmd.janela); break;
+      case 'rescindir': this.util().rescindir(idx(cmd.jogador), hoje); break;
+      case 'devolverEmprestado': this.util().devolver(idx(cmd.jogador), hoje); break;
+      case 'mudarNumero': this.util().mudarNumero(idx(cmd.jogador), Math.round(cmd.numero), hoje, !!cmd.janela); break;
       case 'shortlist': {
         const j = st.idx(cmd.jogador);
         if (j === undefined) throw new Error('Jogador desconhecido.');
@@ -917,11 +919,11 @@ export class Sessao {
       case 'obra': {
         const e = w.economia!, s = e.clubes, k = TIPOS_INFRA.indexOf(cmd.infra);
         if (k < 0) throw new Error('Infraestrutura desconhecida.');
-        if (obraEmCurso(e, c, cmd.infra, dia)) throw new Error('Já há uma obra em curso nesta infraestrutura.');
+        if (obraEmCurso(e, c, cmd.infra, hoje)) throw new Error('Já há uma obra em curso nesta infraestrutura.');
         const p = proximaObra(e, c, cmd.infra);
         if (!p) throw new Error('Já está no nível máximo.');
         if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * p.custo) throw new Error('Não há caixa para arrancar esta obra.');
-        lancarObra(e, c, cmd.infra, dia, 1);
+        lancarObra(e, c, cmd.infra, hoje, 1);
         break;
       }
       case 'obraBloco': {
@@ -929,7 +931,7 @@ export class Sessao {
         if (!(cmd.bloco >= 0 && cmd.bloco < 6) || (cmd.modo !== 1 && cmd.modo !== 2)) throw new Error('Obra inválida.');
         const orc = orcamentoBloco(e, c, cmd.bloco, cmd.modo);
         if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * orc.custo) throw new Error('Não há caixa para arrancar esta obra.');
-        if (!obraBloco(e, c, cmd.bloco, cmd.modo, dia)) throw new Error(cmd.modo === 1 ? 'Já há obra nesta instalação ou a qualidade está no máximo.' : 'Já há obra nesta instalação.');
+        if (!obraBloco(e, c, cmd.bloco, cmd.modo, hoje)) throw new Error(cmd.modo === 1 ? 'Já há obra nesta instalação ou a qualidade está no máximo.' : 'Já há obra nesta instalação.');
         break;
       }
       case 'projectoEstadio': {
@@ -940,13 +942,13 @@ export class Sessao {
         if (cmd.projecto !== 3 && !(cmd.lugares > cap && cmd.lugares <= 120000)) throw new Error('Capacidade inválida para o projecto.');
         const orc = orcamentoProjecto(e, c, cmd.projecto, cmd.projecto === 3 ? cap : Math.round(cmd.lugares));
         if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * orc.custo * 0.2) throw new Error('Não há caixa para arrancar este projecto (são precisos 20% do orçamento × a margem de segurança).');
-        iniciarProjecto(e, c, cmd.projecto, cmd.projecto === 3 ? cap : Math.round(cmd.lugares), dia, 1);
+        iniciarProjecto(e, c, cmd.projecto, cmd.projecto === 3 ? cap : Math.round(cmd.lugares), hoje, 1);
         break;
       }
       case 'fecharSectores': {
         const e = w.economia!;
         if (e.clubes.p23[c * N23 + G23.PJ_TIPO]) throw new Error('Há um projecto do estádio em curso.');
-        fecharSectores(e, c, dia);
+        fecharSectores(e, c, hoje);
         break;
       }
       case 'orcamentos': {
@@ -1317,6 +1319,8 @@ export class Sessao {
       for (const e of u.eventos(this.hoje, 400)) out.set(e.tipo === 'aviso' ? `a${e.dia}|${e.texto}` : `${e.tipo}${e.ref}`, { tipo: 'mercado', texto: e.texto, ecra: 'mercado', dia: e.dia });
       for (const n of u.negs) { const h = n.historico.at(-1); if (h) out.set(`n${n.id}|${n.historico.length}`, { tipo: 'negociacao', texto: `${w.jogadores!.nomes[n.jogador]}: ${h.texto}`, ecra: 'negociacao', alvo: String(n.id), dia: h.dia }); }
     }
+    // Prompt 35: a simulação pára no dia em que a janela abre (o aviso fica uns dias nas notificações).
+    { const m = w.mercado; for (let d = this.hoje; m && d > this.hoje - AVISO_JANELA_DIAS; d--) if (m.janelaAberta(c, d) && !m.janelaAberta(c, d - 1)) { out.set(`jan${d}`, { tipo: 'mercado', texto: `Mercado aberto: até ${new Date(m.fimJanela(c, d) * 864e5).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', timeZone: 'UTC' })} já podes comprar, vender e emprestar`, ecra: 'mercado', dia: d }); break; } }
     const pre = w.pretemporada?.t ? w.pretemporada.plano(w.pretemporada.t.ano) : undefined;
     if (pre?.estado === 'proposta') out.set(`p${w.pretemporada!.t!.ano}`, { tipo: 'pretemporada', texto: 'O treinador propõe os amigáveis da pré-temporada', ecra: 'reunioes' });
     // Lesões e contratos a acabar (16/12/2026): jogadores do plantel e staff.

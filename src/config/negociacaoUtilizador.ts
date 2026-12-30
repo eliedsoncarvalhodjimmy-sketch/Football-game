@@ -199,3 +199,5 @@ export const RENOVACAO_STAFF = {
 
 /** Centro de notificações (16/12/2026): contratos (jogadores e staff) a acabar dentro de N dias pedem a renovação. */
 export const NOTIF_CONTRATO_DIAS = 180;
+/** Prompt 35: dias que o aviso «Mercado aberto» fica nas notificações (a simulação pára no dia da abertura). */
+export const AVISO_JANELA_DIAS = 10;

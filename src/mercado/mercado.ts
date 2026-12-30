@@ -317,6 +317,20 @@ export class Mercado {
     return false;
   }
 
+  /** Prompt 35: dias da semana (0–6, a partir da segunda-feira) em que a janela do clube está aberta: [primeiro, último], ou
+   *  null. A IA age logo no dia da abertura, seja qual for o dia da semana (antes só se via a quinta-feira). */
+  diasDeJanela(c: number, segunda: number): [number, number] | null {
+    let a = -1, b = -1;
+    for (let d = 0; d < 7; d++) if (this.janelaAberta(c, segunda + d)) { if (a < 0) a = d; b = d; }
+    return a < 0 ? null : [a, b];
+  }
+
+  /** Dia em que a IA abre um negócio nesta semana: o sorteado, dentro dos dias com janela aberta. */
+  private diaNegocio(c: number, segunda: number, sorteado: number): number {
+    const j = this.diasDeJanela(c, segunda);
+    return segunda + (j ? Math.min(j[1], Math.max(j[0], sorteado)) : sorteado);
+  }
+
   /** Último dia da janela aberta (ou o dia, se fechada). */
   fimJanela(c: number, dia: number): number {
     const k = this.w.liga[c] * 100000 + dia, x = this.cacheFimJanela.get(k);
@@ -1334,6 +1348,8 @@ export class Mercado {
       if (!r) { r = Rng.de(w.semente, 'negocio', n.id, segunda); this.rngSemana.set(n.id, r); }
       while (activo(n) && n.dia <= ate) {
         this.ronda(n, r);
+        // Prompt 35: o que o utilizador acordou (e só ele) assina-se no próprio dia: exames e registo sem esperar.
+        if (n.estado === 'registo' && n.comprador === this.util?.clube) continue;
         n.dia = n.esperaAte !== undefined && n.dia < n.esperaAte ? n.esperaAte : n.dia + r.int(N.dias_ronda[0], N.dias_ronda[1]);
         // Último dia da janela: o que não fechou cai por falta de tempo (com probabilidade).
         if (activo(n) && n.tipo !== 'livre' && n.tipo !== 'pre_contrato' && !this.janelaAberta(n.comprador, n.dia)) {
@@ -1590,7 +1606,7 @@ export class Mercado {
     for (let c = 0; c < w.clubes.length; c++) {
       if (w.liga[c] < 0) continue;
       if (e.controlador(c).tipo === 'utilizador') continue; // o utilizador decide (Prompt 5)
-      const aberta = this.janelaAberta(c, segunda + 3);
+      const aberta = !!this.diasDeJanela(c, segunda);
       const pl = this.plantel(c);
       const plano = this.planos.obter(c, segunda);
       // As necessidades ainda por cobrir nesta janela (uma contratação para a posição cobre a qualidade e a sucessão; a
@@ -1629,7 +1645,7 @@ export class Mercado {
       }
       if (!aberta) continue;
       for (const n of nec) if (rng.chance(0.5)) this.propostasAgentes(c, grupoPos(IDX_POS[n.pos]), segunda, rng);
-      const fim = this.fimJanela(c, segunda);
+      const fim = this.fimJanela(c, segunda + (this.diasDeJanela(c, segunda)?.[0] ?? 0));
       const pico = fim - segunda < 7 ? N.pico_ultima_semana : 1;
       // Prompt 18: estado do momento do comprador (urgência) e contextos da janela.
       const mt = e.ia.mente, ctxC = mt.contextos(c, segunda);
@@ -1682,7 +1698,7 @@ export class Mercado {
         const relev = tipoDesvio === 'jovem' ? (['crise', 'mudanca'] as const) : tipoDesvio === 'feito' ? (['titulo', 'pressao', 'euforia'] as const) : (['fim_janela', 'lesao', 'rival', 'titulo'] as const);
         const posN = (NOME_POSICAO[n.pos as keyof typeof NOME_POSICAO] ?? n.pos).toLowerCase();
         const altTxt = tipoDesvio === 'jovem' ? `aposta num jovem (${posN})` : tipoDesvio === 'feito' ? `compra um jogador feito (${posN})` : `paga acima do máximo por um ${posN}`;
-        const desvioCompra = mt.decidirUmaVez(`c${c}|${n.pos}|${n.motivo}`, this.fimJanela(c, segunda), c, 'comprar', segunda, ctxN, relev, hash32(n.pos, n.motivo), altTxt).desvia;
+        const desvioCompra = mt.decidirUmaVez(`c${c}|${n.pos}|${n.motivo}`, fim, c, 'comprar', segunda, ctxN, relev, hash32(n.pos, n.motivo), altTxt).desvia;
         if (desvioCompra && tipoDesvio === 'jovem') { [i0, i1] = DE.jovem_idade; alvoMin -= DE.jovem_margem_nivel; alvoMax -= DE.jovem_margem_nivel; }
         if (desvioCompra && tipoDesvio === 'feito') [i0, i1] = DE.feito_idade;
         // Empréstimo (pouco orçamento, profundidade, clube pequeno): jovens de clubes grandes sem lugar no plano deles.
@@ -1700,7 +1716,7 @@ export class Mercado {
           if (j !== undefined) {
             const recebidos = [...this.contratos.emprestimo.values()].filter((x) => x.dono !== c && pl.some((p) => this.contratos.emprestimo.get(p) === x)).length;
             if (recebidos < EMPRESTIMOS.max_recebidos) {
-              const ne = this.abrir('emprestimo', j, c, segunda + rng.int(0, 4), 0, 0, rng);
+              const ne = this.abrir('emprestimo', j, c, this.diaNegocio(c, segunda, rng.int(0, 4)), 0, 0, rng);
               if (ne) ne.emprestimo = this.termosEmprestimo(j, segunda, rng);
             }
           }
@@ -1750,7 +1766,7 @@ export class Mercado {
         if (st.clube[melhor] === -3) { this.abrir('livre', melhor, c, segunda + rng.int(0, 4), 0, 0, rng); continue; }
         const pp = precoEsperado(w, this, melhor, c, segunda, this.ordem.get(melhor) ?? 99);
         const clau = this.contratos.clausula[melhor];
-        if (clau > 0 && clau <= pp.preco && clau <= orcN) { const nc = this.abrir('clausula', melhor, c, segunda + rng.int(0, 4), clau, clau, rng); if (nc && n.estrela) nc.estrela = true; continue; }
+        if (clau > 0 && clau <= pp.preco && clau <= orcN) { const nc = this.abrir('clausula', melhor, c, this.diaNegocio(c, segunda, rng.int(0, 4)), clau, clau, rng); if (nc && n.estrela) nc.estrela = true; continue; }
         // Pré-contrato: jogador nos últimos 6 meses de contrato (sem custo de transferência).
         if ((st.fimContrato[melhor] - segunda) / 30 <= CONTRATO.pre_contrato_meses && this.contratos.preContrato[melhor] < 0) { this.abrir('pre_contrato', melhor, c, segunda + rng.int(0, 4), 0, 0, rng); continue; }
         // Prompt 18: táctica de negociação (pelo estado do momento) e agressividade.
@@ -1762,7 +1778,7 @@ export class Mercado {
         // O analítico não passa do pedido; em desvio (ou "acima") vai até x × o pedido.
         const base = arqC === 'analitico' && !n.estrela && !desespero ? DE.lance_analitico : 1.15;
         const lance = (desvioCompra && tipoDesvio === 'acima' ? DE.lance_desvio : n.estrela ? E.lance_maximo : desespero ? D.lance_maximo : base) * ef.lance * agr;
-        const nt = this.abrir('transferencia', melhor, c, segunda + rng.int(0, 4), oferta, Math.min(desvioCompra && tipoDesvio === 'acima' ? Math.max(orcN, Math.min(pagavel, mp * lance)) : orcN, mp * lance), rng);
+        const nt = this.abrir('transferencia', melhor, c, this.diaNegocio(c, segunda, rng.int(0, 4)), oferta, Math.min(desvioCompra && tipoDesvio === 'acima' ? Math.max(orcN, Math.min(pagavel, mp * lance)) : orcN, mp * lance), rng);
         if (nt) { nt.tactica = tac; nt.rondas.push({ dia: nt.dia, texto: `táctica do ${w.clubes[c].nome}: ${NOME_TACTICA[tac]}` }); }
         if (nt && n.estrela) nt.estrela = true;
         if (nt) nt.porque = `${ddc ? `DD ${ddc.nome}` : 'direcção'}: ${n.texto}`;
@@ -1802,7 +1818,7 @@ export class Mercado {
       if (x > mv) { mv = x; melhor = j; mp = preco; }
     }
     if (melhor < 0) return;
-    const n = this.abrir('transferencia', melhor, c, segunda + rng.int(0, 4), mp * IA.oferta_inicial[1], Math.min(max, mp * 1.15), rng);
+    const n = this.abrir('transferencia', melhor, c, this.diaNegocio(c, segunda, rng.int(0, 4)), mp * IA.oferta_inicial[1], Math.min(max, mp * 1.15), rng);
     if (!n) return;
     n.golpe = true; n.estrela = true;
     n.porque = `direcção: quer ${st.nomes[melhor]} como a grande contratação do Verão`;
@@ -1866,7 +1882,7 @@ export class Mercado {
         if ((this.minutos.defice[x] >= MIN.defice_pede_saida && idade <= 23) || (grandeC && idade <= P.jovem_emprestar && st.pot[x] >= st.ovrNat(x) + 5 && this.minutos.expectativa[x] < MIN.emprestar_expectativa
           && (!plano.lugar.has(x) || hash32('emprestar-prof', w.semente, st.ids[x], new Date(segunda * 864e5).getUTCFullYear()) / 4294967296 < MIN.emprestar_profundidade))) lista.push(x);
       }
-      if (!lista.length || e.controlador(c).tipo === 'utilizador' || !this.janelaAberta(c, segunda + 3)) continue;
+      if (!lista.length || e.controlador(c).tipo === 'utilizador' || !this.diasDeJanela(c, segunda)) continue;
       if ((cedidos.get(c) ?? 0) >= EMPRESTIMOS.max_cedidos || !rng.chance(P.colocar_prob)) continue;
       const j = lista.find((x) => st.clube[x] === c && !this.contratos.emprestimo.has(x) && !this.ficaJanela.has(x) && !negociosDoJogador(this, x).length);
       if (j === undefined) continue;
@@ -1877,19 +1893,19 @@ export class Mercado {
       const melhor = this.destinoEmprestimo(j, c, segunda, emJogo, recebidos, rng);
       if (melhor >= 0) {
         this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
-        const ne = this.abrir('emprestimo', j, melhor, segunda + rng.int(0, 4), 0, 0, rng);
+        const ne = this.abrir('emprestimo', j, melhor, this.diaNegocio(melhor, segunda, rng.int(0, 4)), 0, 0, rng);
         if (ne) { ne.emprestimo = this.termosEmprestimo(j, segunda, rng); recebidos.set(melhor, (recebidos.get(melhor) ?? 0) + 1); }
       }
     }
     // Jogadores que o utilizador pôs para empréstimo: um por semana procura destino (o utilizador aceita ou recusa o pedido).
     const u = this.util;
-    if (u && u.paraEmprestar.length && this.janelaAberta(u.clube, segunda + 3)) {
+    if (u && u.paraEmprestar.length && this.diasDeJanela(u.clube, segunda)) {
       const ru = Rng.de(w.semente, 'emprestar-util', segunda);
       const j = u.paraEmprestar.find((x) => st.clube[x] === u.clube && !this.contratos.emprestimo.has(x) && !negociosDoJogador(this, x).length);
       const d = j === undefined ? -1 : this.destinoEmprestimo(j, u.clube, segunda, emJogo, recebidos, ru);
       if (j !== undefined && d >= 0) {
         this.scouting.conhecer(d, j, CONHECIMENTO.ganho_proposta, segunda);
-        const ne = this.abrir('emprestimo', j, d, segunda + ru.int(0, 4), 0, 0, ru);
+        const ne = this.abrir('emprestimo', j, d, this.diaNegocio(d, segunda, ru.int(0, 4)), 0, 0, ru);
         if (ne) ne.emprestimo = this.termosEmprestimo(j, segunda, ru);
       }
     }
@@ -1905,13 +1921,13 @@ export class Mercado {
     // Quem pode receber alguém hoje (janela, saúde, lugar no plantel): igual para todos os jogadores oferecidos.
     const recebe = new Uint8Array(w.clubes.length);
     for (const d of emJogo) {
-      if (e.clubes.saude[d] >= 2 || !this.janelaAberta(d, segunda + 3)) continue;
+      if (e.clubes.saude[d] >= 2 || !this.diasDeJanela(d, segunda)) continue;
       const plano = this.planos.porClube.get(d);
       if (plano && (this.plantel(d).length < P.plantel_max || plano.necessidades.some((n) => n.motivo === 'profundidade'))) recebe[d] = 1;
     }
     const ocupado = new Set(this.negocios.filter((n) => n.estado !== 'falhou' && n.estado !== 'concluido').map((n) => n.jogador));
     for (const c of emJogo) {
-      if (!this.janelaAberta(c, segunda + 3)) continue;
+      if (!this.diasDeJanela(c, segunda)) continue;
       const lista = this.plantel(c).filter((j) => this.contratos.listado[j] > 0 && !ocupado.has(j) && !this.contratos.emprestimo.has(j) && (this.contratos.listado[j] === 2 || st.idade(j, segunda) > P.colocar_idade_excedente));
       for (let k = 0; k < O.por_semana && lista.length; k++) {
         const j = lista.splice(rng.int(0, lista.length - 1), 1)[0], ordem = this.ordem.get(j) ?? 99;
@@ -1940,7 +1956,7 @@ export class Mercado {
         }
         if (melhor < 0) continue;
         this.scouting.conhecer(melhor, j, CONHECIMENTO.ganho_proposta, segunda);
-        const n = this.abrir('transferencia', j, melhor, segunda + rng.int(0, 4), Math.round((preco * O.preco) / 1e4) * 1e4, Math.round((preco * 1.05) / 1e4) * 1e4, rng);
+        const n = this.abrir('transferencia', j, melhor, this.diaNegocio(melhor, segunda, rng.int(0, 4)), Math.round((preco * O.preco) / 1e4) * 1e4, Math.round((preco * 1.05) / 1e4) * 1e4, rng);
         if (n) n.porque = `oferecido pelo ${w.clubes[c].nome}`;
       }
     }
@@ -1955,7 +1971,7 @@ export class Mercado {
     for (let k = 0; k < P.colocar_amostra; k++) {
       const d = emJogo[rng.int(0, emJogo.length - 1)];
       // Quem luta pela permanência não quer jovens emprestados (quer jogadores feitos).
-      if (d === c || !elegivel(w, d, j) || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.janelaAberta(d, segunda + 3)) continue;
+      if (d === c || !elegivel(w, d, j) || w.reputacao[d] > w.reputacao[c] - 10 || (recebidos.get(d) ?? 0) >= EMPRESTIMOS.max_recebidos || this.planos.abaixoDaLiga(d) || !this.diasDeJanela(d, segunda)) continue;
       // Prompt 18, Bloco 3: os empréstimos ficam do mesmo lado do mundo (Europa ou fora dela).
       if (europeia(this.atractividade.regiao[d] ?? 'outra') !== europeia(this.atractividade.regiao[c] ?? 'outra')) continue;
       const n = this.planos.porClube.get(d)?.necessidades.find((x) => x.motivo === 'profundidade' && st.fam[j * NP + IDX_POS[x.pos]] >= FAMILIARIDADE.natural && st.ovrNat(j) >= x.nivelMin);
