@@ -54,6 +54,8 @@ export class Simulador {
     for (const g of grupos) this.abrir(g, w.epocaPorGrupo[g] ?? w.epoca);
     this.segunda = baseDias(w.epoca, 'ago_mai');
     if (w.economia) w.economia.temporadas = this.temporadas;
+    // Os jovens por descobrir (Prompt 36) nascem com o mundo, e não a meio da primeira semana.
+    w.academia?.juventude.garantirLivres(this.segunda);
   }
 
   /** Carreira nova (26/12/2026): começa em `dia`, antes da semana 0 (transição de época, sem jogos oficiais). Só antes de

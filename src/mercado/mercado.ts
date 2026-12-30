@@ -585,16 +585,10 @@ export class Mercado {
   /** Alvos do clube: só jogadores que conhece (scouts, jogos, propostas), avaliados pela estimativa (nevoeiro). */
   alvos(c: number, g: string, a: number, b: number, i0: number, i1: number, dia: number, rng: Rng): { j: number; est: number }[] {
     const w = this.w, st = w.jogadores!, sc = this.scouting;
-    const out: { j: number; est: number }[] = [];
-    for (const j of sc.conhecidos(c)) {
-      const d = st.clube[j];
-      if (d < 0 || d === c || this.grupo(j) !== g || w.liga[d] < 0 || !elegivel(w, c, j) || this.contratos.emprestimo.has(j)) continue;
-      const id = st.idade(j, dia);
-      if (id < i0 || id > i1) continue;
-      if (sc.nivel(c, j, dia) < CONHECIMENTO.minimo_alvo) continue;
-      const est = sc.estimarOVR(c, j, dia).estimado;
-      if (est >= a && est <= b) out.push({ j, est });
-    }
+    const out = sc.estimadosEntre(c, g, a, b, dia, CONHECIMENTO.minimo_alvo, (j) => {
+      const d = st.clube[j], id = st.idade(j, dia);
+      return d >= 0 && d !== c && w.liga[d] >= 0 && id >= i0 && id <= i1 && elegivel(w, c, j) && !this.contratos.emprestimo.has(j);
+    });
     for (let k = out.length - 1; k > 0; k--) { const r = rng.int(0, k); [out[k], out[r]] = [out[r], out[k]]; }
     return out.slice(0, IA.candidatos);
   }
@@ -1684,6 +1678,7 @@ export class Mercado {
       const ritmo = pico > 1 ? 1 : Math.max(0.3, 1 + EFEITO_DD.planeamento_prob * dN('planeamento'));
       const nCand = Math.max(5, Math.round(EFEITO_DD.candidatos_base + EFEITO_DD.candidatos_por_ponto * dN('rede')));
       const bNatural = PLANO_PLANTEL.bonus_natural * (1 + EFEITO_DD.adaptacao_natural * dN('adaptacao'));
+      this.scouting.vez(c);
       this.grandeGolpe(c, segunda, plano, pl);
       for (const n of nec.slice(0, Math.min(PLANO_PLANTEL.tentativas_max, Math.max(PLANO_PLANTEL.tentativas_semana, nProf)))) {
         if (!rng.chance(Math.min(0.95, IA.prob_abordagem * pico * ritmo))) continue;
@@ -1807,6 +1802,7 @@ export class Mercado {
         if (nt) nt.porque = `${ddc ? `DD ${ddc.nome}` : 'direcção'}: ${n.texto}`;
       }
     }
+    this.scouting.vez(-1);
   }
 
   /** Grande golpe do Verão (29/12/2026, PRECO.caro.golpe): um clube rico que gasta em estrelas vai a uma das mais valiosas do mundo. Só

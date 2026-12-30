@@ -28,7 +28,9 @@ export interface Anuncio { desde: number; ronda: number; proxima: number; cond: 
 export const PAPEL_TXT = ['para o onze', 'para a rotação', 'para compor o plantel'] as const;
 const u01 = (...x: (string | number)[]) => hash32(...x) / 4294967296;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} M€` : `${Math.round(x / 1e3).toLocaleString('pt-PT')} mil €`);
+// Formatadores guardados: `toLocaleString` com opções refaz o formatador em cada chamada, e aqui há milhares por semana.
+const F1 = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 }), F0 = new Intl.NumberFormat('pt-PT');
+const M = (x: number) => (x >= 1e6 ? `${F1.format(x / 1e6)} M€` : `${F0.format(Math.round(x / 1e3))} mil €`);
 
 /** Um clube visto pela posição: nível do titular mais fraco, da melhor alternativa e quantos tem para o lugar. */
 interface Vaga { c: number; p: number; tit: number; alt: number; n: number; max: number }
@@ -129,7 +131,7 @@ export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond:
   if (!elegivel(w, d, j)) return nao('liga', 'a política do clube não o permite', papel);
   // Conta o lugar onde vai jogar e a posição natural dele.
   { const q = x.clube[d][st.posNat[j]], cheio = v.n >= v.max ? v : q.n >= PLANO_PLANTEL.max_mesma_posicao ? q : null; if (cheio) return nao('plantel', `já tem ${cheio.n} jogadores para a posição`, papel); }
-  if (m.plantel(d).length >= PLANO_PLANTEL.plantel_max && papel === 2) return nao('plantel', 'tem o plantel cheio', papel);
+  if (papel === 2 && m.plantel(d).length >= PLANO_PLANTEL.plantel_max) return nao('plantel', 'tem o plantel cheio', papel);
   // Quem luta pela permanência não quer jovens emprestados que não sejam logo titulares.
   if (modo === 'emprestimo' && papel !== 0 && idade <= 21 && m.planos.abaixoDaLiga(d)) return nao('nivel', 'luta pela permanência e quer jogadores feitos', papel);
   if (s.saude[d] >= (modo === 'venda' ? 2 : 3) || proibicaoContratar(e, d)) return nao('financas', 'não pode contratar agora', papel);

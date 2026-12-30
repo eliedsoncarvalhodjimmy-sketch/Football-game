@@ -21,6 +21,8 @@ import {
   fecharPressao, pressaoMinima, desgasteAnual, licencaDe, motivosLicenca, textoMotivos, maxOlheiros,
 } from './infra23.ts';
 
+const MES_ANO = new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const anoDe = (dia: number) => new Date(dia * 864e5).getUTCFullYear();
 const M = (v: number) => `${(v / 1e6).toFixed(1).replace('.', ',')} M€`;
@@ -551,7 +553,7 @@ export function licenca23(e: Economia, c: number, dia: number) {
   const europa = s.p22[c * N_F + F.EUROPA] > 0 ? LICENCA_UEFA.conference : 0;
   const m = motivosLicenca(x, o, s.capacidade[c], lic, europa);
   const util = c === (w.motor?.clubeUtilizador ?? -1), nome = w.clubes[c].nome;
-  const data = (d: number) => new Date(d * 864e5).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const data = (d: number) => MES_ANO.format(d * 864e5);
   if (!m) {
     if (x[o + G.LIC_EST]) { if (util) e.registar(dia, c, 'infra', `Licença do ${nome}: requisitos cumpridos, processo encerrado`); x[o + G.LIC_EST] = LIC.OK; x[o + G.LIC_MOTIVO] = 0; x[o + G.LIC_PRAZO] = 0; }
     return;

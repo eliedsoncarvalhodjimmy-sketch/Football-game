@@ -22,6 +22,10 @@ function gauss(a: number, b: number, k: number): number {
   const u = (hash32(a, b, k) + 1) / 4294967297, v = (hash32(b, a, k + 7) + 1) / 4294967297;
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
+/** Conhecidos por grupo de posições do clube que está a decidir (cache; não vai para a gravação). */
+const GRUPOS = new WeakMap<Scouting, { c: number; g: Map<string, number[]> | null }>();
+/** O maior desvio que `gauss` pode dar (√(2 ln 2³²)). */
+const GAUSS_MAX = 6.67;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 export interface Estimativa { estimado: number; min: number; max: number; conhecimento: number }
@@ -159,6 +163,41 @@ export class Scouting {
     return { estimado: est, min: Math.max(1, Math.round(est - 1.5 * sig)), max: Math.min(99, Math.round(est + 1.5 * sig)), conhecimento: n };
   }
 
+  /** Durante a vez de um clube no mercado, os conhecidos por grupo só se separam uma vez (−1: acabou a vez). */
+  vez(c: number) { GRUPOS.set(this, { c, g: null }); }
+
+  /** Conhecidos do clube no grupo de posições, pela ordem em que os conheceu. */
+  private doGrupo(c: number, g: string): number[] {
+    const m = this.conh[c], st = this.w.jogadores!;
+    if (!m) return [];
+    const cache = GRUPOS.get(this), meu = cache?.c === c ? cache : null;
+    let x = meu?.g;
+    if (!x) { x = new Map(); if (meu) meu.g = x; for (const j of m.keys()) { const k = grupoPos(st.posNat[j]), l = x.get(k); if (l) l.push(j); else x.set(k, [j]); } }
+    return x.get(g) ?? [];
+  }
+
+  /** Jogadores conhecidos do grupo de posições com a estimativa entre a e b (o mesmo que `estimarOVR` a cada um; o viés dos
+   *  olheiros é igual para todo o grupo e quem nunca lá chega nem se sorteia). `serve` filtra antes das contas. */
+  estimadosEntre(c: number, g: string, a: number, b: number, dia: number, minimo: number, serve: (j: number) => boolean): { j: number; est: number }[] {
+    const st = this.w.jogadores!, out: { j: number; est: number }[] = [], larg = larguraScouting(eArea(this.w, c, 'avaliar_capacidade'));
+    let vies = NaN;
+    for (const j of this.doGrupo(c, g)) {
+      if (!serve(j)) continue;
+      const n = this.nivel(c, j, dia);
+      if (n < minimo) continue;
+      const real = st.ovrNat(j);
+      let est = real;
+      if (n < 100) {
+        if (vies !== vies) vies = this.vies(c, j);
+        const sig = (K.erro_ovr * (1 - n / 100) + K.erro_minimo) * this.factorLiga(c, j) * larg, folga = GAUSS_MAX * sig + SCOUTING_STAFF.centro + 1;
+        if ((a > 1 && real + vies + folga < a) || (b < 99 && real + vies - folga > b)) continue;
+        est = clamp(Math.round(real + sig * gauss(c, j, 1) + vies + this.falhaCentro(c, j, n, 'avaliar_capacidade')), 1, 99);
+      }
+      if (est >= a && est <= b) out.push({ j, est });
+    }
+    return out;
+  }
+
   estimarPotencial(c: number, j: number, dia: number): Estimativa {
     const st = this.w.jogadores!;
     const n = this.nivel(c, j, dia);
@@ -204,8 +243,9 @@ export class Scouting {
   conhecer(c: number, j: number, ganho: number, dia: number, linear = false) {
     const st = this.w.jogadores!;
     if (st.clube[j] === c) return;
-    const m = this.conh[c];
+    const m = this.conh[c], cache = GRUPOS.get(this);
     if (!m) return;
+    if (cache?.c === c) cache.g = null;
     // Rendimentos decrescentes acima de x%: perto dos 100% cada observação acrescenta menos.
     const n0 = this.nivel(c, j, dia), x = K.decrescente_a_partir;
     const n = Math.min(100, linear ? n0 + Math.round(ganho) : Math.round(n0 + ganho * (n0 <= x ? 1 : Math.pow((100 - n0) / (100 - x), 0.7))));
