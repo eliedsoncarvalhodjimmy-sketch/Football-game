@@ -25,7 +25,7 @@ export const G = {
   LIC_EST: 33, LIC_PRAZO: 34, LIC_MOTIVO: 35, LIC_REINC: 36,
   // Blocos: Qualidade (6) e Condição (6).
   Q: 37, C: 43,
-  // Obras de instalações (uma por instalação: treino, médico, academia): bloco + 1, tipo (1 melhorar, 2 renovar), fim, semanal.
+  // Obras de instalações antes do Prompt 35 (uma por instalação): só para ler gravações antigas; agora estão nos BO_*.
   BP_BLOCO: 49, BP_TIPO: 52, BP_FIM: 55, BP_SEMANAL: 58,
   MANUT: 61, REPOS: 62, CAP_FECHADA: 63, INICIADO: 64, NIVEL_EST: 65, ULT_DESCIDA: 66, PJ_ATRASO: 67, PJ_DERRAP: 68, CUSTO_PAIS: 69,
   // Financiamento do projecto (€ por fonte), fim do contrato de naming, origem do projecto (0 IA, 1 utilizador, 2 obrigatório).
@@ -34,8 +34,13 @@ export const G = {
   ULT_AMPL: 80,
   /** Capacidade no arranque (base fixa da derrogação de capacidade da licença). */
   CAP0: 81,
+  /** Prompt 35: uma obra por bloco, todas ao mesmo tempo (6 blocos): tipo (1 melhorar, 2 renovar), início, fim, parcela
+   *  semanal, custo final e pago; Departamento de Scouting (início, custo final e pago; o fim e a parcela estão em `obraFim`). */
+  BO_TIPO: 82, BO_INI: 88, BO_FIM: 94, BO_SEMANAL: 100, BO_CUSTO: 106, BO_PAGO: 112, SC_INI: 118, SC_CUSTO: 119, SC_PAGO: 120,
 } as const;
-export const N23 = 82;
+export const N23 = 121;
+/** Passo das gravações anteriores ao Prompt 35. */
+export const N23_ANTES = 82;
 
 /** Tipos de projecto de estádio. */
 export const PROJECTO = { NENHUM: 0, NOVO: 1, AMPLIACAO: 2, RENOVACAO: 3, REDUCAO: 4 } as const;

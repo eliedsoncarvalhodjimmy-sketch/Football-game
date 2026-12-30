@@ -1,6 +1,7 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { cancelarObra, lancarObras, type ItemObra } from '../economia/obras35.ts';
 import { publicoDoJogo } from '../economia/publicoJogo.ts';
 import { publicoVista, type Pub, type PublicoVista } from './vistaPublico.ts';
 import { fecharDecisao, migrar35 } from '../economia/bilhetes35Motor.ts';
@@ -183,6 +184,9 @@ export type Comando =
   | { tipo: 'obra'; infra: (typeof TIPOS_INFRA)[number] }
   // Prompt 23: obras dos blocos (1 melhorar, 2 renovar), projectos do estádio (1 novo, 2 ampliação, 3 renovação) e fecho de sectores.
   | { tipo: 'obraBloco'; bloco: number; modo: 1 | 2 }
+  /** Prompt 35: várias obras de uma vez e cancelar uma. */
+  | { tipo: 'obras'; itens: ItemObra[] }
+  | { tipo: 'cancelarObra'; alvo: 'bloco' | 'scouting' | 'estadio'; bloco: number }
   | { tipo: 'projectoEstadio'; projecto: 1 | 2 | 3; lugares: number }
   | { tipo: 'fecharSectores' }
   | { tipo: 'orcamentos'; transferencias: number }
@@ -946,6 +950,17 @@ export class Sessao {
         const orc = orcamentoBloco(e, c, cmd.bloco, cmd.modo);
         if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * orc.custo) throw new Error('Não há caixa para arrancar esta obra.');
         if (!obraBloco(e, c, cmd.bloco, cmd.modo, hoje)) throw new Error(cmd.modo === 1 ? 'Já há obra nesta instalação ou a qualidade está no máximo.' : 'Já há obra nesta instalação.');
+        break;
+      }
+      case 'obras': {
+        if (!Array.isArray(cmd.itens) || !cmd.itens.length || cmd.itens.length > 12) throw new Error('Escolhe pelo menos uma obra.');
+        const r = lancarObras(w.economia!, c, cmd.itens, hoje);
+        if (!r.feitas.length) throw new Error(`Nenhuma obra começou: ${r.recusadas.map((x) => `${x.nome}, ${x.motivo.toLowerCase()}`).join('; ')}.`);
+        break;
+      }
+      case 'cancelarObra': {
+        const r = cancelarObra(w.economia!, c, cmd.alvo, cmd.bloco, hoje);
+        if (r) throw new Error(r.endsWith('.') ? r : `${r}.`);
         break;
       }
       case 'projectoEstadio': {

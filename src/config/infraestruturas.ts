@@ -50,7 +50,7 @@ export const INFRA_REAIS = {
 
 /** IA das obras: no máximo N em simultâneo; só se a caixa depois da obra ficar acima da reserva. */
 export const OBRAS_IA = {
-  simultaneas: 2,
+  simultaneas: 3, // Prompt 35 (antes 2)
   /** Ganho esperado relativo de cada tipo (pesos da pontuação = ganho × ambição / custo). */
   ganho: { estadio: 1.0, treino: 1.2, academia: 0.7, medico: 0.8, recrutamento: 0.5 } as Record<TipoInfra, number>,
   /** Nível-alvo máximo face à reputação: não passa de 2 + 9 × reputação/100. */

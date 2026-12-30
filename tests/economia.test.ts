@@ -172,7 +172,7 @@ describe('uma época com a economia ligada', () => {
     for (let i = 0; i < s.obraSemanal.length; i++) if (s.obraSemanal[i] > 0) emCurso++;
     // Prompt 23: as obras das instalações vivem nos blocos (p23) e as do estádio nos projectos.
     for (let c = 0; c < s.n; c++) {
-      for (let i = 0; i < 3; i++) if (s.p23[c * N23 + G.BP_FIM + i] > 0) emCurso++;
+      for (let i = 0; i < 6; i++) if (s.p23[c * N23 + G.BO_FIM + i] > 0) emCurso++; // Prompt 35: uma obra por bloco
       if (s.p23[c * N23 + G.PJ_TIPO] > 0) emCurso++;
     }
     expect(emCurso).toBeGreaterThan(10);

@@ -1,5 +1,6 @@
 // Ecrãs da Parte A4 (desenho do protótipo, dados reais do motor): Staff, Finanças e Conselho, Infraestruturas,
 // Competições e Escritório. Só HTML; os eventos são ligados em eventosA4.ts.
+import { botaoObra, htmlObras } from './planoObras.ts';
 import { curtoPublico, htmlTabelaPublico } from './publico.ts';
 import type { VistaEntrosamento } from '../jogo/vistaEntrosamento.ts';
 import { tabelaBalanco } from './ecraFinancas.ts';
@@ -169,10 +170,8 @@ export function htmlInfra(v: VistaInfra) {
       ${pj.lugares && pj.tipo !== 'Renovação' ? kv('Lugares no fim', pj.lugares.toLocaleString('pt-PT')) : ''}
       ${kv('Durante a obra', pj.aluga ? 'joga num estádio alugado (70% dos lugares)' : pj.reducao ? `−${pct(pj.reducao)} de lugares` : 'sem perda de lugares')}
       ${kv('Financiamento', ['caixa', 'banco', 'dono', 'naming', 'publico', 'outros'].map((k) => [k, (pj.financiamento as Record<string, number>)[k]] as const).filter(([, x]) => x > 0).map(([k, x]) => `${({ caixa: 'tesouraria', banco: 'banco', dono: 'dono', naming: 'adiantamento de naming', publico: 'apoio público', outros: 'venda do antigo/obrigações' } as Record<string, string>)[k]} ${fM(x)}`).join(' · ') || '—')}`
-    : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button class="btn" data-proj-est="3" data-nome="Renovação" data-lugares="${e.capacidade}" data-custo="${e.renovar.custo}">Renovar (${fM(e.renovar.custo)})</button>
-      <button class="btn" data-proj-est="2" data-nome="Ampliação" data-lugares="${e.ampliar.lugares}" data-custo="${e.ampliar.custo}">Ampliar (+20%: ${fM(e.ampliar.custo)})</button>
-      <button class="btn" data-proj-est="1" data-nome="Estádio novo" data-lugares="${e.novo.lugares}" data-custo="${e.novo.custo}">Estádio novo (${e.novo.lugares.toLocaleString('pt-PT')}: ${fM(e.novo.custo)})</button>
+    : `<h3 style="margin-top:12px">Projectos</h3><div class="ob-ops">${botaoObra(v, 'e3')}${botaoObra(v, 'e2')}${botaoObra(v, 'e1')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-ob-lug="e2">Lugares da ampliação</button><button class="btn" data-ob-lug="e1">Lugares do estádio novo</button>
       <button class="btn" data-fechar-sect="1">Fechar sectores</button></div>`}
     <h3 style="margin-top:12px">Licenciamento</h3>
     ${kv('Situação', `${esc(e.licenca.estado)}${e.licenca.codigo ? ` · prazo ${esc(e.prazoTxt)}` : ''}`)}
@@ -182,15 +181,14 @@ export function htmlInfra(v: VistaInfra) {
   const rec = `<section class="c s4"><h2>Recomendações</h2>${v.recomendacoes.length ? v.recomendacoes.map((r) => `<div class="rot" style="margin-top:6px">• ${esc(r)}</div>`).join('') : '<div class="rot">Nada urgente.</div>'}
     <h3 style="margin-top:12px">Departamento de Scouting</h3>
     ${kv('Qualidade', `${v.scouting.q}/10`)}${kv('Olheiros (máx.) · nível máximo atraído', `${v.scouting.maxOlheiros} · ${v.scouting.tecto}/20`)}${kv('Cobertura', pct(v.scouting.cobertura))}
-    ${v.scouting.obra ? kv('Obra pronta', esc(v.scouting.obra)) : v.scouting.q < 10 ? `<button class="btn prim" style="margin-top:8px;width:100%" data-obra="recrutamento" data-nome="Departamento de Scouting" data-custo="${v.scouting.custo}" data-semanas="13–26">Melhorar (${fM(v.scouting.custo)})</button>` : ''}
+    ${v.scouting.obra ? kv('Obra pronta', esc(v.scouting.obra)) : `<div class="ob-ops">${botaoObra(v, 'sc')}</div>`}
   </section>`;
   const blocos = v.blocos.map((b, i) => `<section class="c s4"><h2>${esc(b.nome)}${b.obra ? `<span class="chip info" style="margin-left:auto">${b.obra.modo === 1 ? 'a melhorar' : 'a renovar'} · ${esc(b.fimTxt)}</span>` : ''}</h2>
     <div style="display:flex;align-items:center;gap:8px"><span class="num grande">${b.q}</span><span class="muted">qualidade / 10 · nível efectivo ${b.nivel.toFixed(1).replace('.', ',')}</span></div>
     ${kv('Condição', `${Math.round(b.c)}/100`)}${barra(b.c)}
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn prim" style="flex:1" data-obra-bloco="${i}" data-modo="1" data-nome="${esc(b.nome)}" data-custo="${Math.round(b.melhorar.custo)}" data-semanas="${b.melhorar.semanas}" ${b.ocupada || b.q >= 10 ? 'disabled' : ''}>Melhorar (${fM(b.melhorar.custo)})</button>
-      <button class="btn" style="flex:1" data-obra-bloco="${i}" data-modo="2" data-nome="${esc(b.nome)}" data-custo="${Math.round(b.renovar.custo)}" data-semanas="${b.renovar.semanas}" ${b.ocupada ? 'disabled' : ''}>Renovar (${fM(b.renovar.custo)})</button></div></section>`).join('');
+    <div class="ob-ops">${botaoObra(v, `b${i}:1`)}${botaoObra(v, `b${i}:2`)}</div></section>`).join('');
   return `<div class="topo"><h1>Estádio e infraestruturas</h1><span class="sub">Caixa ${fM(v.caixa)} · orçamento de infraestruturas ${fM(v.orcamento)}/época</span></div>
+  ${htmlObras(v)}
   <div class="grelha">${estadio}${rec}</div>
   <div class="topo" style="margin-top:16px"><h1 style="font-size:1.2em">Instalações</h1><span class="sub">Cada bloco: Qualidade 1–10 (obra para subir) e Condição 0–100 (gasta-se 3–5/ano; renovar repõe). Efeito = máximo × f(Q) × f(C).</span></div>
   <div class="grelha">${blocos}</div>`;

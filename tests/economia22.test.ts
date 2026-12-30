@@ -12,6 +12,8 @@ import { LIGAS_ECONOMIA } from '../src/economia/ligasEconomia.ts';
 import { F, N_F, passoMes, fechoAno, comercialAno, royaltiesAno, ocupacao22, efeitoEstrelas, type CtxAno, type CtxMes } from '../src/economia/adeptos22.ts';
 import { vistaFinancas } from '../src/jogo/vistasA4.ts';
 
+import { fecharVenda } from '../src/economia/bilhetes35.ts';
+
 let w: World;
 beforeAll(async () => { w = await mundo(); }, 120000);
 
@@ -30,7 +32,10 @@ const ctxAno = (x: Float64Array, ano: number, p: Partial<CtxAno> = {}): CtxAno =
 /** Uma época: 12 meses (Agosto a Julho) e o fecho. */
 function epoca(x: Float64Array, ano: number, mes: Partial<CtxMes>, fecho: Partial<CtxAno>, rng = Rng.de(1, 'p22t', ano)) {
   for (let k = 0; k < 12; k++) passoMes(x, 0, { mes: (7 + k) % 12, ano, rep: 70, forma: 1.4, saude: 0, estrelaAlvo: 0, precoRel: 1, ...mes });
-  return fechoAno(x, 0, ctxAno(x, ano, fecho), rng);
+  const c = ctxAno(x, ano, fecho), r = fechoAno(x, 0, c, rng), k = 1 + c.inflacao;
+  // Prompt 35: sócios e bilhetes de época renovam na venda de Julho (aqui aos preços de sempre, só com a inflação).
+  fecharVenda(x, 0, { cap: c.capacidade, preco: x[F.P_LA] * k, ref: x[F.P_LA] * k, elasticidade: 0.45, quota: x[F.QUOTA] * k, refQuota: x[F.QUOTA] * k, estrela: x[F.EST], crise: c.crise, inflacao: c.inflacao }, ano + 1);
+  return r;
 }
 
 describe('Prompt 22: âncoras do ano 0', () => {

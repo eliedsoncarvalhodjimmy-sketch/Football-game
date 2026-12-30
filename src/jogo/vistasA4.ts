@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { custoCancelar, obrasEmCurso, opcoesObra, saldoComObras, type ObraEmCurso, type OpcaoObra } from '../economia/obras35.ts';
 import { publicoClube, type Pub, type PublicoClube } from './vistaPublico.ts';
 import { vistaBilhetes, type ResultadoBilhetes, type VistaBilhetes } from './vistaBilhetes.ts';
 import { competicoesDosTitulos, historicoDaCompeticao, historicoParcial, rankingTitulos, vistaPalmares, type VistaPalmares } from '../historico/palmares.ts';
@@ -224,8 +225,7 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
   const ocup = (v: number, pf: number) => Math.round((v / pf / Math.max(1, base)) * 100);
   const d = e.donos[c];
   const custoStaff = e.staff.custo(c) + e.custoTreinador(c);
-  let obras = 0;
-  for (let k = 0; k < N_INFRA; k++) obras += s.obraFim[c * N_INFRA + k] > dia ? s.obraSemanal[c * N_INFRA + k] * Math.max(0, (s.obraFim[c * N_INFRA + k] - dia) / 7) : 0;
+  const obras = obrasEmCurso(e, c, dia).reduce((a, q) => a + Math.max(0, q.custo - q.pago), 0);
   const vc = e.camisolas, pc = precoCamisola(w, c);
   const camisolas = c === w.motor?.clubeUtilizador && vc.unidades ? {
     preco: pc, unidades: vc.unidades, semNome: vc.semNome, faturacao: Math.round(vc.faturacao), receita: Math.round(vc.receita), mediaAno: Math.round(unidadesAno(w, c)),
@@ -286,6 +286,8 @@ export interface VistaInfra {
   blocos: (ReturnType<typeof blocosClube>[number] & { fimTxt: string })[];
   scouting: { q: number; maxOlheiros: number; tecto: number; cobertura: number; custo: number; obra: string | null };
   recomendacoes: string[];
+  /** Prompt 35: obras em curso, opções do plano e saldo previsto (12 meses, com as obras em curso). */
+  obras: { emCurso: (ObraEmCurso & { fimTxt: string; pct: number; mensal: number; risco: string; indemnizacao: number; devolver: number })[]; opcoes: OpcaoObra[]; saldo: number[] };
 }
 
 export function vistaInfra(w: World, c: number, dia: number): VistaInfra {
@@ -320,6 +322,8 @@ export function vistaInfra(w: World, c: number, dia: number): VistaInfra {
     blocos: blocosClube(e, c).map((b) => ({ ...b, fimTxt: b.obra ? dataPt(b.obra.fim) : '' })),
     scouting: { q: qr, maxOlheiros: maxOlheiros(qr), tecto: tectoOlheiro(qr, w.reputacao[c]), cobertura: coberturaScouting(e, c), custo: Math.round(proximaObra(e, c, 'recrutamento')?.custo ?? 0), obra: s.obraFim[kr] > dia ? dataPt(s.obraFim[kr]) : null },
     recomendacoes: recomendacoes(e, c),
+    obras: { opcoes: opcoesObra(e, c), saldo: saldoComObras(e, c, dia), emCurso: obrasEmCurso(e, c, dia).map((q) => ({ ...q, fimTxt: dataPt(q.fim), pct: Math.max(0, Math.min(99, Math.round((100 * (dia - q.inicio)) / Math.max(1, q.fim - q.inicio)))), mensal: (q.semanal * 52) / 12,
+      risco: q.atraso ? `Atrasada ${q.atraso} ${q.atraso === 1 ? 'mês' : 'meses'}` : q.alvo === 'scouting' ? 'Sem risco de atraso' : 'Sem atrasos', ...custoCancelar(e, c, q) })) },
   };
 }
 

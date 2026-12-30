@@ -54,8 +54,8 @@ export const E22 = {
   socios: { renovacao: 0.9, renovacao_satisf: 0.08, adesao: 0.3, quota_ref: 37, quota_min: 15, pais_ref: 'GER', elasticidade_quota: 0.4, choque_descida: [0.055, 0.1], crise: 0.03, recorde_minimo: 1000,
     // [C] Sem âncora: os sócios do ano 0 não passam de 2,5× a lotação (Dortmund ≈ 2,7×, Estugarda ≈ 1,7×).
     max_capacidade: 2.5 },
-  /** Lugares anuais (fracção da procura servida), tecto da capacidade, renovação extra perdida na descida, lista de espera. */
-  lugares: { fraccao: 0.55, tecto: 0.8, descida: 0.08, adesao: 0.35, fila_uso: 0.4, fila_entrada: 0.3, fila_decai: 0.9 },
+  /** Lugares anuais do arranque (fracção da procura servida) e tecto da capacidade; a venda é a de bilhetesEpoca.ts. */
+  lugares: { fraccao: 0.55, tecto: 0.8 },
   /** Ocupação: factores dos jogos e calibração do ano 0 (procura = e^(a + b·z) × capacidade, z = reputação normalizada na liga). */
   ocupacao: {
     forma: [0.92, 1.06], forma_por_ponto: 0.07, adversario: [0.95, 1.2], rival: 0.05, jogo_grande: 0.08, rep_adv: 400,
@@ -63,7 +63,7 @@ export const E22 = {
     importancia: { continental: 1.1, playoff: 1.2, taca: 0.85 },
     dispersao: 0.45, amostra: [0.9, 1, 1.1], minimo: 0.05, obra_capacidade: 0.92, novo_estadio: 0.06, novo_estadio_anos: 3,
     esgotado: 0.99, subida_preco: 0.08, esgotado_fraccao: 0.7, vazio: 0.55, desconto: 0.03, preco_min: 0.7,
-    descida: { mediana: 0.78, desvio: 0.12, min: 0.55, max: 0.92 }, subida: [1.1, 1.25], subida_max: 1.3,
+    descida: { mediana: 0.9, desvio: 0.09, min: 0.72, max: 0.96 }, subida: [1.05, 1.14], subida_max: 1.3, // Prompt 35: sobre toda a procura (antes 0,78 só nos avulsos)
     /** Ligas sem `economia_v22`: alvo genérico. */
     generica: { ocupacao: 0.5, elasticidade: 0.5, frac_socios: 0.1 },
   },

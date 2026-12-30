@@ -32,4 +32,6 @@ export const INSTALACOES = {
   prazo_meses: { treino: [12, 24], medico: [6, 12], academia: [12, 24] } as Record<'treino' | 'medico' | 'academia', [number, number]>,
   /** Riscos: probabilidade de derrapagem (média) e de atraso (meses). */
   risco: { derrapagem_prob: 0.25, derrapagem_media: 0.08, atraso_prob: 0.15, atraso_max_meses: 4 },
+  /** Cancelar uma obra (Prompt 35): perde-se o já pago e indemniza-se o empreiteiro nesta fracção do que faltava. [C] */
+  cancelar: { obra: 0.1, estadio_planeamento: 0.01 },
 };

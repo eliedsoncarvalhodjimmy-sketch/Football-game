@@ -53,6 +53,8 @@ describe('prompt 35: abertura do mercado', () => {
       if (st.clube[feito] === c) { assinados++; expect(reg?.dia).toBe(abre); }
       else expect(m.util!.negs.find((x) => x.jogador === feito)?.historico.at(-1)?.texto ?? '').toMatch(/exames|inscrev/i);
       ate(abre + 5); ver();
+      // As mensagens arquivam-se sozinhas: vê-se logo depois de 15 de Julho.
+      if (k % 2 === 0) { ate(abre + 15); ver(); }
       // A IA abre negócios desde o dia 1 e nenhum antes dele (fora livres e pré-contratos).
       const ia = [...m.negocios, ...m.concluidos].filter((n) => n.tipo !== 'livre' && n.tipo !== 'pre_contrato' && n.inicio >= abre - 6 && n.comprador !== c);
       expect(ia.filter((n) => n.inicio < abre && !m.janelaAberta(n.comprador, n.inicio)).length).toBe(0);

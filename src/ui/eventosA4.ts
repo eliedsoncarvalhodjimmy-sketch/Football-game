@@ -1,4 +1,5 @@
 // Eventos dos ecrãs da A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório).
+import { UI_OBRAS, alternarObra, itensPlano, resumoPlano } from './planoObras.ts';
 import { mostrarExplicacao } from './ecraStaff.ts';
 import { UI_CURSO } from './ecraCurso.ts';
 import { UI_DIVISAO, actualizarDivisao, fixarLado, lerValorOrc, mexerLado, type LadoOrc } from './divisaoOrcamento.ts';
@@ -26,7 +27,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -124,24 +125,29 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     return true;
   }
   // Prompt 23: obras dos blocos, projectos do estádio e fecho de sectores.
-  if (d.obraBloco) {
-    const modo = Number(d.modo) as 1 | 2;
-    if (confirm(`${modo === 1 ? 'Melhorar' : 'Renovar'} ${d.nome}: ${fE(Number(d.custo))} pagos ao longo de ${d.semanas} semanas?`) && (await X.comando({ tipo: 'obraBloco', bloco: Number(d.obraBloco), modo }))) void X.carregarVista();
+  if (d.obSel) { alternarObra(d.obSel); X.desenharVista(alvo); return true; }
+  if (d.obLug && U.vista?.ecra === 'infra') {
+    const op = U.vista.dados.obras.opcoes.find((x) => x.id === d.obLug), r = op && prompt(`${op.modo}: quantos lugares no fim?`, String(UI_OBRAS.lugares[op.id] ?? op.lugares ?? 0));
+    if (!op || !r) return true;
+    const n = Math.round(Number(r.replace(/\D/g, ''))), cap = U.vista.dados.estadio.capacidade;
+    if (n > cap && n <= 120000) { UI_OBRAS.lugares[op.id] = n; if (!UI_OBRAS.sel.includes(op.id) && !op.bloqueio) alternarObra(op.id); X.desenharVista(alvo); }
+    else alert(`Escolhe entre ${(cap + 500).toLocaleString('pt-PT')} e 120 000 lugares.`);
     return true;
   }
-  if (d.projEst) {
-    const t = Number(d.projEst) as 1 | 2 | 3;
-    let lug = Number(d.lugares);
-    if (t !== 3) { const r = prompt(`${d.nome}: capacidade final (lugares)?`, String(lug)); if (!r) return true; lug = Math.round(Number(r.replace(/\D/g, ''))); }
-    if (confirm(`${d.nome}${t !== 3 ? ` para ${lug.toLocaleString('pt-PT')} lugares` : ''}? Orçamento indicativo ${fE(Number(d.custo))} (o custo final pode derrapar e a obra atrasar).`) && (await X.comando({ tipo: 'projectoEstadio', projecto: t, lugares: lug }))) void X.carregarVista();
+  if (d.obOk && U.vista?.ecra === 'infra') {
+    const v = U.vista.dados, r = resumoPlano(v), itens = itensPlano(v);
+    if (!itens.length) return true;
+    if (r.negativo && !confirm(`Com ${itens.length === 1 ? 'esta obra' : 'estas obras'} a caixa chega a ${fE(r.min)} nos próximos 12 meses. Avançar na mesma?`)) return true;
+    if (await X.comando({ tipo: 'obras', itens })) { UI_OBRAS.sel = []; UI_OBRAS.lugares = {}; void X.carregarVista(); }
+    return true;
+  }
+  if (d.obCanc) {
+    const [a, b] = d.obCanc.split(':'), dev = Number(d.dev);
+    if (confirm(`Cancelar a obra: ${d.nome}? Perdes o já pago (${fE(Number(d.pago))}) e pagas ${fE(Number(d.ind))} de indemnização.${dev > 0 ? ` Devolves ${fE(dev)} de apoios e adiantamentos.` : ''}`) && (await X.comando({ tipo: 'cancelarObra', alvo: a as 'bloco', bloco: Number(b) }))) void X.carregarVista();
     return true;
   }
   if (d.fecharSect) {
     if (confirm('Fechar sectores do estádio (−15% de lugares, menos manutenção)?') && (await X.comando({ tipo: 'fecharSectores' }))) void X.carregarVista();
-    return true;
-  }
-  if (d.obra) {
-    if (confirm(`Lançar a obra: ${d.nome}, ${fE(Number(d.custo))} pagos ao longo de ${d.semanas} semanas?`) && (await X.comando({ tipo: 'obra', infra: d.obra as 'estadio' }))) void X.carregarVista();
     return true;
   }
   if (await eventoFin(el, alvo)) return true;

@@ -16,7 +16,7 @@ import { N_INFRA } from '../club/store.ts';
 import { FINANCAS_INICIAIS as FI } from '../config/economia.ts';
 import { capacidadeAnual } from '../donos/dono.ts';
 import {
-  G, N23, N_BLOCOS, PROJECTO, NOME_PROJECTO, FASE, LIC, NOME_LIC, MOTIVO,
+  G, N23, N23_ANTES, N_BLOCOS, PROJECTO, NOME_PROJECTO, FASE, LIC, NOME_LIC, MOTIVO,
   custoPais, nivelBloco, qualidadePara, nivelInstalacao, categoriaUefa, nivelEstadio, custoReposicao, efeitoBloco,
   fecharPressao, pressaoMinima, desgasteAnual, licencaDe, motivosLicenca, textoMotivos, maxOlheiros,
 } from './infra23.ts';
@@ -161,6 +161,20 @@ export function actualizarNivelEstadio(e: Economia, c: number, ano = e.w.epoca) 
 /** Migração (gravação antiga sem `p23`): níveis 1–10 → Qualidade/Condição pela idade estimada; estádio → ficha gerada. */
 export function reconciliar23(e: Economia) {
   const s = e.clubes;
+  // Gravações anteriores ao Prompt 35: as obras em curso continuam, agora uma por bloco.
+  if (s.n && s.p23.length === s.n * N23_ANTES) {
+    const b = new Float64Array(s.n * N23);
+    for (let c = 0; c < s.n; c++) {
+      const o = c * N23;
+      b.set(s.p23.subarray(c * N23_ANTES, (c + 1) * N23_ANTES), o);
+      for (let i = 0; i < 3; i++) {
+        const bl = b[o + G.BP_BLOCO + i] - 1;
+        if (bl >= 0 && b[o + G.BP_FIM + i]) { b[o + G.BO_TIPO + bl] = b[o + G.BP_TIPO + i]; b[o + G.BO_FIM + bl] = b[o + G.BP_FIM + i]; b[o + G.BO_SEMANAL + bl] = b[o + G.BP_SEMANAL + i]; }
+        b[o + G.BP_BLOCO + i] = b[o + G.BP_TIPO + i] = b[o + G.BP_FIM + i] = b[o + G.BP_SEMANAL + i] = 0;
+      }
+    }
+    s.p23 = b;
+  }
   if (s.p23.length !== s.n * N23) { const b = new Float64Array(s.n * N23); b.set(s.p23.subarray(0, Math.min(s.p23.length, b.length))); s.p23 = b; }
   let feitos = 0;
   for (let c = 0; c < s.n; c++) if (!s.p23[k(c) + G.INICIADO]) { iniciarClube23(e, c); feitos++; }
@@ -233,12 +247,15 @@ export function semana23(e: Economia, c: number, segunda: number, factorCustoIns
   s.lancar(c, 'manutencao', manut / 52, 'manutenção e renda das instalações');
   // Projecto do estádio.
   if (x[o + G.PJ_TIPO]) avancarProjecto(e, c, segunda);
-  // Obras dos blocos (uma por instalação).
-  for (let i = 0; i < 3; i++) {
-    const fim = x[o + G.BP_FIM + i];
+  // Obras dos blocos (uma por bloco, todas ao mesmo tempo: Prompt 35).
+  for (let b = 0; b < N_BLOCOS; b++) {
+    const fim = x[o + G.BO_FIM + b];
     if (!fim) continue;
-    s.lancar(c, 'obras', x[o + G.BP_SEMANAL + i], 'obra das instalações');
-    if (fim <= segunda + 7) concluirObraBloco(e, c, i, segunda);
+    const custo = x[o + G.BO_CUSTO + b], falta = custo - x[o + G.BO_PAGO + b], acaba = fim <= segunda + 7;
+    // Sem custo guardado (gravação antiga) paga só a parcela; com custo, a última acerta o total.
+    const v = !custo ? x[o + G.BO_SEMANAL + b] : acaba ? falta : Math.min(falta, x[o + G.BO_SEMANAL + b]);
+    if (v > 0) { s.lancar(c, 'obras', v, `obra: ${NOME_BLOCO[BLOCOS[b]]}`); x[o + G.BO_PAGO + b] += v; }
+    if (acaba) concluirObraBloco(e, c, b, segunda);
   }
 }
 
@@ -401,34 +418,76 @@ export function orcamentoBloco(e: Economia, c: number, b: number, modo: 1 | 2): 
   return { custo: modo === 1 ? base : base * INSTALACOES.renovar_fraccao, semanas: Math.round((meses * 30) / 7) };
 }
 
-/** Lança uma obra num bloco (uma por instalação). Devolve null se já houver obra nessa instalação. */
+/** Lança uma obra num bloco (uma por bloco). Devolve null se esse bloco já estiver em obra ou no máximo. */
 export function obraBloco(e: Economia, c: number, b: number, modo: 1 | 2, dia: number) {
-  const x = e.clubes.p23, o = k(c), i = Math.floor(b / 2);
-  if (x[o + G.BP_FIM + i]) return null;
+  const x = e.clubes.p23, o = k(c);
+  if (x[o + G.BO_FIM + b]) return null;
   if (modo === 1 && x[o + G.Q + b] >= 10) return null;
   const rng = Rng.de(e.w.semente, 'bloco23', e.w.clubes[c].id, dia, b);
   const R = INSTALACOES.risco, orc = orcamentoBloco(e, c, b, modo);
   const custo = orc.custo * (rng.chance(R.derrapagem_prob) ? 1 + R.derrapagem_media * 2 * rng.next() : 1);
   const semanas = orc.semanas + (rng.chance(R.atraso_prob) ? Math.round((rng.int(1, R.atraso_max_meses) * 30) / 7) : 0);
-  x[o + G.BP_BLOCO + i] = b + 1; x[o + G.BP_TIPO + i] = modo; x[o + G.BP_FIM + i] = dia + semanas * 7; x[o + G.BP_SEMANAL + i] = custo / semanas;
+  x[o + G.BO_TIPO + b] = modo; x[o + G.BO_INI + b] = dia; x[o + G.BO_FIM + b] = dia + semanas * 7; x[o + G.BO_SEMANAL + b] = custo / semanas; x[o + G.BO_CUSTO + b] = custo; x[o + G.BO_PAGO + b] = 0;
   return { custo, semanas };
 }
 
-function concluirObraBloco(e: Economia, c: number, i: number, dia: number) {
-  const x = e.clubes.p23, o = k(c), b = x[o + G.BP_BLOCO + i] - 1, modo = x[o + G.BP_TIPO + i];
-  if (b >= 0) {
-    if (modo === 1) x[o + G.Q + b] = Math.min(10, x[o + G.Q + b] + 1);
-    x[o + G.C + b] = Math.max(x[o + G.C + b], INSTALACOES.condicao_obra);
-    if (c === (e.w.motor?.clubeUtilizador ?? -1)) e.registar(dia, c, 'infra', `${NOME_BLOCO[BLOCOS[b]]}: obra concluída (qualidade ${x[o + G.Q + b]}, condição ${Math.round(x[o + G.C + b])})`);
-  }
-  x[o + G.BP_BLOCO + i] = 0; x[o + G.BP_TIPO + i] = 0; x[o + G.BP_FIM + i] = 0; x[o + G.BP_SEMANAL + i] = 0;
+function limparBloco(x: Float64Array, o: number, b: number) { for (const g of [G.BO_TIPO, G.BO_INI, G.BO_FIM, G.BO_SEMANAL, G.BO_CUSTO, G.BO_PAGO]) x[o + g + b] = 0; }
+
+function concluirObraBloco(e: Economia, c: number, b: number, dia: number) {
+  const x = e.clubes.p23, o = k(c);
+  if (x[o + G.BO_TIPO + b] === 1) x[o + G.Q + b] = Math.min(10, x[o + G.Q + b] + 1);
+  x[o + G.C + b] = Math.max(x[o + G.C + b], INSTALACOES.condicao_obra);
+  if (c === (e.w.motor?.clubeUtilizador ?? -1)) e.registar(dia, c, 'infra', `${NOME_BLOCO[BLOCOS[b]]}: obra concluída (qualidade ${x[o + G.Q + b]}, condição ${Math.round(x[o + G.C + b])})`);
+  limparBloco(x, o, b);
   sincronizarNiveis(e, c);
 }
 
 /** Crise de caixa: obras dos blocos suspensas (perde-se o já pago). */
 export function suspenderBlocos(e: Economia, c: number) {
   const x = e.clubes.p23, o = k(c);
-  for (let i = 0; i < 3; i++) if (x[o + G.BP_FIM + i]) { x[o + G.BP_BLOCO + i] = 0; x[o + G.BP_TIPO + i] = 0; x[o + G.BP_FIM + i] = 0; x[o + G.BP_SEMANAL + i] = 0; }
+  for (let b = 0; b < N_BLOCOS; b++) if (x[o + G.BO_FIM + b]) limparBloco(x, o, b);
+}
+
+/** Obras em curso de um clube (blocos, scouting e estádio), com o que falta pagar. */
+export interface ObraEmCurso { alvo: 'bloco' | 'scouting' | 'estadio'; bloco: number; nome: string; modo: string; inicio: number; fim: number; custo: number; pago: number; semanal: number; primeira: number; atraso: number; fase: string }
+export function obrasEmCurso(e: Economia, c: number, dia: number): ObraEmCurso[] {
+  const s = e.clubes, x = s.p23, o = k(c), out: ObraEmCurso[] = [];
+  if (x[o + G.PJ_TIPO]) out.push({ alvo: 'estadio', bloco: -1, nome: 'Estádio', modo: NOME_PROJECTO[x[o + G.PJ_TIPO]], inicio: x[o + G.PJ_INI], fim: x[o + G.PJ_FIM], custo: x[o + G.PJ_CUSTO], pago: x[o + G.PJ_PAGO], semanal: x[o + G.PJ_SEMANAL],
+    primeira: Math.max(dia, x[o + G.PJ_PLAN_FIM]), atraso: x[o + G.PJ_ATRASO], fase: x[o + G.PJ_FASE] === FASE.PLANEAMENTO ? 'planeamento' : 'obra' });
+  for (let b = 0; b < N_BLOCOS; b++) {
+    const fim = x[o + G.BO_FIM + b];
+    if (!fim) continue;
+    const sem = x[o + G.BO_SEMANAL + b], falta = (Math.max(0, fim - dia) / 7) * sem, custo = x[o + G.BO_CUSTO + b] || falta;
+    out.push({ alvo: 'bloco', bloco: b, nome: NOME_BLOCO[BLOCOS[b]], modo: x[o + G.BO_TIPO + b] === 1 ? 'Melhorar' : 'Renovar', inicio: x[o + G.BO_INI + b] || dia, fim, custo, pago: x[o + G.BO_CUSTO + b] ? x[o + G.BO_PAGO + b] : 0, semanal: sem, primeira: dia, atraso: 0, fase: 'obra' });
+  }
+  const kr = c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento');
+  if (s.obraFim[kr] > 0 && s.obraSemanal[kr] > 0) {
+    const falta = (Math.max(0, s.obraFim[kr] - dia) / 7) * s.obraSemanal[kr], custo = x[o + G.SC_CUSTO] || falta;
+    out.push({ alvo: 'scouting', bloco: -1, nome: 'Departamento de Scouting', modo: 'Melhorar', inicio: x[o + G.SC_INI] || dia, fim: s.obraFim[kr], custo, pago: x[o + G.SC_PAGO], semanal: s.obraSemanal[kr], primeira: dia, atraso: 0, fase: 'obra' });
+  }
+  return out;
+}
+
+/** Quanto custa cancelar já uma obra: indemnização ao empreiteiro e, no estádio, os apoios que se devolvem. */
+export function custoCancelar(e: Economia, c: number, q: ObraEmCurso): { indemnizacao: number; devolver: number } {
+  const x = e.clubes.p23, o = k(c), K = INSTALACOES.cancelar;
+  if (q.alvo !== 'estadio') return { indemnizacao: K.obra * Math.max(0, q.custo - q.pago), devolver: 0 };
+  return { indemnizacao: q.fase === 'planeamento' ? K.estadio_planeamento * q.custo : K.obra * Math.max(0, q.custo - q.pago), devolver: x[o + G.FIN_PUBLICO] + x[o + G.FIN_NAMING] + (x[o + G.PJ_TIPO] === PROJECTO.NOVO && e.donos[c]?.tipo !== 'adeptos' ? x[o + G.FIN_OUTROS] : 0) };
+}
+
+/** Cancela uma obra do clube (botão próprio): perde-se o já pago; os empréstimos e o capital do dono ficam. */
+export function cancelarObra(e: Economia, c: number, alvo: ObraEmCurso['alvo'], bloco: number, dia: number): string | null {
+  const s = e.clubes, x = s.p23, o = k(c), q = obrasEmCurso(e, c, dia).find((y) => y.alvo === alvo && (alvo !== 'bloco' || y.bloco === bloco));
+  if (!q) return 'Essa obra já não está em curso.';
+  const { indemnizacao, devolver } = custoCancelar(e, c, q);
+  if (devolver > 0 && s.caixa[c] < devolver + indemnizacao) return `Para cancelar é preciso devolver ${M(devolver)} de apoios e adiantamentos, e a caixa não chega`;
+  if (indemnizacao > 0) s.lancar(c, 'obras', indemnizacao, `cancelamento da obra: ${q.nome}`);
+  if (devolver > 0) s.mover(c, -devolver, 'capital', 'devolução dos apoios ao estádio');
+  if (alvo === 'bloco') limparBloco(x, o, bloco);
+  else if (alvo === 'scouting') { const kr = c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento'); s.obraFim[kr] = 0; s.obraSemanal[kr] = 0; x[o + G.SC_INI] = x[o + G.SC_CUSTO] = x[o + G.SC_PAGO] = 0; }
+  else { if (x[o + G.FIN_NAMING]) { x[o + G.NAMING] = 0; x[o + G.NAMING_FIM] = 0; } limparProjecto(x, o); }
+  e.registar(dia, c, 'infra', `${q.nome}: obra cancelada${q.pago > 0 ? ` (${M(q.pago)} já pagos)` : ''}`, indemnizacao);
+  return null;
 }
 
 export type ObraIA = { bloco: number; modo: 1 | 2 } | { scouting: true };
@@ -439,7 +498,7 @@ export function decidirObraIA(e: Economia, c: number, dia: number): ObraIA | nul
   const w = e.w, s = e.clubes, x = s.p23, o = k(c);
   if (s.administracaoAte[c] || s.emFaltaCaixa(c)) return null;
   let emCurso = s.obraFim[c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento')] > dia ? 1 : 0;
-  for (let i = 0; i < 3; i++) if (x[o + G.BP_FIM + i]) emCurso++;
+  for (let b = 0; b < N_BLOCOS; b++) if (x[o + G.BO_FIM + b]) emCurso++;
   if (emCurso >= OBRAS_IA.simultaneas) return null;
   const receita = Math.max(1, s.receitaPrevista[c]);
   const reserva = (FI.reserva_meses / 12) * receita;
@@ -448,14 +507,14 @@ export function decidirObraIA(e: Economia, c: number, dia: number): ObraIA | nul
   // 1) Condição baixa (ou exigida pela licença): renovar.
   const exige = x[o + G.LIC_MOTIVO] & MOTIVO.INSTALACOES && w.liga[c] >= 0 ? licencaClube(e, c).condicao_instalacoes : 0;
   for (let b = 0; b < N_BLOCOS; b++) {
-    if (x[o + G.BP_FIM + Math.floor(b / 2)]) continue;
+    if (x[o + G.BO_FIM + b]) continue;
     if (x[o + G.C + b] < Math.max(IAO.renovar_bloco, exige + 5) && pode(orcamentoBloco(e, c, b, 2).custo)) return { bloco: b, modo: 2 };
   }
   // 2) Melhorar.
   const tecto = Math.min(10, Math.floor(OBRAS_IA.folga_reputacao + (9 * w.reputacao[c]) / 100));
   let melhor: ObraIA | null = null, mv = 0;
   for (let b = 0; b < N_BLOCOS; b++) {
-    if (x[o + G.BP_FIM + Math.floor(b / 2)]) continue;
+    if (x[o + G.BO_FIM + b]) continue;
     const q = x[o + G.Q + b];
     if (q >= tecto) continue;
     const { custo } = orcamentoBloco(e, c, b, 1);
@@ -701,9 +760,8 @@ export function fichaEstadio(e: Economia, c: number) {
 export function blocosClube(e: Economia, c: number) {
   const x = e.clubes.p23, o = k(c);
   return BLOCOS.map((b, i) => {
-    const inst = Math.floor(i / 2), obra = x[o + G.BP_BLOCO + inst] === i + 1;
     return { id: b, nome: NOME_BLOCO[b], q: x[o + G.Q + i], c: x[o + G.C + i], nivel: nivelBloco(x[o + G.Q + i], x[o + G.C + i]),
-      obra: obra ? { modo: x[o + G.BP_TIPO + inst], fim: x[o + G.BP_FIM + inst] } : null, ocupada: !!x[o + G.BP_FIM + inst],
+      obra: x[o + G.BO_FIM + i] ? { modo: x[o + G.BO_TIPO + i], fim: x[o + G.BO_FIM + i] } : null, ocupada: !!x[o + G.BO_FIM + i],
       melhorar: orcamentoBloco(e, c, i, 1), renovar: orcamentoBloco(e, c, i, 2) };
   });
 }
@@ -744,8 +802,7 @@ export function proximaObra(e: Economia, c: number, tipo: (typeof TIPOS_INFRA)[n
     return q >= 10 ? null : { custo: (x[o + G.CUSTO_PAIS] || 1) * t.base * Math.pow(t.crescimento, q) };
   }
   const bs = tipo === 'treino' ? [0, 1] : tipo === 'medico' ? [2, 3] : [4, 5];
-  if (x[o + G.BP_FIM + bs[0] / 2]) return null;
-  const b = bs.filter((i) => x[o + G.Q + i] < 10).sort((a, z) => x[o + G.Q + a] - x[o + G.Q + z] || a - z)[0];
+  const b = bs.filter((i) => x[o + G.Q + i] < 10 && !x[o + G.BO_FIM + i]).sort((a, z) => x[o + G.Q + a] - x[o + G.Q + z] || a - z)[0];
   return b === undefined ? null : { custo: orcamentoBloco(e, c, b, 1).custo, bloco: b };
 }
 
@@ -754,7 +811,8 @@ export function obraEmCurso(e: Economia, c: number, tipo: (typeof TIPOS_INFRA)[n
   const x = e.clubes.p23, o = k(c);
   if (tipo === 'estadio') return x[o + G.PJ_TIPO] > 0;
   if (tipo === 'recrutamento') return e.clubes.obraFim[c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento')] > dia;
-  return x[o + G.BP_FIM + (tipo === 'treino' ? 0 : tipo === 'medico' ? 1 : 2)] > dia;
+  const b = tipo === 'treino' ? 0 : tipo === 'medico' ? 2 : 4;
+  return x[o + G.BO_FIM + b] > dia || x[o + G.BO_FIM + b + 1] > dia;
 }
 
 /** Lança a próxima obra de uma infraestrutura (tipo antigo). */

@@ -824,6 +824,7 @@ export class Economia {
     const semanas = Math.round(clamp(base.semanas, (m0 * 30) / 7, (m1 * 30) / 7));
     s.obraFim[c * N_INFRA + k] = dia + semanas * 7;
     s.obraSemanal[c * N_INFRA + k] = custo / semanas;
+    if (tipo === 'recrutamento') { const o = c * N23; s.p23[o + G23.SC_INI] = dia; s.p23[o + G23.SC_CUSTO] = custo; s.p23[o + G23.SC_PAGO] = 0; }
     return { custo, semanas };
   }
 
@@ -925,8 +926,10 @@ export class Economia {
       // Departamento de Scouting (o único com o mecanismo de obra antigo: Qualidade +1 ao fim de 3–6 meses).
       const ir = c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento');
       if (s.obraSemanal[ir]) {
-        s.lancar(c, 'obras', s.obraSemanal[ir]);
-        if (s.obraFim[ir] <= segunda + 7) { s.obraSemanal[ir] = 0; s.obraFim[ir] = 0; s.infra[ir] = Math.min(10, s.infra[ir] + 1); }
+        const oS = c * N23, falta = s.p23[oS + G23.SC_CUSTO] - s.p23[oS + G23.SC_PAGO], acaba = s.obraFim[ir] <= segunda + 7;
+        const v = !s.p23[oS + G23.SC_CUSTO] ? s.obraSemanal[ir] : acaba ? falta : Math.min(falta, s.obraSemanal[ir]);
+        s.lancar(c, 'obras', v, 'obra: Departamento de Scouting'); s.p23[oS + G23.SC_PAGO] += v;
+        if (acaba) { s.p23[oS + G23.SC_INI] = s.p23[oS + G23.SC_CUSTO] = s.p23[oS + G23.SC_PAGO] = 0; s.obraSemanal[ir] = 0; s.obraFim[ir] = 0; s.infra[ir] = Math.min(10, s.infra[ir] + 1); }
       }
       this.receber(c, 'tv', this.tvFixa[c] / 52);
       // Camisolas (17/12/2026): detalhe semanal por jogador do clube do utilizador (os royalties pagam-se por mês, Prompt 22).
@@ -1293,7 +1296,7 @@ export class Economia {
         finalEuropeia: finalEur.has(c), ucl: ucl.has(c), desceu: descidos.has(c), subiu: subidos.has(c), posScore: pos.get(c) ?? x[o + F.POS_MED], crise: s.saude[c] >= 2,
         mPatroc: this.mPatroc.get(pm) ?? 1, choqueRenovacao: CHOQUES_22.renovacao[pm]?.[ano] ?? 0,
         fTV: Math.pow(Math.max(1, this.ligaIds.has(ligaNova) ? this.tvTotal(w.ligaPorId(ligaNova).regras) : x[o + F.TV0]) / Math.max(1, x[o + F.TV0]), E22.comercial.expoente_tv),
-        sector, inflacao: inflacao22(m, ano + 1), vendaJulho: true,
+        sector, inflacao: inflacao22(m, ano + 1),
       };
       // Clube do utilizador (21/12/2026): propostas do director comercial e bónus próprios dos contratos escolhidos.
       const util = c === (w.motor?.clubeUtilizador ?? -1);
