@@ -73,18 +73,7 @@ export const MISSOES = {
   /** Durações antigas em semanas (só para repetir os comandos das gravações anteriores: relatório único no fim). */
   duracoes: [2, 4, 8, 12] as const,
   posicoes: ['Todas', 'Guarda-redes', 'Defesas', 'Médios', 'Avançados'] as const,
-  /** Nomes no relatório: 2 + (quantidade − 6) × a + semanas × b ± ruído, entre 2 e 10 (relatório mensal: as semanas de um mês). */
-  nomes_base: 2, nomes_por_quantidade: 0.4, nomes_por_semana: 0.45, nomes_ruido: 1, nomes_min: 2, nomes_max: 10,
-  /** Meia-largura dos intervalos de OVR e PT: base − avaliação / divisor (mínimo); fora da região do olheiro, × (1 + (10 − adaptabilidade) × x). */
-  largura_base: 10, largura_divisor: 3, largura_min: 2, fora_regiao_por_ponto: 0.04,
-  /** Idades procuradas. */
-  idade: [15, 18] as [number, number],
-  /** Fracção dos nomes que são jovens das academias do jogo (se o país tiver clubes); os outros são de clubes locais fora do jogo. */
-  fraccao_academias: 0.6,
-  /** O olheiro procura talento: o melhor de n sorteios. */
-  sorteios: 2,
-  /** Dias para contratar um nome de fora do jogo; depois o rasto perde-se. */
-  validade_dias: 120,
+  /** O que o olheiro vê, quem entra no relatório e com que erro: config/juventude/scouting_jovens.json (Prompt 36). */
 };
 
 /** Perfil por país na geração dos jovens: probabilidade de seguir o perfil e pontos a somar por atributo da qualidade. */

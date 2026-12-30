@@ -51,7 +51,7 @@ describe('missões', () => {
     expect(m.custo(c, 'BRA', 12)).toBe(12 * m.custoSemana(c, 'BRA'));
   });
 
-  it('uma missão por olheiro de jovens; relatório de 2 a 10 nomes com intervalos que contêm o valor real; contratar', () => {
+  it('uma missão por olheiro de jovens; até 6 nomes sem clube e 2 com clube, na posição pedida; contratar', () => {
     const ac = w.academia!, m = ac.missoes, st = w.jogadores!, e = w.economia!;
     const c = w.ligaPorId('POR1').clubes[2];
     // Garante 2 olheiros de jovens.
@@ -70,28 +70,20 @@ describe('missões', () => {
     for (const mi of [a, b] as Exclude<typeof a, string>[]) {
       expect(mi.estado).toBe('concluida');
       const r = m.relatorio(mi, dia + 100);
-      expect(r.length).toBeGreaterThanOrEqual(MISSOES.nomes_min);
-      expect(r.length).toBeLessThanOrEqual(MISSOES.nomes_max);
-      for (const x of mi.nomes) {
-        const o = st.ovrNat(x.jogador), p = st.pot[x.jogador];
-        expect(x.ovr[1] - x.ovr[0]).toBeGreaterThanOrEqual(2);
-        // Intervalos centrados com ruído: quase sempre contêm o valor real.
-        expect(o).toBeGreaterThanOrEqual(x.ovr[0] - 4); expect(o).toBeLessThanOrEqual(x.ovr[1] + 4);
-        expect(p).toBeGreaterThanOrEqual(x.pt[0] - 4); expect(p).toBeLessThanOrEqual(x.pt[1] + 4);
-      }
-      for (const x of r) { expect(st.idade(x.jogador, dia + 100)).toBeGreaterThanOrEqual(15); expect(x.altura).toBeGreaterThan(150); }
+      expect(r.length).toBeLessThanOrEqual(8);
+      for (const x of r) { expect(x.idade).toBeGreaterThanOrEqual(15); expect(x.idade).toBeLessThan(19); expect(x.altura).toBeGreaterThan(150); expect(x.ovr[1] - x.ovr[0]).toBeGreaterThanOrEqual(2); }
     }
     // Avançados no Brasil: só avançados.
     for (const x of m.relatorio(a as never, dia + 100)) expect(['ED', 'EE', 'PL']).toContain(x.posicao);
-    // Nigéria (sem liga no jogo): nomes de clubes locais, fora do mundo até serem contratados.
-    const rn = m.relatorio(b as never, dia + 100);
-    const ext = rn.find((x) => st.clube[x.jogador] < 0)!;
-    expect(ext.estado).toBe('disponivel');
-    const v = m.contratar(c, ext.jogador, dia + 100);
-    expect(typeof v).toBe('number');
-    expect(st.clube[ext.jogador]).toBe(c);
-    expect(ac.jovens(c)).toContain(ext.jogador);
-    expect(m.relatorio(b as never, dia + 100).find((x) => x.jogador === ext.jogador)!.estado).toBe('contratado');
+    // Nigéria: os jovens sem clube estão fora do mundo até assinarem (podem recusar: tenta-se com cada um).
+    const nb = (b as Exclude<typeof b, string>).nomes.filter((x) => x.chave);
+    expect(nb.length).toBeGreaterThan(0);
+    expect(nb.every((x) => x.jogador < 0)).toBe(true);
+    const sim = nb.find((x) => typeof m.contratar(c, x.chave!, dia + 100) === 'number')!;
+    expect(sim).toBeTruthy();
+    expect(st.clube[sim.jogador]).toBe(c);
+    expect(ac.jovens(c)).toContain(sim.jogador);
+    expect(m.relatorio(b as never, dia + 100).find((x) => x.jogador === sim.jogador)!.estado).toBe('contratado');
     // Os olheiros ficam livres outra vez.
     expect(m.livres(c).length).toBe(2);
   });
@@ -114,7 +106,7 @@ describe('missões por meses (24/12/2026)', () => {
     for (let s = dia + 42; s <= dia + 3 * 30 + 7; s += 7) m.semana(s);
     expect(mi.relatorios!.length).toBe(3);
     expect(mi.estado).toBe('concluida');
-    const porMes = [0, 1, 2].map((k) => mi.nomes.filter((x) => x.rel === k).map((x) => x.jogador));
+    const porMes = [0, 1, 2].map((k) => mi.nomes.filter((x) => x.rel === k).map((x) => x.chave ?? x.jogador));
     for (const l of porMes) expect(l.length).toBeGreaterThan(0);
     expect(new Set(porMes.flat()).size).toBe(porMes.flat().length);
     expect(m.livres(c).length).toBe(1);

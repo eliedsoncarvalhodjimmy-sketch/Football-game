@@ -3,17 +3,22 @@
 // (6–12 por clube pela tabela) e a atribuição de potencial por clube do Prompt 7, Bloco C.
 // Determinístico: cada país tem o seu fluxo (semente, país, ano); o draft tem o do ano.
 import { POLITICA_BASCA } from '../config/politicaClube.ts';
-import { temPolitica } from '../mercado/politicaClube.ts';
-import { Rng } from '../core/rng.ts';
+import { marcarJovem, temPolitica } from '../mercado/politicaClube.ts';
+import { Rng, hash32 } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Academia } from './academia.ts';
-import { ESC } from './academia.ts';
-import { INTAKE as I } from '../config/academia.ts';
+import { ESC, corpoJogador } from './academia.ts';
+import { PlayerStore } from '../players/store.ts';
+import { ATRIBUTOS } from '../config/atributos.ts';
+import { INTAKE as I, ESCALOES, COMPENSACAO as CO } from '../config/academia.ts';
 import { CONFEDERACAO_PAIS } from '../config/paises.ts';
 import { CONFEDERACAO_FM } from '../config/paisesFm.ts';
 import { COMPETICOES_SELECOES } from '../config/competicoesSelecoes.ts';
 import { nivelBloco23, coberturaScouting } from '../economia/infra23Motor.ts';
 import { precisaoScout } from '../economia/infra23.ts';
+import { CFG36 as S36, mesPais, erroPercebido, observados, organizacao, fraccaoLivre, probAceitar, type PedidoIA, type FactoresAceitar } from './olheirosJovens.ts';
+import { nomeOrigem, nomePessoa } from '../players/nomesPessoas.ts';
+import { proibicaoContratar } from '../club/proibicao.ts';
 import { indiceRiqueza } from '../economia/contratos.ts';
 import { gerarJogador } from '../players/gerador.ts';
 import { POSICOES, type Posicao } from '../config/papeis.ts';
@@ -36,7 +41,7 @@ export function poisson(rng: Rng, l: number): number {
 
 // ---------------------------------------------------------------- draft (puro)
 
-export interface Candidato { pais: string; pa: number }
+export interface Candidato { pais: string; pa: number; /** Lugar na classe do país (Prompt 36). */ k?: number }
 export interface ClubeDraft {
   c: number; pais: string; conf: string; rep: number; repLiga: number; qCampos: number; qRes: number;
   /** Cobertura do departamento de scouting (0–1) e nível de quem avalia os jovens (1–20). */
@@ -146,6 +151,18 @@ export function draftar(cands: Candidato[], clubes: ClubeDraft[], tab: Map<strin
 
 // ---------------------------------------------------------------- estado no mundo
 
+/** Prompt 36: a classe de um país num ano, em registo compacto (um byte de PA e um de estado por jovem). Quem é cada um
+ *  (nome, posição, nascimento, herança) deriva da semente: só entra na PlayerStore quando assina. */
+export interface ClasseLivres { ano: number; pa: Uint8Array; est: Uint8Array }
+/** Estado: com clube fora desta lista / por descobrir / assinou por um clube do jogo / assinou pelo utilizador. */
+export const LIVRE = { fora: 0, livre: 1, assinou: 2 } as const;
+/** Um jovem por descobrir: país, ano da classe e lugar nela; em texto «BRA:2027:12». */
+export interface RefJovem { pais: string; ano: number; k: number }
+export const chaveJovem = (r: RefJovem) => `${r.pais}:${r.ano}:${r.k}`;
+export const refJovem = (t: string): RefJovem | null => { const m = /^([^:]+):(\d{4}):(\d+)$/.exec(t); return m ? { pais: m[1], ano: Number(m[2]), k: Number(m[3]) } : null; };
+/** Índice compacto dentro de um país: ano da classe e lugar. */
+const compor = (ano: number, k: number) => (ano - 2000) * 65536 + k;
+
 export interface ClasseAno {
   ano: number; n: number; z: number; rotulo: 'ouro' | 'boa' | 'normal' | 'fraca'; media: number; hist: number[];
   candidatos: number; materializados: number; captados: number; noJogo: number;
@@ -192,6 +209,12 @@ export class Juventude {
   edicoesPais = new Map<string, EdicaoPais>();
   edicoesDiaspora = new Map<string, number>();
   private noticiasSel = 0;
+  /** Prompt 36: jovens por descobrir de cada país (as classes que ainda não fizeram 18 anos) e o último ano incluído. */
+  livres = new Map<string, ClasseLivres[]>();
+  anoLivres = -1;
+  /** Jovens dos relatórios do utilizador que assinaram (chave → jogador) e clubes rivais que também os viram. */
+  destinos = new Map<string, number>();
+  rivais = new Map<string, number[]>();
 
   constructor(public w: World, public ac: Academia) {}
 
@@ -312,15 +335,15 @@ export class Juventude {
   // ---------------------------------------------------------------- Passo A
 
   /** Classe de um país num ano (fluxo próprio: não depende dos outros países). Devolve os candidatos (PA ≥ limiar). */
-  private classe(p: PaisJuv, ano: number): { cl: ClasseAno; cands: number[] } {
+  private classe(p: PaisJuv, ano: number): { cl: ClasseAno; pas: Uint8Array } {
     const rng = Rng.de(this.w.semente, 'classe24', p.codigo, ano);
     const z = proximoZ(this.z.get(p.codigo) ?? 0, rng);
     this.z.set(p.codigo, z);
     const n = poisson(rng, universo(p, factorGeracao(z)));
-    const hist = new Array(J.classe.histograma.caixas).fill(0), cands: number[] = [];
-    let s = 0;
-    for (let k = 0; k < n; k++) { const v = sortearPa(p, rng); s += v; hist[caixaPa(v)]++; if (v >= J.captacao.limiar_candidato) cands.push(v); }
-    return { cl: { ano, n, z, rotulo: rotuloGeracao(z), media: n ? s / n : mediaPa(p.qualidade), hist, candidatos: cands.length, materializados: 0, captados: 0, noJogo: 0, top: [] }, cands };
+    const hist = new Array(J.classe.histograma.caixas).fill(0), pas = new Uint8Array(n);
+    let s = 0, nc = 0;
+    for (let k = 0; k < n; k++) { const v = sortearPa(p, rng); s += v; hist[caixaPa(v)]++; pas[k] = v; if (v >= J.captacao.limiar_candidato) nc++; }
+    return { cl: { ano, n, z, rotulo: rotuloGeracao(z), media: n ? s / n : mediaPa(p.qualidade), hist, candidatos: nc, materializados: 0, captados: 0, noJogo: 0, top: [] }, pas };
   }
 
   /** Classe do ano para um país sem liga que ainda não a tem (preguiçosa: missões, ecrã). */
@@ -335,10 +358,11 @@ export class Juventude {
   anual(dia: number) {
     const w = this.w, ano = anoDe(dia);
     if (this.ultimoAno === ano) return;
-    this.ultimoAno = ano;
     this.ac.garantir(); this.garantir();
+    this.garantirLivres(dia);
+    this.ultimoAno = ano;
     const tab = this.tabela();
-    const { cands, classes, clubes, r, rng } = this.draftAno(dia);
+    const { cands, classes, clubes, r, rng, livres } = this.draftAno(dia);
     const novos = new Map<number, number[]>();
     const idxClube = new Map(clubes.map((cl, k) => [cl.c, k]));
     for (const cl of clubes) this.perdidos.delete(cl.c);
@@ -374,15 +398,10 @@ export class Juventude {
       }
     }
     for (const [c, js] of novos) this.ac.registarIntake(c, dia, js);
-    // Não captados: os de PA percebido ≥ limiar entram no pool exterior (materializados, fora do mundo), até ao máximo do ano.
-    const ext: number[] = [];
-    for (let i = 0; i < cands.length; i++) if (r.clube[i] < 0 && r.percebido[i] >= J.exterior.limiar_pa) ext.push(i);
-    ext.sort((a, b) => r.percebido[b] - r.percebido[a] || a - b);
-    for (const i of ext.slice(0, J.exterior.maximo_ano)) {
-      const y = cands[i], j = this.materializarExterno(y.pais, y.pa, dia, rng);
-      const cl = classes.get(y.pais)!; cl.materializados++;
-      topo.push({ j, pa: y.pa, pais: y.pais, c: -1 });
-    }
+    // Quem faz 18 anos sem ser descoberto: clube local, pool exterior ou fica pelo caminho; a classe nova entra na lista.
+    this.sairAos18(dia, rng);
+    for (const [p, x] of livres) (this.livres.get(p) ?? this.livres.set(p, []).get(p)!).push(x);
+    this.anoLivres = ano;
     // Descoberta tardia (rara) de quem ficou fora: PA ≥ 70, 18–19 anos.
     this.descobertaTardia(dia, clubes, tab, rng);
     // Histórico (top 5 por PA de cada classe) e notícias.
@@ -397,19 +416,39 @@ export class Juventude {
     this.decisoesSelecao(dia);
   }
 
+  /** Prompt 36 (secção 4): quem da classe fica por descobrir na passagem de época (sorteio próprio: a classe não muda). */
+  private porDescobrir(p: PaisJuv, ano: number, pas: Uint8Array, org: number): Uint8Array {
+    const rng = Rng.de(this.w.semente, 'livres36', p.codigo, ano), est = new Uint8Array(pas.length);
+    for (let k = 0; k < pas.length; k++) if (rng.chance(fraccaoLivre(pas[k], org))) est[k] = LIVRE.livre;
+    return est;
+  }
+  /** Futebol organizado de cada país (0–1), pelos clubes com liga no jogo. */
+  private organizacoes(): Map<string, number> {
+    const n = new Map<string, number>(), out = new Map<string, number>();
+    this.w.clubes.forEach((c, k) => { if (this.w.liga[k] >= 0) n.set(c.pais, (n.get(c.pais) ?? 0) + 1); });
+    for (const p of this.tabela().values()) out.set(p.codigo, organizacao(p, n.get(p.codigo) ?? 0));
+    return out;
+  }
+
+  organizacaoDe(pais: string): number { return this.organizacoes().get(pais) ?? 0; }
+
   /** Passo A + Passo B de um ano, sem criar jogadores (o intake materializa; os testes de 50 épocas usam só isto). */
-  draftAno(dia: number, marcarUtilizador?: Set<number>): { cands: Candidato[]; classes: Map<string, ClasseAno>; clubes: ClubeDraft[]; r: ResultadoDraft; rng: Rng } {
+  draftAno(dia: number, marcarUtilizador?: Set<number>): { cands: Candidato[]; classes: Map<string, ClasseAno>; clubes: ClubeDraft[]; r: ResultadoDraft; rng: Rng; livres: Map<string, ClasseLivres> } {
     const w = this.w, ano = anoDe(dia), tab = this.tabela();
-    const cands: Candidato[] = [], classes = new Map<string, ClasseAno>();
+    const cands: Candidato[] = [], classes = new Map<string, ClasseAno>(), livres = new Map<string, ClasseLivres>(), org = this.organizacoes(), lim = J.captacao.limiar_candidato;
     for (const p of [...tab.values()].sort((a, b) => (a.codigo < b.codigo ? -1 : 1))) {
-      const { cl, cands: cs } = this.classe(p, ano);
+      const { cl, pas } = this.classe(p, ano), est = this.porDescobrir(p, ano, pas, org.get(p.codigo)!);
       classes.set(p.codigo, cl);
-      for (const v of cs) cands.push({ pais: p.codigo, pa: v });
+      livres.set(p.codigo, { ano, pa: pas, est });
+      for (let k = 0; k < pas.length; k++) if (pas[k] >= lim && !est[k]) cands.push({ pais: p.codigo, pa: pas[k], k });
     }
     const clubes: ClubeDraft[] = [];
     for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) { const d = this.clubeDraft(c, dia); if (marcarUtilizador?.has(c)) d.utilizador = true; clubes.push(d); }
     const rng = Rng.de(w.semente, 'draft24', ano);
-    return { cands, classes, clubes, r: draftar(cands, clubes, tab, rng), rng };
+    const r = draftar(cands, clubes, tab, rng);
+    // Quem foi à captação e nenhum clube levou também fica por descobrir.
+    cands.forEach((y, i) => { if (r.clube[i] < 0) livres.get(y.pais)!.est[y.k!] = LIVRE.livre; });
+    return { cands, classes, clubes, r, rng, livres };
   }
 
   /** Intake isolado de um clube (sem o resto do mundo): candidatos do seu país e massa. Para testes e ferramentas. */
@@ -493,41 +532,224 @@ export class Juventude {
     return j;
   }
 
-  /** Jovem não captado (pool exterior): fora do mundo (clube −2), disponível para as missões até aos 20 anos. */
-  private materializarExterno(pais: string, pa: number, dia: number, rng: Rng, idade?: number): number {
-    const st = this.w.jogadores!, f = factorRealizacao(J.exterior.realizacao_sem_academia);
-    const jv = this.ac.jovemDoModelo(-1, pa * f, rng, dia);
-    const h = this.heranca24(pais, rng);
-    const a = idade ?? I.idade[0] + rng.next() * (I.idade[1] - I.idade[0] + 0.9);
-    const ovr = clamp(jv.pot - (jv.pot - jv.ovr18) * Math.exp(0.2 * (18 - a)), 8, Math.min(jv.pot, this.ac.teto));
-    const slot = GJ.composicao[rng.int(0, GJ.composicao.length - 1)];
-    const pos = (slot === 'ED|EE' ? (rng.chance(0.5) ? 'ED' : 'EE') : slot) as Posicao;
-    const j = gerarJogador(st, rng, { id: `x24_${anoDe(dia)}_${pais}_${st.n}`, pais, paisNome: h.nomeOrigem && h.o1 ? h.o1 : undefined, pos, idade: a, dia, ovr, potencial: clamp(jv.pot, ovr, 99), clube: -2, perfilPais: true });
+  /** Jovem da classe que fez 18 anos sem clube (pool exterior): fora do mundo (clube −2) até aos 20 anos. */
+  private materializarExterno(r: RefJovem, pa: number, dia: number): number {
+    const j = this.criarDaClasse(r, pa, -1, dia), st = this.w.jogadores!;
     this.ac.garantir();
-    this.registarJovem(j, pais, pa, f, h);
-    const nasc = st.nasc[j];
-    this.ac.missoes.externos.set(j, { clubeLocal: localClube(pais, j), ate: nasc + Math.round(J.exterior.idade_saida * 365.25) });
+    this.ac.missoes.externos.set(j, { clubeLocal: localClube(r.pais, j), ate: st.nasc[j] + Math.round(J.exterior.idade_saida * 365.25) });
     return j;
   }
 
-  /** Para as missões: jovem gerado de um país (classe do país, preguiçosa), fora do mundo. */
-  jovemDoPais(pais: string, dia: number, rng: Rng, idade: number, pos: Posicao, id: string): number {
-    const st = this.w.jogadores!, p = this.tabela().get(pais);
-    const pa = p ? Math.max(sortearPa(p, rng), sortearPa(p, rng)) : 50;
-    const jv = this.ac.jovemDoModelo(-1, pa * factorRealizacao(J.exterior.realizacao_sem_academia), rng, dia);
-    const h = this.heranca24(pais, rng);
-    const ovr = clamp(jv.pot - (jv.pot - jv.ovr18) * Math.exp(0.2 * (18 - idade)), 8, Math.min(jv.pot, this.ac.teto));
-    const j = gerarJogador(st, rng, { id, pais, paisNome: h.nomeOrigem && h.o1 ? h.o1 : undefined, pos, idade, dia, ovr, potencial: clamp(jv.pot, ovr, 99), clube: -2, perfilPais: true });
-    this.ac.garantir();
-    this.registarJovem(j, pais, pa, factorRealizacao(J.exterior.realizacao_sem_academia), h);
+  // ---------------------------------------------------------------- Prompt 36: por descobrir
+
+  /** Dia de nascimento do jovem `k` da classe (15 anos feitos em Junho do ano da classe: três classes = 15, 16 e 17 anos). */
+  nascimento(r: RefJovem): number {
+    const u = hash32(this.w.semente, 'nasc36', r.pais, r.ano, r.k) / 4294967296;
+    return diaDe(r.ano, 5, 15) - Math.round((S36.relatorio.idade[0] + u) * 365.25);
+  }
+  /** Quem é o jovem (sem o criar): nome, posição, herança, OVR actual — o mesmo antes e depois de assinar. */
+  identidade(r: RefJovem, pa: number, dia: number) {
+    const rng = Rng.de(this.w.semente, 'jovem36', r.pais, r.ano, r.k), h = this.heranca24(r.pais, rng);
+    const slot = GJ.composicao[rng.int(0, GJ.composicao.length - 1)], lado = rng.chance(0.5);
+    const pos = (slot === 'ED|EE' ? (lado ? 'ED' : 'EE') : slot) as Posicao, nome = h.nomeOrigem && h.o1 ? nomeOrigem(h.o1, rng) : nomePessoa(r.pais, rng);
+    const nasc = this.nascimento(r), idade = (dia - nasc) / 365.25, jv = this.ac.jovemDoModelo(-1, pa * factorRealizacao(0.5), rng);
+    const ovr = clamp(Math.round(jv.pot - (jv.pot - jv.ovr18) * Math.exp(0.2 * (18 - idade))), 8, Math.min(jv.pot, this.ac.teto));
+    return { id: `p36_${r.ano}_${r.pais}_${r.k}`, h, pos, nome, nasc, idade, ovr, rng };
+  }
+  /** Entra na PlayerStore: potencial realizado pela formação do clube que o recebe (c < 0: sem academia). */
+  private criarDaClasse(r: RefJovem, pa: number, c: number, dia: number): number {
+    const { j, f, x } = this.gerarDaClasse(this.w.jogadores!, r, pa, c, dia);
+    this.registarJovem(j, r.pais, pa, f, x.h);
     return j;
   }
+  /** Ficha física do jovem no relatório: a que terá se assinar por `c` (gerado numa folha à parte; nada entra no mundo). */
+  corpoDe(r: RefJovem, pa: number, c: number, dia: number): { altura: number; peso: number } {
+    const st = new PlayerStore(1), { j, x } = this.gerarDaClasse(st, r, pa, c, dia);
+    return corpoJogador(x.id, x.pos, x.idade, st.atr[j * ATRIBUTOS.length + ATRIBUTOS.findIndex((a) => a.id === 'imp')]);
+  }
+  private gerarDaClasse(st: PlayerStore, r: RefJovem, pa: number, c: number, dia: number) {
+    const x = this.identidade(r, pa, dia), f = factorRealizacao(this.qualidadeFormacao(c));
+    const { pot } = this.ac.jovemDoModelo(c, pa * f, x.rng, c >= 0 ? dia : undefined), ovr = Math.min(x.ovr, pot);
+    const j = gerarJogador(st, x.rng, { id: x.id, nome: x.nome, pais: r.pais, pos: x.pos, idade: x.idade, dia, ovr, potencial: clamp(pot, ovr, 99), clube: -2, perfilPais: true });
+    return { j, f, x };
+  }
+  /** Um jovem por descobrir assina por um clube do jogo (utilizador ou IA). Devolve o jogador, ou −1 se já não está livre. */
+  assinar(r: RefJovem, c: number, dia: number): number {
+    const cl = this.classeLivres(r);
+    if (!cl || cl.est[r.k] !== LIVRE.livre) return -1;
+    const pa = cl.pa[r.k], j = this.criarDaClasse(r, pa, c, dia);
+    cl.est[r.k] = LIVRE.assinou;
+    this.ac.receberExterno(j, c, dia);
+    marcarJovem(this.w, j, c, r.pais, true);
+    const h = this.historico.get(r.pais)?.find((x) => x.ano === r.ano);
+    if (h) {
+      h.materializados++; h.captados++; h.noJogo++;
+      h.top = [...h.top, j].sort((a, b) => this.pa[b] - this.pa[a] || a - b).slice(0, 5);
+    }
+    return j;
+  }
+  classeLivres(r: RefJovem): ClasseLivres | undefined { return this.livres.get(r.pais)?.find((x) => x.ano === r.ano); }
+  /** PA do jovem se ainda estiver por descobrir (e com menos de 18 anos), senão 0. */
+  paLivre(r: RefJovem, dia: number): number {
+    const cl = this.classeLivres(r);
+    return cl && cl.est[r.k] === LIVRE.livre && dia - this.nascimento(r) < S36.relatorio.idade[1] * 365.25 ? cl.pa[r.k] : 0;
+  }
+  /** Os por descobrir de um país (15–17 anos): índices compactos e leitura do PA e da referência. */
+  listaLivres(pais: string, dia: number): { ids: Int32Array; n: number; pa: (i: number) => number; ref: (i: number) => RefJovem } {
+    this.garantirLivres(dia);
+    const cs = this.livres.get(pais) ?? [], ids = new Int32Array(cs.reduce((a, x) => a + x.pa.length, 0)), por = new Map(cs.map((x) => [x.ano, x.pa]));
+    let n = 0;
+    for (const x of cs) {
+      const velha = dia - diaDe(x.ano, 5, 15) > 365.25 * (S36.relatorio.idade[1] - S36.relatorio.idade[0] - 1); // só a partir daqui pode haver quem já tenha 18
+      for (let k = 0; k < x.pa.length; k++) if (x.est[k] === LIVRE.livre && (!velha || dia - this.nascimento({ pais, ano: x.ano, k }) < S36.relatorio.idade[1] * 365.25)) ids[n++] = compor(x.ano, k);
+    }
+    const ref = (i: number): RefJovem => ({ pais, ano: 2000 + (i >>> 16), k: i & 65535 });
+    return { ids, n, pa: (i) => por.get(2000 + (i >>> 16))![i & 65535], ref };
+  }
 
-  /** Jovens do pool exterior de um país (para as missões), dos 15 aos 19. */
-  exteriorDe(pais: string, dia: number): number[] {
-    const st = this.w.jogadores!, out: number[] = [];
-    for (const [j, x] of this.ac.missoes.externos) if (x.ate >= dia && st.clube[j] === -2 && this.paisFormacao(j) === pais && this.pa[j]) out.push(j);
-    return out;
+  /** Início do jogo e gravações antigas: cria uma vez os por descobrir das três idades actuais, a partir do agregado de
+   *  cada classe (histograma, se a houve) e dentro da sua raridade. Não tira jovens a nenhum clube. */
+  garantirLivres(dia: number) {
+    const mes = new Date(dia * 864e5).getUTCMonth(), y = anoDe(dia);
+    const ano = this.ultimoAno === y ? y : mes > 5 || (mes === 5 && this.ultimoAno < 0) ? y : y - 1;
+    if (this.anoLivres >= ano) return;
+    this.livres.clear(); this.anoLivres = ano;
+    const org = this.organizacoes(), H0 = J.classe.histograma;
+    for (const p of this.tabela().values()) {
+      const cs: ClasseLivres[] = [];
+      for (let i = S36.livres.classes - 1; i >= 0; i--) {
+        const a = ano - i, rng = Rng.de(this.w.semente, 'classe36', p.codigo, a), h = this.classeDe(p.codigo, a), pas: number[] = [];
+        if (h) h.hist.forEach((n, k) => { for (let q = 0; q < n; q++) pas.push(clamp(H0.inicio + k * H0.largura + rng.int(0, H0.largura - 1), J.classe.pa.min, J.classe.pa.max)); });
+        else for (let q = poisson(rng, universo(p, 1)); q > 0; q--) pas.push(sortearPa(p, rng));
+        const o = org.get(p.codigo)!, est = Uint8Array.from(pas, (v) => (rng.chance(fraccaoLivre(v, o)) ? LIVRE.livre : LIVRE.fora));
+        cs.push({ ano: a, pa: Uint8Array.from(pas), est });
+      }
+      this.livres.set(p.codigo, cs);
+    }
+  }
+
+  /** Junho: quem já fez 18 anos sem ser descoberto assina por um clube local, vai para o pool exterior ou sai do futebol. */
+  private sairAos18(dia: number, rng: Rng) {
+    const w = this.w, A = S36.aos18, porPais = new Map<string, number[]>(), ext: { r: RefJovem; pa: number; v: number }[] = [];
+    for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0 && w.economia?.controlador(c).tipo !== 'utilizador') (porPais.get(w.clubes[c].pais) ?? porPais.set(w.clubes[c].pais, []).get(w.clubes[c].pais)!).push(c);
+    for (const [pais, cs] of this.livres) {
+      const clubes = porPais.get(pais) ?? [];
+      for (const x of cs) {
+        if (dia - diaDe(x.ano, 5, 15) < 365.25) continue;
+        for (let k = 0; k < x.pa.length; k++) {
+          const r = { pais, ano: x.ano, k };
+          if (x.est[k] !== LIVRE.livre || dia - this.nascimento(r) < S36.relatorio.idade[1] * 365.25) continue;
+          const pa = x.pa[k];
+          if (pa >= A.clube_local_pa_min && clubes.length && rng.chance(A.clube_local)) {
+            // O clube da terra: mais vezes um pequeno (peso (100 − reputação)²), com lugar no Sub-18.
+            const vagos = clubes.filter((c) => this.ac.sub18[c].length < ESCALOES.sub18.maximo), pj = (c: number) => (100 - Math.min(99, w.reputacao[c])) ** 2;
+            let s = 0; for (const c of vagos) s += pj(c);
+            let q = rng.next() * s; const c = vagos.find((v) => (q -= pj(v)) <= 0) ?? vagos.at(-1);
+            if (c !== undefined) { this.assinar(r, c, dia); continue; }
+          }
+          x.est[k] = LIVRE.fora;
+          const v = pa + rng.normal(0, ruidoPercebido(J.exterior.precisao_mundo));
+          if (v >= J.exterior.limiar_pa) ext.push({ r, pa, v });
+        }
+      }
+      while (cs.length && !cs[0].est.includes(LIVRE.livre) && dia - diaDe(cs[0].ano, 5, 15) > 730) cs.shift();
+    }
+    ext.sort((a, b) => b.v - a.v || (chaveJovem(a.r) < chaveJovem(b.r) ? -1 : 1));
+    for (const x of ext.slice(0, J.exterior.maximo_ano)) this.materializarExterno(x.r, x.pa, dia);
+  }
+
+  /** Factores da aceitação de um jovem do país `pais` pelo clube (secção 5.4). */
+  factoresAceitar(c: number, pais: string, dia: number): FactoresAceitar {
+    const w = this.w, e = w.economia, ok = !!e && c < e.clubes.n, st = w.jogadores!, tab = this.tabela();
+    const jovens = (w.plantel[c] ?? []).reduce((a, j) => a + (st.clube[j] === c && st.idade(j, dia) < 21 ? 1 : 0), 0), uso = this.ac.usoAcademia(c);
+    return {
+      campos: ((ok ? nivelBloco23(e!, c, 4) : 5) - 1) / 9, residencia: ((ok ? nivelBloco23(e!, c, 5) : 5) - 1) / 9, reputacao: (w.reputacao[c] - 25) / 65,
+      caminho: 0.25 + 0.75 * uso, minutos: jovens / 5, salario: indiceRiqueza(w, c) / 100, distancia: [0, 0.35, 0.6, 1][tipoProximidade(tab.get(w.clubes[c].pais), tab.get(pais))],
+    };
+  }
+  /** Mediana do PA dos sub-18 do clube; com poucos jovens, a fasquia da captação de Junho. */
+  medianaSub18(c: number): number {
+    const v = (this.ac.sub18[c] ?? []).filter((j) => this.w.jogadores!.clube[j] === c).map((j) => this.paBase(j)).sort((a, b) => a - b), A = J.captacao.abordagem;
+    return v.length >= S36.relatorio.minimo_sub18 ? v[Math.floor(v.length / 2)] : A.base + A.por_reputacao * this.w.reputacao[c];
+  }
+  /** Fasquia dos relatórios: a mediana dos sub-18, até ao tecto (uma academia de elite também quer saber dos jovens de 70). */
+  fasquia(c: number): number { return Math.min(S36.relatorio.tecto_fasquia, this.medianaSub18(c)); }
+  /** Custo de trazer um jovem sem clube (viagem, alojamento e família). */
+  custoLivre(c: number): number {
+    const cat = CO.categorias.find((k) => this.w.reputacao[c] >= k.reputacao) ?? CO.categorias[CO.categorias.length - 1];
+    return Math.round((cat.por_ano * S36.custo_livre) / 1000) * 1000;
+  }
+
+  /** Os relatórios que os olheiros dos clubes da IA fazem num mês, por país. Todos os meses os olheiros de jovens da IA procuram os por descobrir (a mesma função dos relatórios do
+   *  utilizador), em lote por país; os clubes avançam para o melhor nome e o jovem com vários atrás compara. */
+  pedidosIA(dia: number): Map<string, PedidoIA[]> {
+    const w = this.w, e = w.economia, I3 = S36.ia, ME = J.captacao.menores_estrangeiro, X = J.captacao.proximidade, A = J.captacao.abordagem;
+    this.ac.garantir(); this.garantir(); this.garantirLivres(dia);
+    const tab = this.tabela(), rng = Rng.de(w.semente, 'olheiros36', dia), mes = new Date(dia * 864e5).getUTCMonth(), ligas = this.comLiga();
+    const pedidos = new Map<string, PedidoIA[]>(), escolhas = new Map<string, { p: string[]; ac: number[] }>();
+    if (!e) return pedidos;
+    // Países que um clube de cada país procura fora de casa (proximidade × qualidade² × dimensão).
+    const fora = (casa: string) => {
+      let x = escolhas.get(casa);
+      if (!x) {
+        x = { p: [], ac: [] };
+        const a = tab.get(casa), fech = ME.fechados.includes(casa);
+        let s = 0;
+        for (const b of tab.values()) {
+          if (b.codigo === casa || ME.fechados.includes(b.codigo) !== fech) continue;
+          s += [X.pais, X.vizinho, X.confederacao, X.resto][tipoProximidade(a, b)] * (b.qualidade / 100) ** 2 * Math.sqrt(b.bolsa / 1000);
+          x.p.push(b.codigo); x.ac.push(s);
+        }
+        escolhas.set(casa, x);
+      }
+      return x;
+    };
+    const membros = (c: number) => { const v = e.staff.membros(c, 'olheiro_jovens'); return v.length || !rng.chance(I3.sem_olheiro) ? v : e.staff.membros(c, 'chefe_juvenil').slice(0, 1); };
+    for (let c = 0; c < w.clubes.length; c++) {
+      if (w.liga[c] < 0 || e.controlador(c).tipo === 'utilizador' || proibicaoContratar(e, c)) continue;
+      const ms = membros(c);
+      if (!ms.length) continue;
+      const casa = w.clubes[c].pais, dep = e.nivel(c, 'recrutamento'), cob = coberturaScouting(e, c), med = this.medianaSub18(c), fasquia = this.fasquia(c), rep = w.reputacao[c], ord = new Map<string, number>();
+      for (const m of ms) {
+        let pais = casa;
+        if (rep >= I3.reputacao_estrangeiro && !temPolitica(w, c) && !rng.chance(I3.pais_proprio)) {
+          const x = fora(casa), v = rng.next() * (x.ac.at(-1) ?? 0), k = x.ac.findIndex((q) => q >= v);
+          if (k >= 0) pais = x.p[k];
+        }
+        const ordem = ord.get(pais) ?? 0; ord.set(pais, ordem + 1);
+        const o = { nivel: this.nivelOlheiro(m), fam: pais === casa ? 1 : 0.6, dep, cob }, el = tab.get(pais)?.conf === 'UEFA' ? ME.uefa : ME.outros;
+        (pedidos.get(pais) ?? pedidos.set(pais, []).get(pais)!).push({
+          c, n: observados(o, { ordem, torneio: mes === S36.observados.torneio_mes && ligas.has(pais) }), sigma: S36.erro.sigma_por_ruido * erroPercebido(o), fasquia,
+          avanca: Math.max(med + I3.margem_mediana, A.base + A.por_reputacao * rep), aceita: probAceitar(this.factoresAceitar(c, pais, dia)) * (pais === casa ? 1 : el), atraccao: rep + 10 * rng.next(),
+        });
+      }
+    }
+    return pedidos;
+  }
+
+  mesOlheiros(dia: number) {
+    const w = this.w, e = w.economia;
+    if (!e) return;
+    const pedidos = this.pedidosIA(dia);
+    const seguidos = this.ac.missoes.seguidos(dia);
+    for (const [pais, ps] of [...pedidos].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const L = this.listaLivres(pais, dia);
+      if (!L.n) continue;
+      const seg = seguidos.get(pais), idx = seg ? new Set(seg.map((r) => compor(r.ano, r.k))) : undefined;
+      const { assinam, viram } = mesPais(L.ids, L.n, L.pa, ps, Rng.de(w.semente, 'mes36', pais, dia), idx);
+      for (const [i, cs] of viram) { const k = chaveJovem(L.ref(i)); this.rivais.set(k, [...new Set([...(this.rivais.get(k) ?? []), ...cs])].sort((a, b) => w.reputacao[b] - w.reputacao[a]).slice(0, 4)); }
+      for (const [i, c] of assinam) {
+        const r = L.ref(i), j = this.assinar(r, c, dia);
+        if (j < 0) continue;
+        e.clubes.lancar(c, 'aquisicoes', this.custoLivre(c));
+        if (idx?.has(i)) this.destinos.set(chaveJovem(r), j);
+      }
+    }
+  }
+  /** Nível de quem avalia (Prompt 31): média de avaliar capacidade e avaliar potencial (1–20). */
+  nivelOlheiro(m: { id: string; nivel: number; atributos: { avaliacao?: number } }): number {
+    const f = this.w.fichas, i = f ? f.linha(m.id) : -1;
+    return i < 0 ? m.atributos.avaliacao ?? m.nivel : (f!.a(i, 'avaliar_capacidade') + f!.a(i, 'avaliar_potencial')) / 2;
   }
 
   private descobertaTardia(dia: number, clubes: ClubeDraft[], tab: Map<string, PaisJuv>, rng: Rng) {
@@ -676,7 +898,7 @@ export class Juventude {
     };
   }
 
-  bytes(): number { return this.pa.length * 26 + [...this.historico.values()].reduce((a, h) => a + h.length * 120, 0); }
+  bytes(): number { let l = 0; for (const cs of this.livres.values()) for (const x of cs) l += 2 * x.pa.length + 24; return l + this.pa.length * 26 + [...this.historico.values()].reduce((a, h) => a + h.length * 120, 0); }
 }
 
 export { diaDe, anoDe, VIAS };

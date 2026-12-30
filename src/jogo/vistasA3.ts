@@ -12,9 +12,10 @@ import type { World } from '../engine/world.ts';
 import { NXGN } from '../config/nxgn.ts';
 import { grupoPos } from '../mercado/valor.ts';
 import { nomeReal } from '../config/nomesReais.ts';
-import { POSICOES } from '../config/papeis.ts';
+import { POSICOES, type Posicao } from '../config/papeis.ts';
 import { NEG_CLUBE, NEG_JOGADOR, NEG_EMPRESTIMO } from '../config/negociacaoUtilizador.ts';
-import { PAISES_SCOUT, PERFIS_PAIS, MISSOES } from '../config/scoutingJovem.ts';
+import { PAISES_SCOUT, PERFIS_PAIS, MISSOES, QUALIDADES } from '../config/scoutingJovem.ts';
+import { CFG36 } from '../academia/olheirosJovens.ts';
 import { SCOUTS } from '../config/scouting.ts';
 import { ESCALOES } from '../config/academia.ts';
 import { valorMercado, precoPedido } from '../mercado/valor.ts';
@@ -190,6 +191,15 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
 
 // ---------------------------------------------------------------- Scouting
 
+/** Um jovem de um relatório (Prompt 36). */
+export interface LinhaJovemRel {
+  mes: number; id: string; nome: string; pos: string; idade: number; nascimento: string; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; clube: string; destaque: string | null;
+  estado: 'disponivel' | 'contratado' | 'indisponivel' | 'recusou'; nota: string | null; compensacao: number; pais: string; livre: boolean;
+  /** Confiança do olheiro (%), etiqueta, comparação com os nossos sub-18 da mesma zona, hipótese de aceitar, rivais, prazo. */
+  confianca: number | null; etiqueta: string | null; compara: string | null; aceita: number | null; rivais: string[]; prazo: string | null;
+  observar: { semanas: number; custo: number } | null; observando: string | null;
+}
+
 export interface VistaScouting {
   recrutamento: number; maxLigas: number;
   equipa: { nome: string; cargo: string; idade: number; val: ValoresStaff; atributos: [string, number][]; tarefa: string }[];
@@ -199,7 +209,12 @@ export interface VistaScouting {
   plano: { /** Abordagem de mercado do presidente. */ foco: string | null; perfil: string; horizonte: string; prioridades: string[]; orcamento: number; ligas: string[]; revisto: string | null } | null;
   /** `meses`: missões mensais (24/12/2026; sem ele, missão antiga em semanas); `mes` de cada nome: relatório mensal (0 = único). */
   missoes: { id: number; pais: string; paisNome: string; posicao: string; semanas: number; meses: number | null; relatorios: number; proximo: string | null; custo: number; estado: string; fim: string;
-    relatorio: { mes: number; id: string; nome: string; pos: string; idade: number; nascimento: string; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; clube: string; destaque: string | null; estado: string; compensacao: number; pais: string }[] }[];
+    resumos: { n: number; motivo?: string }[]; olheiro: string; filtro: string;
+    relatorio: LinhaJovemRel[] }[];
+  /** Prompt 36: olheiros de jovens livres e previsão honesta por país para cada um. */
+  olheirosLivres: { id: string; nome: string; previsoes: Record<string, { texto: string; fam: number; observa: number }> }[];
+  balancos: { id: string; nome: string; nivel: number; relatorios: number; nomes: number; contratados: number; principal: number; erro: number | null; razoes: string[] }[];
+  perfis: string[];
   paises: { codigo: string; nome: string; zona: string; custoSemana: number; perfil: string[] }[];
   olheirosJovens: number; olheirosJovensLivres: number;
   duracoes: number[]; diasMes: number; posicoes: readonly string[];
@@ -262,6 +277,7 @@ export function vistaConselhos(w: World, c: number, dia: number): VistaConselhos
   };
 }
 
+const NOME_ZONA: Record<string, string> = { GR: 'baliza', DEF: 'defesa', MED: 'meio-campo', AVA: 'ataque' };
 const NOME_CARGO: Record<string, string> = { olheiro: 'Olheiro', olheiro_jovens: 'Olheiro de jovens', chefe_recrutamento: 'Chefe de recrutamento' };
 const NOME_ATR: Record<string, string> = { avaliacao: 'Avaliação', scout_quantidade: 'Quantidade', adaptabilidade: 'Adaptabilidade', determinacao: 'Determinação' };
 
@@ -274,6 +290,8 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
   const nomePais = (p: string | null) => w.pacotes.find((x) => x.manifest.id === p || x.manifest.id.toUpperCase() === p)?.manifest.nome ?? p ?? '';
   const ligaInfo = (li: number) => { const L = w.ligas[li]; const pk = w.pacotes.find((p) => p.ligas.includes(li)); return { id: L.regras.id, nome: L.regras.nome, pais: pk?.manifest.nome ?? '', nivel: L.regras.nivel, familiaridade: r1(sc.fam[c * sc.nLigas + li]) }; };
   void nomePais;
+  // Os nossos sub-18 (para comparar), o nível de entrada na equipa principal e a mediana de OVR do escalão.
+  const sub18 = ac.sub18[c].filter((j) => st.clube[j] === c).map((j) => ({ g: grupoPos(st.posNat[j]), pot: st.pot[j], ovr: st.ovrNat(j) })), limiar = ac.limiarPromocao(c), os = sub18.map((x) => x.ovr).sort((a, b) => a - b), ovr18 = os[os.length >> 1] ?? 0;
   return {
     plano: (() => { const p = w.mercado!.recrutamento.porClube.get(c); return p ? { foco: p.foco ? NOME_FOCO[p.foco] : null, perfil: NOME_PERFIL[p.perfil], horizonte: NOME_HORIZONTE[p.horizonte], prioridades: p.prioridades.map((x) => x.texto), orcamento: Math.max(0, Math.round(e.clubes.orcTransferencias[c])), ligas: p.ligas.map((l) => w.ligas[l]?.regras.nome ?? '').filter(Boolean), revisto: p.revisto !== p.dia ? dataPt(p.revisto) : null } : null; })(),
     recrutamento: e.nivel(c, 'recrutamento'), maxLigas: olheiros.length * SCOUTS.ligas_por_scout,
@@ -289,11 +307,22 @@ export function vistaScouting(w: World, c: number, dia: number): VistaScouting {
     missoes: mj.missoes.filter((x) => x.clube === c && !x.arquivada).slice().reverse().map((x) => ({
       id: x.id, pais: x.pais, paisNome: PAISES_SCOUT[x.pais]?.nome ?? x.pais, posicao: x.posicao, semanas: x.semanas, meses: x.meses ?? null, relatorios: x.relatorios?.length ?? 0, custo: x.custo, estado: x.estado === 'em curso' ? 'em curso' : 'concluída', fim: dataPt(x.fim),
       proximo: x.meses !== undefined && x.estado === 'em curso' ? dataPt(x.inicio + ((x.relatorios?.length ?? 0) + 1) * MISSOES.dias_por_mes) : null,
-      relatorio: x.estado === 'em curso' && x.meses === undefined ? [] : mj.relatorio(x, dia).map((l, i) => ({ mes: (x.nomes[i]?.rel ?? -1) + 1,
-        id: st.ids[l.jogador], nome: l.nome, pos: l.posicao, idade: l.idade, nascimento: dataPt(l.nascimento), altura: l.altura, peso: l.peso, ovr: l.ovr, pt: l.pt, clube: l.clube, destaque: l.destaque,
-        estado: l.estado, compensacao: l.estado === 'disponivel' ? Math.round(mj.compensacao(c, l.jogador, dia)) : 0, pais: st.paises[st.pais[l.jogador]] ?? x.pais,
-      })),
+      resumos: x.resumos ?? [], olheiro: ms.find((y) => y.id === x.olheiro)?.nome ?? '', filtro: [x.idadeMax ? `até ${x.idadeMax} anos` : '', x.perfil ?? ''].filter(Boolean).join(' · '),
+      relatorio: x.estado === 'em curso' && x.meses === undefined ? [] : mj.relatorio(x, dia).map((l, i) => {
+        const n = x.nomes[i], id = n.chave ?? st.ids[l.jogador], vivo = l.estado === 'disponivel', cv = vivo && n.vista !== undefined ? mj.convite(c, n, dia) : null;
+        const g = grupoPos(POSICOES.indexOf(l.posicao as Posicao)), iguais = sub18.filter((y) => y.g === g), pt = (n.pt[0] + n.pt[1]) / 2, melhor = iguais.filter((y) => pt > y.pot).length;
+        return { mes: (n.rel ?? -1) + 1, id, nome: l.nome, pos: l.posicao, idade: l.idade, nascimento: dataPt(l.nascimento), altura: l.altura, peso: l.peso, ovr: l.ovr, pt: l.pt, clube: l.clube, destaque: l.destaque,
+          estado: l.estado, nota: l.nota, livre: l.livre, compensacao: vivo ? Math.round(mj.compensacao(c, n.chave ? -1 : l.jogador, dia)) : 0, pais: n.ficha?.pais ?? st.paises[st.pais[l.jogador]] ?? x.pais,
+          confianca: n.erro === undefined ? null : Math.max(20, Math.min(97, Math.round(105 - 6 * n.erro))), etiqueta: n.vista === undefined ? null : mj.etiqueta(n, limiar, ovr18),
+          compara: iguais.length ? `Potencial acima de ${melhor} dos nossos ${iguais.length} sub-18 da mesma zona (${NOME_ZONA[g]})` : `Não temos sub-18 nessa zona (${NOME_ZONA[g]})`,
+          aceita: cv ? Math.round(cv.chance * 100) : null, rivais: cv?.rivais ?? [], prazo: vivo && l.livre ? `Livre até ${dataPt(Math.round(l.nascimento + 18 * 365.25))}${cv?.rivais.length ? ', se nenhum rival chegar antes' : ''}` : null,
+          observar: vivo && n.vista !== undefined && n.seguirAte === undefined && (n.vezes ?? 0) < CFG36.observar.vezes ? { semanas: mj.semanasObservar(c), custo: mj.custoObservar(c, x.pais) } : null,
+          observando: n.seguirAte !== undefined ? dataPt(n.seguirAte) : null };
+      }),
     })),
+    olheirosLivres: mj.livres(c).map((o) => ({ id: o.id, nome: o.nome, previsoes: Object.fromEntries(Object.keys(PAISES_SCOUT).map((p) => { const q = mj.previsao(c, o, p); return [p, { texto: q.texto, fam: q.fam, observa: q.observa }]; })) })),
+    balancos: mj.olheiros(c).map((o) => ({ id: o.id, nome: o.nome, nivel: Math.round(ac.juventude.nivelOlheiro(o)), ...mj.balanco(c, o.id, dia) })),
+    perfis: Object.keys(QUALIDADES),
     paises: Object.entries(PAISES_SCOUT).map(([codigo, p]) => ({ codigo, nome: p.nome, zona: p.zona, custoSemana: mj.custoSemana(c, codigo), perfil: [...(PERFIS_PAIS[p.perfil] ?? [])] })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')),
     olheirosJovens: mj.olheiros(c).length, olheirosJovensLivres: mj.livres(c).length,
     duracoes: [...MISSOES.duracoes_meses], diasMes: MISSOES.dias_por_mes, posicoes: MISSOES.posicoes,

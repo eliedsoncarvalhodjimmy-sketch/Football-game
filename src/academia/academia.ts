@@ -1031,6 +1031,8 @@ export class Academia {
     const w = this.w, e = w.economia;
     const mes = new Date(dia * 864e5).getUTCMonth();
     if (mes === I.mes) this.juventude.anual(dia);
+    // Prompt 36: os olheiros da IA procuram, todos os meses, os jovens que ficaram por descobrir.
+    this.juventude.mesOlheiros(dia);
     if (mes === 6) this.aliciar(dia);
     else if (mes === JN.destaques.mes_aliciar_inverno) this.aliciar(dia, true);
     this.decisoesIA(dia);

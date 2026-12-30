@@ -2,7 +2,7 @@
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
 import { htmlListados } from './listados.ts';
 import { valStaff } from './ecraStaff.ts';
-import type { VistaMercado, VistaNegociacao, VistaScouting, VistaAcademia, LinhaMercado, TabelaJuvenil } from '../jogo/vistasA3.ts';
+import type { VistaMercado, VistaNegociacao, VistaScouting, LinhaJovemRel, VistaAcademia, LinhaMercado, TabelaJuvenil } from '../jogo/vistasA3.ts';
 import { avaliarClube, avaliarJogador, faltasJogador, type PropostaJogador } from '../mercado/mercadoUtilizador.ts';
 import { MAPA_MUNDO, ZOOM_MAPA } from './mapaMundo.ts';
 import { esc, fE, fM } from './ecras.ts';
@@ -220,7 +220,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
 
 // ---------------------------------------------------------------- Academia e Recrutamento
 
-export interface UiAcademia { ala: 'academia' | 'scouting'; tab: string; escJ: number; tabJ: string; pais: string; posicao: string; /** Duração da missão em meses (24/12/2026). */ semanas: number; missao: number | null; zoom: string; excedente: string[] | null; ligasScout: string[] | null;
+export interface UiAcademia { ala: 'academia' | 'scouting'; tab: string; escJ: number; tabJ: string; pais: string; posicao: string; /** Duração da missão em meses (24/12/2026). */ semanas: number; missao: number | null; miIdade?: number; miPerfil?: string; miOlheiro?: string; zoom: string; excedente: string[] | null; ligasScout: string[] | null;
   /** Prompt 16, Bloco B: filtros da caixa de conselhos, ano da NXGN e conselho com a opinião do treinador aberta. */
   cfPos?: string; cfIdade?: string; cfPais?: string; cfOrc?: string; nxAno?: number; verTr?: number | null;
   /** Conselhos dos olheiros (28/12/2026): caixa aberta, conselho aberto e quantos se mostram. */
@@ -273,6 +273,7 @@ export function htmlScouting(v: VistaScouting, ui: UiAcademia, shortlist: LinhaM
     <div class="mapa-zoom seg" role="group">${Object.keys(ZOOM_MAPA).map((z) => `<button data-zoom="${z}" class="${z === ui.zoom ? 'on' : ''}">${z}</button>`).join('')}</div>
     <div class="mapa-leg"><span><i class="el"></i>Elegível</span><span><i class="sl"></i>Escolhido</span><span><i class="cu"></i>Missão em curso</span></div></div>`;
   const ab = v.missoes.find((m) => m.id === ui.missao) ?? v.missoes.find((m) => m.relatorio.length > 0) ?? null;
+  const olh = v.olheirosLivres.find((o) => o.id === ui.miOlheiro) ?? v.olheirosLivres[0], prev = olh?.previsoes[pais.codigo];
   const ligasSel = ui.ligasScout ?? v.atribuicao.map((x) => x.id);
   return cabAcademia(ui) + `<div class="grelha">${foto}
     <section class="c s3"><h2>Nível do recrutamento</h2><div class="num grande">${v.recrutamento}<span class="muted" style="font-size:20px">/10</span></div><div class="rot">+${v.recrutamento * 10}% observações por semana</div><div class="rot" style="margin-top:6px">Sobe no ecrã das Infraestruturas.</div></section>
@@ -281,15 +282,19 @@ export function htmlScouting(v: VistaScouting, ui: UiAcademia, shortlist: LinhaM
     <section class="c s12"><h2>Missões do olheiro de jovens <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">${v.olheirosJovens} olheiro(s) de jovens · cada um faz uma missão de cada vez</span></h2>
       <div class="missao-grelha">${mapa}
         <div class="missao-lado"><div class="pais-cartao"><div class="num" style="font-size:24px">${esc(pais.nome)}</div><div class="rot">${fE(pais.custoSemana)} por semana</div>
+          ${prev ? `<div class="mi-prev"><span class="rot">O que esperar de ${esc(olh!.nome)} em 10 relatórios</span><b>${esc(prev.texto.charAt(0).toUpperCase() + prev.texto.slice(1))}</b><div class="mi-fam"><span class="rot">Familiaridade ${Math.round(prev.fam * 100)}%</span><i><u style="width:${Math.round(prev.fam * 100)}%"></u></i><span class="rot">vê cerca de ${prev.observa} jovens por mês</span></div></div>` : ''}
           <div style="margin-top:8px"><span class="rot">Perfil típico</span><div class="chips">${pais.perfil.map((x) => `<span class="chip info">${esc(x)}</span>`).join('')}</div><div class="rot" style="margin-top:4px">Tendência, não regra: aparecem jogadores de todo o tipo.</div></div></div>
-          <div class="missao-form"><label>País<select id="mi-pais">${v.paises.map((x) => `<option value="${x.codigo}" ${x.codigo === pais.codigo ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
+          <div class="missao-form">${v.olheirosLivres.length > 1 ? `<label>Olheiro<select id="mi-olh">${v.olheirosLivres.map((o) => `<option value="${o.id}" ${o.id === olh?.id ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}</select></label>` : ''}<label>País<select id="mi-pais">${v.paises.map((x) => `<option value="${x.codigo}" ${x.codigo === pais.codigo ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
             <label>Posição<select id="mi-pos">${v.posicoes.map((x) => `<option ${x === ui.posicao ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
             <label>Duração<select id="mi-sem">${v.duracoes.map((x) => `<option value="${x}" ${x === ui.semanas ? 'selected' : ''}>${x} ${x === 1 ? 'mês' : 'meses'}</option>`).join('')}</select></label>
+            <label>Idade máxima<select id="mi-ida"><option value="">15 a 17 anos</option>${[15, 16].map((x) => `<option value="${x}" ${ui.miIdade === x ? 'selected' : ''}>até ${x} anos</option>`).join('')}</select></label>
+            <label>Perfil<select id="mi-per"><option value="">Qualquer</option>${v.perfis.map((x) => `<option ${ui.miPerfil === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
             <div class="missao-custo"><span class="rot">Custo total</span><b>${fE(Math.round((pais.custoSemana * ui.semanas * v.diasMes) / 7))}</b></div>
             <button class="btn prim" data-missao-enviar="1" ${livre ? '' : 'disabled'}>${livre ? 'Enviar olheiro' : v.olheirosJovens ? 'Olheiros em missão' : 'Sem olheiros de jovens'}</button></div>
-          <div class="rot">Um relatório no fim de cada mês, sempre com nomes novos (2 a 10); um olheiro melhor dá intervalos mais estreitos.</div></div></div></section>
-    <section class="c s5"><h2>Missões</h2>${v.missoes.map((m) => `<button class="missao ${ab && m.id === ab.id ? 'on' : ''}" data-missao="${m.id}"><b>${esc(m.paisNome)} · ${m.posicao}</b><small>${m.meses ? `${m.meses} ${m.meses === 1 ? 'mês' : 'meses'} · ${m.relatorios}/${m.meses} relatórios` : `${m.semanas} semanas`} · ${fE(m.custo)} · ${m.estado === 'em curso' ? (m.proximo ? `próximo relatório a ${m.proximo}` : `regressa a ${m.fim}`) : `concluída a ${m.fim}`}${m.relatorio.length ? ` · ${m.relatorio.length} nomes` : ''}</small><span class="chip ${m.estado === 'em curso' ? 'aviso' : 'bom'}">${m.estado}</span>${m.estado === 'em curso' ? '' : `<span class="btn-x" role="button" tabindex="0" data-eliminar-missao="${m.id}" title="Eliminar o relatório" aria-label="Eliminar o relatório">✕</span>`}</button>`).join('') || '<div class="rot">Ainda não enviaste nenhuma missão.</div>'}</section>
-    <section class="c s7"><h2>Relatório${ab && ab.relatorio.length ? ` · ${esc(ab.paisNome)} · ${ab.posicao}` : ''}</h2>${ab && ab.relatorio.length ? `<div class="relj">${[...new Set(ab.relatorio.map((x) => x.mes))].sort((p, q) => q - p).map((mes) => `${mes > 0 ? `<div class="rot" style="margin:6px 0 2px"><b>Relatório do mês ${mes}${ab.meses ? `/${ab.meses}` : ''}</b>${mes === Math.max(...ab.relatorio.map((y) => y.mes)) ? ' · novo' : ''}</div>` : ''}${ab.relatorio.filter((x) => x.mes === mes).map((x) => `<div class="relj-l"><span class="avatar avatar-ini" style="width:40px;height:40px;font-size:15px">${iniciais(x.nome)}</span><div><b>${esc(x.nome)}</b>${x.destaque ? ` <span class="chip info">${esc(x.destaque)}</span>` : ''}<div class="rot">${x.pos} · ${x.nascimento} · ${x.altura} cm · ${x.peso} kg · ${esc(x.clube)}</div></div><div class="relj-n"><span>OVR <b>${x.ovr[0]}–${x.ovr[1]}</b></span><span>PT <b>${x.pt[0]}–${x.pt[1]}</b></span></div>${x.estado === 'disponivel' ? `<button class="btn" data-contratar-jovem="${x.id}" data-nome="${esc(x.nome)}" data-valor="${x.compensacao}">Contratar · ${fM(x.compensacao)}</button>` : `<span class="chip ${x.estado === 'contratado' ? 'bom' : ''}">${x.estado === 'contratado' ? 'contratado' : 'indisponível'}</span>`}</div>`).join('')}`).join('')}</div><div class="rot" style="margin-top:6px">Contratar um jovem paga a compensação de formação e leva-o para o Sub-18.</div>` : '<div class="rot">Escolhe uma missão com relatório.</div>'}</section>
+          <div class="rot">Um relatório no fim de cada mês: até 6 jovens sem clube e até 2 com clube, sempre nomes novos e só os que parecem melhores do que os nossos sub-18. Os filtros trazem menos nomes.</div></div></div></section>
+    <section class="c s5"><h2>Missões</h2>${v.missoes.map((m) => `<button class="missao ${ab && m.id === ab.id ? 'on' : ''}" data-missao="${m.id}"><b>${esc(m.paisNome)} · ${m.posicao}</b><small>${m.meses ? `${m.meses} ${m.meses === 1 ? 'mês' : 'meses'} · ${m.relatorios}/${m.meses} relatórios` : `${m.semanas} semanas`} ${m.filtro ? ` · ${esc(m.filtro)}` : ''} · ${fE(m.custo)} · ${m.estado === 'em curso' ? (m.proximo ? `próximo relatório a ${m.proximo}` : `regressa a ${m.fim}`) : `concluída a ${m.fim}`}${m.relatorio.length ? ` · ${m.relatorio.length} nomes` : ''}</small><span class="chip ${m.estado === 'em curso' ? 'aviso' : 'bom'}">${m.estado}</span>${m.estado === 'em curso' ? '' : `<span class="btn-x" role="button" tabindex="0" data-eliminar-missao="${m.id}" title="Eliminar o relatório" aria-label="Eliminar o relatório">✕</span>`}</button>`).join('') || '<div class="rot">Ainda não enviaste nenhuma missão.</div>'}</section>
+    <section class="c s7"><h2>Relatório${ab && ab.relatorios ? ` · ${esc(ab.paisNome)} · ${ab.posicao}` : ''}</h2>${ab ? htmlRelatorioJovens(ab) : '<div class="rot">Escolhe uma missão com relatório.</div>'}</section>
+    ${htmlBalancos(v)}
     ${v.plano ? `<section class="c s12"><h2>Plano de recrutamento da época <span class="rot" style="margin-left:8px;text-transform:none;letter-spacing:0">definido na reunião de início de época com o treinador${v.plano.revisto ? ` · revisto a ${v.plano.revisto}` : ''}</span></h2>
       <div class="linha-kv"><span>Perfil</span><b>${esc(v.plano.perfil)} · ${esc(v.plano.horizonte)}</b></div>
       ${v.plano.foco ? `<div class="linha-kv"><span>Abordagem de mercado</span><b>${esc(v.plano.foco)}</b></div>` : ''}
@@ -304,6 +309,32 @@ export function htmlScouting(v: VistaScouting, ui: UiAcademia, shortlist: LinhaM
       <button class="btn prim" style="margin-top:8px" data-ligas-gravar="1">Atribuir</button></section>
     <section class="c s6"><h2>Shortlist</h2>${shortlist.length ? shortlist.map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} · ${esc(x.clube)}</span></span><span>${ovrN(x.ovr)} ${conh(x.conh)}</span></div>`).join('') : '<div class="rot">Vazia. Marca jogadores com ☆ no Mercado ou na ficha.</div>'}</section>
   </div>`;
+}
+
+// ---------------------------------------------------------------- Prompt 36: relatório de jovens e balanço dos olheiros
+
+const faixaJ = (r: [number, number], cls: string) => `<span class="fx ${cls}"><i style="left:${r[0]}%;width:${Math.max(2, r[1] - r[0])}%"></i></span>`;
+
+function htmlRelatorioJovens(m: VistaScouting['missoes'][number]) {
+  const meses = m.meses ? Array.from({ length: m.relatorios }, (_, i) => m.relatorios - i) : [0];
+  if (m.meses && !m.relatorios) return `<div class="rot">O primeiro relatório chega a ${m.proximo ?? m.fim}.</div>`;
+  const estado = (x: LinhaJovemRel) => (x.estado === 'contratado' ? '<span class="chip bom">Contratado</span>' : x.estado === 'recusou' ? '<span class="chip mau">Recusou</span>' : x.estado === 'indisponivel' ? `<span class="chip">${esc(x.nota ?? 'Indisponível')}</span>` : '');
+  const linha = (x: LinhaJovemRel) => `<article class="rj ${x.estado}"><header><span class="avatar avatar-ini">${iniciais(x.nome)}</span><div><b>${esc(x.nome)}</b><small>${x.pos} · ${x.idade} anos · ${x.altura} cm · ${esc(x.clube)}</small></div>${estado(x)}</header>
+    <div class="rj-chips">${x.etiqueta ? `<span class="chip ${x.etiqueta.startsWith('Para') ? 'bom' : x.etiqueta.startsWith('Bom') ? 'info' : 'aviso'}">${x.etiqueta}</span>` : ''}${x.destaque ? `<span class="chip">${esc(x.destaque)}</span>` : ''}${x.confianca !== null ? `<span class="chip">Confiança ${x.confianca}%</span>` : ''}</div>
+    <div class="rj-n"><span>OVR</span>${faixaJ(x.ovr, 'o')}<b>${x.ovr[0]}–${x.ovr[1]}</b><span>Potencial</span>${faixaJ(x.pt, 'p')}<b>${x.pt[0]}–${x.pt[1]}</b></div>
+    ${x.compara ? `<p>${esc(x.compara)}.</p>` : ''}
+    ${x.estado === 'disponivel' ? `${x.aceita !== null ? `<p>Hipótese de aceitar <b>${x.aceita}%</b>${x.rivais.length ? ` · também atrás: <b>${x.rivais.map(esc).join(', ')}</b>` : ' · sem rivais conhecidos'}</p>` : ''}${x.prazo ? `<p>${x.prazo}.</p>` : ''}
+    <footer><button class="btn prim" data-contratar-jovem="${x.id}" data-nome="${esc(x.nome)}" data-valor="${x.compensacao}" data-livre="${x.livre ? 1 : ''}">Convidar · ${fM(x.compensacao)}</button>${x.observando ? `<span class="chip info">Em observação até ${x.observando}</span>` : x.observar ? `<button class="btn" data-observar-jovem="${x.id}" data-nome="${esc(x.nome)}" data-valor="${x.observar.custo}" data-semanas="${x.observar.semanas}">Observar melhor · ${x.observar.semanas} sem.</button>` : ''}</footer>` : ''}</article>`;
+  return meses.map((mes, i) => {
+    const xs = m.relatorio.filter((x) => x.mes === mes), r = m.resumos[mes ? mes - 1 : 0];
+    return `<div class="rj-mes"><b>${mes ? `Relatório do mês ${mes}/${m.meses}` : 'Relatório'}</b>${i === 0 && mes ? '<span class="chip info">novo</span>' : ''}${r ? `<small>${r.n} jovens observados · ${xs.length} ${xs.length === 1 ? 'nome' : 'nomes'}</small>` : ''}</div>${r?.motivo ? `<div class="rot rj-mot">${esc(r.motivo)}</div>` : ''}<div class="rj-l">${xs.map(linha).join('')}</div>`;
+  }).join('') + '<div class="rot" style="margin-top:8px">O potencial é o que o olheiro acha que o jovem pode atingir na nossa academia. Quem tem clube custa a compensação de formação.</div>';
+}
+
+function htmlBalancos(v: VistaScouting) {
+  if (!v.balancos.some((b) => b.relatorios)) return '';
+  return `<section class="c s12"><h2>Balanço dos olheiros de jovens</h2><div class="bal-l">${v.balancos.filter((b) => b.relatorios).map((b) => `<article class="bal"><header><b>${esc(b.nome)}</b><span class="chip">Nível a avaliar ${b.nivel}/20</span></header>
+    <div class="bal-n">${([['Relatórios', b.relatorios], ['Nomes', b.nomes], ['Contratados', b.contratados], ['Na principal', b.principal], ['Erro médio', b.erro === null ? '—' : `±${b.erro.toFixed(1).replace('.', ',')}`]] as [string, string | number][]).map(([k, x]) => `<span><b>${x}</b><small>${k}</small></span>`).join('')}</div>${b.erro === null && b.relatorios ? '<p>O erro médio aparece quando houver avaliações com um ano.</p>' : ''}${b.razoes.map((r) => `<p class="bal-r">${esc(r)}</p>`).join('')}</article>`).join('')}</div></section>`;
 }
 
 // ---------------------------------------------------------------- Prompt 16, Bloco B: conselhos dos olheiros e NXGN 50

@@ -25,7 +25,7 @@ let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
 export const SELECTOR = ['ls-abrir', 'ls-cond', 'ls-sug', 'ls-mar', 'ls-ofe', 'ls-dir', 'ls-chamar', 'jogador', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
-  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'ver-tr', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
+  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'observar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'ver-tr', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
   .map((k) => `[data-${k}]`).join(',');
 
 const euros = (t: string) => Number(t.replace(/[^\d]/g, '')) || 0;
@@ -167,11 +167,15 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
     const v = U.vista?.ecra === 'scouting' ? U.vista.dados : null;
     const p = v?.paises.find((x) => x.codigo === A.pais);
     if (p && confirm(`Enviar um olheiro de jovens para ${p.nome} (${A.posicao}, ${A.semanas} ${A.semanas === 1 ? 'mês' : 'meses'}, um relatório por mês)? Custo: ${fE(Math.round((p.custoSemana * A.semanas * MISSOES.dias_por_mes) / 7))}.`)
-      && (await X.comando({ tipo: 'missao', pais: A.pais, posicao: A.posicao as 'Todas', meses: A.semanas }))) void X.carregarVista();
+      && (await X.comando({ tipo: 'missao', pais: A.pais, posicao: A.posicao as 'Todas', meses: A.semanas, ...(A.miIdade ? { idadeMax: A.miIdade } : {}), ...(A.miPerfil ? { perfil: A.miPerfil } : {}), ...(A.miOlheiro ? { olheiro: A.miOlheiro } : {}) }))) void X.carregarVista();
     return true;
   }
   if (d.contratarJovem) {
-    if (confirm(`Contratar ${d.nome} para o Sub-18? Compensação de formação: ${fE(Number(d.valor))}.`) && (await X.comando({ tipo: 'contratarJovem', jogador: d.contratarJovem }))) void X.carregarVista();
+    if (confirm(`Convidar ${d.nome} para o Sub-18? ${d.livre ? 'Viagem, alojamento e família' : 'Compensação de formação'}: ${fE(Number(d.valor))}. Só pagas se ele aceitar.`) && (await X.comando({ tipo: 'contratarJovem', jogador: d.contratarJovem }))) void X.carregarVista();
+    return true;
+  }
+  if (d.observarJovem) {
+    if (confirm(`Observar melhor ${d.nome} durante ${d.semanas} semanas? Custo: ${fE(Number(d.valor))}. Entretanto outro clube pode chegar primeiro.`) && (await X.comando({ tipo: 'observarJovem', jogador: d.observarJovem }))) void X.carregarVista();
     return true;
   }
   if (d.excDecidir) {
@@ -205,6 +209,9 @@ export function mudancaA3(t: HTMLElement, alvo: HTMLElement) {
   }
   if (el.id === 'mi-pais') { U.academia.pais = el.value; X.desenharVista(alvo); return; }
   if (el.id === 'mi-pos') { U.academia.posicao = el.value; return; }
+  if (el.id === 'mi-ida') { U.academia.miIdade = Number(el.value) || undefined; return; }
+  if (el.id === 'mi-per') { U.academia.miPerfil = el.value || undefined; return; }
+  if (el.id === 'mi-olh') { U.academia.miOlheiro = el.value; X.desenharVista(alvo); return; }
   if (el.id === 'mi-sem') { U.academia.semanas = Number(el.value); X.desenharVista(alvo); return; }
   if (el.dataset.ligasScout) U.academia.ligasScout = Array.from(el.selectedOptions).map((o) => o.value);
 }

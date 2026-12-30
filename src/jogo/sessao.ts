@@ -88,7 +88,7 @@ import { marcarRostos2, nomesDosDonos, rostoDeJogador, type MarcaRostos2 } from 
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
 import { vistaMembroStaff, propostaStaff, acharTreinador, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
 import { MercadoUtilizador, type TipoNeg, type PropostaJogador, type RespostaOferta } from '../mercado/mercadoUtilizador.ts';
-import type { PosicaoMissao } from '../scouting/missoesJovens.ts';
+import { RECUSA, type PosicaoMissao } from '../scouting/missoesJovens.ts';
 import { SCOUTS } from '../config/scouting.ts';
 import { TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { N_INFRA } from '../club/store.ts';
@@ -148,7 +148,8 @@ export type Comando =
   | { tipo: 'shortlist'; jogador: string; marcar: boolean }
   // A3: scouting e academia
   | { tipo: 'atribuirScouts'; ligas: string[] }
-  | { tipo: 'missao'; pais: string; posicao: PosicaoMissao; semanas?: number; meses?: number }
+  | { tipo: 'missao'; pais: string; posicao: PosicaoMissao; semanas?: number; meses?: number; idadeMax?: number; perfil?: string; olheiro?: string }
+  | { tipo: 'observarJovem'; jogador: string }
   | { tipo: 'contratarJovem'; jogador: string }
   | { tipo: 'eliminarMissao'; id: number }
   | { tipo: 'eliminarConselho'; id: number }
@@ -737,7 +738,7 @@ export class Sessao {
         break;
       }
       case 'missao': {
-        const r = w.academia!.missoes.enviar(c, { pais: cmd.pais, posicao: cmd.posicao, semanas: cmd.semanas, meses: cmd.meses }, dia);
+        const r = w.academia!.missoes.enviar(c, { pais: cmd.pais, posicao: cmd.posicao, semanas: cmd.semanas, meses: cmd.meses, idadeMax: cmd.idadeMax, perfil: cmd.perfil, olheiro: cmd.olheiro }, dia);
         if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
@@ -750,10 +751,14 @@ export class Sessao {
       }
       case 'eliminarConselho': w.mercado!.conselhos.eliminar(cmd.id); break;
       case 'contratarJovem': {
-        const j = st.idx(cmd.jogador);
-        if (j === undefined) throw new Error('Jogador desconhecido.');
-        const r = w.academia!.missoes.contratar(c, j, dia);
-        if (typeof r === 'string') throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        const r = w.academia!.missoes.contratar(c, cmd.jogador, dia);
+        // A recusa do jovem é um resultado (fica no relatório), não um erro do pedido.
+        if (typeof r === 'string' && r !== RECUSA) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
+        break;
+      }
+      case 'observarJovem': {
+        const r = w.academia!.missoes.observar(c, cmd.jogador, dia);
+        if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
       case 'excedente': {
@@ -1311,6 +1316,8 @@ export class Sessao {
     // nacionalidade, PA equivalente ao potencial) — nada se apaga.
     if (w.academia && !w.academia.juventude) w.academia.juventude = new Juventude(w, w.academia);
     w.academia?.juventude.garantir();
+    // Prompt 36: gravações anteriores ganham, uma vez, os jovens por descobrir das três idades actuais (sem tirar ninguém a clubes).
+    w.academia?.juventude.garantirLivres(this.hoje);
     // 26/12/2026: selo «Jovem da Academia» (gravações antigas: pelos registos da academia e do mercado).
     migrarNossaAcademia(w, this.clube);
     // 19/12/2026: filosofia de jogo dos clubes (gravações antigas: o estilo do treinador principal actual).

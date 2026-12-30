@@ -77,6 +77,8 @@ export interface OpcoesJogador {
   perfilPais?: boolean;
   /** Prompt 24: país do banco de nomes (herança: origem da família), se diferente de `pais`. */
   paisNome?: string;
+  /** Prompt 36: nome já conhecido (jovem que o olheiro viu antes de entrar no mundo). */
+  nome?: string;
 }
 
 /** Qualidades típicas do país que o jogador segue (nenhuma em ~40% dos casos). Sorteio próprio por id (não mexe no rng). */
@@ -96,7 +98,7 @@ const VIZINHOS = Object.fromEntries(POSICOES.map((p) => [p, Object.entries(VIZIN
 
 /** Cria um jogador com atributos ajustados para o OVR pretendido. Devolve o índice. */
 export function gerarJogador(st: PlayerStore, rng: Rng, o: OpcoesJogador): number {
-  const i = st.novo(o.id, o.paisNome ? nomeOrigem(o.paisNome, rng) : nomePessoa(o.pais, rng), o.pais);
+  const i = st.novo(o.id, o.nome !== undefined ? o.nome : o.paisNome ? nomeOrigem(o.paisNome, rng) : nomePessoa(o.pais, rng), o.pais);
   const papeis = PAPEIS_DA_POSICAO[o.pos];
   const papel = o.papel ?? rng.pick(papeis);
   const rel = relevancia(o.pos, papel);

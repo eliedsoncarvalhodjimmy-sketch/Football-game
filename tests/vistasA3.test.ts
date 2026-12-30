@@ -55,9 +55,15 @@ describe('vistas da A3', () => {
       if (vs2.ecra !== 'scouting') throw new Error();
       const mi = vs2.dados.missoes[0];
       expect(mi.estado).toBe('concluída');
-      expect(mi.relatorio.length).toBeGreaterThanOrEqual(2);
+      // Prompt 36: até 6 sem clube e 2 com clube, só os que parecem melhores do que os nossos sub-18; o jovem pode recusar.
+      expect(mi.relatorio.length).toBeLessThanOrEqual(8);
       const disp = mi.relatorio.find((x) => x.estado === 'disponivel');
-      if (disp) { a.comando({ tipo: 'contratarJovem', jogador: disp.id }); expect(a.w!.jogadores!.clube[a.w!.jogadores!.idx(disp.id)!]).toBe(a.clube); }
+      if (disp) {
+        a.comando({ tipo: 'contratarJovem', jogador: disp.id });
+        const vs3 = a.vista({ ecra: 'scouting' });
+        if (vs3.ecra !== 'scouting') throw new Error();
+        expect(['contratado', 'recusou']).toContain(vs3.dados.missoes[0].relatorio.find((x) => x.nome === disp.nome)!.estado);
+      }
     }
     const va = a.vista({ ecra: 'academia' });
     if (va.ecra !== 'academia') throw new Error();

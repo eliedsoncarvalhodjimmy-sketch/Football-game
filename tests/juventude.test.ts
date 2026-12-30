@@ -8,6 +8,7 @@ import type { World } from '../src/engine/world.ts';
 import { Juventude, draftar, type ClubeDraft } from '../src/academia/juventude.ts';
 import { lerCsvJuventude } from '../src/academia/csvJuventude.ts';
 import { CFG, HERANCA, quotaHeranca, paParaPotencial, potencialParaPa, tabelaPaises, universo } from '../src/academia/classeNacional.ts';
+import { fraccaoLivre } from '../src/academia/olheirosJovens.ts';
 import { Rng } from '../src/core/rng.ts';
 import { INTAKE } from '../src/config/academia.ts';
 import DADOS from '../src/config/juventude/dados.json';
@@ -16,7 +17,7 @@ const SEMENTES = [2026, 7, 4242];
 const EPOCAS = 50;
 const diaJunho = (ano: number) => Math.floor(Date.UTC(ano, 5, 15) / 864e5);
 
-interface Epoca { gerados: number[]; ouro: number; paises: number; capt: { c: number; pa: number; real: number; rep: number; campos: number }[]; semLiga: { cand: number; capt: number }; tempo: number }
+interface Epoca { alvo: number; gerados: number[]; ouro: number; paises: number; capt: { c: number; pa: number; real: number; rep: number; campos: number }[]; semLiga: { cand: number; capt: number }; tempo: number }
 const porSemente = new Map<number, Epoca[]>();
 const mundos = new Map<number, World>();
 
@@ -52,10 +53,10 @@ beforeAll(async () => {
     // Um modelo novo por semente (o do mundo fica intacto para os testes do intake completo).
     const J = new Juventude(w, w.academia!), liga = new Set<string>();
     w.clubes.forEach((k, c) => { if (w.liga[c] >= 0) liga.add(k.pais); });
-    const eps: Epoca[] = [];
+    const eps: Epoca[] = [], org = new Map([...J.tabela().keys()].map((p) => [p, J.organizacaoDe(p)]));
     for (let e = 1; e <= EPOCAS; e++) {
       const t0 = performance.now();
-      const { cands, classes, clubes, r } = J.draftAno(diaJunho(w.epoca + e));
+      const { cands, classes, clubes, r, livres } = J.draftAno(diaJunho(w.epoca + e));
       const tempo = performance.now() - t0;
       const gerados = [0, 0, 0, 0];
       let ouro = 0;
@@ -73,7 +74,10 @@ beforeAll(async () => {
         const cl = idx.get(r.clube[i])!;
         capt.push({ c: cl.c, pa: y.pa, real: y.pa * J.qualidadeFormacaoFactor(cl.c), rep: cl.rep, campos: cl.qCampos });
       });
-      eps.push({ gerados, ouro, paises: classes.size, capt, semLiga, tempo });
+      // Quem a tabela do Prompt 36 deixa com clube, somado pelos jovens de PA ≥ 55 de cada classe.
+      let alvo = 0;
+      for (const [p, cl] of livres) if (liga.has(p)) for (const v of cl.pa) if (v >= 55) alvo += 1 - fraccaoLivre(v, org.get(p)!);
+      eps.push({ alvo, gerados, ouro, paises: classes.size, capt, semLiga, tempo });
     }
     porSemente.set(s, eps);
   }
@@ -101,12 +105,13 @@ describe('Prompt 24 — classes juvenis e captação (50 épocas, 3 sementes)', 
     expect(g70).toBeGreaterThanOrEqual(100); expect(g70).toBeLessThanOrEqual(1500);
   });
 
-  it('volume: jovens de PA ≥55 que entram nos clubes do jogo ≈ o de antes (3006 ± 15%)', () => {
-    let s = 0, n = 0;
-    for (const eps of porSemente.values()) for (const e of eps) { s += e.capt.length; n++; }
-    console.log(`PA ≥55 captados por época: ${(s / n).toFixed(0)}`);
-    expect(s / n).toBeGreaterThanOrEqual(3006 * 0.85);
-    expect(s / n).toBeLessThanOrEqual(3006 * 1.15);
+  // Prompt 36 (secção 4): a captação de Junho deixa por descobrir a parte da tabela (por potencial); o resto entra durante o ano.
+  it('volume: jovens de PA ≥55 captados em Junho = os que a tabela do Prompt 36 não deixa por descobrir (países com liga, ± 10%)', () => {
+    let s = 0, n = 0, alvo = 0;
+    for (const eps of porSemente.values()) for (const e of eps) { s += e.capt.length - e.semLiga.capt; n++; alvo += e.alvo; }
+    console.log(`PA ≥55 captados em Junho nos países com liga: ${(s / n).toFixed(0)} (tabela: ${(alvo / n).toFixed(0)})`);
+    expect(s / alvo).toBeGreaterThanOrEqual(0.9);
+    expect(s / alvo).toBeLessThanOrEqual(1.1);
   });
 
   it('2. concentração: top-10 com 45–65% dos PA ≥85; os 100 mais pequenos com ≥1 do decil de topo em 10 épocas em ≥8%', () => {
