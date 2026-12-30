@@ -1,4 +1,5 @@
 // Eventos dos ecrãs da A3 (Mercado, negociação, Academia e Recrutamento). O estado e as acções da app chegam por ligarA3.
+import { UI_LISTA, lerCondicoes } from './listados.ts';
 import { pedir } from './motor.ts';
 import { NEG_CLUBE, NEG_JOGADOR, NEG_EMPRESTIMO } from '../config/negociacaoUtilizador.ts';
 import { MISSOES } from '../config/scoutingJovem.ts';
@@ -23,7 +24,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
-export const SELECTOR = ['jogador', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
+export const SELECTOR = ['ls-abrir', 'ls-cond', 'ls-sug', 'ls-mar', 'ls-ofe', 'ls-dir', 'ls-chamar', 'jogador', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
   'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'ver-tr', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
   .map((k) => `[data-${k}]`).join(',');
 
@@ -43,6 +44,26 @@ function abrirNegociacao(id: number) {
 export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<boolean> {
   const d = el.dataset, U = X.UI;
   if (d.tabm) { U.mercado.tab = d.tabm; if (X.ecra() !== 'mercado') X.irPara('mercado'); else X.desenharVista(alvo); return true; }
+  // Prompt 35: jogadores no mercado (interessados, condições, oferecer a clubes, chamar em Janeiro).
+  if (d.lsAbrir) {
+    const fora = X.ecra() !== 'mercado' || U.mercado.tab !== 'vender';
+    UI_LISTA.aberto = !fora && UI_LISTA.aberto === d.lsAbrir ? '' : d.lsAbrir; UI_LISTA.oferecer = null; UI_LISTA.sel = [];
+    U.mercado.tab = 'vender';
+    if (X.ecra() !== 'mercado') X.irPara('mercado'); else X.desenharVista(alvo);
+    return true;
+  }
+  if (d.lsSug !== undefined) {
+    UI_LISTA.oferecer = null; UI_LISTA.sel = [];
+    if (d.lsSug) { const r = await pedir<'vista'>({ tipo: 'vista', pedido: { ecra: 'oferecer', jogador: d.lsSug } }); if (r.vista.ecra === 'oferecer') UI_LISTA.oferecer = r.vista.dados; }
+    X.desenharVista(alvo); return true;
+  }
+  if (d.lsMar) { UI_LISTA.sel = UI_LISTA.sel.includes(d.lsMar) ? UI_LISTA.sel.filter((x) => x !== d.lsMar) : [...UI_LISTA.sel, d.lsMar]; X.desenharVista(alvo); return true; }
+  if (d.lsOfe || d.lsDir) {
+    if (await X.comando({ tipo: 'oferecerClubes', jogador: (d.lsOfe ?? d.lsDir)!, clubes: d.lsOfe ? UI_LISTA.sel : null })) { UI_LISTA.oferecer = null; UI_LISTA.sel = []; void X.carregarVista(); }
+    return true;
+  }
+  if (d.lsCond) { if (await X.comando({ tipo: 'condicoesLista', jogador: d.lsCond, cond: lerCondicoes(alvo, d.lsCond) })) { UI_LISTA.oferecer = null; void X.carregarVista(); } return true; }
+  if (d.lsChamar) { if (await X.comando({ tipo: 'chamarEmprestado', jogador: d.lsChamar })) void X.carregarVista(); return true; }
   if (d.short) { const [id, s] = d.short.split(':'); if (await X.comando({ tipo: 'shortlist', jogador: id, marcar: s === '1' })) void X.carregarVista(); return true; }
   if (d.listar) { const [id, s] = d.listar.split(':'); if (await X.comando({ tipo: 'listar', jogador: id, listado: s === '1' })) void X.carregarVista(); return true; }
   if (d.mudarNumero) {

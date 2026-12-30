@@ -82,6 +82,8 @@ export const IA_MERCADO = {
   reserva_meses: 2,
   psr: { custo_plantel_max: 0.7, bonus_dono: { estado: 0.15, bilionario: 0.15, multiclube: 0.05 } as Record<string, number> },
   /** Clubes com reputação < 60: probabilidade de pedir um empréstimo em cada tentativa. */
+  /** Prompt 35: sem ninguém do mesmo país que sirva, probabilidade de pedir um emprestado ao estrangeiro. */
+  emprestimo_fora: 0.6,
   prob_emprestimo: 0.45,
   /** Oferta inicial = fracção do preço pedido. */
   oferta_inicial: [0.75, 0.92] as [number, number],
@@ -150,9 +152,9 @@ export const PLANO_PLANTEL = {
   tentativas_semana: 4, tentativas_max: 7,
   /** Um negócio falhado com um jogador não se repete durante x dias: o clube passa ao alvo seguinte. */
   sem_repetir_dias: 45,
-  /** Excedentes com mais idade do que `colocar_idade_excedente`: por semana de janela, o clube oferece até x a y clubes ao acaso; aceita quem precisa
-   *  dele ou onde ele jogaria, a z × o preço pedido. */
-  oferecer: { por_semana: 2, amostra: 24, preco: 0.9, reputacao_acima: 5 },
+  /** Excedentes com mais idade do que `colocar_idade_excedente`: por semana de janela, o clube fecha até x com quem se
+   *  interessou pelo anúncio (config/listados.ts), a z × o preço pedido, com probabilidade `prob` por semana. */
+  oferecer: { por_semana: 2, preco: 0.9, prob: 0.5 },
   /** Ninguém compra nem recebe mais um jogador de uma posição natural em que já tem x (25/12/2026). */
   max_mesma_posicao: 5,
   /** Um clube da IA não faz mais de x contratações por janela (com as que estão em curso), salvo com o plantel abaixo do mínimo (29/12/2026). */
@@ -167,8 +169,10 @@ export const PLANO_PLANTEL = {
   jovem_emprestar: 21,
   /** Excedentes à venda: o preço pedido desce durante a janela, de x (normal) até y nas últimas z semanas. */
   excedente_desconto: { normal: 0.85, final: 0.65, semanas_finais: 3 },
-  /** Jovens a emprestar (e excedentes novos): cada semana da janela, com esta probabilidade, o clube oferece um a x clubes menores ao acaso. */
-  colocar_prob: 1, colocar_amostra: 20,
+  /** Jovens a emprestar (e excedentes novos): cada semana da janela, com esta probabilidade, um segue para o clube interessado que melhor encaixa. */
+  colocar_prob: 0.4,
+  /** Em Janeiro o ritmo destes negócios (empréstimos e excedentes) é × x. */
+  ritmo_inverno: 0.4,
   /** ... e os excedentes do plano até esta idade. */
   colocar_idade_excedente: 23,
   /** Excedentes até esta idade (29) também se emprestam (a um clube de reputação menor), antes de se pensar em rescindir. */

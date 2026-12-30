@@ -40,6 +40,10 @@ export function avancarRelogio(g: number, avanco: number, dt: number, maxG: numb
   return { g: gi, falta: g >= gi ? falta - dt : falta, parado: true };
 }
 
+/** Ícones dos controlos (30/12/2026). */
+const ic = (d: string) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC_PAUSA = ic('M7 5h3.5v14H7zM13.5 5H17v14h-3.5z'), IC_TOCAR = ic('M8 5l11 7-11 7z'), IC_FIM = ic('M5 5l9 7-9 7zM15.5 5H18.500v14h-3z');
+
 /** Abre o centro de jogo a partir da vista (um jogo já jogado: com o filme, se ainda estiver na sessão; sem ele, o final). */
 export function abrirCentroJogo(v: VistaJogo2D, aoFechar: () => void, audio?: AudioManager): CentroJogo {
   const cab: CabecalhoFilme = v.filme?.cab ?? { equipas: v.config.equipas.map((q, e) => ({ nome: q.nome, formacao: q.formacao, jogadores: q.jogadores.map((p) => v.pessoas[p.id]), banco: ((v.config as { bancos?: { id: string }[][] }).bancos?.[e] ?? []).map((p) => v.pessoas[p.id]) })) as CabecalhoFilme['equipas'] };
@@ -118,7 +122,7 @@ export class CentroJogo {
       </div>
       <div class="cj-ctrl">
         <div class="seg" id="cj-vel" role="group" aria-label="Velocidade">${vels.map((v, k) => `<button data-v="${v}" class="${k === CENTRO_JOGO.velocidade_inicial ? 'on' : ''}">${v}×</button>`).join('')}</div>
-        <button class="btn" id="cj-pausa">Pausa</button><button class="btn" id="cj-fim">Saltar para o fim</button>
+        <button class="btn cj-ic" id="cj-pausa" aria-label="Pausa" title="Pausa">${IC_PAUSA}</button><button class="btn" id="cj-fim">Saltar para o fim${IC_FIM}</button>
       </div>
       <div class="cj-relato" id="cj-relato" aria-live="polite"></div>
       <div class="cj-final" id="cj-final" hidden><b></b><button class="btn prim" id="cj-continuar">Continuar</button></div>
@@ -137,8 +141,12 @@ export class CentroJogo {
       this.vel = Number(b.dataset.v);
       el.querySelectorAll('#cj-vel button').forEach((x) => x.classList.toggle('on', x === b));
     });
-    el.querySelector('#cj-pausa')!.addEventListener('click', (ev) => { this.pausa = !this.pausa; (ev.target as HTMLElement).textContent = this.pausa ? 'Continuar' : 'Pausa'; });
-    el.querySelector('#cj-fim')!.addEventListener('click', (ev) => { this.saltar = true; if (!this.recebeuFim) this.aoSaltar?.(); (ev.target as HTMLButtonElement).disabled = true; (ev.target as HTMLElement).textContent = 'A saltar…'; });
+    el.querySelector('#cj-pausa')!.addEventListener('click', (ev) => {
+      this.pausa = !this.pausa;
+      const b = ev.currentTarget as HTMLElement, rot = this.pausa ? 'Continuar' : 'Pausa';
+      b.innerHTML = this.pausa ? IC_TOCAR : IC_PAUSA; b.classList.toggle('on', this.pausa); b.setAttribute('aria-label', rot); b.title = rot;
+    });
+    el.querySelector('#cj-fim')!.addEventListener('click', (ev) => { this.saltar = true; if (!this.recebeuFim) this.aoSaltar?.(); const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; b.textContent = 'A saltar…'; });
     const fechar = () => this.fechar();
     el.querySelector('#cj-continuar')!.addEventListener('click', fechar);
     el.querySelector('#cj-fechar')!.addEventListener('click', fechar);
@@ -346,8 +354,8 @@ export class CentroJogo {
       extra: f?.pen ? `Penáltis ${f.pen[0]}–${f.pen[1]}` : acabou ? (f?.prol ? 'Final (a.p.)' : 'Final') : this.noIntervalo ? 'Intervalo' : '',
     });
     const r = this.el.querySelector('#cj-relato') as HTMLElement, txt = acabou ? 'Fim do jogo' : this.noIntervalo ? 'Intervalo. A 2.ª parte começa já a seguir.' : this.frames ? this.relato : 'A começar…';
-    r.classList.toggle('cj-intervalo', this.noIntervalo && !acabou);
-    if (r.textContent !== txt) { r.textContent = txt; r.style.setProperty('--c', this.cores[this.relatoEq]); r.style.setProperty('--t', textoSobre(this.cores[this.relatoEq])); }
+    r.classList.toggle('cj-intervalo', this.noIntervalo && !acabou); r.hidden = acabou; // no fim, o resultado já diz tudo
+    if (r.textContent !== txt) { r.textContent = txt; r.style.setProperty('--c', this.cores[this.relatoEq]); r.classList.toggle('golo', !acabou && /^GOLO/.test(txt)); r.classList.toggle('neutro', acabou || !this.frames); }
   }
 
   /** Os dois onzes no campo (18/12/2026, como pediu o utilizador: campo vertical, casa em baixo e visitante em cima; cada

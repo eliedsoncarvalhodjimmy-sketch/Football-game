@@ -173,7 +173,7 @@ td.r, th.r { text-align: right; }
 .icone-btn { position: relative; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); display: grid; place-items: center; }
 .icone-btn svg { width: 20px; height: 20px; }
 .icone-btn .badge { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--acento); color: var(--acento-txt); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
-.barra-topo .continuar { margin-left: auto; }
+.barra-topo .continuar { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; } .continuar svg { width: 18px; height: 18px; flex: none; }
 .fundo-modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 20; display: grid; place-items: center; padding: 16px; }
 .modal { background: var(--cartao); border: 1px solid var(--linha); border-radius: 16px; width: min(560px, 100%); max-height: 90%; overflow: auto; padding: 18px; }
 .negociacao { padding: 12px; }
@@ -721,16 +721,22 @@ select[multiple] { min-height: 140px; }
 .centro-jogo { position: fixed; inset: 0; z-index: 50; background: var(--fundo); display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; overflow: auto; }
 .cj-topo { display: flex; justify-content: space-between; align-items: center; color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .cj-placar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex-shrink: 0; align-items: start; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px; }
-.cj-eq { display: grid; justify-items: start; gap: 4px; min-width: 0; }
-.cj-eq.dir { justify-items: end; text-align: right; }
-.cj-eq b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.cj-marc { font-size: 12px; color: var(--suave); line-height: 1.45; }
+/* 30/12/2026: escudo ao lado do nome, marcadores por baixo de um traço, controlos numa só linha e relato com a cor da equipa só na margem. */
+.cj-eq { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 10px; min-width: 0; }
+.cj-eq.dir { grid-template-columns: minmax(0, 1fr) auto; text-align: right; } .cj-eq.dir > :first-child { grid-area: 1 / 2; } .cj-eq.dir > b { grid-area: 1 / 1; }
+.cj-eq b { font-size: 15px; line-height: 1.25; min-height: 2.5em; display: flex; align-items: center; overflow: hidden; } .cj-eq.dir b { justify-content: flex-end; }
+.cj-marc { grid-column: 1 / -1; font-size: 13px; color: var(--texto); line-height: 1.6; } .cj-placar:has(.cj-marc:not(:empty)) .cj-marc { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--linha); }
+.cj-placar:has(.cj-marc:not(:empty)) { column-gap: 0; }
 .cj-marc small { color: var(--fraco); }
-.cj-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cj-ctrl { display: flex; gap: 8px; align-items: stretch; flex-shrink: 0; }
+.cj-ctrl .seg { flex: 1; max-width: 320px; display: flex; } .cj-ctrl .seg button { flex: 1; min-width: 0; padding-left: 0; padding-right: 0; }
+.cj-ctrl .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding: 0 12px; min-height: 44px; } .cj-ctrl .cj-ic { width: 46px; padding: 0; flex: none; } .cj-ctrl .cj-ic.on { background: var(--acento); color: #fff; }
 .cj-ctrl[hidden] { display: none; }
-.cj-relato { background: var(--c, var(--cartao-2)); color: var(--t, var(--texto)); border-radius: var(--raio); padding: 10px 14px; font-weight: 600; min-height: 40px; flex-shrink: 0; transition: background .25s; }
+.cj-relato { --k: var(--c, var(--linha)); background: linear-gradient(90deg, color-mix(in srgb, var(--k) 22%, var(--cartao)), var(--cartao) 70%); border: 1px solid var(--linha); border-left: 4px solid var(--k); border-radius: 10px; padding: 11px 14px; font-weight: 600; min-height: 44px; flex-shrink: 0; }
+.cj-relato.golo { background: linear-gradient(90deg, color-mix(in srgb, var(--k) 60%, var(--cartao)), color-mix(in srgb, var(--k) 12%, var(--cartao))); font-size: 17px; animation: cj-golo .5s ease-out; } @keyframes cj-golo { from { transform: scale(.97); opacity: .4; } }
+.cj-relato.neutro { --k: var(--linha); } .cj-relato[hidden] { display: none; }
 /* Pausa ao intervalo (28/12/2026): faixa neutra, sem a cor de nenhuma das equipas. */
-.cj-relato.cj-intervalo { background: var(--cartao-2); color: var(--texto); box-shadow: inset 0 0 0 1px var(--acento); text-align: center; }
+.cj-relato.cj-intervalo { background: var(--cartao-2); border-color: transparent; color: var(--texto); box-shadow: inset 0 0 0 1px var(--acento); text-align: center; }
 .cj-final { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--cartao); border: 1px solid var(--bom); border-radius: var(--raio); padding: 12px 16px; }
 .cj-final[hidden] { display: none; }
 .cj-final-det { flex-basis: 100%; order: 2; font-size: .9em; line-height: 1.6; }
@@ -1231,7 +1237,7 @@ body.ed-aberto { overflow: hidden; }
 .cap-box { display: grid; gap: 8px; margin-bottom: 10px; }
 .cap-linha { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .cap-sel { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--suave); }
-.cj-cap { position: absolute; left: -4px; bottom: -2px; width: 16px; height: 16px; border-radius: 50%; background: #f2c94c; color: #111; font-size: 10px; line-height: 16px; text-align: center; font-weight: 800; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.cj-cap { position: absolute; left: -8px; top: -2px; width: 16px; height: 16px; border-radius: 50%; background: #f2c94c; color: #111; font-size: 10px; line-height: 16px; text-align: center; font-weight: 800; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
 .cj-cap.in { position: static; display: inline-block; vertical-align: middle; }
 /* Eliminar o relatório de uma missão concluída (18/12/2026). */
 .missao { grid-template-columns: 1fr auto auto; }
@@ -1264,6 +1270,8 @@ body.ed-aberto { overflow: hidden; }
 .tab-balanco tr.bal-tot td { font-weight: 700; background: var(--cartao-2); }
 .tab-balanco tr.bal-subt td { font-weight: 700; border-top: 2px solid var(--linha); }
 .tab-balanco tr.bal-final td { font-weight: 700; background: #16305a; color: #fff; }
+/* 30/12/2026: a 390 px os nomes quebram e os valores ficam sempre à vista. */
+@media (max-width: 640px) { .tab-balanco td, .tab-balanco th { padding: 6px 5px; font-size: 12px; white-space: normal; } .tab-balanco td.num { white-space: nowrap; } .tab-balanco tr.bal-sub td:first-child { padding-left: 14px; } }
 /* Objectivos da época e Planeamento de Mercado (simplificados a 27/12/2026): cartões por área que abrem ao toque. */
 .obj-area { --p1: #e0565b; --p2: #f08a3c; --p3: #e2c23a; --p4: #5a9be0; --p5: #8d949f; }
 .obj-area h3 { margin: 18px 0 8px; }
@@ -1594,7 +1602,7 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 
 /* Marcador do centro de jogo no desenho da transmissão de cada prova (28/12/2026; temas em config/marcadores.ts).
    --m marca, --p painel das siglas, --g golos, --r relógio, --x etiqueta (com «t»: a letra); --f0/--f1 cores das equipas. */
-.cj-tv { grid-column: 1 / -1; margin: -12px -12px 0; padding: 18px 8px 12px; border-radius: var(--raio) var(--raio) 0 0; display: grid; justify-items: center; gap: 6px; overflow: hidden;
+.cj-tv { grid-column: 1 / -1; margin: -12px -12px 0; padding: 16px 8px; border-radius: var(--raio) var(--raio) 0 0; display: grid; justify-items: center; gap: 6px; overflow: hidden;
   background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.35)), repeating-linear-gradient(100deg, #2f7a3a 0 46px, #37863f 46px 92px); }
 .tv { --h: 34px; font-family: var(--f-num); font-weight: 700; font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; filter: drop-shadow(0 3px 8px rgba(0,0,0,.35)); max-width: 100%; }
 .tv > span { display: grid; place-items: center; min-width: 0; }
@@ -1612,7 +1620,7 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 .tv b.golo { animation: tv-golo 1.6s ease-out; } @keyframes tv-golo { 0% { transform: scale(1); } 12% { transform: scale(1.7); } 30% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .tv-baixo { display: flex; gap: 6px; min-height: 22px; font-family: var(--f-num); font-weight: 700; }
 .tv-x { background: var(--x); color: var(--xt); padding: 3px 12px; font-size: 15px; line-height: 1.1; } .tv-agr2 { background: #fff; color: #101014; }
-.tv-x[hidden] { display: none; }
+.tv-x[hidden] { display: none; } .tv-baixo:not(:has(.tv-x:not([hidden]))) { display: none; }
 /* Espanha: logo sobre o relógio, siglas em coluna, faixas das equipas e golos em coluna. */
 .tv-laliga { display: grid; grid-template: var(--h) var(--h) / 92px 66px 6px 50px; grid-template-areas: "l s0 f0 g0" "t s1 f1 g1"; }
 .tv-laliga .tv-logo { grid-area: l; --l: 30px; } .tv-laliga .tv-t { grid-area: t; }
@@ -1698,7 +1706,7 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 /* Prompt 35: público dos jogos, bilhetes de época e quotas */
 .pub { display: block; color: var(--suave); font-size: 11px; white-space: nowrap; }
 .pub-prev { text-align: center; margin-top: 10px; }
-.cj-pub { display: block; font-size: 12px; color: var(--suave); }
+.cj-pub { display: block; margin-top: 2px; font-size: 13px; color: var(--texto); text-transform: none; letter-spacing: 0; }
 .cj-outro .pub { grid-column: 1 / -1; text-align: center; }
 .tab-pub td, .tab-pub th { padding: 7px 6px; }
 .tab-pub .clube-lig { display: inline-flex; align-items: center; gap: 6px; }
@@ -1708,7 +1716,7 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 .bil-num { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
 .bil-num .btn { min-width: 44px; min-height: 44px; font-size: 20px; }
 .bil-num label { flex: 1; display: flex; align-items: center; gap: 4px; }
-.bil-num input { width: 100%; min-width: 0; min-height: 44px; font-size: 18px; text-align: center; }
+.bil-num input { width: 100%; min-width: 0; min-height: 44px; font-size: 18px; text-align: center; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); }
 .bil-prev { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .bil-prev > div { display: grid; gap: 2px; background: var(--cartao-2); border-radius: 10px; padding: 10px 12px; }
 .bil-prev b { font-size: 17px; }
@@ -1734,3 +1742,21 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 .ob-tot > div { display: grid; }
 .ob-tot b { font-size: 18px; }
 .ob-aviso { color: var(--aviso); margin: 8px 0; font-size: 13px; }
+
+/* Prompt 35: jogadores no mercado. */
+.ls-j { border-top: 1px solid var(--linha); padding: 8px 0; }
+.ls-cab { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; min-height: 48px; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 4px 0; cursor: pointer; align-items: center; }
+.ls-cab small { grid-column: 1 / -1; color: var(--suave); }
+.ls-razao { font-size: 13px; padding: 8px 10px; border-left: 3px solid var(--aviso); margin: 6px 0; }
+.ls-int > div { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linha); }
+.ls-int small, .ls-cl small { display: block; color: var(--suave); font-size: 12px; }
+.ls-ofe { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.ls-esc { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; margin: 10px 0; }
+.ls-esc > .rot, .ls-esc > .ls-ofe { grid-column: 1 / -1; }
+.ls-cl { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; text-align: left; white-space: normal; height: auto; min-height: 48px; }
+.ls-cl.on { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 22%, transparent); }
+.ls-det summary { cursor: pointer; padding: 8px 0; }
+.ls-cond { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ls-cond label { display: grid; gap: 4px; font-size: 12px; color: var(--suave); min-width: 0; }
+.ls-cond input, .ls-cond select { width: 100%; min-height: 44px; font-family: inherit; font-size: 15px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); color: var(--texto); padding: 0 10px; }
+.ls-cond .btn { grid-column: 1 / -1; }

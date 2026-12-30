@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { vistaAnuncios } from './vistaListados.ts';
 import { NOME_FOCO } from '../config/focoMercado.ts';
 import { olharDe, valoresStaff, type ValoresStaff } from './vistaFichaStaff.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
@@ -68,6 +69,8 @@ export interface VistaMercado {
   /** Eventos do mercado (Prompt 6, Bloco D): ofertas e recompras à espera de decisão, e avisos (uma frase cada). */
   eventos: EventoMercado[];
   meus: { id: string; nome: string; pos: string; ovr: number; valor: number; listado: boolean; emprestar: boolean; emprestado: boolean; vendivelEm?: string }[];
+  /** Prompt 35: os que estão no mercado (condições e interessados) e os emprestados que se podem chamar em Janeiro. */
+  noMercado: ReturnType<typeof vistaAnuncios>;
   ligas: string[];
   /** Proibição de contratar e restrição do fair play (18/12/2026). */
   restricoes: string[];
@@ -132,7 +135,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   return {
     janela: janela(w, c, dia),
     orcamento: { transferencias: Math.round(e.clubes.orcTransferencias[c]), salarialLivre: Math.round(e.clubes.orcSalarios[c] - e.clubes.folha[c]), caixa: Math.round(e.clubes.caixa[c]) },
-    listados, emprestimos, livres, shortlist, conhecidos, recebidas, feitas, meus, ligas, eventos: u?.eventos(dia) ?? [], restricoes: restricoesMercado(w, c),
+    listados, emprestimos, livres, shortlist, conhecidos, recebidas, feitas, meus, noMercado: vistaAnuncios(w, dia), ligas, eventos: u?.eventos(dia) ?? [], restricoes: restricoesMercado(w, c),
   };
 }
 

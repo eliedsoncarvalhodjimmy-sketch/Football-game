@@ -2,6 +2,8 @@
 // como no protótipo aprovado; pedidos de empréstimo; ofertas recebidas à espera de resposta; listagens e shortlist.
 // Tudo determinístico (sem sorteios): as respostas dependem só do estado do mundo e das propostas, por isso os comandos
 // gravados reproduzem as mesmas negociações ao carregar.
+import { limiteFifa, oferecerA, renovarAnuncio, sincronizarAnuncios, sugestoes, type Condicoes } from './listados.ts';
+import { LISTADOS as L35 } from '../config/listados.ts';
 import { conselhoPreco, eNegociacao, factorSalarios, nivelFicha, rondasNegociador } from '../staff/efeitos.ts';
 import { NEGOCIACAO_STAFF as NS } from '../config/staffEfeitos.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
@@ -95,9 +97,9 @@ export interface NegUtilizador {
 }
 
 /** Termos de um empréstimo numa frase (duração, % do salário, cláusula de compra). */
-export function termosEmprestimoTexto(t: { salario: number; opcao: number; obrigacao?: boolean; meses?: number } | undefined | null): string {
+export function termosEmprestimoTexto(t: { salario: number; opcao: number; obrigacao?: boolean; meses?: number; taxa?: number; minutos?: number; chamar?: boolean } | undefined | null): string {
   if (!t) return 'até ao fim da época';
-  return `${t.meses ? `${t.meses} meses` : 'até ao fim da época'} · paga ${Math.round(t.salario * 100)}% do salário${t.opcao ? ` · ${t.obrigacao ? 'obrigação' : 'opção'} de compra de ${fE(t.opcao)}` : ''}`;
+  return `${t.meses ? `${t.meses} meses` : 'até ao fim da época'} · paga ${Math.round(t.salario * 100)}% do salário${t.opcao ? ` · ${t.obrigacao ? 'obrigação' : 'opção'} de compra de ${fE(t.opcao)}` : ''}${t.taxa ? ` · taxa de ${fE(t.taxa)}` : ''}${t.minutos ? ` · ${Math.round(100 * t.minutos)}% dos minutos` : ''}${t.chamar ? ' · podes chamá-lo em Janeiro' : ''}`;
 }
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -198,6 +200,7 @@ export class MercadoUtilizador {
       exige: null, recusadas: [],
     };
     const vn = vend >= 0 ? w.clubes[vend].nome : '';
+    { const f = tipo === 'emprestimo' ? limiteFifa(this.m, j, this.st.clube[j], this.clube, dia) : null; if (f) throw new Error(`Não é possível: ${f}.`); }
     const recusa = tipo === 'emprestimo' ? this.recusaEmprestimo(j, dia) : null;
     if (recusa) {
       n.fase = 'rompeu'; n.fala = `${vn}: "Não emprestamos: ${recusa}."`;
@@ -869,11 +872,54 @@ export class MercadoUtilizador {
     n.aguardaUtilizador = false;
   }
 
-  listar(j: number, listado: boolean) {
+  listar(j: number, listado: boolean, dia = this.m.hoje) {
     if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
     const ate = this.m.vendivelEm(j);
     if (listado && ate > this.m.hoje) throw new Error(`Contratado há menos de 6 meses: só pode ser vendido a partir de ${new Date(ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}.`);
     this.m.contratos.listado[j] = listado ? 1 : 0;
+    this.anunciar(j, dia);
+  }
+
+  /** Prompt 35: listar é anunciar. O interesse calcula-se logo (quem passa a servir por mudar de modo também). */
+  private anunciar(j: number, dia: number) {
+    const m = this.m, an = m.anuncios.get(j);
+    sincronizarAnuncios(m, dia);
+    if (an && m.anuncios.has(j)) renovarAnuncio(m, j, dia);
+  }
+
+  /** Condições de um jogador listado (Prompt 35, 6.2): preço, taxa, parte do salário, minutos, opção/obrigação e chamada em Janeiro. */
+  condicoesLista(j: number, k: Condicoes, dia: number) {
+    const an = this.m.anuncios.get(j);
+    if (!an) throw new Error('Põe primeiro o jogador à venda ou para empréstimo.');
+    const n = (v: number | undefined, max: number) => (v !== undefined && Number.isFinite(v) && v > 0 ? Math.min(max, v) : undefined);
+    const c: Condicoes = { preco: n(k.preco, 1e9), taxa: n(k.taxa, 1e8), salario: k.salario === undefined ? undefined : Math.max(0, Math.min(1, k.salario)), minutos: n(k.minutos, 0.9), opcao: n(k.opcao, 1e9), obrigacao: !!k.obrigacao && !!n(k.opcao, 1e9) || undefined, chamar: !!k.chamar || undefined };
+    for (const q of Object.keys(c) as (keyof Condicoes)[]) if (c[q] === undefined) delete c[q];
+    an.cond = c; an.razao = undefined;
+    renovarAnuncio(this.m, j, dia);
+  }
+  /** Oferece um jogador listado a clubes escolhidos, ou aos que o director desportivo escolher. */
+  oferecerClubes(j: number, clubes: number[] | null, dia: number) {
+    if (!this.m.anuncios.has(j)) throw new Error('Põe primeiro o jogador à venda ou para empréstimo.');
+    const l = clubes ?? sugestoes(this.m, j, dia);
+    if (!l.length) throw new Error('O director desportivo não encontra mais clubes a quem o jogador sirva nestas condições.');
+    if (l.length > L35.oferecer.maximo) throw new Error(`No máximo ${L35.oferecer.maximo} clubes de cada vez.`);
+    oferecerA(this.m, j, l, dia);
+  }
+
+  /** Porque não se pode chamar de volta um jogador emprestado (null = pode): só em Janeiro, com esse direito no acordo. */
+  impedimentoChamar(j: number, dia: number): string | null {
+    const em = this.m.contratos.emprestimo.get(j);
+    if (!em || em.dono !== this.clube) return 'Não está emprestado por ti.';
+    if (!em.chamar) return 'O acordo não deu o direito de o chamar.';
+    if (new Date(dia * 864e5).getUTCMonth() !== L35.chamar_mes || !this.m.janelaAberta(this.clube, dia)) return 'Só em Janeiro, com o mercado aberto.';
+    return null;
+  }
+  chamar(j: number, dia: number) {
+    const imp = this.impedimentoChamar(j, dia);
+    if (imp) throw new Error(imp);
+    const c = this.st.clube[j];
+    this.m.devolverEmprestado(j, dia);
+    this.avisar(dia, `${this.st.nomes[j]} volta do empréstimo ao ${this.w.clubes[c].nome}: usaste o direito de o chamar.`);
   }
 
   /** Números pedidos pelas estrelas que chegaram (jogador → número que quer), até o utilizador decidir (17/12/2026). */
@@ -944,11 +990,12 @@ export class MercadoUtilizador {
 
   /** Jogadores do utilizador disponíveis para empréstimo: os clubes pedem-nos e o mercado procura-lhes destino. */
   paraEmprestar: number[] = [];
-  emprestar(j: number, sim: boolean) {
+  emprestar(j: number, sim: boolean, dia = this.m.hoje) {
     if (this.st.clube[j] !== this.clube) throw new Error('O jogador não é do teu clube.');
     if (sim && this.m.contratos.emprestimo.has(j)) throw new Error('O jogador está emprestado ao teu clube.');
     this.paraEmprestar = this.paraEmprestar.filter((x) => x !== j);
     if (sim) this.paraEmprestar.push(j);
+    this.anunciar(j, dia);
   }
 
   marcar(j: number, sim: boolean) {

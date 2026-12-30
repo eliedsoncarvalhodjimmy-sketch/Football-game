@@ -1,6 +1,8 @@
 // Sessão de jogo (corre no Web Worker): o mundo, o simulador e o clube do utilizador. A interface só lê vistas e envia
 // comandos. A sessão guarda um registo (semente, clube, perfil, semanas avançadas e comandos) que chega para a reconstruir:
 // o motor é determinístico, por isso carregar uma gravação = gerar o mesmo mundo e repetir as mesmas semanas.
+import { vistaOferecer, type VistaOferecer } from './vistaListados.ts';
+import type { Condicoes } from '../mercado/listados.ts';
 import { cancelarObra, lancarObras, type ItemObra } from '../economia/obras35.ts';
 import { publicoDoJogo } from '../economia/publicoJogo.ts';
 import { publicoVista, type Pub, type PublicoVista } from './vistaPublico.ts';
@@ -135,6 +137,10 @@ export type Comando =
   | { tipo: 'recompra'; negocio: number; exercer: boolean }
   | { tipo: 'listar'; jogador: string; listado: boolean }
   | { tipo: 'emprestar'; jogador: string; sim: boolean }
+  /** Prompt 35: condições de um jogador listado, oferecê-lo a clubes (null = escolhe o director desportivo) e chamar um emprestado em Janeiro. */
+  | { tipo: 'condicoesLista'; jogador: string; cond: Condicoes }
+  | { tipo: 'oferecerClubes'; jogador: string; clubes: string[] | null }
+  | { tipo: 'chamarEmprestado'; jogador: string }
   | { tipo: 'rescindir'; jogador: string }
   | { tipo: 'devolverEmprestado'; jogador: string }
   /** `janela` (25/12/2026): só com a janela aberta; as gravações anteriores repetem-se sem a regra. */
@@ -230,7 +236,7 @@ export interface Carreira {
 /** Comando guardado no registo: aplica-se antes de simular a semana `semana` (0 = antes da primeira). */
 /** `dia`: dias da semana já simulados quando o comando foi dado (simulação dia a dia); sem ele, 0 (antes da semana). */
 export interface ComandoRegistado { semana: number; dia?: number; tipo: Comando['tipo']; dados: Comando }
-export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'scouting' } | { ecra: 'academia' }
+export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: string } | { ecra: 'tactica'; formacao?: string } | { ecra: 'mercado' } | { ecra: 'negociacao'; id: number } | { ecra: 'oferecer'; jogador: string } | { ecra: 'scouting' } | { ecra: 'academia' }
   | { ecra: 'staff'; pesquisa?: string } | { ecra: 'financas' } | { ecra: 'infra' } | { ecra: 'competicoes'; comp?: string; rank?: { ambito: AmbitoRanking; periodo: PeriodoRanking } } | { ecra: 'escritorio' } | { ecra: 'jogo' }
   | { ecra: 'clube'; clube: string } | { ecra: 'palmares'; clube: string } | { ecra: 'calendario' } | { ecra: 'carga' } | { ecra: 'membroStaff'; id: string } | { ecra: 'procuraStaff'; filtros?: FiltrosStaff } | { ecra: 'impactoStaff' } | { ecra: 'notificacoes'; ler?: string[] | 'todas' } | { ecra: 'imprensa'; comp?: string; ronda?: number; janela?: string } | { ecra: 'selecoes'; comp?: string } | { ecra: 'cerimonia'; ano: number } | { ecra: 'finais' } | { ecra: 'curso' }
   | { ecra: 'editorRostos' } | { ecra: 'editorLista'; filtros: FiltrosEditor } | { ecra: 'editorJogador'; id: string; previa?: EdicaoJogador }
@@ -238,7 +244,7 @@ export type PedidoVista = { ecra: 'plantel' } | { ecra: 'jogador'; jogador: stri
   | { ecra: 'editorRegisto'; q?: string } | { ecra: 'editorOriginais'; alvo: AlvoEditor; id: string } | { ecra: 'editorExportar' } | { ecra: 'editorRelatorio' }
   | { ecra: 'reunioes' };
 export type Vista = { ecra: 'plantel'; dados: VistaPlantel } | { ecra: 'jogador'; dados: VistaJogador } | { ecra: 'tactica'; dados: VistaTactica }
-  | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
+  | { ecra: 'mercado'; dados: VistaMercado } | { ecra: 'negociacao'; dados: VistaNegociacao } | { ecra: 'oferecer'; dados: VistaOferecer } | { ecra: 'scouting'; dados: VistaScouting } | { ecra: 'academia'; dados: VistaAcademia }
   | { ecra: 'staff'; dados: VistaStaff } | { ecra: 'financas'; dados: VistaFinancas } | { ecra: 'infra'; dados: VistaInfra } | { ecra: 'competicoes'; dados: VistaCompeticoes } | { ecra: 'escritorio'; dados: VistaEscritorio } | { ecra: 'jogo'; dados: VistaJogo2D | null }
   | { ecra: 'clube'; dados: VistaClube } | { ecra: 'palmares'; dados: { clube: string; nome: string; palmares: VistaPalmares } } | { ecra: 'calendario'; dados: VistaCalendario } | { ecra: 'carga'; dados: VistaCarga } | { ecra: 'membroStaff'; dados: VistaMembroStaff } | { ecra: 'procuraStaff'; dados: VistaProcuraStaff } | { ecra: 'impactoStaff'; dados: VistaImpacto } | { ecra: 'notificacoes'; dados: Notificacao[] } | { ecra: 'imprensa'; dados: VistaImprensa } | { ecra: 'selecoes'; dados: VistaSelecoes } | { ecra: 'cerimonia'; dados: VistaCerimonia | null } | { ecra: 'finais'; dados: VistaFinais } | { ecra: 'curso'; dados: VistaCurso }
   | { ecra: 'editorRostos'; dados: Record<string, string> } | { ecra: 'editorLista'; dados: VistaEditorLista } | { ecra: 'editorJogador'; dados: VistaEditorJogador }
@@ -706,8 +712,11 @@ export class Sessao {
       case 'desistir': this.util().desistir(cmd.id, hoje); break;
       case 'responderOferta': this.util().responder(cmd.negocio, cmd.resposta); break;
       case 'recompra': this.util().decidirRecompra(cmd.negocio, cmd.exercer); break;
-      case 'listar': this.util().listar(idx(cmd.jogador), cmd.listado); break;
-      case 'emprestar': this.util().emprestar(idx(cmd.jogador), cmd.sim); break;
+      case 'listar': this.util().listar(idx(cmd.jogador), cmd.listado, hoje); break;
+      case 'emprestar': this.util().emprestar(idx(cmd.jogador), cmd.sim, hoje); break;
+      case 'condicoesLista': this.util().condicoesLista(idx(cmd.jogador), cmd.cond, hoje); break;
+      case 'oferecerClubes': this.util().oferecerClubes(idx(cmd.jogador), cmd.clubes?.map((id) => { const x = w.clubes.findIndex((q) => q.id === id); if (x < 0) throw new Error('Clube inexistente.'); return x; }) ?? null, hoje); break;
+      case 'chamarEmprestado': { const j = st.idx(cmd.jogador); if (j === undefined) throw new Error('Jogador inexistente.'); this.util().chamar(j, hoje); break; }
       case 'rescindir': this.util().rescindir(idx(cmd.jogador), hoje); break;
       case 'devolverEmprestado': this.util().devolver(idx(cmd.jogador), hoje); break;
       case 'mudarNumero': this.util().mudarNumero(idx(cmd.jogador), Math.round(cmd.numero), hoje, !!cmd.janela); break;
@@ -1150,6 +1159,7 @@ export class Sessao {
     if (p.ecra === 'jogo') return { ecra: 'jogo', dados: this.vistaJogo2D() };
     if (p.ecra === 'escritorio') return { ecra: 'escritorio', dados: vistaEscritorio(w, this.clube, dia, this.registo?.perfil.nome ?? '', this.carreira, this.sim!.historico, this.temporada()) };
     if (p.ecra === 'mercado') return { ecra: 'mercado', dados: vistaMercado(w, this.clube, dia) };
+    if (p.ecra === 'oferecer') return { ecra: 'oferecer', dados: vistaOferecer(w, w.jogadores!.ids.indexOf(p.jogador), dia) };
     if (p.ecra === 'negociacao') return { ecra: 'negociacao', dados: vistaNegociacao(w, this.clube, p.id, dia) };
     if (p.ecra === 'scouting') return { ecra: 'scouting', dados: vistaScouting(w, this.clube, dia) };
     if (p.ecra === 'academia') return { ecra: 'academia', dados: vistaAcademia(w, this.clube, dia) };
