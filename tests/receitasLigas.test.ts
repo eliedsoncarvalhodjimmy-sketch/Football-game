@@ -303,7 +303,7 @@ describe('editor e ecrã (Bloco 7)', () => {
     const e = w.economia!;
     const c = [...e.ancoraDe.keys()][0] ?? 0;
     const p12 = vistaFinancasP12(w, c, 0, 2026, '');
-    expect(p12.receita.partes.map((x) => x.cat)).toEqual(['comercial', 'bilheteira', 'tv', 'premios', 'outras']);
+    expect(p12.receita.partes.map((x) => x.cat)).toEqual(['comercial', 'bilhetes_epoca', 'quotas', 'bilheteira', 'hospitalidade', 'tv', 'premios', 'outras']); // Prompt 35: quotas e bilhetes de época à parte
     if (e.ancoraDe.size) expect(p12.receita.ancora!.total).toBeGreaterThan(0);
     const ui = { ...uiFinInicial(), tab: 'Receita' as const, ancora: true };
     const html = htmlFinancasP12({ p12, saude: 'Estável', fairPlay: null, epoca: '2026/27' } as never, ui, null);

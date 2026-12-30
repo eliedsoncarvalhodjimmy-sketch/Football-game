@@ -440,7 +440,8 @@ describe('Bloco 5: ecrã de Finanças', () => {
     const p = v.dados.p12;
     // Totais: rubrica a rubrica, livro = contas (ao cêntimo, com arredondamentos de 1 €).
     for (const r of [...p.receitas, ...p.despesas]) {
-      const soma = p.livro.filter((t) => t.cat === r.cat).reduce((x, t) => x + Math.abs(t.valor), 0);
+      // Com sinal: um reembolso (sócios que saíram, Prompt 35) abate na própria rubrica.
+      const soma = Math.abs(p.livro.filter((t) => t.cat === r.cat).reduce((x, t) => x + t.valor, 0));
       expect(Math.abs(soma - r.valor)).toBeLessThan(2);
     }
     // Caixa: soma do livro (resultado + financiamento) = variação da caixa desde a abertura do livro.

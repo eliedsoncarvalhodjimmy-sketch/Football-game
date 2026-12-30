@@ -98,7 +98,8 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   for (const t of doLivro) {
     if ((CAT_FINANCIAMENTO as readonly string[]).includes(t.cat)) continue;
     const m = mesDe(t.dia), x = porMes.get(m) ?? { receitas: 0, despesas: 0 };
-    if (t.valor >= 0) x.receitas += t.valor; else x.despesas -= t.valor;
+    // Um reembolso (sócios que saíram, bilhetes devolvidos) abate na receita, como nas contas por rubrica.
+    if (t.valor >= 0 || (RECEITAS as readonly string[]).includes(t.cat)) x.receitas += t.valor; else x.despesas -= t.valor;
     porMes.set(m, x);
   }
   // Director e conselho.
