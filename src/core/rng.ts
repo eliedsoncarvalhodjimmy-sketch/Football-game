@@ -2,32 +2,41 @@
 // Streams independentes derivam-se por hash de (semente, etiquetas...), para
 // que o resultado de um jogo não dependa da ordem de simulação.
 
-/** Hash de 32 bits (FNV-1a seguido de mistura murmur3) de uma lista de partes. */
-export function hash32(...parts: (string | number)[]): number {
-  let h = 0x811c9dc5;
-  for (const p of parts) {
-    // Inteiros: os mesmos algarismos, sem criar texto (29/12/2026; é a chamada mais frequente do mercado).
-    if (typeof p === 'number' && p >= 0 && p < 1e9 && Number.isInteger(p)) {
-      let d = 1;
-      while (d * 10 <= p) d *= 10;
-      for (let r = p; d >= 1; d = Math.trunc(d / 10)) { const q = (r / d) | 0; r -= q * d; h = Math.imul(h ^ (48 + q), 0x01000193); }
-      h = Math.imul(h ^ 0x7c, 0x01000193);
-      continue;
-    }
-    const s = String(p);
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-    }
-    h ^= 0x7c; // separador
-    h = Math.imul(h, 0x01000193);
+/** Junta uma parte ao hash em curso (FNV-1a), com o separador. */
+function juntar(h: number, p: string | number): number {
+  // Inteiros: os mesmos algarismos, sem criar texto (29/12/2026; é a chamada mais frequente do mercado).
+  if (typeof p === 'number' && p >= 0 && p < 1e9 && Number.isInteger(p)) {
+    let d = 1;
+    while (d * 10 <= p) d *= 10;
+    for (let r = p | 0; d >= 1; d = (d / 10) | 0) { const q = (r / d) | 0; r -= q * d; h = Math.imul(h ^ (48 + q), 0x01000193); }
+    return Math.imul(h ^ 0x7c, 0x01000193);
   }
+  const s = String(p);
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return Math.imul(h ^ 0x7c, 0x01000193);
+}
+/** Mistura final (murmur3). */
+function fechar(h: number): number {
   h ^= h >>> 16;
   h = Math.imul(h, 0x85ebca6b);
   h ^= h >>> 13;
   h = Math.imul(h, 0xc2b2ae35);
   h ^= h >>> 16;
   return h >>> 0;
+}
+
+/** Hash de 32 bits (FNV-1a seguido de mistura murmur3) de uma lista de partes. */
+export function hash32(...parts: (string | number)[]): number {
+  let h = 0x811c9dc5;
+  for (const p of parts) h = juntar(h, p);
+  return fechar(h);
+}
+
+/** `hash32(...inicio, ...resto)` com o início já feito: para muitos hashes que só mudam no fim. */
+export function hashCom(...inicio: (string | number)[]): (...resto: (string | number)[]) => number {
+  let h0 = 0x811c9dc5;
+  for (const p of inicio) h0 = juntar(h0, p);
+  return (...resto) => { let h = h0; for (const p of resto) h = juntar(h, p); return fechar(h); };
 }
 
 function splitmix32(a: number): () => number {

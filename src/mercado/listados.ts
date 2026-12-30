@@ -7,7 +7,7 @@ import { MINUTOS as MIN } from '../config/minutos.ts';
 import { CONTRATO, EMPRESTIMOS } from '../config/contratosJogador.ts';
 import { DECISAO, INTERESSE_VENDA as IV } from '../config/decisaoJogador.ts';
 import { FAMILIARIDADE, POSICOES } from '../config/papeis.ts';
-import { Rng, hash32 } from '../core/rng.ts';
+import { Rng, hash32, hashCom } from '../core/rng.ts';
 import { folgaFinanciamento } from '../club/financas.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import type { World } from '../engine/world.ts';
@@ -117,7 +117,7 @@ function melhorVaga(m: Mercado, j: number, d: number, dia: number): Vaga | undef
 }
 
 /** O clube `d` quer este jogador? Diz o motivo verdadeiro quando não quer. */
-export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond: Condicoes, dia: number, vaga?: Vaga, minimo = 0): Avaliacao {
+export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond: Condicoes, dia: number, vaga?: Vaga, minimo = 0, calado = false): Avaliacao {
   const w = m.w, st = w.jogadores!, e = w.economia!, s = e.clubes, c = st.clube[j], x = indice(m, dia);
   const v = vaga ?? melhorVaga(m, j, d, dia), pos = POSICOES[v?.p ?? st.posNat[j]], ovr = st.ovrPos(j, pos), idade = st.idade(j, dia), nome = w.clubes[d].nome;
   if (!v) return nao('nivel', 'não joga com esta posição');
@@ -141,7 +141,7 @@ export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond:
   // Empréstimo sem condição de salário: o clube propõe a parte que consegue pagar, desde que seja pelo menos o mínimo.
   const sal = st.salario[j], paga = modo === 'venda' ? 1 : cond.salario !== undefined ? 1 - cond.salario : clamp(Math.floor((10 * cabe) / Math.max(1, sal)) / 10, LS.paga_minimo, 1);
   const parte = modo === 'emprestimo' ? sal * paga : Math.max(merc, sal * LS.corte);
-  if (parte > cabe) return nao('salario', `o salário (${M(parte)}/ano) passa do que o ${nome} paga (até ${M(cabe)})`, papel);
+  if (parte > cabe) return nao('salario', calado ? '' : `o salário (${M(parte)}/ano) passa do que o ${nome} paga (até ${M(cabe)})`, papel);
   const R = s.receitaPrevista[d];
   if (!x.custo.has(d)) x.custo.set(d, m.custoPlantel(d, dia));
   if (x.custo.get(d)! + parte > IA.psr.custo_plantel_max * R && parte > LS.pequena * R) return nao('salario', `a folha salarial do ${nome} está no limite`, papel);
@@ -165,11 +165,11 @@ export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond:
     const valor = valorMercado(w, j, dia, e.inflacao), P = L.preco;
     disposto = valor * (P.base + P.encaixe * clamp(pont, 0, 1) + P.ruido * (2 * u01(w.semente, 'disposto', st.ids[j], w.clubes[d].id) - 1));
     const pedido = cond.preco ?? valor * 0.85;
-    if (pedido > disposto) return nao('preco', `acha caro: vai até ${M(disposto)} e pedimos ${M(pedido)}`, papel);
+    if (pedido > disposto) return nao('preco', calado ? '' : `acha caro: vai até ${M(disposto)} e pedimos ${M(pedido)}`, papel);
     if (!x.reserva.has(d)) x.reserva.set(d, (IA.reserva_meses / 12) * e.despesaAnual(d));
     const PC = m.poderCompra(d);
     const orc = Math.min(PC.negocio * R, (PC.tecto * R - (m.gastoJanela.get(d) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[d])] ?? 0), Math.max(0, s.caixa[d] - x.reserva.get(d)!) + folgaFinanciamento(e, d));
-    if (orc < pedido) return nao('orcamento', `só tem ${M(Math.max(0, orc))} para gastar`, papel);
+    if (orc < pedido) return nao('orcamento', calado ? '' : `só tem ${M(Math.max(0, orc))} para gastar`, papel);
     disposto = Math.min(disposto, orc);
   } else if (cond.taxa && cond.taxa > Math.max(0.004 * R, 0.12 * valorMercado(w, j, dia, e.inflacao))) return nao('preco', `não paga ${M(cond.taxa)} de taxa`, papel);
   if (modo === 'emprestimo' && cond.obrigacao && cond.opcao && cond.opcao > Math.min(m.poderCompra(d).negocio * R, 1.15 * valorMercado(w, j, dia, e.inflacao))) return nao('preco', 'não assume a obrigação de compra por esse valor', papel);
@@ -197,12 +197,19 @@ export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond:
 /** Um clube na Europa e o outro fora dela. */
 const outroLado = (m: Mercado, a: number, b: number) => europeia(m.atractividade.regiao[a] ?? 'outra') !== europeia(m.atractividade.regiao[b] ?? 'outra');
 
+/** Do maior `q` para o menor, só até onde for preciso (monte binário: quase sempre se pára muito antes do fim). */
+function* porOrdem<T extends { q: number }>(a: T[]): Generator<T> {
+  const desce = (i: number, n: number) => { for (;;) { let k = 2 * i + 1; if (k >= n) return; if (k + 1 < n && a[k + 1].q > a[k].q) k++; if (a[i].q >= a[k].q) return; [a[i], a[k]] = [a[k], a[i]]; i = k; } };
+  for (let i = (a.length >> 1) - 1; i >= 0; i--) desce(i, a.length);
+  for (let n = a.length; n > 0; n--) { yield a[0]; a[0] = a[n - 1]; desce(0, n - 1); }
+}
+
 /** Clubes que olham para o anúncio, do que melhor encaixa para o que encaixa pior. `cont` recebe quantos caem em cada filtro;
  *  `todos` avalia os que servem sem parar nos primeiros; `minimo` dá a pontuação a que cada clube avança. */
 export function candidatos(m: Mercado, j: number, modo: ModoLista, cond: Condicoes, dia: number, cont?: Map<Filtro | 'ok', number>, todos = false, minimo?: (c: number) => number): { c: number; a: Avaliacao }[] {
   const w = m.w, st = w.jogadores!, x = indice(m, dia), util = m.util?.clube ?? -1, dono = st.clube[j];
   const [ab, ac] = modo === 'emprestimo' ? [L.emprestimo.acima, L.emprestimo.abaixo] : [L.venda.acima, L.venda.fundo];
-  const out: { c: number; a: Avaliacao }[] = [], viaveis = new Map<number, { v: Vaga; q: number }>(), cai = (f: Filtro | 'ok') => { if (cont) cont.set(f, (cont.get(f) ?? 0) + 1); };
+  const out: { c: number; a: Avaliacao }[] = [], viaveis = new Map<number, { v: Vaga; q: number; u: number }>(), olha = hashCom(w.semente, 'olha', st.ids[j]), cai = (f: Filtro | 'ok') => { if (cont) cont.set(f, (cont.get(f) ?? 0) + 1); };
   const [r0, r1] = L.reputacao[modo], rc = w.reputacao[dono];
   for (const p of posicoesDe(m, j)) {
     const l = x.pos[p], ovr = st.ovrPos(j, POSICOES[p]);
@@ -214,17 +221,18 @@ export function candidatos(m: Mercado, j: number, modo: ModoLista, cond: Condico
       if (v.c === dono || v.c === util) continue;
       if (dr < r0 || dr > r1) { cai('reputacao'); continue; }
       if (v.n >= v.max) { cai('plantel'); continue; }
+      const tem = viaveis.get(v.c), u = tem ? tem.u : olha(w.clubes[v.c].id) / 4294967296;
       // Ordem barata: papel provável e proximidade; as contas caras só se fazem até haver quem chegue.
-      const q = (ovr >= v.tit ? 1 : 0) + (v.n < 2 ? 1 : 0) + (modo === 'emprestimo' && w.clubes[v.c].pais === w.clubes[dono].pais ? 1 : 0) + dr / 60 + u01(w.semente, 'olha', st.ids[j], w.clubes[v.c].id), tem = viaveis.get(v.c);
-      if (!tem || tem.q < q) viaveis.set(v.c, { v, q });
+      const q = (ovr >= v.tit ? 1 : 0) + (v.n < 2 ? 1 : 0) + (modo === 'emprestimo' && w.clubes[v.c].pais === w.clubes[dono].pais ? 1 : 0) + dr / 60 + u;
+      if (!tem || tem.q < q) viaveis.set(v.c, { v, q, u });
     }
   }
   // Com poucos clubes possíveis, quem o põe no mercado insiste com cada um: cada um olha com mais atenção.
   const [pc, pk] = L.poucos, insiste = 1 + pk * clamp(1 - viaveis.size / pc, 0, 1);
   let vistos = 0;
-  for (const { v } of [...viaveis.values()].sort((p, q) => q.q - p.q)) {
+  for (const { v } of porOrdem([...viaveis.values()])) {
     if (!todos && vistos++ >= L.avaliam) break;
-    const r = avaliar(m, j, v.c, modo, cond, dia, v, minimo ? minimo(v.c) / insiste : 0);
+    const r = avaliar(m, j, v.c, modo, cond, dia, v, minimo ? minimo(v.c) / insiste : 0, true);
     cai(r.ok ? 'ok' : r.filtro!);
     if (r.ok) { out.push({ c: v.c, a: r }); if (!todos && out.length >= L.olham) break; }
   }
@@ -238,7 +246,8 @@ export const maximoInteressados = (m: Mercado, j: number, dia: number) => (talen
  *  exponencial. Melhores condições nunca afastam quem já se interessava. */
 export function interessados(m: Mercado, j: number, modo: ModoLista, cond: Condicoes, dia: number, ronda: number, convidados?: Set<number>): Interessado[] {
   const w = m.w, st = w.jogadores!, id = st.ids[j], out: Interessado[] = [];
-  for (const { c, a } of candidatos(m, j, modo, cond, dia, undefined, false, (d) => u01(w.semente, 'interessa', id, w.clubes[d].id, ronda, modo) / (L.atencao[modo] * (modo === 'emprestimo' && w.clubes[d].pais !== w.clubes[st.clube[j]].pais ? L.peso.estrangeiro * (outroLado(m, d, st.clube[j]) ? L.peso.outro_lado : 1) : 1)))) {
+  const interessa = hashCom(w.semente, 'interessa', id);
+  for (const { c, a } of candidatos(m, j, modo, cond, dia, undefined, false, (d) => interessa(w.clubes[d].id, ronda, modo) / 4294967296 / (L.atencao[modo] * (modo === 'emprestimo' && w.clubes[d].pais !== w.clubes[st.clube[j]].pais ? L.peso.estrangeiro * (outroLado(m, d, st.clube[j]) ? L.peso.outro_lado : 1) : 1)))) {
     if (a.curto || convidados?.has(c)) continue;
     const cid = w.clubes[c].id;
     const espera = 1 + Math.min(L.dias_max - 1, Math.floor(-Math.log(1 - 0.999 * u01(w.semente, 'dia-int', id, cid, ronda)) * L.dias_media)), [p0, p1] = L.proposta;
