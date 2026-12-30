@@ -46,6 +46,7 @@ import { vistaImprensa, type VistaImprensa } from './vistaImprensa.ts';
 import { vistaClube, vistaCalendario, type VistaClube, type VistaCalendario } from './vistasClube.ts';
 import { DD_ACEITA } from '../config/direccao.ts';
 import { configJogo2D, jogarCompleto, iniciarJogoCompleto, type Resumo2D, type CabecalhoFilme, type PedacoFilme, type PessoaFilme, type ConfigJogo2D } from '../match/jogo2d.ts';
+import type { EscolhaOnze } from '../match/onze.ts';
 import { JOGO_2D, SALTAR_2D } from '../config/match2d/fase6.ts';
 import type { EscolhaObjectivos } from '../gabinete/objectivosCalc.ts';
 import { MOTOR } from '../config/motor.ts';
@@ -511,13 +512,18 @@ export class Sessao {
   private ligarJogo2d() {
     const w = this.w!;
     if (w.motor && JOGO_2D.activo) w.motor.jogo2d = (casa, fora, neutro, dia, chave) => {
-      const config = configJogo2D(w, casa, fora, neutro, dia, `${w.semente}|${chave}`);
       const guardados = (this.registo!.jogos2d ??= {});
       let resumo = guardados[chave];
-      // Jogo já jogado por blocos antes do dia (prepararJogo2D), com a mesma configuração: é esse.
-      const pre = this.pre2d;
+      // Jogo já jogado por blocos antes do dia (prepararJogo2D): é esse, o que o utilizador viu, mesmo que o resto do dia tenha
+      // mexido entretanto em algum pormenor (a condição de um suplente). Voltar a jogá-lo dava outro resultado e minutos à espera.
+      const pre = this.pre2d?.chave === chave && !resumo ? this.pre2d : null;
       this.pre2d = null;
-      if (!resumo && pre && pre.chave === chave && pre.assin === JSON.stringify(config)) resumo = pre.resumo;
+      if (pre) {
+        resumo = pre.resumo;
+        // Os onzes são os que jogaram (contam para minutos, golos e notas), se entretanto a escolha saísse outra.
+        [casa, fora].forEach((l, k) => { const e = pre.escolhas[k]; if (JSON.stringify(e.onze) !== JSON.stringify(l.escolha.onze)) l.escolha = e; });
+      }
+      const config = pre?.config ?? configJogo2D(w, casa, fora, neutro, dia, `${w.semente}|${chave}`);
       if (!resumo) {
         // Centro de jogo: o filme vai saindo aos pedaços (o ecrã abre logo no cabeçalho, enquanto o dia corre).
         const f = { chave, cab: null as CabecalhoFilme | null, pedacos: [] as PedacoFilme[] };
@@ -536,19 +542,21 @@ export class Sessao {
 
   /** «Saltar para o fim» (19/12/2026). O jogo do utilizador de hoje joga-se ANTES do dia, por blocos, a ceder a vez ao
    *  worker entre blocos: assim ouve o «Saltar» e acaba o resto pelo modelo rápido (terminarRapido). O dia corre a seguir
-   *  e o gancho do 2D usa este resumo se a configuração for a mesma (senão joga-o como antes). Sem saltar, o resultado é
-   *  igual ao de sempre (a mesma configuração e o mesmo motor). */
+   *  e o gancho do 2D usa sempre este resumo (é o jogo que o utilizador viu; fica na gravação). */
   async prepararJogo2D(ceder: () => Promise<void>): Promise<void> {
     this.pre2d = null;
     const w = this.w, sim = this.sim;
     if (!w?.motor?.jogo2d || !JOGO_2D.activo || !sim || this.clube < 0 || MOTOR.modo_forca !== 'onze' || !w.jogadores) return;
-    if (w.motor.sugestao) return; // a sugestão do onze é consumida no próprio jogo: aí joga-se como antes
     const hoje = sim.jogoDeHoje(this.clube);
     if (!hoje) return;
-    const { casa, fora, dia, chave } = hoje.t.ladosJogo(hoje.j);
+    // A sugestão do onze só se gasta no próprio jogo: aqui usa-se uma cópia (30/12/2026: assim também se ouve o «Saltar»).
+    const m = w.motor, { sugestao, relacao, ultimaDecisao } = m;
+    if (sugestao) m.relacao = structuredClone(relacao);
+    let lados: ReturnType<typeof hoje.t.ladosJogo>;
+    try { lados = hoje.t.ladosJogo(hoje.j); } finally { if (sugestao) Object.assign(m, { sugestao, relacao, ultimaDecisao }); }
+    const { casa, fora, dia, chave } = lados;
     if (this.registo!.jogos2d?.[chave]) return;
     const config = configJogo2D(w, casa, fora, !!hoje.j.neutro, dia, `${w.semente}|${chave}`);
-    const assin = JSON.stringify(config);
     const f = { chave, cab: null as CabecalhoFilme | null, pedacos: [] as PedacoFilme[] };
     this.filme = f;
     const info = this.infoJogo2D(chave, casa.clube, fora.clube, dia);
@@ -563,10 +571,10 @@ export class Sessao {
       if (!jg.acabou) await ceder();
     }
     this.saltarJogo = false;
-    this.pre2d = { chave, assin, resumo: jg.resumo() };
+    this.pre2d = { chave, config, resumo: jg.resumo(), escolhas: [casa.escolha, fora.escolha] };
   }
   /** O jogo de hoje já jogado (prepararJogo2D) e o pedido de saltar para o fim (o worker liga-o). */
-  pre2d: { chave: string; assin: string; resumo: Resumo2D } | null = null;
+  pre2d: { chave: string; config: ConfigJogo2D; resumo: Resumo2D; escolhas: [EscolhaOnze, EscolhaOnze] } | null = null;
   saltarJogo = false;
 
   /** O último jogo do utilizador jogado no motor 2D (para o ecrã do jogo). */
