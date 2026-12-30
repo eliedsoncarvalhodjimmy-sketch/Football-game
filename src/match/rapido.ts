@@ -6,6 +6,7 @@ import { eArea, erroOnze } from '../staff/efeitos.ts';
 import { factorCartoes, staffDoJogo, type StaffLado } from './staffJogo.ts';
 import { BALNEARIO_STAFF as BS, EM_JOGO, PALESTRA } from '../config/staffEfeitos.ts';
 import { IFM } from '../config/staffOvr.ts';
+import { ORIENTACOES } from '../config/balneario.ts';
 import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
 import { chamados, maxTrocas, pesoTreinador, sector, situacao, troca } from './criterio.ts';
 import { DECISAO } from '../config/decisaoJogador.ts';
@@ -241,7 +242,7 @@ export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia:
   const e = lado.escolha;
   const lst: Participacao[] = e.onze.jogadores.map((j, s) => ({ j, papel: e.onze.papeis[s], pos: e.onze.formacao.lugares[s].pos, minutos: duracao, titular: true }));
   // Substituições: os jogadores de campo mais cansados saem, do intervalo em diante (máximo 5).
-  const minutosSub = planoSubstituicoes(rng, e.banco.length), nSubs = minutosSub.length;
+  const minutosSub = planoSubstituicoes(rng, e.banco.length);
   // Prompt 32, 4.4: sai primeiro quem chegar mais cansado ao minuto 90, mais ainda com um jogo importante a seguir; a ganhar por dois
   // depois dos 60 poupam-se as peças principais; quem tem minutos limitados sai no seu limite.
   const ordem = ordemDeSaida(st, lado, dia), rd = new Map(lst.map((p) => [p.j, ordem(p.j, p.pos, dif, minutosSub[0] ?? 90) + rng.next() * 1e-3]));
@@ -250,9 +251,20 @@ export function participacoes(st: PlayerStore, lado: Lado, duracao: number, dia:
   const banco = [...e.banco];
   // 25/12/2026: a perder entra um avançado, a ganhar por um fecha-se, com o jogo decidido entram os jovens e quem joga menos.
   const feitas: Record<string, number> = {};
+  // Suplentes prometidos ao presidente (30/12/2026): entram primeiro e a tempo de jogar.
+  const certos = new Set((e.entram ?? []).filter((j) => banco.includes(j)));
+  if (certos.size) { minutosSub.sort((a, b) => a - b); while (minutosSub.length < certos.size) minutosSub.push(ORIENTACOES.aposta.minuto); }
+  const nSubs = minutosSub.length;
   { let k = 0; for (const p of cansados) { const m = limitados.get(p.j); if (m === undefined || k >= nSubs) break; minutosSub[k++] = m; } }
   for (let k = 0; k < nSubs && cansados.length; k++) {
     const grupo = (b: number) => sector(POSICOES[st.posNat[b]]), sit = situacao(dif, minutosSub[k]);
+    if (certos.size && !limitados.has(cansados[0].j)) {
+      const entra = [...certos][0], p0 = POSICOES[st.posNat[entra]], s = [(p: Participacao) => p.pos === p0, (p: Participacao) => sector(p.pos) === grupo(entra), () => true].map((f) => cansados.findIndex(f)).find((i) => i >= 0)!;
+      const sai = cansados.splice(s, 1)[0], min = Math.min(minutosSub[k], ORIENTACOES.aposta.minuto);
+      certos.delete(entra); banco.splice(banco.indexOf(entra), 1); sai.minutos = min;
+      lst.push({ j: entra, papel: sai.papel, pos: sai.pos, minutos: duracao - min, titular: false });
+      continue;
+    }
     const tr = (feitas[sit] ?? 0) < maxTrocas(sit) ? troca(sit) : null;
     const ixT = tr ? banco.findIndex((b) => grupo(b) === tr.entra) : -1, ixS = ixT >= 0 && !limitados.has(cansados[0].j) ? cansados.findIndex((p) => sector(p.pos) === tr!.sai) : -1;
     if (ixS >= 0) {

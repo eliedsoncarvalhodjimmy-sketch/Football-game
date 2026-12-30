@@ -133,7 +133,8 @@ function aplicarAlteracoes(st: PlayerStore, plantel: number[], t: Treinador, del
   return {
     onze: { formacao: plano.formacao, papeis: plano.papeis, jogadores, instrucoes },
     plano, mudou: dele.mudou, ajuste: dele.ajuste,
-    banco: escolherBanco(st, plantel.filter((j) => !usados.has(j) && st.clube[j] >= 0 && disponivel(st, j, dia)), Math.min(...jogadores.map((j) => st.ovrNat(j))), dia),
+    banco: escolherBanco(st, plantel.filter((j) => !usados.has(j) && st.clube[j] >= 0 && disponivel(st, j, dia)), Math.min(...jogadores.map((j) => st.ovrNat(j))), dia, dele.entram),
+    ...(dele.entram ? { entram: dele.entram.filter((j) => !usados.has(j)) } : {}),
   };
 }
 

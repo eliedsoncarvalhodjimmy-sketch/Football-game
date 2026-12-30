@@ -4,6 +4,7 @@
 // semanais entre si (sem tabela). Tudo simulado em segundo plano, sem tácticas: a força de cada equipa é o OVR médio do
 // onze do escalão (mais o treinador do escalão); os golos saem da mesma fórmula do modo rápido e são distribuídos pelos
 // jogadores. Os minutos reais entram na evolução dos juniores (em vez de um número fixo por escalão).
+import { guardadosParaA } from '../balneario/apostas.ts';
 import { aplicarJogo } from '../match/carga.ts';
 import { RITMO } from '../config/cargaFisica.ts';
 import { Rng } from '../core/rng.ts';
@@ -181,7 +182,8 @@ export class LigasJuvenis {
   onze(c: number, esc: Escalao, dia = 0): { onze: number[]; suplentes: number[] } {
     const st = this.w.jogadores!;
     const base = esc === 'sub18' ? this.ac.sub18[c] : [...this.ac.sub21[c], ...(this.ac.ritmo.get(c) ?? [])];
-    const lista = base.filter((j) => st.clube[j] === c && st.lesaoDias[j] <= 0 && (!dia || (st.esforco[j] !== dia && st.selecaoAte[j] < dia))); // Prompt 32: ninguém joga por dois escalões no mesmo dia
+    const g = dia && c === this.w.motor?.clubeUtilizador ? guardadosParaA(this.w, c, dia) : null; // 30/12/2026: guardados para a equipa principal
+    const lista = base.filter((j) => !g?.has(j) && st.clube[j] === c && st.lesaoDias[j] <= 0 && (!dia || (st.esforco[j] !== dia && st.selecaoAte[j] < dia))); // Prompt 32: ninguém joga por dois escalões no mesmo dia
     const ord = [...lista].sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
     const grupo = (j: number) => { const p = POSICOES[st.posNat[j]]; return p === 'GR' ? 'GR' : p === 'DC' || p === 'DD' || p === 'DE' || p === 'ALD' || p === 'ALE' ? 'DEF' : p === 'PL' || p === 'ED' || p === 'EE' ? 'AVA' : 'MED'; };
     const quer: Record<string, number> = { GR: 1, DEF: 4, MED: 4, AVA: 2 };

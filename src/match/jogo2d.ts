@@ -6,6 +6,7 @@
 //     estatísticas da época (registarLado) usa em vez do sorteio do modo rápido.
 // Os modificadores do modo rápido (moral, forma, treinador, forma da época, correcção da deriva) e a vantagem de jogar
 // em casa entram como um factor sobre os atributos: a força relativa das equipas é a mesma nos dois modos.
+import { ORIENTACOES } from '../config/balneario.ts';
 import { SUBSTITUICOES } from '../config/criterioTreinador.ts';
 import { maxTrocas, situacao, troca } from './criterio.ts';
 import { modificadorCasa, N23 } from '../economia/infra23.ts';
@@ -70,7 +71,9 @@ export interface ConfigJogo2D extends Config2D { bancos?: [JogadorBase2D[], Joga
   /** Golos esperados do jogo inteiro pelo modelo rápido calibrado (19/12/2026): base do «Saltar para o fim». */
   xgEsperado?: [number, number];
   /** Prompt 32: por titular, pontos a mais na prioridade de saída (sempre; e com o jogo ganho depois dos 60) e limite de minutos. */
-  saida?: Record<string, [number, number, number]> }
+  saida?: Record<string, [number, number, number]>;
+  /** Suplentes que o treinador se comprometeu a usar (30/12/2026): entram primeiro, por equipa. */
+  entram?: [string[], string[]] }
 
 /** Filme do jogo para o centro de jogo (enviado aos pedaços enquanto o dia corre). */
 export interface PessoaFilme { id: string; nome: string; numero: number; pos: string }
@@ -173,10 +176,11 @@ export function configJogo2D(w: World, casa: Lado, fora: Lado, neutro: boolean, 
     const x = extraDeSaida(w.jogadores!, lado, dia);
     for (const j of lado.escolha.onze.jogadores) { const m = minutosMax(w.jogadores!, lado, j); saida[`j${j}`] = [x(j, 0, 0) / 100, x(j, 9, 90) / 100, m]; }
   }
+  const entram = [casa, fora].map((l) => (l.escolha.entram ?? []).map((j) => `j${j}`)) as [string[], string[]];
   const esperado = xgJogo(w, casa, fora, neutro, Rng.de(0, 'xg2d', semente)).map((x) => Math.round(x * 1000) / 1000) as [number, number];
   const [ec, ef] = [estilo2D(w, casa.clube), estilo2D(w, fora.clube)];
   return {
-    semente, bancos, pLesao, saida, xgEsperado: esperado, adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
+    semente, bancos, pLesao, saida, ...(entram[0].length || entram[1].length ? { entram } : {}), xgEsperado: esperado, adaptabilidade: [w.motor!.treinadores[casa.clube]?.atributos.adaptabilidade ?? 10, w.motor!.treinadores[fora.clube]?.atributos.adaptabilidade ?? 10],
     equipas: [
       { nome: nome(casa.clube), formacao: casa.escolha.onze.formacao.id, estilo: ec, golos: factorGolos(ec, ef, esperado[0]), ct: ct2D(w, casa.clube), staff: staff2D(casa.staff, ct2D(w, casa.clube)), jogadores: equipa2D(w, casa, fc, dia), marcadores: marcadores2D(w, casa.clube) },
       { nome: nome(fora.clube), formacao: fora.escolha.onze.formacao.id, estilo: ef, golos: factorGolos(ef, ec, esperado[1]), ct: ct2D(w, fora.clube), staff: staff2D(fora.staff, ct2D(w, fora.clube)), jogadores: equipa2D(w, fora, ff, dia), marcadores: marcadores2D(w, fora.clube) },
@@ -262,9 +266,13 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   cfg.equipas.forEach((q, e) => q.jogadores.forEach((p) => notas.entrar(p.id, p.pos, e as 0 | 1)));
   const bancos = (cfg.bancos ?? [[], []]).map((b) => [...b]);
   const max = RAPIDO.substituicoes_max;
-  const plano = bancos.map((b) => {
-    return planoSubstituicoes(rng, b.length).sort((x, y) => x - y);
+  const plano = bancos.map((b, e) => {
+    const p = planoSubstituicoes(rng, b.length).sort((x, y) => x - y), n = Math.min(b.length, cfg.entram?.[e].length ?? 0), M = ORIENTACOES.aposta.minuto;
+    for (let k = 0; k < n; k++) p[k] = Math.min(p[k] ?? M, M);
+    return p;
   });
+  /** O próximo suplente prometido que ainda está no banco. */
+  const prometido = (e: number) => (cfg.entram?.[e].length ? bancos[e].find((p) => cfg.entram![e].includes(p.id)) : undefined);
   const feitas = [0, 0], pendentes: { e: 0 | 1; sai: string; lesao: boolean }[] = [];
   const lesionados = new Set<string>(), entrou = new Map<string, number>(), saiu = new Map<string, number>();
   const subs: { e: 0 | 1; min: number; sai: string; entra: string; lesao: boolean; lugar: number }[] = [];
@@ -278,11 +286,15 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   const trocaDe = (e: number) => { const x = situ(e), tr = (trocas[e][x] ?? 0) < maxTrocas(x) ? troca(x) : null; return tr && bancos[e].some((p) => grupo(p.pos) === tr.entra) ? tr : null; };
   const maisCansado = <P extends { pos: string; condicao: number }>(e: number, js: P[]): P | undefined => {
     const S = SUBS_CARGA.poupar, k = s.estat.golos[e] - s.estat.golos[1 - e] >= S.diferenca && s.tick / 600 >= S.minuto ? 1 : 0, v = (x: P) => x.condicao - (cfg.saida?.[(x as unknown as { id: string }).id]?.[k] ?? 0);
-    const o = [...js].sort((a, b) => v(a) - v(b)), tr = trocaDe(e);
+    const o = [...js].sort((a, b) => v(a) - v(b)), pr = prometido(e);
+    if (pr) return o.find((j) => j.pos === pr.pos) ?? o.find((j) => grupo(j.pos) === grupo(pr.pos)) ?? o[0];
+    const tr = trocaDe(e);
     return (tr && o.find((j) => grupo(j.pos) === tr.sai)) || o[0];
   };
   const escolher = (e: number, pos: string, lesao = false) => {
     const b = bancos[e];
+    const pr = pos !== 'GR' ? prometido(e) : undefined;
+    if (pr && (!lesao || grupo(pr.pos) === grupo(pos))) return b.splice(b.indexOf(pr), 1)[0];
     if (!lesao && pos !== 'GR') {
       const tr = trocaDe(e), x = situ(e);
       if (tr && tr.sai === grupo(pos)) { trocas[e][x] = (trocas[e][x] ?? 0) + 1; return b.splice(b.findIndex((p) => grupo(p.pos) === tr.entra), 1)[0]; }

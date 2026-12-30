@@ -10,6 +10,17 @@ export const ORIENTACOES = {
   jovens: { aceita: 1.06, parcial: 1.03, idade: 21 },
   /** Apostar nos jovens da academia (formados no clube, até `idade` anos). */
   academia: { aceita: 1.09, parcial: 1.045, idade: 23 },
+  /** O que o treinador cumpre quando aceita (30/12/2026). Diferenças em pontos de OVR para o 11.º melhor disponível.
+   *  - jogador: parte dos jogos a titular por diferença (em parte: × `parcial`); joga de início quando o que falta para essa conta chega ao
+   *    `limiar` do jogo (importância baixa, normal, alta; a até `perto` pontos um jogo grande conta como normal). Se não, entra a meio.
+   *  - grupo (jovens ou academia): quantos de início (menos os que já lá estão por mérito, e mais um nos jogos menores), quantos no banco e
+   *    quantos entram; `margem`: a que distância do nível ainda são titulares; `potencial`: peso do que falta crescer na ordem.
+   *  - `forca`: quanto passa a valer na escolha quem o treinador decidiu pôr de início; `minuto`: entram até este minuto. */
+  aposta: {
+    jogador: { quota: [[2, 0.8], [6, 0.7], [10, 0.55], [16, 0.4], [99, 0.25]] as [number, number][], parcial: 0.5, limiar: { baixa: 0.15, normal: 0.5, alta: 1 }, perto: 5 },
+    grupo: { titulares: { aceita: 2, parcial: 1 }, banco: { aceita: 3, parcial: 2 }, entram: { aceita: 2, parcial: 1 }, margem: { baixa: 24, normal: 16, alta: 7 }, potencial: 0.15 },
+    max_titulares: 4, max_entram: 3, forca: 3, minuto: 65,
+  },
   /** Esquema táctico: aceite, joga sempre nele; em parte, entra nas opções do treinador com este bónus ao valor do plano. */
   formacao: { parcial_bonus: 0.03 },
   /** Prompt 32: poupar um jogador (peso na escolha), limitar minutos (30, 45 ou 60; em parte, mais `limite_parcial`), prioridade entre

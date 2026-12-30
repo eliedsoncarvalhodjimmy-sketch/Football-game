@@ -8,6 +8,7 @@ import { ROTACAO as Q, TENDENCIA } from '../config/rotacao.ts';
 import { FADIGA, LEITURA } from '../config/cargaFisica.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { cargaEm, cargaMuscular, desgasteJogo, diasDescanso, efeitoCarga, efeitoFusos, fadigaJogo, fraccaoRecuperacao, limiteMinutos, zonaRecaida, type Carga, type ViagemDia } from './carga.ts';
+import { ORIENTACOES } from '../config/balneario.ts';
 import { VIAGENS } from '../config/viagens.ts';
 import { escolherBanco } from './criterio.ts';
 import type { Rng } from '../core/rng.ts';
@@ -31,6 +32,8 @@ export interface EscolhaOnze {
   /** Valor do plano escolhido ÷ valor do melhor plano possível (≤ 1): adequação da táctica ao plantel. */
   ajuste: number;
   banco: number[];
+  /** Suplentes que o treinador se comprometeu a pôr em campo (pedidos do presidente; 30/12/2026). */
+  entram?: number[];
   /** Força do onze escolhido: ataque + defesa. */
   valor?: number;
 }
@@ -177,7 +180,10 @@ export interface ProximoJogo { dia: number; imp: number }
 
 /** O que orienta a escolha do onze: orientações do presidente aceites pelo treinador (18/12/2026; só no clube do utilizador: peso de cada
  *  jogador e esquema, sempre ou com um bónus), critério do treinador, e o contexto do jogo (Prompt 32). */
-export interface OrientacaoOnze { peso?: (j: number) => number; formacao?: string; bonusFormacao?: number;
+export interface OrientacaoOnze { peso?: (j: number) => number;
+  /** Pedidos aceites de utilizar mais alguém ou os jovens: quem joga de início, vai ao banco e entra, entre os disponíveis. */
+  apostar?: (cand: readonly number[], imp: number) => { titulares: number[]; banco: number[]; entram: number[] } | null;
+  formacao?: string; bonusFormacao?: number;
   /** Importância do jogo (0–1), jogos que se seguem, tendência do treinador para rodar (0–100), jogo de taça e viagem de ida distante. */
   importancia?: number; proximos?: readonly ProximoJogo[]; tendencia?: number; taca?: boolean; ida?: ViagemDia | null;
   /** Limite de minutos pedido pelo presidente para um jogador (90 = nenhum). */
@@ -256,11 +262,13 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   // Jogo de baixa importância (24/12/2026): às vezes o treinador testa a 2.ª formação.
   const imp = orient.importancia ?? 0.7;
   if (orient.importancia !== undefined && imp < Q.baixa && !forcar && t.formacoes.length > 1 && rng.next() < Q.formacao_teste) forcar = planoDe(t.formacoes[1]);
+  const ap = orient.apostar?.(cand, imp) ?? null, certo = new Set(ap?.titulares);
   const planos = forcar ? [forcar] : planosDoTreinador(t);
   if (!forcar && planoOrient && !planos.some((p) => p.formacao.id === fo)) planos.push(planoOrient);
   // Prompt 32, 4.2: rendimento previsto hoje − custo de o usar + necessidade de minutos.
   const tend = orient.tendencia ?? tendenciaRodar(t), o = { ...orient, tendencia: tend };
-  const pc = cand.map((j) => pesarCandidato(st, j, dia, o)), pesos = Float32Array.from(pc, (p) => pesoDe(p, imp)), pesosGR = pesosGuardaRedes(st, cand, imp, tend, !!orient.taca);
+  const pc = cand.map((j) => pesarCandidato(st, j, dia, o)), pesos = Float32Array.from(pc, (p) => pesoDe(p, imp)), pesosGR = pesosGuardaRedes(st, cand, imp, tend, !!orient.taca, certo);
+  if (certo.size) cand.forEach((j, k) => { if (certo.has(j)) pesos[k] = Math.max(1, pesos[k]) * ORIENTACOES.aposta.forca; });
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
   const memo: MemoPontuacao = new Map(), listas0 = emUso, linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
   const avaliar = (p0: Plano, jogadores?: number[]) => {
@@ -297,7 +305,7 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   // Fora dos jogos menores: alterações ao onze-tipo com limite e pelo menos 3 dos 5 do eixo central.
   if (imp > Q.importante && pc.some((p) => p.custo > 0.02 || p.vermelho)) {
     // Quem está abaixo dos mínimos não conta como onze-tipo; os outros voltam aos poucos ao peso sem custos.
-    const base = Float32Array.from(pc, (p) => p.criterio * (p.vermelho && imp <= Q.sempre ? Q.peso_vermelho : 1)), tipo = preencher(st, cand, escolhido.p, base, undefined, undefined, base0).jogadores, eixo = eixoCentral(st, escolhido.p, tipo);
+    const base = Float32Array.from(pc, (p) => p.criterio * (p.vermelho && imp <= Q.sempre ? Q.peso_vermelho : 1)).map((x, k) => (certo.has(cand[k]) ? pesos[k] : x)), tipo = preencher(st, cand, escolhido.p, base, undefined, undefined, base0).jogadores, eixo = eixoCentral(st, escolhido.p, tipo);
     const demais = (js: readonly number[]) => tipo.filter((j) => !js.includes(j)).length > Q.max_alteracoes || eixo.filter((j) => js.includes(j)).length < Math.min(Q.eixo_minimo, eixo.length);
     let js = escolhido.jogadores;
     for (let k = 1; k <= 4 && demais(js); k++) js = preencher(st, cand, escolhido.p, pesos.map((x, i) => x + ((base[i] - x) * k) / 4), pesosGR, undefined, base0).jogadores;
@@ -305,8 +313,9 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   }
   emUso = listas0;
   const usados = new Set(escolhido.jogadores);
-  const banco = orient.semBanco ? [] : escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia);
+  const banco = orient.semBanco ? [] : escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia, ap?.banco);
   return {
+    ...(ap?.entram.length ? { entram: ap.entram.filter((j) => banco.includes(j)) } : {}),
     onze: { formacao: escolhido.p.formacao, papeis: escolhido.p.papeis, jogadores: escolhido.jogadores, instrucoes: t.instrucoes },
     plano: escolhido.p, mudou, ajuste, banco, valor: escolhido.valor,
   };
@@ -314,8 +323,9 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
 
 /** Guarda-redes: rodam por taça e estatuto, quase nunca por cansaço. Nas primeiras rondas da taça, o n.º 2 joga se o treinador costuma rodar
  *  e ele não for muito pior. */
-function pesosGuardaRedes(st: PlayerStore, cand: readonly number[], imp: number, tend: number, taca: boolean): Float32Array | undefined {
+function pesosGuardaRedes(st: PlayerStore, cand: readonly number[], imp: number, tend: number, taca: boolean, certo: ReadonlySet<number>): Float32Array | undefined {
   const G = Q.gr;
+  if (certo.size && cand.some((j) => certo.has(j) && st.posNat[j] === IDX_POS.GR)) return Float32Array.from(cand, (j) => (certo.has(j) ? ORIENTACOES.aposta.forca : 1));
   if (!taca || imp >= G.importancia || tend < G.tendencia) return undefined;
   const gr = cand.map((_, k) => k).filter((k) => st.posNat[cand[k]] === IDX_POS.GR).sort((a, b) => st.ovrNat(cand[b]) - st.ovrNat(cand[a]) || a - b);
   if (gr.length < 2 || st.ovrNat(cand[gr[0]]) - st.ovrNat(cand[gr[1]]) > G.diferenca) return undefined;

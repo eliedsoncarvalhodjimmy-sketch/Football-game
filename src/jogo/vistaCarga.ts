@@ -14,6 +14,7 @@ import { preverCalendario } from '../match/previsao.ts';
 import { jogosPrevistos, prontos } from '../mercado/profundidade.ts';
 import { custoViagem, nivelDaViagem } from '../viagens/clubes.ts';
 import { nomePais } from '../viagens/geo.ts';
+import { impedimento, promessaTreinador } from '../balneario/apostas.ts';
 import type { OrientacaoDada } from '../match/motorMundo.ts';
 import { minutosEpoca, type ResumoCarga } from '../match/registoCarga.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
@@ -39,13 +40,22 @@ export interface VistaCarga {
 }
 export const DIAS_CALENDARIO = 30;
 
-export interface OrientacaoVista { tipo: TipoOrientacao; texto: string; decisao: 'aceita' | 'parcial' | 'ignora'; jogador?: string; formacao?: string; alvo?: string; minutos?: number; motivo?: string; data: string }
+export interface OrientacaoVista { tipo: TipoOrientacao; texto: string; decisao: 'aceita' | 'parcial' | 'ignora'; jogador?: string; formacao?: string; alvo?: string; minutos?: number; motivo?: string; data: string;
+  /** 30/12/2026: o que o treinador prometeu, o que já cumpriu e porque não joga agora. */ promessa?: string; conta?: string; aviso?: string }
 /** Orientações dadas ao treinador actual e a resposta dele (as recusadas também, com o motivo). */
-export function listaOrientacoes(w: World, c: number): OrientacaoVista[] {
+export function listaOrientacoes(w: World, c: number, dia: number): OrientacaoVista[] {
   const st = w.jogadores!, m = w.motor!, t = m.treinadores[c], N = (j?: number) => st.nomes[j ?? -1] ?? '';
   const texto = (x: OrientacaoDada) => x.tipo === 'jogador' ? `Utilizar mais ${N(x.j)}` : x.tipo === 'poupar' ? `Poupar ${N(x.j)}` : x.tipo === 'limitar' ? `Limitar ${N(x.j)} a ${x.minutos} minutos` : x.tipo === 'jovens' ? 'Apostar mais nos jovens' : x.tipo === 'academia' ? 'Apostar nos jovens da academia'
     : x.tipo === 'prioridade' ? `Prioridade: ${ORIENTACOES.prioridades[x.alvo ?? ''] ?? ''}` : x.tipo === 'rotacao' ? `Rotação: ${(ORIENTACOES.politicas[x.alvo ?? ''] ?? '').toLowerCase()}` : `Jogar em ${x.formacao}`;
-  return m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'), texto: texto(x),
+  const s = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+  const extra = (x: OrientacaoDada) => {
+    const grupo = x.tipo === 'jovens' || x.tipo === 'academia', promessa = promessaTreinador(w, c, x);
+    if (!promessa) return {};
+    const aviso = x.tipo === 'jogador' ? impedimento(w, c, dia, x.j!) : undefined, n = x.jogos ?? 0, tit = x.tit ?? 0, min = Math.round(x.min ?? 0).toLocaleString('pt-PT');
+    const conta = !n ? 'Ainda não houve jogos desde o pedido.' : grupo ? `Em ${s(n, 'jogo', 'jogos')}: ${s(tit, 'titularidade', 'titularidades')} e ${min} minutos, somando todos.` : `Em ${s(n, 'jogo', 'jogos')} em que podia jogar: ${tit} a titular, ${(x.usados ?? 0) - tit} a sair do banco, ${min} minutos.`;
+    return { promessa, conta, ...(aviso ? { aviso: `Agora ${aviso}.` } : {}) };
+  };
+  return m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'), texto: texto(x), ...extra(x),
     ...(x.j !== undefined ? { jogador: st.ids[x.j] } : {}), ...(x.formacao ? { formacao: x.formacao } : {}), ...(x.alvo ? { alvo: x.alvo } : {}), ...(x.minutos ? { minutos: x.minutos } : {}), ...(x.motivo ? { motivo: x.motivo } : {}) }));
 }
 const epocaTxt = (a: number) => `${a}/${String((a + 1) % 100).padStart(2, '0')}`;
@@ -74,7 +84,7 @@ export function vistaCarga(w: World, c: number, dia: number, t: Temporada | null
     avisos: t && R ? avisosCarga(w, c, dia, t.base, proximos[0]?.dia ?? dia).map((a) => ({ chave: a.chave, texto: a.texto })) : [],
     profundidade: pf.map((p) => ({ pos: p.pos, titular: st.nomes[p.titular] ?? '—', alternativa: st.nomes[p.alternativa] ?? '—', jovem: st.nomes[p.jovem] ?? '—', pronta: p.pronta || p.jovem >= 0 })),
     plantel: { jogos: jp, necessarios: pr.faixa, prontos: pr.n, lista: (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).sort((a, b) => st.posNat[a] - st.posNat[b] || st.ovrNat(b) - st.ovrNat(a)).map((j) => ({ ...nome(j), pos: POSICOES[st.posNat[j]], c: Math.round(cargaEm(st, j, dia).c) })) },
-    orientacoes: listaOrientacoes(w, c), prioridades: Object.entries(ORIENTACOES.prioridades).map(([id, n]) => ({ id, nome: n })), minutos: ORIENTACOES.limitar.minutos,
+    orientacoes: listaOrientacoes(w, c, dia), prioridades: Object.entries(ORIENTACOES.prioridades).map(([id, n]) => ({ id, nome: n })), minutos: ORIENTACOES.limitar.minutos,
     treinador: { nome: T.nome, tendencia: Math.round(Math.max(0, Math.min(100, tendenciaRodar(T, politicaRotacao(w, c))))) }, politicas: Object.keys(TENDENCIA.politica).map((id) => ({ id, nome: ORIENTACOES.politicas[id] })),
     viagem: { escolha: m.nivelViagem ?? 'auto', efectivo: NIVEIS_VIAGEM[nivelDaViagem(w, c, 0.7)].nome,
       opcoes: [{ id: 'auto', nome: 'O clube decide', texto: 'conforme a riqueza do clube e a importância do jogo', custo: null }, ...NIVEIS_VIAGEM_IDS.map((id) => ({ id, nome: NIVEIS_VIAGEM[id].nome, texto: NIVEIS_VIAGEM[id].texto, custo: Math.round(custoViagem(onde?.km ?? 5000, id)) }))] },

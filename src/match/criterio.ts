@@ -6,6 +6,7 @@ import { MINUTOS } from '../config/minutos.ts';
 import { AUTORES } from '../config/motor.ts';
 import { revelacao } from './autores.ts';
 import { POSICOES } from '../config/papeis.ts';
+import { sobemPorAposta } from '../balneario/apostas.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { World } from '../engine/world.ts';
 
@@ -32,8 +33,15 @@ export function pesoTreinador(w: World, importancia = 0.7): (j: number) => numbe
   };
 }
 
-/** Jovens do Sub-21 e do Sub-18 chamados para completar a equipa principal num jogo (vazio quando ela chega). */
+/** Juniores na convocatória de um jogo: os que faltam para a completar e os que o presidente pediu (30/12/2026; clube do utilizador). */
 export function chamados(w: World, c: number, dia: number, plantel: number[], menor = false): number[] {
+  const r = porFalta(w, c, dia, plantel, menor);
+  if (c === w.motor?.clubeUtilizador) for (const j of sobemPorAposta(w, c, dia, plantel)) if (!r.includes(j)) r.push(j);
+  return r;
+}
+
+/** Jovens do Sub-21 e do Sub-18 chamados para completar a equipa principal num jogo (vazio quando ela chega). */
+function porFalta(w: World, c: number, dia: number, plantel: number[], menor: boolean): number[] {
   const st = w.jogadores!, ac = w.academia;
   if (!ac) return [];
   const apto = (j: number) => st.clube[j] === c && st.indisponivelAte[j] <= dia && st.suspensao[j] === 0 && st.selecaoAte[j] < dia && st.feriasAte[j] <= dia && st.esforco[j] !== dia;
@@ -57,11 +65,13 @@ function jovensParaTaca(w: World, c: number, dia: number, plantel: number[], sub
 }
 
 /** Banco: um guarda-redes, os mínimos por sector, um jovem promissor e os melhores que sobram (por OVR). */
-export function escolherBanco(st: PlayerStore, livres: number[], piorTitular: number, dia: number): number[] {
+export function escolherBanco(st: PlayerStore, livres: number[], piorTitular: number, dia: number, certos: readonly number[] = []): number[] {
   const pos = (j: number) => sector(POSICOES[st.posNat[j]]);
   const ord = [...livres].sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b), r = new Set<number>();
   const junta = (g: string, n: number) => { for (const j of ord) { if (n <= 0 || r.size >= B.lugares) return; if (!r.has(j) && pos(j) === g) { r.add(j); n--; } } };
   junta('G', B.gr);
+  // Quem o treinador se comprometeu a usar tem lugar (30/12/2026).
+  for (const j of certos) if (livres.includes(j)) r.add(j);
   for (const g of ['D', 'M', 'A']) junta(g, B.minimos[g]);
   const jovem = ord.find((j) => pos(j) !== 'G' && st.idade(j, dia) <= B.jovem_idade && st.pot[j] >= piorTitular + B.jovem_margem);
   if (jovem !== undefined && r.size < B.lugares) r.add(jovem);

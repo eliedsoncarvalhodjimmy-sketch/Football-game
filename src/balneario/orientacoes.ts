@@ -13,6 +13,7 @@ import { cargaEm } from '../match/carga.ts';
 import { tendenciaRodar, type OrientacaoOnze } from '../match/onze.ts';
 import type { OrientacaoDada } from '../match/motorMundo.ts';
 import type { World } from '../engine/world.ts';
+import { apostasDoJogo } from './apostas.ts';
 
 export type TipoOrientacao = OrientacaoDada['tipo'];
 
@@ -45,6 +46,7 @@ export function orientacaoOnze(w: World, c: number, dia: number): OrientacaoOnze
     if (aca && fc && fc[j] === c && idade <= O.academia.idade + 1) p *= f(aca, O.academia);
     return p;
   };
+  if (jov || aca || os.some((o) => o.tipo === 'jogador')) out.apostar = (cand, imp) => apostasDoJogo(w, c, dia, cand, imp, form?.decisao === 'aceita' ? form.formacao : undefined);
   if (form?.formacao) { out.formacao = form.formacao; if (form.decisao === 'parcial') out.bonusFormacao = O.formacao.parcial_bonus; }
   return out;
 }
@@ -64,7 +66,7 @@ export function politicaRotacao(w: World, c: number): number {
 
 const POR_JOGADOR: TipoOrientacao[] = ['jogador', 'poupar', 'limitar'];
 /** Razão do treinador quando não faz (tudo) o que lhe pediram sobre a carga da equipa. */
-function razaoTreinador(w: World, c: number, dia: number, tipo: TipoOrientacao, j: number | undefined, alvo: string | undefined, tendencia: number): string | undefined {
+function razaoTreinador(w: World, c: number, dia: number, tipo: TipoOrientacao, j: number | undefined, alvo: string | undefined, tendencia: number, recusa: boolean): string | undefined {
   const st = w.jogadores!;
   if (j !== undefined && (tipo === 'poupar' || tipo === 'limitar')) {
     const x = cargaEm(st, j, dia), nome = st.nomes[j];
@@ -72,6 +74,11 @@ function razaoTreinador(w: World, c: number, dia: number, tipo: TipoOrientacao, 
     const pos = st.posNat[j], alt = (w.plantel[c] ?? []).some((k) => k !== j && st.clube[k] === c && st.posNat[k] === pos && st.ovrNat(k) >= st.ovrNat(j) - PROFUNDIDADE.margem);
     return alt ? `Prefiro gerir ${nome} à minha maneira, jogo a jogo.` : `Não tenho outra solução pronta para o lugar de ${nome}.`;
   }
+  if (j !== undefined && tipo === 'jogador') {
+    const o = (w.plantel[c] ?? []).filter((k) => st.clube[k] === c).map((k) => st.ovrNat(k)).sort((a, b) => b - a)[10] ?? 0, dif = o - st.ovrNat(j), nome = st.nomes[j];
+    return recusa ? (dif > 10 ? `${nome} ainda não está ao nível da equipa.` : 'Quem joga decido eu: há outros mais prontos para esse lugar.') : `Vou dar-lhe minutos, mas não prometo a titularidade${dif > 10 ? ': ainda lhe falta nível' : ''}.`;
+  }
+  if (tipo === 'jovens' || tipo === 'academia') return recusa ? 'Preciso de resultados já: os jovens jogam quando o merecerem.' : 'Vou abrir-lhes espaço aos poucos, sem mudar meia equipa.';
   if (tipo === 'rotacao') return alvo === 'muita' ? (tendencia < 45 ? 'Acredito em rotinas: a equipa rende mais quando joga junta.' : 'O plantel não dá para rodar tanto.') : 'Se não rodarmos, pagamos em lesões na Primavera.';
   if (tipo === 'prioridade') return 'Entramos em todas as provas para ganhar; não vou largar nenhuma.';
   return undefined;
@@ -95,7 +102,7 @@ export function orientar(w: World, c: number, dia: number, tipo: TipoOrientacao,
   if (!m.relacao) throw new Error('Sem relação com o treinador.');
   const rng = Rng.de(w.semente, 'orientacao', dia, tipo, j ?? formacao ?? extra.alvo ?? '', m.orientacoes.length);
   const decisao = decidirOrientacao(t, m.relacao, O.peso[tipo], rng);
-  const motivo = decisao === 'aceita' ? undefined : razaoTreinador(w, c, dia, tipo, j, extra.alvo, tendenciaRodar(t));
+  const motivo = decisao === 'aceita' ? undefined : razaoTreinador(w, c, dia, tipo, j, extra.alvo, tendenciaRodar(t), decisao === 'ignora');
   const o: OrientacaoDada = { tipo, ...(j !== undefined ? { j } : {}), ...(formacao ? { formacao } : {}), ...(extra.alvo ? { alvo: extra.alvo } : {}), ...(extra.minutos ? { minutos: extra.minutos } : {}), ...(motivo ? { motivo } : {}), decisao, dia, treinador: t.id };
   m.orientacoes.push(o);
   return o;

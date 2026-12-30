@@ -32,6 +32,7 @@ import { cargaJogador, listaOrientacoes, type CargaJogadorVista, type Orientacao
 import { jogosMarcados } from '../match/previsao.ts';
 import { ESCOLHAS_TREINO, INTENSIDADE_TREINO, type EscolhaTreino, type IntensidadeTreino } from '../config/condicao.ts';
 import { adequacaoEstilo, estiloDe } from '../match/estilos.ts';
+import { CHAMADA } from '../config/criterioTreinador.ts';
 import { orientacaoCompleta, type Lado } from '../match/rapido.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { valorMercado } from '../mercado/valor.ts';
@@ -157,6 +158,8 @@ export interface VistaTactica {
   bolasParadas: { tipo: TipoMarcador; nome: string; fixo: string | null; treinador: string; opcoes: { id: string; nome: string; v: number }[] }[];
   /** 18/12/2026: orientações dadas ao treinador actual e a decisão dele (as recusadas também, para se ver). */
   orientacoes: OrientacaoVista[];
+  /** Juniores que se podem pedir ao treinador (30/12/2026) e se ficaram pedidos feitos ao treinador anterior. */
+  juniores: { id: string; nome: string; pos: string; ovr: number; escalao: 'Sub-21' | 'Sub-18' }[]; pedidosAntigos: boolean;
   /** 18/12/2026: intensidade do treino (escolha e a efectiva da semana), recuperação do clube e quem a decide. */
   treino: { escolha: EscolhaTreino; efectiva: string; opcoes: { id: EscolhaTreino; nome: string; texto: string }[]; recuperacao: number; desenvolvimento: number; lesoes: number;
     fisioterapeuta: { nome: string; fisioterapia: number } | null; preparador: { nome: string; condicao: number } | null; condicaoMedia: number; cansados: number };
@@ -455,10 +458,12 @@ export function vistaTactica(w: World, c: number, dia: number, formacaoVer?: str
     sugestaoPendente: sug ? { ...sug } : null,
     ultimaDecisao: m.ultimaDecisao ? { decisao: m.ultimaDecisao.decisao, pedidas: m.ultimaDecisao.pedidas, aplicadas: m.ultimaDecisao.aplicadas } : null,
     treino: vistaTreino(w, c, dia, plantel),
-    orientacoes: listaOrientacoes(w, c),
+    orientacoes: listaOrientacoes(w, c, dia),
     chamados: ch.map((j) => `${st.nomes[j]} (${POSICOES[st.posNat[j]]}, ${escalao(j)})`),
     formacaoTreinador: t.formacoes[0], instrucoesTreinador: { ...t.instrucoes, passe: t.instrucoes.passe ?? 0 },
     formacoes: Object.keys(FORMACAO_POR_ID).filter((f) => f !== '4-3-3F9'),
+    juniores: c !== m.clubeUtilizador ? [] : (w.academia?.jovens(c) ?? []).filter((j) => st.clube[j] === c && st.idade(j, dia) >= CHAMADA.idade_min).sort((a, b) => st.ovrNat(b) - st.ovrNat(a) || a - b).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), escalao: escalao(j) })),
+    pedidosAntigos: c === m.clubeUtilizador && m.orientacoes.some((x) => x.treinador !== t.id),
     plantel: plantel.map((j) => ({ j, id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), disponivel: disponivel(st, j, dia) })).sort((a, b) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos) || b.ovr - a.ovr),
     bolasParadas: (Object.keys(MARCADORES) as TipoMarcador[]).map((tipo) => {
       const a = MARCADORES[tipo], fx = m.clubeUtilizador === c ? m.marcadores[tipo] : undefined;
