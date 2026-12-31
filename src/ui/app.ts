@@ -371,9 +371,9 @@ const UI: { plantel: UiPlantel; jogador: string | null; membroStaff?: string; pa
   staff: UiStaff; procura: UiProcura; comp: UiComp; orcRasc: number | null; fin: UiFin; clube: UiClube; imprensa: UiImprensa; selecoes: UiSelecoes; reunioes: UiReunioes } = {
   plantel: { tab: 'principal', filtro: 'Todos', pesquisa: '' }, jogador: null, voltar: 'plantel', vista: null, rascunho: null, formacaoVer: null,
   mercado: { tab: 'geral', pesquisa: '', pos: '', idade: '', liga: '', conh: '' },
-  academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Todas', semanas: 3, missao: null, zoom: 'Mundo', excedente: null, ligasScout: null },
+  academia: { ala: 'academia', tab: 'Percurso', escJ: 0, tabJ: 'Classificação', pais: 'BRA', posicao: 'Todas', semanas: 3, zoom: 'Mundo', excedente: null, ligasScout: null },
   neg: null, rascNeg: null, rascNegId: null, extra: null,
-  staff: { cargo: '', trocarTreinador: false, motivo: 'mutuo_acordo', renovar: null, pesquisa: '' }, procura: { tab: 'procura', f: {} }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
+  staff: { cargo: '', motivo: 'mutuo_acordo', renovar: null, pesquisa: '' }, procura: { tab: 'procura', f: {} }, comp: { comp: '', tab: 'Classificação', premio: 'melhor_do_mundo', pesq: '', aberto: false }, orcRasc: null, fin: uiFinInicial(),
   clube: { id: '', tab: 'geral', plantel: 'principal', voltar: 'classificacao' },
   selecoes: { sel: '', livres: false },
   imprensa: { tab: 'Nacionais', comp: '', ronda: null, janela: '', emprestimos: false },
@@ -866,7 +866,7 @@ function desenharVista(alvo: HTMLElement) {
   else if (v.ecra === 'imprensa') { alvo.innerHTML = htmlImprensa(v.dados, UI.imprensa); actualizarBadgeImprensa(0); }
   else if (v.ecra === 'clube') alvo.innerHTML = htmlClube(v.dados, UI.clube);
   else if (v.ecra === 'staff') alvo.innerHTML = htmlStaff(v.dados, UI.staff);
-  else if (v.ecra === 'membroStaff') alvo.innerHTML = htmlMembroStaff(v.dados, UI.staff, UI.extra?.ecra === 'staff' ? { nome: UI.extra.dados.treinador.nome, indemnizacao: UI.extra.dados.treinador.indemnizacao } : null);
+  else if (v.ecra === 'membroStaff') alvo.innerHTML = htmlMembroStaff(v.dados, UI.staff, UI.extra?.ecra === 'staff' ? UI.extra.dados : null);
   else if (v.ecra === 'financas') alvo.innerHTML = htmlFinancasP12(v.dados, UI.fin, UI.orcRasc);
   else if (v.ecra === 'infra') alvo.innerHTML = htmlInfra(v.dados);
   else if (v.ecra === 'competicoes') alvo.innerHTML = htmlCompeticoes(v.dados, UI.comp);

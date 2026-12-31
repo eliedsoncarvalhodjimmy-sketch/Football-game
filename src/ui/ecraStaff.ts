@@ -1,5 +1,6 @@
 // Prompt 30: OVR, potencial e ficha do staff (mesmas cores e formato dos jogadores), procura de staff e melhores treinadores.
 import { esc, fM } from './ecras.ts';
+import { dobra } from './dobra.ts';
 import { ATRIBUTOS_FM } from '../config/staffOvr.ts';
 import type { MudaArea, VistaImpacto } from '../jogo/vistaImpacto.ts';
 import { EXPLICA_ATRIBUTO } from '../config/staffEfeitos.ts';
@@ -57,8 +58,8 @@ export function htmlFichaStaff(f: FichaStaffVista): string {
 /** Quadro alargado do clube: gente que lá trabalha sem ser titular. */
 export function htmlQuadro(l: LinhaQuadro[], meu: boolean): string {
   if (!l.length) return '';
-  return `<section class="c s12"><details><summary>Quadro alargado (${l.length})</summary><div class="rot" style="margin:6px 0">Trabalham no clube sem serem titulares do cargo; o salário deles está em «Outros salários».</div>
-    <div class="tab-wrap"><table class="tab-staff"><thead><tr><th>Nome</th><th class="r">OVR · Pot.</th><th class="r">Idade</th><th class="r">Salário</th>${meu ? '<th></th>' : ''}</tr></thead><tbody>${l.map((m) => `<tr><td class="q"><b class="clic" data-membro-staff="${esc(m.id)}" role="link" tabindex="0">${esc(m.nome)}</b><div class="rot">${esc(m.funcao)}</div></td><td class="r">${valStaff(m)}</td><td class="r">${m.idade}</td><td class="r">${fM(m.salario)}/ano</td>${meu ? `<td class="r">${m.titular ? `<button class="btn" data-titular-staff="${esc(m.id)}" data-nome="${esc(m.nome)}">Tornar titular</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div></details></section>`;
+  return dobra('staff-quadro', 'Quadro alargado', `<div class="rot" style="margin:0 0 6px">Trabalham no clube sem serem titulares do cargo; o salário deles está em «Outros salários».</div>
+    <div class="tab-wrap"><table class="tab-staff"><thead><tr><th>Nome</th><th class="r">OVR · Pot.</th><th class="r">Idade</th><th class="r">Salário</th>${meu ? '<th></th>' : ''}</tr></thead><tbody>${l.map((m) => `<tr><td class="q"><b class="clic" data-membro-staff="${esc(m.id)}" role="link" tabindex="0">${esc(m.nome)}</b><div class="rot">${esc(m.funcao)}</div></td><td class="r">${valStaff(m)}</td><td class="r">${m.idade}</td><td class="r">${fM(m.salario)}/ano</td>${meu ? `<td class="r">${m.titular ? `<button class="btn" data-titular-staff="${esc(m.id)}" data-nome="${esc(m.nome)}">Tornar titular</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>`, { resumo: `${l.length} ${l.length === 1 ? 'pessoa' : 'pessoas'} sem lugar de titular` });
 }
 
 // ---------------------------------------------------------------- procura e melhores do mundo

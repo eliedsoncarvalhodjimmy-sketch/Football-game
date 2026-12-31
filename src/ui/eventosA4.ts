@@ -27,7 +27,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'fil-escolher', 'fil-impor', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['staff-tab', 'st-perfil', 'ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'fil-escolher', 'fil-impor', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -79,11 +79,13 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     if (await X.comando({ tipo: 'renovarStaff', membro: d.renovEnviar, salario, anos, premio })) void X.carregarVista();
     return true;
   }
-  if (d.trocarTreinador) { U.staff.trocarTreinador = !U.staff.trocarTreinador; X.desenharVista(alvo); return true; }
+  if (d.staffTab) { U.staff.tab = d.staffTab as UiStaff['tab']; if (d.cargo) U.staff.cargo = d.cargo; X.desenharVista(alvo); return true; }
+  if (d.stPerfil) { U.staff.perfil = { id: d.id!, tab: d.stPerfil }; X.desenharVista(alvo); return true; }
+  if (d.trocarTreinador) { U.staff.tab = 'contratar'; U.staff.cargo = 'treinador'; X.irPara('staff'); return true; }
   if (d.motivo) { U.staff.motivo = d.motivo as UiStaff['motivo']; X.desenharVista(alvo); return true; }
   if (d.contratarTr) {
     if (confirm(`Despedir o treinador actual (${U.staff.motivo === 'resultados' ? 'por resultados' : 'por mútuo acordo'}) e contratar ${d.nome}?`)
-      && (await X.comando({ tipo: 'despedirTreinador', motivo: U.staff.motivo, novo: d.contratarTr }))) { U.staff.trocarTreinador = false; if (U.vista?.ecra === 'membroStaff') X.irPara('staff'); else void X.carregarVista(); }
+      && (await X.comando({ tipo: 'despedirTreinador', motivo: U.staff.motivo, novo: d.contratarTr }))) { U.staff.tab = 'equipa'; U.staff.cargo = ''; if (U.vista?.ecra === 'membroStaff') X.irPara('staff'); else void X.carregarVista(); }
     return true;
   }
   if (d.contratarFora) {
@@ -91,7 +93,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     return true;
   }
   if (d.despedirDd) {
-    if (confirm(`Despedir o director desportivo ${d.nome}?`) && (await X.comando({ tipo: 'despedirDD' }))) void X.carregarVista();
+    if (confirm(`Despedir o director desportivo ${d.nome}?`) && (await X.comando({ tipo: 'despedirDD' }))) { if (U.vista?.ecra === 'membroStaff') X.irPara('staff'); else void X.carregarVista(); }
     return true;
   }
   if (d.contratarDd) {

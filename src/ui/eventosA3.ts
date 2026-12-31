@@ -25,7 +25,7 @@ let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
 export const SELECTOR = ['ls-abrir', 'ls-cond', 'ls-sug', 'ls-mar', 'ls-ofe', 'ls-dir', 'ls-chamar', 'jogador', 'ori-add', 'ori-tirar', 'treino', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
-  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao', 'missao-enviar', 'contratar-jovem', 'observar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'ver-tr', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
+  'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao-enviar', 'contratar-jovem', 'observar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'ver-tr', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
   .map((k) => `[data-${k}]`).join(',');
 
 const euros = (t: string) => Number(t.replace(/[^\d]/g, '')) || 0;
@@ -156,8 +156,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.cad) { if (d.cad === 'Intake') { A.tab = 'Intake'; X.desenharVista(alvo); } else { U.plantel.tab = d.cad as UiPlantel['tab']; X.irPara('plantel'); } return true; }
   if (d.mpais) { A.pais = d.mpais; X.desenharVista(alvo); return true; }
   if (d.zoom) { A.zoom = d.zoom; X.desenharVista(alvo); return true; }
-  if (d.missao) { A.missao = Number(d.missao); X.desenharVista(alvo); return true; }
-  if (d.eliminarMissao) { if (confirm('Eliminar este relatório? Os jogadores continuam contratáveis.') && (await X.comando({ tipo: 'eliminarMissao', id: Number(d.eliminarMissao) }))) { if (A.missao === Number(d.eliminarMissao)) A.missao = null; void X.carregarVista(); } return true; }
+  if (d.eliminarMissao) { if (confirm('Eliminar este relatório? Os jogadores continuam contratáveis.') && (await X.comando({ tipo: 'eliminarMissao', id: Number(d.eliminarMissao) }))) { void X.carregarVista(); } return true; }
   if (d.eliminarConselho) { if (await X.comando({ tipo: 'eliminarConselho', id: Number(d.eliminarConselho) })) void X.carregarVista(); return true; }
   if (d.consAbrir) { A.consAberta = !A.consAberta; A.consItem = null; A.consN = undefined; X.desenharVista(alvo); return true; }
   if (d.consItem) { A.consItem = A.consItem === Number(d.consItem) ? null : Number(d.consItem); X.desenharVista(alvo); return true; }

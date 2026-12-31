@@ -8,6 +8,7 @@ import { pareceres, recomendar, type EscolhaObjectivos, type Realismo } from '..
 import { PRETEMPORADA as P } from '../config/pretemporada.ts';
 import { ritmoPrevisto } from '../match/carga.ts';
 import { esc, fE } from './ecras.ts';
+import { botoesDobras, dobra } from './dobra.ts';
 import { satisfacaoBonus, BONUS } from '../config/balneario.ts';
 import { AREAS, OBJ_AREAS, type Area } from '../config/objectivosAreas.ts';
 import type { LinhaAvaliacao } from '../gabinete/objectivos.ts';
@@ -21,13 +22,15 @@ export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: '
   /** Objectivos: área aberta; os orçamentos já foram mexidos à mão (deixam de seguir a recomendação). */
   objArea?: string; objOrc?: boolean;
   /** Planeamento de Mercado: abordagem escolhida (ainda por aprovar). */
-  pmFoco?: FocoMercado | null; pmChave?: string }
+  pmFoco?: FocoMercado | null; pmChave?: string;
+  /** Mensagens mostradas (o resto com «Mostrar mais»). */
+  nMsg?: number }
 export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', filtro: 'todas', obj: null, objChave: '', objArea: 'nacional' });
 
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-mais', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -66,8 +69,7 @@ function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
   const rel = v.relatorio ? `<h3 style="margin-top:14px">Avaliação do treinador</h3>
     <table class="reu-tab"><thead><tr><th>Jogador</th><th>Pos</th><th>Idade</th><th>Jogos</th><th>Nota</th><th>Conselho</th></tr></thead><tbody>
     ${v.relatorio.filter((x) => x.tipo !== 'plantel').concat(v.relatorio.filter((x) => x.tipo === 'plantel').slice(0, 5)).map((x) => `<tr class="clic" data-jogador="${x.jogador}"><td><b>${esc(x.nome)}</b> ${x.tipo === 'jovem' ? '<span class="chip info">jovem</span>' : x.tipo === 'reforco' ? '<span class="chip bom">reforço</span>' : ''}</td><td>${x.pos}</td><td>${x.idade}</td><td>${x.jogos}</td><td><b>${x.nota.toFixed(1)}</b></td><td>${x.conselho === 'promover' ? '<span class="chip bom">Promover</span>' : x.conselho === 'emprestar' ? '<span class="chip aviso">Emprestar</span>' : x.conselho === 'manter' ? 'Manter e dar minutos' : ''}</td></tr>`).join('')}</tbody></table>` : '';
-  return `<section class="c s12"><h2>Reunião de pré-temporada ${esc(v.epoca)} ${estado}</h2>
-    <div class="reu-mesa">
+  const corpo = `<div class="reu-mesa">
       <div class="reu-fala">${pessoa(v.treinador)}${v.falaTreinador.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
       ${v.recrutamento || v.falaRecrutamento.length ? `<div class="reu-fala">${pessoa(v.recrutamento ?? { nome: 'Recrutamento', cargo: 'Sem chefe de recrutamento' })}${v.falaRecrutamento.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
     </div>
@@ -80,7 +82,9 @@ function htmlPre(v: VistaPretemporada, ui: UiReunioes): string {
     <div class="linha-kv"><span class="muted">Ritmo de jogo previsto à 1.ª jornada</span><b class="${rit >= 78 ? 'bom-t' : rit < 72 ? 'mau-t' : ''}">${rit}%</b></div>
     <div class="rot">Mais jogos dão ritmo e entrosamento; acima de ${P.conselho.maximo_bom}, ou com uma digressão distante, a equipa começa cansada. Os jovens da academia jogam a 2.ª parte e o treinador avalia-os no fim.</div>
     ${v.receitas ? `<div class="linha-kv"><span class="muted">Receitas dos amigáveis</span><b>${fE(v.receitas)}</b></div>` : ''}
-    ${rel}</section>`;
+    ${rel}`;
+  // Só fica aberta enquanto espera por ti (31/12/2026, pedido do utilizador).
+  return dobra(`reu-pre-${v.epoca}`, `Pré-temporada ${v.epoca}`, corpo, { aberta: v.estado === 'proposta' && editavel, resumo: `${n} ${n === 1 ? 'amigável' : 'amigáveis'}${jogados.length ? `, ${jogados.length} ${jogados.length === 1 ? 'jogado' : 'jogados'}` : ''} · ritmo previsto ${rit}%`, chip: estado });
 }
 
 // ---------------------------------------------------------------- reunião de objectivos (19/12/2026)
@@ -122,9 +126,8 @@ function htmlObjDecididos(v: VistaObjectivos, sel: string): string {
       pct === null ? '' : `<span class="obj-mini"><i style="width:${pct}%;background:${corPct(pct)}"></i></span><b class="obj-pct">${pct}%</b>`,
       ls.map((l) => `<div class="obj-l"><span class="obj-b ${estadoCls(l.estado)}" title="${l.estado}"></span><span>${esc(l.objectivo)}</span><b>${esc(l.actual)}</b></div>`).join(''));
   }).join('');
-  return `<section class="c s12 obj-area"><h2>Objectivos da época ${esc(v.epoca)}</h2>
-    ${tot !== null ? `<div class="obj-medidor"><div class="obj-anel" style="--v:${tot};--cor:${corPct(tot)}"><div>${tot}%</div></div><div><b>Confiança do dono ${tot >= OBJ_AREAS.confianca.alta ? 'alta' : tot >= OBJ_AREAS.confianca.estavel ? 'estável' : 'sob pressão'}</b><div class="rot">${d.modo === 'automatico' ? 'Ficaram os objectivos recomendados' : 'Fixados por ti'} a ${d.data}.</div></div></div>` : ''}
-    <div class="obj-lista">${cartoes}</div></section>`;
+  return dobra(`reu-obj-${v.epoca}`, `Objectivos da época ${v.epoca}`, `${tot !== null ? `<div class="obj-medidor"><div class="obj-anel" style="--v:${tot};--cor:${corPct(tot)}"><div>${tot}%</div></div><div><b>Confiança do dono ${tot >= OBJ_AREAS.confianca.alta ? 'alta' : tot >= OBJ_AREAS.confianca.estavel ? 'estável' : 'sob pressão'}</b><div class="rot">${d.modo === 'automatico' ? 'Ficaram os objectivos recomendados' : 'Fixados por ti'} a ${d.data}.</div></div></div>` : ''}
+    <div class="obj-lista">${cartoes}</div>`, { classe: 'c s12 obj-area', resumo: tot === null ? 'Fixados' : `Confiança do dono ${tot >= OBJ_AREAS.confianca.alta ? 'alta' : tot >= OBJ_AREAS.confianca.estavel ? 'estável' : 'sob pressão'}`, chip: tot === null ? '' : `<b class="obj-pct" style="color:${corPct(tot)}">${tot}%</b>` });
 }
 
 /** Reunião de objectivos (só da época que se planeia, desde 27/12/2026). */
@@ -176,11 +179,10 @@ function htmlPlaneamento(v: VistaPlaneamento | null | undefined, ui: UiReunioes)
   const focos = v.aberto ? `<div class="pm-focos" role="radiogroup" aria-label="Abordagem de mercado">${FOCOS.map((f) => `<button class="pm-foco ${f === foco ? 'on' : ''}" role="radio" aria-checked="${f === foco}" data-pm-foco="${f}"><b>${NOME_FOCO[f]}</b><small>${TEXTO_FOCO[f]}</small>${f === v.recomendado ? '<em>Recomendada</em>' : ''}</button>`).join('')}</div>
     <div class="obj-parecer">${v.recrutamento ? av(v.recrutamento, 34) : ''}<p><b>${esc(v.recrutamento?.nome ?? 'Recrutamento')}</b>: “Recomendo ${NOME_FOCO[v.recomendado].toLowerCase()}. ${esc(v.recPorque)}”</p></div>`
     : foco ? `<div class="pm-focos"><div class="pm-foco on"><b>${NOME_FOCO[foco]}</b><small>${TEXTO_FOCO[foco]}</small></div></div>` : '';
-  return `<section class="c s12 pm obj-area"><h2>Planeamento de Mercado ${esc(v.epoca)}</h2>
-    <p class="obj-intro">${v.aberto ? `Sem decisão até ${v.prazo}, fica a recomendação do chefe de recrutamento.` : `${v.modo === 'automatico' ? 'Ficou a recomendação do chefe' : 'Aprovado por ti'} a ${v.data}.`}</p>
+  return dobra(`reu-pm-${chave}-${v.aberto ? 1 : 0}`, `Planeamento de mercado ${v.epoca}`, `<p class="obj-intro">${v.aberto ? `Sem decisão até ${v.prazo}, fica a recomendação do chefe de recrutamento.` : `${v.modo === 'automatico' ? 'Ficou a recomendação do chefe' : 'Aprovado por ti'} a ${v.data}.`}</p>
     <h3>O que falta no plantel</h3><div class="pm-lista">${pos || '<div class="rot">Sem posições a precisar de reforço: ficamos atentos a oportunidades.</div>'}</div>
     <h3>Abordagem de mercado</h3>${focos}
-    ${v.aberto ? '<div class="reu-accoes"><button class="btn prim" data-pm-aprovar="1">Aprovar o plano</button></div>' : ''}</section>`;
+    ${v.aberto ? '<div class="reu-accoes"><button class="btn prim" data-pm-aprovar="1">Aprovar o plano</button></div>' : ''}`, { classe: 'c s12 pm obj-area', aberta: v.aberto, resumo: `${v.posicoes.length} ${v.posicoes.length === 1 ? 'posição' : 'posições'} a reforçar${foco ? ` · ${NOME_FOCO[foco].toLowerCase()}` : ''}`, chip: v.aberto ? '<span class="chip aviso">por aprovar</span>' : '' });
 }
 
 const RESPOSTA: Record<string, string> = { prometer: 'Prometeste mais minutos', paciencia: 'Pediste paciência', ignorar: 'Ignorado', aceitar: 'Aceite', recusar: 'Recusado', conceder: 'Folga dada', propor: 'Bónus proposto' };
@@ -255,21 +257,37 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.bil ? htmlBilhetes(m.bil)
     : m.bilRes ? htmlResultado(m.bilRes)
     : m.patroc?.length ? m.patroc.map((p) => `<div class="reu-patroc"><b>${esc(p.nome)}</b>${p.opcoes.map((o, k) => `<div class="reu-accoes"><button class="btn ${k === p.escolha ? 'prim' : ''}" data-patroc="${p.tipo}:${k}" aria-pressed="${k === p.escolha}">${k === p.escolha ? '✓ ' : ''}${esc(o.nome)}${k === p.recomendada ? ' ★' : ''}</button><span class="rot">${(o.valor / 1e6).toFixed(1).replace('.', ',')} M€/ano · ${o.anos} épocas${o.texto ? ` · ${esc(o.texto)}` : ''}</span></div>`).join('')}</div>`).join('') : '';
-  const arr = `<span class="reu-arr"><button class="btn mini" data-reu-arq="${m.id}" title="${m.arquivada ? 'Desarquivar' : 'Arquivar'}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}" title="Eliminar" aria-label="Eliminar">✕</button></span>`;
-  const nomeQuem = m.quem ? `<div class="rot clic" data-jogador="${m.quem.id}">${esc(m.quem.nome)}${m.quem.capitao ? ' <span class="cap-c" title="Capitão">C</span>' : ''}</div>` : '';
-  return `<article class="reu-msg ${m.nova ? 'nova' : ''} ${m.pedido?.estado === 'aberto' ? 'pendente' : ''}"><div class="reu-msg-cab">${cab}<div><b>${esc(m.titulo)}</b>${nomeQuem}<div class="rot">${m.data}${m.nova ? ' · <span class="chip info">nova</span>' : ''}</div></div>${arr}</div>
-    ${m.linhas.map((l) => `<p>${esc(l)}</p>`).join('')}${onze}${prep}${jog}${acc}${sel}${m.pedido ? htmlPedido(m.pedido) : ''}</article>`;
+  const pes = `<footer class="reu-pes">${m.quem ? `<button class="btn mini" data-jogador="${m.quem.id}">Ficha de ${esc(m.quem.nome)}</button>` : ''}<button class="btn mini" data-reu-arq="${m.id}">${m.arquivada ? 'Desarquivar' : 'Arquivar'}</button><button class="btn mini" data-reu-del="${m.id}">Eliminar</button></footer>`;
+  const [primeira = '', ...outras] = m.linhas, responder = precisaResposta(m, v);
+  const de = m.autor === 'jogador' ? (m.quem ? `${m.quem.nome}${m.quem.capitao ? ' (capitão)' : ''}` : 'Balneário') : AUTOR[m.autor];
+  // Fechada: quem escreve, o assunto e o começo do texto. Aberta: a mensagem inteira e o que se pode fazer.
+  return dobra(`msg-${m.id}`, m.titulo, `<div class="reu-txt"><div class="rot">${esc(de)} · ${m.data}</div>${primeira ? `<p class="reu-1">${esc(primeira)}</p>` : ''}${outras.map((l) => `<p>${esc(l)}</p>`).join('')}</div>${onze}${prep}${jog}${acc}${sel}${m.pedido ? htmlPedido(m.pedido) : ''}${pes}`, {
+    classe: `reu-msg ${m.nova ? 'nova' : ''} ${responder ? 'pendente' : ''}`, antes: `<span class="reu-de">${cab}</span>`, resumo: primeira || `${m.jogadores.length} ${m.jogadores.length === 1 ? 'jogador' : 'jogadores'}`,
+    chip: responder ? '<span class="chip aviso">responder</span>' : `<span class="reu-data">${m.nova ? '<i aria-label="Nova"></i>' : ''}${m.data.replace(/^\D+ /, '')}</span>` });
 }
 
+const AUTOR: Record<Exclude<MensagemVista['autor'], 'jogador'>, string> = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', reuniao: 'Reunião', adjunto: 'Treinador adjunto', comercial: 'Direcção comercial', juvenil: 'Formação' };
+
+/** Mensagens que esperam por uma decisão do presidente. */
+const precisaResposta = (m: MensagemVista, v: VistaReunioes): boolean => m.pedido?.estado === 'aberto' || !!m.patroc?.length || !!(m.cand && !m.cand.fechada && !m.cand.escolha) || !!(m.bil && !m.bil.evolucao)
+  || (m.tipo === 'opcao' && m.ha <= 1 && !!m.quem && v.mensagens.find((x) => x.tipo === 'opcao' && x.quem?.id === m.quem!.id) === m);
+
+/** Mensagens mostradas de cada vez. */
+const PAGINA = 12;
+
 export function htmlReunioes(v: VistaReunioes, ui: UiReunioes): string {
-  const ms = visiveis(v, ui);
-  const nArq = v.mensagens.filter((m) => m.arquivada).length;
-  const f = (k: UiReunioes['filtro'], t: string) => `<button class="btn ${ui.filtro === k ? 'prim' : ''}" data-reu-filtro="${k}">${t}</button>`;
-  return `<div class="topo"><h1>Reuniões</h1><span class="sub">Treinador e recrutamento</span></div>
+  const ms = visiveis(v, ui), nArq = v.mensagens.filter((m) => m.arquivada).length, novas = v.mensagens.filter((m) => m.nova && !m.arquivada).length;
+  const f = (k: UiReunioes['filtro'], t: string) => `<button class="${ui.filtro === k ? 'on' : ''}" data-reu-filtro="${k}" aria-pressed="${ui.filtro === k}">${t}</button>`;
+  const arq = ui.filtro === 'arquivadas', decidir = arq ? [] : ms.filter((m) => precisaResposta(m, v)), resto = ms.filter((m) => !decidir.includes(m)), n = ui.nMsg ?? PAGINA, mostra = resto.slice(0, n);
+  const grupo = (t: string, xs: MensagemVista[]) => (xs.length ? `<div class="reu-grupo">${t}</div>${xs.map((m) => htmlMensagem(m, v)).join('')}` : '');
+  const lista = arq ? grupo('Arquivadas', mostra) : grupo('À espera da tua resposta', decidir) + grupo('Hoje', mostra.filter((m) => m.ha <= 0)) + grupo('Últimos 7 dias', mostra.filter((m) => m.ha > 0 && m.ha <= 7)) + grupo('Mais antigas', mostra.filter((m) => m.ha > 7));
+  return `<div class="topo"><h1>Reuniões</h1><span class="sub">${novas ? `${novas} ${novas === 1 ? 'mensagem nova' : 'mensagens novas'}` : 'Treinador e recrutamento'}</span></div>
   <div class="grelha">${htmlObjectivos(v.objectivos, ui)}${htmlPlaneamento(v.planeamento, ui)}${htmlPre(v.pre, ui)}
-    <section class="c s12"><h2>Gabinete</h2><div class="reu-accoes">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}${f('balneario', `Balneário${v.mensagens.some((m) => m.pedido?.estado === 'aberto') ? ' •' : ''}`)}${f('arquivadas', `Arquivadas${nArq ? ` (${nArq})` : ''}`)}
-      ${ms.length ? (ui.filtro === 'arquivadas' ? '<button class="btn" data-reu-del-todas="1">Eliminar todas as arquivadas</button>' : '<button class="btn" data-reu-arq-todas="1">Arquivar estas</button>') : ''}</div>
-    ${ms.length ? ms.map((m) => htmlMensagem(m, v)).join('') : `<div class="rot">${ui.filtro === 'arquivadas' ? 'Sem mensagens arquivadas. São eliminadas sozinhas 45 dias depois do arquivamento.' : 'Sem mensagens por ler: chegam com os jogos, no início de cada mês e quando abre a janela. As antigas (mais de 3 semanas) passam para Arquivadas, as da pré-temporada a 1 de Agosto; as arquivadas são eliminadas 45 dias depois.'}</div>`}</section>
+    <section class="c s12 reu-caixa"><header><h2>Mensagens</h2>${ms.length > 1 ? botoesDobras('msg-') : ''}</header>
+    <div class="reu-filtros seg">${f('todas', 'Todas')}${f('treinador', 'Treinador')}${f('recrutamento', 'Recrutamento')}${f('balneario', `Balneário${v.mensagens.some((m) => m.pedido?.estado === 'aberto') ? ' •' : ''}`)}${f('arquivadas', `Arquivadas${nArq ? ` ${nArq}` : ''}`)}</div>
+    ${ms.length ? lista : `<p class="reu-vazio">${arq ? 'Sem mensagens arquivadas. São eliminadas 45 dias depois de arquivadas.' : 'Sem mensagens. Chegam com os jogos, no início de cada mês e quando abre a janela.'}</p>`}
+    ${resto.length > n ? `<button class="btn reu-mais" data-reu-mais="${n + PAGINA}">Mostrar mais ${Math.min(PAGINA, resto.length - n)}</button>` : ''}
+    ${ms.length ? `<footer class="reu-pes">${arq ? '<button class="btn mini" data-reu-del-todas="1">Eliminar todas as arquivadas</button>' : '<button class="btn mini" data-reu-arq-todas="1">Arquivar todas estas</button>'}</footer>` : ''}</section>
   </div>`;
 }
 
@@ -306,7 +324,8 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
     if (await X.comando({ tipo: 'patrocinio', contrato: contrato as 'principal' | 'secundarios' | 'equipamento', opcao: Number(k) })) void X.carregarVista();
     return true;
   }
-  if (d.reuFiltro) { U.filtro = d.reuFiltro as UiReunioes['filtro']; X.desenharVista(alvo); return true; }
+  if (d.reuMais) { U.nMsg = Number(d.reuMais); X.desenharVista(alvo); return true; }
+  if (d.reuFiltro) { U.filtro = d.reuFiltro as UiReunioes['filtro']; U.nMsg = undefined; X.desenharVista(alvo); return true; }
   if (d.reuAlterar) { X.irTactica(); return true; }
   // 18/12/2026: respostas aos pedidos do balneário.
   if (d.pedResp) {

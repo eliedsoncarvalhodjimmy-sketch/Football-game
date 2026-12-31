@@ -87,6 +87,8 @@ export interface MembroVista { filosofia?: VistaFilosofia; foto?: string | null;
 export interface VistaRenov { pode: string | null; pedido: { salario: number; anos: number; premio: number }; exigidoPorAnos: number[]; /** Ano em que o contrato acaba com cada duração (somada ao contrato actual). */ fimPorAnos: number[]; tensao: number | null; estado: 'aberta' | 'aceite' | 'rompida' | null;
   hist: { dia: string; salario: number; anos: number; premio: number; resposta: RespostaRenov; pedido: { salario: number; anos: number; premio: number } }[] }
 export interface VistaStaff {
+  /** Hoje (para assinalar os contratos que acabam dentro de um ano). */
+  dia: number;
   departamentos: { nome: string; sub: string; membros: MembroVista[] }[];
   entrosamento?: VistaEntrosamento;
   treinador: { filosofia?: VistaFilosofia; id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; val: ValoresStaff; atributos: [string, Par][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number; renov: VistaRenov;
@@ -165,7 +167,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
     treinadoresLivres: [...mt.livres, ...(w.selecoes ? w.selecoes.candidatosClube(w.reputacao[c] + 15) : [])].filter((x) => bate(x.nome, 'treinador principal')).sort(porRep).slice(0, 40).map(vistaT),
     livres: sm.livres.filter((m) => bate(m.nome, NOME_CARGO[m.cargo] ?? m.cargo)).sort((a, b) => F.ovrDe(b.id) - F.ovrDe(a.id)).slice(0, 40).map((m) => ({ ...vista(m, -1), salarioPedido: Math.round(sm.salarioDe(c, m)) })),
   } : undefined;
-  return {
+  return { dia,
     departamentos: deps, entrosamento: vistaEntrosamento(w, c, dia),
     treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c, t.exJogador), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), filosofia: vistaFilosofia(w, c, t.perfil, t.formacoes[0]), formacoes: t.formacoes, val: valoresStaff(w, olhar, t.id, c), atributos: principaisStaff(w, olhar, t.id, c), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
