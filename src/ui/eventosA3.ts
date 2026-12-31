@@ -181,7 +181,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.excDecidir) {
     const v = U.vista?.ecra === 'academia' ? U.vista.dados : null;
     const lib = A.excedente ?? v?.excedente?.jogadores.map((x) => x.id) ?? [];
-    if (confirm(`Libertar ${lib.length} jovem(ns) do Sub-18?`) && (await X.comando({ tipo: 'excedente', libertar: lib }))) { A.excedente = null; void X.carregarVista(); }
+    if (confirm(`Libertar ${lib.length} ${lib.length === 1 ? 'jogador' : 'jogadores'} da academia?`) && (await X.comando({ tipo: 'excedente', libertar: lib }))) { A.excedente = null; void X.carregarVista(); }
     return true;
   }
   if (d.ligasGravar) {

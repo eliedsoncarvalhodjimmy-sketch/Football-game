@@ -346,6 +346,12 @@ export class Juventude {
     return { cl: { ano, n, z, rotulo: rotuloGeracao(z), media: n ? s / n : mediaPa(p.qualidade), hist, candidatos: nc, materializados: 0, captados: 0, noJogo: 0, top: [] }, pas };
   }
 
+  /** Um jovem da zona do clube, de nível modesto (a mesma massa do intake), para completar o Sub-18 durante a época. */
+  jovemDaZona(c: number, dia: number, rng: Rng): number {
+    const pais = this.ac.paisZona(c, rng), tab = this.tabela(), p = tab.get(pais) ?? tab.get(this.w.clubes[c].pais);
+    return this.materializar(c, pais, p ? sortearPaAbaixo(p, J.massa.limiar, rng) : J.massa.limiar - 1, dia, rng);
+  }
+
   /** Classe do ano para um país sem liga que ainda não a tem (preguiçosa: missões, ecrã). */
   classeDe(pais: string, ano: number): ClasseAno | null {
     const h = this.historico.get(pais);
@@ -388,7 +394,9 @@ export class Juventude {
     // Massa: as vagas que sobram, com jovens de PA baixo da zona do clube (o melhor de alguns sorteios: os maiores ficam com o melhor do resto).
     for (let k = 0; k < clubes.length; k++) {
       const cl = clubes[k], rm = Rng.de(w.semente, 'massa24', w.clubes[cl.c].id, ano);
-      for (let s = 0; s < r.sobra[k]; s++) {
+      // Sub-18 curto (31/12/2026): entram mais jovens da zona até ao mínimo do escalão.
+      const curto = Math.max(0, this.ac.faltaSub18(cl.c, dia) - (novos.get(cl.c)?.length ?? 0) - r.sobra[k]);
+      for (let s = 0; s < r.sobra[k] + curto; s++) {
         const pais = this.ac.paisZona(cl.c, rm), p = tab.get(pais) ?? tab.get(cl.pais);
         let pa = J.massa.limiar - 1;
         if (p) { pa = 0; for (let t = 0, m = 1 + Math.floor(cl.rep / J.massa.melhor_de_por_reputacao); t < m; t++) pa = Math.max(pa, sortearPaAbaixo(p, J.massa.limiar, rm)); }

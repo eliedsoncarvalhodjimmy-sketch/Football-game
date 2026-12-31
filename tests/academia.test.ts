@@ -87,14 +87,16 @@ describe('passagem de época', () => {
     expect(w.plantel[c].filter((x) => st.clube[x] === c).length).toBeGreaterThanOrEqual(22);
   });
 
-  it('intake de Junho: as vagas do clube (3–16) com jovens de 15–16 anos entram directamente no Sub-18; relatório simples', () => {
+  it('intake de Junho: jovens de 15–16 anos, triados à entrada (31/12/2026), directamente no Sub-18; relatório simples', () => {
     const ac = w.academia!, st = w.jogadores!;
     const c = w.ligaPorId('POR1').clubes[1];
     const d = Math.floor(Date.UTC(2027, 5, 1) / 864e5);
-    const n0 = ac.sub18[c].length, vol = ac.volumeIntake(c, d);
+    const vagas = ac.volumeIntake(c, d);
     ac.intake(c, d);
-    expect(ac.sub18[c].length).toBe(n0 + vol);
-    expect(ac.ultimoIntake[c].jogadores.length).toBe(vol);
+    const vol = ac.ultimoIntake[c].jogadores.length;
+    expect(vol).toBeGreaterThan(0);
+    expect(vol).toBeLessThanOrEqual(vagas);
+    expect(ac.sub18[c].length).toBeLessThanOrEqual(ESCALOES.sub18.maximo);
     for (const j of ac.ultimoIntake[c].jogadores) { expect(ac.escalao[j]).toBe(ESC.sub18); const a = st.idade(j, d); expect(a).toBeGreaterThanOrEqual(15); expect(a).toBeLessThan(17); }
     const r = ac.relatorioIntake(c, d);
     expect(r.length).toBe(vol);
@@ -131,8 +133,9 @@ describe('passagem de época', () => {
     const ac = w.academia!;
     const [a, b] = [w.ligaPorId('ITA1').clubes[2], w.ligaPorId('ITA1').clubes[3]];
     const d = Math.floor(Date.UTC(2027, 5, 1) / 864e5);
-    for (let k = 0; k < 3; k++) { ac.intake(a, d + k); ac.intake(b, d + k); }
-    expect(ac.sub18[a].length).toBeGreaterThan(ESCALOES.sub18.maximo);
+    // O intake já não passa do máximo (31/12/2026); aqui enche-se à mão, como uma gravação antiga.
+    const rng = Rng.de(5, 'teste-excedente');
+    for (const c of [a, b]) { ac.intake(c, d); expect(ac.sub18[c].length).toBeLessThanOrEqual(ESCALOES.sub18.maximo); while (ac.sub18[c].length < 36) ac.sub18[c].push(ac.criarJovem(c, 16, { pot: 60, ovr18: 45 }, d, rng, ESC.sub18, w.clubes[c].pais)); }
     ac.fimDeEpoca(a, d + 50);
     expect(ac.sub18[a].length).toBeLessThanOrEqual(ESCALOES.sub18.maximo);
     const e = w.economia!;
@@ -143,10 +146,16 @@ describe('passagem de época', () => {
     const prop = ac.excedente.get(b)!;
     // (Modo fm27: os 15–17 da reserva também entram na proposta do gestor.)
     const daReserva = ac.reserva[b].filter((j) => w.jogadores!.idade(j, d + 50) < 18).length;
-    expect(prop.jogadores.length).toBe(ac.sub18[b].length - ESCALOES.sub18.maximo + daReserva);
-    // O utilizador fica com um da proposta: liberta os outros.
-    ac.decidirExcedente(b, d + 60, prop.jogadores.slice(1));
-    expect(ac.sub18[b]).toContain(prop.jogadores[0]);
+    const velhos = Math.max(0, ac.velhosSub21(b, d + 50) - 3);
+    expect(prop.jogadores.length).toBe(ac.sub18[b].length - ESCALOES.sub18.maximo + daReserva + velhos);
+    const fica = prop.jogadores.find((x) => ac.sub18[b].includes(x))!;
+    // Fica com um da proposta e liberta os outros: ainda há um a mais, a decisão continua aberta com o mesmo prazo.
+    ac.decidirExcedente(b, d + 60, prop.jogadores.filter((x) => x !== fica));
+    expect(ac.sub18[b]).toContain(fica);
+    expect(ac.excedente.get(b)?.prazo).toBe(prop.prazo);
+    // Liberta outro à escolha dele: fica resolvido.
+    ac.decidirExcedente(b, d + 61, [ac.sub18[b].find((x) => x !== fica)!]);
+    expect(ac.sub18[b]).toContain(fica);
     expect(ac.excedente.has(b)).toBe(false);
     delete e.controladores[b];
   });
@@ -223,7 +232,9 @@ describe('dados para a interface', () => {
     const ac = w.academia!;
     const c = w.ligaPorId('ENG1').clubes[3];
     ac.intake(c, dia + 300);
-    expect(ac.relatorioIntake(c, dia + 300).length).toBe(ac.volumeIntake(c));
+    const n = ac.relatorioIntake(c, dia + 300).length;
+    expect(n).toBe(ac.ultimoIntake[c].jogadores.length);
+    expect(n).toBeGreaterThan(0);
     void ovrAlvoClube; void ControladorIA;
   });
 });

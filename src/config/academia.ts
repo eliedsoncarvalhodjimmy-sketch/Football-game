@@ -1,8 +1,7 @@
 // Academia e juniores (Prompt 4, Bloco C). Todos os números do bloco; os valores por país estão marcados "gerado".
 
 /** Dois escalões por clube (não há sub-17, sub-19 nem sub-23). Cadeia: Intake → Sub-18 → Sub-21 → equipa principal.
- *  Sub-18 com máximo 30 (resposta do utilizador à Paragem 2 do plano juvenil): o intake de 6–12 por ano entra todo no Sub-18;
- *  o excedente é libertado na passagem de época (fim de Julho), por proposta do gestor da academia. */
+ *  Máximo 30 em cada um, em qualquer altura (31/12/2026: o intake de Junho é triado à entrada, TRIAGEM_INTAKE). */
 /** Máximo de jogadores nos planteis do Sub-21 e do Sub-18 (26/12/2026, pedido do utilizador: 30 nos dois, em qualquer modo). */
 export const MAXIMO_JUVENIL = 30;
 
@@ -12,9 +11,17 @@ export const ESCALOES = {
   sub21: { idade: [19, 21] as [number, number], maximo: MAXIMO_JUVENIL, gerados_inicio: 16 },
 };
 
-/** Excedente do Sub-18: na passagem de época o gestor propõe quem libertar; a IA decide logo, o utilizador até ao mês indicado
- *  (0 = Janeiro), depois aplica-se a proposta. */
-export const EXCEDENTE = { prazo_utilizador_mes: 8 };
+/** Limites dos escalões jovens (31/12/2026, pedido do utilizador; iguais para ele e para a IA), vistos todos os dias:
+ *  - quem faz 19 anos passa do Sub-18 ao Sub-21;
+ *  - o Sub-21 aceita até `velhos_maximo` jogadores com `velhos_idade` anos ou mais;
+ *  - ninguém passa de MAXIMO_JUVENIL. A IA resolve logo; ao utilizador a academia propõe quem sai, com `prazo_dias` para decidir.
+ *  A IA só guarda no Sub-21 quem tem menos de `velhos_idade_ia` anos e potencial para a equipa principal. */
+export const LIMITES_JUVENIS = { velhos_maximo: 3, velhos_idade: 22, velhos_idade_ia: 24, prazo_dias: 21, /** Abaixo disto o Sub-21 não perde ninguém por falta de qualidade e sobe quem tiver `sobe_idade` anos. */ minimo_sub21: 16, sobe_idade: 17, /** A IA completa o Sub-18 até este número com jovens da zona, durante a época. */ minimo_sub18: 15, peso_potencial: 0.6, peso_idade: 2 };
+
+/** Triagem do intake de Junho (31/12/2026): entram os melhores até ao máximo do Sub-18. Com `plantel_suficiente` jogadores no
+ *  Sub-18, só fica quem tem potencial para o clube (o corte usado no contrato profissional) ou falta na posição.
+ *  Antes disso, quem faz 19 anos nos `antecipa_dias` seguintes sobe ao Sub-21, se houver lugar. */
+export const TRIAGEM_INTAKE = { plantel_suficiente: 22, /** O intake cresce (jovens da zona, de nível modesto) até o Sub-18 ter este número. */ plantel_minimo: 20, antecipa_dias: 60 };
 
 /** Saem (contrato aos 18, passagem ao sub-21) os que têm potencial abaixo de (potencial médio do intake do clube + x). */
 export const CORTE_RELATIVO = -11;

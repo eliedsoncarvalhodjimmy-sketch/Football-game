@@ -9,7 +9,7 @@ import { Rng } from '../src/core/rng.ts';
 import { proibicaoContratar, dividaClubesAtletas, restricoesMercado } from '../src/club/proibicao.ts';
 import { novoContrato } from '../src/economia/dividas.ts';
 import { PROIBICAO_CONTRATAR } from '../src/config/divida.ts';
-import { DESPROMOCAO, ESCALOES } from '../src/config/academia.ts';
+import { DESPROMOCAO, ESCALOES, LIMITES_JUVENIS } from '../src/config/academia.ts';
 import { ESC } from '../src/academia/academia.ts';
 import { vistaMercado } from '../src/jogo/vistasA3.ts';
 import type { Negocio } from '../src/mercado/mercado.ts';
@@ -82,14 +82,16 @@ describe('proibição de contratar e escalões jovens (18/12/2026)', () => {
     expect(w.plantel[c]).not.toContain(j);
   }, 120000);
 
-  it('despromover: equipa principal → Sub-21 (até 21 anos) e Sub-21 → Sub-18 (até 18), com queda da moral', async () => {
+  it('despromover: equipa principal → Sub-21 (até 21 anos e 3 mais velhos) e Sub-21 → Sub-18 (até 18), com queda da moral', async () => {
     const a = await sessao();
     const w = a.w!, ac = w.academia!, c = a.clube, st = w.jogadores!;
     const dia = a.sim!.segunda;
     while ((ac.sub21[c]?.length ?? 0) >= ESCALOES.sub21.maximo) ac.libertar(ac.sub21[c][0], dia);
     const pl = w.plantel[c].filter((x) => st.clube[x] === c);
     const velho = pl.find((x) => st.idade(x, dia) >= 23)!;
-    expect('motivo' in ac.despromocao(velho, dia)).toBe(true);
+    // 31/12/2026: o Sub-21 aceita até 3 com mais de 21 anos; cheio, recusa.
+    const m21 = ac.velhosSub21(c, dia), d = ac.despromocao(velho, dia);
+    expect(m21 >= LIMITES_JUVENIS.velhos_maximo ? 'motivo' in d : 'para' in d).toBe(true);
     const novo = pl.filter((x) => st.idade(x, dia) < 22).sort((x, y) => st.ovrNat(x) - st.ovrNat(y))[0];
     if (novo === undefined) return;
     // Garante plantel acima do mínimo.

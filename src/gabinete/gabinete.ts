@@ -31,7 +31,7 @@ import { precoCamisola, unidadesAno } from '../economia/camisolas.ts';
 import { CAMISOLAS } from '../config/camisolas.ts';
 import { F, N_F } from '../economia/adeptos22.ts';
 import { NOME_PERFIL, NOME_HORIZONTE } from '../scouting/planoRecrutamento.ts';
-import { JUNIORES as JN } from '../config/academia.ts';
+import { JUNIORES as JN, LIMITES_JUVENIS, MAXIMO_JUVENIL } from '../config/academia.ts';
 import { NOME_POSICAO, POSICOES } from '../config/papeis.ts';
 import { PROPOSTAS_PATROCINIO as PP } from '../config/patrocinios.ts';
 import { prepararPropostas, NOME_PATROC } from '../economia/patrociniosUtil.ts';
@@ -96,6 +96,8 @@ export class Gabinete {
   /** Atributos do plantel no último relatório mensal (Prompt 31: quem evoluiu, em quê e com quem). */
   private atrPlantel = new Map<number, number[]>();
   private ultimoPedido = new Map<string, number>();
+  /** Dia da última proposta de saídas da academia já avisada (31/12/2026). */
+  private ultimoExcedente = -1;
 
   /** Reunião de objectivos (19/12/2026): a aberta (com o dia) e os objectivos decididos por época. */
   reuniaoObj: (Reuniao & { dia: number }) | null = null;
@@ -359,6 +361,7 @@ export class Gabinete {
     const dd = new Date(d * 864e5).getUTCDate();
     if (new Date(d * 864e5).getUTCDay() === 1) { this.resumoConselhos(d); this.avisosDeCarga(d, t); }
     if ((JN.relatorio.dias as readonly number[]).includes(dd)) { this.relatorioJuvenil(d); this.pedidosJuvenis(d); }
+    this.avisoExcedente(d);
     if (dd === 1) this.reuniaoMensal(d);
     // 24/12/2026: o recrutamento fica com o resumo semanal (segunda) e um relatório mensal (alertas + jovens talentos).
     else if (dd === 8) this.mensalRecrutamento(d);
@@ -542,6 +545,19 @@ export class Gabinete {
     for (const j of jovens) this.ovrJovens.set(j, st.ovrNat(j));
     for (const j of [...this.ovrJovens.keys()]) if (st.clube[j] !== c || !ac.escalao[j]) this.ovrJovens.delete(j);
     this.pôr({ dia, autor: 'juvenil', tipo: 'juvenil', titulo: 'Formação: relatório mensal', linhas, jogadores });
+  }
+
+  /** Jogadores a mais nos escalões jovens (31/12/2026): a proposta da academia chega no próprio dia, com o prazo. */
+  private avisoExcedente(dia: number) {
+    const w = this.w, c = this.c, ac = w.academia, st = w.jogadores!;
+    if (!ac) return;
+    const ex = ac.excedente.get(c);
+    if (ex?.prazo && ex.dia > this.ultimoExcedente) {
+      this.ultimoExcedente = ex.dia;
+      this.pôr({ dia, autor: 'juvenil', tipo: 'juvenil', titulo: 'Academia: jogadores a mais nos escalões',
+        linhas: [`Os escalões têm limites (${MAXIMO_JUVENIL} por plantel e ${LIMITES_JUVENIS.velhos_maximo} jogadores com mais de ${LIMITES_JUVENIS.velhos_idade - 1} anos no Sub-21). Proponho a saída de ${ex.jogadores.length === 1 ? 'um jogador' : `${ex.jogadores.length} jogadores`}.`, `Decide em Academia até ${new Date(ex.prazo * 864e5).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', timeZone: 'UTC' })}; depois disso resolvo eu: sobe quem já tem nível e os outros são libertados.`],
+        jogadores: ex.jogadores.map((j) => ({ j, texto: `${Math.floor(st.idade(j, dia))} anos`, grupo: 'Proposta de saída' })) });
+    }
   }
 
   /** Pedidos dos treinadores do Sub-21/Sub-18 ou do chefe juvenil (18/12/2026): com o escalão desequilibrado ou curto,

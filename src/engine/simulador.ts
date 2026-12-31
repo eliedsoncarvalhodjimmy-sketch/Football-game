@@ -130,6 +130,8 @@ export class Simulador {
     { const u = this.w.motor?.clubeUtilizador ?? -1; if (u >= 0 && this.w.jogadores) registoCarga(this.w).dia(this.w, u, this.segunda + d); }
     // Prompt 35: bilhetes de época e quotas (o dia que começa): preços a 15 de Junho, venda de todos os clubes a 15 de Julho.
     for (const q of diaBilhetes(this.w, this.segunda + d + 1, this.temporadas)) mensagemBilhetes(this.w, this.w.motor!.clubeUtilizador, this.segunda + d + 1, q);
+    // Escalões jovens (31/12/2026): quem faz 19 anos sobe e os limites cumprem-se no próprio dia, em todos os clubes.
+    this.w.academia?.acertarEscaloes(this.segunda + d);
     // Gabinete (16/12/2026): análises, reuniões, alertas e antevisões no próprio dia.
     this.w.gabinete?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
     // Balneário (18/12/2026): queixas, folga, bónus do capitão e prazos dos pedidos.

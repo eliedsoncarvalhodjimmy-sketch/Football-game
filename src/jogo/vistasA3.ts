@@ -17,7 +17,7 @@ import { NEG_CLUBE, NEG_JOGADOR, NEG_EMPRESTIMO } from '../config/negociacaoUtil
 import { PAISES_SCOUT, PERFIS_PAIS, MISSOES, QUALIDADES } from '../config/scoutingJovem.ts';
 import { CFG36 } from '../academia/olheirosJovens.ts';
 import { SCOUTS } from '../config/scouting.ts';
-import { ESCALOES } from '../config/academia.ts';
+import { ESCALOES, LIMITES_JUVENIS } from '../config/academia.ts';
 import { valorMercado, precoPedido } from '../mercado/valor.ts';
 import { salarioPedido } from '../mercado/decisaoJogador.ts';
 import { termosEmprestimoTexto, type NegUtilizador, type EventoMercado } from '../mercado/mercadoUtilizador.ts';
@@ -341,7 +341,7 @@ export interface VistaAcademia {
   nivelAcademia: number;
   prontos: (LinhaJogador & { para: string })[];
   intake: { data: string; jogadores: { id: string; nome: string; pos: string; idade: number; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; personalidade: string; tom: string; rosto: string }[] };
-  excedente: { jogadores: { id: string; nome: string; pos: string; idade: number; ovr: number; pot: [number, number] }[]; sub18: number; maximo: number } | null;
+  excedente: { jogadores: { id: string; nome: string; pos: string; idade: number; ovr: number; pot: [number, number]; /** Por que está a mais (31/12/2026). */ motivo: string }[]; prazo: string } | null;
   ligas: TabelaJuvenil[];
 }
 
@@ -375,7 +375,8 @@ export function vistaAcademia(w: World, c: number, dia: number): VistaAcademia {
     prontos,
     intake: { data: ui && ui.dia >= 0 ? dataPt(ui.dia) : '', jogadores: ac.relatorioIntake(c, dia).map((x) => ({ id: st.ids[x.jogador], nome: x.nome, pos: x.posicao, idade: x.idade, altura: x.altura, peso: x.peso, ovr: x.ovr, pt: x.pt, personalidade: x.personalidade, tom: x.tom,
       rosto: generatePlayerFace({ id: st.ids[x.jogador], nome: x.nome, nacionalidade: w.academia?.juventude.paisRosto(x.jogador) ?? x.pais, idade: x.idade, posicao: x.posicao, clubeId: w.clubes[c].id }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, ...rostoDeJogador(w, x.jogador) }) })) },
-    excedente: ex ? { jogadores: ex.jogadores.filter((j) => st.clube[j] === c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), pot: [Math.max(st.ovrNat(j), st.pot[j] - 3), st.pot[j] + 2] as [number, number] })), sub18: ac.sub18[c].length, maximo: ESCALOES.sub18.maximo } : null,
+    excedente: ex ? { jogadores: ex.jogadores.filter((j) => st.clube[j] === c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), pot: [Math.max(st.ovrNat(j), st.pot[j] - 3), st.pot[j] + 2] as [number, number],
+      motivo: ac.sub18[c].includes(j) ? `Sub-18 acima de ${ESCALOES.sub18.maximo}` : !ac.sub21[c].includes(j) ? 'sem escalão' : st.idade(j, dia) >= LIMITES_JUVENIS.velhos_idade ? `Sub-21 com mais de ${LIMITES_JUVENIS.velhos_maximo} jogadores acima dos ${LIMITES_JUVENIS.velhos_idade - 1} anos` : `Sub-21 acima de ${ESCALOES.sub21.maximo}` })), prazo: ex.prazo ? dataPt(ex.prazo) : '' } : null,
     ligas: [tabela('sub18'), tabela('sub21')].filter((x): x is TabelaJuvenil => !!x),
   };
 }

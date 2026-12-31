@@ -39,7 +39,7 @@ import { baseEmprestimo, lesaoGrave } from './emprestados.ts';
 import { fixarNumeros, herdarNumeros } from '../players/numeros.ts';
 import { NUMEROS } from '../config/numeros.ts';
 import { Scouting } from '../scouting/conhecimento.ts';
-import { PROMOCAO, JUNIORES } from '../config/academia.ts';
+import { PROMOCAO, JUNIORES, ESCALOES, LIMITES_JUVENIS } from '../config/academia.ts';
 import { CONHECIMENTO, PREMIO_SALARIAL_DONO } from '../config/scouting.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
@@ -625,7 +625,11 @@ export class Mercado {
     const ac = this.w.academia;
     if (!ac || (tipo !== 'transferencia' && tipo !== 'clausula') || this.w.jogadores!.clube[j] === c) return 0;
     const esc = ac.escalao[j];
-    return esc === ESC.sub21 || esc === ESC.sub18 ? esc : 0;
+    if (esc !== ESC.sub21 && esc !== ESC.sub18) return 0;
+    // Com 19 anos já é Sub-21; com mais de 21, só entra lá enquanto houver lugar para os mais velhos (31/12/2026).
+    const idade = this.w.jogadores!.idade(j, this.hoje);
+    if (idade >= LIMITES_JUVENIS.velhos_idade && ac.velhosSub21(c, this.hoje) >= LIMITES_JUVENIS.velhos_maximo) return 0;
+    return idade >= ESCALOES.sub21.idade[0] ? ESC.sub21 : esc;
   }
 
   /** Regras de entrada de um negócio: vaga no escalão jovem de destino ou, na equipa principal, as regras de inscrição. */
