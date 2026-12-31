@@ -59,6 +59,8 @@ export interface LinhaJogador {
   rosto: string; escalao: Escalao; valor?: number; numero?: number; potencial?: [number, number]; conselho?: string; evolucao?: number;
   /** Da academia do clube do utilizador (selo «Jovem da Academia»: `academia/nossaAcademia.ts`). */
   academia?: boolean;
+  /** Cláusula de rescisão no contrato com o clube do utilizador, e o que vale face ao valor de mercado (31/12/2026). */
+  clausula?: number;
   /** Basco ou formado no País Basco: o Athletic Club pode contratá-lo (25/12/2026; só com esse clube no mundo). */
   basco?: boolean;
 }
@@ -104,7 +106,7 @@ export interface VistaJogador {
   /** `renovar`: jogador do clube que pode renovar (null) ou porque não pode (texto); `undefined` noutros clubes. */
   /** Emprestado (19/12/2026): o clube dono, até quando e a cláusula de compra. */
   emprestimo?: { dono: string; coresDono: [string, string]; ate: string; clausula: string | null };
-  mercado: { /** Motivo do descontentamento ou do pedido de saída. */ insatisfeito?: string; listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null;
+  mercado: { /** Motivo do descontentamento ou do pedido de saída. */ insatisfeito?: string; listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; emprestado?: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; opcaoCompra?: number; contratoAberto?: boolean; comprometido?: string; preContrato?: boolean } | null;
   /** Selos dos prémios e prestígio (Prompt 8); null sem prémios. */
   premios: SelosJogador | null;
   /** Prompt 27: nomeações aos prémios do jogo (posição final e ano), do mais recente para o mais antigo. */
@@ -214,8 +216,10 @@ export function vistaPlantel(w: World, c: number, dia: number): VistaPlantel {
   const nums = numerosDoClube(w, c);
   // Jogos, golos e assistências só por este clube (29/12/2026; os de antes estão na ficha).
   const pelo = (j: number) => { const x = w.passagens?.noClube(j, c); return { jogos: x?.jogos ?? 0, golos: x?.golos ?? 0, assist: x?.assist ?? 0 }; };
-  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia), ...pelo(j), valor: Math.round(valorMercado(w, j, dia)), numero: nums.get(j) })).sort(ordem);
-  const jov = (lista: number[] | undefined, e: Escalao) => (lista ?? []).filter((j) => st.clube[j] === c).map((j) => linhaJogador(w, j, dia, e)).sort(ordem);
+  // Cláusula de rescisão: só dos nossos (o contrato de um emprestado é do clube dono).
+  const k = w.mercado?.contratos, clausula = (j: number) => (k && k.clausula[j] > 0 && !k.emprestimo.has(j) ? { clausula: Math.round(k.clausula[j]), valor: Math.round(valorMercado(w, j, dia)) } : {});
+  const principal = (w.plantel[c] ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia), ...pelo(j), valor: Math.round(valorMercado(w, j, dia)), numero: nums.get(j), ...clausula(j) })).sort(ordem);
+  const jov = (lista: number[] | undefined, e: Escalao) => (lista ?? []).filter((j) => st.clube[j] === c).map((j) => ({ ...linhaJogador(w, j, dia, e), ...clausula(j) })).sort(ordem);
   const emprestados: LinhaEmprestado[] = emprestadosDe(w, c, dia).map((x) => {
     const l = linhaJogador(w, x.j, dia), cl = w.clubes[x.clube];
     return { id: l.id, nome: l.nome, pos: l.pos, idade: l.idade, pais: l.pais, rosto: l.rosto, clube: cl?.nome ?? '', cores: cl?.cores ?? ['#555', '#ddd'], ate: new Date(x.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }),
@@ -288,6 +292,10 @@ export function vistaJogador(w: World, j: number, dia: number, clubeUtilizador: 
     ...(meu && m.util && m.contratos.emprestimo.has(j) ? { devolver: m.util.impedimentoDevolver(j, dia) === null } : {}),
     // Renovação: com mais de 2 anos de contrato o pedido chega ao agente, que responde que ainda é cedo (21/12/2026).
     ...(meu ? { renovar: m.contratos.emprestimo.has(j) ? 'Está emprestado ao teu clube.' : null } : {}),
+    // Opção de compra do emprestado e contrato em aberto depois de uma obrigação (31/12/2026).
+    ...(meu && m.util && !m.util.impedimentoOpcao(j) ? { opcaoCompra: m.contratos.emprestimo.get(j)!.opcao } : {}),
+    ...(meu && m.util?.negs.some((n) => n.jogador === j && n.tipo === 'novo_contrato' && (n.fase === 'desistiu' || n.fase === 'rompeu_jogador')) && !m.util.negs.some((n) => n.jogador === j && n.tipo === 'novo_contrato' && n.fase === 'concluida') ? { contratoAberto: true } : {}),
+    ...(m.contratos.preContrato[j] >= 0 && m.contratos.preContrato[j] !== c ? { comprometido: w.clubes[m.contratos.preContrato[j]].nome } : {}),
     // Pré-contrato (21/12/2026): jogador de outro clube nos últimos 6 meses de contrato, sem pré-contrato assinado.
     ...(!meu && c >= 0 && m.util?.pertoDoFim(j, dia) && !m.contratos.emprestimo.has(j) && m.contratos.preContrato[j] < 0 ? { preContrato: true } : {}) } : null;
   return {

@@ -9,6 +9,7 @@ import { NEGOCIACAO_STAFF as NS } from '../config/staffEfeitos.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { elegivel, recusaPolitica, soPelaClausula } from './politicaClube.ts';
 import type { Direito } from './direitos.ts';
+import type { Emprestimo } from './contratos.ts';
 import { RENOVACAO } from '../config/negociacaoUtilizador.ts';
 import { fimDeEpoca, fimEmprestimo, fimRenovacao, tectoSalario } from '../economia/contratos.ts';
 import { NEG_CLUBE as NC, NEG_EMPRESTIMO as NE, NEG_JOGADOR as NJ, NEG_RESCISAO, OFERTAS_RECEBIDAS as OR, SHORTLIST as SL } from '../config/negociacaoUtilizador.ts';
@@ -29,7 +30,9 @@ import type { Mercado, Negocio } from './mercado.ts';
 import type { World } from '../engine/world.ts';
 
 export type Papel = (typeof NJ.papeis)[number];
-export type TipoNeg = 'transferencia' | 'emprestimo' | 'livre' | 'clausula' | 'renovacao' | 'pre_contrato';
+/** `opcao`: contrato com um emprestado para exercer a opção de compra; `novo_contrato`: contrato de quem chegou por obrigação
+ *  de compra (31/12/2026). */
+export type TipoNeg = 'transferencia' | 'emprestimo' | 'livre' | 'clausula' | 'renovacao' | 'pre_contrato' | 'opcao' | 'novo_contrato';
 export type FaseNeg = 'clube' | 'jogador' | 'registo' | 'concluida' | 'rompeu' | 'rompeu_jogador' | 'desistiu' | 'falhou';
 
 /** Evento do mercado do utilizador: uma frase e as decisões possíveis (nenhuma, num aviso). */
@@ -169,13 +172,20 @@ export class MercadoUtilizador {
       // 21/12/2026: com mais de 2 anos de contrato o agente nem conversa; uma estrela acima do nível do clube quer sair.
       if ((st.fimContrato[j] - dia) / 365 > RENOVACAO.anos_maximos) throw new Error(`Agente de ${st.nomes[j]}: "Ainda falta algum tempo de contrato, o meu cliente ainda não pensa em falar sobre uma possível renovação."`);
       if (m.querSair(j, c, dia)) throw new Error(`Agente de ${st.nomes[j]}: "O meu cliente quer um desafio num clube mais forte. Não vai renovar."`);
+      if (m.comprometido(j)) throw new Error(`${st.nomes[j]} já assinou um pré-contrato com o ${w.clubes[m.contratos.preContrato[j]].nome}: sai no fim do contrato.`);
       const n: NegUtilizador = { id: ++this.seq, tipo, jogador: j, vendedor: c, fase: 'jogador', ronda: 1, tensao: NJ.tensao_inicial, fala: '', inicio: dia,
         pedido: 0, piso: 0, acordo: 0, ultimaClube: null, emprestimo: null, pede: null, pede0: null, ultimaJogador: null, negocio: null, historico: [{ dia, texto: 'Proposta de renovação' }] };
       this.paraJogador(n, dia);
       this.negs.push(n);
       return n;
     }
+    if (tipo === 'opcao') return this.abrirOpcao(j, dia);
+    if (tipo === 'novo_contrato') {
+      if (vend !== c || !this.negs.some((x) => x.jogador === j && x.tipo === 'novo_contrato')) throw new Error('O contrato dele não está em aberto.');
+      return this.contratoDepoisDaCompra(j, c, dia);
+    }
     if (vend === c) throw new Error('O jogador já é do teu clube.');
+    if (m.comprometido(j, c)) throw new Error(`${st.nomes[j]} já assinou um pré-contrato com o ${w.clubes[m.contratos.preContrato[j]].nome}.`);
     if (tipo === 'pre_contrato') return this.abrirPreContrato(j, dia);
     { const em = m.contratos.emprestimo.get(j); if (em) throw new Error(`O jogador está emprestado (pelo ${w.clubes[em.dono]?.nome ?? '—'} ao ${vend >= 0 ? w.clubes[vend].nome : '—'}, até ${new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}).`); }
     if ((tipo === 'transferencia' || tipo === 'clausula') && m.vendivelEm(j) > dia) throw new Error(`O jogador foi contratado há menos de 6 meses: só pode ser vendido a partir de ${new Date(m.vendivelEm(j) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' })}.`);
@@ -345,13 +355,82 @@ export class MercadoUtilizador {
     return n;
   }
 
+  /** Impedimento para exercer a opção de compra de um emprestado, ou null. */
+  impedimentoOpcao(j: number): string | null {
+    const em = this.m.contratos.emprestimo.get(j), st = this.st, c = this.clube, w = this.w;
+    if (!em || st.clube[j] !== c || em.dono === c || !(em.opcao > 0)) return 'Não tens opção de compra sobre este jogador.';
+    if (em.obrigacao) return 'A compra é obrigatória: faz-se sozinha no fim do empréstimo, e a seguir negoceias o contrato com o jogador.';
+    if (this.m.comprometido(j, c)) return `${st.nomes[j]} já assinou um pré-contrato com o ${w.clubes[this.m.contratos.preContrato[j]].nome}.`;
+    const pb = proibicaoContratar(w.economia, c);
+    return pb ? `${pb.texto} Dura ${pb.ate}.` : null;
+  }
+
+  /** Exercer a opção de compra (31/12/2026): negoceia-se primeiro o contrato com o jogador; com acordo, paga-se o valor
+   *  fixado no empréstimo e ele fica. Sem acordo, nada se paga e o empréstimo continua. */
+  private abrirOpcao(j: number, dia: number): NegUtilizador {
+    const imp = this.impedimentoOpcao(j), em = this.m.contratos.emprestimo.get(j);
+    if (imp || !em) throw new Error(imp ?? 'O jogador não está emprestado.');
+    this.verificarFfp(em.opcao);
+    return this.negContrato('opcao', j, em.dono, em.opcao, dia, `Opção de compra ao ${this.w.clubes[em.dono].nome}: ${fE(em.opcao)}`);
+  }
+
+  /** Contrato novo de quem chegou por obrigação de compra: a compra já está feita; sem acordo fica o contrato provisório. */
+  contratoDepoisDaCompra(j: number, dono: number, dia: number): NegUtilizador {
+    const n = this.negContrato('novo_contrato', j, this.clube, 0, dia, dono === this.clube ? 'Conversas retomadas' : `Obrigação de compra cumprida com o ${this.w.clubes[dono].nome}`);
+    if (dono !== this.clube) {
+      this.st.fimContrato[j] = fimDeEpoca(this.w, this.clube, dia + 60, EMPRESTIMOS.provisorio_anos);
+      this.avisar(dia, `${this.st.nomes[j]} já é teu jogador. Negoceia agora o contrato dele: até haver acordo fica com um provisório até ${new Date(this.st.fimContrato[j] * 864e5).getUTCFullYear()}.`);
+    }
+    return n;
+  }
+
+  private negContrato(tipo: TipoNeg, j: number, vendedor: number, acordo: number, dia: number, texto: string): NegUtilizador {
+    const n: NegUtilizador = { id: ++this.seq, tipo, jogador: j, vendedor, fase: 'jogador', ronda: 1, tensao: NJ.tensao_inicial, fala: '', inicio: dia,
+      pedido: acordo, piso: acordo, acordo, ultimaClube: null, emprestimo: null, pede: null, pede0: null, ultimaJogador: null, negocio: null, historico: [{ dia, texto }] };
+    this.paraJogador(n, dia);
+    this.negs.push(n);
+    return n;
+  }
+
+  /** Acordo com o jogador: paga-se a opção e ele assina já. */
+  private exercerOpcao(n: NegUtilizador, p: PropostaJogador, dia: number) {
+    const j = n.jogador, em = this.m.contratos.emprestimo.get(j), imp = this.impedimentoOpcao(j);
+    if (imp || !em) return this.falhar(n, dia, imp ?? 'O empréstimo já acabou.');
+    this.verificarFfp(em.opcao);
+    const neg = this.m.comprarEmprestado(j, this.clube, em, dia, 'exerce a opção', Rng.de(this.w.semente, 'opcao-util', this.st.ids[j], dia), {
+      termos: { parcelas: 'vista', vendaFutura: 0, troca: null, premio: p.premio, agente: p.agente, anos: p.anos, clausula: p.clausula, bonus: p.bonus }, salario: p.salario, estatuto: NJ.estatuto[p.papel] });
+    n.negocio = neg.id;
+    n.historico.push({ dia, texto: `Opção de compra exercida: ${fE(em.opcao)}` });
+    if (neg.estado === 'recompra') { n.fase = 'registo'; n.fala = 'Acordo fechado. Outro clube tem a recompra do jogador e decide nos próximos dias.'; }
+    else { n.fase = 'concluida'; n.fala = `${this.st.nomes[j]} é jogador do clube até ${new Date(this.st.fimContrato[j] * 864e5).getUTCFullYear()}.`; }
+    return n;
+  }
+
+  /** O empréstimo acabou sem a opção exercida: as conversas acabam e fica o aviso. */
+  fimDaOpcao(j: number, em: Emprestimo, dia: number) {
+    for (const n of this.negs) if (n.jogador === j && n.tipo === 'opcao' && n.fase === 'jogador') this.falhar(n, dia, 'O empréstimo acabou sem acordo.');
+    if (em.opcao > 0) this.avisar(dia, `Acabou o empréstimo de ${this.st.nomes[j]}: não exerceste a opção de compra (${fE(em.opcao)}) e ele volta ao ${this.w.clubes[em.dono].nome}.`);
+  }
+
+  /** Semana: opções de compra a acabar (uma mensagem por empréstimo, com o botão para a exercer). */
+  private avisosOpcao(dia: number) {
+    for (const [j, em] of this.m.contratos.emprestimo) {
+      if (em.avisoOpcao || !(em.opcao > 0) || em.obrigacao || this.st.clube[j] !== this.clube || em.dono === this.clube || em.ate - dia > EMPRESTIMOS.aviso_opcao_dias) continue;
+      em.avisoOpcao = true;
+      const st = this.st, ate = new Date(em.ate * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' });
+      this.w.gabinete?.publicar({ dia, autor: 'recrutamento', quem: j, tipo: 'opcao', titulo: `Opção de compra: ${st.nomes[j]}`, linhas: [
+        `O empréstimo do ${this.w.clubes[em.dono].nome} acaba a ${ate}. Podemos ficar com ele por ${fE(em.opcao)}.`,
+        'Primeiro acertas o contrato com o jogador; só pagas se houver acordo. Sem decisão tua até lá, ele volta ao dono.'] });
+    }
+  }
+
   private paraJogador(n: NegUtilizador, dia: number) {
     const st = this.st, j = n.jogador;
     let sal = salarioPedido(this.w, j, this.m.salarioMercado(j, this.clube, dia), dia);
     const papel = this.papelPedido(j, dia);
     let porque = '';
     // Renovação: nunca pede menos do que ganha, e o descontentamento encarece.
-    if (n.tipo === 'renovacao') sal = Math.max(sal, st.salario[j]) * (1 + this.m.contratos.descontentamento[j] / 200);
+    if (n.tipo === 'renovacao' || n.tipo === 'novo_contrato') sal = Math.max(sal, st.salario[j]) * (1 + this.m.contratos.descontentamento[j] / 200);
     else ({ sal, porque } = this.salarioMudanca(j, sal, papel, n.tipo === 'livre' ? (this.m.contratos.salarioAnterior.get(j) ?? 0) : st.salario[j], n.vendedor));
     // Director desportivo (Prompt 31): ±5% no salário e na comissão (a renovação nunca desce do que ganha).
     const fdd = factorSalarios(this.w, this.clube);
@@ -588,7 +667,8 @@ export class MercadoUtilizador {
     if (av.bonusInvalido) { n.fala = `Agente: "Jogos sem sofrer golos é só para guarda-redes e defesas."`; return n; }
     if (av.ok) {
       n.historico.push({ dia, texto: `${nome} aceita: ${fE(p.salario)}/ano, ${p.papel.toLowerCase()}, ${p.anos} ${p.anos === 1 ? 'ano' : 'anos'}` });
-      if (n.tipo === 'renovacao') return this.renovar(n, p, dia);
+      if (n.tipo === 'renovacao' || n.tipo === 'novo_contrato') return this.renovar(n, p, dia);
+      if (n.tipo === 'opcao') return this.exercerOpcao(n, p, dia);
       if (n.tipo === 'pre_contrato') return this.assinarPreContrato(n, p, dia);
       const u = n.ultimaClube;
       return this.registar(n, dia, { parcelas: u?.parcelas ?? 'vista', vendaFutura: u?.vendaFutura ?? 0, troca: u?.troca ?? null, premio: p.premio, agente: p.agente, anos: p.anos, clausula: p.clausula, bonus: p.bonus }, p);
@@ -681,9 +761,12 @@ export class MercadoUtilizador {
 
   /** Renovação aceite: contrato novo já (salário, anos, papel, cláusula, bónus); prémio e agente pagos agora. */
   private renovar(n: NegUtilizador, p: PropostaJogador, dia: number) {
-    const st = this.st, k = this.m.contratos, j = n.jogador, s = this.w.economia!.clubes;
+    const st = this.st, k = this.m.contratos, j = n.jogador, s = this.w.economia!.clubes, novo = n.tipo === 'novo_contrato';
+    if (st.clube[j] !== this.clube) return this.falhar(n, dia, 'O jogador já não é do clube.');
+    if (this.m.comprometido(j)) return this.falhar(n, dia, `${st.nomes[j]} já assinou um pré-contrato com outro clube.`);
     st.salario[j] = p.salario;
-    st.fimContrato[j] = fimRenovacao(this.w, this.clube, st.fimContrato[j], dia, p.anos); // os anos somam-se ao contrato actual
+    // Os anos somam-se ao contrato actual (depois de uma obrigação de compra contam-se de agora: o contrato é novo).
+    st.fimContrato[j] = novo ? fimDeEpoca(this.w, this.clube, dia + 60, p.anos) : fimRenovacao(this.w, this.clube, st.fimContrato[j], dia, p.anos);
     k.estatuto[j] = ESTATUTOS.indexOf(NJ.estatuto[p.papel]);
     k.descontentamento[j] = 0;
     this.m.bonus(j);
@@ -695,7 +778,7 @@ export class MercadoUtilizador {
     this.m.recalcularFolha(this.clube);
     st.moral[j] = Math.min(20, st.moral[j] + 2);
     n.fase = 'concluida';
-    n.fala = `${st.nomes[j]} renovou até ${new Date(st.fimContrato[j] * 864e5).getUTCFullYear()}.`;
+    n.fala = `${st.nomes[j]} ${novo ? 'assinou' : 'renovou'} até ${new Date(st.fimContrato[j] * 864e5).getUTCFullYear()}.`;
     return n;
   }
 
@@ -755,7 +838,7 @@ export class MercadoUtilizador {
   /** Acordo completo: o negócio segue para os exames e o registo no motor do mercado (na semana seguinte). */
   private registar(n: NegUtilizador, dia: number, termos: TermosUtilizador | null, p?: PropostaJogador) {
     const m = this.m, st = this.st;
-    const neg = m.abrir(n.tipo === 'renovacao' ? 'livre' : n.tipo, n.jogador, this.clube, dia, n.acordo, n.acordo, {} as never);
+    const neg = m.abrir(n.tipo === 'renovacao' || n.tipo === 'novo_contrato' || n.tipo === 'opcao' ? 'livre' : n.tipo, n.jogador, this.clube, dia, n.acordo, n.acordo, {} as never);
     if (!neg) return this.falhar(n, dia, 'Já há um negócio aberto por este jogador.');
     neg.estado = 'exames';
     neg.pedido = n.acordo;
@@ -778,6 +861,7 @@ export class MercadoUtilizador {
   semana(segunda: number) {
     const m = this.m;
     this.agentes(segunda);
+    this.avisosOpcao(segunda);
     for (const n of this.negs) {
       if (n.fase !== 'registo' || n.negocio === null) continue;
       const neg = m.concluidos.find((x) => x.id === n.negocio) ?? m.negocios.find((x) => x.id === n.negocio);

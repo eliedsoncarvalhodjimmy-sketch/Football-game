@@ -250,6 +250,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'camisolas' ? `<div class="reu-accoes"><button class="btn prim" data-ir="financas">Ver as vendas em Finanças</button></div>`
     : m.tipo === 'emprestados' ? `<div class="reu-accoes"><button class="btn prim" data-ir="emprestados">Ver os emprestados no Plantel</button></div>`
     : m.tipo === 'contrato' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:renovacao">Propor renovação</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
+    : m.tipo === 'opcao' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:opcao">Exercer a opção</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
     : m.cand ? htmlCandidatura(m.cand)
     : m.bil ? htmlBilhetes(m.bil)
     : m.bilRes ? htmlResultado(m.bilRes)

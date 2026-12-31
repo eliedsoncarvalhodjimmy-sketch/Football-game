@@ -80,6 +80,9 @@ export const DIREITOS = {
 /** Empréstimos: minutos garantidos opcionais, limites por clube, opção e obrigação de compra. */
 export const EMPRESTIMOS = {
   max_recebidos: 6,
+  /** 31/12/2026: o clube do utilizador é avisado x dias antes do fim de um empréstimo com opção de compra; depois de uma
+   *  obrigação cumprida, o jogador fica com um contrato provisório de y épocas até se negociar o novo. */
+  aviso_opcao_dias: 75, provisorio_anos: 2,
   max_cedidos: 12,
   /** Fracção do salário paga pelo clube que recebe. */
   salario_receptor: [0.5, 1] as [number, number],

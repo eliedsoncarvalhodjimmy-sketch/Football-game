@@ -705,11 +705,19 @@ export class Mercado {
     if (this.caidosFecho.length > 2000) this.caidosFecho.splice(0, 1000);
   }
 
+  /** Assinou um pré-contrato com outro clube (31/12/2026): não renova, não se vende nem se empresta a mais ninguém. */
+  comprometido(j: number, comprador = -1): boolean {
+    const p = this.contratos.preContrato[j];
+    return p !== undefined && p >= 0 && p !== comprador && p !== this.w.jogadores!.clube[j];
+  }
+
   abrir(tipo: TipoNegocio, j: number, comprador: number, dia: number, oferta: number, maximo: number, rng: Rng): Negocio | null {
     const st = this.w.jogadores!;
     if (negociosDoJogador(this, j).some((n) => n.comprador === comprador)) return null;
     // Emprestado (19/12/2026): ninguém o contrata nem o pede emprestado até voltar ao dono (o pré-contrato é com o jogador).
     if (tipo !== 'pre_contrato' && tipo !== 'livre' && this.contratos.emprestimo.has(j)) return null;
+    // Pré-contrato assinado (31/12/2026): está comprometido; só o clube com quem assinou o pode contratar já.
+    if (this.comprometido(j, comprador)) return null;
     // Recém-contratado (19/12/2026): só se vende depois de 6 meses de contrato.
     if ((tipo === 'transferencia' || tipo === 'clausula') && this.vendivelEm(j) > dia) return null;
     // Proibição de contratar (src/club/proibicao.ts): o clube não abre negócios de entrada.
@@ -760,6 +768,7 @@ export class Mercado {
     const cn = w.clubes[n.comprador].nome;
     const rival = this.interessados(n.jogador);
     if (n.tipo !== 'pre_contrato' && n.tipo !== 'livre' && (n.estado === 'oferta' || n.estado === 'termos' || n.estado === 'exames') && this.contratos.emprestimo.has(n.jogador)) return this.falhar(n, `${st.nomes[n.jogador]} está emprestado`);
+    if (this.comprometido(n.jogador, n.comprador)) return this.falhar(n, `${st.nomes[n.jogador]} já assinou um pré-contrato com o ${w.clubes[this.contratos.preContrato[n.jogador]].nome}`);
     if (n.estado === 'oferta') {
       if (n.tipo === 'emprestimo' && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} não empresta: plantel no mínimo`);
       // DECISIONS 265: o empréstimo acaba no fim da época do clube que recebe; não pode ir além do contrato com o dono
@@ -1340,6 +1349,7 @@ export class Mercado {
     // IA: novas abordagens (compras e empréstimos na janela; livres sempre que faltam jogadores).
     conhecerElegiveis(w, segunda);
     this.emprestimosAMeio(segunda);
+    this.preContratosVencidos(segunda);
     this.devolucoesPorLesao(segunda);
     this.abordagens(segunda, rng);
     this.colocarEmprestimos(segunda, rng);
@@ -1989,7 +1999,10 @@ export class Mercado {
       return;
     }
     const rng = Rng.de(w.semente, 'fim-emprestimo', st.ids[j], dia);
-    if (em.opcao > 0 && st.ovrNat(j) >= 50 && rng.chance(0.4) && !proibicaoContratar(w.economia, c) && w.economia!.clubes.caixa[c] > em.opcao) {
+    // 31/12/2026: no clube do utilizador é ele que decide a opção (antes do fim); sem a exercer, o jogador volta ao dono.
+    const doUtil = !!this.util && c === this.util.clube;
+    if (doUtil) this.util!.fimDaOpcao(j, em, dia);
+    if (!doUtil && em.opcao > 0 && st.ovrNat(j) >= 50 && rng.chance(0.4) && !proibicaoContratar(w.economia, c) && w.economia!.clubes.caixa[c] > em.opcao) {
       this.comprarEmprestado(j, c, em, dia, 'exerce a opção', rng);
     } else {
       k.emprestimo.delete(j);
@@ -2000,10 +2013,11 @@ export class Mercado {
     }
   }
 
-  /** Compra do emprestado pelo valor acordado no empréstimo. */
-  private comprarEmprestado(j: number, c: number, em: Emprestimo, dia: number, accao: string, rng: Rng) {
+  /** Compra do emprestado pelo valor acordado no empréstimo. `acordo`: contrato que o utilizador negociou com o jogador. */
+  comprarEmprestado(j: number, c: number, em: Emprestimo, dia: number, accao: string, rng: Rng, acordo?: { termos: TermosUtilizador; salario: number; estatuto: Negocio['estatuto'] }): Negocio {
     const w = this.w, st = w.jogadores!;
     const n: Negocio = { id: ++this.seq, tipo: 'transferencia', jogador: j, vendedor: em.dono, comprador: c, estado: 'registo', oferta: em.opcao, pedido: em.opcao, maximo: em.opcao, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${w.clubes[c].nome} ${accao} de compra (${M(em.opcao)})` }] };
+    if (acordo) { n.util = acordo.termos; n.salario = acordo.salario; n.estatuto = acordo.estatuto; }
     this.contratos.emprestimo.delete(j);
     st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);
     // Com recompra de outro clube, o titular é notificado (o negócio espera na fila); senão conclui já.
@@ -2014,6 +2028,7 @@ export class Mercado {
       this.concluir(n, rng);
       if (st.clube[j] === c) { st.entrosamento[j] = ent; this.contratos.chegada[j] = ch; }
     }
+    return n;
   }
 
   /** A obrigação de compra cumpre-se sempre (é contratual): sem olhar ao caixa nem à proibição de contratar. */
@@ -2022,6 +2037,8 @@ export class Mercado {
     const avisa = this.util && (c === this.util.clube || em.dono === this.util.clube);
     this.comprarEmprestado(j, c, em, dia, 'cumpre a obrigação', Rng.de(w.semente, 'obrigacao', st.ids[j], dia));
     if (avisa) this.util!.avisar(dia, `Abriu a janela: o ${w.clubes[c].nome} cumpriu a obrigação de compra de ${st.nomes[j]} (${M(em.opcao)}).`);
+    // 31/12/2026: a compra é contratual, o contrato com o jogador não: o utilizador negoceia-o a seguir.
+    if (this.util && c === this.util.clube && st.clube[j] === c) this.util.contratoDepoisDaCompra(j, em.dono, dia);
   }
 
   /** Obrigações de compra à espera da janela (corre todos os dias): cumprem-se no dia em que a janela do comprador abre. */
@@ -2086,8 +2103,9 @@ export class Mercado {
   }
 
   /** Contrato que acaba: segue para o clube do pré-contrato ou fica livre. */
-  private expirar(j: number, c: number, dia: number) {
+  expirar(j: number, c: number, dia: number) {
     const w = this.w, st = w.jogadores!, k = this.contratos, pre = k.preContrato[j];
+    w.academia?.sair(j);
     w.plantel[c] = w.plantel[c].filter((x) => x !== j);
     if (pre >= 0 && pre !== c) {
       const n: Negocio = { id: ++this.seq, tipo: 'livre', jogador: j, vendedor: -1, comprador: pre, estado: 'registo', oferta: 0, pedido: 0, maximo: 0, salario: k.salarioPreContrato.get(j) ?? st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${st.nomes[j]} chega ao ${w.clubes[pre].nome} com o pré-contrato` }] };
@@ -2098,6 +2116,19 @@ export class Mercado {
     } else {
       this.tornarLivre(j, dia);
       this.estat.expirados++;
+    }
+  }
+
+  /** Pré-contratos cujo contrato já acabou e que a passagem de época não apanhou (clube fora das ligas em jogo, contrato que
+   *  acaba a meio da época): o jogador muda-se já (31/12/2026). */
+  private preContratosVencidos(dia: number) {
+    const st = this.w.jogadores!, k = this.contratos;
+    for (const j of [...k.salarioPreContrato.keys()].sort((a, b) => a - b)) {
+      const c = st.clube[j], pre = k.preContrato[j];
+      if (!(pre >= 0) || c < 0 || c === pre) { k.salarioPreContrato.delete(j); this.termosPreContrato.delete(j); if (pre >= 0) k.preContrato[j] = -1; continue; }
+      if (st.fimContrato[j] >= dia || k.emprestimo.has(j)) continue;
+      this.expirar(j, c, dia);
+      this.recalcularFolha(c);
     }
   }
 

@@ -87,7 +87,7 @@ export function htmlMercado(v: VistaMercado, ui: UiMercado) {
 }
 
 function negociacoesFeitas(v: VistaMercado) {
-  return `<section class="c s12"><h2>As tuas negociações</h2>${v.feitas.length ? v.feitas.map((n) => `<div class="linha-kv clic" data-neg-abrir="${n.id}"><span><b>${esc(n.nome)}</b> <span class="muted">${esc(n.clube)} · ${({ transferencia: 'compra', emprestimo: 'empréstimo', livre: 'livre', clausula: 'cláusula', renovacao: 'renovação', pre_contrato: 'pré-contrato' } as Record<string, string>)[n.tipo]}</span></span><span class="chip ${n.fase === 'concluida' ? 'bom' : ['rompeu', 'rompeu_jogador', 'falhou', 'desistiu'].includes(n.fase) ? 'mau' : 'aviso'}">${n.texto}</span></div>`).join('') : '<div class="rot">Ainda não negociaste nenhum jogador. Abre a ficha de um jogador ou usa as listas acima.</div>'}</section>`;
+  return `<section class="c s12"><h2>As tuas negociações</h2>${v.feitas.length ? v.feitas.map((n) => `<div class="linha-kv clic" data-neg-abrir="${n.id}"><span><b>${esc(n.nome)}</b> <span class="muted">${esc(n.clube)} · ${({ transferencia: 'compra', emprestimo: 'empréstimo', livre: 'livre', clausula: 'cláusula', renovacao: 'renovação', pre_contrato: 'pré-contrato', opcao: 'opção de compra', novo_contrato: 'novo contrato' } as Record<string, string>)[n.tipo]}</span></span><span class="chip ${n.fase === 'concluida' ? 'bom' : ['rompeu', 'rompeu_jogador', 'falhou', 'desistiu'].includes(n.fase) ? 'mau' : 'aviso'}">${n.texto}</span></div>`).join('') : '<div class="rot">Ainda não negociaste nenhum jogador. Abre a ficha de um jogador ou usa as listas acima.</div>'}</section>`;
 }
 
 /** Contra-proposta a um pedido de empréstimo (17/12/2026): duração, % do salário e cláusula de compra. */
@@ -147,7 +147,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
     <div class="np-nome">${esc(p.nome.split(' ').slice(0, -1).join(' '))} <b>${esc(p.nome.split(' ').slice(-1)[0])}</b></div>`;
   const orc = `<div class="np-orc"><span style="width:28px;height:28px;display:grid;place-items:center;flex:none">${svg('financas')}</span><div><div class="np-l"><span>Orçamento de transferências</span><b>${fE(v.orcamento.transferencias)}</b></div><div class="np-l"><span>Folga salarial</span><b>${fE(v.orcamento.salarialLivre)}/ano</b></div></div></div>`;
   if (n.fase !== 'clube' && n.fase !== 'jogador') {
-    const fim: Record<string, string> = { registo: 'Acordo fechado: faltam os exames médicos e o registo (na semana que vem).', concluida: n.tipo === 'renovacao' || n.tipo === 'pre_contrato' ? n.fala : `${p.nome} assinou pelo teu clube.`, rompeu: `${v.vendedor} terminou a negociação: a tensão chegou ao limite.`, rompeu_jogador: n.tipo === 'pre_contrato' && n.ronda <= 1 ? n.fala : 'O agente terminou as conversas: o jogador não quer vir.', desistiu: 'Terminaste a negociação.', falhou: n.fala };
+    const fim: Record<string, string> = { registo: 'Acordo fechado: faltam os exames médicos e o registo (na semana que vem).', concluida: ['renovacao', 'pre_contrato', 'opcao', 'novo_contrato'].includes(n.tipo) ? n.fala : `${p.nome} assinou pelo teu clube.`, rompeu: `${v.vendedor} terminou a negociação: a tensão chegou ao limite.`, rompeu_jogador: n.tipo === 'pre_contrato' && n.ronda <= 1 ? n.fala : n.tipo === 'novo_contrato' ? 'O agente terminou as conversas: fica com o contrato provisório.' : 'O agente terminou as conversas: o jogador não quer vir.', desistiu: 'Terminaste a negociação.', falhou: n.fala };
     return cab + `<div class="grelha"><section class="c s12"><div class="painel-cab"><span class="ic">${svg('troca')}</span><div><h3>${esc(fim[n.fase] ?? n.fala)}</h3><div class="rot">${esc(n.fala)}</div></div>${['rompeu', 'rompeu_jogador', 'desistiu', 'falhou'].includes(n.fase) ? `<button class="btn" style="margin-left:auto" data-negociar="${p.id}:${n.tipo}">Tentar de novo</button>` : ''}</div></section>${hist}</div>`;
   }
   const cena = (ops: string) => `<div class="neg2-cena"><img src="./img/negociacao-${n.ronda % 2 ? (n.fase === 'clube' ? 2 : 1) : (n.fase === 'clube' ? 1 : 2)}.jpg" alt="Negociação">
@@ -200,7 +200,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
   // Na renovação os anos somam-se ao contrato actual (27/12/2026): mostra-se até quando fica.
   const dur = `${fimR ? '+' : ''}${ct.anos} ${ct.anos === 1 ? 'ano' : 'anos'}${fimR ? ` (até ${fimR})` : ''}`;
   return cab + `<div class="grelha"><section class="c s12 neg2">${cena(`<button class="neg2-op prim" data-neg="enviar">Enviar proposta</button><button class="neg2-op" data-neg="papel">Papel: ${ct.papel}</button><button class="neg2-op" data-neg="anos">Duração: ${dur}</button><button class="neg2-op" data-neg="clausula">Cláusula de rescisão: ${ct.clausula ? 'sim' : 'não'}</button><button class="neg2-op" data-neg="bonus">Bónus por objectivos: ${b ? 'sim' : 'não'}</button>`)}
-    <aside class="neg2-painel">${orc}<div class="np-tit">${n.tipo === 'renovacao' ? 'Renovação' : n.tipo === 'pre_contrato' ? 'Pré-contrato' : 'Proposta ao jogador'} / <span>Contrato</span></div>${jog}
+    <aside class="neg2-painel">${orc}<div class="np-tit">${n.tipo === 'renovacao' ? 'Renovação' : n.tipo === 'pre_contrato' ? 'Pré-contrato' : n.tipo === 'opcao' ? `Opção de compra (${fM(n.acordo)})` : n.tipo === 'novo_contrato' ? 'Novo contrato' : 'Proposta ao jogador'} / <span>Contrato</span></div>${jog}
       <div class="np-l np-pad"><span>Salário actual</span><b>${p.salarioActual ? `${fE(p.salarioActual)}/ano` : '—'}</b></div>
       <div class="np-sec"><span class="np-ic">✎</span>Contrato</div>
       <div class="np-l np-pad"><span>Papel no plantel</span><b>${ct.papel} <small class="muted">(pede ${pe.papel})</small></b></div>
@@ -390,12 +390,15 @@ function htmlMudarNumero(id: string, x: { ocupados: { n: number; nome: string }[
   return `<div class="menu-num">${x.pedido ? `<span class="chip aviso">Pede o n.º ${x.pedido}</span>` : ''}<select data-num-sel="${id}" aria-label="Número da camisola" ${x.fechada ? 'disabled' : ''}>${ops}</select><button class="btn" data-mudar-numero="${id}" ${x.fechada ? `disabled title="${esc(x.fechada)}"` : ''}>Mudar número</button>${x.fechada ? `<span class="rot">${esc(x.fechada)}</span>` : ''}</div>`;
 }
 
-export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean } | null, id: string, meu: boolean, janelaAberta = true,
+export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociacao: number | null; clausula: number; livre: boolean; emprestavel: boolean; vendivelEm?: string; renovar?: string | null; paraEmprestar?: boolean; rescisao?: { custo: number; impedimento: string | null }; devolver?: boolean; preContrato?: boolean; opcaoCompra?: number; contratoAberto?: boolean; comprometido?: string } | null, id: string, meu: boolean, janelaAberta = true,
   numeros?: { ocupados: { n: number; nome: string }[]; pedido: number | null; actual: number; fechada?: string | null }) {
   if (!m) return '';
   // Renovação (15/12/2026): abre a negociação dos termos com o agente (a mesma do Escritório), nunca renova de imediato.
   const renov = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
     : m.renovar === undefined ? '' : `<button class="btn prim" data-negociar="${id}:renovacao" ${m.renovar ? `disabled title="${esc(m.renovar)}"` : ''}>Propor renovação</button>`;
+  // Opção de compra do emprestado e contrato por acertar (31/12/2026): botão próprio, fora do menu.
+  const compra = !meu || m.negociacao !== null ? '' : m.opcaoCompra ? `<button class="btn prim" data-negociar="${id}:opcao" title="Acertas o contrato com o jogador e só pagas se houver acordo">Exercer a opção de compra (${fM(m.opcaoCompra)})</button>`
+    : m.contratoAberto ? `<button class="btn prim" data-negociar="${id}:novo_contrato">Negociar o contrato</button>` : '';
   // Menu «Acções» (17/12/2026): renovar, vender, emprestar e rescindir num só botão.
   if (meu) {
     const r = m.rescisao;
@@ -407,7 +410,7 @@ export function acoesJogador(m: { listado: boolean; shortlist: boolean; negociac
       m.devolver ? `<button class="btn" data-devolver="${id}">Devolver ao clube dono (lesão grave)</button>` : '',
       '<button class="btn" data-ver-nomeacoes="1">Prémios</button>',
       r ? `<button class="btn perigo" data-rescindir="${id}" data-custo="${r.custo}" ${r.impedimento ? `disabled title="${esc(r.impedimento)}"` : ''}>Rescindir contrato</button>` : ''].filter(Boolean).join('');
-    return `<details class="menu-acoes"><summary class="btn prim">Acções ▾</summary><div class="menu-acoes-lista">${itens.replace(/class="btn prim"/g, 'class="btn"')}</div></details>`;
+    return `${compra}<details class="menu-acoes"><summary class="btn ${compra ? '' : 'prim'}">Acções ▾</summary><div class="menu-acoes-lista">${itens.replace(/class="btn prim"/g, 'class="btn"')}</div></details>`;
   }
   const neg = m.negociacao !== null ? `<button class="btn prim" data-neg-abrir="${m.negociacao}">Ver negociação</button>`
     : m.livre ? `<button class="btn prim" data-negociar="${id}:livre">Contratar (livre)</button>`

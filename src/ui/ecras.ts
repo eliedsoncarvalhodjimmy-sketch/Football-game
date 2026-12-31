@@ -1,5 +1,6 @@
 // Ecrãs da Parte A2 (desenho do protótipo, dados reais do motor): Início, Plantel, Ficha do jogador e Táctica.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
+import { dobra } from './dobra.ts';
 import { textoPrevisao, textoPublico, textoReceita } from './publico.ts';
 import { htmlEntrosamento } from './ecrasA4.ts';
 import type { Resumo, Zona } from '../jogo/sessao.ts';
@@ -100,6 +101,18 @@ export function cabecalhoPlantel(n: { principal: number; sub21: number; sub18: n
 
 const estadoChip = (p: LinhaJogador) => (p.estado === 'lesionado' ? `<span class="chip mau">${esc(p.estadoTexto)}</span>` : p.estado === 'suspenso' ? `<span class="chip aviso">${esc(p.estadoTexto)}</span>` : '<span class="chip bom">Apto</span>');
 
+/** Cláusulas de rescisão do plantel (31/12/2026): quem tem, quanto é, e se está barata face ao valor de mercado. */
+export function htmlClausulas(v: VistaPlantel): string {
+  const com = [...v.principal, ...v.sub21, ...v.sub18].filter((p) => p.clausula).sort((a, b) => a.clausula! / Math.max(1, a.valor ?? 1) - b.clausula! / Math.max(1, b.valor ?? 1));
+  const n = com.length, risco = com.filter((p) => p.clausula! < (p.valor ?? 0) * 1.25).length;
+  const linhas = com.map((p) => {
+    const r = p.clausula! / Math.max(1, p.valor ?? 1);
+    return `<button class="claus" data-jogador="${p.id}">${rosto(p.rosto, 32)}<span class="claus-n"><b>${esc(p.nome)}</b><small>${p.pos} · ${p.idade} anos${p.escalao === 'principal' ? '' : ` · ${p.escalao === 'sub21' ? 'Sub-21' : 'Sub-18'}`} · contrato até ${p.fimContrato ?? '—'}</small></span><span class="claus-v"><b>${fM(p.clausula!)}</b><small class="${r < 1.25 ? 'mau' : ''}">vale ${fM(p.valor ?? 0)}</small></span></button>`;
+  }).join('');
+  return dobra('plantel:clausulas', 'Cláusulas de rescisão', n ? `${linhas}<div class="rot">Quem pagar o valor leva o jogador, se ele quiser ir. Primeiro as mais baixas para o que o jogador vale. Mudam-se na renovação.</div>` : '<div class="rot">Nenhum jogador teu tem cláusula: só sai se aceitares a proposta.</div>',
+    { resumo: n ? `${n} ${n === 1 ? 'jogador tem' : 'jogadores têm'} cláusula${risco ? ` · ${risco} perto do valor de mercado` : ''}` : 'Nenhum jogador tem cláusula', classe: 'c' });
+}
+
 export function htmlPlantel(v: VistaPlantel, ui: UiPlantel) {
   const n = { principal: v.principal.length, sub21: v.sub21.length, sub18: v.sub18.length, emprestados: v.emprestados.length };
   const cab = cabecalhoPlantel(n, ui);
@@ -131,10 +144,10 @@ export function htmlPlantel(v: VistaPlantel, ui: UiPlantel) {
       <label class="cap-sel">Capitão <select data-capitao="1" aria-label="Escolher capitão"><option value="">Treinador escolhe</option>${v.principal.map((p) => `<option value="${p.id}" ${k.escolhido && p.id === k.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label></div>
       <div class="cap-linha"><span class="muted">Satisfação do capitão com o presidente</span><div class="ped-barra"><i style="width:${k.satisfacao}%;background:${k.satisfacao >= 60 ? 'var(--bom)' : k.satisfacao >= 35 ? 'var(--aviso)' : 'var(--mau)'}"></i><span>${k.satisfacao}%</span></div>
       ${k.pendentes ? `<button class="btn prim" data-ir="reunioes">${k.pendentes} pedido${k.pendentes > 1 ? 's' : ''} do balneário por responder</button>` : ''}</div></section>` : '';
-  return `${cab}${capBox}${resumoCondicao(v.principal)}<div class="filtros"><input id="f-pesq" type="search" placeholder="Pesquisar no plantel…" value="${esc(ui.pesquisa)}" aria-label="Pesquisar no plantel"><div class="seg" role="group" aria-label="Posição">${Object.keys(GRUPOS).map((g) => `<button data-filtro="${g}" class="${g === ui.filtro ? 'on' : ''}">${g}</button>`).join('')}</div></div>
+  return `${cab}${capBox}${htmlClausulas(v)}${resumoCondicao(v.principal)}<div class="filtros"><input id="f-pesq" type="search" placeholder="Pesquisar no plantel…" value="${esc(ui.pesquisa)}" aria-label="Pesquisar no plantel"><div class="seg" role="group" aria-label="Posição">${Object.keys(GRUPOS).map((g) => `<button data-filtro="${g}" class="${g === ui.filtro ? 'on' : ''}">${g}</button>`).join('')}</div></div>
   <section class="c"><div class="tab-wrap"><table>
-    <thead><tr><th class="r">#</th><th>Nome</th><th>Condição</th><th>Nac.</th><th>Pos.</th><th class="r">Idade</th><th class="r">OVR</th><th class="r">Valor</th><th class="r">J</th><th class="r">G</th><th class="r">A</th><th class="r">Cartões</th><th class="r">Moral</th><th>Forma</th><th class="r">Contrato</th><th class="r">Salário</th><th>Estado</th></tr></thead>
-    <tbody>${lista.map((p) => `<tr class="clic" data-jogador="${p.id}"><td class="r muted">${p.numero ?? ''}</td><td><span class="nome-av">${rosto(p.rosto, 28)}<b>${esc(p.nome)}</b>${p.id === capId ? ' <span class="cap-c" title="Capitão">C</span>' : ''}${p.academia ? ` ${SELO_ACADEMIA}` : ''}</span></td><td>${condCel(p)}</td><td class="muted">${esc(p.pais)}</td><td>${p.pos}</td><td class="r">${p.idade}</td><td class="r"><span class="ovr ${corOvr(p.ovr)}">${p.ovr}</span></td><td class="r">${fM(p.valor ?? 0)}</td><td class="r">${p.jogos}</td><td class="r">${p.golos}</td><td class="r">${p.assist}</td><td class="r">${p.amarelos ? `<span style="color:var(--c-uel)">▮</span>${p.amarelos}` : '0'}${p.vermelhos ? ` <span style="color:var(--mau)">▮</span>${p.vermelhos}` : ''}</td><td class="r">${p.moral}</td><td>${p.forma.length ? p.forma.slice(-3).map(v1).join(' · ') : '<span class="muted">—</span>'}</td><td class="r">${p.fimContrato ?? '—'}</td><td class="r sal">${salTxt(p.salario)}</td><td>${estadoChip(p)}</td></tr>`).join('') || '<tr><td colspan="17" class="muted">Nenhum jogador.</td></tr>'}</tbody>
+    <thead><tr><th class="r">#</th><th>Nome</th><th>Condição</th><th>Nac.</th><th>Pos.</th><th class="r">Idade</th><th class="r">OVR</th><th class="r">Valor</th><th class="r">J</th><th class="r">G</th><th class="r">A</th><th class="r">Cartões</th><th class="r">Moral</th><th>Forma</th><th class="r">Contrato</th><th class="r">Salário</th><th class="r">Cláusula</th><th>Estado</th></tr></thead>
+    <tbody>${lista.map((p) => `<tr class="clic" data-jogador="${p.id}"><td class="r muted">${p.numero ?? ''}</td><td><span class="nome-av">${rosto(p.rosto, 28)}<b>${esc(p.nome)}</b>${p.id === capId ? ' <span class="cap-c" title="Capitão">C</span>' : ''}${p.academia ? ` ${SELO_ACADEMIA}` : ''}</span></td><td>${condCel(p)}</td><td class="muted">${esc(p.pais)}</td><td>${p.pos}</td><td class="r">${p.idade}</td><td class="r"><span class="ovr ${corOvr(p.ovr)}">${p.ovr}</span></td><td class="r">${fM(p.valor ?? 0)}</td><td class="r">${p.jogos}</td><td class="r">${p.golos}</td><td class="r">${p.assist}</td><td class="r">${p.amarelos ? `<span style="color:var(--c-uel)">▮</span>${p.amarelos}` : '0'}${p.vermelhos ? ` <span style="color:var(--mau)">▮</span>${p.vermelhos}` : ''}</td><td class="r">${p.moral}</td><td>${p.forma.length ? p.forma.slice(-3).map(v1).join(' · ') : '<span class="muted">—</span>'}</td><td class="r">${p.fimContrato ?? '—'}</td><td class="r sal">${salTxt(p.salario)}</td><td class="r">${p.clausula ? fM(p.clausula) : '<span class="muted">—</span>'}</td><td>${estadoChip(p)}</td></tr>`).join('') || '<tr><td colspan="18" class="muted">Nenhum jogador.</td></tr>'}</tbody>
   </table></div></section>`;
 }
 
@@ -170,6 +183,7 @@ export function htmlJogador(v: VistaJogador, papelEscolhido?: string | null) {
         <div class="hj-lado">
           <div class="hj-cartao">${escudo(v.cores, 34)}<b>${esc(v.clube)}</b>
             ${v.emprestimo ? `<div class="hj-emprestado">${escudo(v.emprestimo.coresDono, 18)} Emprestado pelo <b>${esc(v.emprestimo.dono)}</b> até ${v.emprestimo.ate}${v.emprestimo.clausula ? ` · ${esc(v.emprestimo.clausula)}` : ''}</div>` : ''}
+            ${v.mercado?.comprometido ? `<div class="hj-emprestado">Pré-contrato assinado com o <b>${esc(v.mercado.comprometido)}</b></div>` : ''}
             ${v.mercado?.insatisfeito ? `<div class="hj-emprestado">${esc(v.mercado.insatisfeito[0].toUpperCase() + v.mercado.insatisfeito.slice(1))}</div>` : ''}
             <div class="hj-l"><span>Salário</span><b>${salTxt(p.salario)}</b></div><div class="hj-l"><span>Valor de mercado</span><b>${v.valor !== null ? fE(v.valor) : '—'}</b></div>
             <div class="hj-contrato">${p.fimContrato ? `Com contrato · até 30/06/${p.fimContrato}` : p.escalao !== 'principal' ? 'Jogador da formação' : 'Sem contrato'}</div></div>

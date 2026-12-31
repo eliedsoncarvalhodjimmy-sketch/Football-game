@@ -27,6 +27,7 @@ import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
 import { htmlInicio, htmlPlantel, cabecalhoPlantel, htmlJogador, htmlTactica, tabelaLiga, caixasRascunho, type UiPlantel, type Rascunho } from './ecras.ts';
 import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicial, type UiMercado, type UiAcademia, type RascNeg } from './ecrasA3.ts';
+import { ligarDobras } from './dobra.ts';
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
 import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.ts';
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
@@ -1005,6 +1006,7 @@ function ligarArrastar(alvo: HTMLElement) {
 
 /** Eventos do conteúdo (delegação): navegação, filtros do plantel, promoções e a táctica. */
 function ligarConteudo(alvo: HTMLElement) {
+  ligarDobras(alvo);
   ligarArrastar(alvo);
   ligarGraficoCarga(alvo);
   alvo.addEventListener('click', async (ev) => {

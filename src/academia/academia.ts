@@ -639,6 +639,8 @@ export class Academia {
         this.respeitarMaximo(em.dono, esc, dia, j);
       }
     }
+    // Pré-contrato com outro clube (31/12/2026): cumpre-se quando o contrato acaba, também nos escalões jovens.
+    if (mk) for (const j of [...this.sub18[c], ...this.sub21[c], ...this.reserva[c]]) if (mk.comprometido(j) && st.fimContrato[j] <= dia + 45) mk.expirar(j, c, dia);
     // Reserva (modo fm27): contrato a acabar → sai; os de 18+ ficam listados (empréstimo ou venda).
     for (const j of [...this.reserva[c]]) {
       if (st.fimContrato[j] > 0 && st.fimContrato[j] <= dia + 45) { this.libertar(j, dia); continue; }
@@ -811,6 +813,8 @@ export class Academia {
   /** Primeiro contrato profissional (aos 18): salário mínimo da liga/divisão, até aos 22; cláusula de aumento após N jogos. */
   contratoJunior(j: number, c: number, dia: number) {
     const w = this.w, st = w.jogadores!, m = w.mercado;
+    // Pré-contrato assinado com outro clube (31/12/2026): sai no fim do contrato, não recebe outro.
+    if (m?.comprometido(j)) return;
     const l = w.liga[c];
     const div = l >= 0 && w.ligas[l].regras.nivel > 1 ? CJ.divisao : 1;
     st.salario[j] = Math.round((CJ.base * (1 + (CJ.por_riqueza * indiceRiqueza(w, c)) / 100) * div) / 1000) * 1000;

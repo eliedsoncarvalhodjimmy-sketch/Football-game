@@ -12,6 +12,8 @@ export interface Emprestimo {
   lesaoVista?: number;
   /** 19/12/2026: o empréstimo acabou e a obrigação de compra espera pela abertura da janela seguinte. */
   aguardaObrigacao?: boolean;
+  /** 31/12/2026: o utilizador já foi avisado de que a opção de compra está a acabar. */
+  avisoOpcao?: boolean;
   /** Prompt 35: o dono pode chamá-lo de volta em Janeiro. */
   chamar?: boolean;
 }
