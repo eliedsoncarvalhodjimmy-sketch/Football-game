@@ -31,6 +31,7 @@ import { vistaFinais, type VistaFinais } from './vistaFinais.ts';
 import { vistaCurso, type VistaCurso } from './vistaCurso.ts';
 import { chamados } from '../match/criterio.ts';
 import { MAXIMO_JUVENIL } from '../config/academia.ts';
+import { imporFilosofia } from '../coaches/filosofia.ts';
 import { Juventude } from '../academia/juventude.ts';
 import { iniciarNossaAcademia, migrarNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
@@ -182,6 +183,8 @@ export type Comando =
   | { tipo: 'capitao'; jogador: string | null }
   // 19/12/2026: filosofia de jogo do clube do utilizador (um dos estilos).
   | { tipo: 'filosofiaJogo'; estilo: string }
+  // 31/12/2026: obriga o staff a seguir a filosofia do clube.
+  | { tipo: 'imporFilosofia' }
   // 18/12/2026: orientações ao treinador (activa false = retirar).
   | { tipo: 'focoTreino'; fase: string | null }
   | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string; /** Prompt 32: minutos (limitar), alvo (prioridade ou política de rotação). */ minutos?: number; alvo?: string }
@@ -887,6 +890,7 @@ export class Sessao {
         if (!w.economia.ia.mudarEstilo(c, cmd.estilo, dia, 'decisão do presidente')) throw new Error('Estilo desconhecido ou já é a filosofia do clube.');
         break;
       }
+      case 'imporFilosofia': imporFilosofia(w, c, dia); break;
       case 'capitao': {
         if (!w.balneario) throw new Error('Sem balneário.');
         w.balneario.mudarCapitao(cmd.jogador === null ? null : idx(cmd.jogador), dia);

@@ -148,6 +148,8 @@ export class World {
   /** O registo de jogos e títulos dos treinadores está em dia (31/12/2026; ausente nas gravações anteriores, que o refazem). */
   registoTreinadores = 0;
   coesao: import('../equipa/entrosamento.ts').EstadoCoesao | null = null;
+  /** Ordem do presidente para o staff seguir a filosofia do clube e as respostas (31/12/2026; dados simples). */
+  filosofiaStaff: import('../coaches/filosofia.ts').EstadoFilosofia | null = null;
   /** Fichas do staff (Prompt 30): 22 atributos, OVR, POT e evolução de treinadores, staff e directores. */
   fichas: FichasStaff;
   /** Quadro alargado: gente do save sem um dos lugares do jogo (vazio no modo gerado). */

@@ -40,3 +40,27 @@ export function encaixeEstilo(a: string | undefined, b: string | undefined): Enc
 export function afinidadeEstilo(clube: string | undefined, perfil: string): number {
   return clube ? FILOSOFIA_JOGO.afinidade[encaixeEstilo(clube, perfil)] : 1;
 }
+
+/** Obrigar o staff a seguir a filosofia do clube (31/12/2026, pedido do utilizador): do treinador principal ao chefe de
+ *  desenvolvimento juvenil, cada um responde pela personalidade e pela distância entre as ideias dele e as do clube. */
+export const IMPOR_FILOSOFIA = {
+  /** Abertura (−2…2) = base + encaixe + adaptabilidade, profissionalismo e lealdade (por ponto acima de 10) + idade (por ano acima
+   *  de 45) + anos de casa (até 5) + insistência (por ordem anterior recusada: cansa). O treinador principal junta a relação
+   *  com o presidente (capital 0–100) e a autoridade dele. */
+  base: -0.1,
+  encaixe: { mesmo: 9, proximo: 0.7, distante: -0.35 },
+  por_adaptabilidade: 0.09, por_profissionalismo: 0.04, por_lealdade: 0.03, por_temperamento: 0.03,
+  por_idade: -0.015, idade_base: 45, por_ano_casa: 0.05, anos_casa_max: 5, insistencia: -0.35,
+  capital: 0.7, autoridade: -0.05, conflito: -0.6,
+  /** P(aceita) = σ(2a − 0,5); P(recusa) = σ(−2a − 0,5); o resto aceita em parte. */
+  inclinacao: 2, corte: 0.5,
+  /** Semanas para mudar de ideias: por distância, ± por ponto de adaptabilidade; em parte demora mais. */
+  semanas: { proximo: 6, distante: 14, por_adaptabilidade: 0.6, minimo: 3, em_parte: 1.35 },
+  /** Moral do treinador (0–100) que se perde, e capital, autoridade e conflito da relação com ele. */
+  moral: { aceita: 3, parcial: 6, recusa: 12 },
+  relacao: { capital: { aceita: 4, parcial: 7, recusa: 10 }, autoridade: { aceita: 6, parcial: 3, recusa: 0 }, conflito: { aceita: 2, parcial: 6, recusa: 14 } },
+  /** Dias até se poder voltar a dar a ordem. */
+  intervalo_dias: 60,
+  /** Rótulos da disponibilidade antes da ordem, pela abertura. */
+  rotulos: [[0.45, 'Disponível', 'bom'], [-0.1, 'Hesitante', 'aviso'], [-99, 'Resistente', 'mau']] as [number, string, string][],
+};

@@ -1801,3 +1801,15 @@ td.q { white-space: normal; } .perfil-cab .nome-av { min-width: 0; } .perfil-cab
 .claus-n, .claus-v { display: grid; min-width: 0; }
 .claus-v { text-align: right; font-variant-numeric: tabular-nums; }
 .claus small { color: var(--suave); font-size: 12px; } .claus small.mau { color: var(--mau); }
+/* Escritório → Filosofia (31/12/2026) */
+.fil-topo h1 { margin: 2px 0 4px; font-size: 26px; } .fil-topo p { margin: 0 0 12px; line-height: 1.5; }
+.fil-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.fil-kv > span { background: var(--cartao-2); border-radius: 10px; padding: 9px 12px; display: grid; gap: 2px; } .fil-kv small { color: var(--suave); font-size: 12px; } .fil-kv b { font-size: 14px; }
+.fil-pessoa { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.fil-pessoa small { display: block; color: var(--suave); font-size: 12px; line-height: 1.35; } .fil-quem, .fil-est { min-width: 0; } .fil-est { text-align: right; } .fil-prog { grid-column: 1 / -1; }
+.fil-barra { height: 5px; border-radius: 999px; background: var(--cartao-2); overflow: hidden; } .fil-barra i { display: block; height: 100%; border-radius: 999px; }
+.fil-ordem { width: 100%; margin: 14px 0 8px; min-height: 46px; }
+.fil-grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.fil-op { text-align: left; background: var(--cartao-2); border: 1px solid var(--linha); border-radius: 12px; padding: 12px; color: var(--texto); display: grid; gap: 7px; align-content: start; cursor: pointer; font: inherit; }
+.fil-op.on { border-color: var(--bom); cursor: default; opacity: 1; } .fil-n { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .fil-n b { font-size: 15px; } .fil-n small, .fil-p, .fil-tr { font-size: 12px; color: var(--suave); } .fil-i { font-size: 13px; line-height: 1.4; }
+.fil-op .chip { justify-self: start; }

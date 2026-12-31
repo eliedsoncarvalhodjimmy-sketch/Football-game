@@ -4,6 +4,8 @@ import { botaoObra, htmlObras } from './planoObras.ts';
 import { curtoPublico, htmlTabelaPublico } from './publico.ts';
 import type { VistaEntrosamento } from '../jogo/vistaEntrosamento.ts';
 import { tabelaBalanco } from './ecraFinancas.ts';
+import { avatarPessoa } from './avatarPessoa.ts';
+import { htmlFilosofiaClube } from './ecraFilosofia.ts';
 import type { VistaFilosofia, VistaMembroStaff, VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
 import type { CarreiraTreinador } from '../jogo/vistaCarreira.ts';
@@ -18,8 +20,7 @@ import { htmlFaseKO } from './ecraMataMata.ts';
 import { htmlPalmaresEscritorio } from './palmares.ts';
 
 const corN = (v: number) => (v >= 15 ? 'qa' : v >= 13 ? 'qb' : v >= 11 ? 'qc' : 'qd');
-const iniciais = (n: string) => n.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
-const av = (n: string, t = 28, foto?: string | null, rosto?: string) => foto ? `<img class="avatar" src="${foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">` : rosto ? `<span class="rosto rosto-staff" style="width:${t}px;height:${Math.round(t * 1.2)}px">${rosto}</span>` : `<span class="avatar avatar-ini" style="width:${t}px;height:${t}px;font-size:${Math.round(t * 0.4)}px">${iniciais(n)}</span>`;
+const av = avatarPessoa;
 const atrs = (...a: Parameters<typeof atrsStaff>) => atrsStaff(...a);
 
 // ---------------------------------------------------------------- Staff
@@ -299,7 +300,8 @@ export function htmlEscritorio(v: VistaEscritorio) {
   const mc = v.compras[0], mv = v.vendas[0];
   const pctV = k && k.jogos ? Math.round((k.v / k.jogos) * 100) : 0;
   const topo = `<section class="banner-mercado banner-esc"><img src="./img/escritorio.jpg" alt=""><div class="bm-topo">${escudo(v.cores, LOGOS.tamanho_ficha, ' escudo-ficha')}<h1>Escritório</h1><span>A carreira de ${esc(v.nome)} · Presidente do ${esc(v.clube)} desde ${v.desde}</span></div></section>
-  <div class="tabs-fin" role="group" aria-label="Secções do Escritório">${([['geral', 'Visão geral'], ['palmares', 'Palmarés']] as const).map(([id, t]) => `<button data-esc-tab="${id}" class="${UI_ESCRITORIO.tab === id ? 'on' : ''}" aria-pressed="${UI_ESCRITORIO.tab === id}">${t}</button>`).join('')}</div>`;
+  <div class="tabs-fin" role="group" aria-label="Secções do Escritório">${([['geral', 'Visão geral'], ['filosofia', 'Filosofia'], ['palmares', 'Palmarés']] as const).map(([id, t]) => `<button data-esc-tab="${id}" class="${UI_ESCRITORIO.tab === id ? 'on' : ''}" aria-pressed="${UI_ESCRITORIO.tab === id}">${t}</button>`).join('')}</div>`;
+  if (UI_ESCRITORIO.tab === 'filosofia') return topo + htmlFilosofiaClube(v.filosofia);
   if (UI_ESCRITORIO.tab === 'palmares') return topo + htmlPalmaresEscritorio(v.palmares, v.clube);
   return `${topo}<div class="curso-topo"><button class="btn prim" data-ir="curso">Curso de Gestor</button><span class="rot">Datas importantes, finanças, mercado e tudo o que deves saber para gerir o clube.</span></div>
   <div class="grelha">
@@ -331,7 +333,7 @@ function htmlBalancos(v: VistaEscritorio): string {
 }
 
 /** Filtro do histórico de transferências do Escritório ('' = todas as épocas). */
-export const UI_ESCRITORIO: { epoca: string; balanco: string; tab: 'geral' | 'palmares' } = { epoca: '', balanco: '', tab: 'geral' };
+export const UI_ESCRITORIO: { epoca: string; balanco: string; tab: 'geral' | 'filosofia' | 'palmares' } = { epoca: '', balanco: '', tab: 'geral' };
 
 const TIPO_HIST: Record<string, [string, string, string]> = { contratacao: ['Contratação', 'bom', 'De'], venda: ['Venda', 'mau', 'Para'], emp_chegada: ['Emprestado a nós', 'info', 'De'], emp_saida: ['Cedido', '', 'Para'] };
 export const SELO_BASCO = '<span class="chip selo-academia" title="Basco ou formado no País Basco: o Athletic Club pode contratá-lo">Basco</span>';

@@ -8,6 +8,7 @@ import { daNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEntrosamento, type VistaEntrosamento } from './vistaEntrosamento.ts';
 import { mesesParaIdeias } from '../equipa/entrosamento.ts';
 import type { BalancoAnual } from '../economia/balanco.ts';
+import { vistaFilosofiaClube, type VistaFilosofiaClube } from './vistaFilosofiaClube.ts';
 import { encaixeEstilo, type Encaixe } from '../config/filosofiaJogo.ts';
 import { fichaEstadio, blocosClube, recomendacoes, orcamentoProjecto, orcamentoBloco, proximaObra, obraEmCurso, coberturaScouting } from '../economia/infra23Motor.ts';
 import { maxOlheiros, tectoOlheiro } from '../economia/infra23.ts';
@@ -525,6 +526,7 @@ export interface VistaEscritorio {
   carreira: Carreira | null;
   /** Palmarés do clube (28/12/2026): os títulos de antes e os ganhos na carreira. */
   palmares: VistaPalmares;
+  filosofia: VistaFilosofiaClube | null;
   compras: { nome: string; de: string; valor: number; data: string }[]; vendas: { nome: string; para: string; valor: number; data: string }[];
   injeccoes: number;
   renovacoes: { id: string; nome: string; pos: string; idade: number; ovr: number; salario: number; fim: number; pedido: number; descontente: boolean; negociacao: number | null; valor: number }[];
@@ -577,7 +579,7 @@ export function vistaEscritorio(w: World, c: number, dia: number, nome: string, 
   const vendAc = reg.filter((x) => x.de === c && x.tipo !== 'emprestimo' && x.tipo !== 'pre_contrato' && na.has(x.jogador));
   const academia = { noPlantel: formados.length, noPlantelIds: formados.map((j) => st.ids[j]),
     vendidos: vendAc.length, receitas: vendAc.reduce((t, x) => t + x.fee, 0), emprestados: [...m.contratos.emprestimo].filter(([j, em]) => em.dono === c && na.has(j)).length };
-  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, palmares: vistaPalmares(w, c, registos, t), compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), balancos: e.clubes.livroClube === c ? [...e.clubes.balancosEpoca].reverse() : [], academia };
+  return { nome, clube: w.clubes[c].nome, cores: w.clubes[c].cores, desde: dataPt(inicio), carreira, palmares: vistaPalmares(w, c, registos, t), filosofia: vistaFilosofiaClube(w, c, dia), compras, vendas, injeccoes: Math.round(e.clubes.injeccoes[c]), renovacoes, historico: historicoTransferencias(w, c, inicio), balancos: e.clubes.livroClube === c ? [...e.clubes.balancosEpoca].reverse() : [], academia };
 }
 
 export { rotuloEpoca };

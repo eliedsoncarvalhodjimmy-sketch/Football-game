@@ -1,6 +1,7 @@
 // Ponto de entrada do motor. O mundo avança semana a semana por data real
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
+import { filosofiaDia } from '../coaches/filosofia.ts';
 import { fecharTitulosTreinadores } from '../coaches/registo.ts';
 import { mesVagas } from '../players/vagas.ts';
 import { diaBilhetes } from '../economia/bilhetes35Motor.ts';
@@ -132,6 +133,8 @@ export class Simulador {
     for (const q of diaBilhetes(this.w, this.segunda + d + 1, this.temporadas)) mensagemBilhetes(this.w, this.w.motor!.clubeUtilizador, this.segunda + d + 1, q);
     // Escalões jovens (31/12/2026): quem faz 19 anos sobe e os limites cumprem-se no próprio dia, em todos os clubes.
     this.w.academia?.acertarEscaloes(this.segunda + d);
+    // Filosofia do clube (31/12/2026): quem aceitou a ordem do presidente acaba de mudar de ideias.
+    filosofiaDia(this.w, this.segunda + d);
     // Gabinete (16/12/2026): análises, reuniões, alertas e antevisões no próprio dia.
     this.w.gabinete?.dia(this.segunda + d, out, this.temporadas.get('ago_mai'));
     // Balneário (18/12/2026): queixas, folga, bónus do capitão e prazos dos pedidos.

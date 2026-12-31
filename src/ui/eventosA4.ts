@@ -27,7 +27,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'fil-escolher', 'fil-impor', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -154,6 +154,14 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.tabc) { U.comp.tab = d.tabc; U.comp.jornada = ''; if (d.tabc === 'Rankings') void X.carregarVista(); else X.desenharVista(alvo); return true; }
   if (d.cursoTab) { UI_CURSO.tab = d.cursoTab as typeof UI_CURSO.tab; X.desenharVista(alvo); return true; }
   if (d.cursoTema !== undefined) { UI_CURSO.tema = d.cursoTema; X.desenharVista(alvo); return true; }
+  if (d.filEscolher) {
+    if (confirm(`Mudar a filosofia do clube para ${d.nome}? A equipa e o staff podem demorar a adaptar-se.`) && (await X.comando({ tipo: 'filosofiaJogo', estilo: d.filEscolher }))) void X.carregarVista();
+    return true;
+  }
+  if (d.filImpor) {
+    if (confirm('Obrigar todo o staff a seguir a filosofia do clube? Alguns podem aceitar só em parte ou recusar, e a tua relação com o treinador ressente-se.') && (await X.comando({ tipo: 'imporFilosofia' }))) void X.carregarVista();
+    return true;
+  }
   if (d.escTab) { UI_ESCRITORIO.tab = d.escTab as typeof UI_ESCRITORIO.tab; X.desenharVista(alvo); return true; }
   if (d.escBalanco) { UI_ESCRITORIO.balanco = d.escBalanco; X.desenharVista(alvo); return true; }
   if (d.escEpoca) { UI_ESCRITORIO.epoca = d.escEpoca === '*' ? '' : d.escEpoca; X.desenharVista(alvo); return true; }
