@@ -38,7 +38,7 @@ import { DATA_SOURCE } from '../config/fm27.ts';
 import { FichasStaff } from '../staff/fichas.ts';
 import { QuadroStaff } from '../staff/quadro.ts';
 import { definirStaffFm, libertarStaffFm } from '../fm27/fichasStaff.ts';
-import { iniciarArranqueReal, definirEstilosReais, definirDesdeReais, definirNiveisReais, type ArranqueReal } from './arranqueReal.ts';
+import { iniciarArranqueReal, definirEstilosReais, definirDesdeReais, definirNiveisReais, definirCarreirasReais, type ArranqueReal } from './arranqueReal.ts';
 import { definirFotosEditadas, quarentenaFotos } from '../players/fotosEditadas.ts';
 import { definirSelecoesFm27 } from '../players/selecoesNacionais.ts';
 import { coresComEscudo } from '../data/escudos.ts';
@@ -305,6 +305,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
   definirEstilosReais(d.fm27?.arranque?.estilos);
   definirDesdeReais(d.fm27?.arranque?.desde);
   definirNiveisReais(d.fm27?.arranque?.niveis);
+  definirCarreirasReais(d.fm27?.arranque?.carreiras);
   if (op.jogadores !== false && d.fm27?.arranque) w.arranqueReal = iniciarArranqueReal(w, d.fm27.arranque);
   if (op.jogadores !== false && op.economia !== false) iniciarEconomia(w, d);
   if (op.jogadores !== false) w.selecoes = new MundoSelecoes(w, diaInicioMundo());

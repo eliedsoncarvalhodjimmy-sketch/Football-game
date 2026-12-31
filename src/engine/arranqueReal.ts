@@ -5,6 +5,9 @@ import type { World } from './world.ts';
 import type { Treinador } from '../coaches/store.ts';
 import type { NivelConhecido } from '../coaches/ovr.ts';
 
+/** Uma passagem real por um clube ou uma selecção. `ate` null: era a equipa actual quando o jogo começa. Golos null: a fonte não os dá. */
+export interface EtapaReal { equipa: string; selecao?: true; desde: number; ate: number | null; j: number; v: number; e: number; d: number; gm: number | null; gs: number | null; titulos?: [comp: string, anos: number[]][] }
+
 export interface DadosArranque {
   data: string;
   epoca: number;
@@ -17,6 +20,8 @@ export interface DadosArranque {
   desde?: Record<string, string>;
   /** Nível (CA) e, nos grandes nomes, reputação dos treinadores reais de clube (nome normalizado; 26/12/2026). */
   niveis?: Record<string, NivelConhecido>;
+  /** Carreira real antes do jogo, pelo nome normalizado (carreiras_treinadores.json; 31/12/2026). */
+  carreiras?: Record<string, EtapaReal[]>;
   /** Escrito pela calibração: momento por clube e multiplicador por goleador ("nome|clube"). */
   calibracao?: { clubes: Record<string, number>; marcadores: Record<string, number> };
 }
@@ -111,6 +116,11 @@ let niveisReais = new Map<string, NivelConhecido>();
 export function definirNiveisReais(d: DadosArranque['niveis'] | null | undefined) {
   niveisReais = new Map(Object.entries(d ?? {}).map(([n, x]) => [normNome(n), x]));
 }
+let carreirasReais = new Map<string, EtapaReal[]>();
+export function definirCarreirasReais(d: DadosArranque['carreiras'] | null | undefined) {
+  carreirasReais = new Map(Object.entries(d ?? {}).map(([n, x]) => [normNome(n), x]));
+}
+export const carreiraReal = (nome: string): EtapaReal[] | undefined => carreirasReais.get(normNome(nome));
 export const nivelReal = (nome: string): NivelConhecido | undefined => niveisReais.get(normNome(nome));
 export const desdeReal = (nome: string): number | undefined => desdeReais.get(normNome(nome));
 

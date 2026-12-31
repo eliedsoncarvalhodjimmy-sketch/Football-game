@@ -57,6 +57,8 @@ export const FICHEIROS_FM27 = {
   selecoes: 'selecoes_fm27.json',
   /** Arranque realista da 1.ª época (relatório do utilizador com tabelas, esquemas e goleadores); privado, opcional. */
   arranque: 'arranque_real.json',
+  /** Carreira real dos treinadores e seleccionadores mais conhecidos (31/12/2026); privado, opcional. Vai junto com o arranque. */
+  carreiras: 'carreiras_treinadores.json',
   /** Títulos reais dos clubes (Prompt 29) e a lista de clubes do save, que liga o fm_uid ao clube; privados, opcionais. */
   titulos: 'titulos_clubes.csv',
   /** Palmarés de 2026/27 (Prompt 33): o texto com as listas e o ficheiro de dados que sai dele; privados, opcionais. */

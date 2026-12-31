@@ -38,7 +38,7 @@ if (existsSync(join(pasta, 'avatares.json'))) writeFileSync(join(saida, '_fm27/a
 if (existsSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'))) writeFileSync(join(saida, '_fm27/edicoes.json'), JSON.stringify(JSON.parse(readFileSync(join(RAIZ_REPO, 'data/fm27/edicoes/indice.json'), 'utf8'))));
 // Seleccionadores das selecções (DECISIONS 282; privado): entram no pacote refeito.
 if (existsSync(join(pasta, F.selecoes))) writeFileSync(join(saida, '_fm27/selecoes.json'), JSON.stringify(JSON.parse(ler(F.selecoes))));
-if (existsSync(join(pasta, F.arranque))) writeFileSync(join(saida, '_fm27/arranque.json'), JSON.stringify(JSON.parse(ler(F.arranque))));
+if (existsSync(join(pasta, F.arranque))) writeFileSync(join(saida, '_fm27/arranque.json'), JSON.stringify({ ...JSON.parse(ler(F.arranque)), ...(existsSync(join(pasta, F.carreiras)) ? { carreiras: JSON.parse(ler(F.carreiras)) } : {}) }));
 // OVR e POT dos treinadores de topo (Prompt 30).
 if (existsSync(join(pasta, F.staff_topo))) writeFileSync(join(saida, '_fm27', F.staff_topo), ler(F.staff_topo));
 // Bilhetes de época reais (Prompt 35): colunas de financas.csv.

@@ -1,6 +1,7 @@
 // Carreira dos treinadores no perfil (31/12/2026): jogos, V/E/D, golos e títulos por passagem.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { mundo } from './helpers.ts';
+import { definirCarreirasReais, normNome } from '../src/engine/arranqueReal.ts';
 import { Simulador } from '../src/engine/simulador.ts';
 import type { World } from '../src/engine/world.ts';
 import { migrarRegistoTreinadores, R, somarJogo } from '../src/coaches/registo.ts';
@@ -84,6 +85,26 @@ describe('carreira dos treinadores', () => {
     const x = JSON.stringify(todos().map((t) => t.carreira));
     migrarRegistoTreinadores(w, sim.historico, sim.temporadas.values());
     expect(JSON.stringify(todos().map((t) => t.carreira))).toBe(x);
+  });
+
+  it('carreira real de antes do jogo: soma-se à passagem que continua e junta as anteriores, sem repetir títulos', () => {
+    const inicio = Date.UTC(2026, 5, 23) / 864e5, c = w.motor!.treinadores.findIndex((x, k) => !!x && w.liga[k] >= 0 && x.carreira?.length === 1 && x.carreira[0].clube === k && x.carreira[0].desde < inicio && !!x.carreira[0].tit?.length), t = w.motor!.treinadores[c]!;
+    const origem = t.origem, sem = vistaCarreiraTreinador(w, t), outro = w.clubes.find((x, k) => k !== c && w.liga[k] >= 0)!;
+    t.origem = 'real';
+    definirCarreirasReais({ [normNome(t.nome)]: [
+      { equipa: outro.nome, desde: 2015, ate: 2018, j: 100, v: 50, e: 30, d: 20, gm: 150, gs: 90, titulos: [['Taça da Terra', [2016, 2017]]] },
+      { equipa: 'Terra Antiga', selecao: true, desde: 2018, ate: 2020, j: 10, v: 4, e: 3, d: 3, gm: null, gs: null },
+      { equipa: w.clubes[c].nome, desde: 2020, ate: null, j: 200, v: 120, e: 40, d: 40, gm: 400, gs: 200, titulos: [['Taça da Terra', [2022]]] }] });
+    try {
+      const v = vistaCarreiraTreinador(w, t), a = v.linhas.find((l) => l.clube === w.clubes[c].id)!, s0 = sem.linhas[0];
+      expect(v.linhas.map((l) => l.nome)).toEqual([w.clubes[c].nome, 'Terra Antiga', outro.nome]);
+      expect([a.desde, a.ate, a.j, a.v, a.gm]).toEqual([2020, null, 200 + s0.j, 120 + s0.v, 400 + s0.gm]);
+      expect(a.titulos.reduce((s, x) => s + x.anos.length, 0)).toBe(1 + s0.titulos.reduce((s, x) => s + x.anos.length, 0));
+      expect(v.total.j).toBe(310 + sem.total.j); expect(v.total.titulos).toBe(3 + sem.total.titulos);
+      expect(v.contaDesde).toBeNull(); expect(v.semDados).not.toContain(w.clubes[c].nome);
+      const h = htmlCarreiraTreinador(v); expect(h).toContain('2016, 2017'); expect(h).toContain('>–<'); expect(h).toContain('não se conhecem os golos');
+      t.origem = 'gerado' as never; expect(vistaCarreiraTreinador(w, t).linhas.length).toBe(sem.linhas.length); // só para as pessoas reais
+    } finally { t.origem = origem; definirCarreirasReais(null); }
   });
 
   it('um jogo decidido nos penáltis conta como empate', () => {

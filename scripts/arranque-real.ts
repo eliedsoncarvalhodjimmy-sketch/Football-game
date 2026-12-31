@@ -14,7 +14,7 @@ import { FICHEIROS_FM27 as F } from '../src/config/fm27.ts';
 import type { DadosArranque } from '../src/engine/arranqueReal.ts';
 
 const RAIZ = join(import.meta.dirname, '..');
-const PRIV = join(RAIZ, F.pasta, F.arranque), COPIA = join(RAIZ, F.overlay, F.meta, 'arranque.json');
+const PRIV = join(RAIZ, F.pasta, F.arranque), CARR = join(RAIZ, F.pasta, F.carreiras), COPIA = join(RAIZ, F.overlay, F.meta, 'arranque.json');
 type Res = { clubes: Record<string, { pts: number; j: number }>; marcadores: Record<string, { g: number; j: number }> };
 
 async function uma(semente: number): Promise<Res> {
@@ -61,7 +61,7 @@ if (!existsSync(PRIV)) { console.error(`Falta ${F.pasta}/${F.arranque} (privado)
 const iter = Number(process.argv[2] ?? 3), sementes = (process.argv[3] ?? '2026,7,99').split(',').map(Number);
 const d = JSON.parse(readFileSync(PRIV, 'utf8')) as DadosArranque;
 d.calibracao ??= { clubes: {}, marcadores: {} };
-const gravar = () => { writeFileSync(PRIV, JSON.stringify(d, null, 1)); writeFileSync(COPIA, JSON.stringify(d)); };
+const gravar = () => { writeFileSync(PRIV, JSON.stringify(d, null, 1)); writeFileSync(COPIA, JSON.stringify({ ...d, ...(existsSync(CARR) ? { carreiras: JSON.parse(readFileSync(CARR, 'utf8')) } : {}) })); };
 for (let it = 0; it <= iter; it++) {
   gravar();
   const t0 = Date.now();

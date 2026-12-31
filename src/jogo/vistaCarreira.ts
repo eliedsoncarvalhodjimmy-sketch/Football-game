@@ -2,7 +2,7 @@
 // títulos com o ano de cada um. Só leitura.
 import { ganhouNaEtapa, R, titulosDaTemporada } from '../coaches/registo.ts';
 import type { ContasTreinador, Treinador } from '../coaches/store.ts';
-import { desdeReal } from '../engine/arranqueReal.ts';
+import { carreiraReal, desdeReal, normNome } from '../engine/arranqueReal.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { diaInicioMundo, type World } from '../engine/world.ts';
 import { coberto, nomeDoTitulo, nomeNoJogo, titulosReaisDesde } from '../historico/palmares.ts';
@@ -16,6 +16,8 @@ export interface LinhaCarreira extends NumerosTreinador {
   /** Ano de chegada (null = já lá estava antes do jogo e a data não se conhece) e de saída (null = ainda lá está). */
   desde: number | null; ate: number | null;
   titulos: { comp: string; anos: number[] }[];
+  /** A fonte não dá os golos desta passagem (os de antes do jogo). */
+  semGolos?: true;
 }
 export interface CarreiraTreinador { linhas: LinhaCarreira[]; total: NumerosTreinador & { titulos: number };
   /** Alguma passagem começou antes do jogo: os jogos contam só a partir deste mês. */
@@ -32,9 +34,9 @@ function agrupar(L: { comp: string; ano: number }[]): LinhaCarreira['titulos'] {
 }
 
 export function vistaCarreiraTreinador(w: World, t: Treinador, temporada?: Temporada | null): CarreiraTreinador {
-  const inicio = diaInicioMundo(), real = t.origem === 'real' ? desdeReal(t.nome) : undefined, agora = titulosDaTemporada(temporada);
+  const inicio = diaInicioMundo(), anoInicio = ano(inicio), real = t.origem === 'real' ? desdeReal(t.nome) : undefined, agora = titulosDaTemporada(temporada);
   const semDados: string[] = [];
-  const linhas: (LinhaCarreira & { ordem: number })[] = [];
+  const linhas: (LinhaCarreira & { ordem: number; /** Títulos ganhos no jogo. */ noJogo?: { comp: string; ano: number }[] })[] = [];
   for (const e of t.carreira ?? []) {
     const c = w.clubes[e.clube];
     if (!c) continue;
@@ -42,13 +44,28 @@ export function vistaCarreiraTreinador(w: World, t: Treinador, temporada?: Tempo
     const antes = real !== undefined && e.desde === real && real < inicio ? titulosReaisDesde(w, e.clube, real).map((x) => ({ comp: nomeNoJogo(w, x.id) ?? x.comp, ano: x.ano })) : [];
     if (e.desde < inicio && (real === undefined || e.desde !== real || !coberto(w, e.clube))) semDados.push(c.nome);
     const jogo = [...(e.tit ?? []), ...agora.filter((g) => ganhouNaEtapa(e, g)).map((g) => [g.id, g.ano, g.grupo] as [string, number, string])].map(([id, ep, g]) => nomeDoTitulo(w, id, ep, g));
-    linhas.push({ nome: c.nome, clube: c.id, desde: ano(e.desde), ate: e.ate !== undefined ? ano(e.ate) : null, ...numeros(e), titulos: agrupar([...antes, ...jogo]), ordem: e.desde });
+    linhas.push({ nome: c.nome, clube: c.id, desde: ano(e.desde), ate: e.ate !== undefined ? ano(e.ate) : null, ...numeros(e), titulos: agrupar([...antes, ...jogo]), noJogo: jogo, ordem: e.desde });
   }
-  for (const e of t.selecoes ?? []) { if (e.desde === undefined || e.desde < inicio) semDados.push(w.selecoes?.nomes.get(e.selecao) ?? e.selecao); linhas.push({ nome: w.selecoes?.nomes.get(e.selecao) ?? e.selecao, selecao: true, desde: e.desde !== undefined ? ano(e.desde) : null, ate: e.ate !== undefined ? ano(e.ate) : null,
-    ...numeros(e), titulos: agrupar((e.tit ?? []).map(([comp, a]) => ({ comp: comp.replace(/ \d{4}([/–-]\d{2,4})?$/, ''), ano: a }))), ordem: e.desde ?? inicio - 1 }); }
+  for (const e of t.selecoes ?? []) { const noJogo = (e.tit ?? []).map(([comp, a]) => ({ comp: comp.replace(/ \d{4}([/–-]\d{2,4})?$/, ''), ano: a })); if (e.desde === undefined || e.desde < inicio) semDados.push(w.selecoes?.nomes.get(e.selecao) ?? e.selecao); linhas.push({ nome: w.selecoes?.nomes.get(e.selecao) ?? e.selecao, selecao: true, desde: e.desde !== undefined ? ano(e.desde) : null, ate: e.ate !== undefined ? ano(e.ate) : null,
+    ...numeros(e), titulos: agrupar(noJogo), noJogo, ordem: e.desde ?? inicio - 1 }); }
+  // Carreira real de antes do jogo (31/12/2026, ficheiro privado): a passagem que continua soma-se à do jogo; as outras são linhas próprias.
+  const reais = t.origem === 'real' ? carreiraReal(t.nome) : undefined, sabidas = new Set<unknown>();
+  reais?.forEach((x, k) => {
+    const igual = (n: string) => normNome(n) === normNome(x.equipa), titulos = (x.titulos ?? []).map(([comp, anos]) => ({ comp, anos: [...anos] })), semGolos = x.gm === null || x.gs === null ? { semGolos: true as const } : {};
+    const viva = x.ate === null ? linhas.find((l) => !l.selecao === !x.selecao && l.ordem < inicio && igual(l.nome)) : undefined;
+    if (viva) {
+Object.assign(viva, { desde: x.desde, j: viva.j + x.j, v: viva.v + x.v, e: viva.e + x.e, d: viva.d + x.d, gm: viva.gm + (x.gm ?? 0), gs: viva.gs + (x.gs ?? 0), ...semGolos,
+        titulos: agrupar([...titulos.flatMap((y) => y.anos.map((a) => ({ comp: y.comp, ano: a }))), ...(viva.noJogo ?? [])]) });
+      sabidas.add(viva);
+      return;
+    }
+    const c = x.selecao ? undefined : w.clubes.find((y) => igual(y.nome));
+    const nova = { nome: x.equipa, ...(c ? { clube: c.id } : {}), ...(x.selecao ? { selecao: true as const } : {}), desde: x.desde, ate: x.ate ?? anoInicio, j: x.j, v: x.v, e: x.e, d: x.d, gm: x.gm ?? 0, gs: x.gs ?? 0, titulos, ...semGolos, ordem: inicio - 1e5 + k };
+    linhas.push(nova); sabidas.add(nova);
+  });
   linhas.sort((a, b) => b.ordem - a.ordem);
   const total = { j: 0, v: 0, e: 0, d: 0, gm: 0, gs: 0, titulos: 0 };
   for (const l of linhas) { for (const k of ['j', 'v', 'e', 'd', 'gm', 'gs'] as const) total[k] += l[k]; total.titulos += l.titulos.reduce((s, x) => s + x.anos.length, 0); }
-  return { linhas: linhas.map(({ ordem: _, ...l }) => l), total,
-    contaDesde: linhas.some((l) => l.ordem < inicio) ? new Date(inicio * 864e5).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^./, (x) => x.toUpperCase()) : null, semDados };
+  return { linhas: linhas.map(({ ordem: _, noJogo: _n, ...l }) => l), total,
+    contaDesde: linhas.some((l) => l.ordem < inicio && !sabidas.has(l)) ? new Date(inicio * 864e5).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^./, (x) => x.toUpperCase()) : null, semDados: semDados.filter((n) => ![...sabidas].some((l) => (l as LinhaCarreira).nome === n)) };
 }
