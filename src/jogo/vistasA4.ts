@@ -49,6 +49,7 @@ import { STAFF as S_STAFF } from '../config/staff.ts';
 import { CT_MINIMO, FASES_CT, NOME_FASE_CT, QUEDA_CT } from '../config/match2d/ct.ts';
 import { ctTreinador } from '../coaches/ct.ts';
 import { ctClube, eArea, efeitosClube, previsaoRegresso, ritmoTreino, textoRegresso } from '../staff/efeitos.ts';
+import { vistaCarreiraTreinador, type CarreiraTreinador } from './vistaCarreira.ts';
 import { mudaSeContratar, type MudaArea } from './vistaImpacto.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
@@ -599,14 +600,14 @@ export interface VistaMembroStaff {
   /** Director desportivo livre que se pode contratar. */
   ddLivre?: string;
   /** Treinador principal ou seleccionador: reputação, estilo e formações. */
-  treinador?: { reputacao: number; estilo: string; formacoes: string[]; carreira: { clube: string; desde: number; ate: number | null }[] };
+  treinador?: { reputacao: number; estilo: string; formacoes: string[]; carreira: CarreiraTreinador };
 }
 /** Proposta a staff ou treinador de fora (21/12/2026). `custo`: compensação ao clube/federação (cláusula do treinador). */
 export interface PropostaPessoa { tipo: 'staff' | 'treinador'; custo: number; salario: number; aceita: number; impedimento: string | null; substitui?: string }
 
-export function vistaMembroStaff(w: World, c: number, id: string, dia: number): VistaMembroStaff {
+export function vistaMembroStaff(w: World, c: number, id: string, dia: number, temporada?: Temporada | null): VistaMembroStaff {
   const e = w.economia!, sm = e.staff, st = w.jogadores!;
-  if (id.startsWith('tr:')) return vistaPerfilTreinador(w, c, id.slice(3), dia);
+  if (id.startsWith('tr:')) return vistaPerfilTreinador(w, c, id.slice(3), dia, temporada);
   if (id.startsWith('dd:')) return vistaPerfilDD(w, c, id.slice(3));
   const mb = (sm.porClube[c] ?? []).find((x) => x.id === id);
   if (!mb) return vistaStaffDeFora(w, c, id, dia);
@@ -750,7 +751,7 @@ export function propostaTreinador(w: World, c: number, id: string): PropostaPess
 }
 
 /** Perfil de um treinador principal ou seleccionador (21/12/2026). */
-function vistaPerfilTreinador(w: World, c: number, id: string, dia: number): VistaMembroStaff {
+function vistaPerfilTreinador(w: World, c: number, id: string, dia: number, temporada?: Temporada | null): VistaMembroStaff {
   const a = acharTreinador(w, id);
   if (!a) throw new Error('Esse treinador já não existe.');
   const t = a.t, sel = a.selecao ? w.selecoes!.nomes.get(a.selecao) ?? a.selecao : null;
@@ -765,7 +766,7 @@ function vistaPerfilTreinador(w: World, c: number, id: string, dia: number): Vis
     dono: a.clube >= 0 ? { nome: nomeClube(a.clube), clube: w.clubes[a.clube].id } : sel ? { nome: sel, selecao: true } : { nome: 'Sem clube' },
     ...(a.clube === c ? {} : { proposta: propostaTreinador(w, c, t.id), muda: mudaSeContratar(w, c, t.id, 'principal') }),
     treinador: { reputacao: Math.round(t.reputacao ?? 50), estilo: ESTILO_POR_ID[t.perfil as IdEstilo]?.nome ?? t.perfil, formacoes: t.formacoes,
-      carreira: (t.carreira ?? []).slice(-8).reverse().map((x) => ({ clube: nomeClube(x.clube), desde: anoDe(x.desde), ate: x.ate !== undefined ? anoDe(x.ate) : null })) },
+      carreira: vistaCarreiraTreinador(w, t, temporada) },
   };
 }
 

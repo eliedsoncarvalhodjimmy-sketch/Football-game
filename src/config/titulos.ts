@@ -144,6 +144,9 @@ export const PAISES_PALMARES: Record<string, { liga: string; fm: string[] }> = {
 /** Supertaças em que conta o ano em que se jogaram; nas outras conta o da edição (o do início da época). */
 export const SUPERTACAS_ANO_JOGADO = ['ESP-SUP'];
 
+/** Altura do ano (mês, dia) em que cada tipo de prova se decide: serve para saber se um treinador que chegou nesse ano já lá estava. */
+export const DECIDE = { inicio_do_ano: [1, 15], taca_liga: [2, 25], primavera: [5, 10], verao: [8, 5], fim_do_ano: [12, 1] } as const;
+
 /** Taças do jogo que são taças da liga (não contam nas "taças nacionais"). */
 export const TACAS_DA_LIGA = ['ENG-EFL', 'POR-TDL', 'SCO-SLC', 'JPN-JLC'];
 

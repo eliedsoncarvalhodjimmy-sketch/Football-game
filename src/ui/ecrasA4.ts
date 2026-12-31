@@ -6,6 +6,7 @@ import type { VistaEntrosamento } from '../jogo/vistaEntrosamento.ts';
 import { tabelaBalanco } from './ecraFinancas.ts';
 import type { VistaFilosofia, VistaMembroStaff, VistaRenov, VistaStaff, VistaFinancas, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
+import type { CarreiraTreinador } from '../jogo/vistaCarreira.ts';
 import { atrsStaff, htmlFichaStaff, htmlMuda, htmlQuadro, ovrPar, setaStaff, valStaff } from './ecraStaff.ts';
 import { svg, escudo, escudoGenerico, logoCompeticao } from './icones.ts';
 import { urlLogoCompeticao } from './logos.ts';
@@ -57,6 +58,19 @@ function htmlRenov(id: string, nome: string, salario: number, fim: number, r: Vi
 
 
 /** Perfil de um membro do staff (15/12/2026): como a ficha dos jogadores, com informação do cargo. */
+/** Carreira do treinador (31/12/2026): uma linha por passagem, com os títulos (e o ano de cada um) por baixo. */
+export function htmlCarreiraTreinador(k: CarreiraTreinador) {
+  if (!k.linhas.length) return '<section class="c s12"><h2>Carreira</h2><div class="rot">Ainda não treinou nenhuma equipa.</div></section>';
+  const nums = (x: { j: number; v: number; e: number; d: number; gm: number; gs: number }) => [x.j, x.v, x.e, x.d, x.gm, x.gs].map((n) => `<td class="r num">${n}</td>`).join('');
+  const anos = (l: CarreiraTreinador['linhas'][number]) => (l.desde === null ? (l.ate === null ? 'actual' : `até ${l.ate}`) : l.ate === l.desde ? `${l.desde}` : `${l.desde}–${l.ate ?? ''}`);
+  const linhas = k.linhas.map((l) => `<tr class="${l.titulos.length ? 'com-tit' : ''}"><td>${l.clube ? `<b class="clic" data-clube="${esc(l.clube)}" role="link" tabindex="0">${esc(l.nome)}</b>` : `<b>${esc(l.nome)}</b>`}<div class="rot">${l.selecao ? 'Selecção · ' : ''}${anos(l)}</div></td>${nums(l)}</tr>${l.titulos.length
+    ? `<tr class="car-tit"><td colspan="7">${l.titulos.map((t) => `<div><span class="car-taca">${svg('taca')}</span><b>${t.anos.length > 1 ? `${t.anos.length}× ` : ''}${esc(t.comp)}</b> <span class="rot">${t.anos.join(', ')}</span></div>`).join('')}</td></tr>` : ''}`).join('');
+  const n = k.total.titulos;
+  return `<section class="c s12"><h2>Carreira</h2><div class="tab-wrap"><table class="carreira-tr"><thead><tr><th>Clube</th><th class="r" title="Jogos">J</th><th class="r" title="Vitórias">V</th><th class="r" title="Empates">E</th><th class="r" title="Derrotas">D</th><th class="r" title="Golos marcados">GM</th><th class="r" title="Golos sofridos">GS</th></tr></thead><tbody>${linhas}</tbody>
+    <tfoot><tr><td><b>Total</b><div class="rot">${n ? `${n} ${n === 1 ? 'título' : 'títulos'}` : k.semDados.length ? '' : 'Sem títulos'}</div></td>${nums(k.total)}</tr></tfoot></table></div>
+    ${k.contaDesde ? `<div class="rot" style="margin-top:8px">Os jogos e os golos contam desde ${esc(k.contaDesde)}, quando começou a tua carreira.${k.semDados.length ? ` Não há dados dos títulos anteriores: ${esc(k.semDados.join(', '))}.` : ''}</div>` : ''}</section>`;
+}
+
 export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, principal: { nome: string; indemnizacao: number } | null) {
   const m = v.m;
   const fora = v.dono !== undefined, p = v.proposta, tr = v.treinador;
@@ -79,7 +93,7 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, principal: { n
     ${v.ficha ? htmlFichaStaff(v.ficha) : ''}
     ${v.atributos.length ? `<section class="c s12"><h2>O que fazem no cargo</h2><div class="tab-wrap"><table><tbody>${v.atributos.map((a) => `<tr><td>${esc(a.nome)}</td><td class="r"><b class="${corN(a.v)}-t">${a.v}</b></td><td class="rot">${esc(a.efeito)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     ${p ? `<section class="c s12"><h2>Proposta</h2><div class="linha-kv"><span class="muted">${p.tipo === 'staff' ? 'Compensação ao clube' : 'Cláusula / indemnização'}</span><span>${p.custo ? fM(p.custo) : '—'}</span></div><div class="linha-kv"><span class="muted">Salário pedido</span><span>${fM(p.salario)}/ano</span></div><div class="linha-kv"><span class="muted">Probabilidade de aceitar</span><span>${p.aceita}%</span></div>${p.impedimento ? `<div class="rot" style="color:var(--mau)">${esc(p.impedimento)}</div>` : ''}</section>` : ''}
-    ${tr?.carreira.length ? `<section class="c s12"><h2>Carreira</h2><div class="tab-wrap"><table><tbody>${tr.carreira.map((x) => `<tr><td>${esc(x.clube)}</td><td class="r">${x.desde}–${x.ate ?? ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    ${tr ? htmlCarreiraTreinador(tr.carreira) : ''}
     ${v.paineis.map((p) => `<section class="c s12"><h2>${esc(p.titulo)}</h2>${p.texto ? `<div class="rot" style="margin-bottom:6px">${esc(p.texto)}</div>` : ''}${p.linhas?.length ? `<div class="tab-wrap"><table><thead><tr>${(p.cab ?? []).map((h, k) => `<th class="${k ? 'r' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${p.linhas.map((l) => `<tr${l.jogador ? ` class="clic" data-jogador="${esc(l.jogador)}"` : ''}>${l.cols.map((x, k) => `<td class="${k ? 'r' : ''}">${k ? esc(String(x)) : `<b>${esc(String(x))}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}</section>`).join('')}
   </div>`;
 }

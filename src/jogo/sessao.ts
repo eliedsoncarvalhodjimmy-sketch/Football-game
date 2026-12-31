@@ -64,6 +64,7 @@ import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { vistaRankings, type AmbitoRanking, type PeriodoRanking } from './vistaRankings.ts';
 import { VERSAO_MOTOR } from '../config/interface.ts';
+import { migrarRegistoTreinadores } from '../coaches/registo.ts';
 import { prepararEstado, restaurarClasses, impressao, recolherModelos, completarObjecto, MODELO_RAIZ, type EstadoGravado, type MetaEstado, type Modelos } from './instantaneo.ts';
 import { lerEstado, lerMetaEstado, chaveEstado } from '../storage/estadoGravado.ts';
 import { fisicoEditado, fotosGaleria } from '../editor/runtime.ts';
@@ -1124,7 +1125,7 @@ export class Sessao {
     if (p.ecra === 'plantel') return { ecra: 'plantel', dados: vistaPlantel(w, this.clube, dia) };
     if (p.ecra === 'staff') return { ecra: 'staff', dados: vistaStaff(w, this.clube, dia, p.pesquisa) };
     if (p.ecra === 'notificacoes') return { ecra: 'notificacoes', dados: this.notificacoes(p.ler) };
-    if (p.ecra === 'membroStaff') return { ecra: 'membroStaff', dados: vistaMembroStaff(w, this.clube, p.id, dia) };
+    if (p.ecra === 'membroStaff') return { ecra: 'membroStaff', dados: vistaMembroStaff(w, this.clube, p.id, dia, this.temporada()) };
     if (p.ecra === 'reunioes') {
       const dados = vistaReunioes(w, this.clube, dia, this.gabineteLido, this.sim?.temporadas.get('ago_mai'));
       this.gabineteLido = w.gabinete?.ultimoId() ?? 0;
@@ -1355,6 +1356,8 @@ export class Sessao {
     // 25/12/2026: política do Athletic (gravações antigas: marca os jogadores bascos).
     garantirMarcas(w);
     // 29/12/2026: estatísticas por clube e competição (gravações antigas com a época a meio).
+    // 31/12/2026: jogos e títulos de cada treinador (gravações antigas: refeitos dos jogos guardados).
+    if (this.sim) migrarRegistoTreinadores(w, this.sim.historico, this.sim.temporadas.values());
     { const t = this.sim?.temporada; if (t) migrarPassagens(w, t.jogos, (c) => t.catComp(c), t.base); }
     this.ligarJogo2d();
     if (w.economia?.carteira) ligarCarteira(w.economia);

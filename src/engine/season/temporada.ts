@@ -15,6 +15,7 @@ import { Rng } from '../../core/rng.ts';
 import { CALENDARIO, SORTEIOS } from '../../config/calendario.ts';
 import type { World, Qualificado, PacoteInfo } from '../world.ts';
 import { baseDias } from '../calendar/datas.ts';
+import { jogoDosTreinadores } from '../../coaches/registo.ts';
 import { planearTacas } from './tacas.ts';
 import type { Competicao, JogoR } from '../competitions/base.ts';
 import { CompLiga } from '../competitions/liga.ts';
@@ -457,6 +458,7 @@ export class Temporada {
         this.simular(j);
         j.diaAbs = this.base + j.semana * 7 + j.dia;
         this.ultimoJogo.set(j.casa, j.diaAbs); this.ultimoJogo.set(j.fora, j.diaAbs);
+        jogoDosTreinadores(this.w, j, j.diaAbs);
         c.registar(j);
         jogados.push(j);
         this.jogos.push(j);

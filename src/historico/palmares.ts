@@ -8,7 +8,7 @@ import type { RegistoEpoca } from '../engine/history.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { FaseLigaUEFA } from '../engine/competitions/leaguePhase.ts';
 import type { IndiceTitulos } from '../fm27/titulos.ts';
-import { COMPETICOES_TITULOS, MARCOS_PALMARES as MP, PALMARES as K, SUPERTACAS_ANO_JOGADO, TACAS_DA_LIGA, type TipoTitulo } from '../config/titulos.ts';
+import { COMPETICOES_TITULOS, DECIDE, MARCOS_PALMARES as MP, PALMARES as K, SUPERTACAS_ANO_JOGADO, TACAS_DA_LIGA, type TipoTitulo } from '../config/titulos.ts';
 import { cfgSupertaca } from '../config/supertacas.ts';
 import { INICIO_HISTORICO } from '../config/historico.ts';
 import { MUNDO } from '../config/mundo.ts';
@@ -134,6 +134,21 @@ function tituloDoJogo(w: World, g: Ganho): Titulo {
 
 export function titulosDoClube(w: World, c: number, registos: RegistoEpoca[] = [], t?: Temporada | null): Titulo[] {
   return [...(base(w).porClube.get(c) ?? []), ...ganhosDoJogo(registos, t).filter((g) => g.clube === c).map((g) => tituloDoJogo(w, g))];
+}
+
+/** Nome de uma prova ganha no jogo e o ano do título (pela regra do palmarés). */
+export const nomeDoTitulo = (w: World, id: string, epoca: number, grupo: string) => ({ comp: nomeNoJogo(w, id) ?? id, ano: anoDoTitulo(id, epoca, grupo) });
+/** O nome que a prova tem no jogo ("Premier League"), sem as designações antigas do palmarés; null se não existe no jogo. */
+export const nomeNoJogo = (w: World, id: string): string | null => w.ligas.find((x) => x.regras.id === id)?.regras.nome ?? cfgSupertaca(id)?.nome
+  ?? w.continental?.competicoes.find((x) => x.id === id)?.nome ?? w.pacotes.flatMap((x) => x.tacas).find((x) => x.id === id)?.nome ?? null;
+
+/** Títulos reais de um clube a partir do dia em que o treinador chegou (31/12/2026). As folhas só dão o ano, por isso no ano da
+ *  chegada vale a altura em que cada prova se costuma decidir (`DECIDE`, config/titulos.ts). */
+export function titulosReaisDesde(w: World, c: number, desde: number): Titulo[] {
+  return (base(w).porClube.get(c) ?? []).filter((t) => {
+    const k = SUPERTACAS_ANO_JOGADO.includes(t.id) ? DECIDE.inicio_do_ano : t.tipo === 'mundial' || !/[–/-]/.test(t.epoca) ? DECIDE.fim_do_ano : t.tipo === 'supertaca' || t.tipo === 'supertaca_europeia' ? DECIDE.verao : t.tipo === 'taca_liga' ? DECIDE.taca_liga : DECIDE.primavera;
+    return Date.UTC(t.ano, k[0] - 1, k[1]) / 864e5 >= desde;
+  });
 }
 
 const pacoteDe = (w: World, c: number) => (w.liga[c] >= 0 ? w.pacotes.find((p) => p.manifest.id === w.ligas[w.liga[c]].pacote) : w.pacotes.find((p) => p.manifest.pais === w.clubes[c].pais)) ?? null;

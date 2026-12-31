@@ -1,6 +1,7 @@
 // Ponto de entrada do motor. O mundo avança semana a semana por data real
 // (segundas-feiras). Calendário único ("ago_mai"; decisão do utilizador, 27/11/2026); a estrutura suporta mais
 // de um calendário em paralelo (cada um com a sua época a decorrer, em `temporadas`), caso volte a ser preciso.
+import { fecharTitulosTreinadores } from '../coaches/registo.ts';
 import { mesVagas } from '../players/vagas.ts';
 import { diaBilhetes } from '../economia/bilhetes35Motor.ts';
 import { mensagemBilhetes } from '../gabinete/bilhetes.ts';
@@ -54,6 +55,7 @@ export class Simulador {
     const grupos = [...new Set(w.ligas.map((l) => l.regras.epoca.calendario))];
     for (const g of grupos) this.abrir(g, w.epocaPorGrupo[g] ?? w.epoca);
     this.segunda = baseDias(w.epoca, 'ago_mai');
+    w.registoTreinadores = 1;
     if (w.economia) w.economia.temporadas = this.temporadas;
     // Os jovens por descobrir (Prompt 36) nascem com o mundo, e não a meio da primeira semana.
     w.academia?.juventude.garantirLivres(this.segunda);
@@ -279,6 +281,7 @@ export class Simulador {
   }
 
   private fechar(grupo: string, t: Temporada): RegistoEpoca {
+    fecharTitulosTreinadores(this.w, t);
     const reg = fecharEpoca(this.w, t, this.guardarJogos, this.historico);
     this.historico.push(reg);
     podar(this.historico, this.w.epoca);

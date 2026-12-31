@@ -2,6 +2,14 @@
 import type { AtributoTreinador } from '../config/treinadores.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 
+/** Contas de uma passagem (31/12/2026, src/coaches/registo.ts). `r`: jogos, vitórias, empates, derrotas, golos marcados e
+ *  sofridos, 1.º e último dia com jogo; ausente = ainda não dirigiu nenhum jogo contado. */
+export interface ContasTreinador { r?: number[] }
+/** Passagem por um clube; `tit`: títulos ganhos no jogo (competição, época, calendário), escritos no fecho da época. */
+export interface EtapaClube extends ContasTreinador { clube: number; desde: number; ate?: number; saida?: string; tit?: [string, number, string][] }
+/** Passagem por uma selecção (código FIFA); sem `desde` = já lá estava no arranque do mundo e a data não se conhece. */
+export interface EtapaSelecao extends ContasTreinador { selecao: string; desde?: number; ate?: number; tit?: [string, number][] }
+
 export interface Treinador {
   id: string;
   nome: string;
@@ -39,7 +47,9 @@ export interface Treinador {
   conflito?: boolean;
   /** Livre, empregado ou reformado; clubes por onde passou. */
   estado?: 'livre' | 'empregado' | 'reformado';
-  carreira?: { clube: number; desde: number; ate?: number; saida?: string }[];
+  carreira?: EtapaClube[];
+  /** Passagens por selecções (à parte: `carreira` são só clubes). */
+  selecoes?: EtapaSelecao[];
   /** Seleccionador desta selecção (código FIFA), com clube = -1 (mundo das selecções, 15/12/2026). */
   selecao?: string;
   /** Versão da calibração do nível dos seleccionadores reais (NIVEL_REAL_TREINADOR.versao, 26/12/2026). */

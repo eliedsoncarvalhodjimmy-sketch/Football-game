@@ -3,6 +3,7 @@
 // (Poisson pela força do onze e do seleccionador), estatísticas dos jogadores e seleccionadores vivos.
 // Puro e determinístico (sementes próprias): não gasta números aleatórios de outros módulos.
 import { aplicarEstiloReal } from '../engine/arranqueReal.ts';
+import { entrarNaSelecao, jogoDosSeleccionadores, sairDaSelecao, tituloDoSeleccionador } from '../coaches/registo.ts';
 import { fecharJogoSelecao } from '../players/carreira.ts';
 import { aplicarJogo, consolidar, diasDescanso, marcarViagem } from '../match/carga.ts';
 import { diaDeViagem, idaEVolta } from '../viagens/clubes.ts';
@@ -116,7 +117,7 @@ export class MundoSelecoes {
   constructor(public w: World, dia: number) {
     this.convocar(dia, null);
     const rng = Rng.de(w.semente, 'seleccionadores-iniciais');
-    for (const c of this.codigos) this.treinadores.set(c, this.novoTreinador(c, dia, rng, true));
+    for (const c of this.codigos) { const t = this.novoTreinador(c, dia, rng, true); entrarNaSelecao(t, c, null); this.treinadores.set(c, t); }
     this.prepararEpoca(this.epocaDe(dia));
   }
 
@@ -396,7 +397,7 @@ export class MundoSelecoes {
     }
     if (quadro.length === 1) {
       c.vencedor = quadro[0]; c.fase[quadro[0]] = 'vencedor';
-      if (COMP[c.tipo].peso !== 'amigavel') { this.titulo(quadro[0]); this.noticia(d, quadro[0], `${this.nomes.get(quadro[0])} vence ${COMP[c.tipo].artigo ?? 'o'} ${c.nome}.`); }
+      if (COMP[c.tipo].peso !== 'amigavel') { this.titulo(quadro[0]); tituloDoSeleccionador(this.treinadores.get(quadro[0]), quadro[0], c.nome, anoDe(d)); this.noticia(d, quadro[0], `${this.nomes.get(quadro[0])} vence ${COMP[c.tipo].artigo ?? 'o'} ${c.nome}.`); }
       return this.terminar(c);
     }
     const dias = c.rondas?.shift();
@@ -527,6 +528,7 @@ export class MundoSelecoes {
     }
     // Carreira (18/12/2026): internacionalizações e golos pela selecção, uma vez por jogo.
     fecharJogoSelecao(this.w, g, g.dia, fecho);
+    jogoDosSeleccionadores(this.treinadores, g);
     // Prompt 24 §4: o primeiro jogo oficial A prende o jogador à selecção (amigáveis não).
     const juv = this.w.academia?.juventude;
     if (juv) for (const f of fecho) juv.jogoSelecao(f.eq, f.jogaram, c.id, c.tipo, g.dia);
@@ -735,13 +737,14 @@ export class MundoSelecoes {
   /** O seleccionador sai (para os livres) e a federação contrata outro. */
   private substituir(c: string, d: number, rng: Rng, texto: string, despedido: boolean) {
     const t = this.treinadores.get(c)!;
-    this.largar(t, despedido);
+    this.largar(t, despedido, d);
     const novo = this.contratar(c, d, rng, t);
     this.noticia(d, c, `${texto}; ${novo.nome} é o novo seleccionador.`);
   }
 
-  private largar(t: Treinador, despedido: boolean) {
+  private largar(t: Treinador, despedido: boolean, d: number) {
     const mt = this.w.economia?.mercadoT;
+    sairDaSelecao(t, d);
     t.selecao = undefined; t.clube = -1; t.estado = 'livre'; t.salario = 0;
     if (despedido) t.reputacao = clamp((t.reputacao ?? 50) - 3, 1, 100);
     mt?.livres.push(t);
@@ -760,6 +763,7 @@ export class MundoSelecoes {
     t.selecao = c; t.clube = -1; t.estado = 'empregado'; t.moral = 70;
     t.reputacao = novaReputacao(t.reputacao ?? 50, SC.reputacao_nomeacao);
     this.contrato(t, d, rng);
+    entrarNaSelecao(t, c, d);
     this.treinadores.set(c, t);
     this.aval.set(c, { pts: 0, jogos: 0, extra: 0 });
     return t;
@@ -779,6 +783,7 @@ export class MundoSelecoes {
     if (ia) this.saidasIA.set(this.anoPremio(d), (this.saidasIA.get(this.anoPremio(d)) ?? 0) + 1);
     const custo = Math.round((t.salario ?? 0) * SC.indemnizacao_anos);
     t.selecao = undefined;
+    sairDaSelecao(t, d);
     const novo = this.contratar(c, d, Rng.de(this.w.semente, 'seleccionador-sai', c, d));
     this.noticia(d, c, `${t.nome} deixa a selecção (${this.nomes.get(c)}) para treinar o ${this.w.clubes[clube].nome}; ${novo.nome} é o novo seleccionador.`);
     return custo;

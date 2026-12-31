@@ -145,6 +145,8 @@ export class World {
   /** Prompt 28: sedes das finais da UEFA (dados simples; criado no arranque, ou no 1.º dia de uma gravação antiga). */
   finais: import('../competicoes/finaisUefa/estado.ts').EstadoFinais | null = null;
   /** Entrosamento das equipas (25/12/2026; dados simples: criado no arranque, ou na 1.ª vez numa gravação antiga). */
+  /** O registo de jogos e títulos dos treinadores está em dia (31/12/2026; ausente nas gravações anteriores, que o refazem). */
+  registoTreinadores = 0;
   coesao: import('../equipa/entrosamento.ts').EstadoCoesao | null = null;
   /** Fichas do staff (Prompt 30): 22 atributos, OVR, POT e evolução de treinadores, staff e directores. */
   fichas: FichasStaff;
