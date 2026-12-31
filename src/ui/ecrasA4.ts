@@ -8,7 +8,7 @@ import type { VistaEntrosamento } from '../jogo/vistaEntrosamento.ts';
 import { tabelaBalanco } from './ecraFinancas.ts';
 import { avatarPessoa } from './avatarPessoa.ts';
 import { htmlFilosofiaClube } from './ecraFilosofia.ts';
-import type { VistaFilosofia, VistaMembroStaff, VistaRenov, VistaStaff, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
+import type { VistaFilosofia, VistaMembroStaff, VistaTrabalhoDD, VistaRenov, VistaStaff, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
 import { esc, fE, fM } from './ecras.ts';
 import type { CarreiraTreinador } from '../jogo/vistaCarreira.ts';
 import { atrsStaff, htmlFichaStaff, htmlMuda, htmlQuadro, ovrPar, setaStaff, parTxt } from './ecraStaff.ts';
@@ -91,8 +91,8 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, clube: VistaSt
   const m = v.m, fora = v.dono !== undefined, p = v.proposta, tr = v.treinador;
   const t = clube && m.id === `tr:${clube.treinador.id}` ? clube.treinador : null, dd = clube?.dd && m.id === `dd:${clube.dd.id}` ? clube.dd : null;
   // 21/12/2026: alguém de outro clube, livre ou seleccionador — proposta em vez de renovar/despedir.
-  const accoes = t ? `${botaoRenov('treinador', t.renov)}<button class="btn" data-trocar-treinador="1">Trocar de treinador</button>`
-    : dd ? `<button class="btn" data-despedir-dd="1" data-nome="${esc(dd.nome)}">Despedir</button>`
+  const accoes = t ? `${botaoRenov('treinador', t.renov)}<button class="btn" data-pedir-equipa="1" ${v.pedirEquipa ? `disabled title="${esc(v.pedirEquipa)}"` : ''}>Pedir nomes para o staff</button><button class="btn" data-trocar-treinador="1">Trocar de treinador</button>`
+    : dd || v.dd ? `<button class="btn" data-despedir-dd="1" data-nome="${esc(m.nome)}">Despedir</button>`
       : fora || tr ? `${p ? `<button class="btn prim" ${p.impedimento ? `disabled title="${esc(p.impedimento)}"` : ''} ${p.tipo === 'staff' ? `data-contratar-fora="${esc(m.id)}"` : `data-contratar-tr="${esc(m.id.slice(3))}"`} data-nome="${esc(m.nome)}" data-custo="${p.custo}" data-sal="${p.salario}">${p.tipo === 'staff' ? 'Fazer proposta' : `Contratar${p.substitui ? ` (sai ${esc(p.substitui)})` : ''}`}</button>` : ''}${v.titular ? `<button class="btn prim" data-titular-staff="${esc(m.id)}" data-nome="${esc(m.nome)}">Tornar titular</button>` : ''}${v.ddLivre ? `<button class="btn prim" data-contratar-dd="${esc(v.ddLivre)}" data-nome="${esc(m.nome)}">Contratar</button>` : ''}`
         : `${botaoRenov(m.id, m.renov)}${(m.promover ?? []).map((d) => `<button class="btn" data-promover-staff="${esc(m.id)}:${d}" data-nome="${esc(m.nome)}" data-ind="${clube?.treinador.indemnizacao ?? 0}" data-principal="${esc(clube?.treinador.nome ?? '')}">${d === 'principal' ? 'Promover a principal' : 'Promover a adjunto'}</button>`).join('')}<button class="btn" data-despedir-staff="${m.id}" data-nome="${esc(m.nome)}" data-custo="${m.indemnizacao}">Despedir</button>`;
   const kv = (rot: string, x: string) => `<span><small>${rot}</small><b>${x}</b></span>`;
@@ -102,12 +102,13 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, clube: VistaSt
   const renov = ui.renovar === 'treinador' && t ? htmlRenov('treinador', t.nome, t.salario, t.fim, t.renov) : ui.renovar === m.id && m.renov ? htmlRenov(m.id, m.nome, m.salario, m.fim, m.renov) : '';
   const f = m.filosofia, formas = tr?.formacoes.slice(0, 3).join(', ');
   const resumo = `${p ? `<section class="c s12"><h2>Proposta</h2><div class="st-factos">${kv(p.tipo === 'staff' ? 'Compensação ao clube' : 'Cláusula ou indemnização', p.custo ? fM(p.custo) : 'Nenhuma')}${kv('Salário pedido', `${fM(p.salario)}/ano`)}${kv('Probabilidade de aceitar', `${p.aceita}%`)}</div>${p.impedimento ? `<p class="st-imp">${esc(p.impedimento)}</p>` : ''}</section>` : ''}
+    ${v.traz?.length ? `<section class="c s12"><h2>Quem quer trazer</h2><p class="muted">Se o contratares, vai pedir-te estas pessoas para o corpo técnico. Decides nome a nome.</p><div class="st-lista">${v.traz.map((x) => `<button class="st-p st-traz" data-membro-staff="${esc(x.id)}"><span class="st-pn"><b>${esc(x.nome)}</b><small>${esc(x.cargo)} · ${esc(x.motivo)}</small></span></button>`).join('')}</div></section>` : ''}
     ${htmlMuda(v.muda)}
     ${f ? `<section class="c s6"><h2>Ideias de jogo</h2><b class="st-ideia">${esc(f.estilo)}</b><p class="st-p1">${esc(f.ideia)}</p>${formas || f.esquema ? `<div class="rot">Esquemas: ${esc(formas || f.esquema)}</div>` : ''}${f.encaixe ? `<div class="chip ${ENCAIXE[f.encaixe][0]}" style="margin-top:8px">${f.encaixe === 'mesmo' ? 'A filosofia do clube' : f.encaixe === 'proximo' ? 'Próxima da filosofia do clube' : 'Diferente da filosofia do clube'}</div>` : ''}</section>` : ''}
     ${m.atributos.length ? `<section class="c ${f ? 's6' : 's12'}"><h2>O que mais conta na função</h2>${m.atributos.map(barraAtr).join('')}</section>` : ''}`;
   const trabalho = `${t ? `${clube!.entrosamento ? `<section class="c s12"><h2>Entrosamento da equipa</h2>${htmlEntrosamento(clube!.entrosamento)}</section>` : ''}${htmlFasesTreinador(t)}` : ''}
-    ${v.atributos.length ? `<section class="c s12"><h2>O que faz no cargo</h2>${v.atributos.map((a) => `<div class="st-ef"><b class="${corN(a.v)}-t">${a.v}</b><span><b>${esc(a.nome)}</b><small>${esc(a.efeito)}</small></span></div>`).join('')}</section>` : ''}${v.paineis.map(tabelaPainel).join('')}`;
-  const tabs: [string, string, string][] = [['resumo', 'Resumo', resumo], ['atributos', 'Atributos', v.ficha ? htmlFichaStaff(v.ficha) : ''], ['carreira', 'Carreira', tr ? htmlCarreiraTreinador(tr.carreira) : ''], ['trabalho', 'No clube', trabalho]];
+    ${v.atributos.length && !v.dd ? `<section class="c s12"><h2>O que faz no cargo</h2>${v.atributos.map((a) => `<div class="st-ef"><b class="${corN(a.v)}-t">${a.v}</b><span><b>${esc(a.nome)}</b><small>${esc(a.efeito)}</small></span></div>`).join('')}</section>` : ''}${v.paineis.map(tabelaPainel).join('')}`;
+  const tabs: [string, string, string][] = [['dd', 'O que faz', v.dd ? htmlTrabalhoDD(v.dd, v.atributos) : ''], ['resumo', 'Resumo', resumo], ['atributos', 'Atributos', v.ficha ? htmlFichaStaff(v.ficha) : ''], ['carreira', 'Carreira', tr ? htmlCarreiraTreinador(tr.carreira) : ''], ['trabalho', 'No clube', trabalho]];
   const com = tabs.filter((x) => x[2].trim()), sel = com.find((x) => ui.perfil?.id === m.id && x[0] === ui.perfil.tab) ?? com[0];
   return `<div class="topo"><h1>${tr ? 'Treinador' : 'Staff'}</h1><div class="direita"><button class="btn" data-ir-staff="1">‹ Voltar</button></div></div>
   <div class="grelha">${renov}
@@ -117,6 +118,29 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, clube: VistaSt
     ${com.length > 1 ? `<div class="s12 tabs-fin st-tabs" role="group" aria-label="Secções do perfil">${com.map(([id, n]) => `<button data-st-perfil="${id}" data-id="${esc(m.id)}" class="${id === sel[0] ? 'on' : ''}" aria-pressed="${id === sel[0]}">${n}</button>`).join('')}</div>` : ''}
     ${sel?.[2] ?? ''}
   </div>`;
+}
+
+/** Director desportivo do clube (31/12/2026): o que tem em mãos, com um botão para o mandar tratar de cada coisa. */
+function htmlTrabalhoDD(d: VistaTrabalhoDD, atr: VistaMembroStaff['atributos']): string {
+  const A = d.autonomia, sn = (on: boolean, valor: string, rot: string, sub: string) => `<button class="dd-auto ${on ? 'on' : ''}" data-dd-auto="${valor}" aria-pressed="${on}"><i></i><span><b>${rot}</b><small>${sub}</small></span></button>`;
+  const jog = (x: { id: string; nome: string; pos: string; idade: number; ovr: number }, sub: string, botao: string) => `<div class="st-l"><button class="st-p st-traz" data-jogador="${esc(x.id)}"><span class="st-pn"><b>${esc(x.nome)}</b><small>${x.pos} · ${x.idade} anos · ${sub}</small></span><b class="num">${x.ovr}</b></button>${botao}</div>`;
+  const vazio = (t: string) => `<p class="muted">${t}</p>`;
+  return `<section class="c s12"><h2>Pode tratar disto sozinho</h2><div class="dd-autos">${sn(A.renovacoes, `${A.renovacoes ? 0 : 1}:${A.colocar ? 1 : 0}`, 'Renovações', 'Uma por semana, sem passar muito do que o agente pede')}${sn(A.colocar, `${A.renovacoes ? 1 : 0}:${A.colocar ? 0 : 1}`, 'Jogadores a mais', 'Procura-lhes clube quando o mercado está aberto')}</div></section>
+    <section class="c s6"><h2>Contratos a tratar</h2>${d.renovar.length ? `<div class="st-lista">${d.renovar.map((x) => jog(x, `até ${x.fim}<br>deve pedir ${fM(x.pede)}/ano`, `<button class="btn mini" data-dd-renovar="${esc(x.id)}" data-nome="${esc(x.nome)}" data-tecto="${x.tecto}">Mandar renovar</button>`)).join('')}</div>` : vazio('Nenhum contrato importante perto do fim.')}</section>
+    <section class="c s6"><h2>Jogadores a colocar</h2>${d.colocar.length ? `<div class="st-lista">${d.colocar.map((x) => jog(x, esc(x.motivo), `<button class="btn mini" data-dd-colocar="${esc(x.id)}" data-nome="${esc(x.nome)}">${x.listado ? 'Oferecer a clubes' : 'Procurar clube'}</button>`)).join('')}</div>` : vazio('Ninguém a mais no plantel.')}</section>
+    ${d.staff ? `<section class="c s12"><h2>Onde o staff é mais fraco</h2><div class="linha-kv"><span><b>${esc(d.staff.area)}</b> <span class="muted">${esc(d.staff.nomeCargo)}</span></span>${d.staff.livre ? `<button class="btn mini" data-membro-staff="${esc(d.staff.livre.id)}">Ver ${esc(d.staff.livre.nome)}</button>` : `<button class="btn mini" data-staff-tab="contratar" data-cargo="${esc(d.staff.cargo)}" data-ir-staff="1">Procurar</button>`}</div></section>` : ''}
+    <section class="c s12"><h2>O que já fez</h2>${d.feito.length ? d.feito.map((f) => `<div class="linha-kv"><span>${esc(f.texto)}</span><span class="rot">${esc(f.data)}</span></div>`).join('') : vazio('Ainda nada. Numa negociação também o podes mandar regatear por ti, até ao limite que lhe deres.')}</section>
+    <section class="c s12"><h2>O que vale nas conversas</h2>${atr.map((a) => `<div class="st-ef"><b class="${corN(a.v)}-t">${a.v}</b><span><b>${esc(a.nome)}</b><small>${esc(a.efeito)}</small></span></div>`).join('')}</section>`;
+}
+
+/** Quem o treinador quer no corpo técnico: aceitar ou recusar nome a nome (ou todos). */
+function htmlEquipaPedida(q: NonNullable<VistaStaff['equipa']>): string {
+  const ab = q.itens.filter((x) => x.estado === 'aberto'), pode = ab.filter((x) => !x.impedimento), custoDe = (x: (typeof ab)[number]) => x.custo + (x.sai?.indemnizacao ?? 0);
+  const linha = (x: (typeof ab)[number]) => `<div class="st-l st-ped"><button class="st-p" data-membro-staff="${esc(x.membro)}">${av(x.nome, 44, x.foto, x.rosto)}<span class="st-pn"><b>${esc(x.nome)}</b><small>${esc(x.cargo)} · ${x.idade} anos<br>${esc(x.motivo)}</small></span>${ovrPar(x.val.ovr)}</button>
+      <div class="st-ped-p">${x.estado !== 'aberto' ? `<span class="chip ${x.estado === 'aceite' ? 'bom' : ''}">${x.estado === 'aceite' ? 'Contratado' : 'Recusado'}</span>` : `<small>${x.impedimento ? `<span class="nao">${esc(x.impedimento)}</span>` : `${fM(x.salario)}/ano${x.custo ? ` · ${fM(x.custo)} ao clube dele` : ''}${x.sai ? ` · sai ${esc(x.sai.nome)}${x.sai.indemnizacao >= 1000 ? ` (${fM(x.sai.indemnizacao)})` : ''}` : ' · lugar vago'}`}</small>
+      <span>${x.impedimento ? '' : `<button class="btn mini prim" data-equipa-sim="${esc(x.membro)}" data-nome="${esc(x.nome)}" data-custo="${custoDe(x)}">Aceitar</button>`}<button class="btn mini" data-equipa-nao="${esc(x.membro)}">Recusar</button></span>`}</div></div>`;
+  return `<section class="c s12 st-equipa"><h2>${esc(q.treinador)} quer trabalhar com</h2><p class="muted">Espera pela tua resposta até ${esc(q.ate)}. Aceitar agrada-lhe; recusar baixa-lhe um pouco a moral.</p>${q.itens.map(linha).join('')}
+    ${ab.length > 1 ? `<div class="st-accoes">${pode.length > 1 ? `<button class="btn prim" data-equipa-sim="${esc(pode.map((x) => x.membro).join(','))}" data-nome="${pode.length} pessoas" data-custo="${pode.reduce((s, x) => s + custoDe(x), 0)}">Aceitar ${pode.length === ab.length ? 'todos' : `os ${pode.length} possíveis`}</button>` : ''}<button class="btn" data-equipa-nao="${esc(ab.map((x) => x.membro).join(','))}">Recusar todos</button></div>` : ''}</section>`;
 }
 
 const ENCAIXE: Record<string, [string, string]> = { mesmo: ['bom', 'é a do clube'], proximo: ['info', 'próxima da do clube'], distante: ['aviso', 'diferente da do clube'] };
@@ -142,6 +166,7 @@ export function htmlStaff(v: VistaStaff, ui: UiStaff) {
   if (contratar) return topo + htmlContratar(v, ui);
   return topo + `<div class="grelha">${caixa}
     <button class="c s12 st-tr" data-membro-staff="tr:${esc(t.id)}">${av(t.nome, 92, t.foto, t.rosto)}<span class="st-pn"><small>Treinador principal</small><b>${esc(t.nome)}</b>${t.filosofia ? `<span>${esc(t.filosofia.estilo)}</span>` : ''}${avisoC(t.fim, t.renov)}</span><span class="st-tr-o">${ovrPar(t.val.ovr)}<small>OVR</small></span></button>
+    ${v.equipa ? htmlEquipaPedida(v.equipa) : ''}
     ${[...(v.dd ? [{ nome: 'Direcção', membros: [] as MembroVista[], dd: v.dd }] : []), ...v.departamentos.map((d) => ({ ...d, dd: null }))].map((d) => `<section class="s12 st-dep"><h2>${esc(d.nome)}</h2><div class="st-grelha">${d.dd ? pessoa(`dd:${d.dd.id}`, d.dd.nome, 'Director desportivo', d.dd.val, null, d.dd.rosto) : ''}${d.membros.map((m) => pessoa(m.id, m.nome, `${m.cargo}${m.extra ? ` · ${m.extra}` : ''}`, m.val, m.foto, m.rosto, avisoC(m.fim, m.renov))).join('') || (d.dd ? '' : '<p class="muted">Ninguém neste departamento.</p>')}</div></section>`).join('')}
     ${v.dd ? '' : '<section class="c s12"><div class="linha-kv"><span>O clube não tem director desportivo.</span><button class="btn" data-staff-tab="contratar" data-cargo="dd">Escolher</button></div></section>'}
     ${htmlQuadro(v.quadro, true)}

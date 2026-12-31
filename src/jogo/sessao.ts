@@ -89,7 +89,7 @@ import { POSICOES } from '../config/papeis.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { marcarRostos2, nomesDosDonos, rostoDeJogador, type MarcaRostos2 } from './rostosPack.ts';
 import { vistaMercado, vistaNegociacao, vistaScouting, vistaAcademia, type VistaMercado, type VistaNegociacao, type VistaScouting, type VistaAcademia } from './vistasA3.ts';
-import { vistaMembroStaff, propostaStaff, acharTreinador, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
+import { vistaMembroStaff, acharTreinador, type VistaMembroStaff, vistaStaff, vistaFinancas, vistaInfra, vistaCompeticoes, vistaEscritorio, type VistaStaff, type VistaFinancas, type VistaInfra, type VistaCompeticoes, type VistaEscritorio } from './vistasA4.ts';
 import { MercadoUtilizador, type TipoNeg, type PropostaJogador, type RespostaOferta } from '../mercado/mercadoUtilizador.ts';
 import { RECUSA, type PosicaoMissao } from '../scouting/missoesJovens.ts';
 import { SCOUTS } from '../config/scouting.ts';
@@ -114,6 +114,9 @@ import { NIVEIS_VIAGEM_IDS, type NivelViagem } from '../config/viagens.ts';
 import { vistaCarga, type VistaCarga } from './vistaCarga.ts';
 import { orientar, sugerirFoco, type TipoOrientacao } from '../balneario/orientacoes.ts';
 import { promover as promoverStaff } from '../staff/promocao.ts';
+import { contratarFora, despedirMembro, propostaStaff } from '../staff/contratar.ts';
+import { decidirEquipa, impedimentoPedir, pedirEquipa } from '../staff/equipaTecnica.ts';
+import { colocar as ddColocar, negociar as ddNegociar, renovar as ddRenovar, exigirDirector } from '../direccao/trabalho.ts';
 import { Gabinete } from '../gabinete/gabinete.ts';
 import { migrarCarga } from '../match/carga.ts';
 import { Balneario, bracadeira } from '../balneario/balneario.ts';
@@ -163,6 +166,14 @@ export type Comando =
   | { tipo: 'despedirStaff'; membro: string }
   // 21/12/2026: contratar staff de outro clube (paga a compensação ao clube de origem).
   | { tipo: 'contratarStaffFora'; membro: string }
+  // 31/12/2026: a equipa técnica que o treinador pede (aceitar ou recusar nomes) e pedir-lhe uma lista.
+  | { tipo: 'equipaTecnica'; membros: string[]; aceitar: boolean }
+  | { tipo: 'pedirEquipaTecnica' }
+  // 31/12/2026: trabalho do director desportivo — negociar por mim (com tectos), renovar, colocar um jogador a mais e autonomia.
+  | { tipo: 'ddNegociar'; id: number; preco: number; salario: number }
+  | { tipo: 'ddRenovar'; jogador: string; salario: number }
+  | { tipo: 'ddColocar'; jogador: string }
+  | { tipo: 'ddAutonomia'; renovacoes: boolean; colocar: boolean }
   // 21/12/2026: escolher uma das propostas de patrocínio do director comercial.
   // Prompt 35: preços do bilhete de época e da quota de sócio para a próxima época.
   | { tipo: 'bilhetesEpoca'; ano: number; lugar: number; quota: number }
@@ -788,7 +799,7 @@ export class Sessao {
         const ocupados = (sm.porClube[c] ?? []).filter((x) => x.cargo === mb.cargo).length;
         // Prompt 23: olheiros — máximo e tecto de nível pelo Departamento de Scouting.
         const qd = e.nivel(c, 'recrutamento');
-        const max = mb.cargo === 'olheiro' ? maxOlheiros(qd) : sm.quantos(mb.cargo, w.reputacao[c], qd);
+        const max = sm.vagas(c, mb.cargo);
         if (mb.cargo === 'olheiro' && mb.nivel > tectoOlheiro(qd, w.reputacao[c])) throw new Error(`O Departamento de Scouting (qualidade ${qd}) não atrai olheiros deste nível (máx. ${tectoOlheiro(qd, w.reputacao[c])}).`);
         if (ocupados >= max) throw new Error(`Já tens ${max} no cargo: despede primeiro.`);
         sm.livres = sm.livres.filter((x) => x !== mb);
@@ -798,22 +809,16 @@ export class Sessao {
         break;
       }
       case 'contratarStaffFora': {
-        const e = w.economia!, sm = e.staff;
-        const p = propostaStaff(w, c, cmd.membro, dia);
+        const p = propostaStaff(w, c, cmd.membro);
         if (p.impedimento) throw new Error(p.impedimento);
-        const o = sm.porClube.findIndex((l) => l?.some((x) => x.id === cmd.membro));
-        // Prompt 30: também quem está no quadro alargado de um clube (ou sem clube no jogo): sai de lá para o cargo dele.
-        const qi = o < 0 && !sm.livres.some((x) => x.id === cmd.membro) ? w.quadro.indice(cmd.membro) : -1, deQ = qi >= 0 ? w.quadro.clube[qi] : -1;
-        const mb = qi >= 0 ? w.quadro.tirar(cmd.membro, undefined, dia)! : o >= 0 ? sm.porClube[o].find((x) => x.id === cmd.membro)! : sm.livres.find((x) => x.id === cmd.membro)!;
-        if (qi >= 0) { if (deQ >= 0) { e.clubes.lancar(c, 'staff', p.custo); e.clubes.lancar(deQ, 'outras', p.custo); } }
-        else if (o >= 0) {
-          sm.porClube[o] = sm.porClube[o].filter((x) => x !== mb);
-          e.clubes.lancar(c, 'staff', p.custo); e.clubes.lancar(o, 'outras', p.custo);
-          // O clube de origem repõe o cargo com alguém gerado ao seu nível (como na IA).
-          sm.porClube[o].push(sm.gerarMembro(mb.cargo, w.reputacao[o] - 10, w.clubes[o].pais, Rng.de(w.semente, 'staff-repoe', mb.id, dia), dia, o, e.clubes.receitaPrevista[o] * 0.3));
-        } else sm.livres = sm.livres.filter((x) => x !== mb);
-        sm.porClube[c].push({ ...mb, clube: c, salario: p.salario, contratoFim: dia + 3 * 365, desde: dia });
-        e.registar(dia, c, 'staff', `contrata ${mb.nome} (${mb.cargo}, OVR ${w.fichas.ovrDe(mb.id)})${o >= 0 || deQ >= 0 ? ` ao ${w.clubes[o >= 0 ? o : deQ].nome}` : ''}`, p.salario);
+        contratarFora(w, c, cmd.membro, p, dia);
+        break;
+      }
+      case 'equipaTecnica': decidirEquipa(w, c, cmd.membros, cmd.aceitar, this.hoje); break;
+      case 'pedirEquipaTecnica': {
+        const imp = impedimentoPedir(w, c, this.hoje);
+        if (imp) throw new Error(imp);
+        pedirEquipa(w, c, this.hoje, false);
         break;
       }
       case 'bilhetesEpoca': {
@@ -830,17 +835,7 @@ export class Sessao {
       }
       case 'candidaturaFinal': escolherCandidatura(w, cmd.concurso, cmd.escolha, cmd.comp, cmd.ano); break;
       case 'desistirFinal': desistirSede(w, cmd.comp, cmd.ano, dia); break;
-      case 'despedirStaff': {
-        const e = w.economia!, sm = e.staff;
-        const mb = (sm.porClube[c] ?? []).find((x) => x.id === cmd.membro);
-        if (!mb) throw new Error('Esse membro não é do teu staff.');
-        const custo = Math.max(0, (mb.contratoFim - dia) / 365) * mb.salario * STAFF_UTILIZADOR.indemnizacao;
-        if (custo > 0) e.clubes.lancar(c, 'indemnizacoes', custo);
-        sm.porClube[c] = sm.porClube[c].filter((x) => x !== mb);
-        sm.livres.push({ ...mb, clube: -1, salario: 0 });
-        e.registar(dia, c, 'staff', `despede ${mb.nome} (${mb.cargo}): indemnização de ${Math.round(custo)} €`, custo);
-        break;
-      }
+      case 'despedirStaff': despedirMembro(w, c, cmd.membro, dia); break;
       case 'renovarStaff': {
         const dia = this.hoje; // o dia da proposta (simulação dia a dia), não a segunda-feira
         const sm = w.economia!.staff, a = alvoRenovacao(w, c, cmd.membro, dia);
@@ -867,7 +862,7 @@ export class Sessao {
         if (i < 0 || q.clube[i] !== c) throw new Error('Essa pessoa não é do teu quadro técnico.');
         const cargos = CARGOS_DO_GRUPO[grupoDaFuncao(q.funcao[i])] ?? [], cargo = cmd.cargo ?? cargos[0];
         if (!cargo || !cargos.includes(cargo)) throw new Error('Essa função não tem lugar de titular.');
-        const F = w.fichas, max = cargo === 'olheiro' ? maxOlheiros(w.economia!.nivel(c, 'recrutamento')) : sm.quantos(cargo, w.reputacao[c], w.economia!.nivel(c, 'recrutamento'));
+        const F = w.fichas, max = sm.vagas(c, cargo);
         const actuais = sm.porClube[c].filter((x) => x.cargo === cargo).sort((a, b) => F.ovrDe(a.id) - F.ovrDe(b.id));
         if (!max) throw new Error('O clube não tem lugar para esse cargo.');
         const nome = q.nomes[i], sai = actuais.length >= max ? actuais[0] : undefined;
@@ -938,6 +933,10 @@ export class Sessao {
         dr.despedirDD(c, dia, 'decisão do presidente');
         break;
       }
+      case 'ddNegociar': ddNegociar(w, c, cmd.id, { preco: cmd.preco, salario: cmd.salario }, hoje); break;
+      case 'ddRenovar': ddRenovar(w, c, idx(cmd.jogador), cmd.salario, hoje); break;
+      case 'ddColocar': ddColocar(w, c, idx(cmd.jogador), hoje); break;
+      case 'ddAutonomia': exigirDirector(w, c); w.economia!.direccao.autonomia = { renovacoes: !!cmd.renovacoes, colocar: !!cmd.colocar }; break;
       case 'despedirTreinador': {
         const e = w.economia!, mt = e.mercadoT;
         // Livre ou seleccionador (15/12/2026: o clube pode tentar contratar um seleccionador, pagando a indemnização).

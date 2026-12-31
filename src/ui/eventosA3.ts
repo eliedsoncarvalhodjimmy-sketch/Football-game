@@ -109,6 +109,11 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.neg && U.vista?.ecra === 'negociacao' && U.rascNeg) {
     const v = U.vista.dados, r = U.rascNeg, ct = r.contrato;
     switch (d.neg) {
+      case 'director': {
+        const val = (k: string) => euros((el.closest('.dd-tecto')?.querySelector(`[name="${k}"]`) as HTMLInputElement | null)?.value ?? '');
+        if (await X.comando({ tipo: 'ddNegociar', id: v.neg.id, preco: val('dd-preco'), salario: val('dd-salario') })) { U.rascNeg = null; void X.carregarVista(); }
+        return true;
+      }
       case 'desistir': if (confirm('Terminar a negociação?') && (await X.comando({ tipo: 'desistir', id: v.neg.id }))) void X.carregarVista(); return true;
       case 'enviar': {
         const cmd: Comando = v.neg.fase === 'clube' ? (v.neg.tipo === 'emprestimo' ? { tipo: 'propostaEmprestimo', id: v.neg.id, salario: r.salarioEmp, opcao: r.opcao, obrigacao: !!r.opcao && r.obrigacao, meses: r.meses }

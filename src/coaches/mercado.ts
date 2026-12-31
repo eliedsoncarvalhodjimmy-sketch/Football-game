@@ -1,5 +1,6 @@
 // Mercado de treinadores (Prompt 3, Bloco C): contratos, reserva de livres, contratação, despedimentos, reforma.
 import { NOVOS_STAFF as NV } from '../config/staffOvr.ts';
+import { pedirEquipa } from '../staff/equipaTecnica.ts';
 import { aplicarEstiloReal, desdeReal, nivelReal } from '../engine/arranqueReal.ts';
 import { reputacaoClubeReal } from './ovr.ts';
 import { nivelFicha, sincTreinador } from '../staff/ligacao.ts';
@@ -236,6 +237,7 @@ export class MercadoTreinadores {
     this.e.ia.novoTreinador(c, dia);
     if (w.motor!.clubeUtilizador === c && w.motor!.relacao) w.motor!.definirClubeUtilizador(c);
     this.e.registar(dia, c, 'treinador_contratado', `contrata ${t.nome} (${t.perfil}, reputação ${t.reputacao}, ${((t.salario ?? 0) / 1e6).toFixed(2)} M€/ano até ${new Date((t.contratoFim ?? dia) * 864e5).getUTCFullYear()})`, t.salario);
+    if (w.motor!.clubeUtilizador === c) pedirEquipa(w, c, Math.max(dia, w.mercado?.hoje ?? dia), true);
   }
 
   /** Tira o treinador do clube (vai para os livres ou reforma-se). */

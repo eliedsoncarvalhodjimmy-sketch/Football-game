@@ -42,6 +42,9 @@ export class Direccao {
   livres: DirectorDesportivo[] = [];
   /** Histórico da direcção de cada clube (entradas, saídas, porquê). */
   historico = new Map<number, RegistoDireccao[]>();
+  /** Clube do utilizador (31/12/2026): o que o director faz sem perguntar e o que já fez (src/direccao/trabalho.ts). */
+  autonomia = { renovacoes: false, colocar: false };
+  feito: { dia: number; texto: string }[] = [];
   private csv = new Map<string, Record<string, string>[]>();
   private seq = 0;
 

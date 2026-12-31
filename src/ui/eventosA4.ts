@@ -27,7 +27,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['staff-tab', 'st-perfil', 'ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'fil-escolher', 'fil-impor', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['staff-tab', 'st-perfil', 'ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'dd-renovar', 'dd-colocar', 'dd-auto', 'equipa-sim', 'equipa-nao', 'pedir-equipa', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'fil-escolher', 'fil-impor', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -50,7 +50,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     if (confirm(`${d.nome} passa a titular do cargo? Se o lugar estiver cheio, quem lá está vai para o quadro alargado.`) && (await X.comando({ tipo: 'titularStaff', membro: d.titularStaff }))) X.irPara('staff');
     return true;
   }
-  if (d.irStaff) { U.staff.renovar = null; X.irPara('staff'); return true; }
+  if (d.irStaff) { U.staff.renovar = null; if (d.staffTab) { U.staff.tab = d.staffTab as UiStaff['tab']; U.staff.cargo = d.cargo ?? ''; } X.irPara('staff'); return true; }
   if (d.promoverStaff) {
     const [membro, para] = d.promoverStaff.split(':') as [string, 'principal' | 'assistente'];
     const txt = para === 'principal'
@@ -92,6 +92,20 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     if (confirm(`Contratar ${d.nome}? Compensação ao clube: ${fE(Number(d.custo))} · salário ${fE(Number(d.sal))}/ano.`) && (await X.comando({ tipo: 'contratarStaffFora', membro: d.contratarFora }))) X.irPara('staff');
     return true;
   }
+  // 31/12/2026: equipa técnica pedida pelo treinador e trabalho do director desportivo.
+  if (d.equipaSim) {
+    if (confirm(`Contratar ${d.nome}?${Number(d.custo) ? ` Custa ${fE(Number(d.custo))} em compensações e indemnizações.` : ''}`) && (await X.comando({ tipo: 'equipaTecnica', membros: d.equipaSim.split(','), aceitar: true }))) void X.carregarVista();
+    return true;
+  }
+  if (d.equipaNao) { if (await X.comando({ tipo: 'equipaTecnica', membros: d.equipaNao.split(','), aceitar: false })) void X.carregarVista(); return true; }
+  if (d.pedirEquipa) { if (await X.comando({ tipo: 'pedirEquipaTecnica' })) X.irPara('staff'); return true; }
+  if (d.ddRenovar) {
+    const t = prompt(`Até que salário por ano pode ir o director para renovar com ${d.nome}?`, d.tecto), sal = Number((t ?? '').replace(/\D/g, ''));
+    if (sal > 0 && (await X.comando({ tipo: 'ddRenovar', jogador: d.ddRenovar, salario: sal }))) void X.carregarVista();
+    return true;
+  }
+  if (d.ddColocar) { if (confirm(`Mandar o director procurar clube para ${d.nome}? Fica na lista de transferências.`) && (await X.comando({ tipo: 'ddColocar', jogador: d.ddColocar }))) void X.carregarVista(); return true; }
+  if (d.ddAuto) { const [renovacoes, colocar] = d.ddAuto.split(':').map((x) => x === '1'); if (await X.comando({ tipo: 'ddAutonomia', renovacoes, colocar })) void X.carregarVista(); return true; }
   if (d.despedirDd) {
     if (confirm(`Despedir o director desportivo ${d.nome}?`) && (await X.comando({ tipo: 'despedirDD' }))) { if (U.vista?.ecra === 'membroStaff') X.irPara('staff'); else void X.carregarVista(); }
     return true;

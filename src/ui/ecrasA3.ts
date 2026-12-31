@@ -143,7 +143,11 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
   const n = v.neg, p = v.jogador;
   const ten = n.tensao, corT = ten >= 70 ? 'var(--mau)' : ten >= 45 ? 'var(--aviso)' : 'var(--bom)';
   const cab = `<div class="topo"><h1>Negociação</h1><span class="sub">${esc(p.nome)} · ${esc(v.vendedor)}</span><div class="direita"><button class="btn" data-voltar="1">‹ Voltar</button></div></div>`;
-  const hist = `<section class="c s12"><h2>Histórico</h2>${n.historico.map((h) => `<div class="linha-kv"><span>${esc(h.texto)}</span></div>`).join('')}</section>`;
+  // 31/12/2026: o director desportivo conduz a conversa até ao tecto que o presidente lhe dá.
+  const D = v.director, campoD = (nome: string, rot: string, val: number) => `<label class="np-campo"><span>${rot}</span><input name="${nome}" inputmode="numeric" autocomplete="off" value="${fE(val)}"></label>`;
+  const dir = D ? dobra('neg-director', `Deixar ${D.nome} negociar`, `<p class="muted">Ele regateia por ti e fecha se conseguir dentro destes limites. Se pedirem mais, a conversa fica em aberto e decides tu.</p>
+      <div class="dd-tecto">${n.fase === 'clube' ? campoD('dd-preco', 'Até quanto pagar ao clube', D.preco) : ''}${campoD('dd-salario', 'Salário máximo por ano', D.salario)}<button class="btn prim" data-neg="director">Mandar negociar</button></div>`, { resumo: 'O director desportivo trata da conversa até ao teu limite' }) : '';
+  const hist = `${dir}<section class="c s12"><h2>Histórico</h2>${n.historico.map((h) => `<div class="linha-kv"><span>${esc(h.texto)}</span></div>`).join('')}</section>`;
   const jog = `<div class="np-jog">${rosto(p.rosto, 54)}<div class="np-dados"><span>Idade: <b>${p.idade}</b></span><span><b>${p.pos}</b></span></div><div class="np-ovr"><span>OVR</span><b>${p.ovr[0] === p.ovr[1] ? p.ovr[0] : `${p.ovr[0]}–${p.ovr[1]}`}</b></div>${escudo(v.coresVendedor, 30)}</div>
     <div class="np-nome">${esc(p.nome.split(' ').slice(0, -1).join(' '))} <b>${esc(p.nome.split(' ').slice(-1)[0])}</b></div>`;
   const orc = `<div class="np-orc"><span style="width:28px;height:28px;display:grid;place-items:center;flex:none">${svg('financas')}</span><div><div class="np-l"><span>Orçamento de transferências</span><b>${fE(v.orcamento.transferencias)}</b></div><div class="np-l"><span>Folga salarial</span><b>${fE(v.orcamento.salarialLivre)}/ano</b></div></div></div>`;

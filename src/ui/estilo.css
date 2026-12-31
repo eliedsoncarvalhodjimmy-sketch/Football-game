@@ -1843,3 +1843,12 @@ td.q { white-space: normal; }
 .st-contratar { display: grid; gap: 12px; } .st-contratar h3 { margin: 10px 0 8px; font-size: 15px; } .st-contratar p { margin: 0; line-height: 1.5; } .st-campo { display: grid; gap: 5px; } .st-campo span { color: var(--suave); font-size: 12.5px; } .st-campo select, .st-campo input { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); color: var(--texto); padding: 0 12px; font: inherit; }
 .st-lista { display: grid; } .st-l { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--linha); padding: 4px 0; } .st-l .st-p { background: none; border: 0; padding: 8px 0; flex: 1; } .st-l > .btn { flex: none; min-height: 40px; } .st-pn .nao { color: var(--mau); }
 @media (max-width: 480px) { .st-heroi .st-foto .avatar, .st-heroi .st-foto .rosto { max-width: 88px; max-height: 106px; } .st-quem h2 { font-size: 21px; } .st-tr { gap: 12px; } .st-tr .st-pn b { font-size: 19px; } }
+
+/* Director desportivo e equipa técnica do treinador (31/12/2026) */
+.dd-tecto { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 10px; } .dd-tecto .np-campo { padding: 0; color: inherit; flex: 1 1 180px; } .dd-tecto .np-campo input { color: inherit; background: var(--sup2, rgba(127,127,127,.12)); border-color: var(--linha); width: 100%; }
+.dd-autos { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.dd-auto { display: flex; gap: 12px; align-items: center; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; min-height: 56px; cursor: pointer; } .dd-auto b { display: block; } .dd-auto small { color: var(--texto2, inherit); opacity: .8; }
+.dd-auto > i { flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--linha); position: relative; transition: background .15s; } .dd-auto > i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.dd-auto.on > i { background: var(--bom); } .dd-auto.on > i::after { transform: translateX(16px); }
+.st-ped { flex-wrap: wrap; } .st-ped > .st-p { flex: 1 1 260px; } .st-ped-p { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; } .st-ped-p > span { display: flex; gap: 6px; }
+.st-equipa > .st-accoes { margin-top: 14px; }

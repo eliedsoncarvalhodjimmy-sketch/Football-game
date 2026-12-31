@@ -17,6 +17,8 @@ import { INDICE_GRUPO, nivelDoOvr } from './fichas.ts';
 import { ficharMembro, sincMembro } from './ligacao.ts';
 import { EX_JOGADORES } from '../config/carreiraPessoas.ts';
 import { EVOLUCAO_PESSOAS } from '../config/evolucaoPessoas.ts';
+import { maxOlheiros } from '../economia/infra23.ts';
+import type { EquipaPedida } from './equipaTecnica.ts';
 import type { World } from '../engine/world.ts';
 import type { NegRenovStaff } from './renovacao.ts';
 import type { Treinador } from '../coaches/store.ts';
@@ -63,6 +65,8 @@ export class StaffMundo {
   livres: MembroStaff[] = [];
   /** Renovações negociadas pelo utilizador (staff e treinador), por id da pessoa. */
   renovacoes = new Map<string, NegRenovStaff>();
+  /** Quem o treinador do clube do utilizador quer no corpo técnico (31/12/2026). */
+  equipaPedida: EquipaPedida | null = null;
   private seq = 0;
 
   constructor(public w: World) {}
@@ -144,6 +148,14 @@ export class StaffMundo {
     if (cargo === 'treinador_bolas_paradas') return rep >= S.bolas_paradas_reputacao ? 1 : 0;
     if (cargo === 'olheiro_jovens') return Math.min(S.olheiros_jovens_max, Math.floor(rep / S.olheiros_jovens_reputacao));
     return 1;
+  }
+
+  /** Lugares de um cargo num clube do jogo. O clube do utilizador pode ter sempre um treinador de bolas paradas (31/12/2026):
+   *  a reputação mínima só decide quem começa com um e se a IA o procura. */
+  vagas(c: number, cargo: Cargo): number {
+    const q = this.w.economia!.nivel(c, 'recrutamento');
+    if (cargo === 'olheiro') return maxOlheiros(q);
+    return cargo === 'treinador_bolas_paradas' && this.w.motor?.clubeUtilizador === c ? 1 : this.quantos(cargo, this.w.reputacao[c], q);
   }
 
   /** Staff de um clube. `recrutamento`: nível da infraestrutura de recrutamento (1–10). */

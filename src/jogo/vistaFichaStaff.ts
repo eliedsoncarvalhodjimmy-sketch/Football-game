@@ -135,10 +135,3 @@ export function vistaQuadro(w: World, c: number, meu: number): LinhaQuadro[] {
     titular: c === meu && !!CARGOS_DO_GRUPO[grupoDaFuncao(q.funcao[i])] })).sort((a, b) => meio(b.ovr) - meio(a.ovr) || a.nome.localeCompare(b.nome));
 }
 
-/** Pessoa do quadro alargado com a forma de um membro do staff (cópia, só para mostrar e propor). */
-export function acharQuadro(w: World, id: string): { mb: MembroStaff; o: number; quadro: number } | null {
-  const i = w.quadro.indice(id);
-  if (i < 0) return null;
-  const p = w.quadro.pessoa(i);
-  return { o: p.clube, quadro: i, mb: { id: p.id, nome: p.nome, cargo: CARGOS_DO_GRUPO[grupoDaFuncao(p.funcao)]?.[0] ?? 'coach', nivel: 10, atributos: {}, salario: p.salario, contratoFim: p.fim, clube: p.clube, idade: p.idade, pais: p.pais, origem: p.real ? 'real' : 'gerado' } };
-}

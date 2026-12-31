@@ -5,6 +5,8 @@
 //   (dia 15) e alertas de mercado (dia 8).
 // Só lê o mundo (sementes próprias, sem cache partilhada), excepto a reunião de objectivos (19/12/2026), que fixa os
 // orçamentos e o objectivo do dono do clube do utilizador (a decisão é dele; sem decisão, ficam as recomendações).
+import { DIRECTOR } from '../config/directorDesportivo.ts';
+import { relatorioDirector, semanaDirector } from '../direccao/trabalho.ts';
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze } from '../match/onze.ts';
@@ -44,11 +46,11 @@ import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_I
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, necessidadeDaPosicao, nomeClubeDe, custoAlvo, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia';
+export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia' | 'equipa' | 'director';
 export interface Mensagem {
   id: number;
   dia: number;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador' | 'juvenil';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador' | 'juvenil' | 'director';
   tipo: TipoMensagem;
   /** Balneário (18/12/2026): pedido a que a mensagem responde e o jogador que fala (capitão ou queixoso). */
   pedido?: number;
@@ -359,12 +361,13 @@ export class Gabinete {
     this.objectivosDia(d, t);
     for (const j of jogos) if (j.r && (j.casa === c || j.fora === c)) this.analise(j, d);
     const dd = new Date(d * 864e5).getUTCDate();
-    if (new Date(d * 864e5).getUTCDay() === 1) { this.resumoConselhos(d); this.avisosDeCarga(d, t); }
+    if (new Date(d * 864e5).getUTCDay() === 1) { this.resumoConselhos(d); this.avisosDeCarga(d, t); semanaDirector(w, c, d); }
     if ((JN.relatorio.dias as readonly number[]).includes(dd)) { this.relatorioJuvenil(d); this.pedidosJuvenis(d); }
     this.avisoExcedente(d);
     if (dd === 1) this.reuniaoMensal(d);
     // 24/12/2026: o recrutamento fica com o resumo semanal (segunda) e um relatório mensal (alertas + jovens talentos).
     else if (dd === 8) this.mensalRecrutamento(d);
+    else if (dd === DIRECTOR.dia_relatorio) relatorioDirector(w, c, d);
     else if (dd === 2) this.emprestados(d);
     else if (dd === 3) this.camisolas(d);
     { const x = new Date(d * 864e5); if (x.getUTCMonth() === PP.aviso.mes && dd === PP.aviso.dia) this.patrocinios(d); }

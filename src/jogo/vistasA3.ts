@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { tectoSugerido } from '../direccao/trabalho.ts';
 import { vistaAnuncios } from './vistaListados.ts';
 import { NOME_FOCO } from '../config/focoMercado.ts';
 import { olharDe, valoresStaff, type ValoresStaff } from './vistaFichaStaff.ts';
@@ -159,6 +160,8 @@ export interface VistaNegociacao {
   posicao: string;
   /** Renovação (27/12/2026): ano em que o contrato acaba com +1, +2… anos (somados ao contrato actual). */
   fimRenovacao: number[] | null;
+  /** O director desportivo pode negociar pelo presidente: tectos que sugere (null: sem director, ou empréstimo). */
+  director: { nome: string; preco: number; salario: number } | null;
   /** Prompt 18, Bloco 4: dados reais para os motion graphics. */
   motion: DadosMotionNeg;
 }
@@ -176,6 +179,7 @@ export function vistaNegociacao(w: World, c: number, id: number, dia: number): V
     neg: { ...n, jogador: st.ids[j], historico: n.historico.map((h) => ({ ...h })), exige: null, recusadas: [], pede: n.pede ? { ...n.pede, exige: n.pede.exige ? structuredClone(n.pede.exige) : undefined } : null },
     jogador: { ...lm, rosto: generatePlayerFace({ id: st.ids[j], nome: st.nomes[j], nacionalidade: w.academia?.juventude.paisRosto(j) ?? lm.pais, idade: lm.idade, posicao: lm.pos, clubeId: d >= 0 ? w.clubes[d].id : '' }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, ...rostoDeJogador(w, j) }), salarioActual: st.salario[j] },
     vendedor: d >= 0 ? w.clubes[d].nome : 'Jogador livre', coresVendedor: cores,
+    director: ((dd) => (dd && n.tipo !== 'emprestimo' && (n.fase === 'clube' || n.fase === 'jogador') ? { nome: dd.nome, ...tectoSugerido(w, c, n, dia) } : null))(e.direccao.dd(c)),
     orcamento: { transferencias: Math.round(e.clubes.orcTransferencias[c]), salarialLivre: Math.round(e.clubes.orcSalarios[c] - e.clubes.folha[c]) },
     trocas: (m.util?.trocaveis() ?? []).filter((x) => !(n.recusadas ?? []).includes(x)).map((x) => ({ id: st.ids[x], nome: st.nomes[x], pos: POSICOES[st.posNat[x]], valor: valorMercado(w, x, dia, e.inflacao) })).sort((a, b) => b.valor - a.valor),
     exigeClube: n.exige ? { vendaFutura: n.exige.vendaFutura, vista: n.exige.vista, troca: n.exige.troca !== null && st.clube[n.exige.troca] === c ? { id: st.ids[n.exige.troca], nome: st.nomes[n.exige.troca], valor: valorMercado(w, n.exige.troca, dia, e.inflacao) } : null } : null,

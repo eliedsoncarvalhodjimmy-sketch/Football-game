@@ -241,7 +241,7 @@ export function entradaReunioes(t: HTMLInputElement): boolean {
 }
 
 function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
-  const quem = m.autor === 'jogador' ? m.quem : m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : m.autor === 'comercial' ? v.comercial : m.autor === 'juvenil' ? v.juvenil : null;
+  const quem = m.autor === 'jogador' ? m.quem : m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : m.autor === 'comercial' ? v.comercial : m.autor === 'juvenil' ? v.juvenil : m.autor === 'director' ? v.director : null;
   const cab = m.autor === 'reuniao' ? `<div class="reu-duo">${av(v.treinador, 34)}${av(v.recrutamento, 34)}</div>` : av(quem, 38);
   const grupos = [...new Set(m.jogadores.map((x) => x.grupo))];
   const jog = grupos.map((g) => `${g ? `<div class="rot" style="margin-top:8px"><b>${esc(g)}</b></div>` : ''}${m.jogadores.filter((x) => x.grupo === g).map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos${x.estimado !== null ? ` · ${x.rotulo} ${x.estimado}` : ''}</span><div class="rot">${esc(x.texto)}</div></span></div>`).join('')}`).join('');
@@ -253,6 +253,8 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'emprestados' ? `<div class="reu-accoes"><button class="btn prim" data-ir="emprestados">Ver os emprestados no Plantel</button></div>`
     : m.tipo === 'contrato' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:renovacao">Propor renovação</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
     : m.tipo === 'opcao' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:opcao">Exercer a opção</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
+    : m.tipo === 'equipa' ? `<div class="reu-accoes"><button class="btn prim" data-ir="staff">Responder no Staff</button></div>`
+    : m.tipo === 'director' && v.director ? `<div class="reu-accoes"><button class="btn prim" data-membro-staff="dd:${esc(v.director.id)}">Abrir o trabalho do director</button></div>`
     : m.cand ? htmlCandidatura(m.cand)
     : m.bil ? htmlBilhetes(m.bil)
     : m.bilRes ? htmlResultado(m.bilRes)
@@ -266,7 +268,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     chip: responder ? '<span class="chip aviso">responder</span>' : `<span class="reu-data">${m.nova ? '<i aria-label="Nova"></i>' : ''}${m.data.replace(/^\D+ /, '')}</span>` });
 }
 
-const AUTOR: Record<Exclude<MensagemVista['autor'], 'jogador'>, string> = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', reuniao: 'Reunião', adjunto: 'Treinador adjunto', comercial: 'Direcção comercial', juvenil: 'Formação' };
+const AUTOR: Record<Exclude<MensagemVista['autor'], 'jogador'>, string> = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', reuniao: 'Reunião', adjunto: 'Treinador adjunto', comercial: 'Direcção comercial', juvenil: 'Formação', director: 'Director desportivo' };
 
 /** Mensagens que esperam por uma decisão do presidente. */
 const precisaResposta = (m: MensagemVista, v: VistaReunioes): boolean => m.pedido?.estado === 'aberto' || !!m.patroc?.length || !!(m.cand && !m.cand.fechada && !m.cand.escolha) || !!(m.bil && !m.bil.evolucao)
