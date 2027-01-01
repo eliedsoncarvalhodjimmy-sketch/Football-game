@@ -15,7 +15,7 @@ import { ateJulho } from './helpers.ts';
 const fonte = () => fontePacotes();
 
 describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
-  it('recompra por notificação: evento com a decisão; exercer traz o jogador ao preço fixo; venda futura recebida é um aviso', async () => {
+  it('recompra por notificação: evento com a decisão; exercer traz o jogador ao preço fixo; venda futura recebida é uma mensagem do director financeiro', async () => {
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[2].id, { nome: 'Teste', perfilDono: 'dono-banca' });
@@ -51,8 +51,11 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     // Venda do outro jogador: o utilizador recebe 25% e vê o aviso.
     const vk: Negocio = { id: 8e6 + 1, tipo: 'transferencia', jogador: k, vendedor: vend, comprador: comp, estado: 'registo', oferta: 1e7, pedido: 1e7, maximo: 1e7, salario: st.salario[k], estatuto: 'rotacao', dia, inicio: dia, rondas: [] };
     m.concluir(vk, Rng.de(3, 'teste-d', vk.id));
+    // 01/01/2027: o aviso é uma mensagem do director financeiro, e o dinheiro entra em rubrica própria.
+    const msg = w.gabinete!.mensagens.filter((x) => x.autor === 'financeiro' && x.dia === dia && [x.titulo, ...x.linhas].join(' ').includes(st.nomes[k]));
+    expect(msg.length).toBe(1);
+    expect([msg[0].titulo, ...msg[0].linhas].join(' ')).toContain('25%');
     const avisos = u.eventos(dia).filter((e) => e.tipo === 'aviso');
-    expect(avisos.some((e) => e.texto.includes('25% de venda futura') && e.texto.includes(st.nomes[k]))).toBe(true);
     expect(avisos.every((e) => e.decisoes.length === 0)).toBe(true);
   }, 180000);
 
