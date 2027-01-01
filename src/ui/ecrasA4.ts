@@ -65,15 +65,15 @@ function htmlRenov(id: string, nome: string, salario: number, fim: number, r: Vi
 /** Carreira do treinador (31/12/2026): uma linha por passagem, com os títulos (e o ano de cada um) por baixo. */
 export function htmlCarreiraTreinador(k: CarreiraTreinador) {
   if (!k.linhas.length) return '<section class="c s12"><h2>Carreira</h2><div class="rot">Ainda não treinou nenhuma equipa.</div></section>';
-  const parcial = k.linhas.some((l) => l.semGolos);
-  const nums = (x: { j: number; v: number; e: number; d: number; gm: number; gs: number; semGolos?: true }) => [x.j, x.v, x.e, x.d, x.semGolos && !x.gm ? '–' : x.gm, x.semGolos && !x.gs ? '–' : x.gs].map((n) => `<td class="r num">${n}</td>`).join('');
+  const parcial = k.linhas.some((l) => l.semGolos && !l.semJogos), semNumeros = k.linhas.some((l) => l.semJogos);
+  const nums = (x: { j: number; v: number; e: number; d: number; gm: number; gs: number; semGolos?: true; semJogos?: true }) => [...[x.j, x.v, x.e, x.d].map((n) => (x.semJogos && !x.j ? '–' : n)), x.semGolos && !x.gm ? '–' : x.gm, x.semGolos && !x.gs ? '–' : x.gs].map((n) => `<td class="r num">${n}</td>`).join('');
   const anos = (l: CarreiraTreinador['linhas'][number]) => (l.desde === null ? (l.ate === null ? 'actual' : `até ${l.ate}`) : l.ate === l.desde ? `${l.desde}` : `${l.desde}–${l.ate ?? ''}`);
   const linhas = k.linhas.map((l) => `<tr class="${l.titulos.length ? 'com-tit' : ''}"><td>${l.clube ? `<b class="clic" data-clube="${esc(l.clube)}" role="link" tabindex="0">${esc(l.nome)}</b>` : `<b>${esc(l.nome)}</b>`}<div class="rot">${l.selecao ? 'Selecção · ' : ''}${anos(l)}</div></td>${nums(l)}</tr>${l.titulos.length
     ? `<tr class="car-tit"><td colspan="7">${l.titulos.map((t) => `<div><span class="car-taca">${svg('taca')}</span><b>${t.anos.length > 1 ? `${t.anos.length}× ` : ''}${esc(t.comp)}</b> <span class="rot">${t.anos.join(', ')}</span></div>`).join('')}</td></tr>` : ''}`).join('');
   const n = k.total.titulos;
   return `<section class="c s12"><h2>Carreira</h2><div class="tab-wrap"><table class="carreira-tr"><thead><tr><th>Clube</th><th class="r" title="Jogos">J</th><th class="r" title="Vitórias">V</th><th class="r" title="Empates">E</th><th class="r" title="Derrotas">D</th><th class="r" title="Golos marcados">GM</th><th class="r" title="Golos sofridos">GS</th></tr></thead><tbody>${linhas}</tbody>
     <tfoot><tr><td><b>Total</b><div class="rot">${n ? `${n} ${n === 1 ? 'título' : 'títulos'}` : k.semDados.length ? '' : 'Sem títulos'}</div></td>${nums(k.total)}</tr></tfoot></table></div>
-    ${parcial ? '<div class="rot" style="margin-top:8px">Nas passagens com «–» não se conhecem os golos: o total soma só os conhecidos.</div>' : ''}
+    ${parcial || semNumeros ? `<div class="rot" style="margin-top:8px">Nas passagens com «–» não se conhecem os ${semNumeros ? 'números' : 'golos'}: o total soma só os conhecidos.</div>` : ''}
     ${k.contaDesde ? `<div class="rot" style="margin-top:8px">Os jogos e os golos contam desde ${esc(k.contaDesde)}, quando começou a tua carreira.${k.semDados.length ? ` Não há dados dos títulos anteriores: ${esc(k.semDados.join(', '))}.` : ''}</div>` : ''}</section>`;
 }
 

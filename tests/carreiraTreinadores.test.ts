@@ -103,6 +103,10 @@ describe('carreira dos treinadores', () => {
       expect(v.total.j).toBe(310 + sem.total.j); expect(v.total.titulos).toBe(3 + sem.total.titulos);
       expect(v.contaDesde).toBeNull(); expect(v.semDados).not.toContain(w.clubes[c].nome);
       const h = htmlCarreiraTreinador(v); expect(h).toContain('2016, 2017'); expect(h).toContain('>–<'); expect(h).toContain('não se conhecem os golos');
+      // Passagem de que só se conhecem o clube e os anos: traços em vez de números, e o total não muda.
+      definirCarreirasReais({ [normNome(t.nome)]: [{ equipa: 'Terra Antiga', desde: 2012, ate: 2014, j: null, v: null, e: null, d: null, gm: null, gs: null }, { equipa: outro.nome, desde: 2015, ate: 2018, j: 100, v: 50, e: 30, d: 20, gm: 150, gs: 90 }] });
+      const q = vistaCarreiraTreinador(w, t), hq = htmlCarreiraTreinador(q); expect(q.total.j).toBe(100 + sem.total.j); expect(q.linhas.at(-1)).toMatchObject({ nome: 'Terra Antiga', semJogos: true, j: 0 });
+      expect(hq.split('>–<').length - 1).toBe(6); expect(hq).toContain('não se conhecem os números');
       // Mudou de equipa no Verão em que o jogo começa: a data de chegada não se sobrepõe à passagem anterior.
       definirCarreirasReais({ [normNome(t.nome)]: [{ equipa: outro.nome, desde: 2019, ate: 2026, j: 50, v: 20, e: 10, d: 20, gm: 60, gs: 60 }] });
       const m = vistaCarreiraTreinador(w, t); expect(m.linhas.map((l) => [l.nome, l.desde, l.ate])).toEqual([[w.clubes[c].nome, 2026, null], [outro.nome, 2019, 2026]]); expect(m.contaDesde).toBeNull();

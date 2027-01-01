@@ -5,8 +5,8 @@ import type { World } from './world.ts';
 import type { Treinador } from '../coaches/store.ts';
 import type { NivelConhecido } from '../coaches/ovr.ts';
 
-/** Uma passagem real por um clube ou uma selecção. `ate` null: era a equipa actual quando o jogo começa. Golos null: a fonte não os dá. */
-export interface EtapaReal { equipa: string; selecao?: true; desde: number; ate: number | null; j: number; v: number; e: number; d: number; gm: number | null; gs: number | null; titulos?: [comp: string, anos: number[]][] }
+/** Uma passagem real por um clube ou uma selecção. `ate` null: era a equipa actual quando o jogo começa. Números ou golos null: a fonte não os dá. */
+export interface EtapaReal { equipa: string; selecao?: true; desde: number; ate: number | null; j: number | null; v: number | null; e: number | null; d: number | null; gm: number | null; gs: number | null; titulos?: [comp: string, anos: number[]][] }
 
 export interface DadosArranque {
   data: string;

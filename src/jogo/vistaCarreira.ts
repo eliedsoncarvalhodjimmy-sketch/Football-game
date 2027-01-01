@@ -18,6 +18,8 @@ export interface LinhaCarreira extends NumerosTreinador {
   titulos: { comp: string; anos: number[] }[];
   /** A fonte não dá os golos desta passagem (os de antes do jogo). */
   semGolos?: true;
+  /** A fonte só dá o clube e os anos (01/01/2027): os números são só os do jogo, se os houver. */
+  semJogos?: true;
 }
 export interface CarreiraTreinador { linhas: LinhaCarreira[]; total: NumerosTreinador & { titulos: number };
   /** Alguma passagem começou antes do jogo: os jogos contam só a partir deste mês. */
@@ -51,16 +53,17 @@ export function vistaCarreiraTreinador(w: World, t: Treinador, temporada?: Tempo
   // Carreira real de antes do jogo (31/12/2026, ficheiro privado): a passagem que continua soma-se à do jogo; as outras são linhas próprias.
   const reais = t.origem === 'real' ? carreiraReal(t.nome) : undefined, sabidas = new Set<unknown>();
   reais?.forEach((x, k) => {
-    const igual = (n: string) => normNome(n) === normNome(x.equipa), titulos = (x.titulos ?? []).map(([comp, anos]) => ({ comp, anos: [...anos] })), semGolos = x.gm === null || x.gs === null ? { semGolos: true as const } : {};
+    const igual = (n: string) => normNome(n) === normNome(x.equipa), titulos = (x.titulos ?? []).map(([comp, anos]) => ({ comp, anos: [...anos] })), semGolos = x.gm === null || x.gs === null ? { semGolos: true as const, ...(x.j === null ? { semJogos: true as const } : {}) } : {};
+    const n = { j: x.j ?? 0, v: x.v ?? 0, e: x.e ?? 0, d: x.d ?? 0, gm: x.gm ?? 0, gs: x.gs ?? 0 };
     const viva = x.ate === null ? linhas.find((l) => !l.selecao === !x.selecao && l.ordem < inicio && igual(l.nome)) : undefined;
     if (viva) {
-Object.assign(viva, { desde: x.desde, j: viva.j + x.j, v: viva.v + x.v, e: viva.e + x.e, d: viva.d + x.d, gm: viva.gm + (x.gm ?? 0), gs: viva.gs + (x.gs ?? 0), ...semGolos,
+      Object.assign(viva, { desde: x.desde, j: viva.j + n.j, v: viva.v + n.v, e: viva.e + n.e, d: viva.d + n.d, gm: viva.gm + n.gm, gs: viva.gs + n.gs, ...semGolos,
         titulos: agrupar([...titulos.flatMap((y) => y.anos.map((a) => ({ comp: y.comp, ano: a }))), ...(viva.noJogo ?? [])]) });
       sabidas.add(viva);
       return;
     }
     const c = x.selecao ? undefined : w.clubes.find((y) => igual(y.nome));
-    const nova = { nome: x.equipa, ...(c ? { clube: c.id } : {}), ...(x.selecao ? { selecao: true as const } : {}), desde: x.desde, ate: x.ate ?? anoInicio, j: x.j, v: x.v, e: x.e, d: x.d, gm: x.gm ?? 0, gs: x.gs ?? 0, titulos, ...semGolos, ordem: inicio - 1e5 + k };
+    const nova = { nome: x.equipa, ...(c ? { clube: c.id } : {}), ...(x.selecao ? { selecao: true as const } : {}), desde: x.desde, ate: x.ate ?? anoInicio, ...n, titulos, ...semGolos, ordem: inicio - 1e5 + k };
     linhas.push(nova); sabidas.add(nova);
   });
   // A equipa com que começa o jogo e que a carreira real não traz é a mudança deste Verão: chegou depois da última passagem conhecida.
