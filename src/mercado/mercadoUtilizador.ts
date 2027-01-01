@@ -27,6 +27,7 @@ import { POSICOES } from '../config/papeis.ts';
 import { Rng } from '../core/rng.ts';
 import { DECISAO, INTERESSE_VENDA as IV } from '../config/decisaoJogador.ts';
 import type { Mercado, Negocio } from './mercado.ts';
+import { K_MIN } from './mercado.ts';
 import type { World } from '../engine/world.ts';
 
 export type Papel = (typeof NJ.papeis)[number];
@@ -215,6 +216,13 @@ export class MercadoUtilizador {
     if (recusa) {
       n.fase = 'rompeu'; n.fala = `${vn}: "Não emprestamos: ${recusa}."`;
       n.historico.push({ dia, texto: `Pedido de empréstimo ao ${vn}` }, { dia, texto: `${vn} recusa: ${recusa}` });
+      this.negs.push(n);
+      return n;
+    }
+    // Vendedor já no plantel mínimo (01/01/2027): di-lo logo, em vez de o negócio cair no registo depois de tudo acordado.
+    if (tipo === 'transferencia' && m.contratos.listado[j] !== 3 && m.plantel(vend).length <= K_MIN) {
+      n.fase = 'rompeu'; n.fala = `${vn}: "Não vendemos: temos o plantel no mínimo e não podemos perder mais ninguém."`;
+      n.historico.push({ dia, texto: `Proposta de compra ao ${vn}` }, { dia, texto: `${vn} recusa vender: plantel no mínimo` });
       this.negs.push(n);
       return n;
     }

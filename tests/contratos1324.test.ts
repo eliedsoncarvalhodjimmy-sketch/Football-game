@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 import { Sessao } from '../src/jogo/sessao.ts';
 import { baseEmprestimo } from '../src/mercado/emprestados.ts';
+import { negociosDoComprador } from '../src/mercado/indiceNegocios.ts';
 import { htmlClausulas } from '../src/ui/ecras.ts';
 import { acoesJogador } from '../src/ui/ecrasA3.ts';
 import { vistaJogador, vistaPlantel } from '../src/jogo/vistas.ts';
@@ -31,6 +32,8 @@ const emprestar = (dono: number, opcao: number, obrigacao: boolean, ate: number,
   if (st.fimContrato[j] < ate + 300) st.fimContrato[j] = ate + 300;
   return j;
 };
+const negociosAbertos = (x: number) => negociosDoComprador(w.mercado!, x);
+const vendavel = (j: number) => !w.mercado!.contratos.emprestimo.has(j) && w.mercado!.vendivelEm(j) <= a.hoje && w.mercado!.contratos.listado[j] !== 3 && !w.mercado!.inscricaoEntrada(j, c, 'transferencia', true);
 const boa = (id: number, extra: Partial<PropostaJogador> = {}): PropostaJogador => {
   const p = w.mercado!.util!.negs.find((n) => n.id === id)!.pede!;
   return { papel: p.papel, anos: 3, salario: p.salario * 1.2, premio: p.premio * 1.5, agente: p.agente * 1.2, clausula: 0, bonus: null, ...extra };
@@ -106,7 +109,26 @@ describe('cláusulas de rescisão do plantel', () => {
   });
 });
 
+describe('vendedor no plantel mínimo', () => {
+  it('recusa logo no início da conversa, em vez de deixar cair o negócio no registo (01/01/2027)', () => {
+    const m = w.mercado!, st = w.jogadores!, x = w.ligas.flatMap((l) => l.clubes).find((y) => y !== c && w.clubes[y].pais === w.clubes[c].pais && m.plantel(y).length > 22 && m.plantel(y).some((j) => vendavel(j)))!;
+    const j = m.plantel(x).find(vendavel)!, pl = w.plantel[x];
+    w.plantel[x] = [j, ...m.plantel(x).filter((y) => y !== j)].slice(0, 22);
+    try { const n = m.util!.abrir(j, 'transferencia', a.hoje); expect(n.fase).toBe('rompeu'); expect(n.fala).toMatch(/plantel no mínimo/); expect(st.clube[j]).toBe(x); } finally { w.plantel[x] = pl; }
+  });
+});
+
 describe('pré-contratos', () => {
+  it('um jovem ainda sem contrato profissional não assina pré-contrato por outro clube nem sai de graça (01/01/2027)', () => {
+    const m = w.mercado!, st = w.jogadores!, k = m.contratos, semFim = (j: number) => !(st.fimContrato[j] > 0);
+    expect(w.ligas.flatMap((l) => l.clubes).flatMap((x) => negociosAbertos(x)).filter((n) => n.tipo === 'pre_contrato' && semFim(n.jogador))).toEqual([]);
+    // Uma gravação antiga já com a marca: fica no clube e a marca sai.
+    const j = w.academia!.jovens(c).find(semFim)!, outro = w.ligas.flatMap((l) => l.clubes).find((x) => x !== c)!;
+    k.preContrato[j] = outro; k.salarioPreContrato.set(j, 20000);
+    expect(m.comprometido(j)).toBe(false);
+    (m as unknown as { preContratosVencidos(d: number): void }).preContratosVencidos(a.hoje);
+    expect(st.clube[j]).toBe(c); expect(k.preContrato[j]).toBe(-1);
+  });
   it('ninguém com pré-contrato assinado renova, é vendido ou fica no clube antigo (principal, Sub-21, promovidos)', () => {
     const m = w.mercado!, st = w.jogadores!, ac = w.academia!, k = m.contratos;
     // A época inteira simulada (Janeiro a Julho) deu o mesmo resultado em 31/12/2026; aqui corre só a passagem de época.

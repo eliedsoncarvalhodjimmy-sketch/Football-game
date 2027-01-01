@@ -128,7 +128,7 @@ export interface Parcela { pagador: number; recebedor: number; valor: number; di
 
 const GRUPOS = ['GR', 'DEF', 'MED', 'AVA'] as const;
 /** Plantel mínimo (Prompt 3): o vendedor não vende abaixo disto. */
-const K_MIN = 22;
+export const K_MIN = 22;
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const data = (d: number) => new Date(d * 864e5).toISOString().slice(0, 10);
 const M = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)} M€` : `${Math.round(x / 1e3)} mil €`);
@@ -712,7 +712,7 @@ export class Mercado {
   /** Assinou um pré-contrato com outro clube (31/12/2026): não renova, não se vende nem se empresta a mais ninguém. */
   comprometido(j: number, comprador = -1): boolean {
     const p = this.contratos.preContrato[j];
-    return p !== undefined && p >= 0 && p !== comprador && p !== this.w.jogadores!.clube[j];
+    return p !== undefined && p >= 0 && p !== comprador && p !== this.w.jogadores!.clube[j] && this.w.jogadores!.fimContrato[j] > 0;
   }
 
   abrir(tipo: TipoNegocio, j: number, comprador: number, dia: number, oferta: number, maximo: number, rng: Rng): Negocio | null {
@@ -956,7 +956,7 @@ export class Mercado {
         }
         if (n.esperaAte === n.dia && hash32('dd-colapso', w.semente, n.id) / 4294967296 < DEADLINE.colapso) { this.caiuNoFecho(n, n.dia, 'os papéis não chegaram antes do fecho'); return this.falhar(n, 'falta de tempo: os papéis não chegaram antes do fecho'); }
       }
-      if (n.vendedor >= 0 && n.tipo !== 'emprestimo' && this.contratos.listado[n.jogador] !== 3 && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} ficaria abaixo do plantel mínimo`);
+      if (n.vendedor >= 0 && n.tipo !== 'emprestimo' && !(n.util && n.tipo === 'clausula') && this.contratos.listado[n.jogador] !== 3 && this.plantel(n.vendedor).length <= K_MIN) return this.falhar(n, `${w.clubes[n.vendedor].nome} ficaria abaixo do plantel mínimo`);
       // Proibição de contratar: só passa a obrigação de compra de um empréstimo (já estava assinada).
       const pb = n.rondas[0]?.texto.includes('cumpre a obrigação') ? null : proibicaoContratar(e, n.comprador);
       if (pb) return this.falhar(n, `${w.clubes[n.comprador].nome} está proibido de contratar (${pb.motivo === 'insolvencia' ? 'insolvência' : 'dívida a clubes e atletas'})`);
@@ -1803,7 +1803,8 @@ export class Mercado {
         const clau = this.contratos.clausula[melhor];
         if (clau > 0 && clau <= pp.preco && clau <= orcN) { const nc = this.abrir('clausula', melhor, c, this.diaNegocio(c, segunda, rng.int(0, 4)), clau, clau, rng); if (nc && n.estrela) nc.estrela = true; continue; }
         // Pré-contrato: jogador nos últimos 6 meses de contrato (sem custo de transferência).
-        if ((st.fimContrato[melhor] - segunda) / 30 <= CONTRATO.pre_contrato_meses && this.contratos.preContrato[melhor] < 0) { this.abrir('pre_contrato', melhor, c, segunda + rng.int(0, 4), 0, 0, rng); continue; }
+        // Um jovem da academia ainda sem contrato profissional não tem fim de contrato (01/01/2027): só sai com proposta ao clube.
+        if (st.fimContrato[melhor] > 0 && (st.fimContrato[melhor] - segunda) / 30 <= CONTRATO.pre_contrato_meses && this.contratos.preContrato[melhor] < 0) { this.abrir('pre_contrato', melhor, c, segunda + rng.int(0, 4), 0, 0, rng); continue; }
         // Prompt 18: táctica de negociação (pelo estado do momento) e agressividade.
         const tac = mt.tactica(c, segunda, melhor), ef = mt.efeitoTactica(tac), agr = mt.agressividade(c);
         const oferta = Math.min(pp.preco, pp.preco * (IA.oferta_inicial[0] + rng.next() * (IA.oferta_inicial[1] - IA.oferta_inicial[0])) * ef.oferta * agr);
@@ -2129,7 +2130,7 @@ export class Mercado {
     const st = this.w.jogadores!, k = this.contratos;
     for (const j of [...k.salarioPreContrato.keys()].sort((a, b) => a - b)) {
       const c = st.clube[j], pre = k.preContrato[j];
-      if (!(pre >= 0) || c < 0 || c === pre) { k.salarioPreContrato.delete(j); this.termosPreContrato.delete(j); if (pre >= 0) k.preContrato[j] = -1; continue; }
+      if (!(pre >= 0) || c < 0 || c === pre || !(st.fimContrato[j] > 0)) { k.salarioPreContrato.delete(j); this.termosPreContrato.delete(j); if (pre >= 0) k.preContrato[j] = -1; continue; }
       if (st.fimContrato[j] >= dia || k.emprestimo.has(j)) continue;
       this.expirar(j, c, dia);
       this.recalcularFolha(c);
