@@ -24,11 +24,15 @@ async function epocaFracoForte() {
   const cs = [...Array(v.clubes.length).keys()].filter((c) => v.liga[c] >= 0).sort((x, y) => v.reputacao[y] - v.reputacao[x] || x - y);
   const grupo = new Map<number, 'fraco' | 'forte'>();
   cs.forEach((c, i) => { grupo.set(c, i % 2 ? 'fraco' : 'forte'); v.fichas.editar(v.fichas.linha(dr.dd(c)!.id), { atr: Object.fromEntries(ATRIBUTOS_FM.map((a) => [a.id, i % 2 ? 4 : 18])) }); sincDD(v, dr.dd(c)!); });
-  new Simulador(v).simularEpoca();
+  // A época inteira, recolhida semana a semana (01/01/2027): `concluidos` é podado durante a época e só guarda os últimos; só contam os negócios feitos.
+  const sim = new Simulador(v), m = v.mercado!, vistos = new Set<number>(), feitos: { n: (typeof m.concluidos)[number]; val: number }[] = [];
+  const epocas = () => sim.historico.filter((x) => x.grupo === 'ago_mai').length, n0 = epocas();
+  while (epocas() === n0) {
+    sim.simularSemana();
+    for (const n of m.concluidos) if (!vistos.has(n.id)) { vistos.add(n.id); if (n.tipo === 'transferencia' && n.estado === 'concluido' && n.vendedor >= 0 && n.comprador >= 0 && n.oferta > 0) feitos.push({ n, val: valorMercado(v, n.jogador, n.dia, v.economia!.inflacao) }); }
+  }
   const r = { fraco: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0, rc: [] as number[], rv: [] as number[] }, forte: { compras: 0, pago: 0, vCompras: 0, vendas: 0, recebido: 0, vVendas: 0, rc: [] as number[], rv: [] as number[] } };
-  for (const n of v.mercado!.concluidos) {
-    if (n.tipo !== 'transferencia' || n.vendedor < 0 || n.comprador < 0 || !(n.oferta > 0)) continue;
-    const val = valorMercado(v, n.jogador, n.dia, v.economia!.inflacao);
+  for (const { n, val } of feitos) {
     const gc = grupo.get(n.comprador), gv = grupo.get(n.vendedor);
     if (gc) { r[gc].compras++; r[gc].pago += n.oferta; r[gc].vCompras += val; r[gc].rc.push(n.oferta / val); }
     if (gv) { r[gv].vendas++; r[gv].recebido += n.oferta; r[gv].vVendas += val; r[gv].rv.push(n.oferta / val); }
