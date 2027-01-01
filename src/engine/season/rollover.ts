@@ -63,6 +63,31 @@ function mediaPontos(clube: number, liga: string, epocas: number, actual: { pts:
 
 const resMM = (m: MataMata) => ({ vencedor: m.vencedorFinal!, finalista: m.finalista!, final: textoResultado(m.jogoFinal, m.jogoFinal?.neutro === true) });
 
+/** Registo de uma prova continental terminada (também para pagar os prémios antes do fecho da época). */
+export function registoContinental(t: Temporada, id: string): RegistoContinental {
+  const cc = t.continentais.get(id)!, fases: Record<number, string> = {};
+  for (const e of cc.equipas) fases[e.clube] = cc.faseDe(e.clube);
+  return {
+    ...resMM(cc instanceof FaseLigaUEFA ? cc.final : cc.ko), fases,
+    tabela: cc instanceof FaseLigaUEFA ? [cc.classificacao()] : cc.grupos.map((g) => cc.classificacao(g)),
+    qualificados: t.participantes.get(id) ?? [],
+  };
+}
+
+/** O que os prémios de uma época precisam de saber: tabelas, taças e provas continentais. */
+export type ProvasDaEpoca = Pick<RegistoEpoca, 'tabelas' | 'continentais'> & { tacas: Record<string, { vencedor: number }>; acesso: Record<string, { participantes: number[] }> };
+
+/** As ligas, taças e provas continentais já acabadas; `null` se ainda falta alguma (os play-offs de subida não contam). */
+export function provasDaEpoca(t: Temporada): ProvasDaEpoca | null {
+  if ([...t.ligas.values(), ...t.tacas.values(), ...t.continentais.values(), ...t.acesso.values()].some((c) => !c.terminada())) return null;
+  return {
+    tabelas: Object.fromEntries([...t.ligas].map(([id, c]) => [id, c.classificacao()])),
+    tacas: Object.fromEntries([...t.tacas].map(([id, c]) => [id, { vencedor: c.vencedorFinal! }])),
+    continentais: Object.fromEntries([...t.continentais.keys()].map((id) => [id, registoContinental(t, id)])),
+    acesso: Object.fromEntries([...t.acesso].map(([id, m]) => [id, { participantes: m.participantes ?? [] }])),
+  };
+}
+
 export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, historico: RegistoEpoca[] = []): RegistoEpoca {
   if (t.comps.some((c) => !c.terminada())) throw new Error('passagem de época com competições por terminar');
   const ep = t.ano;
@@ -102,18 +127,8 @@ export function fecharEpoca(w: World, t: Temporada, guardarJogos = true, histori
     somar(sp.vencedorFinal, SUPERTACAS.reputacao.vencedor);
   }
   for (const [id, cc] of t.continentais) {
-    const ko = cc instanceof FaseLigaUEFA ? cc.final : cc.ko;
-    const fases: Record<number, string> = {};
-    for (const e of cc.equipas) {
-      fases[e.clube] = cc.faseDe(e.clube);
-      somar(e.clube, (REPUTACAO.continental_fase[fases[e.clube]] ?? 0) * (REPUTACAO.continental_prestigio[id] ?? 0.5));
-    }
-    const rc: RegistoContinental = {
-      ...resMM(ko), fases,
-      tabela: cc instanceof FaseLigaUEFA ? [cc.classificacao()] : cc.grupos.map((g) => cc.classificacao(g)),
-      qualificados: t.participantes.get(id) ?? [],
-    };
-    reg.continentais[id] = rc;
+    const rc = reg.continentais[id] = registoContinental(t, id);
+    for (const e of cc.equipas) somar(e.clube, (REPUTACAO.continental_fase[rc.fases[e.clube]] ?? 0) * (REPUTACAO.continental_prestigio[id] ?? 0.5));
   }
   for (const [id, m] of t.acesso) {
     const venc = m.sobreviventes();

@@ -58,6 +58,8 @@ export class ClubStore {
   diaLivro = 0;
   /** Primeira transacção (seq) da época corrente: as contas da época batem certo com o livro a partir daqui. */
   inicioLivro = 0;
+  /** Último `seq` do ano económico anterior (fecho a 10 de Junho); −1: ainda não fechou nenhum neste livro. */
+  inicioExercicio = -1;
   seqLivro = 0;
   livro: Transaccao[] = [];
   /** Balanços de fim de época (24/12/2026): guardados a 10 de Junho, depois do imposto (clube do utilizador). */
@@ -201,7 +203,7 @@ export class ClubStore {
   private registar(cat: Transaccao['cat'], valor: number, texto: string) {
     const u = this.livro.at(-1);
     // Junta movimentos iguais do mesmo dia (ex.: as prestações de vários contratos).
-    if (u && u.seq > this.inicioLivro && u.dia === this.diaLivro && u.cat === cat && u.texto === texto) { u.valor += valor; return; }
+    if (u && u.seq > Math.max(this.inicioLivro, this.inicioExercicio) && u.dia === this.diaLivro && u.cat === cat && u.texto === texto) { u.valor += valor; return; }
     this.livro.push({ seq: ++this.seqLivro, dia: this.diaLivro, cat, valor, texto });
     if (this.livro.length > 6000) this.livro = this.livro.filter((t) => t.dia >= this.diaLivro - 3 * 365);
   }
@@ -245,6 +247,7 @@ export function abrirLivro(s: ClubStore, c: number) {
   s.livroClube = c;
   s.livro = [];
   s.inicioLivro = s.seqLivro;
+  s.inicioExercicio = -1;
   for (const r of RUBRICAS) {
     const v = s.contas[c * N_RUB + IDX_RUBRICA[r]];
     if (v) s.livro.push({ seq: ++s.seqLivro, dia: s.diaLivro, cat: r, valor: IDX_RUBRICA[r] < RECEITAS.length ? v : -v, texto: 'acumulado antes de assumires o clube' });

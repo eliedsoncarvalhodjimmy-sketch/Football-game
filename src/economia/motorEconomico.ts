@@ -15,7 +15,8 @@ import { cfgSupertaca, type CfgSupertaca } from '../config/supertacas.ts';
 import type { Premio, RegrasLiga } from '../data/types.ts';
 import { CORTES_CRISE, DESCOBERTO, DIVIDA_INICIAL as DI, RECUPERACAO } from '../config/divida.ts';
 import { INFLACAO } from '../config/valor.ts';
-import { balanco, balancoAnual } from './balanco.ts';
+import { balanco, balancoAnual, epocaExercicio, inicioBalanco, textoClassificacao } from './balanco.ts';
+import { provasDaEpoca, type ProvasDaEpoca } from '../engine/season/rollover.ts';
 import { CUSTOS_CLUBE as CC } from '../config/economia.ts';
 import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, HISTORICO_CLUBE, CONTRATOS as K } from '../config/economia.ts';
 import { RECEITAS_CLUBE as RC } from '../config/receitas.ts';
@@ -157,6 +158,9 @@ export class Economia {
   factorBilhete = new Map<number, number>();
   /** Quota de TV da liga recebida na última época (base dos pára-quedas proporcionais). */
   quotaTV = new Map<number, number>();
+  /** Última época com os prémios das provas pagos e último ano económico fechado (o ano em que começaram; −1: nenhum). */
+  premiosPagos = -1;
+  exercicio = -1;
   /** Pára-quedas dos anos seguintes ao actual. */
   paraquedasFila = new Map<number, number[]>();
   /** Coeficiente europeu: pontos das últimas 10 épocas por clube (Bloco 4.1-B). */
@@ -437,9 +441,9 @@ export class Economia {
     }
     // Fecho do ano económico: o balanço da época do clube do utilizador fica no histórico (Escritório).
     if (s.livroClube >= 0) {
-      const a = new Date(dia * 864e5).getUTCFullYear() - 1, ep = `${a}/${String((a + 1) % 100).padStart(2, '0')}`;
-      if (!s.balancosEpoca.some((x) => x.epoca === ep)) s.balancosEpoca.push({ ...balancoAnual(balanco(s.livro, s.inicioLivro, dia, dia), ep, dia), caixa: Math.round(s.caixa[s.livroClube]), divida: Math.round(s.divida(s.livroClube)),
-        capital: Math.round(s.livro.reduce((x, t) => x + (t.seq > s.inicioLivro && t.cat === 'capital' ? t.valor : 0), 0)) });
+      const ep = epocaExercicio(new Date(dia * 864e5).getUTCFullYear() - 1), ini = inicioBalanco(s);
+      if (!s.balancosEpoca.some((x) => x.epoca === ep)) s.balancosEpoca.push({ ...balancoAnual(balanco(s.livro, ini, dia, dia), ep, dia), caixa: Math.round(s.caixa[s.livroClube]), divida: Math.round(s.divida(s.livroClube)),
+        capital: Math.round(s.livro.reduce((x, t) => x + (t.seq > ini && t.cat === 'capital' ? t.valor : 0), 0)) });
     }
   }
 
@@ -904,7 +908,7 @@ export class Economia {
 
   // ---------------------------------------------------------------- semana e mês
 
-  semana(segunda: number, jogos: JogoR[]) {
+  semana(segunda: number, jogos: JogoR[], t?: Temporada) {
     this.diaActual = segunda;
     this.clubes.diaLivro = segunda;
     const w = this.w, s = this.clubes;
@@ -942,7 +946,11 @@ export class Economia {
       if (apoio) this.receber(c, 'outras', apoio / 52);
     }
     // Imposto sobre o lucro (24/12/2026): na semana que contém o dia 10 de Junho.
-    { const T = CC.imposto, dT = Date.UTC(new Date(segunda * 864e5).getUTCFullYear(), T.mes, T.dia) / 864e5; if (dT >= segunda && dT < segunda + 7) this.impostoAnual(dT); }
+    { const T = CC.imposto, dT = Date.UTC(new Date(segunda * 864e5).getUTCFullYear(), T.mes, T.dia) / 864e5; if (dT >= segunda && dT < segunda + 7) {
+      const provas = t && provasDaEpoca(t);
+      if (provas) this.pagarPremiosEpoca(t, provas);
+      this.fecharExercicio(new Date(dT * 864e5).getUTCFullYear() - 1, dT);
+    } }
     // Respostas dos credores às renegociações que chegaram esta semana.
     this.gestaoDividas.processar(segunda + 6);
     for (const j of jogos) {
@@ -1414,9 +1422,12 @@ export class Economia {
 
   // ---------------------------------------------------------------- fecho e abertura de época
 
-  fecharEpoca(t: Temporada, reg: RegistoEpoca) {
+  /** Prémios das provas da época (classificação na liga, taças e competições continentais), uma vez por época: na semana do
+   *  fecho do ano económico, com as provas já acabadas, para entrarem nesse balanço (01/01/2027); senão, no fecho da época. */
+  private pagarPremiosEpoca(t: Temporada, reg: ProvasDaEpoca) {
+    if (this.premiosPagos === t.ano) return;
+    this.premiosPagos = t.ano;
     const w = this.w, s = this.clubes;
-    this.garantir(w.clubes.length);
     this.cacheTV.clear();
     // TV da liga (Bloco 2): distribuição com a tabela final; paga-se o que falta à parte fixa já paga durante a época.
     // Prémios de liga, se a folha os tiver.
@@ -1426,10 +1437,11 @@ export class Economia {
       const total = cfg ? calcularDistribuicao(cfg, this.entradasTV(clubes, tab), this.tvTotal(L.regras)).total : clubes.map(() => this.tvTotal(L.regras) / clubes.length);
       tab.forEach((linha, i) => {
         const c = linha.clube;
-        this.receber(c, 'tv', total[i] - (c < this.tvFixa.length ? this.tvFixa[c] : 0));
+        const texto = textoClassificacao(L.regras.nome, i + 1);
+        this.receber(c, 'tv', total[i] - (c < this.tvFixa.length ? this.tvFixa[c] : 0), texto);
         this.quotaTV.set(c, total[i]);
         const pr = L.regras.premios?.find((x) => x.posicao === i + 1);
-        if (pr) this.receber(c, 'premios', pr.valor_eur, L.regras.nome);
+        if (pr) this.receber(c, 'premios', pr.valor_eur, texto);
         if (i === 0) this.bonusTitulo(c, 'liga', L.regras.nome);
       });
     }
@@ -1468,6 +1480,22 @@ export class Economia {
     if (t.grupo === 'ago_mai') for (const [c, h] of this.coefHist) { h.push(pontosEpoca.get(c) ?? 0); if (h.length > COEFICIENTE_UEFA.janela_anos) h.shift(); }
     this.europaUltima.clear();
     for (let c = 0; c < s.n; c++) { const v = s.contas[c * N_RUB + iP] - antesEuropa[c]; if (v > 0) this.europaUltima.set(c, v); }
+  }
+
+  /** Imposto e balanço do ano económico `ano`/`ano+1`, uma só vez (gravações antigas: o balanço guardado diz se já se fez). */
+  private fecharExercicio(ano: number, dia: number) {
+    if (this.exercicio === ano || (this.exercicio < 0 && this.clubes.balancosEpoca.some((x) => x.epoca === epocaExercicio(ano)))) return;
+    this.exercicio = ano;
+    this.impostoAnual(dia);
+    this.clubes.inicioExercicio = this.clubes.seqLivro;
+  }
+
+  fecharEpoca(t: Temporada, reg: RegistoEpoca) {
+    const w = this.w, s = this.clubes;
+    this.garantir(w.clubes.length);
+    this.pagarPremiosEpoca(t, reg);
+    // Ano económico ainda por fechar (10 de Junho na última semana da época): fecha-se antes de as contas começarem de novo.
+    this.fecharExercicio(t.ano, Date.UTC(t.ano + 1, CC.imposto.mes, CC.imposto.dia) / 864e5);
     const ano = t.ano;
     // Movimentos entre divisões do mesmo país (inclui play-offs e descidas administrativas).
     const descidos = new Map<number, [string, string]>(), subidos = new Map<number, [string, string]>();

@@ -22,6 +22,12 @@ const RECEITAS: [string, string][] = [
   ['transferencias', 'Transferências de jogadores'], ['venda_futura', '% Venda de Jogador'], ['premios', 'Prémios de competição'], ['outras', 'Outras receitas'],
 ];
 const SEM_TEXTO = 'Outros prémios';
+/** A parte dos direitos de TV que depende da classificação: nas contas é TV, no balanço é um prémio da liga (01/01/2027). */
+export const textoClassificacao = (liga: string, pos: number) => `${liga} (${pos}.º lugar)`;
+export const ehPremioClassificacao = (t: Pick<Transaccao, 'cat' | 'texto'>) => t.cat === 'tv' && /\(\d+\.º lugar\)$/.test(t.texto);
+export const epocaExercicio = (ano: number) => `${ano}/${String((ano + 1) % 100).padStart(2, '0')}`;
+/** Onde começa, no livro, o ano económico em curso (gravações antigas: o início da época). */
+export const inicioBalanco = (s: { inicioExercicio: number; inicioLivro: number }) => (s.inicioExercicio >= 0 ? s.inicioExercicio : s.inicioLivro);
 /** «Prémios» é só um título quando há linhas por competição. */
 export const premiosAbertos = (l: readonly { id: string }[]) => l.some((x) => x.id.startsWith('premios:'));
 const DESPESAS: [string, string][] = [
@@ -33,7 +39,7 @@ const DESPESAS: [string, string][] = [
 
 /** Balanço de dois períodos do livro: a semana [s0, s1) e a época (transacções com seq > `inicioSeq`). */
 export function balanco(livro: readonly Transaccao[], inicioSeq: number, s0: number, s1: number): Balanco {
-  const ep = livro.filter((t) => t.seq > inicioSeq), sem = ep.filter((t) => t.dia >= s0 && t.dia < s1);
+  const ep = livro.filter((t) => t.seq > inicioSeq).map((t) => (ehPremioClassificacao(t) ? { ...t, cat: 'premios' as const } : t)), sem = ep.filter((t) => t.dia >= s0 && t.dia < s1);
   const soma = (l: readonly Transaccao[], cat: string, texto?: string) => l.reduce((a, t) => a + (t.cat === cat && (texto === undefined || (t.texto || SEM_TEXTO) === texto) ? t.valor : 0), 0);
   const r = (x: number) => Math.round(x);
   const receitas: LinhaBalanco[] = [];

@@ -265,7 +265,7 @@ export class Simulador {
     }
     semanaCoesao(this.w, this.segunda, out);
     this.w.pretemporada?.semana(this.segunda, this.temporadas.get('ago_mai'));
-    this.w.economia?.semana(this.segunda, out);
+    this.w.economia?.semana(this.segunda, out, this.temporadas.get('ago_mai'));
     this.w.gabinete?.exercicio(this.segunda + 6);
     this.w.mercado?.semana(this.segunda, out);
     this.w.imprensa?.semana(this.segunda, out, this.temporadas.values(), this.historico);

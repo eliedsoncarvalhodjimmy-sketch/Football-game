@@ -76,6 +76,13 @@ describe('Época: estatísticas, condição, finanças e imprensa', () => {
     const res = rv.dados.mensagens.filter((x) => x.contas);
     expect(res.length).toBe(1); expect(res[0].autor).toBe('financeiro'); expect(rv.dados.financeiro.nome).toBeTruthy();
     expect(res[0].contas).toMatchObject({ epoca: bal.epoca, resultado: bal.total, impostos: bal.impostos, caixa: bal.caixa }); expect(res[0].contas!.fortes.length + res[0].contas!.fracos.length).toBeGreaterThan(1);
+    // O balanço traz o que se ganhou nas provas: a classificação final na liga e as taças, pagas antes do fecho (01/01/2027).
+    const premio = bal.linhas.filter((x) => x.id.startsWith('premios:')), pos = t.ligas.get(w.ligas[w.liga[c]].regras.id)!.classificacao().findIndex((l) => l.clube === c) + 1;
+    const naLiga = premio.find((x) => x.nome === `${w.ligas[w.liga[c]].regras.nome} (${pos}.º lugar)`);
+    expect(naLiga!.valor).toBeGreaterThan(0); expect(premio.length).toBeGreaterThan(1);
+    const pagos = () => s.livro.filter((x) => x.texto === naLiga!.nome);
+    expect(pagos().length).toBe(1);
+    expect(fp.premiosComp.some((x) => x.comp === naLiga!.nome)).toBe(true);
     // Imprensa: os três âmbitos têm notícias.
     const it = w.imprensa!.itens, am = { nac: 0, int: 0, merc: 0 };
     for (const x of it) am[ambitoDe(x)]++;
@@ -83,5 +90,10 @@ describe('Época: estatísticas, condição, finanças e imprensa', () => {
     expect(am.int).toBeGreaterThan(10);
     expect(am.merc).toBeGreaterThan(3);
     expect(it.some((x) => x.cat === 'continental')).toBe(true);
+    // No fecho da época não se paga outra vez, e o novo ano económico começa a contar a seguir a 10 de Junho.
+    const e0 = w.epoca; while (w.epoca === e0) a.avancar();
+    expect(pagos().length).toBe(1); expect(s.balancosEpoca.length).toBe(1);
+    expect(s.inicioExercicio).toBeGreaterThan(0); expect(s.inicioExercicio).toBeLessThanOrEqual(s.inicioLivro);
+    expect(s.livro.filter((x) => x.cat === 'impostos' && x.seq > s.inicioExercicio).length).toBe(0);
   }, 2_400_000);
 });

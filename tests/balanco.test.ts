@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { balanco, balancoAnual } from '../src/economia/balanco.ts';
+import { balanco, balancoAnual, textoClassificacao } from '../src/economia/balanco.ts';
 import type { Transaccao } from '../src/club/store.ts';
 
 const t = (seq: number, dia: number, cat: Transaccao['cat'], valor: number, texto = ''): Transaccao => ({ seq, dia, cat, valor, texto });
@@ -22,6 +22,10 @@ describe('Balanço (semana anterior, época, fecho a 10 de Junho)', () => {
     const subs = b.receitas.filter((x) => x.sub);
     expect(subs.map((x) => x.nome)).toEqual(['Liga', 'Taça']);
     expect(subs.reduce((a, x) => a + x.epoca, 0)).toBe(b.receitas.find((x) => x.id === 'premios')!.epoca);
+  });
+  it('a parte da TV paga pela classificação final aparece nos prémios, com a liga e o lugar', () => {
+    const x = balanco([...livro, t(10, 110, 'tv', 400, textoClassificacao('Liga', 3))], 1, 107, 114), v = (id: string) => x.receitas.find((y) => y.id === id)?.epoca;
+    expect([v('tv'), v('premios'), v('premios:Liga (3.º lugar)'), x.totalReceitas[1]]).toEqual([1000, 900, 400, 2400]);
   });
   it('o balanço anual guarda só as linhas com valor e o selo da época', () => {
     const a = balancoAnual(b, '2026/27', 110);
