@@ -2027,7 +2027,9 @@ export class Mercado {
     const ritmo = O.prob * this.ritmoInverno(segunda);
     for (const c of emJogo) {
       if (!this.diasDeJanela(c, segunda) || !rng.chance(ritmo)) continue;
-      const lista = this.plantel(c).filter((j) => this.contratos.listado[j] > 0 && !ocupado.has(j) && !this.contratos.emprestimo.has(j) && (this.contratos.listado[j] === 2 || st.idade(j, segunda) > P.colocar_idade_excedente));
+      // O clube-vendedor mostra também os jovens com futuro que pôs à venda (nos outros, os novos a mais emprestam-se).
+      const VM = PRECO.vendedor_montra, montra = e.ia?.arquetipo[c] === 'vendedor' ? (j: number) => st.idade(j, segunda) < VM.idade + 1 && st.pot[j] >= st.ovrNat(j) + VM.margem : () => false;
+      const lista = this.plantel(c).filter((j) => this.contratos.listado[j] > 0 && !ocupado.has(j) && !this.contratos.emprestimo.has(j) && (this.contratos.listado[j] === 2 || st.idade(j, segunda) > P.colocar_idade_excedente || montra(j)));
       let novas = L35.ia_por_semana, feitos = 0;
       while (feitos < O.por_semana && lista.length) {
         const j = lista.splice(rng.int(0, lista.length - 1), 1)[0], ordem = this.ordem.get(j) ?? 99;
