@@ -79,7 +79,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     if (await X.comando({ tipo: 'renovarStaff', membro: d.renovEnviar, salario, anos, premio })) void X.carregarVista();
     return true;
   }
-  if (d.staffTab) { U.staff.tab = d.staffTab as UiStaff['tab']; if (d.cargo) U.staff.cargo = d.cargo; X.desenharVista(alvo); return true; }
+  if (d.staffTab) { U.staff.tab = d.staffTab as UiStaff['tab']; U.staff.cargo = d.cargo ?? U.staff.cargo; X.desenharVista(alvo); return true; }
   if (d.stPerfil) { U.staff.perfil = { id: d.id!, tab: d.stPerfil }; X.desenharVista(alvo); return true; }
   if (d.trocarTreinador) { U.staff.tab = 'contratar'; U.staff.cargo = 'treinador'; X.irPara('staff'); return true; }
   if (d.motivo) { U.staff.motivo = d.motivo as UiStaff['motivo']; X.desenharVista(alvo); return true; }
