@@ -982,6 +982,8 @@ export class Mercado {
     }
     if (n.estado === 'registo') {
       if (n.tipo === 'pre_contrato') { this.contratos.preContrato[n.jogador] = n.comprador; this.contratos.salarioPreContrato.set(n.jogador, n.salario); n.estado = 'concluido'; this.estat.preContratos++; n.rondas.push({ dia: n.dia, texto: `pré-contrato assinado: muda-se no fim do contrato (${data(st.fimContrato[n.jogador])})` }); this.concluidos.push(n); if (this.util && n.vendedor === this.util.clube) this.util.avisar(n.dia, `${st.nomes[n.jogador]} assinou um pré-contrato com o ${cn}: sai sem custos no fim do contrato (${data(st.fimContrato[n.jogador])}).`); return; }
+      // O vendedor já não o tem (rescindiu, foi vendido): não há o que registar.
+      if (n.tipo !== 'livre' && st.clube[n.jogador] !== n.vendedor) return this.falhar(n, 'o jogador já saiu do clube');
       if (n.tipo !== 'livre' && !this.janelaAberta(n.comprador, n.dia)) return this.falhar(n, 'a janela fechou');
       // Deadline Day: parte dos negócios das últimas semanas fica para o último dia (e alguns caem ao fecho).
       if ((n.tipo === 'transferencia' || n.tipo === 'emprestimo') && !n.util && n.comprador !== (w.motor?.clubeUtilizador ?? -1)) {
@@ -1668,8 +1670,11 @@ export class Mercado {
     const plano = this.planos.calcular(c, dia);
     let pl = this.plantel(c);
     const contar = () => { const n = new Map<number, number>(); for (const j of pl) n.set(st.posNat[j], (n.get(st.posNat[j]) ?? 0) + 1); return n; };
+    // Quem já tem a saída acertada com outro clube não se rescinde (01/01/2027).
+    const deSaida = new Set(this.negocios.filter((n) => n.vendedor === c && (n.estado === 'exames' || n.estado === 'registo')).map((n) => n.jogador));
     for (const { j, motivo } of plano.excedentes) {
       if (pl.length <= 22) break;
+      if (deSaida.has(j)) continue;
       if (motivo.startsWith('não encaixa')) continue; // esses ficam à venda (são bons jogadores noutro sistema)
       const porPos = contar();
       // Quem luta pela permanência guarda a profundidade: só rescinde acima do plantel máximo.
