@@ -5,6 +5,7 @@
 // Só substituem as caras automáticas (cartoon) de quem não tem foto escolhida pelo utilizador: jogadores gerados (newgens,
 // ids que não são fm<uid>) e staff/treinadores. A escolha é a dos rostos ilustrados: tom de pele e cor do cabelo dos traços
 // que o gerador já tira da nacionalidade (gerarTracos), e entre os que batem escolhe-se pela semente da pessoa.
+import { reservadoTreinador } from './rostosTreinadores.ts';
 import { hashSeed } from './faceParts/shared.ts';
 import type { HairColorId } from './faceParts/contexto.ts';
 import { ROSTOS_FM27 } from '../config/rostosFm27.ts';
@@ -60,7 +61,7 @@ export function escolherRostoFm27(semente: string, conj: ConjuntoRosto, pele: nu
   for (const lista of listas) {
     for (let k = 0; k < lista.length; k++) {
       const i = lista[(h + k) % lista.length];
-      if (!ocupadas?.has(i)) return i;
+      if (!ocupadas?.has(i) && !reservadoTreinador(`p${String(i).padStart(4, '0')}`)) return i;
     }
   }
   const pref = listas.find((l) => l.length) ?? [];

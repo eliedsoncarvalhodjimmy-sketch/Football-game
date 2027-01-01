@@ -3,6 +3,7 @@
 // (tom de pele 0–7 na escala dos avatares, cor da pele e do cabelo medidas na imagem, veterano, pacote).
 // Cada jogador recebe sempre o mesmo rosto: o tom de pele e a cor do cabelo saem dos traços que o gerador de avatares
 // já escolhia pela nacionalidade (gerarTracos), e entre os rostos que batem escolhe-se pela semente do jogador.
+import { haReservados, reservadoTreinador } from './rostosTreinadores.ts';
 import dados from './rostosIlustrados.json';
 import { hashSeed } from './faceParts/shared.ts';
 import type { HairColorId } from './faceParts/contexto.ts';
@@ -53,7 +54,9 @@ export const nCandidatos = (pele: number, cabelo: HairColorId) => candidatos(pel
  *  `evitar`: rostos já usados por colegas de plantel (passa ao seguinte da mesma lista e, esgotada, ao tom vizinho). */
 export function escolherRosto(semente: string, pele: number, cabelo: HairColorId, veterano: boolean, evitar?: ReadonlySet<number>): number {
   const { lista, cands } = candidatos(pele, cabelo, veterano);
-  const h = hashSeed(semente);
+  const h = hashSeed(semente), id = (i: number) => `r${String(i).padStart(3, '0')}`;
+  // Rostos reservados para treinadores conhecidos (01/01/2027): passa ao seguinte.
+  if (haReservados() && reservadoTreinador(id(lista[h % lista.length]))) evitar = new Set([...(evitar ?? []), ...ROSTOS.flatMap((_, i) => (reservadoTreinador(id(i)) ? [i] : []))]);
   if (evitar?.size) for (const l of [lista, cands, ...[1, -1].map((d) => (POR_PELE[pele + d] ?? []).filter((i) => veterano || !ROSTOS[i][3]))]) for (let k = 0; k < l.length; k++) { const i = l[(h + k) % l.length]; if (!evitar.has(i)) return i; }
   return lista[h % lista.length];
 }

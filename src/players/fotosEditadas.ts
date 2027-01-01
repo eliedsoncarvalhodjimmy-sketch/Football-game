@@ -50,6 +50,7 @@ export function definirFotosEditadas(ind: IndiceEdicoes | null | undefined) {
   for (const e of Object.values(ind.staff ?? {})) { const n = e.nome ?? e.nome_original; if (e.foto && n) porNome.set(chaveNome(n), `/${e.foto}`); }
 }
 
+import { rostoParecido } from './rostosTreinadores.ts';
 import { fotosGaleria } from '../editor/runtime.ts';
 /** Foto de um jogador: só a ligada ao seu id exacto (nunca herdada, sorteada nem copiada; DECISIONS 276). */
 export const fotoJogador = (id: string): string | null => fotosGaleria.get(id) ?? jog.get(id) ?? null;
@@ -57,9 +58,10 @@ export const fotoJogador = (id: string): string | null => fotosGaleria.get(id) ?
 export const fotoPessoa = (alvo: 'treinador' | 'staff', id: string | undefined, exJogador?: string): string | null =>
   (id ? fotosGaleria.get(`${alvo}:${id}`) ?? null : null) ?? (exJogador ? fotoJogador(exJogador) : null);
 /** Foto de um treinador/staff pelo nome (staff_por_nome): só para pessoas reais do FM27 (`origem === 'real'`), nunca para um
- *  gerado ou manual com o mesmo nome ou parecido (DECISIONS 276). */
+ *  gerado ou manual com o mesmo nome ou parecido (DECISIONS 276). Sem foto, um treinador conhecido leva o rosto parecido
+ *  escolhido para ele (01/01/2027). */
 export const fotoPorNome = (nome: string | null | undefined, origem: string | undefined): string | null =>
-  (nome && origem === 'real' ? porNome.get(chaveNome(nome)) ?? null : null);
+  (nome && origem === 'real' ? porNome.get(chaveNome(nome)) ?? rostoParecido(chaveNome(nome)) : null);
 /** Põe em quarentena as fotos de jogadores cujo id já não existe no mundo. Devolve esses ids. */
 export function quarentenaFotos(existe: (id: string) => boolean): string[] {
   const fora: string[] = [];

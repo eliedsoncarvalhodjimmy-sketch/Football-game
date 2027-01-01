@@ -2,6 +2,7 @@
 // dos 804 antigos em rostosPacote2.json (feito por scripts/rostos/indice-pacote2.py; sem nomes de jogadores).
 // Prioridade de uma cara: foto escolhida pelo utilizador > avatar próprio do jogador (packs-fm27/_fm27/avatares.json, privado) >
 // rosto automático. As 141 caras reservadas nunca entram na reserva geral; o utilizador pode libertar uma no editor.
+import { reservadoTreinador } from './rostosTreinadores.ts';
 import dados from './rostosPacote2.json';
 import { hashSeed } from './faceParts/shared.ts';
 import type { HairColorId } from './faceParts/contexto.ts';
@@ -73,7 +74,7 @@ export function candidatosNovos(p: PedidoRosto): EtiquetaRosto[] {
   const tons = P.tons[p.pele] ?? [], perfis = perfisDoPais(p.pais), cores = P.cores[p.cabelo] ?? [];
   const ref = Math.max(P.idade_min_ref, p.idade), [ra, rb] = P.raros.idade;
   const raro = p.idade >= ra && p.idade <= rb && hashSeed(`raro|${p.semente}`) / 2 ** 32 < P.raros.probabilidade;
-  return LIVRES[p.conj].filter((r) => tons.includes(r.tom) && perfis.includes(r.perfil)
+  return LIVRES[p.conj].filter((r) => !reservadoTreinador(r.id) && tons.includes(r.tom) && perfis.includes(r.perfil)
     && (p.conj === 's'
       ? (cores.includes(r.cor) || r.cor === 'grisalho') && (!r.extras.includes('corpulento') || P.cargos_corpulento.includes(p.cargo ?? ''))
       : RARO(r) ? raro : cores.includes(r.cor) && Math.abs(r.idade - ref) <= P.idade_max));
