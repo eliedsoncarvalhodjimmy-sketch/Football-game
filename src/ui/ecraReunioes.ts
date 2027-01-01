@@ -1,5 +1,6 @@
 // Ecrã "Reuniões" (14/12/2026): a reunião de pré-temporada com o treinador (e o chefe de recrutamento) e as mensagens
 // do gabinete (antevisões, análises, pedidos, alvos, jovens, alertas).
+import type { VistaAbordagemTreinador } from '../coaches/assedio.ts';
 import { UI_ESCRITORIO } from './ecrasA4.ts';
 import type { ResumoFinanceiro } from '../economia/resumoFinanceiro.ts';
 import type { VistaAbordagem } from '../academia/chefeJuvenil.ts';
@@ -33,7 +34,7 @@ export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', fil
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irPara: (ecra: string) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['ver-balanco', 'abordar', 'ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-mais', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ver-balanco', 'abordar', 'treinador-sai', 'ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-mais', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -249,6 +250,13 @@ export function htmlAbordagem(a: VistaAbordagem): string {
   return `<div class="abo">${op('contrato', 'Oferecer contrato', a.contrato, `${esc(a.nome.split(' ').at(-1) ?? a.nome)} ${a.resposta}`)}${op('deixar', 'Deixar ir', `${a.compensacao} de compensação`, a.sai.charAt(0).toUpperCase() + a.sai.slice(1))}</div>`;
 }
 
+/** O nosso treinador cobiçado por outro clube, ou a pedir para sair: o que se pode fazer e o que custa. */
+export function htmlTreinador(a: VistaAbordagemTreinador): string {
+  const op = (d: 'contrato' | 'deixar' | 'esperar', rot: string, l1: string, l2: string) => `<button class="abo-op" data-treinador-sai="${a.id}:${d}"><b>${rot}</b><span>${esc(l1)}</span><small>${esc(l2)}</small></button>`;
+  return `<div class="abo">${op('contrato', a.clube ? 'Melhorar o contrato' : 'Convencê-lo com novo contrato', a.contrato, `${a.nome} ${a.resposta}`)}${a.clube ? op('deixar', 'Deixar sair', `Recebemos ${a.clausula}`, `Vai já para o ${a.clube}`) : op('deixar', 'Libertá-lo', 'Mútuo acordo, sem custos', 'Sai já')}${
+    a.clube ? op('esperar', 'Deixar que decida ele', `Cláusula de ${a.clausula}`, a.fica) : op('esperar', 'Exigir a cláusula', `Só sai por ${a.clausula}`, 'Fica contrariado até alguém a pagar')}</div>`;
+}
+
 /** Resumo do exercício: o saldo, o que correu bem e mal, o que não se repete e o que foi para impostos; o botão abre o Balanço final. */
 export function htmlContas(r: ResumoFinanceiro): string {
   const v = (x: number, sinal = false) => `<b class="num ${x < 0 ? 'mau' : sinal ? 'bom' : ''}">${x < 0 ? '−' : sinal && x > 0 ? '+' : ''}${fMi(Math.abs(x))}</b>`, linha = (n: string, x: string) => `<div class="linha-kv"><span>${n}</span>${x}</div>`;
@@ -276,6 +284,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'director' && v.director ? `<div class="reu-accoes"><button class="btn prim" data-membro-staff="dd:${esc(v.director.id)}">Abrir o trabalho do director</button></div>`
     : m.contas ? htmlContas(m.contas)
     : m.abord ? htmlAbordagem(m.abord)
+    : m.trein ? htmlTreinador(m.trein)
     : m.abordRes ? `<p class="abo-res">${esc(m.abordRes)}</p>`
     : m.cand ? htmlCandidatura(m.cand)
     : m.bil ? htmlBilhetes(m.bil)
@@ -293,7 +302,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
 const AUTOR: Record<Exclude<MensagemVista['autor'], 'jogador'>, string> = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', reuniao: 'Reunião', adjunto: 'Treinador adjunto', comercial: 'Direcção comercial', juvenil: 'Formação', director: 'Director desportivo', financeiro: 'Director financeiro' };
 
 /** Mensagens que esperam por uma decisão do presidente. */
-const precisaResposta = (m: MensagemVista, v: VistaReunioes): boolean => m.pedido?.estado === 'aberto' || !!m.abord || !!m.patroc?.length || !!(m.cand && !m.cand.fechada && !m.cand.escolha) || !!(m.bil && !m.bil.evolucao)
+const precisaResposta = (m: MensagemVista, v: VistaReunioes): boolean => m.pedido?.estado === 'aberto' || !!m.abord || !!m.trein || !!m.patroc?.length || !!(m.cand && !m.cand.fechada && !m.cand.escolha) || !!(m.bil && !m.bil.evolucao)
   || (m.tipo === 'opcao' && m.ha <= 1 && !!m.quem && v.mensagens.find((x) => x.tipo === 'opcao' && x.quem?.id === m.quem!.id) === m);
 
 /** Mensagens mostradas de cada vez. */
@@ -361,6 +370,11 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
   if (d.abordar) {
     const [id, decisao] = d.abordar.split(':');
     if (await X.comando({ tipo: 'jovemAbordagem', id: Number(id), decisao: decisao === 'contrato' ? 'contrato' : 'deixar' })) void X.carregarVista();
+    return true;
+  }
+  if (d.treinadorSai) {
+    const [id, decisao] = d.treinadorSai.split(':');
+    if (await X.comando({ tipo: 'treinadorAbordagem', id: Number(id), decisao: decisao === 'contrato' || decisao === 'deixar' ? decisao : 'esperar' })) void X.carregarVista();
     return true;
   }
   if (d.pedBonus) {

@@ -1,6 +1,7 @@
 // Contratar e despedir staff no clube do utilizador: as contas e a passagem de um clube para o outro (31/12/2026: juntas aqui
 // para servirem também a equipa técnica que o treinador pede).
 import { Rng } from '../core/rng.ts';
+import { comTecto } from '../coaches/assedio.ts';
 import { STAFF as S } from '../config/staff.ts';
 import { CARGOS_DO_GRUPO } from '../config/staffOvr.ts';
 import { STAFF_UTILIZADOR as SU } from '../config/negociacaoUtilizador.ts';
@@ -41,7 +42,7 @@ export function propostaStaff(w: World, c: number, id: string, troca = false, se
   const qd = e.nivel(c, 'recrutamento'), max = sm.vagas(c, mb.cargo);
   const tem = (sm.porClube[c] ?? []).filter((x) => x.cargo === mb.cargo).length;
   const salario = Math.round(sm.salarioDe(c, mb) * (o >= 0 ? SU.aliciar_salario : 1));
-  const custo = o >= 0 && o !== c ? Math.round(S.compensacao * mb.salario) : 0;
+  const custo = o >= 0 && o !== c ? Math.round(comTecto(S.compensacao * mb.salario)) : 0;
   // Aceita pela reputação do clube face à do clube actual (e pelo aumento de salário).
   const x = o >= 0 ? (w.reputacao[c] - w.reputacao[o] + SU.aliciar_folga) / SU.aliciar_escala + 2 * (salario / Math.max(1, mb.salario) - 1) + segue : 3;
   const aceita = Math.round(100 / (1 + Math.exp(-x)));
@@ -57,7 +58,7 @@ export function quemSai(w: World, c: number, cargo: MembroStaff['cargo']): Membr
   return ms.length >= Math.max(1, sm.vagas(c, cargo)) ? [...ms].sort((a, b) => F.ovrDe(a.id) - F.ovrDe(b.id) || a.id.localeCompare(b.id))[0] : null;
 }
 
-export const indemnizacaoStaff = (m: MembroStaff, dia: number) => Math.max(0, (m.contratoFim - dia) / 365) * m.salario * SU.indemnizacao;
+export const indemnizacaoStaff = (m: MembroStaff, dia: number) => comTecto(Math.max(0, (m.contratoFim - dia) / 365) * m.salario * SU.indemnizacao);
 
 /** Despede um membro do staff: paga a indemnização e ele fica livre. */
 export function despedirMembro(w: World, c: number, id: string, dia: number) {

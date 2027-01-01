@@ -19,9 +19,8 @@ export const MERCADO_TREINADORES = {
   /** Salário (€/ano) = fracção da receita do clube × (0,6 + 0,8 × reputação/100). */
   salario_fraccao_receita: 0.01674,
   salario_minimo: 30_000,
-  /** Contrato: anos (inteiro uniforme) e cláusula de rescisão = salário × anos restantes × x. */
+  /** Contrato: anos (inteiro uniforme). Cláusula de rescisão: src/config/assedio.ts. */
   anos: [1, 4] as [number, number],
-  clausula: 1.5,
   /** Bons treinadores recusam projectos fracos: P(aceita) = σ((reputação do clube + folga − reputação do treinador)/escala + (imagem do clube − 50)/25). */
   aceita_folga: 12,
   aceita_escala: 5,

@@ -2,6 +2,7 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21 e até 3 mais velhos) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. Os limites de cada escalão (31/12/2026) vêem-se todos os dias (acertarEscaloes).
+import { diaTreinadores } from '../coaches/assedio.ts';
 import { avisarParteDeOutros, avisarVendaFutura } from '../gabinete/financeiro.ts';
 import { juizoCasa } from '../staff/efeitos.ts';
 import { SCOUTING_STAFF } from '../config/staffEfeitos.ts';
@@ -684,6 +685,7 @@ export class Academia {
         if (sobem.length) w.mercado?.util?.avisar(dia, `${sobem.map((j) => st.nomes[j]).join(', ')}: ${sobem.length === 1 ? 'fez' : 'fizeram'} ${ESCALOES.sub21.idade[0]} anos e ${sobem.length === 1 ? 'passa' : 'passam'} ao Sub-21.`);
         this.proporSaidas(c, dia);
         diaAbordagens(w, c, dia);
+        diaTreinadores(w, dia);
       } else {
         for (const j of this.foraDosLimites(c, dia)) this.sairDoEscalao(j, c, dia);
         // Sub-18 curto a meio da época: a academia vai buscar jovens da zona (uma vez por semana).

@@ -3,6 +3,8 @@
 //   mensal: confiança no treinador e despedimentos, choque de filosofia, justa causa, conflito com o utilizador, reacção à crise;
 //   por evento: título, subida, descida, título continental, dono novo.
 // A IA só usa o que o utilizador também veria (atributos visíveis, resultados, finanças).
+import { assedioAnual, assedioUtilizador, pedirSaida } from '../coaches/assedio.ts';
+import { DESTAQUE_TREINADOR } from '../config/assedio.ts';
 import { reverClube, revisaoFim } from '../staff/revisao.ts';
 import { reformaSe } from '../pessoas/carreira.ts';
 import { Rng, hash32 } from '../core/rng.ts';
@@ -222,6 +224,8 @@ export class IAClubes {
         dr = clamp(dr, -MT.reputacao_max_variacao, MT.reputacao_max_variacao);
         tr.reputacao = novaReputacao(tr.reputacao ?? 50, dr);
         tr.idade = (tr.idade ?? 50) + 1;
+        // Destaque (01/01/2027): as últimas épocas ficam guardadas; subir de divisão também conta.
+        tr.epocas = [...(tr.epocas ?? []), Math.round(10 * Math.min(MT.reputacao_max_variacao, dr + (subidos.has(c) ? 2 : 0))) / 10].slice(-DESTAQUE_TREINADOR.guarda);
         // A revisão do treinador e do staff (Prompt 30) segue este desempenho, por área.
         desempenho.set(c, dr);
         // Confiança: eventos.
@@ -264,6 +268,7 @@ export class IAClubes {
       if (novo) e.registar(dia, c, 'staff', `contrata ${novo.nome} (${novo.cargo}, OVR ${w.fichas.ovrDe(novo.id)})`, novo.salario);
       this.evento[c] = 0;
     }
+    assedioAnual(w, dia);
   }
 
   // ---------------------------------------------------------------- mensal
@@ -345,6 +350,9 @@ export class IAClubes {
           }
         }
       } else tr.moral = clamp((tr.moral ?? 70) + 2, 0, 85);
+      // Deixou de acreditar no projecto: pede para sair (01/01/2027).
+      if (pedirSaida(w, c, dia)) continue;
+      if (doUtilizador) assedioUtilizador(w, dia);
       // 5. Reacção à crise (uma vez por época), pelo arquétipo.
       if (!doUtilizador && e.clubes.saude[c] >= 2 && !this.reagiu[c]) { this.reagiu[c] = 1; this.crise(c, dia, rng); }
     }

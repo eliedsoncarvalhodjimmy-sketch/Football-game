@@ -99,6 +99,7 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, clube: VistaSt
   const kv = (rot: string, x: string) => `<span><small>${rot}</small><b>${x}</b></span>`;
   const salario = t?.salario ?? m.salario, fim = t?.fim ?? m.fim;
   const factos = [kv('Idade', `${m.idade} anos`), v.pais ? kv('Nacionalidade', esc(v.pais)) : '', fim ? kv('Contrato', `até ${fim}`) : '', salario ? kv('Salário', `${fM(salario)}/ano`) : '',
+    t?.clausula ? kv('Cláusula de rescisão', fM(t.clausula)) : '',
     tr ? kv('Reputação', String(tr.reputacao)) : dd ? kv('Reputação', String(dd.reputacao)) : '', t ? kv('Confiança do conselho', `${t.confianca}/100`) : '', t ? kv('Moral', `${t.moral}/100`) : '', v.ficha ? kv('Personalidade', esc(v.ficha.personalidade)) : ''].filter(Boolean).join('');
   const renov = ui.renovar === 'treinador' && t ? htmlRenov('treinador', t.nome, t.salario, t.fim, t.renov) : ui.renovar === m.id && m.renov ? htmlRenov(m.id, m.nome, m.salario, m.fim, m.renov) : '';
   const f = m.filosofia, formas = tr?.formacoes.slice(0, 3).join(', ');

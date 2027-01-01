@@ -10,6 +10,7 @@ import { diaDeViagem, idaEVolta } from '../viagens/clubes.ts';
 import { RITMO } from '../config/cargaFisica.ts';
 import { SEDES_TORNEIOS, SEDE_CANDIDATAS } from '../config/viagens.ts';
 import { Rng } from '../core/rng.ts';
+import { comTecto } from '../coaches/assedio.ts';
 import { baseDias } from '../engine/calendar/datas.ts';
 import { rondasBerger } from '../engine/competitions/roundRobin.ts';
 import { SELECOES_NACIONAIS, CONVOCATORIA as CV } from '../config/selecoesNacionais.ts';
@@ -781,7 +782,7 @@ export class MundoSelecoes {
   saiParaClube(t: Treinador, clube: number, d: number, ia = true): number {
     const c = t.selecao!;
     if (ia) this.saidasIA.set(this.anoPremio(d), (this.saidasIA.get(this.anoPremio(d)) ?? 0) + 1);
-    const custo = Math.round((t.salario ?? 0) * SC.indemnizacao_anos);
+    const custo = Math.round(comTecto((t.salario ?? 0) * SC.indemnizacao_anos));
     t.selecao = undefined;
     sairDaSelecao(t, d);
     const novo = this.contratar(c, d, Rng.de(this.w.semente, 'seleccionador-sai', c, d));

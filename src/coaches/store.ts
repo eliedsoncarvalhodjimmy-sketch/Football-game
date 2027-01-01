@@ -40,6 +40,11 @@ export interface Treinador {
   /** Contrato real (importação do FM27, DECISIONS 263): substitui o salário e o fim gerados na preparação do contrato. */
   contratoReal?: { salario?: number; fim?: number };
   clausula?: number;
+  /** Últimas épocas: quanto ficou acima (ou abaixo) do esperado; dia em que pediu para sair; até quando o utilizador o pode
+   *  trocar sem indemnização (01/01/2027, src/coaches/assedio.ts). */
+  epocas?: number[];
+  querSair?: number;
+  provisorioAte?: number;
   /** Pedidos do contrato: orçamento de transferências (fracção da receita), reforços (nº), autonomia (0–1). */
   pedidos?: { orcamento: number; reforcos: number; autonomia: number };
   /** Moral do treinador (0–100) e se já entrou em conflito público. */

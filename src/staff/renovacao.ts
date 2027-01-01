@@ -2,7 +2,7 @@
 // aceita, faz contraproposta, recusa ou rompe. Puro e determinístico (o pedido inicial sai de uma semente própria).
 import { Rng } from '../core/rng.ts';
 import { RENOVACAO_STAFF as R, RENOVACAO } from '../config/negociacaoUtilizador.ts';
-import { MERCADO_TREINADORES } from '../config/mercadoTreinadores.ts';
+import { clausulaTreinador } from '../coaches/assedio.ts';
 import type { World } from '../engine/world.ts';
 
 export type RespostaRenov = 'aceita' | 'contra' | 'recusa' | 'rompe';
@@ -71,7 +71,7 @@ export function alvoRenovacao(w: World, c: number, membro: string, dia: number):
   if (membro === 'treinador') {
     const t = w.motor!.treinadores[c];
     return { id: t.id, nome: t.nome, idade: t.idade ?? 50, salario: t.salario ?? 0, contratoFim: t.contratoFim ?? dia, mercado: e.mercadoT.salario(t, c),
-      aplicar: (s, fim, anos) => { t.salario = s; t.contratoFim = fim; t.clausula = s * anos * MERCADO_TREINADORES.clausula; } };
+      aplicar: (s, fim, anos) => { t.salario = s; t.contratoFim = fim; t.clausula = clausulaTreinador(t, s, anos); delete t.querSair; } };
   }
   const m = (e.staff.porClube[c] ?? []).find((x) => x.id === membro);
   if (!m) return null;

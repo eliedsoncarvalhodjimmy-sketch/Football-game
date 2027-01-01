@@ -33,6 +33,7 @@ import { chamados } from '../match/criterio.ts';
 import { MAXIMO_JUVENIL } from '../config/academia.ts';
 import { imporFilosofia } from '../coaches/filosofia.ts';
 import { decidirAbordagem } from '../academia/chefeJuvenil.ts';
+import { comTecto, decidirTreinador, type DecisaoTreinador } from '../coaches/assedio.ts';
 import { Juventude } from '../academia/juventude.ts';
 import { iniciarNossaAcademia, migrarNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
@@ -173,6 +174,7 @@ export type Comando =
   // 31/12/2026: a equipa técnica que o treinador pede (aceitar ou recusar nomes) e pedir-lhe uma lista.
   | { tipo: 'equipaTecnica'; membros: string[]; aceitar: boolean }
   | { tipo: 'pedirEquipaTecnica' }
+  | { tipo: 'treinadorAbordagem'; id: number; decisao: DecisaoTreinador }
   // 31/12/2026: trabalho do director desportivo — negociar por mim (com tectos), renovar, colocar um jogador a mais e autonomia.
   | { tipo: 'ddNegociar'; id: number; preco: number; salario: number }
   | { tipo: 'ddRenovar'; jogador: string; salario: number }
@@ -794,6 +796,7 @@ export class Sessao {
         break;
       }
       case 'jovemAbordagem': decidirAbordagem(w, c, cmd.id, cmd.decisao === 'contrato' ? 'contrato' : 'deixar', hoje); break;
+      case 'treinadorAbordagem': decidirTreinador(w, cmd.id, cmd.decisao === 'contrato' || cmd.decisao === 'deixar' ? cmd.decisao : 'esperar', hoje); break;
       case 'chefeJuvenil': w.academia!.chefe = { promover: !!cmd.promover, renovar: !!cmd.renovar }; break;
       case 'excedente': {
         const ac = w.academia!;
@@ -959,7 +962,7 @@ export class Sessao {
         if (cmd.novo && !novo) throw new Error('Esse treinador já não está disponível.');
         if (novo && mt.probAceitar(novo, c) < 0.5) throw new Error(`${novo.nome} não aceita vir para o clube.`);
         if (deClube) {
-          const cl = Math.round(deClube.t.clausula ?? 0);
+          const cl = Math.round(comTecto(deClube.t.clausula ?? 0));
           if (e.clubes.caixa[c] < cl) throw new Error('Não há caixa para pagar a cláusula.');
           e.clubes.lancar(c, 'indemnizacoes', cl); e.clubes.lancar(deClube.clube, 'outras', cl);
           mt.sair(deClube.clube, deClube.t, dia, 'saiu_para_outro', false);
@@ -1386,7 +1389,7 @@ export class Sessao {
     if (w.mercado && 'valores' in w.mercado) delete (w.mercado as unknown as Record<string, unknown>).valores;
     // 26/12/2026: os seleccionadores reais com o nível antigo (inflacionado) passam à escala dos treinadores de clube.
     w.selecoes?.nivelSeleccionadoresReais();
-    w.economia?.mercadoT?.nivelReais();
+    w.economia?.mercadoT?.nivelReais(w.mercado?.hoje ?? this.hoje);
     // 27/12/2026: os objectivos passam a ser só de curto prazo e o Planeamento de Mercado muda de formato.
     if (w.gabinete) {
       const g = w.gabinete;

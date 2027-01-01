@@ -1,5 +1,6 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { comTecto } from '../coaches/assedio.ts';
 import { custoCancelar, obrasEmCurso, opcoesObra, saldoComObras, type ObraEmCurso, type OpcaoObra } from '../economia/obras35.ts';
 import { publicoClube, type Pub, type PublicoClube } from './vistaPublico.ts';
 import { vistaBilhetes, type ResultadoBilhetes, type VistaBilhetes } from './vistaBilhetes.ts';
@@ -97,7 +98,7 @@ export interface VistaStaff {
   dia: number;
   departamentos: { nome: string; sub: string; membros: MembroVista[] }[];
   entrosamento?: VistaEntrosamento;
-  treinador: { filosofia?: VistaFilosofia; id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; val: ValoresStaff; atributos: [string, Par][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number; renov: VistaRenov;
+  treinador: { filosofia?: VistaFilosofia; id: string; foto?: string | null; rosto?: string; nome: string; idade: number; reputacao: number; estilo: string; formacoes: string[]; val: ValoresStaff; atributos: [string, Par][]; salario: number; fim: number; confianca: number; moral: number; indemnizacao: number; /** O que outro clube paga para o levar. */ clausula: number; renov: VistaRenov;
     /** Conhecimento táctico por fase, com o mínimo do estilo do treinador e o que se perde abaixo dele. */
     ct: { fase: string; valor: number; min: number | null; queda: string }[] };
   custo: number; orcamento: number;
@@ -159,7 +160,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
     id: m.id, cargo: NOME_CARGO[m.cargo] ?? m.cargo, cargoId: m.cargo, nome: m.nome, idade: m.idade, val: valoresStaff(w, olhar, m.id, dono),
     atributos: principaisStaff(w, olhar, m.id, dono),
     salario: Math.round(m.salario), fim: anoDe(m.contratoFim), extra: m.area ? `Área: ${m.area}` : '', filosofia: vistaFilosofia(w, c, m.estilo?.estilo, m.estilo?.esquema),
-    indemnizacao: Math.round(Math.max(0, (m.contratoFim - dia) / 365) * m.salario * STAFF_UTILIZADOR.indemnizacao),
+    indemnizacao: Math.round(indemnizacaoStaff(m, dia)),
     ...(dono === c ? { renov: vistaRenov(w, c, m.id, dia), promover: destinosPromocao(m) } : {}),
   });
   const membros = sm.porClube[c] ?? [];
@@ -174,7 +175,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
   const termo = chaveNome(pesquisa ?? '');
   const bate = (...t: string[]) => t.some((x) => chaveNome(x).includes(termo));
   const vistaT = (x: (typeof mt.livres)[number]) => ({
-    ...(x.selecao ? { selecao: w.selecoes!.nomes.get(x.selecao) ?? x.selecao, indemnizacao: Math.round((x.salario ?? 0) * SELECCIONADORES.indemnizacao_anos) } : {}),
+    ...(x.selecao ? { selecao: w.selecoes!.nomes.get(x.selecao) ?? x.selecao, indemnizacao: Math.round(comTecto((x.salario ?? 0) * SELECCIONADORES.indemnizacao_anos)) } : {}),
     foto: fotoPessoa('treinador', x.id, x.exJogador) ?? fotoPorNome(x.nome, x.origem), rosto: rostoPessoa(w, x.id, x.pais, x.idade, -1, x.exJogador), id: x.id, nome: x.nome, idade: x.idade ?? 50, reputacao: Math.round(x.reputacao ?? 50), estilo: estiloT(x.perfil), filosofia: vistaFilosofia(w, c, x.perfil, x.formacoes[0]), meses: mesesParaIdeias(w, c, x), formacao: x.formacoes[0], val: valoresStaff(w, olhar, x.id, -1, x.reputacao), atributos: principaisStaff(w, olhar, x.id, -1), salario: Math.round(mt.salario(x, c)), aceita: Math.round(mt.probAceitar(x, c) * 100),
   });
   const porRep = (a: { reputacao?: number }, b: { reputacao?: number }) => (b.reputacao ?? 0) - (a.reputacao ?? 0);
@@ -187,7 +188,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
   return { dia,
     departamentos: deps, entrosamento: vistaEntrosamento(w, c, dia),
     treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c, t.exJogador), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), filosofia: vistaFilosofia(w, c, t.perfil, t.formacoes[0]), formacoes: t.formacoes, val: valoresStaff(w, olhar, t.id, c), atributos: principaisStaff(w, olhar, t.id, c), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
-      confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: Math.round(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
+      confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: (t.provisorioAte ?? -1) >= dia ? 0 : Math.round(comTecto(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0))), clausula: Math.round(comTecto(t.clausula ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctClube(w, c) ?? ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
     custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas, ...(pesq ? { pesquisa: pesq } : {}),
     dd: ((dd) => (dd ? { ...dd, rosto: rostoPessoa(w, `dd:${dd.nome}`, w.clubes[c].pais, dd.idade, c) } : null))(vistaDireccao(w, c).dd),
@@ -770,7 +771,7 @@ export function propostaTreinador(w: World, c: number, id: string): PropostaPess
   const a = acharTreinador(w, id);
   if (!a) throw new Error('Esse treinador já não está disponível.');
   const mt = w.economia!.mercadoT, actual = w.motor!.treinadores[c];
-  const custo = a.selecao ? Math.round((a.t.salario ?? 0) * SELECCIONADORES.indemnizacao_anos) : a.clube >= 0 ? Math.round(a.t.clausula ?? 0) : 0;
+  const custo = Math.round(comTecto(a.selecao ? (a.t.salario ?? 0) * SELECCIONADORES.indemnizacao_anos : a.clube >= 0 ? a.t.clausula ?? 0 : 0));
   const aceita = Math.round(mt.probAceitar(a.t, c) * 100);
   const impedimento = a.clube === c ? 'Já é o teu treinador.' : aceita < 50 ? `${a.t.nome} não aceita vir para o clube.` : w.economia!.clubes.caixa[c] < custo ? 'Não há caixa para a indemnização.' : null;
   return { tipo: 'treinador', custo, salario: Math.round(mt.salario(a.t, c)), aceita, impedimento, substitui: actual?.nome };

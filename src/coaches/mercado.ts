@@ -6,6 +6,8 @@ import { reputacaoClubeReal } from './ovr.ts';
 import { nivelFicha, sincTreinador } from '../staff/ligacao.ts';
 import { ATRIBUTOS_FM, EVOLUCAO_STAFF, MERCADO_STAFF, type AtributoFM } from '../config/staffOvr.ts';
 import { nivelDoOvr, ovrDoCa, potDoPa } from '../staff/fichas.ts';
+import { anosDeContrato, clausulaTreinador, cobicavel, comTecto, destaque, reverClausula, type AbordagemTreinador } from './assedio.ts';
+import { ASSEDIO } from '../config/assedio.ts';
 import { Rng } from '../core/rng.ts';
 import { MERCADO_TREINADORES as MT, DESPEDIMENTO as DP } from '../config/mercadoTreinadores.ts';
 import { sincronizarCoesao } from '../equipa/entrosamento.ts';
@@ -39,6 +41,11 @@ export function fichaEdicao(w: World, t: Treinador, x: TreinadorLivreEdicao) {
 export class MercadoTreinadores {
   livres: Treinador[] = [];
   reformados = 0;
+  /** Treinador do utilizador (01/01/2027): clubes que o querem ou pedido de saída, à espera de decisão, e o que ficou decidido. */
+  abordagensT: AbordagemTreinador[] = [];
+  resolvidasT: { id: number; texto: string }[] = [];
+  seqAbordagemT = 0;
+  ultimaAbordagemT = -1000;
   private seq = 0;
 
   constructor(public w: World, public e: Economia) {}
@@ -95,7 +102,8 @@ export class MercadoTreinadores {
   }
 
   /** Gravações antigas: os treinadores reais de clube passam uma vez à calibração nova. */
-  nivelReais() {
+  nivelReais(dia?: number) {
+    if (dia !== undefined) for (const t of this.w.motor?.treinadores ?? []) if (t) reverClausula(t, dia);
     (this.w.motor?.treinadores ?? []).forEach((t, c) => { if (t) this.aoNivelReal(t, c, true); });
     for (const t of this.livres) this.aoNivelReal(t, -1);
   }
@@ -116,7 +124,7 @@ export class MercadoTreinadores {
     if (t.contratoReal) {
       if (t.contratoReal.salario) t.salario = t.contratoReal.salario;
       if (t.contratoReal.fim && t.contratoReal.fim > dia) t.contratoFim = t.contratoReal.fim;
-      t.clausula = (t.salario ?? 0) * Math.max(1, Math.round(((t.contratoFim ?? dia) - dia) / 365)) * MT.clausula;
+      t.clausula = clausulaTreinador(t, t.salario ?? 0, anosDeContrato(t, dia));
     }
   }
 
@@ -125,7 +133,7 @@ export class MercadoTreinadores {
     t.salario = this.salario(t, c);
     // Acaba no fim de uma época; contratado tarde (a menos de 4 meses do fim), cobre pelo menos a época seguinte.
     t.contratoFim = fimDeEpoca(this.w, c, dia + 120, anos);
-    t.clausula = t.salario * anos * MT.clausula;
+    t.clausula = clausulaTreinador(t, t.salario, anos);
     // Pedidos: os treinadores com mais reputação pedem mais (orçamento, reforços, autonomia).
     const r = (t.reputacao ?? 50) / 100;
     t.pedidos = { orcamento: Math.round(100 * (0.05 + 0.15 * r)) / 100, reforcos: Math.round(1 + 4 * r), autonomia: Math.round(100 * clamp(0.3 + 0.5 * r + (t.atributos.gestao - 10) / 40, 0, 1)) / 100 };
@@ -177,14 +185,24 @@ export class MercadoTreinadores {
     // Quem saiu deste clube nos últimos 2 anos não volta já.
     const saiuHaPouco = (t: Treinador) => !!t.carreira?.some((x) => x.clube === c && x.ate !== undefined && dia - x.ate < 730);
     for (let k = inicio; k < this.livres.length; k += passo) if (!saiuHaPouco(this.livres[k])) cand.push({ t: this.livres[k], v: this.pontuar(this.livres[k], c), origem: -1 });
+    const eu = w.motor!.clubeUtilizador;
     if (w.reputacao[c] >= MT.roubar_reputacao) {
       const ts = w.motor!.treinadores;
       for (let k = 0; k < 40; k++) {
         const o = rng.int(0, ts.length - 1);
-        if (o === c || w.liga[o] < 0 || w.reputacao[o] > w.reputacao[c] - MT.roubar_diferenca) continue;
+        if (o === c || o === eu || w.liga[o] < 0 || w.reputacao[o] > w.reputacao[c] - MT.roubar_diferenca || !cobicavel(w, ts[o], c, dia)) continue;
         cand.push({ t: ts[o], v: this.pontuar(ts[o], c) - 0.3, origem: o });
       }
     }
+    // Treinadores em destaque (01/01/2027): qualquer clube maior tenta o que se destaca num clube mais pequeno, no Verão mais
+    // do que a meio da época. O do clube do utilizador só sai com aviso (src/coaches/assedio.ts).
+    const V = ASSEDIO.vaga, mes = new Date(dia * 864e5).getUTCMonth(), fE = mes >= 4 && mes <= 6 ? 1 : V.epoca, jaCand = new Set(cand.map((x) => x.t));
+    w.motor!.treinadores.forEach((t, o) => {
+      if (!t || t.clube !== o || o === c || o === eu || w.liga[o] < 0 || jaCand.has(t)) return;
+      const dr = w.reputacao[c] - w.reputacao[o], d = Math.max(destaque(t), t.querSair ? 0.5 : 0);
+      if (!d || dr < V.diferenca || dr > V.maximo || (t.clausula ?? 0) > ASSEDIO.receita * this.e.clubes.receitaPrevista[c] || !cobicavel(w, t, c, dia) || !rng.chance(d * fE)) return;
+      cand.push({ t, v: this.pontuar(t, c) - 0.3 + V.soma * d + (w.clubes[c].pais === w.clubes[o].pais || t.pais === w.clubes[c].pais ? ASSEDIO.mesmo_pais : 0), origem: o });
+    });
     // Seleccionadores (15/12/2026): os clubes grandes também tentam contratar um seleccionador (a federação recebe a
     // indemnização e contrata outro).
     if (w.selecoes && w.reputacao[c] >= MT.roubar_reputacao && w.selecoes.podeSairParaIA(dia)) for (const t of w.selecoes.candidatosClube(w.reputacao[c]).slice(0, 6)) cand.push({ t, v: this.pontuar(t, c) - MT.penalidade_seleccionador, origem: -2 });
@@ -198,7 +216,7 @@ export class MercadoTreinadores {
       }
       if (x.origem >= 0) {
         // O clube paga a cláusula ao clube de origem, que tem de procurar outro treinador.
-        const cl = x.t.clausula ?? 0;
+        const cl = comTecto(x.t.clausula ?? 0);
         this.e.clubes.lancar(c, 'indemnizacoes', cl);
         this.e.clubes.lancar(x.origem, 'outras', cl);
         this.sair(x.origem, x.t, dia, 'saiu_para_outro', false);
@@ -227,6 +245,7 @@ export class MercadoTreinadores {
     t.estado = 'empregado';
     t.moral = 70;
     t.conflito = false;
+    delete t.querSair; delete t.provisorioAte;
     // A preferência do treinador: as suas formações e instruções (já no objecto); os papéis preferidos ficam os dele.
     this.contrato(t, c, dia, rng);
     (t.carreira ??= []).push({ clube: c, desde: dia });
@@ -271,6 +290,8 @@ export class MercadoTreinadores {
       }
     }
     e.ia.imagem[c] = clamp(e.ia.imagem[c], 0, 100);
+    // Ninguém do staff custa mais do que o tecto; quem a direcção pôs depois de uma saída troca-se sem custos (01/01/2027).
+    custo = (t.provisorioAte ?? -1) >= dia ? 0 : comTecto(custo);
     if (custo > 0) e.clubes.lancar(c, 'indemnizacoes', custo);
     const nomes = { resultados: 'despedido por resultados', justa_causa: 'despedido por justa causa', mutuo_acordo: 'sai por mútuo acordo' };
     e.registar(dia, c, 'treinador_despedido', `${t.nome} ${nomes[motivo]}${texto ? ` (${texto})` : ''}: indemnização de ${euros(custo)}${nota}`, custo);

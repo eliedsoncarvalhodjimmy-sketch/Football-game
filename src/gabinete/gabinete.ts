@@ -51,7 +51,7 @@ import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_I
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, necessidadeDaPosicao, nomeClubeDe, custoAlvo, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia' | 'equipa' | 'director' | 'vendaFutura' | 'contas';
+export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia' | 'equipa' | 'director' | 'vendaFutura' | 'contas' | 'treinador';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -73,6 +73,8 @@ export interface Mensagem {
   patroc?: number;
   /** Abordagem de outro clube a um jovem (01/01/2027): os botões e o resultado vêm da academia. */
   abord?: number;
+  /** Outro clube quer o nosso treinador, ou ele quer sair (01/01/2027): decisão em MercadoTreinadores. */
+  trein?: number;
   /** Resumo do exercício (01/01/2027): época do balanço final de onde saem os números. */
   contas?: string;
   /** Prompt 35: época dos preços por decidir (cartão) e época do resultado das vendas. */

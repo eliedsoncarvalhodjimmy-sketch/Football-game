@@ -2,6 +2,7 @@
 // atributos do seu cargo (1–20) e um "nivel" (a média) para salário e mercado. Gerado por clube; editável em staff.csv.
 import { NOVOS_STAFF as NV } from '../config/staffOvr.ts';
 import { Rng } from '../core/rng.ts';
+import { comTecto } from '../coaches/assedio.ts';
 import { CARGOS, CARGOS_NOVOS, STAFF as S, EFEITOS_STAFF as EF, type Cargo } from '../config/staff.ts';
 import { CARGO_POR_ID, AREAS_COACH, type AtributoStaff } from '../config/cargos.ts';
 import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
@@ -293,7 +294,7 @@ export class StaffMundo {
     }
     if (!melhor) return null;
     const sal = this.salarioDe(c, melhor.m, receita);
-    const comp = melhor.origem >= 0 ? S.compensacao * melhor.m.salario : 0;
+    const comp = melhor.origem >= 0 ? comTecto(S.compensacao * melhor.m.salario) : 0;
     if (sal - fraco.salario + comp > folga) return null;
     if (melhor.origem >= 0) {
       this.porClube[melhor.origem] = this.porClube[melhor.origem].filter((x) => x !== melhor!.m);
