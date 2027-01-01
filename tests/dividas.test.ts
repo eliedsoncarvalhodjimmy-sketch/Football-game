@@ -431,19 +431,22 @@ describe('Bloco 5: ecrã de Finanças', () => {
     const a = new Sessao(fonte());
     const paises = await a.novoMundo(2026);
     a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[6].id, { nome: 'Teste', perfilDono: 'dono-banca' });
+    const e = a.w!.economia!, c = a.clube, s = e.clubes, caixa0 = s.caixaReal(c);
     for (let i = 0; i < 6; i++) a.avancar();
-    const e = a.w!.economia!, c = a.clube, s = e.clubes;
     const t0 = performance.now();
     const v = a.vista({ ecra: 'financas' });
     expect(performance.now() - t0).toBeLessThan(500);
     if (v.ecra !== 'financas') throw new Error();
     const p = v.dados.p12;
     // Totais: rubrica a rubrica, livro = contas (ao cêntimo, com arredondamentos de 1 €).
+    // Prompt 37: o livro completo tem o que conta na semana; a lista do ecrã só tem o dinheiro que já mexeu na caixa.
+    const livro = s.livro.filter((t) => t.seq > s.inicioLivro);
     for (const r of [...p.receitas, ...p.despesas]) {
       // Com sinal: um reembolso (sócios que saíram, Prompt 35) abate na própria rubrica.
-      const soma = Math.abs(p.livro.filter((t) => t.cat === r.cat).reduce((x, t) => x + t.valor, 0));
+      const soma = Math.abs(livro.filter((t) => t.cat === r.cat).reduce((x, t) => x + t.valor, 0));
       expect(Math.abs(soma - r.valor)).toBeLessThan(2);
     }
+    expect(Math.abs(p.livro.reduce((x, t) => x + t.valor, 0) - (s.caixaReal(c) - caixa0))).toBeLessThan(2);
     // Caixa: soma do livro (resultado + financiamento) = variação da caixa desde a abertura do livro.
     expect(p.livro.length).toBeGreaterThan(10);
     expect(p.meses.reduce((x, m) => x + m.receitas, 0)).toBeCloseTo(p.receitas.reduce((x, r) => x + r.valor, 0), -1);
