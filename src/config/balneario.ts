@@ -19,8 +19,17 @@ export const ORIENTACOES = {
    *    `antecipa`: no centro de jogo a troca é pedida estes minutos antes, porque só se faz com a bola parada. */
   aposta: {
     jogador: { quota: [[2, 0.8], [6, 0.7], [10, 0.55], [16, 0.4], [99, 0.25]] as [number, number][], parcial: 0.5, limiar: { baixa: 0.15, normal: 0.5, alta: 1 }, perto: 5 },
-    grupo: { titulares: { aceita: 2, parcial: 1 }, banco: { aceita: 3, parcial: 2 }, entram: { aceita: 2, parcial: 1 }, margem: { baixa: 24, normal: 16, alta: 7 }, potencial: 0.15 },
+    grupo: { titulares: { aceita: 2, parcial: 1, ordem: 2 }, banco: { aceita: 3, parcial: 2, ordem: 3 }, entram: { aceita: 2, parcial: 1, ordem: 3 }, margem: { baixa: 24, normal: 16, alta: 7 }, potencial: 0.15 },
     max_titulares: 4, max_entram: 3, forca: 3, minuto: 65, antecipa: 5,
+  },
+  /** Ordens (01/01/2027): o treinador cumpre sempre. Custam como um pedido de `peso` alterações, com `conflito` por alteração.
+   *  - rodar: alterações ao onze habitual (menos uma nos jogos grandes, importância acima de `ROTACAO.sempre`); onze habitual = quem mais começou
+   *    nos últimos `jogos` (com menos de `jogos_minimos`, os melhores). Descansa primeiro quem tem mais OVR + `cansaco` × condição em falta +
+   *    `seguidos.peso` por cada um dos últimos jogos em que começou; `mantem`: quanto vale a mais na escolha quem continua.
+   *  - academia: os `grupo.*.ordem` principais jovens jogam sempre, de início ou a entrar. */
+  ordem: {
+    peso: 2, conflito: 4,
+    rodar: { alteracoes: { normal: 6, grande: 5 }, jogos: 10, jogos_minimos: 3, cansaco: 0.3, seguidos: { jogos: 3, peso: 3 }, mantem: 1.6 },
   },
   /** Esquema táctico: aceite, joga sempre nele; em parte, entra nas opções do treinador com este bónus ao valor do plano. */
   formacao: { parcial_bonus: 0.03 },
@@ -31,7 +40,7 @@ export const ORIENTACOES = {
   prioridades: { campeonato: 'Campeonato', europa: 'Europa', taca: 'Taça' } as Record<string, string>,
   politicas: { pouca: 'Pouca rotação', equilibrada: 'Equilibrada', muita: 'Muita rotação' } as Record<string, string>,
   /** Alterações equivalentes (para as probabilidades e o custo): formação, prioridade e política de rotação 2, as outras 1. */
-  peso: { jogador: 1, jovens: 1, academia: 1, formacao: 2, poupar: 1, limitar: 1, prioridade: 2, rotacao: 2 } as Record<string, number>,
+  peso: { jogador: 1, jovens: 1, academia: 1, formacao: 2, poupar: 1, limitar: 1, prioridade: 2, rotacao: 2, mais_forte: 2, rodar: 2 } as Record<string, number>,
 };
 
 /** Queixas por falta de utilização (mensais, no fecho do mês, só no clube do utilizador). */

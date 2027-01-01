@@ -19,6 +19,9 @@ export interface Aposta { /** Jogam de início hoje. */ titulares: number[]; /**
 
 const pedidos = (w: World, c: number) => orientacoesActivas(w, c).filter((o) => o.tipo === 'jogador' || o.tipo === 'jovens' || o.tipo === 'academia');
 
+/** Quanto o treinador cumpre de um pedido de grupo: aceite, em parte, ou uma ordem. */
+const nivelPedido = (o: OrientacaoDada) => (o.ordem ? 'ordem' : (o.decisao as 'aceita' | 'parcial'));
+
 /** Pertence ao grupo de um pedido de grupo. */
 export function doGrupo(w: World, c: number, dia: number, tipo: 'jovens' | 'academia', j: number): boolean {
   const st = w.jogadores!, i = st.idade(j, dia), k = w.mercado?.contratos;
@@ -41,7 +44,7 @@ export function sobemPorAposta(w: World, c: number, dia: number, plantel: readon
   const dentro = new Set(plantel), jun = ac.jovens(c).filter((j) => st.clube[j] === c && !dentro.has(j) && st.idade(j, dia) >= CHAMADA.idade_min && disponivel(st, j, dia)), r = new Set<number>();
   for (const o of os) {
     if (o.tipo === 'jogador') { if (o.j !== undefined && jun.includes(o.j)) r.add(o.j); continue; }
-    const tipo = o.tipo as 'jovens' | 'academia', n = A.grupo.banco[o.decisao as 'aceita' | 'parcial'];
+    const tipo = o.tipo as 'jovens' | 'academia', d = nivelPedido(o), n = A.grupo.banco[d] + (d === 'ordem' ? A.grupo.titulares.ordem : 0);
     const todos = [...plantel.filter((j) => disponivel(st, j, dia)), ...jun].filter((j) => st.posNat[j] !== GR && doGrupo(w, c, dia, tipo, j)).sort(ordemGrupo(w));
     // Os que já são titulares por mérito não ocupam a vaga de um jovem que precisa da aposta.
     const ref = nivelTitular(w, plantel);
@@ -81,12 +84,13 @@ export function apostasDoJogo(w: World, c: number, dia: number, cand: readonly n
   }
   // Grupos: tantos de início (além de quem já lá está por mérito), no banco e a entrar.
   for (const tipo of ['academia', 'jovens'] as const) {
-    const o = os.find((x) => x.tipo === tipo), d = o?.decisao as 'aceita' | 'parcial' | undefined;
+    const o = os.find((x) => x.tipo === tipo), d = o && nivelPedido(o);
     if (!d) continue;
     const G = A.grupo, js = [...pode].filter((j) => doGrupo(w, c, dia, tipo, j)), merito = js.filter((j) => st.ovrNat(j) >= ref).length;
     const lista = js.filter((j) => st.ovrNat(j) < ref && st.posNat[j] !== GR).sort(ordemGrupo(w));
     const ja = lista.filter((j) => r.titulares.includes(j)).length;
-    let n = Math.max(d === 'aceita' ? 1 : 0, G.titulares[d] - merito) + (nivelJogo === 'baixa' ? 1 : 0) - ja;
+    // Uma ordem conta só os jovens que ainda não são titulares por mérito: são eles que precisam dos minutos.
+    let n = (d === 'ordem' ? G.titulares.ordem : Math.max(d === 'aceita' ? 1 : 0, G.titulares[d] - merito)) + (nivelJogo === 'baixa' ? 1 : 0) - ja;
     for (const j of lista) if (n > 0 && !r.titulares.includes(j) && ref - st.ovrNat(j) <= G.margem[nivelJogo] && titular(j)) n--;
     const resto = lista.filter((j) => !r.titulares.includes(j)).slice(0, G.banco[d]);
     resto.forEach((j, k) => suplente(j, k < G.entram[d]));
@@ -123,6 +127,7 @@ export function promessaTreinador(w: World, c: number, o: OrientacaoDada): strin
   }
   const d = o.decisao, quem = o.tipo === 'academia' ? 'da academia' : `até aos ${ORIENTACOES.jovens.idade} anos`;
   if (o.tipo !== 'jovens' && o.tipo !== 'academia') return undefined;
+  if (o.ordem) return `Os ${G.titulares.ordem + G.banco.ordem} principais jovens da academia que ainda não são titulares têm minutos em todos os jogos: ${G.titulares.ordem} de início, se estiverem perto do nível exigido, e até ${G.entram.ordem} a entrar.`;
   return d === 'aceita' ? `Pelo menos ${G.titulares.aceita} jovens ${quem} no onze quase sempre, contando com os que já são titulares, e mais ${G.entram.aceita} a entrar.` : `Um jovem ${quem} no onze ou a entrar em cada jogo, e mais nos jogos menos importantes.`;
 }
 

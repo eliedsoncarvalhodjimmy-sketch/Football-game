@@ -25,7 +25,7 @@ import type { PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vista, Jog
 import type { VistaCalendario } from '../jogo/vistasClube.ts';
 import type { Instrucoes } from '../config/tacticas.ts';
 import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
-import { htmlInicio, htmlPlantel, cabecalhoPlantel, htmlJogador, htmlTactica, tabelaLiga, caixasRascunho, type UiPlantel, type Rascunho } from './ecras.ts';
+import { htmlInicio, htmlPlantel, cabecalhoPlantel, htmlJogador, htmlTactica, tabelaLiga, caixasRascunho, UI_ORDENS, type UiPlantel, type Rascunho } from './ecras.ts';
 import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicial, type UiMercado, type UiAcademia, type RascNeg } from './ecrasA3.ts';
 import { ligarDobras } from './dobra.ts';
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
@@ -1054,11 +1054,12 @@ function ligarConteudo(alvo: HTMLElement) {
     if (d.cargaTirar) { const [tipo, jogador] = d.cargaTirar.split('|'); void comando({ tipo: 'orientar', orientacao: tipo as TipoOrientacao, activa: false, ...(jogador ? { jogador } : {}) }).then((ok) => { if (ok) void carregarVista(); }); return; }
     if (d.nivelViagem) { void comando({ tipo: 'nivelViagem', nivel: d.nivelViagem as NivelViagem | 'auto' }).then((ok) => { if (ok) void carregarVista(); }); return; }
     // 18/12/2026: orientações ao treinador.
+    if (v && d.ordemUm !== undefined) { UI_ORDENS.umJogo = d.ordemUm === '1'; desenharVista(alvo); return; }
     if (v && (d.oriAdd || d.oriTirar)) {
       const tipo = (d.oriAdd ?? d.oriTirar) as TipoOrientacao, activa = !!d.oriAdd;
       const jogSel = (document.getElementById('ori-jog') as HTMLSelectElement | null)?.value, formSel = (document.getElementById('ori-form') as HTMLSelectElement | null)?.value;
       const jogador = tipo !== 'jogador' ? undefined : activa ? jogSel : d.oriJ || undefined;
-      void comando({ tipo: 'orientar', orientacao: tipo, activa, ...(jogador ? { jogador } : {}), ...(tipo === 'formacao' && activa ? { formacao: formSel } : {}) }).then((ok) => { if (ok) void carregarVista(); });
+      void comando({ tipo: 'orientar', orientacao: tipo, activa, ...(jogador ? { jogador } : {}), ...(tipo === 'formacao' && activa ? { formacao: formSel } : {}), ...(activa && d.ordem ? { ordem: true, ...(tipo !== 'academia' && UI_ORDENS.umJogo ? { umJogo: true } : {}) } : {}) }).then((ok) => { if (ok) void carregarVista(); });
       return;
     }
     if (v && d.treino) { void comando({ tipo: 'intensidadeTreino', escolha: d.treino as EscolhaTreino }).then((ok) => { if (ok) void carregarVista(); }); return; }

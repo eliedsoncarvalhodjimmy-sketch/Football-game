@@ -3,7 +3,7 @@
 import { ORIENTACOES as O } from '../config/balneario.ts';
 import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import { Rng } from '../core/rng.ts';
-import { decidirOrientacao } from '../coaches/interferencia.ts';
+import { cumprirOrdem, decidirOrientacao } from '../coaches/interferencia.ts';
 import { PREPARACAO } from '../config/staffEfeitos.ts';
 import { FASES_CT } from '../config/match2d/ct.ts';
 import { TENDENCIA } from '../config/rotacao.ts';
@@ -14,6 +14,7 @@ import { tendenciaRodar, type OrientacaoOnze } from '../match/onze.ts';
 import type { OrientacaoDada } from '../match/motorMundo.ts';
 import type { World } from '../engine/world.ts';
 import { apostasDoJogo } from './apostas.ts';
+import { rotacaoOrdenada } from './ordens.ts';
 
 export type TipoOrientacao = OrientacaoDada['tipo'];
 
@@ -25,8 +26,9 @@ export function orientacoesActivas(w: World, c: number): OrientacaoDada[] {
   return m.orientacoes.filter((o) => o.treinador === t.id && o.decisao !== 'ignora');
 }
 
-/** Pesos e esquema para a escolha do onze do clube (undefined: nenhuma orientação activa). */
-export function orientacaoOnze(w: World, c: number, dia: number): OrientacaoOnze | undefined {
+/** Pesos e esquema para a escolha do onze do clube (undefined: nenhuma orientação activa). `jogo`: as ordens sobre o onze só valem em jogos
+ *  oficiais, e as «só para o próximo jogo» não contam nos seguintes (previsões). */
+export function orientacaoOnze(w: World, c: number, dia: number, jogo: 'proximo' | 'seguinte' | 'amigavel' = 'proximo'): OrientacaoOnze | undefined {
   const os = orientacoesActivas(w, c);
   if (!os.length) return undefined;
   const st = w.jogadores!, fc = w.mercado?.contratos.formadoClube;
@@ -47,6 +49,9 @@ export function orientacaoOnze(w: World, c: number, dia: number): OrientacaoOnze
     return p;
   };
   if (jov || aca || os.some((o) => o.tipo === 'jogador')) out.apostar = (cand, imp) => apostasDoJogo(w, c, dia, cand, imp, form?.decisao === 'aceita' ? form.formacao : undefined);
+  const ord = jogo === 'amigavel' ? undefined : os.find((o) => (o.tipo === 'mais_forte' || o.tipo === 'rodar') && !(o.umJogo && jogo === 'seguinte'));
+  if (ord?.tipo === 'mais_forte') { out.maisForte = true; out.pesoOrdem = out.peso ? (j) => Math.min(1, jog.get(j) ?? 1) : undefined; }
+  if (ord?.tipo === 'rodar') out.rodar = (cand, imp, certos) => rotacaoOrdenada(w, c, dia, cand, imp, certos, (ord.jogos ?? 0) > 0 || jogo === 'seguinte');
   if (form?.formacao) { out.formacao = form.formacao; if (form.decisao === 'parcial') out.bonusFormacao = O.formacao.parcial_bonus; }
   return out;
 }
@@ -85,9 +90,11 @@ function razaoTreinador(w: World, c: number, dia: number, tipo: TipoOrientacao, 
 }
 
 /** Dá (ou retira, `activa` false) uma orientação; o treinador decide na hora. Devolve a decisão (null ao retirar). */
-export function orientar(w: World, c: number, dia: number, tipo: TipoOrientacao, activa: boolean, j?: number, formacao?: string, extra: { alvo?: string; minutos?: number } = {}): OrientacaoDada | null {
+export function orientar(w: World, c: number, dia: number, tipo: TipoOrientacao, activa: boolean, j?: number, formacao?: string, extra: { alvo?: string; minutos?: number; ordem?: boolean; umJogo?: boolean } = {}): OrientacaoDada | null {
   const m = w.motor!, t = m.treinadores[c];
-  const igual = (o: OrientacaoDada) => o.tipo === tipo && (!POR_JOGADOR.includes(tipo) || o.j === j);
+  const doOnze = (x: TipoOrientacao) => x === 'mais_forte' || x === 'rodar', ordem = doOnze(tipo) || (tipo === 'academia' && !!extra.ordem);
+  // A equipa mais forte e a rotação excluem-se: a última ordem substitui a outra.
+  const igual = (o: OrientacaoDada) => (activa && doOnze(tipo) ? doOnze(o.tipo) : o.tipo === tipo) && (!POR_JOGADOR.includes(tipo) || o.j === j);
   // Uma orientação do mesmo tipo (o mesmo jogador) substitui a anterior.
   m.orientacoes = m.orientacoes.filter((o) => !igual(o) && o.treinador === t.id);
   if (!activa) return null;
@@ -100,6 +107,12 @@ export function orientar(w: World, c: number, dia: number, tipo: TipoOrientacao,
   if ((tipo === 'prioridade' && !O.prioridades[extra.alvo ?? '']) || (tipo === 'rotacao' && !O.politicas[extra.alvo ?? ''])) throw new Error('Opção desconhecida.');
   if (tipo === 'formacao' && (!formacao || !FORMACAO_POR_ID[formacao])) throw new Error('Esquema desconhecido.');
   if (!m.relacao) throw new Error('Sem relação com o treinador.');
+  if (ordem) {
+    cumprirOrdem(t, m.relacao, O.ordem.peso, O.ordem.conflito);
+    const o: OrientacaoDada = { tipo, ordem: true, ...(extra.umJogo && doOnze(tipo) ? { umJogo: true } : {}), decisao: 'aceita', dia, treinador: t.id };
+    m.orientacoes.push(o);
+    return o;
+  }
   const rng = Rng.de(w.semente, 'orientacao', dia, tipo, j ?? formacao ?? extra.alvo ?? '', m.orientacoes.length);
   const decisao = decidirOrientacao(t, m.relacao, O.peso[tipo], rng);
   const motivo = decisao === 'aceita' ? undefined : razaoTreinador(w, c, dia, tipo, j, extra.alvo, tendenciaRodar(t), decisao === 'ignora');

@@ -13,7 +13,8 @@ import type { RegistoStaffJogo } from './staffJogo.ts';
 
 /** Orientação do presidente ao treinador (18/12/2026) e a decisão dele. */
 /** Prompt 32: poupar um jogador, limitar-lhe os minutos (`minutos`), prioridade entre competições e política de rotação (`alvo`). */
-export interface OrientacaoDada { tipo: 'jogador' | 'jovens' | 'academia' | 'formacao' | 'poupar' | 'limitar' | 'prioridade' | 'rotacao'; j?: number; formacao?: string; alvo?: string; minutos?: number;
+export interface OrientacaoDada { tipo: 'jogador' | 'jovens' | 'academia' | 'formacao' | 'poupar' | 'limitar' | 'prioridade' | 'rotacao' | 'mais_forte' | 'rodar'; j?: number;
+  /** Ordem do presidente (01/01/2027): cumpre-se sempre; `umJogo` = só no próximo jogo oficial; `alteracoes` feitas no último jogo. */ ordem?: boolean; umJogo?: boolean; alteracoes?: number; formacao?: string; alvo?: string; minutos?: number;
   /** Razão do treinador quando recusa ou aceita só em parte. */ motivo?: string; decisao: Decisao; dia: number;
   /** Desde o pedido (30/12/2026): jogos em que podia jogar, titularidades, utilizações e minutos (num grupo, a soma de todos). */ jogos?: number; tit?: number; usados?: number; min?: number; /** Treinador que decidiu (com outro treinador deixa de valer). */ treinador: string }
 

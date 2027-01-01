@@ -2,6 +2,7 @@
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
 import { dobra } from './dobra.ts';
 import { textoPrevisao, textoPublico, textoReceita } from './publico.ts';
+import { ORIENTACOES } from '../config/balneario.ts';
 import { htmlEntrosamento } from './ecrasA4.ts';
 import type { Resumo, Zona } from '../jogo/sessao.ts';
 import type { VistaPlantel, VistaJogador, VistaTactica, LinhaJogador } from '../jogo/vistas.ts';
@@ -273,6 +274,23 @@ export function caixasRascunho(caixas: VistaTactica['caixas'], trocas: Record<nu
   });
 }
 
+/** Até quando vale a próxima ordem sobre o onze (só no ecrã). */
+export const UI_ORDENS: { umJogo: boolean } = { umJogo: true };
+
+/** Ordens que o treinador cumpre sempre (01/01/2027): tocar numa dá-a, tocar outra vez retira-a. */
+function htmlOrdens(v: VistaTactica): string {
+  const A = ORIENTACOES.ordem.rodar.alteracoes, dada = (t: string) => v.orientacoes.find((o) => o.ordem && o.tipo === t);
+  const op = (t: 'mais_forte' | 'rodar' | 'academia', rot: string, txt: string) => {
+    const o = dada(t), sub = o ? [o.promessa, o.conta].filter(Boolean).join(' ') : txt;
+    return `<button class="abo-op ${o ? 'on' : ''}" ${o ? `data-ori-tirar="${t}"` : `data-ori-add="${t}" data-ordem="1"`} aria-pressed="${!!o}"><b>${rot}</b><small>${esc(sub)}</small>${o ? '<i>Em vigor · tocar para retirar</i>' : ''}</button>`;
+  };
+  return `<section class="c s12"><h2>Ordens ao treinador</h2>
+      <div class="rot">O treinador cumpre sempre uma ordem, mas fica desautorizado: custa capital e autoridade e aumenta o conflito entre vocês.</div>
+      <div class="abo ordens">${op('mais_forte', 'Equipa mais forte', 'Jogam os de melhor OVR que estejam disponíveis, mesmo cansados.')}${op('rodar', 'Fazer rotação', `${A.grande} a ${A.normal} alterações ao onze habitual: descansam os principais titulares.`)}${op('academia', 'Apostar nos jovens da academia', 'Minutos em todos os jogos para os principais jovens da academia, até retirares a ordem.')}</div>
+      <div class="ori-linha"><span class="rot">Equipa mais forte e rotação valem</span><div class="seg seg-peq" role="group" aria-label="Duração da ordem">${([[true, 'no próximo jogo'], [false, 'até eu retirar']] as const).map(([k, t]) => `<button data-ordem-um="${k ? 1 : 0}" class="${UI_ORDENS.umJogo === k ? 'on' : ''}" aria-pressed="${UI_ORDENS.umJogo === k}">${t}</button>`).join('')}</div></div>
+    </section>`;
+}
+
 export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number; sub21: number; sub18: number }) {
   const t = v.treinador;
   const est = v.estilos.find((e) => e.id === r.estilo) ?? v.estilos.find((e) => e.id === t.estilo) ?? null;
@@ -301,13 +319,14 @@ export function htmlTactica(v: VistaTactica, r: Rascunho, n: { principal: number
       ${pendente ? '<div class="chip info" style="margin-top:10px"><span class="pt"></span>Sugestão enviada: o treinador decide no próximo jogo</div>' : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-repor="1">Repor o plano do treinador</button>${pendente ? '<button class="btn" data-cancelar="1">Retirar sugestão</button>' : ''}<button class="btn prim" data-enviar="1">Enviar sugestão</button></div>
     </section>
-    <section class="c s12"><h2>Orientações ao treinador</h2>
-      <div class="rot">Orientações para todos os jogos, até as retirares. O treinador aceita, aceita em parte ou recusa, conforme a vossa relação e a autoridade dele; cada pedido gasta capital e pode criar conflito.</div>
+    ${htmlOrdens(v)}
+    <section class="c s12"><h2>Pedidos ao treinador</h2>
+      <div class="rot">Pedidos para todos os jogos, até as retirares. O treinador aceita, aceita em parte ou recusa, conforme a vossa relação e a autoridade dele; cada pedido gasta capital e pode criar conflito.</div>
       <div class="ori-linha"><select id="ori-jog" aria-label="Jogador"><optgroup label="Plantel principal">${v.plantel.map((p) => `<option value="${p.id}">${p.pos} ${esc(p.nome)} (${p.ovr})</option>`).join('')}</optgroup>${(['Sub-21', 'Sub-18'] as const).map((e) => { const js = v.juniores.filter((p) => p.escalao === e); return js.length ? `<optgroup label="${e}">${js.map((p) => `<option value="${p.id}">${p.pos} ${esc(p.nome)} (${p.ovr})</option>`).join('')}</optgroup>` : ''; }).join('')}</select><button class="btn" data-ori-add="jogador">Utilizar mais</button></div>
       <div class="ori-linha"><select id="ori-form" aria-label="Esquema">${v.formacoes.map((f) => `<option value="${f}">${f}</option>`).join('')}</select><button class="btn" data-ori-add="formacao">Apostar neste esquema</button></div>
-      <div class="ori-linha">${(['jovens', 'academia'] as const).filter((k) => !v.orientacoes.some((o) => o.tipo === k)).map((k) => `<button class="btn" data-ori-add="${k}">${k === 'jovens' ? 'Apostar mais nos jovens' : 'Apostar nos jovens da academia'}</button>`).join('')}</div>
+      ${v.orientacoes.some((o) => o.tipo === 'jovens') ? '' : '<div class="ori-linha"><button class="btn" data-ori-add="jovens">Apostar mais nos jovens</button></div>'}
       ${v.pedidosAntigos ? '<div class="rot" style="margin-top:8px">O treinador mudou: o que pediste ao anterior deixou de valer. Volta a pedir ao novo.</div>' : ''}
-      ${v.orientacoes.length ? v.orientacoes.map((o) => `<div class="linha-kv"><span>${esc(o.texto)} <span class="muted">· ${o.data}</span>${[o.motivo ? `«${esc(o.motivo)}»` : '', o.promessa ? esc(o.promessa) : '', o.conta ? esc(o.conta) : ''].filter(Boolean).map((x) => `<br><small class="muted">${x}</small>`).join('')}${o.aviso ? `<br><small class="ori-aviso">${esc(o.aviso)}</small>` : ''}</span><span class="ori-acc"><span class="chip ${o.decisao === 'aceita' ? 'bom' : o.decisao === 'parcial' ? 'aviso' : 'mau'}"><span class="pt"></span>${o.decisao === 'aceita' ? 'Aceite' : o.decisao === 'parcial' ? 'Em parte' : 'Recusada'}</span> <button class="btn mini" data-ori-tirar="${o.tipo}" data-ori-j="${o.jogador ?? ''}">Retirar</button></span></div>`).join('') : '<div class="rot" style="margin-top:8px">Sem orientações: o treinador escolhe só pelo seu critério.</div>'}
+      ${v.orientacoes.some((o) => !o.ordem) ? v.orientacoes.filter((o) => !o.ordem).map((o) => `<div class="linha-kv"><span>${esc(o.texto)} <span class="muted">· ${o.data}</span>${[o.motivo ? `«${esc(o.motivo)}»` : '', o.promessa ? esc(o.promessa) : '', o.conta ? esc(o.conta) : ''].filter(Boolean).map((x) => `<br><small class="muted">${x}</small>`).join('')}${o.aviso ? `<br><small class="ori-aviso">${esc(o.aviso)}</small>` : ''}</span><span class="ori-acc"><span class="chip ${o.decisao === 'aceita' ? 'bom' : o.decisao === 'parcial' ? 'aviso' : 'mau'}"><span class="pt"></span>${o.decisao === 'aceita' ? 'Aceite' : o.decisao === 'parcial' ? 'Em parte' : 'Recusada'}</span> <button class="btn mini" data-ori-tirar="${o.tipo}" data-ori-j="${o.jogador ?? ''}">Retirar</button></span></div>`).join('') : '<div class="rot" style="margin-top:8px">Sem pedidos: o treinador escolhe só pelo seu critério.</div>'}
     </section>
     <section class="c s12"><h2>Treino e condição física</h2>
       <div class="seg seg-peq" role="group" aria-label="Intensidade do treino">${v.treino.opcoes.map((o) => `<button data-treino="${o.id}" class="${v.treino.escolha === o.id ? 'on' : ''}" title="${esc(o.texto)}">${esc(o.nome)}</button>`).join('')}</div>

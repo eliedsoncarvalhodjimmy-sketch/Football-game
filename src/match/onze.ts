@@ -9,12 +9,13 @@ import { FADIGA, LEITURA } from '../config/cargaFisica.ts';
 import { IDX, N_ATR } from '../config/atributos.ts';
 import { cargaEm, cargaMuscular, desgasteJogo, diasDescanso, efeitoCarga, efeitoFusos, fadigaJogo, fraccaoRecuperacao, limiteMinutos, zonaRecaida, type Carga, type ViagemDia } from './carga.ts';
 import { ORIENTACOES } from '../config/balneario.ts';
+import { BANCO } from '../config/criterioTreinador.ts';
 import { VIAGENS } from '../config/viagens.ts';
 import { escolherBanco } from './criterio.ts';
 import type { Rng } from '../core/rng.ts';
 import type { PlayerStore } from '../players/store.ts';
 import type { Treinador } from '../coaches/store.ts';
-import { factorLugar, calcularRatings, pontuacoes, type CacheRatings, type MemoPontuacao } from './ratings.ts';
+import { TAB_FAM, factorLugar, calcularRatings, pontuacoes, type CacheRatings, type MemoPontuacao } from './ratings.ts';
 import type { Onze } from './ratings.ts';
 
 export interface Plano {
@@ -36,6 +37,8 @@ export interface EscolhaOnze {
   entram?: number[];
   /** Força do onze escolhido: ataque + defesa. */
   valor?: number;
+  /** Titulares habituais que descansaram por ordem do presidente. */
+  descansam?: number[];
 }
 
 /** Sorteio estável (0–1) de um par de números. */
@@ -89,7 +92,7 @@ function listaTrabalho(n: number): Float64Array {
 /** Preenche um plano com os melhores jogadores disponíveis, em conjunto (escolha por lugar e depois trocas até não haver ganho). `pesos`: o
  *  que cada um vale hoje (rendimento previsto − custo + minutos; 1 = neutro) e `pesosGR` o mesmo para os guarda-redes. `linhas` guarda o valor
  *  dos mesmos candidatos em cada posição e papel entre planos (só vale com os mesmos candidatos e pesos); `base`, o mesmo antes dos pesos. */
-export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, pesos?: Float32Array, pesosGR?: Float32Array, linhas?: Map<number, Float64Array>, base?: Map<number, Float64Array>): { jogadores: number[]; valor: number } {
+export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, pesos?: Float32Array, pesosGR?: Float32Array, linhas?: Map<number, Float64Array>, base?: Map<number, Float64Array>, porOvr = false): { jogadores: number[]; valor: number } {
   const n = candidatos.length;
   const usados = new Uint8Array(n);
   const jogadores: number[] = new Array(11);
@@ -119,7 +122,7 @@ export function preencher(st: PlayerStore, candidatos: number[], plano: Plano, p
         if (querGR !== (st.posNat[j] === GR)) { b[2 * k + 1] = -1; continue; }
         // Na baliza o treinador escolhe o melhor guarda-redes, não o mais talhado para o papel; o papel adapta-se depois.
         const pp = querGR ? melhorPapelGR(st, j) : papel;
-        b[2 * k] = st.adequacao(j, pp) * factorLugar(st, j, pos, pp); b[2 * k + 1] = preferenciaPosicao(st, j, pos);
+        b[2 * k] = porOvr ? st.ovrPos(j, pos) * TAB_FAM[st.fam[j * N_POS + pos]] : st.adequacao(j, pp) * factorLugar(st, j, pos, pp); b[2 * k + 1] = preferenciaPosicao(st, j, pos);
       }
       base?.set(chave, b);
     }
@@ -184,6 +187,10 @@ export interface OrientacaoOnze { peso?: (j: number) => number;
   /** Pedidos aceites de utilizar mais alguém ou os jovens: quem joga de início, vai ao banco e entra, entre os disponíveis. */
   apostar?: (cand: readonly number[], imp: number) => { titulares: number[]; banco: number[]; entram: number[] } | null;
   formacao?: string; bonusFormacao?: number;
+  /** Ordens do presidente (01/01/2027): o melhor onze por OVR (sem rotação nem critério; `pesoOrdem`: só quem ele pediu para poupar), ou
+   *  quem descansa e quem continua do onze habitual. */
+  maisForte?: boolean; pesoOrdem?: (j: number) => number;
+  rodar?: (cand: readonly number[], imp: number, certos: readonly number[]) => { descansam: number[]; mantem: number[] };
   /** Importância do jogo (0–1), jogos que se seguem, tendência do treinador para rodar (0–100), jogo de taça e viagem de ida distante. */
   importancia?: number; proximos?: readonly ProximoJogo[]; tendencia?: number; taca?: boolean; ida?: ViagemDia | null;
   /** Limite de minutos pedido pelo presidente para um jogador (90 = nenhum). */
@@ -260,19 +267,24 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   const planoOrient = fo ? planoDe(fo, fo === t.formacoes[0] ? t.papeis : {}) : undefined;
   if (!forcar && planoOrient && !orient.bonusFormacao) forcar = planoOrient;
   // Jogo de baixa importância (24/12/2026): às vezes o treinador testa a 2.ª formação.
-  const imp = orient.importancia ?? 0.7;
-  if (orient.importancia !== undefined && imp < Q.baixa && !forcar && t.formacoes.length > 1 && rng.next() < Q.formacao_teste) forcar = planoDe(t.formacoes[1]);
-  const ap = orient.apostar?.(cand, imp) ?? null, certo = new Set(ap?.titulares);
+  const imp = orient.importancia ?? 0.7, forte = !!orient.maisForte;
+  if (!forte && !orient.rodar && orient.importancia !== undefined && imp < Q.baixa && !forcar && t.formacoes.length > 1 && rng.next() < Q.formacao_teste) forcar = planoDe(t.formacoes[1]);
+  let ap = orient.apostar?.(cand, imp) ?? null;
+  // Com a ordem de jogar a equipa mais forte, quem foi pedido ou é da academia não tira o lugar a ninguém: entra do banco.
+  if (forte && ap) ap = { titulares: [], banco: [...ap.titulares, ...ap.banco], entram: [...ap.titulares, ...ap.entram].slice(0, ORIENTACOES.aposta.max_entram) };
+  const rod = orient.rodar?.(cand, imp, ap?.titulares ?? []), certo = new Set(ap?.titulares);
   const planos = forcar ? [forcar] : planosDoTreinador(t);
   if (!forcar && planoOrient && !planos.some((p) => p.formacao.id === fo)) planos.push(planoOrient);
   // Prompt 32, 4.2: rendimento previsto hoje − custo de o usar + necessidade de minutos.
   const tend = orient.tendencia ?? tendenciaRodar(t), o = { ...orient, tendencia: tend };
-  const pc = cand.map((j) => pesarCandidato(st, j, dia, o)), pesos = Float32Array.from(pc, (p) => pesoDe(p, imp)), pesosGR = pesosGuardaRedes(st, cand, imp, tend, !!orient.taca, certo);
+  const pc = cand.map((j) => pesarCandidato(st, j, dia, o)), pesos = Float32Array.from(pc, (p, k) => (forte ? (orient.pesoOrdem?.(cand[k]) ?? 1) * (limiteMinutos(st, cand[k]) <= Q.regresso.minutos ? Q.regresso.peso : 1) : pesoDe(p, imp)));
+  const pesosGR = forte || rod ? pesosGuardaRedes(st, cand, 1, tend, false, new Set([...certo, ...(rod?.mantem ?? [])])) : pesosGuardaRedes(st, cand, imp, tend, !!orient.taca, certo);
+  if (rod) cand.forEach((j, k) => { if (rod.descansam.includes(j)) pesos[k] *= 1e-3; else if (rod.mantem.includes(j)) pesos[k] = Math.max(1, pesos[k]) * ORIENTACOES.ordem.rodar.mantem; });
   if (certo.size) cand.forEach((j, k) => { if (certo.has(j)) pesos[k] = Math.max(1, pesos[k]) * ORIENTACOES.aposta.forca; });
   // Cada plano é preenchido com os melhores jogadores e avaliado pela força da equipa (ratings do onze, em cache).
   const memo: MemoPontuacao = new Map(), listas0 = emUso, pontos0 = pontuacoes.marca(), linhas = new Map<number, Float64Array>(), base0 = new Map<number, Float64Array>();
   const avaliar = (p0: Plano, jogadores?: number[]) => {
-    const js = jogadores ?? preencher(st, cand, p0, pesos, pesosGR, linhas, base0).jogadores;
+    const js = jogadores ?? preencher(st, cand, p0, pesos, pesosGR, linhas, base0, forte).jogadores;
     // O guarda-redes joga no seu melhor papel (16/12/2026): o treinador escolhe o melhor e adapta-lhe o papel.
     const s = p0.formacao.lugares.findIndex((l) => l.pos === 'GR'), rg = s >= 0 ? melhorPapelGR(st, js[s]) : -1;
     const p = rg < 0 || rg === p0.papeis[s] ? p0 : { ...p0, papeis: p0.papeis.map((x, i) => (i === s ? rg : x)) };
@@ -301,9 +313,15 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
     const p = Math.pow(t.atributos.adaptabilidade / 20, T.expoente_adaptabilidade);
     if (rng.next() < p) { escolhido = melhor; mudou = true; }
   }
+  // Equipa mais forte: dos esquemas do treinador, aquele em que os onze somam mais OVR (com os papéis que mais rendem).
+  if (forte) {
+    const soma = (a: (typeof avaliados)[number]) => a.jogadores.reduce((s, j, k) => { const p = IDX_POS[a.p.formacao.lugares[k].pos]; return s + st.ovrPos(j, p) * TAB_FAM[st.fam[j * N_POS + p]]; }, 0);
+    escolhido = avaliados.reduce((a, b) => { const d = soma(b) - soma(a); return d > 1e-6 || (d > -1e-6 && b.valor > a.valor) ? b : a; });
+    mudou = escolhido !== pref;
+  }
   const ajuste = escolhido.valor / melhor.valor;
   // Fora dos jogos menores: alterações ao onze-tipo com limite e pelo menos 3 dos 5 do eixo central.
-  if (imp > Q.importante && pc.some((p) => p.custo > 0.02 || p.vermelho)) {
+  if (!forte && !rod && imp > Q.importante && pc.some((p) => p.custo > 0.02 || p.vermelho)) {
     // Quem está abaixo dos mínimos não conta como onze-tipo; os outros voltam aos poucos ao peso sem custos.
     const base = Float32Array.from(pc, (p) => p.criterio * (p.vermelho && imp <= Q.sempre ? Q.peso_vermelho : 1)).map((x, k) => (certo.has(cand[k]) ? pesos[k] : x)), tipo = preencher(st, cand, escolhido.p, base, undefined, undefined, base0).jogadores, eixo = eixoCentral(st, escolhido.p, tipo);
     const demais = (js: readonly number[]) => tipo.filter((j) => !js.includes(j)).length > Q.max_alteracoes || eixo.filter((j) => js.includes(j)).length < Math.min(Q.eixo_minimo, eixo.length);
@@ -313,11 +331,14 @@ export function escolherOnze(st: PlayerStore, plantel: number[], t: Treinador, d
   }
   emUso = listas0; pontuacoes.libertar(pontos0);
   const usados = new Set(escolhido.jogadores);
-  const banco = orient.semBanco ? [] : escolherBanco(st, cand.filter((j) => !usados.has(j)), Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia, ap?.banco);
+  // Quem descansa só vai ao banco se faltar gente.
+  let livres = cand.filter((j) => !usados.has(j));
+  if (rod) { const sem = livres.filter((j) => !rod.descansam.includes(j)), dos = livres.filter((j) => rod.descansam.includes(j)).sort((a, b) => st.ovrNat(a) - st.ovrNat(b) || a - b); livres = [...sem, ...dos.slice(0, Math.max(0, BANCO.lugares - sem.length))]; }
+  const banco = orient.semBanco ? [] : escolherBanco(st, livres, Math.min(...escolhido.jogadores.map((j) => st.ovrNat(j))), dia, ap?.banco);
   return {
     ...(ap?.entram.length ? { entram: ap.entram.filter((j) => banco.includes(j)) } : {}),
     onze: { formacao: escolhido.p.formacao, papeis: escolhido.p.papeis, jogadores: escolhido.jogadores, instrucoes: t.instrucoes },
-    plano: escolhido.p, mudou, ajuste, banco, valor: escolhido.valor,
+    plano: escolhido.p, mudou, ajuste, banco, valor: escolhido.valor, ...(rod ? { descansam: rod.descansam.filter((j) => !usados.has(j)) } : {}),
   };
 }
 

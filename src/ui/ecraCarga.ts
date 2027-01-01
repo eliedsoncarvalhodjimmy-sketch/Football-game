@@ -118,7 +118,7 @@ function pedidos(v: VistaCarga): string {
     <div class="rot" style="margin-top:10px">Prioridade entre competições</div>${seg('prioridade', v.prioridades)}
     <div class="rot" style="margin-top:10px">Poupar ou limitar um jogador</div>
     <div class="ori-linha"><select id="carga-jog" aria-label="Jogador">${v.plantel.lista.map((j) => `<option value="${esc(j.id)}">${j.pos} ${esc(j.nome)} · ${j.c}</option>`).join('')}</select><button class="btn" data-carga-pedir="poupar">Poupar</button>${v.minutos.map((m) => `<button class="btn" data-carga-pedir="limitar:${m}">Até ${m} min</button>`).join('')}</div>
-    ${v.orientacoes.length ? `<div style="margin-top:10px">${v.orientacoes.map((o) => `<div class="linha-kv"><span>${esc(o.texto)}${o.motivo ? `<br><span class="muted">«${esc(o.motivo)}»</span>` : ''}</span><span style="white-space:nowrap"><span class="chip ${DEC[o.decisao][0]}"><span class="pt"></span>${DEC[o.decisao][1]}</span> <button class="btn mini" data-carga-tirar="${o.tipo}|${esc(o.jogador ?? '')}">Retirar</button></span></div>`).join('')}</div>` : ''}</section>`;
+    ${v.orientacoes.length ? `<div style="margin-top:10px">${v.orientacoes.map((o) => `<div class="linha-kv"><span>${esc(o.texto)}${o.motivo ? `<br><span class="muted">«${esc(o.motivo)}»</span>` : ''}</span><span style="white-space:nowrap"><span class="chip ${DEC[o.decisao][0]}"><span class="pt"></span>${o.ordem ? 'Ordem' : DEC[o.decisao][1]}</span> <button class="btn mini" data-carga-tirar="${o.tipo}|${esc(o.jogador ?? '')}">Retirar</button></span></div>`).join('')}</div>` : ''}</section>`;
 }
 
 function epoca(e: EpocaCargaVista, compara: boolean): string {

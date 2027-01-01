@@ -151,6 +151,14 @@ export function decidirOrientacao(t: Treinador, r: RelacaoTreinador, n: number, 
   return decisao;
 }
 
+/** Ordem do presidente (01/01/2027): o treinador cumpre, mas é desautorizado: custa o capital de um pedido aceite e mais conflito. */
+export function cumprirOrdem(t: Treinador, r: RelacaoTreinador, n: number, conflito: number) {
+  r.capital = clamp(r.capital - I.custo_capital * n);
+  r.autoridade = clamp(r.autoridade - I.custo_autoridade * n);
+  r.conflito = clamp(r.conflito + conflito * n * (r.recentes >= I.limiar_abuso ? 2 : 1) * (1.5 - t.atributos.gestao / 20));
+  r.recentes += 0.5;
+}
+
 /** Recuperação semanal da relação. */
 export function recuperarSemana(t: Treinador, r: RelacaoTreinador) {
   const R = I.recuperacao;

@@ -41,21 +41,22 @@ export interface VistaCarga {
 export const DIAS_CALENDARIO = 30;
 
 export interface OrientacaoVista { tipo: TipoOrientacao; texto: string; decisao: 'aceita' | 'parcial' | 'ignora'; jogador?: string; formacao?: string; alvo?: string; minutos?: number; motivo?: string; data: string;
-  /** 30/12/2026: o que o treinador prometeu, o que já cumpriu e porque não joga agora. */ promessa?: string; conta?: string; aviso?: string }
+  /** 30/12/2026: o que o treinador prometeu, o que já cumpriu e porque não joga agora. */ ordem?: boolean; umJogo?: boolean; promessa?: string; conta?: string; aviso?: string }
 /** Orientações dadas ao treinador actual e a resposta dele (as recusadas também, com o motivo). */
 export function listaOrientacoes(w: World, c: number, dia: number): OrientacaoVista[] {
   const st = w.jogadores!, m = w.motor!, t = m.treinadores[c], N = (j?: number) => st.nomes[j ?? -1] ?? '';
-  const texto = (x: OrientacaoDada) => x.tipo === 'jogador' ? `Utilizar mais ${N(x.j)}` : x.tipo === 'poupar' ? `Poupar ${N(x.j)}` : x.tipo === 'limitar' ? `Limitar ${N(x.j)} a ${x.minutos} minutos` : x.tipo === 'jovens' ? 'Apostar mais nos jovens' : x.tipo === 'academia' ? 'Apostar nos jovens da academia'
+  const texto = (x: OrientacaoDada) => x.tipo === 'mais_forte' ? 'Jogar com a equipa mais forte' : x.tipo === 'rodar' ? 'Fazer rotação' : x.ordem ? 'Minutos constantes aos jovens da academia' : x.tipo === 'jogador' ? `Utilizar mais ${N(x.j)}` : x.tipo === 'poupar' ? `Poupar ${N(x.j)}` : x.tipo === 'limitar' ? `Limitar ${N(x.j)} a ${x.minutos} minutos` : x.tipo === 'jovens' ? 'Apostar mais nos jovens' : x.tipo === 'academia' ? 'Apostar nos jovens da academia'
     : x.tipo === 'prioridade' ? `Prioridade: ${ORIENTACOES.prioridades[x.alvo ?? ''] ?? ''}` : x.tipo === 'rotacao' ? `Rotação: ${(ORIENTACOES.politicas[x.alvo ?? ''] ?? '').toLowerCase()}` : `Jogar em ${x.formacao}`;
   const s = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
   const extra = (x: OrientacaoDada) => {
+    if (x.tipo === 'mais_forte' || x.tipo === 'rodar') return { promessa: x.umJogo ? 'Só no próximo jogo oficial.' : 'Em todos os jogos oficiais, até retirares a ordem.', ...(x.tipo === 'rodar' && x.jogos ? { conta: `No último jogo: ${s(x.alteracoes ?? 0, 'alteração', 'alterações')} ao onze.` } : {}) };
     const grupo = x.tipo === 'jovens' || x.tipo === 'academia', promessa = promessaTreinador(w, c, x);
     if (!promessa) return {};
     const aviso = x.tipo === 'jogador' ? impedimento(w, c, dia, x.j!) : undefined, n = x.jogos ?? 0, tit = x.tit ?? 0, min = Math.round(x.min ?? 0).toLocaleString('pt-PT');
     const conta = !n ? 'Ainda não houve jogos desde o pedido.' : grupo ? `Em ${s(n, 'jogo', 'jogos')}: ${s(tit, 'titularidade', 'titularidades')} e ${min} minutos, somando todos.` : `Em ${s(n, 'jogo', 'jogos')} em que podia jogar: ${tit} a titular, ${(x.usados ?? 0) - tit} a sair do banco, ${min} minutos.`;
     return { promessa, conta, ...(aviso ? { aviso: `Agora ${aviso}.` } : {}) };
   };
-  return m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'), texto: texto(x), ...extra(x),
+  return m.orientacoes.filter((x) => x.treinador === t.id).map((x) => ({ tipo: x.tipo, decisao: x.decisao, data: new Date(x.dia * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/'), texto: texto(x), ...extra(x), ...(x.ordem ? { ordem: true } : {}), ...(x.umJogo ? { umJogo: true } : {}),
     ...(x.j !== undefined ? { jogador: st.ids[x.j] } : {}), ...(x.formacao ? { formacao: x.formacao } : {}), ...(x.alvo ? { alvo: x.alvo } : {}), ...(x.minutos ? { minutos: x.minutos } : {}), ...(x.motivo ? { motivo: x.motivo } : {}) }));
 }
 const epocaTxt = (a: number) => `${a}/${String((a + 1) % 100).padStart(2, '0')}`;

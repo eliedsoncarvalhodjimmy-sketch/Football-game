@@ -114,6 +114,8 @@ export function motivoSaida(w: World, lado: Lado, sai: number, entra: number, di
   if (st.selecaoAte[sai] >= dia) return 'ainda com a selecção';
   if (st.feriasAte[sai] > dia) return 'de férias depois do torneio';
   if (!lado.convocaveis?.includes(sai)) return 'fora da lista de inscritos';
+  if (lado.escolha.descansam?.includes(sai)) return 'descansou: rotação ordenada pelo presidente';
+  if (lado.orient?.maisForte) return 'ordem do presidente: joga a equipa mais forte';
   const o = lado.orient ?? {}, p = pesarCandidato(st, sai, dia, o), x = cargaEm(st, sai, dia, lado.viagem?.ida), c = Math.round(x.c), f = Math.round(x.f), prox = o.proximos?.find((q) => q.imp >= (o.importancia ?? 0.7)) ?? o.proximos?.[0];
   if (st.chegada[sai] > 0 && dia >= st.chegada[sai] && dia - st.chegada[sai] < 2) return 'chegou há menos de 48 horas de uma viagem distante';
   if (limiteMinutos(st, sai) < 90) return 'minutos limitados no regresso de lesão';

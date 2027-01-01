@@ -65,7 +65,8 @@ export interface Lado {
 }
 
 /** O que se sabe do jogo para um dos lados (Prompt 32): importância, jogos que se seguem, taça e viagem distante. */
-export interface ContextoJogo { /** Peso extra de cada jogador na escolha do onze (políticas de rotação nos testes). */ peso?: (j: number) => number; importancia?: number; proximos?: readonly ProximoJogo[]; taca?: boolean; viagem?: ViagemClube | null }
+export interface ContextoJogo { /** Peso extra de cada jogador na escolha do onze (políticas de rotação nos testes). */ peso?: (j: number) => number; importancia?: number; proximos?: readonly ProximoJogo[]; taca?: boolean; viagem?: ViagemClube | null;
+  /** Que jogo é para as ordens do presidente: o próximo (por omissão), um dos seguintes (previsões) ou um amigável. */ jogo?: 'proximo' | 'seguinte' | 'amigavel' }
 
 /** Forma da época de um clube (o "choque de forma" da Fase 1), em fracção da força. */
 export function formaEpoca(w: World, c: number, dia?: number): number {
@@ -119,7 +120,7 @@ export function orientacaoCompleta(w: World, c: number, dia: number, ctx: Contex
   const { importancia, proximos, viagem } = ctx, t = w.motor!.treinadores[c];
   // Orientações do presidente aceites pelo treinador (18/12/2026; só no clube do utilizador).
   // Importância do jogo (24/12/2026): gestão do plantel por todos os treinadores.
-  const o0 = c === w.motor!.clubeUtilizador ? orientacaoOnze(w, c, dia) : undefined;
+  const o0 = c === w.motor!.clubeUtilizador ? orientacaoOnze(w, c, dia, ctx.jogo) : undefined;
   // 25/12/2026: a forma, a moral, as promessas e a continuidade também contam (src/match/criterio.ts).
   const crit = pesoTreinador(w, importancia), criterio = ctx.peso ? (j: number) => crit(j) * ctx.peso!(j) : crit, po = o0?.peso;
   const orient = { ...(o0 ?? {}), peso: po ? (j: number) => po(j) * criterio(j) : criterio, ...(importancia === undefined ? {} : { importancia }), proximos, taca: ctx.taca, ida: viagem?.ida, tendencia: tendenciaRodar(t, politicaRotacao(w, c)), ciencia: eArea(w, c, 'ciencia'), erro: erroOnze(w, c), chave: c * 10000 + Math.floor(dia / 30) };
@@ -127,7 +128,7 @@ export function orientacaoCompleta(w: World, c: number, dia: number, ctx: Contex
 }
 
 export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel = w.plantel[c], usarSugestao = true, ctx: ContextoJogo = {}): Lado {
-  const { importancia, proximos, viagem } = ctx, st = w.jogadores!, t = w.motor!.treinadores[c], orient = orientacaoCompleta(w, c, dia, ctx);
+  const { importancia, proximos, viagem } = ctx, st = w.jogadores!, t = w.motor!.treinadores[c], orient = orientacaoCompleta(w, c, dia, usarSugestao ? ctx : { ...ctx, jogo: 'amigavel' });
   // Faltam jogadores (lesões, castigos, inscrição): sobem jovens dos Sub-21/Sub-18 só para este jogo (a pré-temporada, sem
   // sugestões, já traz os jovens dela).
   const ch = usarSugestao ? chamados(w, c, dia, plantel, importancia !== undefined && importancia < ROTACAO.baixa) : [];

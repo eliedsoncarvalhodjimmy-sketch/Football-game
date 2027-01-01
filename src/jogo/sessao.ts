@@ -202,7 +202,8 @@ export type Comando =
   | { tipo: 'imporFilosofia' }
   // 18/12/2026: orientações ao treinador (activa false = retirar).
   | { tipo: 'focoTreino'; fase: string | null }
-  | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string; /** Prompt 32: minutos (limitar), alvo (prioridade ou política de rotação). */ minutos?: number; alvo?: string }
+  | { tipo: 'orientar'; orientacao: TipoOrientacao; activa: boolean; jogador?: string; formacao?: string; /** Prompt 32: minutos (limitar), alvo (prioridade ou política de rotação). */ minutos?: number; alvo?: string;
+    /** Ordem (01/01/2027): cumpre-se sempre; `umJogo` = só no próximo jogo. */ ordem?: boolean; umJogo?: boolean }
   // Prompt 32: como o clube viaja para países distantes ('auto' = o clube decide).
   | { tipo: 'nivelViagem'; nivel: NivelViagem | 'auto' }
   // 18/12/2026: intensidade do treino do clube ('auto' = o treinador decide).
@@ -898,7 +899,7 @@ export class Sessao {
         break;
       }
       case 'focoTreino': sugerirFoco(w, c, dia, cmd.fase); break;
-      case 'orientar': orientar(w, c, dia, cmd.orientacao, cmd.activa, cmd.jogador ? idx(cmd.jogador) : undefined, cmd.formacao, { alvo: cmd.alvo, minutos: cmd.minutos }); break;
+      case 'orientar': orientar(w, c, dia, cmd.orientacao, cmd.activa, cmd.jogador ? idx(cmd.jogador) : undefined, cmd.formacao, { alvo: cmd.alvo, minutos: cmd.minutos, ordem: cmd.ordem, umJogo: cmd.umJogo }); break;
       case 'nivelViagem': {
         if (cmd.nivel !== 'auto' && !NIVEIS_VIAGEM_IDS.includes(cmd.nivel)) throw new Error('Nível de viagem desconhecido.');
         w.motor!.nivelViagem = cmd.nivel;

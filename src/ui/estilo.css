@@ -1859,6 +1859,7 @@ td.q { white-space: normal; }
 .abo-op.on { border-color: var(--bom); } .abo-op small { color: var(--suave); }
 .abo-op > i { position: absolute; top: 12px; right: 14px; font-style: normal; font-size: 11px; color: var(--bom); }
 .abo-j + .abo-j { border-top: 1px solid var(--linha); margin-top: 10px; padding-top: 10px; }
+.ordens .abo-op { align-content: start; } .ordens .abo-op > i { position: static; margin-top: 4px; } .ordens .abo-op small { line-height: 1.45; }
 /* Resumo do exercício (director financeiro). */
 .cts { display: grid; gap: 18px; margin: 12px 0; } .cts h4 { margin: 0 0 6px; font-size: 13px; }
 .cts-par { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }

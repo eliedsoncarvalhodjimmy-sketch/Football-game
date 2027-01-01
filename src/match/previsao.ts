@@ -20,6 +20,7 @@ export function sombra(w0: World, c: number): World {
   const w = Object.create(w0) as World, st = Object.create(w0.jogadores!) as PlayerStore, e0 = w0.economia;
   for (const k of MEDIDAS) (st as unknown as Record<string, unknown>)[k] = (w0.jogadores![k] as Float32Array).slice();
   w.jogadores = st;
+  if (w0.carga) { const k = Object.create(w0.carga) as NonNullable<World['carga']>; k.jogos = [...w0.carga.jogos]; w.carga = k; }
   if (e0) {
     const e = Object.create(e0) as NonNullable<World['economia']>, le = e0.listasEuropeias.get(c), ll = e0.listasLiga.get(c);
     e.listasEuropeias = new Map(le ? [[c, { ...le, ids: new Set(le.ids) }]] : []); e.listasLiga = new Map(ll ? [[c, { ...ll, ids: new Set(ll.ids) }]] : []);
@@ -57,11 +58,13 @@ export function preverCalendario(w0: World, t: Temporada, c: number, dia: number
   const w = sombra(w0, c), st = w.jogadores!, out: JogoPrevisto[] = [];
   let ant: number[] | undefined = w0.carga?.ultimo.get(c);
   for (const g of jogosMarcados(t, c, dia, dias)) {
-    const ctx = t.contexto(g.j, c, g.dia), e = onzePrevisto(w, t, c, g.j, g.dia, ctx), js = e.onze.jogadores, cond = js.map((j) => Math.round(cargaEm(st, j, g.dia, ctx.viagem?.ida).c));
+    const ctx: ContextoJogo = { ...t.contexto(g.j, c, g.dia), ...(out.length ? { jogo: 'seguinte' as const } : {}) }, e = onzePrevisto(w, t, c, g.j, g.dia, ctx), js = e.onze.jogadores, cond = js.map((j) => Math.round(cargaEm(st, j, g.dia, ctx.viagem?.ida).c));
     out.push({ j: g.j, dia: g.dia, ctx, onze: js, condicao: cond, media: Math.round(cond.reduce((a, b) => a + b, 0) / cond.length), mudancas: { entra: ant ? js.filter((j) => !ant!.includes(j)) : [], sai: ant ? ant.filter((j) => !js.includes(j)) : [] } });
     const eq = factorEstilo(e.onze.instrucoes, w.motor!.treinadores[c].perfil);
     js.forEach((j, s) => aplicarJogo(st, j, g.dia, e.onze.formacao.lugares[s].pos, 85, eq, RITMO.jogo, ctx.viagem?.ida));
     if (ctx.viagem) for (const j of js) marcarViagem(st, j, ctx.viagem.volta);
+    // As ordens de rotação contam a partir do último onze (só na cópia).
+    w.carga?.jogos.push({ dia: g.dia, onze: js } as never);
     ant = js;
   }
   return out;
