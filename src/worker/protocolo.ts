@@ -4,7 +4,7 @@ import type { Etapa, PaisEscolha, RegistoJogo, Resumo, Comando, PedidoVista, Vis
 
 export type Pedido =
   | { id: number; tipo: 'preparar' }
-  | { id: number; tipo: 'novoMundo'; semente: number; edicoes?: CamadaEdicoes | null }
+  | { id: number; tipo: 'novoMundo'; semente: number; /** Sorteio da carreira (sem ele: o editor). */ sorteio?: number; edicoes?: CamadaEdicoes | null }
   | { id: number; tipo: 'comecar'; clube: string; perfil: RegistoJogo['perfil'] }
   | { id: number; tipo: 'carregar'; registo: RegistoJogo }
   | { id: number; tipo: 'avancar'; semanas: number }

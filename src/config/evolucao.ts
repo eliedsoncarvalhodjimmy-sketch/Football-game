@@ -38,4 +38,6 @@ export const EVOLUCAO = {
     const x = gr ? a - 2 : a;
     return x < 33 ? 0 : x < 35 ? 0.12 : x < 37 ? 0.35 : x < 38 ? 0.6 : 1;
   },
+  /** Quem ainda está ao mais alto nível (OVR ≥ x) deixa de jogar muito mais tarde: a probabilidade × `factor` (01/01/2027). */
+  aposentacao_topo: [{ ovr: 86, factor: 0.1 }, { ovr: 80, factor: 0.35 }],
 };

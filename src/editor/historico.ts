@@ -189,7 +189,7 @@ export function nomeCampo(campo: string): string {
 export function aplicarCamadaComHistorico(w: World, c: CamadaEdicoes | null | undefined, dia: number): string[] {
   const fora: string[] = [];
   for (const [id, e] of Object.entries(c?.jogador ?? {})) {
-    if (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente)) { fora.push(id); continue; }
+    if (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.sementeDe(w.jogadores!.idx(id)))) { fora.push(id); continue; }
     const { _semente: _s, ...sem } = e;
     editarComHistorico(w, 'jogador', id, sem, dia);
   }
@@ -212,13 +212,13 @@ export function camadaActual(w: World, dia: number, r: { edicoes?: CamadaEdicoes
     // Modo publicável: só saem rostos da galeria (o vazio só conta quando apaga um rosto da camada de base).
     if (w.fonte !== 'fm27' && !rostoDoCaminho(String(act.foto ?? '')) && !(c[alvo] as Record<string, { foto?: string }> | undefined)?.[id]?.foto) delete act.foto;
     const e = edicaoDePlano(alvo, act, campos.filter((x) => x in act));
-    if (alvo === 'jogador') c = fundirJogador(c, id, { ...(e as EdicaoJogador), ...(idReal(id) ? {} : { _semente: w.semente }) });
-    else c = fundirPlano(c, alvo, id, { ...(e as EdicaoPlana), ...(entidadeGerada(w, alvo, id) ? { _semente: w.semente } : {}) });
+    if (alvo === 'jogador') c = fundirJogador(c, id, { ...(e as EdicaoJogador), ...(idReal(id) ? {} : { _semente: w.sementeDe(w.jogadores!.idx(id)) }) });
+    else c = fundirPlano(c, alvo, id, { ...(e as EdicaoPlana), ...(entidadeGerada(w, alvo, id) ? { _semente: w.sementeDe() } : {}) });
   }
   // Quarentena: entradas da camada inicial que não se aplicaram e as importadas em carreira.
   for (const fonte of [r?.edicoes, r?.quarentenaEdicoes]) {
     if (!fonte) continue;
-    for (const [id, e] of Object.entries(fonte.jogador ?? {})) if (!c.jogador[id] && (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente))) c = fundirJogador(c, id, e);
+    for (const [id, e] of Object.entries(fonte.jogador ?? {})) if (!c.jogador[id] && (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.sementeDe(w.jogadores!.idx(id))))) c = fundirJogador(c, id, e);
     for (const alvo of ['treinador', 'staff', 'clube', 'pais'] as const) for (const [id, e] of Object.entries(fonte[alvo] ?? {})) if (!c[alvo]?.[id] && !existeEntidade(w, alvo, id, e)) c = fundirPlano(c, alvo, id, e);
   }
   const reg = [...(r?.edicoes?.registo ?? []), ...(r?.alteracoes ?? [])];

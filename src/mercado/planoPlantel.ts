@@ -13,7 +13,9 @@ import { FORMACAO_POR_ID } from '../config/tacticas.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
 import { foraDaListaLiga } from '../regras/listaLiga.ts';
-import { saidasEpoca } from './alvos.ts';
+import { saidasEpoca, sairamJanela } from './alvos.ts';
+import { eJoia } from './bomSenso.ts';
+import { BOM_SENSO as BS } from '../config/bomSenso.ts';
 import { PROFUNDIDADE as PF } from '../config/profundidade.ts';
 import { campoNecessario, castigo, distribuir, jogosPrevistos, jovemPronto } from './profundidade.ts';
 
@@ -32,6 +34,8 @@ export interface Necessidade {
   /** Pedido do treinador (acima da base: entra pelos pedidos dele). */
   pedido: boolean;
   texto: string;
+  /** Substituto de quem saiu nesta janela (01/01/2027): não conta para o número de alvos. */
+  substituir?: boolean;
   /** Estrela (Bloco C): o reforço grande da janela de um comprador rico; o orçamento concentra-se nele. */
   estrela?: boolean;
 }
@@ -171,6 +175,19 @@ export class PlanosPlantel {
         else if (anos < 1 && idade >= P.idade_sucessao - 2) nec(pos, 'sucessao', U.sucessao, `${pos}: contrato de ${st.nomes[j]} acaba`);
       }
     }
+    // Saiu alguém importante nesta janela e quem ficou está bem abaixo: substituto já (01/01/2027).
+    const sairam = li >= 0 && w.reputacao[c] >= BS.substituir.reputacao ? sairamJanela(m, c, dia) : [];
+    for (const [pos] of titulares) {
+      const actual = Math.min(...(ocupados.get(pos) ?? []).filter((j) => lugar.get(j)!.titular).map((j) => lugar.get(j)!.nivel));
+      // Guarda-redes do nível dos grandes há poucos e quase nenhum sai: serve quem melhore claramente o que há.
+      if (pos === 'GR' && Number.isFinite(actual)) for (const n of todas) if (n.pos === 'GR' && n.motivo === 'qualidade') n.nivelMin = Math.min(n.nivelMin, Math.round(actual + BS.guarda_redes.melhoria));
+      const saiu = Math.max(0, ...sairam.filter((j) => st.posNat[j] === IDX_POS[pos]).map((j) => this.nivelNoSistema(j, pos, estilo)));
+      if (!saiu || !Number.isFinite(actual) || actual >= saiu - BS.substituir.queda) continue;
+      todas.push({ pos, motivo: 'qualidade', urgencia: U.titular_em_falta, nivelMin: Math.round(Math.max(actual + 2, saiu - BS.substituir.margem)), idade: [idadeArq[0], Math.max(idadeArq[1], pos === 'GR' ? 33 : 30)], pedido: false, substituir: true, texto: `${pos}: substituto de quem saiu` });
+    }
+    // Uma jóia da casa quase pronta: não se lhe tapa o lugar com um reforço que não seja urgente.
+    const tapada = (pos: Posicao) => pl.some((j) => st.posNat[j] === IDX_POS[pos] && eJoia(w, m, j, dia, c) && this.nivelNoSistema(j, pos, estilo) >= Math.min(...(ocupados.get(pos) ?? []).filter((x) => lugar.get(x)!.titular).map((x) => lugar.get(x)!.nivel)) - BS.joia.tapar);
+    for (let i = todas.length - 1; i >= 0; i--) if ((todas[i].motivo === 'sucessao' || todas[i].motivo === 'alternativa') && tapada(todas[i].pos)) todas.splice(i, 1);
     // Uma necessidade por posição (a mais urgente), ordenadas; o número aceite cresce com os pedidos do treinador.
     const porPos = new Map<Posicao, Necessidade>();
     for (const n of todas) { const x = porPos.get(n.pos); if (!x || n.urgencia > x.urgencia) porPos.set(n.pos, n); }
@@ -188,15 +205,15 @@ export class PlanosPlantel {
       + (media < liga - P.abaixo_da_liga ? 1 : 0) + A.saude[saude];
     const maxAlvos = saude >= 2 ? 1 : Math.min(A.max_absoluto, Math.max(1, Math.min(P.necessidades_max, base + extra)) + saidas);
     // A profundidade (posição sem gente) entra sempre; o tecto só limita a qualidade e a sucessão.
-    const prof = ordenadas.filter((n) => n.motivo === 'profundidade');
+    const prof = ordenadas.filter((n) => n.motivo === 'profundidade' || n.substituir);
     // Faltam alvos: melhora as posições mais fracas do onze (um reforço por posição).
     for (const [pos] of [...titulares].filter(([p]) => !porPos.has(p)).map(([p]) => [p, Math.min(Infinity, ...(ocupados.get(p) ?? []).filter((j) => lugar.get(j)!.titular).map((j) => lugar.get(j)!.nivel))] as [Posicao, number]).sort((a, b) => a[1] - b[1])) {
       if (ordenadas.length >= maxAlvos) break;
       const act = Math.min(...(ocupados.get(pos) ?? []).filter((j) => lugar.get(j)!.titular).map((j) => lugar.get(j)!.nivel));
-      if (!Number.isFinite(act) || act > alvo + P.melhoria) continue;
+      if (!Number.isFinite(act) || act > alvo + P.melhoria || tapada(pos)) continue;
       ordenadas.push({ pos, motivo: 'qualidade', urgencia: A.urgencia_melhoria, nivelMin: Math.round(act + A.melhoria_minima), idade: idadeArq, pedido: false, texto: `${pos}: melhorar a posição` });
     }
-    const resto = ordenadas.filter((n) => n.motivo !== 'profundidade').slice(0, Math.max(0, maxAlvos - prof.length));
+    const resto = ordenadas.filter((n) => n.motivo !== 'profundidade' && !n.substituir).slice(0, Math.max(0, maxAlvos - prof.length));
     const necessidades = [...prof.map((n) => ({ ...n })), ...resto.map((n, i) => ({ ...n, pedido: prof.length + i >= base }))].sort((a, b) => b.urgencia - a.urgencia);
     // Estrela (Bloco C): o comprador rico concentra a janela num reforço grande (um por janela).
     const E = P.estrela, PC = m.poderCompra(c), rep = w.reputacao[c];
@@ -206,7 +223,7 @@ export class PlanosPlantel {
     if (q) {
       const actual = Math.min(...(ocupados.get(q.pos) ?? []).filter((j) => lugar.get(j)!.titular).map((j) => lugar.get(j)!.nivel));
       q.estrela = true;
-      q.nivelMin = Math.round(Math.min(alvo + E.acima_alvo, actual + E.acima_titular));
+      if (q.pos !== 'GR') q.nivelMin = Math.round(Math.min(alvo + E.acima_alvo, actual + E.acima_titular)); // (um guarda-redes: serve quem melhore claramente o que há)
       q.texto += ' (estrela da janela)';
     }
     // Excedentes: a mais na posição, sem lugar no plano, ou que não encaixa no sistema (descontente do treinador).

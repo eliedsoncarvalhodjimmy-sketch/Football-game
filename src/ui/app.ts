@@ -98,6 +98,8 @@ const fE = (v: number) => `€${Math.round(v).toLocaleString('pt-PT')}`;
 const fM = (v: number) => (Math.abs(v) >= 1e6 ? `€${(v / 1e6).toFixed(1).replace('.', ',')} M` : fE(v));
 const NACIONALIDADES = ['Portugal', 'Brasil', 'Angola', 'Cabo Verde', 'Moçambique', 'Guiné-Bissau', 'São Tomé e Príncipe', 'Timor-Leste', 'Espanha', 'França', 'Itália', 'Inglaterra', 'Alemanha', 'Países Baixos', 'Bélgica', 'Suíça', 'Estados Unidos', 'Argentina', 'Uruguai', 'Outra'];
 const SEMENTE_OMISSAO = 2026;
+/** Cada carreira nova tem o seu sorteio (01/01/2027): com a mesma semente, jogos e mercado saíam iguais em todas. */
+const novoSorteio = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 // ---------------------------------------------------------------- estado
 
@@ -277,7 +279,7 @@ async function gerarMundo() {
   await logosProntos;
   const c = carregamento();
   try {
-    const r = await pedir<'paises'>({ tipo: 'novoMundo', semente: SEMENTE_OMISSAO, edicoes: await lerCamada() }, c.progresso);
+    const r = await pedir<'paises'>({ tipo: 'novoMundo', semente: SEMENTE_OMISSAO, sorteio: novoSorteio(), edicoes: await lerCamada() }, c.progresso);
     E.paises = r.paises;
     E.pais = E.pais || (r.paises.find((p) => p.id === 'por') ?? r.paises[0]).id;
     E.liga = '';

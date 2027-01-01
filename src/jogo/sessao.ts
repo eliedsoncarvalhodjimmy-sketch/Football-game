@@ -296,6 +296,8 @@ export interface RegistoJogo {
   fonte?: 'gerado' | 'fm27';
   assinaturaFm27?: string;
   semente: number;
+  /** Sorteio próprio desta carreira (01/01/2027); ausente nas gravações anteriores. */
+  sorteio?: number;
   clube: string; // id do clube (estável entre gerações do mesmo mundo)
   perfil: { nome: string; perfilDono: string };
   /** Primeiro dia da carreira (26/12/2026: 23 de Junho). Sem o campo (gravações antigas): segunda-feira da semana de 1 de Julho. */
@@ -447,7 +449,7 @@ export class Sessao {
   }
 
   /** Gera o mundo de uma semente (sem clube escolhido ainda). */
-  async novoMundo(semente: number, prog: Progresso = () => {}, edicoes?: CamadaEdicoes | null): Promise<PaisEscolha[]> {
+  async novoMundo(semente: number, prog: Progresso = () => {}, edicoes?: CamadaEdicoes | null, sorteio?: number): Promise<PaisEscolha[]> {
     prog('dados', 0.05, 'A ler os pacotes de dados');
     if (!this.dados || this.dadosLeves) { this.dados = await carregarDados(this.fonte); this.dadosLeves = false; }
     prog('mundo', 0.25, 'A gerar o mundo, os plantéis e a economia');
@@ -458,11 +460,13 @@ export class Sessao {
     limparRuntime();
     const camada = camadaComEdicoes(edicoes) ? edicoes! : null;
     this.foraDaCamada = camada ? aplicarCamadaComHistorico(this.w, camada, diaInicioMundo()) : [];
+    // 01/01/2027: cada carreira tem o seu sorteio; sem ele (gravações antigas, testes), os sorteios saem da semente do mundo.
+    if (sorteio !== undefined) this.w.sortear(sorteio);
     prog('motor', 0.85, 'A preparar o calendário e o motor');
     this.sim = new Simulador(this.w);
     this.clube = -1;
     this.carreira = null;
-    this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [], ...(camada ? { edicoes: camada, editado: true } : {}) };
+    this.registo = { versaoMotor: VERSAO_MOTOR, fonte: this.w.fonte, assinaturaFm27: this.w.assinaturaFm27, semente, ...(sorteio !== undefined ? { sorteio } : {}), clube: '', perfil: { nome: '', perfilDono: '' }, semanas: 0, comandos: [], ...(camada ? { edicoes: camada, editado: true } : {}) };
     this.registo.rostos2 = this.w.rostos2 = marcarRostos2(this.w, diaInicioMundo(), this.w.fonte !== 'fm27');
     prog('pronto', 1, 'Mundo pronto');
     return this.paises();
@@ -621,8 +625,8 @@ export class Sessao {
       // semente: noutra semente o mesmo id é outra pessoa e a edição fica em quarentena (DECISIONS 277).
       const w = this.w!;
       let base = this.registo!.edicoes ?? camadaVazia();
-      if (cmd.tipo === 'editarJogador') base = fundirJogador(base, cmd.id, { ...cmd.campos, ...(idReal(cmd.id) ? {} : { _semente: w.semente }) });
-      else if (cmd.tipo === 'editarEntidade') base = fundirPlano(base, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}), ...(entidadeGerada(w, cmd.alvo, cmd.id) ? { _semente: w.semente } : {}) });
+      if (cmd.tipo === 'editarJogador') base = fundirJogador(base, cmd.id, { ...cmd.campos, ...(idReal(cmd.id) ? {} : { _semente: w.sementeDe() }) });
+      else if (cmd.tipo === 'editarEntidade') base = fundirPlano(base, cmd.alvo, cmd.id, { campos: cmd.campos, ...(cmd.foto !== undefined ? { foto: cmd.foto } : {}), ...(entidadeGerada(w, cmd.alvo, cmd.id) ? { _semente: w.sementeDe() } : {}) });
       else if (cmd.tipo === 'reporEdicao') {
         if (!cmd.id || !cmd.alvo) { base = { ...camadaVazia(), registo: base.registo }; this.foraDaCamada = []; }
         else base = retirarDaCamada(base, cmd.alvo, cmd.id, cmd.campos);
@@ -688,7 +692,7 @@ export class Sessao {
         const ok = camadaVazia();
         const alts: typeof this.ultimasAlteracoes = [];
         for (const [id, e] of Object.entries(cmd.camada.jogador ?? {})) {
-          if (st.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente)) { rel.quarentena.push(id); ok.jogador[id] = e; continue; }
+          if (st.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.sementeDe(st.idx(id)))) { rel.quarentena.push(id); ok.jogador[id] = e; continue; }
           if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira && e.potencial !== undefined) { rel.erros.push(`jogador ${id}: o potencial está bloqueado em carreira (campo ignorado).`); }
           const { _semente: _s, ...sem } = e;
           if (c >= 0 && EDITOR.potencialBloqueadoEmCarreira) delete sem.potencial;
@@ -1261,7 +1265,7 @@ export class Sessao {
     if (!this.w || !sim || !r || this.clube < 0 || sim.diaSemana !== 0 || sim.semanaPronta) return null;
     const raiz = this.raizEstado();
     raiz.__runtime = { fisico: [...fisicoEditado], fotos: [...fotosGaleria], originais: [...originais] };
-    return prepararEstado({ build: BUILD, semente: r.semente, clube: r.clube, fonte: r.fonte ?? 'gerado', assinaturaFm27: r.assinaturaFm27 ?? '',
+    return prepararEstado({ build: BUILD, semente: r.semente, ...(r.sorteio !== undefined ? { sorteio: r.sorteio } : {}), clube: r.clube, fonte: r.fonte ?? 'gerado', assinaturaFm27: r.assinaturaFm27 ?? '',
       semanas: r.semanas, nComandos: r.comandos.length, impressao: impressao(JSON.stringify([r.edicoes ?? null, r.comandos])),
       registo: { ...r, edicoes: undefined, comandos: [...r.comandos] } }, raiz);
   }
@@ -1269,7 +1273,7 @@ export class Sessao {
   /** A meta do estado serve para reconstruir `r`? (mesma carreira, os mesmos comandos até lá). 'mesma' = mesma
    *  compilação; 'outra' = outra compilação do mesmo motor (19/12/2026: abre-se completando os campos novos). */
   private metaServe(m: MetaEstado | null | undefined, r: RegistoJogo): 'mesma' | 'outra' | null {
-    if (!m || r.versaoMotor !== VERSAO_MOTOR || m.semente !== r.semente || m.clube !== r.clube || m.fonte !== (r.fonte ?? 'gerado')
+    if (!m || r.versaoMotor !== VERSAO_MOTOR || m.semente !== r.semente || m.sorteio !== r.sorteio || m.clube !== r.clube || m.fonte !== (r.fonte ?? 'gerado')
       || m.assinaturaFm27 !== (r.assinaturaFm27 ?? '') || m.semanas > r.semanas) return null;
     if (m.build !== BUILD && m.build.split('|')[0] !== VERSAO_MOTOR) return null;
     const antes = (r.comandos ?? []).filter((c) => c.semana < m.semanas);
@@ -1281,7 +1285,7 @@ export class Sessao {
    *  à frente do registo. Continua-se desse dia; refazer a carreira toda levaria minutos ao fim de algumas épocas. */
   private async registoAdiantado(r: RegistoJogo): Promise<RegistoJogo> {
     if (r.versaoMotor !== VERSAO_MOTOR || (r.dias ?? 0) !== 6) return r;
-    const m = await lerMetaEstado(chaveEstado(r.semente, r.clube)), g = m?.registo;
+    const m = await lerMetaEstado(chaveEstado(r.semente, r.clube, r.sorteio)), g = m?.registo;
     if (!m || !g || m.semanas !== r.semanas + 1) return r;
     const cmds = r.comandos ?? [];
     if (JSON.stringify(g.comandos.slice(0, cmds.length)) !== JSON.stringify(cmds)) return r;
@@ -1292,19 +1296,20 @@ export class Sessao {
 
   /** Estado gravado que serve para reconstruir `r`; de outra compilação, com os modelos dos campos (de um mundo novo,
    *  criado e largado ANTES de abrir o estado, para não ter os dois na memória). */
-  private async estadoPara(r: RegistoJogo, prog: Progresso): Promise<{ e: EstadoGravado; modelos: Modelos | null } | null> {
-    const chave = chaveEstado(r.semente, r.clube);
+  private async estadoPara(r: RegistoJogo, prog: Progresso): Promise<{ e: EstadoGravado; modelos: Modelos | null; rivais: Map<string, string[]> | null } | null> {
+    const chave = chaveEstado(r.semente, r.clube, r.sorteio);
     let e: EstadoGravado | null = null;
     let meta = await lerMetaEstado(chave);
     if (!meta) { e = await lerEstado(chave); meta = e?.meta ?? null; }
     const serve = this.metaServe(meta, r);
     if (!serve) return null;
-    let modelos: Modelos | null = null;
+    let modelos: Modelos | null = null, rivais: Map<string, string[]> | null = null;
     if (serve === 'outra') {
       prog('reconstrucao', 0.1, 'Versão nova: a adaptar o estado gravado');
-      await this.novoMundo(r.semente, (x, f, t) => prog(x, 0.1 * f, t), r.edicoes);
+      await this.novoMundo(r.semente, (x, f, t) => prog(x, 0.1 * f, t), r.edicoes, r.sorteio);
       this.comecar(r.clube, r.perfil, r.inicio ?? null);
       modelos = recolherModelos(this.raizEstado());
+      rivais = new Map(this.w!.clubes.map((c) => [c.id, [...c.rivais]]));
       this.w = null; this.sim = null;
     } else {
       // 30/12/2026: nem os pacotes em bruto nem a carreira que estava aberta ficam na memória enquanto se abre esta.
@@ -1313,7 +1318,7 @@ export class Sessao {
     }
     e ??= await lerEstado(chave);
     if (!e || this.metaServe(e.meta, r) !== serve) return null;
-    return { e, modelos };
+    return { e, modelos, rivais };
   }
 
   /** Campos da sessão que entram no estado gravado. */
@@ -1327,7 +1332,7 @@ export class Sessao {
   estadoOutraCompilacao = false;
 
   /** Abre um estado gravado: classes, campos da sessão, estado dos módulos e as funções religadas. */
-  private restaurar(e: EstadoGravado, r: RegistoJogo, modelos: Modelos | null = null) {
+  private restaurar(e: EstadoGravado, r: RegistoJogo, modelos: Modelos | null = null, rivais: Map<string, string[]> | null = null) {
     restaurarClasses(e, modelos);
     const { __runtime: rt, dadosLeves: _l, estadoOutraCompilacao: _o, ...campos } = e.raiz as Record<string, unknown> & { __runtime: { fisico: [string, never][]; fotos: [string, string][]; originais: [string, Record<string, string | number>][] } };
     if (modelos) {
@@ -1365,6 +1370,8 @@ export class Sessao {
     if (!w.coesao && w.jogadores) iniciarCoesao(w, this.hoje);
     // 25/12/2026: política do Athletic (gravações antigas: marca os jogadores bascos).
     garantirMarcas(w);
+    // 01/01/2027: os rivais passam a ser os do mundo actual (gravações de outra versão tinham os que o gerador inventava).
+    if (rivais) for (const c of w.clubes) { const r = rivais.get(c.id); if (r) c.rivais = r.filter((x) => w.idxOu(x) >= 0); }
     // 29/12/2026: estatísticas por clube e competição (gravações antigas com a época a meio).
     // 31/12/2026: jogos e títulos de cada treinador (gravações antigas: refeitos dos jogos guardados).
     if (this.sim) migrarRegistoTreinadores(w, this.sim.historico, this.sim.temporadas.values());
@@ -1484,16 +1491,16 @@ export class Sessao {
     this.estadoOutraCompilacao = false;
     if (!op.semEstado) {
       try { r = await this.registoAdiantado(r); } catch { /* sem o estado: abre-se do registo */ }
-      let x: { e: EstadoGravado; modelos: Modelos | null } | null = null;
+      let x: Awaited<ReturnType<Sessao['estadoPara']>> = null;
       try { x = await this.estadoPara(r, prog); } catch { x = null; }
       if (x) {
         prog('reconstrucao', 0.2, 'A abrir o estado gravado');
-        try { this.restaurar(x.e, r, x.modelos); est = x.e; k0 = est.meta.semanas; this.estadoOutraCompilacao = !!x.modelos; this.aliviarDados(); }
+        try { this.restaurar(x.e, r, x.modelos, x.rivais); est = x.e; k0 = est.meta.semanas; this.estadoOutraCompilacao = !!x.modelos; this.aliviarDados(); }
         catch (e) { console.warn('Estado gravado não abriu:', (e as Error).message); est = null; }
       }
     }
     if (!est) {
-      await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes);
+      await this.novoMundo(r.semente, (e, f, t) => prog(e, f * 0.3, t), r.edicoes, r.sorteio);
       this.comecar(r.clube, r.perfil, r.inicio ?? null);
       this.registo!.jogos2d = { ...(r.jogos2d ?? {}) };
     }

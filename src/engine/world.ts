@@ -15,7 +15,7 @@ import { iniciarCarreira } from '../players/carreira.ts';
 import { iniciarInternacionalizacoes } from '../players/selecoes.ts';
 import { MundoSelecoes } from '../selecoes/mundoSelecoes.ts';
 import type { Dados, Continental } from '../data/load.ts';
-import type { Clube, Manifest, RegrasLiga, RegrasTaca } from '../data/types.ts';
+import type { Clube, Manifest, Pacote, RegrasLiga, RegrasTaca } from '../data/types.ts';
 import { completarPacote, novoContexto, clamp, type OpcoesGeracao, type ContextoGeracao } from '../gen/mundoFicticio.ts';
 import { FORCA } from '../config/forca.ts';
 import { afinarPlantel } from '../players/afinacao.ts';
@@ -74,7 +74,11 @@ export interface PacoteInfo {
 }
 
 export class World {
+  /** Semente dos sorteios da carreira (jogos, calendários, mercado…). */
   semente: number;
+  /** 01/01/2027: semente com que se geraram as pessoas do mundo, quando a carreira tem um sorteio próprio; e quantos jogadores nasceram com ele. */
+  sementeMundo?: number;
+  jogadoresMundo?: number;
   epoca: number; // ano de início da época (2026 = 2026/27)
   clubes: Clube[] = [];
   ligas: LigaInfo[] = [];
@@ -165,6 +169,12 @@ export class World {
   /** Arranque realista da 1.ª época (só fm27 com arranque.json; src/engine/arranqueReal.ts). */
   arranqueReal: ArranqueReal | null = null;
   private porId = new Map<string, number>();
+
+  /** Semente que identifica uma pessoa gerada (edições guardadas): a do mundo, ou a da carreira para quem nasceu já durante ela. */
+  sementeDe(j?: number): number { return this.sementeMundo !== undefined && !(j !== undefined && j >= (this.jogadoresMundo ?? Infinity)) ? this.sementeMundo : this.semente; }
+
+  /** Dá à carreira o seu próprio sorteio: o mundo (plantéis, pessoas, clubes) fica o mesmo e o que acontece nele passa a ser outro. */
+  sortear(sorteio: number) { this.sementeMundo = this.semente; this.jogadoresMundo = this.jogadores?.n ?? 0; this.semente = sorteio; this.fichas.sorteio = sorteio; }
 
   constructor(semente: number, epoca: number, continental: Continental | null) {
     this.semente = semente;
@@ -284,6 +294,7 @@ export function construirMundo(d: Dados, op: OpcoesGeracao, epoca = 2026): World
     w.pacotes.push({ manifest: pk.manifest, ligas: idxs, tacas: pk.tacas });
   }
   for (const pk of pacotes) w.adicionarClubes(completarPacote(pk, ctx, op));
+  if (d.fm27) rivaisReais(w, pacotes);
   // Fotos da camada de edições: só no fm27; o modo gerado limpa qualquer camada que um mundo anterior tenha deixado.
   definirFotosEditadas(d.fm27?.edicoes ?? null);
   definirRostosFm27(d.fm27?.rostos ?? null);
@@ -350,6 +361,17 @@ export function gerarJogadoresMundo(w: World, d: Dados, afinar = true) {
   iniciarInternacionalizacoes(w, dia);
   // Carreira (18/12/2026): jogos e golos pelo clube e pela selecção contam desde o início do jogo.
   iniciarCarreira(w);
+}
+
+/** Rivais (01/01/2027): no fm27 mandam os pares reais das folhas; antes ficavam os que o gerador inventa (clubes da mesma cidade). */
+function rivaisReais(w: World, pacotes: Pacote[]) {
+  if (!pacotes.some((p) => p.rivalidades?.length)) return;
+  for (const c of w.clubes) c.rivais = [];
+  for (const p of pacotes) for (const r of p.rivalidades ?? []) {
+    const a = w.idxOu(r.clube_a), b = w.idxOu(r.clube_b);
+    if (a < 0 || b < 0 || a === b) continue;
+    for (const [x, y] of [[a, b], [b, a]]) if (!w.clubes[x].rivais.includes(w.clubes[y].id)) w.clubes[x].rivais.push(w.clubes[y].id);
+  }
 }
 
 /** Economia (Prompt 3): estádios e rivalidades editáveis (estadios.csv, rivalidades.csv) e finanças iniciais (financas.csv). */

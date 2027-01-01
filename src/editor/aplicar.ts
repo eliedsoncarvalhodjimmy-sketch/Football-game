@@ -54,7 +54,7 @@ export function aplicarJogador(w: World, id: string, e: EdicaoJogador): number {
 export function aplicarCamada(w: World, c: CamadaEdicoes | null | undefined, dia: number): string[] {
   const fora: string[] = [];
   for (const [id, e] of Object.entries(c?.jogador ?? {})) {
-    if (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.semente)) { fora.push(id); continue; }
+    if (w.jogadores!.idx(id) === undefined || (e._semente !== undefined && e._semente !== w.sementeDe(w.jogadores!.idx(id)))) { fora.push(id); continue; }
     const { _semente: _s, ...sem } = e;
     aplicarJogador(w, id, sem);
   }

@@ -157,7 +157,7 @@ export function renovarPlantel(w: World, st: PlayerStore, c: number, dia: number
   const restantes: number[] = [];
   for (const j of w.plantel[c]) {
     const idade = st.idade(j, dia);
-    if (st.clube[j] === c && rng.chance(E.prob_aposentacao(idade, st.posNat[j] === GR))) { st.clube[j] = -2; aposentados.push(j); }
+    if (st.clube[j] === c && rng.chance(E.prob_aposentacao(idade, st.posNat[j] === GR) * (E.aposentacao_topo.find((x) => st.ovrNat(j) >= x.ovr)?.factor ?? 1))) { st.clube[j] = -2; aposentados.push(j); }
     else if (st.clube[j] === c) restantes.push(j);
   }
   // Com a academia (Prompt 4, Bloco C) não há reposição gerada: as vagas enchem-se com promoções e com o mercado.

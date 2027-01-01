@@ -96,6 +96,9 @@ export class FichasStaff {
   /** Sobe sempre que muda alguma ficha (a cache dos efeitos de cada clube, src/staff/efeitos.ts, compara-a). */
   versao = 0;
 
+  /** Sorteio próprio da carreira (01/01/2027): a evolução das pessoas; as fichas de origem saem de `semente`. */
+  sorteio?: number;
+
   constructor(public semente: number) {}
 
   get n() { return this.ids.length; }
@@ -313,7 +316,7 @@ export class FichasStaff {
    * `fecha`: revisão do fim da época (zera a acumulação e actualiza a má fase).
    */
   rever(i: number, x: ContextoRevisao, parte: number, chave: number | string, fecha: boolean): number {
-    const rng = Rng.de(this.semente, 'revisao', this.ids[i], chave), E = EV;
+    const rng = Rng.de(this.sorteio ?? this.semente, 'revisao', this.ids[i], chave), E = EV;
     const [, lo, hi] = E.idade.find(([m]) => x.idade <= m)!;
     const ritmo = E.ritmo[0] + ((E.ritmo[1] - E.ritmo[0]) * this.ritmo[i]) / 255, car = this.caracter(i) * E.personalidade;
     const antes = this.ovrReal(i);
@@ -333,7 +336,7 @@ export class FichasStaff {
       }
       if (this.maFase[i] > 10) d += (M.por_epoca * (this.maFase[i] - 10)) / 10;
     }
-    const excepcional = Rng.de(this.semente, 'excepcional', this.ids[i], typeof chave === 'number' ? Math.floor(chave) : chave).next() < E.excepcional;
+    const excepcional = Rng.de(this.sorteio ?? this.semente, 'excepcional', this.ids[i], typeof chave === 'number' ? Math.floor(chave) : chave).next() < E.excepcional;
     const lim = excepcional ? E.limite_excepcional : E.limite, ja = this.deltaEpoca[i] / 10;
     d = clamp(d * parte * (excepcional ? 1.5 : 1), -lim - ja, lim - ja);
     if (d > 0) d = Math.min(d, Math.max(0, this.pot[i] + 0.4 - antes));
@@ -363,7 +366,7 @@ export class FichasStaff {
   /** Há muito sem clube: deixa a profissão este ano? */
   desiste(id: string, dia: number): boolean {
     const i = this.linha(id), S = NV.sem_clube;
-    return i >= 0 && this.desemprego[i] > S.meses && Rng.de(this.semente, 'sem-clube', id, dia).next() < S.prob;
+    return i >= 0 && this.desemprego[i] > S.meses && Rng.de(this.sorteio ?? this.semente, 'sem-clube', id, dia).next() < S.prob;
   }
 
   bytes(): number { return this.grupo.length * (2 * N_FM + N_PERS + N_APT + COLUNAS_U8.length + 8) + this.hist.reduce((s, h) => s + h.v.length, 0); }

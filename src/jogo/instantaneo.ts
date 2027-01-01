@@ -81,6 +81,7 @@ export interface MetaEstado {
   /** Compilação e versão do motor: outro código, outro estado. */
   build: string;
   semente: number;
+  sorteio?: number;
   clube: string;
   fonte: string;
   assinaturaFm27: string;

@@ -1,3 +1,4 @@
+import { saoRivais } from '../src/match/rapido.ts';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 // Prompt 5, A3: negociações do utilizador (clube → jogador → registo), ofertas recebidas e a reconstrução com os comandos.
 import { describe, expect, it } from 'vitest';
@@ -30,11 +31,12 @@ describe('mercado do utilizador', () => {
     ateJulho(a); // a janela de Verão abre em Julho
     const w = a.w!, st = w.jogadores!, m = w.mercado!, c = a.clube;
     // Alvo: o 5.º melhor de outro clube da mesma liga.
-    const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!;
-    const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[4];
+    // (01/01/2027: que não seja nosso rival nem o guarda-redes titular, que o clube quase nunca vende.)
+    const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c && !saoRivais(w, x, c))!;
+    const alvo = m.plantel(outro).filter((x) => st.posNat[x] !== 0).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[4];
     a.comando({ tipo: 'negociar', jogador: st.ids[alvo], negocio: 'transferencia' });
     const n = m.util!.negs[0];
-    expect(n.fase).toBe('clube');
+    expect(n.fase, n.fala).toBe('clube');
     expect(n.pedido).toBeGreaterThan(0);
     const pedido0 = n.pedido;
     // Muito abaixo: recusa, tensão sobe, o pedido desce para a média (não abaixo do piso).

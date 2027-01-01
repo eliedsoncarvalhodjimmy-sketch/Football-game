@@ -28,6 +28,7 @@ import { RAPIDO } from '../config/motor.ts';
 import { ESTATISTICAS_JANELA } from '../config/premios.ts';
 import { passagem } from '../premios/janela.ts';
 import { pesoArranque } from '../engine/arranqueReal.ts';
+import { ARRANQUE_REAL } from '../config/arranqueReal.ts';
 import { N_CAT, N_CAT_COMP } from '../players/store.ts';
 import { passagens } from '../players/passagens.ts';
 import { inspiracao, revelacao } from './autores.ts';
@@ -68,6 +69,7 @@ export interface Lado {
 export interface ContextoJogo { /** Peso extra de cada jogador na escolha do onze (políticas de rotação nos testes). */ peso?: (j: number) => number; importancia?: number; proximos?: readonly ProximoJogo[]; taca?: boolean; viagem?: ViagemClube | null;
   /** Que jogo é para as ordens do presidente: o próximo (por omissão), um dos seguintes (previsões) ou um amigável. */ jogo?: 'proximo' | 'seguinte' | 'amigavel' }
 
+const piso0 = (w: World, p: number | undefined) => (p === undefined ? -1 : w.sementeMundo !== undefined ? p * ARRANQUE_REAL.piso_sorteio : p);
 /** Forma da época de um clube (o "choque de forma" da Fase 1), em fracção da força. */
 export function formaEpoca(w: World, c: number, dia?: number): number {
   const l = w.liga[c];
@@ -77,9 +79,10 @@ export function formaEpoca(w: World, c: number, dia?: number): number {
   // Arranque realista da 1.ª época (fm27): o momento do relatório substitui a forma sorteada e desvanece depois.
   const a = w.arranqueReal, m = a?.momento.get(c);
   // Gigantes (29/12/2026): na 1.ª época nunca abaixo do piso.
-  const piso = a?.piso && (w.epocaPorGrupo[g] ?? w.epoca) === a.epoca ? a.piso.get(c) ?? -1 : -1;
+  const piso = a?.piso && (w.epocaPorGrupo[g] ?? w.epoca) === a.epoca ? piso0(w, a.piso.get(c)) : -1;
   if (m === undefined || dia === undefined || g !== 'ago_mai') return Math.max(piso, f);
-  const k = pesoArranque(w, dia);
+  // Com sorteio próprio (01/01/2027), o momento conhecido pesa só em parte: cada carreira conta a sua história.
+  const k = pesoArranque(w, dia) * (w.sementeMundo !== undefined ? ARRANQUE_REAL.peso_sorteio : 1);
   return Math.max(piso, m * k + f * (1 - k));
 }
 

@@ -2,6 +2,8 @@
 // como no protótipo aprovado; pedidos de empréstimo; ofertas recebidas à espera de resposta; listagens e shortlist.
 // Tudo determinístico (sem sorteios): as respostas dependem só do estado do mundo e das propostas, por isso os comandos
 // gravados reproduzem as mesmas negociações ao carregar.
+import { BOM_SENSO } from '../config/bomSenso.ts';
+import { eEstrela, naoEmpresta, naoVende, precoMinimo } from './bomSenso.ts';
 import { limiteFifa, oferecerA, renovarAnuncio, sincronizarAnuncios, sugestoes, type Condicoes } from './listados.ts';
 import { LISTADOS as L35 } from '../config/listados.ts';
 import { conselhoPreco, eNegociacao, factorSalarios, nivelFicha, rondasNegociador } from '../staff/efeitos.ts';
@@ -235,6 +237,14 @@ export class MercadoUtilizador {
       this.negs.push(n);
       return n;
     }
+    // Bom senso (01/01/2027): rivais, estrelas, jóias e o único guarda-redes quase nunca se vendem, mesmo com pressão do jogador.
+    const nv = tipo === 'transferencia' ? naoVende(w, m, j, c, dia) : null;
+    if (nv) {
+      n.fase = 'rompeu'; n.fala = `${vn}: "Não há negócio: o clube ${nv}."`;
+      n.historico.push({ dia, texto: `Proposta de compra ao ${vn}` }, { dia, texto: `${vn} recusa: o clube ${nv}${m.contratos.clausula[j] > 0 ? ' (só pela cláusula de rescisão)' : ''}` });
+      this.negs.push(n);
+      return n;
+    }
     // Cláusula de rescisão (26/12/2026): o clube não pode recusar, mas o jogador pode não ter interesse. Nada se paga.
     const semInt = tipo === 'clausula' ? m.semInteresseClausula(j, c, dia) : null;
     if (semInt) {
@@ -245,7 +255,7 @@ export class MercadoUtilizador {
     }
     if (tipo === 'transferencia') {
       const pp = precoPedido(w, m, j, c, dia, m.interessados(j).length + 1);
-      n.pedido = it?.quer ? r4(pp.preco * (1 - IV.desconto_pressao)) : pp.preco; n.piso = r4(n.pedido * (soPelaClausula(w, m, j, dia) ? 1 : NC.piso));
+      n.pedido = Math.max(it?.quer ? r4(pp.preco * (1 - (eEstrela(w, m, j, dia) ? BOM_SENSO.estrela.pressao : IV.desconto_pressao))) : pp.preco, precoMinimo(w, m, j, dia, pp.valor)); n.piso = r4(n.pedido * (soPelaClausula(w, m, j, dia) ? 1 : NC.piso));
       n.fala = `${vn}: "${it?.quer ? `${st.nomes[j]} quer sair e pressiona-nos. ` : ''}Pedimos ${fE(n.pedido)} à vista."`;
       const cp = conselhoPreco(w, c, j, pp.preco, dia); if (cp) n.conselho = [r4(cp[0]), r4(cp[1])];
       this.fugaInteresse(n, dia);
@@ -279,6 +289,7 @@ export class MercadoUtilizador {
    *  excedentes; os outros só se não forem do onze nem titulares do plano e forem jovens. */
   recusaEmprestimo(j: number, dia: number): string | null {
     const st = this.st, d = st.clube[j], m = this.m, plano = m.planos.porClube.get(d);
+    { const jo = d >= 0 ? naoEmpresta(this.w, m, j, dia) : null; if (jo) return jo; }
     if (d < 0 || m.contratos.listado[j] > 0 || plano?.emprestar.includes(j) || m.planos.excedente(d, j)) return null;
     const top = (this.w.plantel[d] ?? []).filter((x) => st.clube[x] === d).sort((a, b) => st.ovrNat(b) - st.ovrNat(a)).slice(0, 11);
     if (plano?.lugar.get(j)?.titular || top.includes(j)) return 'é titular';

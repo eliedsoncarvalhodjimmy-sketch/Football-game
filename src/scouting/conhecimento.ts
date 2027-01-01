@@ -85,7 +85,7 @@ export class Scouting {
       for (const d of w.ligas[l].clubes) {
         if (d === c) continue;
         for (const j of (this.topo[d] ?? []).slice(0, K.inicial_por_clube)) {
-          const n = Math.round(K.inicial_liga[0] + (K.inicial_liga[1] - K.inicial_liga[0]) * ((hash32('inicial', c, j) >>> 0) / 4294967296));
+          const n = Math.round(K.inicial_liga[0] + (K.inicial_liga[1] - K.inicial_liga[0]) * ((hash32('inicial', c, j + this.sal) >>> 0) / 4294967296));
           if (m.size < K.maximo_por_clube) m.set(j, n * 65536 + Math.max(0, dia - this.base));
         }
       }
@@ -94,12 +94,17 @@ export class Scouting {
       for (const li of new Set(this.atribuicao[c])) {
         this.fam[c * this.nLigas + li] = Math.max(this.fam[c * this.nLigas + li], 0.5);
         for (const d of w.ligas[li].clubes) for (const j of (this.topo[d] ?? []).slice(0, K.inicial_por_clube)) {
-          const n = Math.round(K.inicial_scouts[0] + (K.inicial_scouts[1] - K.inicial_scouts[0]) * ((hash32('inicial', c, j) >>> 0) / 4294967296));
+          const n = Math.round(K.inicial_scouts[0] + (K.inicial_scouts[1] - K.inicial_scouts[0]) * ((hash32('inicial', c, j + this.sal) >>> 0) / 4294967296));
           if (m.size < K.maximo_por_clube && !m.has(j)) m.set(j, n * 65536 + Math.max(0, dia - this.base));
         }
       }
     }
   }
+
+  /** Erro com que o clube vê o jogador: constante na carreira, diferente de carreira para carreira (01/01/2027; antes, o mesmo clube
+   *  sobrestimava sempre o mesmo jogador e comprava-o em todas). */
+  private erro(c: number, j: number, k: number): number { return gauss(c, j, k + this.sal); }
+  private get sal(): number { return this.w.sementeMundo === undefined ? 0 : this.w.semente % 1000003 * 1000; }
 
   private garantir() {
     const w = this.w;
@@ -150,7 +155,7 @@ export class Scouting {
   /** Prompt 31: um departamento que avalia mal falha também o centro do intervalo (até 4 pontos; menos com o conhecimento). */
   private falhaCentro(c: number, j: number, n: number, a: 'avaliar_capacidade' | 'avaliar_potencial'): number {
     const e = eArea(this.w, c, a);
-    return e >= 0 ? 0 : -e * SCOUTING_STAFF.centro * (1 - n / 100) * ((hash32(c, j, a === 'avaliar_capacidade' ? 31 : 32) / 2147483648) - 1);
+    return e >= 0 ? 0 : -e * SCOUTING_STAFF.centro * (1 - n / 100) * ((hash32(c, j, (a === 'avaliar_capacidade' ? 31 : 32) + this.sal) / 2147483648) - 1);
   }
 
   estimarOVR(c: number, j: number, dia: number): Estimativa {
@@ -159,7 +164,7 @@ export class Scouting {
     const real = st.ovrNat(j);
     if (n >= 100) return { estimado: real, min: real, max: real, conhecimento: 100 };
     const sig = (K.erro_ovr * (1 - n / 100) + K.erro_minimo) * this.factorLiga(c, j) * larguraScouting(eArea(this.w, c, 'avaliar_capacidade'));
-    const est = clamp(Math.round(real + sig * gauss(c, j, 1) + this.vies(c, j) + this.falhaCentro(c, j, n, 'avaliar_capacidade')), 1, 99);
+    const est = clamp(Math.round(real + sig * this.erro(c, j, 1) + this.vies(c, j) + this.falhaCentro(c, j, n, 'avaliar_capacidade')), 1, 99);
     return { estimado: est, min: Math.max(1, Math.round(est - 1.5 * sig)), max: Math.min(99, Math.round(est + 1.5 * sig)), conhecimento: n };
   }
 
@@ -191,7 +196,7 @@ export class Scouting {
         if (vies !== vies) vies = this.vies(c, j);
         const sig = (K.erro_ovr * (1 - n / 100) + K.erro_minimo) * this.factorLiga(c, j) * larg, folga = GAUSS_MAX * sig + SCOUTING_STAFF.centro + 1;
         if ((a > 1 && real + vies + folga < a) || (b < 99 && real + vies - folga > b)) continue;
-        est = clamp(Math.round(real + sig * gauss(c, j, 1) + vies + this.falhaCentro(c, j, n, 'avaliar_capacidade')), 1, 99);
+        est = clamp(Math.round(real + sig * this.erro(c, j, 1) + vies + this.falhaCentro(c, j, n, 'avaliar_capacidade')), 1, 99);
       }
       if (est >= a && est <= b) out.push({ j, est });
     }
@@ -204,7 +209,7 @@ export class Scouting {
     const real = st.pot[j];
     if (n >= 100 && st.clube[j] === c) return { estimado: real, min: Math.max(st.ovrNat(j), real - 2), max: Math.min(99, real + 2), conhecimento: 100 };
     const sig = (K.erro_potencial * Math.pow(1 - n / 100, 0.7) + K.erro_potencial_minimo) * this.factorLiga(c, j) * larguraScouting(eArea(this.w, c, 'avaliar_potencial'));
-    const est = clamp(Math.round(real + sig * gauss(c, j, 2) + this.falhaCentro(c, j, n, 'avaliar_potencial')), st.ovrNat(j), 99);
+    const est = clamp(Math.round(real + sig * this.erro(c, j, 2) + this.falhaCentro(c, j, n, 'avaliar_potencial')), st.ovrNat(j), 99);
     return { estimado: est, min: Math.max(st.ovrNat(j), Math.round(est - 1.5 * sig)), max: Math.min(99, Math.round(est + 1.5 * sig)), conhecimento: n };
   }
 
@@ -213,9 +218,9 @@ export class Scouting {
     const st = this.w.jogadores!;
     const n = this.nivel(c, j, dia);
     const f = this.factorLiga(c, j) * larguraScouting(eArea(this.w, c, 'avaliar_capacidade'));
-    const larg = (base: number, k: number) => Math.max(0, Math.round(base * (1 - n / 100) * f + 0.4 * gauss(c, j, 50 + k) * (1 - n / 100)));
+    const larg = (base: number, k: number) => Math.max(0, Math.round(base * (1 - n / 100) * f + 0.4 * this.erro(c, j, 50 + k) * (1 - n / 100)));
     const atributos: Record<string, [number, number]> = {};
-    ATRIBUTOS.forEach((a, k) => { const v = st.atr[j * N_ATR + k]; const h = larg(5, k); const m = clamp(Math.round(v + h * 0.4 * gauss(c, j, 100 + k)), 1, 20); atributos[a.id] = [clamp(m - h, 1, 20), clamp(m + h, 1, 20)]; });
+    ATRIBUTOS.forEach((a, k) => { const v = st.atr[j * N_ATR + k]; const h = larg(5, k); const m = clamp(Math.round(v + h * 0.4 * this.erro(c, j, 100 + k)), 1, 20); atributos[a.id] = [clamp(m - h, 1, 20), clamp(m + h, 1, 20)]; });
     let ocultos: Record<string, [number, number]> | null = null;
     if (n >= K.ocultos_a_partir) {
       ocultos = {};

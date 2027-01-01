@@ -5,11 +5,11 @@ import { GIGANTES, PLANO_PLANTEL as P, RIVAL_DIRECTO } from '../config/negociaca
 import { PROMOCAO } from '../config/academia.ts';
 import { PRECO } from '../config/valor.ts';
 import { grupoPos, precoPedido, valorMercado } from './valor.ts';
-import { saoRivais } from '../match/rapido.ts';
+import { naoVende, precoMinimo } from './bomSenso.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
 
-interface Contagem { dia: number; n: number; saidas: Map<number, number>; falhados: Set<number>; fala: number }
+interface Contagem { dia: number; n: number; saidas: Map<number, number>; /** Vendidos ou saídos na janela em curso (sem empréstimos). */ sairam: Map<number, number[]>; falhados: Set<number>; fala: number }
 const memoria = new WeakMap<Mercado, Contagem>();
 const CHAVE = 1e6;
 
@@ -21,15 +21,16 @@ function inicios(dia: number): [number, number] {
 
 function contar(m: Mercado, dia: number): Contagem {
   let x = memoria.get(m);
-  if (!x || x.dia !== dia) x = { dia, n: -1, saidas: new Map(), falhados: new Set(), fala: -1 };
+  if (!x || x.dia !== dia) x = { dia, n: -1, saidas: new Map(), sairam: new Map(), falhados: new Set(), fala: -1 };
   if (x.n !== m.registo.length) {
-    x.saidas.clear();
-    const [epoca] = inicios(dia);
+    x.saidas.clear(); x.sairam.clear();
+    const [epoca, janela] = inicios(dia);
     for (let i = m.registo.length - 1; i >= 0; i--) {
       const r = m.registo[i];
       if (r.dia < epoca) break;
       if (r.tipo === 'formacao') continue;
       if (r.de >= 0) x.saidas.set(r.de, (x.saidas.get(r.de) ?? 0) + 1);
+      if (r.de >= 0 && r.dia >= janela && r.tipo !== 'emprestimo') { const l = x.sairam.get(r.de); if (l) l.push(r.jogador); else x.sairam.set(r.de, [r.jogador]); }
     }
     x.n = m.registo.length;
   }
@@ -47,6 +48,8 @@ function contar(m: Mercado, dia: number): Contagem {
 
 /** Jogadores que saíram do clube desde 1 de Junho (vendas, cláusulas, empréstimos e livres). */
 export const saidasEpoca = (m: Mercado, c: number, dia: number) => contar(m, dia).saidas.get(c) ?? 0;
+/** Quem saiu de vez do clube na janela em curso. */
+export const sairamJanela = (m: Mercado, c: number, dia: number): readonly number[] => contar(m, dia).sairam.get(c) ?? [];
 /** Jogadores que entraram no clube na janela em curso. */
 export function entradasJanela(m: Mercado, c: number, dia: number): number {
   const [epoca, janela] = inicios(dia);
@@ -65,8 +68,8 @@ const entradas = new WeakMap<Mercado, { janela: number; n: number; por: Map<numb
 /** O clube já falhou um negócio com este jogador há pouco tempo? */
 export const falhouHaPouco = (m: Mercado, c: number, j: number, dia: number) => contar(m, dia).falhados.has(c * CHAVE + j);
 
-/** O vendedor deixa sair o jogador? (plantel mínimo, posição, rival, regra dos 6 meses) */
-export function podeSair(w: World, m: Mercado, j: number, c: number, dia: number, ordem: number): boolean {
+/** O vendedor deixa sair o jogador? (plantel mínimo, posição, regra dos 6 meses, bom senso: rivais, estrelas, jóias, único guarda-redes) */
+export function podeSair(w: World, m: Mercado, j: number, c: number, dia: number): boolean {
   const st = w.jogadores!, v = st.clube[j];
   if (v < 0 || m.contratos.listado[j] === 3) return true;
   if (m.vendivelEm(j) > dia) return false;
@@ -75,7 +78,7 @@ export function podeSair(w: World, m: Mercado, j: number, c: number, dia: number
   for (const x of w.plantel[v] ?? []) if (st.clube[x] === v) { total++; if (grupoPos(st.posNat[x]) === g) n++; }
   if (total <= 22) return false;
   if (n <= PROMOCAO.minimos_posicao[g]) return false;
-  return !(ordem < RIVAL_DIRECTO.top && saoRivais(w, v, c));
+  return !naoVende(w, m, j, c, dia);
 }
 
 /** Preço que o vendedor da IA vai mesmo pedir: o preço pedido com os mínimos dos insubstituíveis, dos gigantes e dos concorrentes directos. */
@@ -88,5 +91,6 @@ export function precoEsperado(w: World, m: Mercado, j: number, c: number, dia: n
   const G = GIGANTES, rv = w.reputacao[v];
   if (titular && rv >= G.reputacao_min && w.economia!.clubes.saude[v] < G.crise_saude) mult = Math.max(mult, 1 + (G.multiplo_max - 1) * Math.min(1, (rv - G.reputacao_min) / (G.reputacao_max - G.reputacao_min)));
   if (ordem < RIVAL_DIRECTO.top && w.liga[v] === w.liga[c] && w.reputacao[c] >= rv - RIVAL_DIRECTO.margem_reputacao) mult = Math.max(mult, RIVAL_DIRECTO.multiplo);
-  return mult ? { valor: pp.valor, preco: Math.min(PRECO.preco_maximo, Math.max(pp.preco, Math.round(valorMercado(w, j, dia, w.economia!.inflacao) * mult / 10000) * 10000)) } : pp;
+  const valor = valorMercado(w, j, dia, w.economia!.inflacao), min = Math.max(Math.round(valor * mult / 10000) * 10000, precoMinimo(w, m, j, dia, valor));
+  return min ? { valor: pp.valor, preco: Math.min(PRECO.preco_maximo, Math.max(pp.preco, min)) } : pp;
 }

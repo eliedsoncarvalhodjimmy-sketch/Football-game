@@ -1,5 +1,6 @@
 // Empréstimos do utilizador (16/12/2026): botão Emprestar (os clubes pedem os jogadores dele) e pedido de empréstimo
 // que o clube dono pode recusar quando não lhe convém (titulares, jogadores feitos com que conta).
+import { eJoia } from '../src/mercado/bomSenso.ts';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import type { World } from '../src/engine/world.ts';
@@ -48,7 +49,7 @@ describe('empréstimos do utilizador', () => {
     for (const c of w.ligaPorId('POR1').clubes) {
       if (c === cUtil || jovem !== undefined) continue;
       const todos = [...m.plantel(c)].sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
-      jovem = todos.slice(11).find((j) => st.idade(j, dia) <= NEG_EMPRESTIMO.recusa_idade_maxima && !m.planos.porClube.get(c)?.lugar.get(j)?.titular && !m.contratos.emprestimo.has(j));
+      jovem = todos.slice(11).find((j) => st.idade(j, dia) <= NEG_EMPRESTIMO.recusa_idade_maxima && !m.planos.porClube.get(c)?.lugar.get(j)?.titular && !m.contratos.emprestimo.has(j) && !eJoia(w, m, j, dia)); // (01/01/2027: uma jóia nem sempre se empresta)
     }
     expect(jovem).toBeDefined();
     expect(u.recusaEmprestimo(jovem!, dia)).toBeNull();

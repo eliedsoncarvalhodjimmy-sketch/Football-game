@@ -530,7 +530,7 @@ export function aplicarEntidade(w: World, alvo: AlvoEntidade, id: string, e: Edi
 
 /** Existe no mundo e, se for uma pessoa gerada, é a mesma pessoa (mesma semente). */
 export function existeEntidade(w: World, alvo: AlvoEntidade, id: string, e: EdicaoPlana): boolean {
-  if (e._semente !== undefined && e._semente !== w.semente) return false;
+  if (e._semente !== undefined && e._semente !== w.sementeDe()) return false;
   return alvo === 'treinador' ? !!acharTreinador(w, id) : alvo === 'staff' ? !!(acharStaff(w, id) ?? doQuadro(w, w.quadro.indice(id))) : alvo === 'pais' ? !!w.academia?.juventude.tabela().has(id) : acharClube(w, id) >= 0;
 }
 

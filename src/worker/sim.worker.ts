@@ -26,7 +26,7 @@ const pronta: Promise<TSessao> = (async () => {
     const falhou = (e?: unknown) => { semEstado++; if (e) console.warn('Estado gravado:', (e as Error).message); };
     try { g = s.estadoGravado(); } catch (e) { falhou(e); return; }
     if (!g) return;
-    try { void gravarEstado(chaveEstado(r.semente, r.clube), g.estado).then((ok) => { if (ok) semEstado = 0; else falhou(); }); } catch (e) { falhou(e); } finally { g.repor(); }
+    try { void gravarEstado(chaveEstado(r.semente, r.clube, r.sorteio), g.estado).then((ok) => { if (ok) semEstado = 0; else falhou(); }); } catch (e) { falhou(e); } finally { g.repor(); }
   };
   return s;
 })();
@@ -49,7 +49,7 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
   try {
     switch (p.tipo) {
       case 'preparar': await sessao.preparar(prog); responder({ id: p.id, tipo: 'ok' }); break;
-      case 'novoMundo': responder({ id: p.id, tipo: 'paises', paises: await sessao.novoMundo(p.semente, prog, p.edicoes) }); break;
+      case 'novoMundo': responder({ id: p.id, tipo: 'paises', paises: await sessao.novoMundo(p.semente, prog, p.edicoes, p.sorteio) }); break;
       case 'comecar': sessao.comecar(p.clube, p.perfil); estado(); break;
       case 'carregar': await sessao.carregar(p.registo, prog); estado(); break;
       case 'avancar': for (let k = 0; k < p.semanas; k++) sessao.avancar(); estado(); break;

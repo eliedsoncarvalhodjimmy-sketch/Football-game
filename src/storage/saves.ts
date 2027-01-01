@@ -57,9 +57,18 @@ async function tx<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequ
   });
 }
 
+const estadoDe = (g: Gravacao) => chaveEstado(g.registo.semente, g.registo.clube, g.registo.sorteio);
+/** O estado gravado de uma carreira (dezenas de MB) sai quando já nenhuma gravação é dessa carreira. */
+async function largarEstado(g: Gravacao): Promise<void> {
+  const k = estadoDe(g), todas = (await tx('readonly', (s) => s.getAll() as IDBRequest<Gravacao[]>)) ?? [...memoria.values()];
+  if (!todas.some((x) => estadoDe(x) === k)) await apagarEstado(k);
+}
+
 export async function guardar(g: Gravacao): Promise<void> {
-  memoria.set(chave(g.conta, g.ranhura), g);
-  await tx('readwrite', (s) => s.put(g, chave(g.conta, g.ranhura)));
+  const ch = chave(g.conta, g.ranhura), antes = memoria.get(ch) ?? (await tx('readonly', (s) => s.get(ch) as IDBRequest<Gravacao | undefined>)) ?? null;
+  memoria.set(ch, g);
+  await tx('readwrite', (s) => s.put(g, ch));
+  if (antes && estadoDe(antes) !== estadoDe(g)) await largarEstado(antes); // outra carreira ocupou a ranhura
 }
 
 export async function listar(conta: string): Promise<Gravacao[]> {
@@ -71,12 +80,7 @@ export async function apagar(conta: string, ranhura: number): Promise<void> {
   const g = memoria.get(chave(conta, ranhura)) ?? (await tx('readonly', (s) => s.get(chave(conta, ranhura)) as IDBRequest<Gravacao | undefined>)) ?? null;
   memoria.delete(chave(conta, ranhura));
   await tx('readwrite', (s) => s.delete(chave(conta, ranhura)));
-  // Estado gravado da carreira (18/12/2026; dezenas de MB): sai quando nenhuma gravação dessa carreira fica.
-  if (g) {
-    const k = chaveEstado(g.registo.semente, g.registo.clube);
-    const todas = (await tx('readonly', (s) => s.getAll() as IDBRequest<Gravacao[]>)) ?? [...memoria.values()];
-    if (!todas.some((x) => chaveEstado(x.registo.semente, x.registo.clube) === k)) await apagarEstado(k);
-  }
+  if (g) await largarEstado(g);
 }
 
 /** Primeira ranhura livre (1…n), ou null. */

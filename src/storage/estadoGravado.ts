@@ -24,7 +24,7 @@ export function abrirEstados(): Promise<IDBDatabase | null> {
 /** A meta de cada estado também fica à parte (19/12/2026): lê-se sem abrir o estado inteiro. */
 const META = '#meta';
 
-export const chaveEstado = (semente: number, clube: string) => `${semente}|${clube}`;
+export const chaveEstado = (semente: number, clube: string, sorteio?: number) => `${semente}|${clube}${sorteio === undefined ? '' : `|${sorteio}`}`;
 
 /** Grava (substitui) o estado da carreira. A clonagem acontece já; devolve quando a escrita acaba (ou falha). */
 export function gravarEstado(chave: string, e: EstadoGravado): Promise<boolean> {
