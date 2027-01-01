@@ -37,7 +37,8 @@ async function deOutraCompilacao(a: Sessao, tirar: [string, string][]) {
 describe('estado gravado de outra compilação', () => {
   it('abre o estado e completa os campos novos (conjuntos, mapas, tabelas por jogador)', async () => {
     const a = await carreira();
-    await deOutraCompilacao(a, [['Mercado', 'obrigacoesVistas'], ['PlayerStore', 'moral'], ['Mercado', 'cacheFimJanela']]);
+    await deOutraCompilacao(a, [['Mercado', 'obrigacoesVistas'], ['PlayerStore', 'moral'], ['Mercado', 'cacheFimJanela'],
+      ['Academia', 'chefe'], ['Academia', 'abordagens'], ['Academia', 'resolvidas'], ['Academia', 'desceu'], ['Academia', 'seqAbordagem'], ['Academia', 'ultimaAbordagem']]);
     const b = new Sessao(fontePacotes());
     await b.carregar(JSON.parse(JSON.stringify(a.registo)));
     expect(b.semanasRestauradas).toBe(2);
@@ -45,6 +46,9 @@ describe('estado gravado de outra compilação', () => {
     const st = b.w!.jogadores!, m = b.w!.mercado! as unknown as { obrigacoesVistas: Set<number>; cacheFimJanela: Map<number, number> };
     expect(m.obrigacoesVistas).toBeInstanceOf(Set);
     expect(m.cacheFimJanela).toBeInstanceOf(Map);
+    // Chefe juvenil (01/01/2027): ligado, com as listas prontas (podem já ter chegado avisos nos dias refeitos).
+    expect(b.w!.academia!.chefe).toEqual({ promover: true, renovar: true });
+    for (const l of [b.w!.academia!.abordagens, b.w!.academia!.resolvidas, b.w!.academia!.desceu]) expect(Array.isArray(l)).toBe(true);
     expect(st.moral).toBeInstanceOf(a.w!.jogadores!.moral.constructor);
     expect(st.moral.length).toBe(st.clube.length);
     expect(b.resumo().data).toBe(a.resumo().data);

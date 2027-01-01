@@ -1,5 +1,6 @@
 // Ecrãs da Parte A3 (desenho do protótipo, dados reais do motor): Mercado (com a negociação), Academia e Recrutamento.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
+import { htmlAbordagem } from './ecraReunioes.ts';
 import { botoesDobras, dobra, dobraAberta } from './dobra.ts';
 import { htmlListados } from './listados.ts';
 import { valStaff } from './ecraStaff.ts';
@@ -235,6 +236,8 @@ function cabAcademia(ui: UiAcademia) {
   return `<div class="topo"><h1>Academia e Recrutamento</h1></div><div class="filtros"><div class="seg" role="group">${([['academia', 'Academia'], ['scouting', 'Departamento de scouting']] as const).map(([k, t]) => `<button data-ala="${k}" class="${k === ui.ala ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
 }
 
+const chefeSn = (on: boolean, valor: string, rot: string, sub: string) => `<button class="dd-auto ${on ? 'on' : ''}" data-chefe-juv="${valor}" aria-pressed="${on}"><i></i><span><b>${rot}</b><small>${sub}</small></span></button>`;
+
 export function htmlAcademia(v: VistaAcademia, ui: UiAcademia) {
   const tabs = ['Percurso', 'Intake', 'Competições'];
   const foto = `<section class="c s12" style="padding:0;overflow:hidden;position:relative"><div style="position:relative;width:100%;aspect-ratio:1024/400;max-height:320px;overflow:hidden"><img src="./img/academia.jpg" alt="Academia" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 26%"></div><div style="position:absolute;left:16px;bottom:14px;background:rgba(11,13,16,.75);padding:8px 12px;border-radius:10px"><div class="num" style="font-size:22px">Academia · nível ${v.nivelAcademia}</div><div class="rot">Intake, Sub-18 e Sub-21</div></div></section>`;
@@ -260,7 +263,9 @@ export function htmlAcademia(v: VistaAcademia, ui: UiAcademia) {
     const cad: [string, string, string, string, string][] = [['Intake', 'Junho', `${c.intake} jovens no último`, 'Os melhores entram no Sub-18', 'Intake'], ['Sub-18', `${c.sub18}/${c.maxSub18}`, '15–18 anos', 'Contrato profissional aos 18', 'sub18'], ['Sub-21', `${c.sub21}/${c.maxSub21}`, '19–21 anos', 'Até 3 podem ter mais de 21', 'sub21'], ['Equipa principal', `${c.principal}`, 'Plantel sénior', 'Os melhores sobem quando estão prontos', 'principal']];
     const ex = v.excedente;
     corpo = `<section class="c s12"><h2>O percurso de um jovem</h2><div class="cadeia">${cad.map(([t, n, a, d, ir], i) => `${i ? '<span class="cad-seta">›</span>' : ''}<button class="cad" data-cad="${ir}"><b>${t}</b><span class="num">${n}</span><small>${a}</small><span class="rot">${d}</span></button>`).join('')}</div>
-      <div class="rot" style="margin-top:10px">As ligas Sub-18 e Sub-21 dão os minutos que fazem os jovens evoluir. O gestor da academia sugere promoções; tu aprovas.</div></section>
+      <div class="rot" style="margin-top:10px">As ligas Sub-18 e Sub-21 dão os minutos que fazem os jovens evoluir. Ao Sub-21 sobem sozinhos ou por tua ordem; à equipa principal, só por tua decisão.</div></section>
+    ${v.abordagens.length ? `<section class="c s12"><h2>Outros clubes atrás dos nossos jovens</h2>${v.abordagens.map((a) => `<div class="abo-j"><button class="st-p st-traz" data-jogador="${esc(a.jogador)}"><span class="st-pn"><b>${esc(a.nome)}</b><small>${a.pos} · ${a.idade} anos · vai ser abordado pelo ${esc(a.clube)} · decide até ${a.prazo}</small></span><b class="num">${a.ovr}</b></button>${htmlAbordagem(a)}</div>`).join('')}</section>` : ''}
+    <section class="c s12"><h2>O chefe da formação trata sozinho</h2>${v.chefe.nome ? `<div class="dd-autos">${chefeSn(v.chefe.promover, `${v.chefe.promover ? 0 : 1}:${v.chefe.renovar ? 1 : 0}`, 'Subir do Sub-18 ao Sub-21', 'Quem já tem nível, ou quando falta gente')}${chefeSn(v.chefe.renovar, `${v.chefe.promover ? 1 : 0}:${v.chefe.renovar ? 0 : 1}`, 'Renovar jovens', 'Os que têm futuro e acabam contrato dentro de um ano')}</div>` : '<p class="muted">O clube não tem chefe de desenvolvimento juvenil. Contrata um em Staff para ele subir e renovar jovens.</p>'}</section>
     ${ex ? `<section class="c s12"><h2>Decisão: jogadores a mais nos escalões</h2><div class="rot">A academia propõe a saída destes ${ex.jogadores.length}. Também podes promover, emprestar ou vender quem quiseres.${ex.prazo ? ` Sem decisão até ${ex.prazo}, a academia resolve: sobe quem já tem nível e liberta os outros.` : ''}</div>
       ${ex.jogadores.map((x) => `<label class="linha-kv"><span><input type="checkbox" data-exc="${x.id}" ${!ui.excedente || ui.excedente.includes(x.id) ? 'checked' : ''}> <b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos · OVR ${x.ovr} · PT ${x.pot[0]}–${x.pot[1]}</span><div class="rot">${esc(x.motivo)}</div></span></label>`).join('')}
       <button class="btn prim" style="margin-top:10px" data-exc-decidir="1">Libertar os marcados</button></section>` : ''}

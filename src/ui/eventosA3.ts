@@ -24,7 +24,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
-export const SELECTOR = ['ls-abrir', 'ls-cond', 'ls-sug', 'ls-mar', 'ls-ofe', 'ls-dir', 'ls-chamar', 'jogador', 'ori-add', 'ori-tirar', 'treino', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
+export const SELECTOR = ['chefe-juv', 'ls-abrir', 'ls-cond', 'ls-sug', 'ls-mar', 'ls-ofe', 'ls-dir', 'ls-chamar', 'jogador', 'ori-add', 'ori-tirar', 'treino', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
   'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao-enviar', 'contratar-jovem', 'observar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'ver-tr', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
   .map((k) => `[data-${k}]`).join(',');
 
@@ -182,6 +182,7 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
     if (confirm(`Observar melhor ${d.nome} durante ${d.semanas} semanas? Custo: ${fE(Number(d.valor))}. Entretanto outro clube pode chegar primeiro.`) && (await X.comando({ tipo: 'observarJovem', jogador: d.observarJovem }))) void X.carregarVista();
     return true;
   }
+  if (d.chefeJuv) { const [promover, renovar] = d.chefeJuv.split(':').map((x) => x === '1'); if (await X.comando({ tipo: 'chefeJuvenil', promover, renovar })) void X.carregarVista(); return true; }
   if (d.excDecidir) {
     const v = U.vista?.ecra === 'academia' ? U.vista.dados : null;
     const lib = A.excedente ?? v?.excedente?.jogadores.map((x) => x.id) ?? [];

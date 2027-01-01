@@ -1,6 +1,7 @@
 import { vistaBilhetes, type ResultadoBilhetes, type VistaBilhetes } from './vistaBilhetes.ts';
 import { opcoesCandidatura } from '../competicoes/finaisUefa/motor.ts';
 import { NOME_COMP_FINAL } from '../config/finais_uefa.ts';
+import { vistaAbordagem, type VistaAbordagem } from '../academia/chefeJuvenil.ts';
 import { NOME_PATROC } from '../economia/patrociniosUtil.ts';
 // Vistas das reuniões (14/12/2026): pré-temporada com o treinador e o chefe de recrutamento.
 import type { World } from '../engine/world.ts';
@@ -116,6 +117,8 @@ export interface MensagemVista {
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
   onze: { id: string; nome: string; pos: string }[] | null;
   formacao: string | null;
+  /** Abordagem de outro clube a um jovem (01/01/2027): por decidir, ou o que aconteceu. */
+  abord: VistaAbordagem | null; abordRes: string | null;
   /** Antevisão: preparação da semana por fase (0–100). */
   prep: [string, number][] | null;
   /** Prompt 28: importância nas finais UEFA (filtro de frequência) e a candidatura (botões). */
@@ -251,6 +254,8 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?
           opcoes: opcoesCandidatura(w, w.finais, cc).map((o) => ({ ...o, nome: `${NOME_COMP_FINAL[o.comp]} ${o.ano}` })) };
       })(),
       bil: m.bil !== undefined && m.bil === bil?.ano ? bil : null,
+      abord: ((a) => (a ? vistaAbordagem(w, a, dia) : null))(m.abord !== undefined ? w.academia?.abordagens.find((a) => a.id === m.abord) : undefined),
+      abordRes: m.abord !== undefined ? w.academia?.resolvidas.find((a) => a.id === m.abord)?.texto ?? null : null,
       bilRes: m.bilRes !== undefined && w.economia?.resultadoBilhetes?.ano === m.bilRes ? w.economia.resultadoBilhetes : null,
       patroc: m.patroc !== undefined ? (w.economia?.patrocPropostas ?? []).filter((p) => p.ano === m.patroc).map((p) => ({ tipo: p.tipo, nome: NOME_PATROC[p.tipo], escolha: p.escolha ?? p.recomendada, recomendada: p.recomendada,
         opcoes: p.opcoes.map((o) => ({ nome: o.nome, valor: o.valor, anos: o.anos, texto: [o.ucl ? `+${Math.round(o.ucl * 100)}% Champions` : '', o.uel ? `+${Math.round(o.uel * 100)}% Liga Europa` : '', o.titulo ? `+${Math.round(o.titulo * 100)}% título` : ''].filter(Boolean).join(' · ') })) })) : null,

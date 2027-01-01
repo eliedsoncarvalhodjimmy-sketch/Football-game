@@ -36,7 +36,7 @@ describe('Juniores', () => {
     expect([...ac.interesse.values()].some((n) => n > 0)).toBe(true);
     // Relatório mensal do chefe juvenil.
     const g = w.gabinete!;
-    const rel = g.mensagens.filter((m) => m.tipo === 'juvenil' && m.autor === 'juvenil');
+    const rel = g.mensagens.filter((m) => m.tipo === 'juvenil' && m.autor === 'juvenil' && m.abord === undefined);
     expect(rel.length).toBeGreaterThanOrEqual(2);
     expect(rel.at(-1)!.linhas.some((l) => /Sub-21/.test(l))).toBe(true);
     // Pedido: sem guarda-redes no Sub-21, o treinador pede ao chefe de recrutamento para falar com o presidente.

@@ -280,3 +280,19 @@ export const JUNIORES = {
    *  no máximo um pedido por escalão a cada `intervalo_dias`. */
   pedidos: { minimos: { GR: 2, DEF: 5, MED: 5, AVA: 3 } as Record<string, number>, minimo_escalao: 16, intervalo_dias: 60, candidatos: 4 },
 };
+
+/** Chefe de desenvolvimento juvenil no clube do utilizador (01/01/2027, pedido do utilizador; src/academia/chefeJuvenil.ts). */
+export const CHEFE_JUVENIL = {
+  /** Sub-18 → Sub-21, uma vez por mês: idade mínima, máximo por mês e dias sem voltar a subir quem o presidente desceu. */
+  promover: { idade: 16, maximo: 3, espera_dias: 180 },
+  /** Renovações, uma vez por mês: contratos que acabam dentro de x dias, com potencial ≥ o esperado na academia + margem. */
+  renovar: { dias: 365, margem: 0, maximo: 3 },
+  /** Duração: antes dos 18 anos no máximo 3 (FIFA); depois até esta idade, entre o mínimo e x anos. */
+  contrato: { anos_menor: 3, ate_idade: 23, minimo: 2, anos: 4 },
+  /** Abordagem de outro clube: dias para decidir, quantas ao mesmo tempo, intervalo entre avisos; probabilidade de o jovem
+   *  assinar connosco = base − por ponto de reputação a mais do outro clube − por ponto de ambição acima de 10 + chefe (e −1..1). */
+  /** Sondagens: todos os meses, neste dia, a probabilidade de um clube se preparar para abordar um dos nossos jovens com futuro que
+   *  esteja sem contrato profissional ou nos últimos 6 meses dele; o clube tem reputação ≥ a nossa − margem; peso de um destaque. */
+  sondagem: { dia: 12, chance: 0.3, margem_reputacao: 4, peso_destaque: 3 },
+  abordagem: { prazo_dias: 7, maximo: 3, intervalo_dias: 5, base: 0.9, por_reputacao: 0.008, por_ambicao: 0.015, por_chefe: 0.08, minimo: 0.3, maximo_p: 0.97, /** A partir daqui «deve assinar»; abaixo do 2.º «inclina-se a sair». */ nivel: [0.75, 0.5] as [number, number], registo: 30 },
+};

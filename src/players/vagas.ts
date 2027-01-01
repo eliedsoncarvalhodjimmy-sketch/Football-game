@@ -29,7 +29,7 @@ export function citados(w: World): Set<number> {
   const ac = w.academia;
   if (ac) {
     for (const l of [ac.sub18, ac.sub21, ac.reserva]) for (const js of l) varios(js);
-    de(ac.promovidos); de(ac.aliciados); de(ac.foraDaCurva); varios(ac.destaques);
+    de(ac.promovidos); de(ac.aliciados); de(ac.abordagens); de(ac.desceu); de(ac.foraDaCurva); varios(ac.destaques);
     for (const x of ac.excedente.values()) varios(x.jogadores);
     for (const x of ac.ritmo.values()) varios(x);
     const cu = w.motor?.clubeUtilizador ?? -1;

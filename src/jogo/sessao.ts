@@ -32,6 +32,7 @@ import { vistaCurso, type VistaCurso } from './vistaCurso.ts';
 import { chamados } from '../match/criterio.ts';
 import { MAXIMO_JUVENIL } from '../config/academia.ts';
 import { imporFilosofia } from '../coaches/filosofia.ts';
+import { decidirAbordagem } from '../academia/chefeJuvenil.ts';
 import { Juventude } from '../academia/juventude.ts';
 import { iniciarNossaAcademia, migrarNossaAcademia } from '../academia/nossaAcademia.ts';
 import { vistaEditorLista, vistaEditorJogador, type FiltrosEditor, type VistaEditorLista, type VistaEditorJogador } from '../editor/vistas.ts';
@@ -160,6 +161,9 @@ export type Comando =
   | { tipo: 'eliminarMissao'; id: number }
   | { tipo: 'eliminarConselho'; id: number }
   | { tipo: 'excedente'; libertar: string[] }
+  // 01/01/2027: abordagem de outro clube a um jovem (contrato profissional ou saída) e o que o chefe juvenil faz sozinho.
+  | { tipo: 'jovemAbordagem'; id: number; decisao: 'contrato' | 'deixar' }
+  | { tipo: 'chefeJuvenil'; promover: boolean; renovar: boolean }
   | { tipo: 'libertarJovem'; jogador: string }
   // A4: staff, treinador, finanças, infraestruturas
   | { tipo: 'contratarStaff'; membro: string }
@@ -784,6 +788,8 @@ export class Sessao {
         if (r) throw new Error(r.charAt(0).toUpperCase() + r.slice(1) + '.');
         break;
       }
+      case 'jovemAbordagem': decidirAbordagem(w, c, cmd.id, cmd.decisao === 'contrato' ? 'contrato' : 'deixar', hoje); break;
+      case 'chefeJuvenil': w.academia!.chefe = { promover: !!cmd.promover, renovar: !!cmd.renovar }; break;
       case 'excedente': {
         const ac = w.academia!;
         if (!ac.excedente.has(c)) throw new Error('Não há decisão de excedente pendente.');
@@ -1391,7 +1397,7 @@ export class Sessao {
   marcasAtencao(): Map<string, AvisoDia> {
     const w = this.w!, c = this.clube, out = new Map<string, AvisoDia>();
     if (!w || c < 0) return out;
-    for (const m of w.gabinete?.mensagens ?? []) out.set(`g${m.id}`, { tipo: 'gabinete', texto: `${m.autor === 'recrutamento' ? 'Chefe de recrutamento' : m.autor === 'treinador' ? 'Treinador' : 'Reunião'}: ${m.titulo}`, ecra: 'reunioes', dia: m.dia });
+    for (const m of w.gabinete?.mensagens ?? []) out.set(`g${m.id}`, { tipo: 'gabinete', texto: `${m.autor === 'recrutamento' ? 'Chefe de recrutamento' : m.autor === 'treinador' ? 'Treinador' : m.autor === 'juvenil' ? 'Formação' : 'Reunião'}: ${m.titulo}`, ecra: 'reunioes', dia: m.dia });
     const u = w.mercado?.util;
     if (u) {
       for (const e of u.eventos(this.hoje, 400)) out.set(e.tipo === 'aviso' ? `a${e.dia}|${e.texto}` : `${e.tipo}${e.ref}`, { tipo: 'mercado', texto: e.texto, ecra: 'mercado', dia: e.dia });

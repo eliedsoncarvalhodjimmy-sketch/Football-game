@@ -1,5 +1,6 @@
 // Ecrã "Reuniões" (14/12/2026): a reunião de pré-temporada com o treinador (e o chefe de recrutamento) e as mensagens
 // do gabinete (antevisões, análises, pedidos, alvos, jovens, alertas).
+import type { VistaAbordagem } from '../academia/chefeJuvenil.ts';
 import { entradaBilhetes, eventoBilhetes, htmlBilhetes, htmlResultado } from './cartaoBilhetes.ts';
 import { lerFreqFinais, mostrarFinais } from '../competicoes/finaisUefa/frequencia.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
@@ -30,7 +31,7 @@ export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', fil
 interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-mais', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['abordar', 'ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-mais', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -240,6 +241,12 @@ export function entradaReunioes(t: HTMLInputElement): boolean {
   return true;
 }
 
+/** Um jovem nosso prestes a ser abordado por outro clube: as duas saídas, com o que cada uma dá. */
+export function htmlAbordagem(a: VistaAbordagem): string {
+  const op = (d: 'contrato' | 'deixar', rot: string, l1: string, l2: string) => `<button class="abo-op ${a.conselho === d ? 'on' : ''}" data-abordar="${a.id}:${d}"><b>${rot}</b><span>${l1}</span><small>${l2}</small>${a.conselho === d ? '<i>Aconselhado</i>' : ''}</button>`;
+  return `<div class="abo">${op('contrato', 'Oferecer contrato', a.contrato, `${esc(a.nome.split(' ').at(-1) ?? a.nome)} ${a.resposta}`)}${op('deixar', 'Deixar ir', `${a.compensacao} de compensação`, a.sai.charAt(0).toUpperCase() + a.sai.slice(1))}</div>`;
+}
+
 function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
   const quem = m.autor === 'jogador' ? m.quem : m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : m.autor === 'comercial' ? v.comercial : m.autor === 'juvenil' ? v.juvenil : m.autor === 'director' ? v.director : null;
   const cab = m.autor === 'reuniao' ? `<div class="reu-duo">${av(v.treinador, 34)}${av(v.recrutamento, 34)}</div>` : av(quem, 38);
@@ -255,6 +262,8 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'opcao' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:opcao">Exercer a opção</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
     : m.tipo === 'equipa' ? `<div class="reu-accoes"><button class="btn prim" data-ir="staff">Responder no Staff</button></div>`
     : m.tipo === 'director' && v.director ? `<div class="reu-accoes"><button class="btn prim" data-membro-staff="dd:${esc(v.director.id)}">Abrir o trabalho do director</button></div>`
+    : m.abord ? htmlAbordagem(m.abord)
+    : m.abordRes ? `<p class="abo-res">${esc(m.abordRes)}</p>`
     : m.cand ? htmlCandidatura(m.cand)
     : m.bil ? htmlBilhetes(m.bil)
     : m.bilRes ? htmlResultado(m.bilRes)
@@ -271,7 +280,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
 const AUTOR: Record<Exclude<MensagemVista['autor'], 'jogador'>, string> = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', reuniao: 'Reunião', adjunto: 'Treinador adjunto', comercial: 'Direcção comercial', juvenil: 'Formação', director: 'Director desportivo' };
 
 /** Mensagens que esperam por uma decisão do presidente. */
-const precisaResposta = (m: MensagemVista, v: VistaReunioes): boolean => m.pedido?.estado === 'aberto' || !!m.patroc?.length || !!(m.cand && !m.cand.fechada && !m.cand.escolha) || !!(m.bil && !m.bil.evolucao)
+const precisaResposta = (m: MensagemVista, v: VistaReunioes): boolean => m.pedido?.estado === 'aberto' || !!m.abord || !!m.patroc?.length || !!(m.cand && !m.cand.fechada && !m.cand.escolha) || !!(m.bil && !m.bil.evolucao)
   || (m.tipo === 'opcao' && m.ha <= 1 && !!m.quem && v.mensagens.find((x) => x.tipo === 'opcao' && x.quem?.id === m.quem!.id) === m);
 
 /** Mensagens mostradas de cada vez. */
@@ -333,6 +342,11 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
   if (d.pedResp) {
     const [id, accao] = d.pedResp.split(':');
     if (await X.comando({ tipo: 'responderPedido', pedido: Number(id), accao })) void X.carregarVista();
+    return true;
+  }
+  if (d.abordar) {
+    const [id, decisao] = d.abordar.split(':');
+    if (await X.comando({ tipo: 'jovemAbordagem', id: Number(id), decisao: decisao === 'contrato' ? 'contrato' : 'deixar' })) void X.carregarVista();
     return true;
   }
   if (d.pedBonus) {

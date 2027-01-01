@@ -1852,3 +1852,10 @@ td.q { white-space: normal; }
 .dd-auto.on > i { background: var(--bom); } .dd-auto.on > i::after { transform: translateX(16px); }
 .st-ped { flex-wrap: wrap; } .st-ped > .st-p { flex: 1 1 260px; } .st-ped-p { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; } .st-ped-p > span { display: flex; gap: 6px; }
 .st-equipa > .st-accoes { margin-top: 14px; }
+
+/* Abordagem de outro clube a um jovem (01/01/2027): duas saídas lado a lado. */
+.abo { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 10px 0; }
+.abo-op { position: relative; display: grid; gap: 3px; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; min-height: 76px; cursor: pointer; }
+.abo-op.on { border-color: var(--bom); } .abo-op small { color: var(--suave); }
+.abo-op > i { position: absolute; top: 12px; right: 14px; font-style: normal; font-size: 11px; color: var(--bom); }
+.abo-j + .abo-j { border-top: 1px solid var(--linha); margin-top: 10px; padding-top: 10px; }

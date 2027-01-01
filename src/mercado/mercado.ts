@@ -5,6 +5,7 @@
 // contratos a acabar, e escolhe de amostras curtas. (O nevoeiro de informação chega no Bloco B.)
 import { entradaReforco } from '../equipa/entrosamento.ts';
 import { ESC } from '../academia/academia.ts';
+import { avisarAbordagem } from '../academia/chefeJuvenil.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import { entradasJanela, falhouHaPouco, podeSair, precoEsperado } from './alvos.ts';
 import { negociosDoComprador, negociosDoJogador } from './indiceNegocios.ts';
@@ -748,6 +749,12 @@ export class Mercado {
     }
     // 30/12/2026: ao meu clube ninguém oferece valores partidos (€20 328 682): arredonda para baixo.
     if (tipo === 'transferencia' && vend === this.util?.clube) { const p = oferta >= 1e7 ? 1e5 : oferta >= 1e6 ? 5e4 : oferta >= 1e5 ? 5e3 : 1e3; if (oferta > p) oferta = Math.floor(oferta / p) * p; }
+    // 01/01/2027: um jovem do utilizador sem contrato profissional (ou a assinar um pré-contrato por outro) não recebe logo a proposta:
+    // o chefe juvenil avisa e o presidente decide se lhe oferece contrato ou o deixa ir pela compensação.
+    if (this.util && vend === this.util.clube && comprador !== vend && (tipo === 'transferencia' || tipo === 'pre_contrato')) {
+      const esc = this.w.academia?.escalao[j];
+      if ((esc === ESC.sub21 || esc === ESC.sub18) && (tipo === 'pre_contrato' || !(st.salario[j] > 0))) { avisarAbordagem(this.w, j, comprador, dia, st.salario[j] > 0 ? 'fim_contrato' : 'sem_contrato'); return null; }
+    }
     const n: Negocio = {
       id: ++this.seq, tipo, jogador: j, vendedor: vend, comprador, estado: tipo === 'livre' || tipo === 'pre_contrato' ? 'termos' : 'oferta',
       oferta, pedido: 0, maximo, salario: 0, estatuto: 'rotacao', dia, inicio: dia, rondas: [],

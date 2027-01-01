@@ -1,5 +1,6 @@
 // Vistas da Parte A3 (Mercado, Scouting, Academia e Recrutamento): leituras do mundo para a interface, com o nevoeiro de
 // informação do clube do utilizador (intervalos que estreitam com o conhecimento). Nada aqui muda o estado do motor.
+import { chefeJuvenil, vistaAbordagem, type VistaAbordagem } from '../academia/chefeJuvenil.ts';
 import { tectoSugerido } from '../direccao/trabalho.ts';
 import { vistaAnuncios } from './vistaListados.ts';
 import { NOME_FOCO } from '../config/focoMercado.ts';
@@ -347,6 +348,9 @@ export interface VistaAcademia {
   intake: { data: string; jogadores: { id: string; nome: string; pos: string; idade: number; altura: number; peso: number; ovr: [number, number]; pt: [number, number]; personalidade: string; tom: string; rosto: string }[] };
   excedente: { jogadores: { id: string; nome: string; pos: string; idade: number; ovr: number; pot: [number, number]; /** Por que está a mais (31/12/2026). */ motivo: string }[]; prazo: string } | null;
   ligas: TabelaJuvenil[];
+  /** Chefe de desenvolvimento juvenil (01/01/2027): quem é, o que faz sozinho e as abordagens por decidir. */
+  chefe: { nome: string | null; promover: boolean; renovar: boolean };
+  abordagens: VistaAbordagem[];
 }
 
 export function vistaAcademia(w: World, c: number, dia: number): VistaAcademia {
@@ -381,6 +385,8 @@ export function vistaAcademia(w: World, c: number, dia: number): VistaAcademia {
       rosto: generatePlayerFace({ id: st.ids[x.jogador], nome: x.nome, nacionalidade: w.academia?.juventude.paisRosto(x.jogador) ?? x.pais, idade: x.idade, posicao: x.posicao, clubeId: w.clubes[c].id }, { kit: { primaryColor: cores[0], secondaryColor: cores[1], pattern: 'lisa' }, ...rostoDeJogador(w, x.jogador) }) })) },
     excedente: ex ? { jogadores: ex.jogadores.filter((j) => st.clube[j] === c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], idade: Math.floor(st.idade(j, dia)), ovr: st.ovrNat(j), pot: [Math.max(st.ovrNat(j), st.pot[j] - 3), st.pot[j] + 2] as [number, number],
       motivo: ac.sub18[c].includes(j) ? `Sub-18 acima de ${ESCALOES.sub18.maximo}` : !ac.sub21[c].includes(j) ? 'sem escalão' : st.idade(j, dia) >= LIMITES_JUVENIS.velhos_idade ? `Sub-21 com mais de ${LIMITES_JUVENIS.velhos_maximo} jogadores acima dos ${LIMITES_JUVENIS.velhos_idade - 1} anos` : `Sub-21 acima de ${ESCALOES.sub21.maximo}` })), prazo: ex.prazo ? dataPt(ex.prazo) : '' } : null,
+    chefe: { nome: chefeJuvenil(w, c)?.nome ?? null, ...ac.chefe },
+    abordagens: ac.abordagens.map((a) => vistaAbordagem(w, a, dia)),
     ligas: [tabela('sub18'), tabela('sub21')].filter((x): x is TabelaJuvenil => !!x),
   };
 }

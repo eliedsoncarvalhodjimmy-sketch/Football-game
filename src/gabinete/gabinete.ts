@@ -6,6 +6,7 @@
 // Só lê o mundo (sementes próprias, sem cache partilhada), excepto a reunião de objectivos (19/12/2026), que fixa os
 // orçamentos e o objectivo do dono do clube do utilizador (a decisão é dele; sem decisão, ficam as recomendações).
 import { DIRECTOR } from '../config/directorDesportivo.ts';
+import { mesChefeJuvenil } from '../academia/chefeJuvenil.ts';
 import { relatorioDirector, semanaDirector } from '../direccao/trabalho.ts';
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
@@ -66,6 +67,8 @@ export interface Mensagem {
   prep?: [string, number][];
   /** Patrocínios (21/12/2026): época das propostas do director comercial (as opções ficam na economia). */
   patroc?: number;
+  /** Abordagem de outro clube a um jovem (01/01/2027): os botões e o resultado vêm da academia. */
+  abord?: number;
   /** Prompt 35: época dos preços por decidir (cartão) e época do resultado das vendas. */
   bil?: number;
   bilRes?: number;
@@ -526,7 +529,9 @@ export class Gabinete {
     if (!ac) return;
     const L = ac.ligas, jovens = ac.jovens(c).filter((j) => st.clube[j] === c);
     if (!jovens.length) return;
-    const jogadores: NonNullable<Mensagem['jogadores']> = [];
+    // O que o chefe tratou sozinho este mês (01/01/2027): promoções ao Sub-21 e renovações.
+    const feito = mesChefeJuvenil(w, c, dia);
+    const jogadores: NonNullable<Mensagem['jogadores']> = feito.map((f) => ({ j: f.jogador, texto: f.texto.charAt(0).toUpperCase() + f.texto.slice(1), grupo: f.grupo }));
     // Quem mais evoluiu desde o último relatório (no primeiro, desde que entrou na academia).
     const ganho = (j: number) => st.ovrNat(j) - (this.ovrJovens.get(j) ?? ac.ovrInicio[j] ?? st.ovrNat(j));
     for (const j of [...jovens].filter((j) => ganho(j) > 0).sort((a, b) => ganho(b) - ganho(a) || a - b).slice(0, JN.relatorio.evoluidos)) jogadores.push({ j, texto: `+${ganho(j)} de OVR`, grupo: 'Mais evoluíram' });

@@ -35,6 +35,7 @@ import { PARAMETROS } from '../config/arquetipos.ts';
 import { LigasJuvenis } from './ligasJuvenis.ts';
 import { MissoesJovens } from '../scouting/missoesJovens.ts';
 import { Juventude } from './juventude.ts';
+import { avisarAbordagem, diaAbordagens, type Abordagem } from './chefeJuvenil.ts';
 import { paParaPotencial, CFG as CFG24 } from './classeNacional.ts';
 
 const GRUPO: Record<string, string> = { GR: 'GR', DC: 'DEF', DD: 'DEF', DE: 'DEF', ALD: 'DEF', ALE: 'DEF', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'AVA', EE: 'AVA', PL: 'AVA' };
@@ -125,6 +126,14 @@ export class Academia {
   juventude: Juventude;
   /** Registo: promoções à equipa principal (para a comparação formador × comprador) e aliciamentos. */
   promovidos: { dia: number; clube: number; jogador: number; idade: number; ovr: number; foraDaCurva: boolean; motivo: string }[] = [];
+  /** Chefe de desenvolvimento juvenil do utilizador (01/01/2027): o que faz sozinho, abordagens à espera de decisão, as já resolvidas
+   *  (para as mensagens) e quem o presidente desceu ao Sub-18. */
+  chefe = { promover: true, renovar: true };
+  abordagens: Abordagem[] = [];
+  resolvidas: { id: number; texto: string }[] = [];
+  desceu: { jogador: number; dia: number }[] = [];
+  seqAbordagem = 0;
+  ultimaAbordagem = -1000;
   aliciados: { dia: number; de: number; para: number; jogador: number; compensacao: number }[] = [];
   /** Ritmo (18/12/2026): jogadores da equipa principal que também jogam pelo Sub-21 neste mês (clubes da IA). */
   ritmo = new Map<number, number[]>();
@@ -549,6 +558,7 @@ export class Academia {
       w.mercado?.recalcularFolha(c);
     }
     this.moverPara(j, d.para, c);
+    if (d.para === ESC.sub18) this.desceu.push({ jogador: j, dia });
     st.moral[j] = Math.max(1, st.moral[j] - queda);
   }
 
@@ -672,6 +682,7 @@ export class Academia {
       if (e?.controlador(c).tipo === 'utilizador') {
         if (sobem.length) w.mercado?.util?.avisar(dia, `${sobem.map((j) => st.nomes[j]).join(', ')}: ${sobem.length === 1 ? 'fez' : 'fizeram'} ${ESCALOES.sub21.idade[0]} anos e ${sobem.length === 1 ? 'passa' : 'passam'} ao Sub-21.`);
         this.proporSaidas(c, dia);
+        diaAbordagens(w, c, dia);
       } else {
         for (const j of this.foraDosLimites(c, dia)) this.sairDoEscalao(j, c, dia);
         // Sub-18 curto a meio da época: a academia vai buscar jovens da zona (uma vez por semana).
@@ -920,14 +931,18 @@ export class Academia {
     return out.sort((a, b) => b.pt[1] - a.pt[1]);
   }
 
+  /** Salário mínimo de um contrato profissional de jovem na liga e divisão do clube. */
+  salarioMinimoJunior(c: number): number {
+    const w = this.w, l = w.liga[c], div = l >= 0 && w.ligas[l].regras.nivel > 1 ? CJ.divisao : 1;
+    return Math.round((CJ.base * (1 + (CJ.por_riqueza * indiceRiqueza(w, c)) / 100) * div) / 1000) * 1000;
+  }
+
   /** Primeiro contrato profissional (aos 18): salário mínimo da liga/divisão, até aos 22; cláusula de aumento após N jogos. */
   contratoJunior(j: number, c: number, dia: number) {
     const w = this.w, st = w.jogadores!, m = w.mercado;
     // Pré-contrato assinado com outro clube (31/12/2026): sai no fim do contrato, não recebe outro.
     if (m?.comprometido(j)) return;
-    const l = w.liga[c];
-    const div = l >= 0 && w.ligas[l].regras.nivel > 1 ? CJ.divisao : 1;
-    st.salario[j] = Math.round((CJ.base * (1 + (CJ.por_riqueza * indiceRiqueza(w, c)) / 100) * div) / 1000) * 1000;
+    st.salario[j] = this.salarioMinimoJunior(c);
     const anos = Math.max(1, Math.round(CJ.ate_idade - st.idade(j, dia + 60)));
     st.fimContrato[j] = fimDeEpocaContrato(w, c, dia + 60, anos);
     if (m) { m.contratos.aumentoJogos[j] = CONTRATO_J.jovem_aumento_jogos; m.contratos.chegada[j] ||= dia; }
@@ -1136,7 +1151,8 @@ export class Academia {
       const reg = ATR.aliciamento_regiao * m.atractividade.regiaoParcela(melhor, d, c, st.idade(melhor, dia), st.ovrNat(melhor));
       const atraccao = w.reputacao[c] - w.reputacao[d] - AL.diferenca_reputacao + (st.oculto(melhor, 'amb') - 10) + reg + rng.normal(0, AL.ruido);
       if (atraccao <= 0) continue;
-      if (e.controlador(d).tipo === 'utilizador') continue; // o utilizador decide (Prompt 5)
+      // No clube do utilizador o chefe juvenil avisa e ele decide (01/01/2027); com contrato, só por uma proposta normal.
+      if (e.controlador(d).tipo === 'utilizador') { if (!st.salario[melhor]) avisarAbordagem(w, melhor, c, dia, 'sem_contrato'); continue; }
       if (e.clubes.caixa[c] < this.compensacao(melhor, c, dia)) continue;
       this.transferirJovem(melhor, c, dia);
     }
