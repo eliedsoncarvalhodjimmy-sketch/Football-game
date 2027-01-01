@@ -24,7 +24,7 @@ describe('A4: decisões do Presidente', () => {
     a.comando({ tipo: 'negociar', jogador: r.id, negocio: 'renovacao' });
     const n = w.mercado!.util!.negs.at(-1)!;
     expect(n.fase).toBe('jogador');
-    a.comando({ tipo: 'propostaJogador', id: n.id, proposta: { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: 0, bonus: null } });
+    a.comando({ tipo: 'propostaJogador', id: n.id, proposta: { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: n.sugereClausula || 0, bonus: null } });
     expect(n.fase).toBe('concluida');
     const j = st.idx(r.id)!;
     expect(new Date(st.fimContrato[j] * 864e5).getUTCFullYear()).toBe(r.fim + 3); // os anos somam-se ao contrato actual (27/12/2026)

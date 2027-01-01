@@ -59,7 +59,7 @@ describe('mercado do utilizador', () => {
     a.comando({ tipo: 'propostaJogador', id: n.id, proposta: baixa });
     expect(n.fase).toBe('jogador');
     expect(n.pede!.salario).toBeLessThan(pe.salario);
-    const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: 0, bonus: null };
+    const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: n.sugereClausula || 0, bonus: null };
     a.comando({ tipo: 'propostaJogador', id: n.id, proposta: boa });
     expect(n.fase).toBe('registo');
     for (let k = 0; k < 3; k++) a.avancar();

@@ -75,7 +75,7 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     const n = m.util!.negs[0];
     a.comando({ tipo: 'propostaClube', id: n.id, valor: Math.ceil(n.pedido * 1.1), vendaFutura: 25, parcelas: 'parcelado', troca: null });
     expect(n.fase).toBe('jogador');
-    const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: 0, bonus: null };
+    const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: n.sugereClausula || 0, bonus: null };
     a.comando({ tipo: 'propostaJogador', id: n.id, proposta: boa });
     for (let k = 0; k < 3 && n.fase !== 'concluida'; k++) a.avancar();
     expect(n.fase).toBe('concluida');

@@ -34,7 +34,7 @@ beforeAll(async () => {
   vistas.push(vistaNeg(n.id).motion);
   a.comando({ tipo: 'propostaClube', id: n.id, valor: Math.ceil(n.pedido * 0.97), vendaFutura: 10, parcelas: 'vista', troca: null });
   vistas.push(vistaNeg(n.id).motion);
-  const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: 0, bonus: null };
+  const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: n.sugereClausula || 0, bonus: null };
   a.comando({ tipo: 'propostaJogador', id: n.id, proposta: boa });
   vistas.push(vistaNeg(n.id).motion);
 }, 120000);
