@@ -155,7 +155,7 @@ export function decidirAbordagem(w: World, c: number, id: number, d: Decisao, di
       const k = w.mercado!.contratos, e = w.economia!.clubes;
       k.preContrato[a.jogador] = a.clube;
       k.salarioPreContrato.set(a.jogador, Math.max(st.salario[a.jogador], Math.round(w.mercado!.salarioMercado(a.jogador, a.clube, dia) / 1000) * 1000));
-      e.lancar(a.clube, 'aquisicoes', a.compensacao); e.lancar(c, 'transferencias', a.compensacao);
+      ac.pagarCompensacao(a.jogador, c, a.clube, a.compensacao, dia);
       texto = `${inicio} no fim do contrato, a ${dataPt(st.fimContrato[a.jogador])}. Recebemos já ${euros(a.compensacao)} de compensação pela formação.`;
     }
   }

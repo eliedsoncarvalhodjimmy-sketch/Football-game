@@ -54,7 +54,7 @@ import type { MercadoUtilizador, TermosUtilizador } from './mercadoUtilizador.ts
 import { NEG_CLUBE } from '../config/negociacaoUtilizador.ts';
 import { PRESTIGIO } from '../config/premios.ts';
 import { Direitos, planearDireitos } from './direitos.ts';
-import { avisarParcelaVenda, avisarVendaFutura } from '../gabinete/financeiro.ts';
+import { avisarParcelaVenda, avisarParteDeOutros, avisarVendaFutura } from '../gabinete/financeiro.ts';
 import { DIREITOS, FIM_CONTRATO as FC } from '../config/contratosJogador.ts';
 import { aleatorio } from '../engine/decision/rng.ts';
 import { LIVRES_INICIAIS } from '../config/mundo.ts';
@@ -1219,6 +1219,7 @@ export class Mercado {
         } else n.rondas.push({ dia: n.dia, texto: `pagamento: ${M(fee)} à vista` });
         // O utilizador é sempre avisado da % que recebe (mensagem do director financeiro; 01/01/2027).
         for (const p of partilhas) if (p.clube === this.util?.clube) avisarVendaFutura(w, n.dia, { j, de, para, preco: fee, pct: p.fraccao, vista: vista * p.fraccao, parcelas: vista < fee ? modo.n : 0, dias: modo.dias });
+        if (partilhas.length && de === this.util?.clube) avisarParteDeOutros(w, n.dia, { j, para, preco: fee, partes: partilhas, vista, parcelas: vista < fee ? modo.n : 0, dias: modo.dias });
         for (const p of partilhas) n.rondas.push({ dia: n.dia, texto: `${M(p.fraccao * fee)} (${Math.round(100 * p.fraccao)}% de venda futura) para o ${w.clubes[p.clube].nome}, que perde o direito` });
         if (this.direitos.verificar) {
           const soma = recebedores.reduce((a, [, f]) => a + f, 0);

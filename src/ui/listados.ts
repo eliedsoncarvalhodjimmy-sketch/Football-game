@@ -3,6 +3,7 @@ import type { AnuncioVista, EmprestadoVista, VistaOferecer } from '../jogo/vista
 import type { Condicoes } from '../mercado/listados.ts';
 import { esc, fE, fM } from './ecras.ts';
 import { escudo } from './icones.ts';
+import { htmlPartilha } from './partilha.ts';
 
 export const UI_LISTA = { aberto: '', oferecer: null as VistaOferecer | null, sel: [] as string[] };
 const CHIP: Record<string, string> = { interessado: 'info', proposta: 'bom', recusou: 'mau', desistiu: '', 'à espera': 'aviso' };
@@ -38,6 +39,7 @@ function cartao(a: AnuncioVista): string {
   return `<article class="ls-j"><button class="ls-cab" data-ls-abrir="${a.id}" aria-expanded="${ab}"><span><b>${esc(a.nome)}</b> <span class="muted">${a.pos} · ${a.ovr} · ${a.idade} anos</span></span>
       <span class="chip ${vivos ? 'bom' : ''}">${vivos ? `${vivos} ${vivos === 1 ? 'interessado' : 'interessados'}` : 'sem interessados'}</span>
       <small>${a.modos.map((q) => (q === 'venda' ? 'à venda' : 'para empréstimo')).join(' e ')} há ${a.dias} ${a.dias === 1 ? 'dia' : 'dias'} · ${fM(a.salario)}/ano${resumoCond(a) ? ` · ${resumoCond(a)}` : ''}</small></button>
+    ${ab && a.partilha && a.modos.includes('venda') ? htmlPartilha(a.partilha, a.cond.preco ?? a.valor, a.cond.preco ? 'Preço pedido' : 'Pelo valor de mercado') : ''}
     ${a.razao ? `<div class="ls-razao"><b>Director desportivo:</b> ${esc(a.razao)}</div>` : ''}
     ${ab ? `${a.clubes.length ? `<div class="ls-int">${a.clubes.map((c) => `<div>${escudo(c.cores, 20)}<span><b>${esc(c.nome)}</b> <span class="muted">${esc(c.liga)}</span><small>${c.modo === 'venda' ? 'compra' : 'empréstimo'} · ${esc(c.papel)}${c.texto ? ` · ${esc(c.texto)}` : ''}</small></span><span class="chip ${CHIP[c.estado]}">${c.estado}</span></div>`).join('')}</div>${a.clubes.some((c) => c.estado === 'proposta') ? '<button class="btn prim" data-tabm="ofertas">Ver as propostas</button>' : ''}` : '<div class="rot">Ainda ninguém se manifestou. O interesse aparece nos dias seguintes.</div>'}
       ${oferecer(a)}<details class="ls-det" ${UI_LISTA.oferecer ? '' : 'open'}><summary>Condições</summary>${condicoes(a)}</details>` : ''}</article>`;

@@ -1,6 +1,8 @@
 // Eventos dos ecrãs da A3 (Mercado, negociação, Academia e Recrutamento). O estado e as acções da app chegam por ligarA3.
 import { UI_LISTA, lerCondicoes } from './listados.ts';
 import { pedir } from './motor.ts';
+import { ficaPartilha, titularesPartilha } from './partilha.ts';
+import { fM } from './ecras.ts';
 import { NEG_CLUBE, NEG_JOGADOR, NEG_EMPRESTIMO } from '../config/negociacaoUtilizador.ts';
 import { MISSOES } from '../config/scoutingJovem.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
@@ -102,7 +104,9 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
       return true;
     }
     const contra = acao === 'contra' ? euros(alvo.querySelector<HTMLInputElement>(`[data-contra-val="${id}"]`)?.value ?? '') : 0;
-    if (acao === 'aceitar' && !confirm('Aceitar a oferta? O jogador ainda tem de acertar o contrato com o outro clube.')) return true;
+    const of = X.UI.vista?.ecra === 'mercado' ? X.UI.vista.dados.recebidas.find((x) => x.negocio === Number(id)) : undefined;
+    const parte = of?.partilha && of.tipo !== 'emprestimo' ? ` Da venda, ${titularesPartilha(of.partilha)}: ficas com ${fE(ficaPartilha(of.partilha, of.oferta))}.` : '';
+    if (acao === 'aceitar' && !confirm(`Aceitar a oferta?${parte} O jogador ainda tem de acertar o contrato com o outro clube.`)) return true;
     if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: acao === 'contra' ? { contra } : (acao as 'aceitar' | 'recusar') })) void X.carregarVista();
     return true;
   }
@@ -227,6 +231,11 @@ export function entradaA3(t: HTMLInputElement, alvo: HTMLElement): boolean {
   if (t.id === 'm-pesq') {
     U.mercado.pesquisa = t.value; X.desenharVista(alvo);
     const f = alvo.querySelector<HTMLInputElement>('#m-pesq'); f?.focus(); f?.setSelectionRange(f.value.length, f.value.length);
+    return true;
+  }
+  if (t.dataset.contraVal) {
+    const b = alvo.querySelector<HTMLElement>(`[data-contra-fica="${t.dataset.contraVal}"]`);
+    if (b) b.textContent = fM(euros(t.value) * Number(b.dataset.f));
     return true;
   }
   const k = t.dataset.eur;

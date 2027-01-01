@@ -2,6 +2,7 @@
 // Cadeia juvenil (plano juvenil): Intake (Junho, 6–12 por clube) → Sub-18 (15–18, máx. 30) → Sub-21 (19–21 e até 3 mais velhos) → equipa principal.
 // Todos os juniores são jogadores individuais (PlayerStore, com o clube preenchido mas FORA de w.plantel, que é a equipa
 // principal). Já não há prospectos nem agregado. Os limites de cada escalão (31/12/2026) vêem-se todos os dias (acertarEscaloes).
+import { avisarParteDeOutros, avisarVendaFutura } from '../gabinete/financeiro.ts';
 import { juizoCasa } from '../staff/efeitos.ts';
 import { SCOUTING_STAFF } from '../config/staffEfeitos.ts';
 import { entradaJunior } from '../equipa/entrosamento.ts';
@@ -1044,18 +1045,27 @@ export class Academia {
     this.respeitarMaximo(c, esc, dia, j);
   }
 
+  /** Paga a compensação de um jovem. É uma saída com preço: as % de venda futura liquidam-se aqui também (Prompt 6), com a
+   *  mesma rubrica e os mesmos avisos de uma venda (01/01/2027). */
+  pagarCompensacao(j: number, de: number, para: number, valor: number, dia: number) {
+    const w = this.w, e = w.economia, m = w.mercado;
+    if (!e) return;
+    const partes = m ? m.direitos.liquidar(j, de, para, valor, dia) : [], eu = m?.util?.clube;
+    e.clubes.lancar(para, 'aquisicoes', valor);
+    e.clubes.lancar(de, 'transferencias', valor * (1 - partes.reduce((a, p) => a + p.fraccao, 0)));
+    for (const p of partes) {
+      e.clubes.lancar(p.clube, 'venda_futura', valor * p.fraccao, w.jogadores!.nomes[j]);
+      if (p.clube === eu) avisarVendaFutura(w, dia, { j, de, para, preco: valor, pct: p.fraccao, vista: valor * p.fraccao, parcelas: 0, dias: 0 });
+    }
+    if (partes.length && de === eu) avisarParteDeOutros(w, dia, { j, para, preco: valor, partes, vista: valor, parcelas: 0, dias: 0 });
+  }
+
   /** Transfere um júnior para a academia de outro clube, pagando a compensação de formação. */
   transferirJovem(j: number, para: number, dia: number): number {
     const w = this.w, st = w.jogadores!, e = w.economia;
     const de = st.clube[j];
     const valor = this.compensacao(j, para, dia);
-    if (e) {
-      // Saída com preço: os direitos futuros sobre o jogador liquidam-se aqui também (Prompt 6).
-      const parts = w.mercado ? w.mercado.direitos.liquidar(j, de, para, valor, dia) : [];
-      e.clubes.lancar(para, 'aquisicoes', valor);
-      e.clubes.lancar(de, 'transferencias', valor * (1 - parts.reduce((a, p) => a + p.fraccao, 0)));
-      for (const p of parts) e.clubes.lancar(p.clube, 'transferencias', valor * p.fraccao);
-    }
+    this.pagarCompensacao(j, de, para, valor, dia);
     const esc = st.idade(j, dia) >= 19 ? ESC.sub21 : ESC.sub18;
     this.moverPara(j, esc, para);
     // Sem vaga: sai o pior do escalão de destino.

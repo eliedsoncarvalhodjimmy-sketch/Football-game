@@ -23,6 +23,7 @@ import { ESCALOES, LIMITES_JUVENIS } from '../config/academia.ts';
 import { valorMercado, precoPedido } from '../mercado/valor.ts';
 import { salarioPedido } from '../mercado/decisaoJogador.ts';
 import { termosEmprestimoTexto, type NegUtilizador, type EventoMercado } from '../mercado/mercadoUtilizador.ts';
+import { partilhaVenda, type PartilhaVista } from './partilhaVenda.ts';
 import { linhaJogador, type LinhaJogador } from './vistas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
 import { dadosMotionNeg, type DadosMotionNeg } from './motionNeg.ts';
@@ -57,6 +58,8 @@ export function linhaMercado(w: World, c: number, j: number, dia: number): Linha
 }
 
 export interface OfertaRecebida { negocio: number; jogador: string; nome: string; pos: string; comprador: string; cores: [string, string]; tipo: string; oferta: number; valor: number; aguarda: boolean; estado: string; rondas: string[];
+  /** Outros clubes com % desta venda (ou da opção de compra, num empréstimo). */
+  partilha?: PartilhaVista;
   /** O jogador quer sair e pressiona para ser vendido (19/12/2026). */
   pressao?: boolean;
   /** Pedido de empréstimo (17/12/2026): termos pedidos e durações possíveis com o contrato do jogador. */
@@ -71,7 +74,7 @@ export interface VistaMercado {
   recebidas: OfertaRecebida[]; feitas: ResumoNeg[];
   /** Eventos do mercado (Prompt 6, Bloco D): ofertas e recompras à espera de decisão, e avisos (uma frase cada). */
   eventos: EventoMercado[];
-  meus: { id: string; nome: string; pos: string; ovr: number; valor: number; listado: boolean; emprestar: boolean; emprestado: boolean; vendivelEm?: string }[];
+  meus: { id: string; nome: string; pos: string; ovr: number; valor: number; listado: boolean; emprestar: boolean; emprestado: boolean; vendivelEm?: string; partilha?: PartilhaVista }[];
   /** Prompt 35: os que estão no mercado (condições e interessados) e os emprestados que se podem chamar em Janeiro. */
   noMercado: ReturnType<typeof vistaAnuncios>;
   ligas: string[];
@@ -119,6 +122,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
     negocio: n.id, jogador: st.ids[n.jogador], nome: st.nomes[n.jogador], pos: POSICOES[st.posNat[n.jogador]], comprador: w.clubes[n.comprador].nome, cores: w.clubes[n.comprador].cores,
     tipo: n.tipo, oferta: n.oferta, valor: valorMercado(w, n.jogador, dia, e.inflacao), aguarda: !!n.aguardaUtilizador, ...(n.pressao ? { pressao: true } : {}),
     estado: n.aguardaUtilizador ? 'à espera da tua resposta' : n.estado === 'oferta' ? 'oferta' : n.estado === 'termos' ? 'termos com o jogador' : n.estado === 'exames' ? 'exames médicos' : 'registo',
+    ...((p) => (p ? { partilha: p } : {}))(n.tipo === 'emprestimo' && !n.emprestimo?.opcao ? null : partilhaVenda(w, n.jogador, c, n.comprador)),
     rondas: n.rondas.slice(-4).map((r) => `${dataPt(r.dia)} · ${r.texto}`),
     ...(n.tipo === 'emprestimo' ? { emprestimo: { salario: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, meses: n.emprestimo?.meses ?? null, texto: termosEmprestimoTexto(n.emprestimo),
       duracoes: NEG_EMPRESTIMO.duracoes.filter((ms) => st.fimContrato[n.jogador] >= fimEmprestimo(w, n.comprador, n.dia, ms)) } } : {}),
@@ -132,7 +136,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   const feitas: ResumoNeg[] = (u?.negs ?? []).slice().reverse().slice(0, 30).map((n) => ({
     id: n.id, tipo: n.tipo, jogador: st.ids[n.jogador], nome: st.nomes[n.jogador], clube: n.vendedor >= 0 ? w.clubes[n.vendedor].nome : 'livre', fase: n.fase, texto: FASE[n.fase], ronda: n.ronda, tensao: n.tensao,
   }));
-  const meus = m.plantel(c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), valor: valorMercado(w, j, dia, e.inflacao), listado: m.contratos.listado[j] > 0, emprestar: !!u?.paraEmprestar.includes(j), emprestado: m.contratos.emprestimo.has(j), ...(m.vendivelEm(j) > dia ? { vendivelEm: new Date(m.vendivelEm(j) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }) } : {}) }))
+  const meus = m.plantel(c).map((j) => ({ id: st.ids[j], nome: st.nomes[j], pos: POSICOES[st.posNat[j]], ovr: st.ovrNat(j), valor: valorMercado(w, j, dia, e.inflacao), listado: m.contratos.listado[j] > 0, emprestar: !!u?.paraEmprestar.includes(j), emprestado: m.contratos.emprestimo.has(j), ...((p) => (p ? { partilha: p } : {}))(partilhaVenda(w, j, c)), ...(m.vendivelEm(j) > dia ? { vendivelEm: new Date(m.vendivelEm(j) * 864e5).toLocaleDateString('pt-PT', { timeZone: 'UTC' }) } : {}) }))
     .sort((a, b) => b.ovr - a.ovr);
   const ligas = [...new Set([...listados, ...emprestimos, ...conhecidos].map((x) => x.liga).filter(Boolean))].sort();
   return {

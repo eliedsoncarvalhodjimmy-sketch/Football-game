@@ -96,6 +96,12 @@ export class Direitos {
     return d;
   }
 
+  /** O que `liquidar` pagaria se o jogador saísse agora com preço (só lê; para mostrar durante a negociação). */
+  previsao(j: number, vendedor: number, comprador: number): Partilha[] {
+    return this.de(j).filter((d) => d.tipo === 'venda_futura' && !this.extintos.has(d.id) && d.clube !== comprador && d.clube !== vendedor
+      && (d.devedor === undefined || d.devedor === vendedor) && !this.recebeu.has(`${j}|${d.clube}`)).map((d) => ({ clube: d.clube, fraccao: d.pct, direito: d.id }));
+  }
+
   /**
    * Liquidação de uma saída com preço (todas passam por aqui). Devolve as partilhas a pagar (fracções do preço) aos
    * titulares de venda futura; extingue todas as cláusulas de venda futura (pagas, ou do próprio comprador/vendedor) e a

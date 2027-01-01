@@ -715,6 +715,12 @@ body { margin: 0; }
 .btn-ic.on { color: #e2a33a; } .btn-ic:hover { color: var(--texto); }
 .oferta { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
 .oferta-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+/* Parte de uma venda que é de outro clube (% de futura venda) */
+.parte { display: grid; gap: 4px; padding: 8px 12px; border-radius: 10px; background: var(--cartao-2); border: 1px solid var(--linha); font-size: 14px; }
+.parte > div { display: flex; justify-content: space-between; gap: 12px; } .parte > div > span { min-width: 0; color: var(--suave); } .parte b { font-family: var(--f-num); white-space: nowrap; }
+.parte-tot { border-top: 1px solid var(--linha); padding-top: 4px; font-weight: 600; } .parte > .parte-tot > span { color: var(--texto); } .parte small { color: var(--suave); }
+.parte-contra { text-align: right; } .parte-nota { display: block; white-space: normal; color: var(--aviso); font-size: 12px; }
+.oferta > .linha-kv { align-items: flex-start; }
 .inp-eur { min-height: 38px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); color: var(--texto); padding: 0 10px; font-family: var(--f-num); font-size: 16px; width: 150px; }
 .np-campo select { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.15); border-radius: 8px; color: #fff; padding: 6px; min-height: 38px; }
 select[multiple] { min-height: 140px; }

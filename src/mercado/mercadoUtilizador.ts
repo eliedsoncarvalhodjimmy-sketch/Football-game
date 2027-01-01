@@ -902,6 +902,12 @@ export class MercadoUtilizador {
   avisos: { dia: number; texto: string }[] = [];
   avisar(dia: number, texto: string) { this.avisos.push({ dia, texto }); if (this.avisos.length > 60) this.avisos.shift(); }
 
+  /** Numa oferta por um jogador nosso: a parte da venda que é de outros clubes (% de futura venda) e o que fica. */
+  private parteDeOutros(n: Negocio): string {
+    const p = this.m.direitos.previsao(n.jogador, n.vendedor, n.comprador), f = p.reduce((a, x) => a + x.fraccao, 0);
+    return p.length ? ` ${p.map((x) => `${Math.round(100 * x.fraccao)}% é do ${this.w.clubes[x.clube].nome}`).join(', ')}: ficas com ${fE(n.oferta * (1 - f))}.` : '';
+  }
+
   /** Eventos do mercado para a interface: uma frase e uma decisão (ofertas recebidas e recompras à espera), mais os avisos
    *  dos últimos x dias. */
   eventos(dia: number, dias = 60): EventoMercado[] {
@@ -909,7 +915,7 @@ export class MercadoUtilizador {
     const out: EventoMercado[] = [];
     for (const n of m.negocios) if (n.vendedor === this.clube && n.aguardaUtilizador && n.estado === 'oferta') out.push({
       tipo: 'oferta', dia: n.dia, ref: n.id, decisoes: ['aceitar', 'recusar', 'contra'],
-      texto: n.tipo === 'emprestimo' ? `O ${w.clubes[n.comprador].nome} pede ${st.nomes[n.jogador]} emprestado (${termosEmprestimoTexto(n.emprestimo)}).` : `O ${w.clubes[n.comprador].nome} oferece ${M(n.oferta)} por ${st.nomes[n.jogador]}.`,
+      texto: n.tipo === 'emprestimo' ? `O ${w.clubes[n.comprador].nome} pede ${st.nomes[n.jogador]} emprestado (${termosEmprestimoTexto(n.emprestimo)}).` : `O ${w.clubes[n.comprador].nome} oferece ${M(n.oferta)} por ${st.nomes[n.jogador]}.${this.parteDeOutros(n)}`,
     });
     for (const p of this.recomprasPendentes()) out.push({
       tipo: 'recompra', dia, ref: p.negocio, decisoes: ['exercer', 'recusar'],

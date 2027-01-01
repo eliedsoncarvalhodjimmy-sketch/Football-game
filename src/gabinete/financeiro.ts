@@ -18,6 +18,16 @@ export function avisarVendaFutura(w: World, dia: number, v: VendaComPercentagem)
   ], jogadores: [{ j: v.j, texto: `${Math.round(100 * v.pct)}% de ${M(v.preco)}` }] });
 }
 
+/** Vendemos um jogador de quem outros clubes tinham uma percentagem: o que lhes cabe, o que fica, e como se reparte cada parcela. */
+export function avisarParteDeOutros(w: World, dia: number, v: { j: number; para: number; preco: number; partes: { clube: number; fraccao: number }[]; vista: number; parcelas: number; dias: number }) {
+  const nome = w.jogadores!.nomes[v.j], f = v.partes.reduce((a, p) => a + p.fraccao, 0), cada = v.parcelas ? (v.preco - v.vista) / v.parcelas : 0;
+  w.gabinete?.publicar({ dia, autor: 'financeiro', tipo: 'vendaFutura', titulo: `Venda de ${nome}: ficamos com ${M(v.preco * (1 - f))}`, linhas: [
+    `Vendemos ${nome} ao ${w.clubes[v.para].nome} por ${M(v.preco)}. ${v.partes.map((p) => `${Math.round(100 * p.fraccao)}% da venda é do ${w.clubes[p.clube].nome}: ${M(v.preco * p.fraccao)}`).join('. ')}.`,
+    v.parcelas ? `Recebemos já ${M(v.vista)}, dos quais ${M(v.vista * f)} vão para ${v.partes.length > 1 ? 'esses clubes' : 'esse clube'}. Faltam ${v.parcelas} parcelas ${v.dias >= 365 ? 'anuais' : 'semestrais'} de ${M(cada)}: em cada uma saem ${M(cada * f)} e ficam ${M(cada * (1 - f))}.` : 'O pagamento foi à vista, e essa parte já saiu.',
+    'No Balanço, «Transferências de jogadores» mostra só o que fica connosco.',
+  ], jogadores: [{ j: v.j, texto: `${Math.round(100 * f)}% de ${M(v.preco)}` }] });
+}
+
 /** Chegou mais uma parcela dessa percentagem. */
 export function avisarParcelaVenda(w: World, dia: number, vf: { nome: string; k: number; n: number }, pagador: number, valor: number) {
   w.gabinete?.publicar({ dia, autor: 'financeiro', tipo: 'vendaFutura', titulo: `Recebemos ${M(valor)} da venda de ${vf.nome}`, linhas: [
