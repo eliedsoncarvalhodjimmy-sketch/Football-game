@@ -607,10 +607,12 @@ export class Mercado {
   private procurar(c: number, n: Necessidade, g: string, a: number, b: number, i0: number, i1: number, dia: number) {
     const st = this.w.jogadores!, sc = this.scouting, rng = Rng.de(this.w.semente, 'procura', this.w.clubes[c].id, n.pos, dia);
     let faltam = CONHECIMENTO.procura.find((x) => this.w.reputacao[c] >= x[0])![1] * (n.substituir || (n.pos === 'GR' && n.urgencia >= PLANO_PLANTEL.urgencia.profundidade) ? BOM_SENSO.procura_urgente : 1);
+    const conf = CONFEDERACAO_PAIS[this.w.clubes[c].pais], F = CONHECIMENTO.procura_fora;
     for (const j of this.amostra(g, a, b, faltam * 8, rng)) {
       if (faltam <= 0) break;
       const d = st.clube[j], id = st.idade(j, dia);
       if (d < 0 || d === c || this.w.liga[d] < 0 || id < i0 || id > i1 || st.fam[j * POS_NOMES.length + IDX_POS[n.pos]] < FAMILIARIDADE.natural) continue;
+      if (conf !== 'UEFA' && id < F.idade + 1 && CONFEDERACAO_PAIS[this.w.clubes[d].pais] !== conf && !rng.chance(F.prob)) continue;
       faltam--;
       const nv = sc.nivel(c, j, dia);
       if (nv < CONHECIMENTO.minimo_alvo + 5) sc.conhecer(c, j, CONHECIMENTO.minimo_alvo + 5 - nv, dia, true);

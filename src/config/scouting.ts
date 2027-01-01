@@ -29,6 +29,8 @@ export const CONHECIMENTO = {
   /** Procura dirigida (01/01/2027): com a janela aberta, para cada necessidade, o departamento do clube da IA descobre por semana até n
    *  jogadores da posição, do nível e da idade pedidos [reputação mínima, n]. Sem isto, um clube grande só via 0–2 nomes, sempre os mesmos. */
   procura: [[75, 4], [60, 3], [0, 1]] as [number, number][],
+  /** Os clubes de fora da Europa procuram os jovens (até `idade`) no seu continente; um de outro só o descobrem com esta probabilidade. */
+  procura_fora: { idade: 23, prob: 0.25 },
 };
 
 export const SCOUTS = {
