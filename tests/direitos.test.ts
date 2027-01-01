@@ -1,6 +1,7 @@
 // Prompt 6, Bloco A: direitos futuros (venda futura e recompra a preço fixo), liquidação única e garantia de pagamento.
 // Os casos do utilizador: Real Madrid 10 M€ com 20% e venda a 50 M€; segunda venda sem pagamento; recompra exercida e
 // recusada; dois beneficiários a 50% e um terceiro cortado; parcelas; venda forçada; opção de compra; clube sem liga.
+import { naoVende } from '../src/mercado/bomSenso.ts';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { mundo } from './helpers.ts';
 import { diaInicioMundo, type World } from '../src/engine/world.ts';
@@ -171,8 +172,9 @@ describe('direitos futuros (Prompt 6, Bloco A)', () => {
     const casos = [{ preco: 1e5, exerce: true }, { preco: 5e8, exerce: false }];
     for (const { preco, exerce } of casos) {
       // Um clube pequeno com a recompra de um jogador forte (melhora-lhe o plantel) de um clube grande.
+      // (As figuras ficam de fora: o clube grande não as vende.)
       const titular = clube('ENG1', exerce ? 19 : 18), vend = clube('ENG1', exerce ? 2 : 3), comp = clube('ESP1', 1);
-      const cands = [...m.plantel(vend)].filter((x) => !m.podeInscrever(x, titular)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
+      const cands = [...m.plantel(vend)].filter((x) => !m.podeInscrever(x, titular) && !naoVende(w, m, x, comp, dia)).sort((a, b) => st.ovrNat(b) - st.ovrNat(a));
       // Quem exerce precisa de um jogador que lhe cubra uma necessidade do plano do plantel (Bloco B).
       const j = (exerce ? cands.find((x) => (m as unknown as { planos: { cobre(c: number, j: number, d: number): unknown } }).planos.cobre(titular, x, dia)) : undefined) ?? cands[0];
       w.economia!.clubes.caixa[titular] = Math.max(w.economia!.clubes.caixa[titular], 1e9);
