@@ -1,5 +1,7 @@
 // Prompt 18, Bloco 4: motion graphics das negociações (DECISIONS 286). Dados reais de uma negociação do utilizador,
 // momentos detectados, definições, cenas, imagens WebP e a regra de que o motor não importa nada de src/ui/motion.
+import { DECISAO } from '../src/config/decisaoJogador.ts';
+import { naoVende } from '../src/mercado/bomSenso.ts';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,7 +28,8 @@ beforeAll(async () => {
   ateJulho(a); // janela de Verão
   const w = a.w!, st = w.jogadores!, m = w.mercado!, c = a.clube;
   const outro = w.ligas[w.liga[c]].clubes.find((x) => x !== c)!;
-  const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x))[4];
+  // O 5.º melhor ou o seguinte que o clube aceite vender (as figuras e quem não quer vir são recusados à partida).
+  const alvo = m.plantel(outro).sort((x, y) => st.ovrNat(y) - st.ovrNat(x)).slice(4).find((x) => !naoVende(w, m, x, c, a.hoje) && m.interesseJogador(x, c, a.hoje, 'transferencia').total >= DECISAO.limiar)!;
   a.comando({ tipo: 'negociar', jogador: st.ids[alvo], negocio: 'transferencia' });
   const n = m.util!.negs[0];
   vistas.push(vistaNeg(n.id).motion);

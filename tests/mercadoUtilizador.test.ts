@@ -54,7 +54,7 @@ describe('mercado do utilizador', () => {
     expect(n.pede!.salario).toBeGreaterThanOrEqual(st.salario[alvo] * (1 + NEG_JOGADOR.salario.aumento_mudanca - NEG_JOGADOR.salario.corte_maximo) * 0.99);
     // Jogador: abaixo do pedido recusa (e cede um pouco); ao pedido aceita.
     const pe = { ...n.pede! };
-    const baixa = { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.6), premio: pe.premio, agente: pe.agente, clausula: 0, bonus: null };
+    const baixa = { papel: pe.papel, anos: 3, salario: Math.round(pe.salario * 0.6), premio: pe.premio, agente: pe.agente, clausula: n.sugereClausula || 0, bonus: null };
     expect(avaliarJogador(pe, baixa, 1e6, 'MC').ok).toBe(false);
     a.comando({ tipo: 'propostaJogador', id: n.id, proposta: baixa });
     expect(n.fase).toBe('jogador');
