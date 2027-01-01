@@ -174,6 +174,10 @@ export function sondagens(w: World, c: number, dia: number): Abordagem | null {
   // Conta servirem ao clube que os quer, mesmo que aqui não tenham futuro (aí o chefe aconselha a deixar ir).
   const pais = w.clubes[c].pais, alvo = new Map<number, number>();
   for (let i = 0; i < w.clubes.length; i++) if (i !== c && w.liga[i] >= 0 && w.reputacao[i] >= w.reputacao[c] - S.margem_reputacao && !proibicaoContratar(e, i)) alvo.set(i, ovrAlvoClube(w, i) - AL.margem_potencial);
+  // Quase sempre um clube do mesmo país ou do mesmo continente.
+  const confL = new Map(w.pacotes.flatMap((p) => p.ligas.map((l) => [l, p.manifest.confederacao] as const))), conf = confL.get(w.liga[c]);
+  const longe = rng.chance(S.outro_continente), perto = (i: number) => w.clubes[i].pais === pais || confL.get(w.liga[i]) === conf;
+  if (!longe) for (const i of [...alvo.keys()]) if (!perto(i)) alvo.delete(i);
   // Menor de 18 anos: só um clube do mesmo país (regra da FIFA para menores).
   const quer = (i: number, j: number) => st.pot[j] >= alvo.get(i)! && (w.clubes[i].pais === pais || st.idade(j, dia) >= 18);
   const js = ac.jovens(c).filter((j) => nosso(w, j, c) && st.idade(j, dia) >= AL.idade[0] && livre(j) && !m.util?.activa(j) && [...alvo.keys()].some((i) => quer(i, j))).sort((a, b) => a - b);
@@ -181,7 +185,9 @@ export function sondagens(w: World, c: number, dia: number): Abordagem | null {
   let x = rng.next() * js.reduce((t, j) => t + peso(j), 0);
   const j = js.find((k) => (x -= peso(k)) <= 0);
   if (j === undefined) return null;
-  const cs = [...alvo.keys()].filter((i) => quer(i, j) && elegivel(w, i, j));
+  let cs = [...alvo.keys()].filter((i) => quer(i, j) && elegivel(w, i, j));
+  const daqui = cs.filter((i) => w.clubes[i].pais === pais);
+  if (daqui.length && rng.chance(S.mesmo_pais)) cs = daqui;
   return cs.length ? avisarAbordagem(w, j, cs[rng.int(0, cs.length - 1)], dia, st.salario[j] > 0 ? 'fim_contrato' : 'sem_contrato') : null;
 }
 
