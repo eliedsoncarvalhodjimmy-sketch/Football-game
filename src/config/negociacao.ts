@@ -80,6 +80,10 @@ export const IA_MERCADO = {
    *  apertado usa metade do orçamento; em crise ou administração não compra. */
   prudencia_saude: [1, 0.5, 0, 0],
   reserva_meses: 2,
+  /** Pré-contratos da IA (01/01/2027): toda a semana, com a janela aberta ou fechada, com quem está nos últimos 6 meses de contrato.
+   *  `chance`: probabilidade semanal de um clube com necessidades procurar; nível pedido: entre o mínimo da necessidade − `abaixo`
+   *  e + `acima` (pelo que o clube sabe; `corte`: nível real a mais do que isto nem se avalia); `maximo`: assinados à espera de chegar, por clube. */
+  pre_contrato: { chance: 0.07, abaixo: 1, acima: 8, corte: 14, idade_folga: 2, maximo: 2 },
   psr: { custo_plantel_max: 0.7, bonus_dono: { estado: 0.15, bilionario: 0.15, multiclube: 0.05 } as Record<string, number> },
   /** Clubes com reputação < 60: probabilidade de pedir um empréstimo em cada tentativa. */
   /** Prompt 35: sem ninguém do mesmo país que sirva, probabilidade de pedir um emprestado ao estrangeiro. */

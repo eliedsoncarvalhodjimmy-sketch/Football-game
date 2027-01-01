@@ -153,6 +153,8 @@ describe('uma época de mercado', () => {
     expect(es.transferencias).toBeGreaterThan(30);
     expect(es.emprestimos).toBeGreaterThan(30);
     expect(es.preContratos).toBeGreaterThan(5);
+    // 01/01/2027: também se assinam com a janela fechada, até ao fim do contrato (só em Janeiro não chegava a 50).
+    expect(es.preContratos).toBeGreaterThan(50);
     expect([...v.mercado!.livres.values()].reduce((a, b) => a + b.length, 0)).toBeGreaterThan(100);
     expect(v.economia!.inflacao).toBe(1);
     sim.simularEpoca();

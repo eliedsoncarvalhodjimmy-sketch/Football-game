@@ -944,7 +944,7 @@ export class Mercado {
       return;
     }
     if (n.estado === 'registo') {
-      if (n.tipo === 'pre_contrato') { this.contratos.preContrato[n.jogador] = n.comprador; this.contratos.salarioPreContrato.set(n.jogador, n.salario); n.estado = 'concluido'; this.estat.preContratos++; n.rondas.push({ dia: n.dia, texto: `pré-contrato assinado: muda-se no fim do contrato (${data(st.fimContrato[n.jogador])})` }); this.concluidos.push(n); return; }
+      if (n.tipo === 'pre_contrato') { this.contratos.preContrato[n.jogador] = n.comprador; this.contratos.salarioPreContrato.set(n.jogador, n.salario); n.estado = 'concluido'; this.estat.preContratos++; n.rondas.push({ dia: n.dia, texto: `pré-contrato assinado: muda-se no fim do contrato (${data(st.fimContrato[n.jogador])})` }); this.concluidos.push(n); if (this.util && n.vendedor === this.util.clube) this.util.avisar(n.dia, `${st.nomes[n.jogador]} assinou um pré-contrato com o ${cn}: sai sem custos no fim do contrato (${data(st.fimContrato[n.jogador])}).`); return; }
       if (n.tipo !== 'livre' && !this.janelaAberta(n.comprador, n.dia)) return this.falhar(n, 'a janela fechou');
       // Deadline Day: parte dos negócios das últimas semanas fica para o último dia (e alguns caem ao fecho).
       if ((n.tipo === 'transferencia' || n.tipo === 'emprestimo') && !n.util && n.comprador !== (w.motor?.clubeUtilizador ?? -1)) {
@@ -1356,6 +1356,7 @@ export class Mercado {
     this.preContratosVencidos(segunda);
     this.devolucoesPorLesao(segunda);
     this.abordagens(segunda, rng);
+    this.preContratosIA(segunda);
     this.colocarEmprestimos(segunda, rng);
     this.oferecerExcedentes(segunda, Rng.de(w.semente, 'oferecer', segunda));
   }
@@ -2121,6 +2122,48 @@ export class Mercado {
     } else {
       this.tornarLivre(j, dia);
       this.estat.expirados++;
+    }
+  }
+
+  /** A IA assina pré-contratos com quem está nos últimos meses de contrato, também com a janela fechada (01/01/2027): antes só o
+   *  fazia em Janeiro e quase todos acabavam livres. Jovens da academia e emprestados ficam de fora. Sorteios próprios. */
+  private preContratosIA(segunda: number) {
+    const w = this.w, st = w.jogadores!, e = w.economia!, k = this.contratos, P = IA.pre_contrato, N_POS = POS_NOMES.length;
+    const porPos = new Map<number, number[]>(), assinados = new Map<number, number>();
+    const activo = (n: Negocio) => n.estado !== 'concluido' && n.estado !== 'falhou';
+    for (let c = 0; c < w.clubes.length; c++) {
+      if (w.liga[c] < 0) continue;
+      for (const j of this.plantel(c)) {
+        const fim = st.fimContrato[j];
+        if (!(fim > segunda) || (fim - segunda) / 30 > CONTRATO.pre_contrato_meses || k.emprestimo.has(j) || w.academia?.escalao[j]) continue;
+        const pre = k.preContrato[j];
+        if (pre >= 0) { assinados.set(pre, (assinados.get(pre) ?? 0) + 1); continue; }
+        if (negociosDoJogador(this, j).some(activo)) continue;
+        for (let p = 0; p < N_POS; p++) if (st.fam[j * N_POS + p] >= FAMILIARIDADE.natural) { const l = porPos.get(p); if (l) l.push(j); else porPos.set(p, [j]); }
+      }
+    }
+    if (!porPos.size) return;
+    for (let c = 0; c < w.clubes.length; c++) {
+      if (w.liga[c] < 0 || e.controlador(c).tipo === 'utilizador') continue;
+      const rng = Rng.de(w.semente, 'pre-contrato-ia', c, segunda);
+      if (!rng.chance(P.chance)) continue;
+      const aCaminho = (assinados.get(c) ?? 0) + negociosDoComprador(this, c).filter((n) => activo(n) && n.tipo === 'pre_contrato').length;
+      if (aCaminho >= P.maximo) continue;
+      const R = e.clubes.receitaPrevista[c], dn = e.donos[c], limite = (IA.psr.custo_plantel_max + (dn ? IA.psr.bonus_dono[dn.tipo] ?? 0 : 0)) * R, custo = this.custoPlantel(c, segunda);
+      for (const n of this.planos.obter(c, segunda).necessidades) {
+        let melhor = -1, mv = -Infinity;
+        for (const j of porPos.get(IDX_POS[n.pos]) ?? []) {
+          const id = st.idade(j, segunda);
+          if (st.clube[j] === c || id < n.idade[0] - P.idade_folga || id > n.idade[1] + P.idade_folga || Math.abs(st.ovrNat(j) - n.nivelMin) > P.corte) continue;
+          const est = this.scouting.estimarOVR(c, j, segunda).estimado;
+          if (est < n.nivelMin - P.abaixo || est > n.nivelMin + P.acima || est <= mv || !elegivel(w, c, j) || falhouHaPouco(this, c, j, segunda)) continue;
+          if (custo + this.salarioMercado(j, c, segunda) > limite) continue;
+          mv = est; melhor = j;
+        }
+        if (melhor < 0) continue;
+        this.abrir('pre_contrato', melhor, c, segunda + rng.int(0, 4), 0, 0, rng);
+        break;
+      }
     }
   }
 
