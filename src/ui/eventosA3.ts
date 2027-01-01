@@ -99,18 +99,20 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   if (d.negAbrir) { abrirNegociacao(Number(d.negAbrir)); return true; }
   if (d.resp) {
     const [id, acao] = d.resp.split(':');
+    const vf = Number(alvo.querySelector<HTMLSelectElement>(`[data-contra-vf="${id}"]`)?.value ?? 0);
     if (acao === 'contra-emp') {
       const q = (k: string) => alvo.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-emp-${k}="${id}"]`)?.value ?? '';
       const cl = q('cl'), op = cl === 'sem' ? 0 : euros(q('op'));
-      const emprestimo = { salario: Number(q('sal')), meses: Number(q('meses')), opcao: op, obrigacao: cl === 'obrigatoria' && op > 0 };
+      const emprestimo = { salario: Number(q('sal')), meses: Number(q('meses')), opcao: op, obrigacao: cl === 'obrigatoria' && op > 0, ...(op > 0 && vf ? { vendaFutura: vf } : {}) };
       if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: { emprestimo } })) { UI_OFERTA.aberta = null; UI_OFERTA.contra = false; void X.carregarVista(); }
       return true;
     }
     const contra = acao === 'contra' ? euros(alvo.querySelector<HTMLInputElement>(`[data-contra-val="${id}"]`)?.value ?? '') : 0;
     const of = X.UI.vista?.ecra === 'mercado' ? X.UI.vista.dados.recebidas.find((x) => x.negocio === Number(id)) : undefined;
     const parte = of?.partilha && of.tipo !== 'emprestimo' ? ` Da venda, ${titularesPartilha(of.partilha)}: ficas com ${fE(ficaPartilha(of.partilha, of.oferta))}.` : '';
-    if (acao === 'aceitar' && !confirm(`Aceitar a oferta?${parte} O jogador ainda tem de acertar o contrato com o outro clube.`)) return true;
-    if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: acao === 'contra' ? { contra } : (acao as 'aceitar' | 'recusar') })) { UI_OFERTA.aberta = null; UI_OFERTA.contra = false; void X.carregarVista(); }
+    const nossa = of?.vendaFutura ? ` Ficamos com ${of.vendaFutura}% da próxima venda dele.` : '';
+    if (acao === 'aceitar' && !confirm(`Aceitar a oferta?${parte}${nossa} O jogador ainda tem de acertar o contrato com o outro clube.`)) return true;
+    if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: acao === 'contra' ? { contra, ...(vf ? { vendaFutura: vf } : {}) } : (acao as 'aceitar' | 'recusar') })) { UI_OFERTA.aberta = null; UI_OFERTA.contra = false; void X.carregarVista(); }
     return true;
   }
   if (d.neg && U.vista?.ecra === 'negociacao' && U.rascNeg) {

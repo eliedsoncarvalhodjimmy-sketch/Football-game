@@ -10,6 +10,13 @@ export const NEG_CLUBE = {
   /** Opções de venda futura numa oferta (%), de 5 em 5 até 50% (18/12/2026); a soma por jogador nunca passa o limite dos
    *  direitos (50%). */
   venda_futura_opcoes: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+  /** Venda futura pedida por nós numa contra-proposta (01/01/2027): % máxima que o comprador aceita, pelo arquétipo (quem vive de
+   *  revender aceita menos), por idade (um jovem com margem para crescer vai ser revendido; um veterano dificilmente), de 5 em 5. */
+  venda_futura_comprador: {
+    base: 25, minimo: 10, maximo: 50,
+    arquetipo: { vendedor: -10, formador: -5, analitico: -5, comprador_estrelas: 5, magnata_impaciente: 10 } as Record<string, number>,
+    jovem_idade: 23, jovem_margem: 5, jovem: -5, veterano_idade: 29, veterano: 15,
+  },
   /** Pagamento: à vista ou parcelado; o vendedor exige +x por esperar. Os dois primeiros (à vista e 30% + 3 anuais) são
    *  os da IA (Prompt 6, Bloco D); os outros (18/12/2026) são só do utilizador: mais à cabeça custa menos extra. */
   parcelas: [

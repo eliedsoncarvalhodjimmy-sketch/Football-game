@@ -16,6 +16,8 @@ export interface Emprestimo {
   avisoOpcao?: boolean;
   /** Prompt 35: o dono pode chamá-lo de volta em Janeiro. */
   chamar?: boolean;
+  /** 01/01/2027: % de futura venda que o dono fica a ter se a compra se fizer (pontos). */
+  vendaFutura?: number;
 }
 
 export class Contratos {

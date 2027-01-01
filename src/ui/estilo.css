@@ -722,7 +722,7 @@ body { margin: 0; }
 .of-corpo { display: grid; gap: 12px; padding: 0 12px 12px; } .of-corpo p { margin: 0; } .of-estado { color: var(--suave); }
 .of-factos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; } .of-factos small { display: block; color: var(--suave); font-size: 12px; } .of-factos b { font-size: 15px; }
 .of-acoes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .of-acoes .btn, .of-contra .btn { min-height: 46px; padding-left: 8px; padding-right: 8px; } .of-acoes .btn.on { border-color: var(--texto); }
-.of-contra { display: grid; gap: 10px; } .of-contra label { display: grid; gap: 4px; align-content: end; font-size: 12px; color: var(--suave); min-width: 0; } .of-contra.of-2 { grid-template-columns: 1fr 1fr; } .of-2 .btn { grid-column: 1 / -1; }
+.of-contra { display: grid; gap: 10px; } .of-contra label { display: grid; gap: 4px; align-content: end; font-size: 12px; color: var(--suave); min-width: 0; } .of-contra.of-2 { grid-template-columns: 1fr 1fr; } .of-2 .btn, .of-2 p { grid-column: 1 / -1; }
 .of-contra input, .of-contra select { width: 100%; min-height: 46px; font-size: 16px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao-2); color: var(--texto); padding: 0 10px; }
 .of-pe { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 13px; color: var(--suave); } .of-pe summary, .of-mais summary { cursor: pointer; padding: 10px 0; } .of-pe details > div { padding: 3px 0; }
 .of-ver { background: none; border: 0; color: var(--texto); font: inherit; text-decoration: underline; text-underline-offset: 3px; padding: 10px 0; cursor: pointer; white-space: nowrap; }

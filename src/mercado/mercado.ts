@@ -99,7 +99,7 @@ export interface Negocio {
   motivo?: string;
   /** Empréstimo: fracção do salário paga pelo clube que recebe, opção/obrigação de compra. */
   /** Termos do empréstimo; meses (17/12/2026): duração negociada (sem ela, até ao fim da época). */
-  emprestimo?: { salario: number; opcao: number; obrigacao: boolean; meses?: number; /** Prompt 35: taxa, minutos mínimos e direito de o chamar em Janeiro. */ taxa?: number; minutos?: number; chamar?: boolean };
+  emprestimo?: { salario: number; opcao: number; obrigacao: boolean; meses?: number; /** Prompt 35: taxa, minutos mínimos e direito de o chamar em Janeiro. */ taxa?: number; minutos?: number; chamar?: boolean; /** % de futura venda se comprarem (pontos). */ vendaFutura?: number };
   /** Negócio fechado pelo utilizador (Prompt 5): os termos que ele acordou substituem os sorteados. */
   util?: TermosUtilizador;
   /** Oferta por um jogador do utilizador à espera da resposta dele. */
@@ -109,6 +109,8 @@ export interface Negocio {
   pressao?: boolean;
   /** Direitos que o vendedor (IA) pede nesta venda (Prompt 6): % de venda futura e múltiplo de recompra (0 = nenhum). */
   direitosPlano?: { vendaFutura: number; recompra: number; anosRecompra: number };
+  /** 01/01/2027: % de futura venda pedida na última contra-proposta do utilizador (pontos); a que o comprador aceitou está em direitosPlano. */
+  contraVenda?: number;
   /** O vendedor aceitou, mas um clube tem a recompra: espera a decisão dele até este dia. */
   recompraAte?: number;
   /** Negócio criado pelo exercício de uma recompra. */
@@ -795,7 +797,7 @@ export class Mercado {
           const motivo = this.util.recusaContraEmprestimo(n, r.emprestimo);
           if (motivo) return this.falhar(n, `${cn} recusa os termos do empréstimo: ${motivo}`);
           const t = r.emprestimo;
-          n.emprestimo = { ...n.emprestimo, salario: t.salario, opcao: t.opcao, obrigacao: !!t.opcao && !!t.obrigacao, ...(t.meses ? { meses: t.meses } : {}) };
+          n.emprestimo = { ...n.emprestimo, salario: t.salario, opcao: t.opcao, obrigacao: !!t.opcao && !!t.obrigacao, ...(t.meses ? { meses: t.meses } : {}), vendaFutura: t.opcao ? t.vendaFutura ?? 0 : 0 };
           n.rondas.push({ dia: n.dia, texto: `${cn} aceita os teus termos do empréstimo` });
           if (st.fimContrato[n.jogador] < fimEmprestimo(w, n.comprador, n.dia, t.meses)) return this.falhar(n, `o contrato de ${st.nomes[n.jogador]} acaba antes do fim do empréstimo`);
         } else if (r !== 'aceitar') return this.falhar(n, r === 'expirou' ? `${w.clubes[n.vendedor].nome} não respondeu ao pedido de empréstimo` : `${w.clubes[n.vendedor].nome} recusa emprestar`);
@@ -853,8 +855,8 @@ export class Mercado {
       if (n.pressao && !vendeUtil) { n.pedido = Math.round((n.pedido * (1 - IV.desconto_pressao)) / 10000) * 10000; n.idolo = false; }
       if (n.tipo === 'transferencia' && !vendeUtil) n.pedido = tectoCaroJogador(w, n.jogador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao), n.pedido);
       // Contra-proposta do vendedor igualada: aceita.
-      let resp: 'aceitar' | 'recusar' | { contra: number };
-      if (n.contra && n.oferta >= n.contra) resp = 'aceitar';
+      let resp: 'aceitar' | 'recusar' | { contra: number; vendaFutura?: number };
+      if (n.contra && n.oferta >= n.contra && Math.round(100 * (n.direitosPlano?.vendaFutura ?? 0)) >= (n.contraVenda ?? 0)) resp = 'aceitar';
       else if (this.util && n.vendedor === this.util.clube) {
         // Jogador do utilizador: a oferta espera a resposta dele (Mercado → Ofertas).
         const r = this.util.respostaOferta(n);
@@ -868,20 +870,24 @@ export class Mercado {
         // Leilão: com outros interessados, o preço sobe em lances de +5% até só sobrar quem pode pagar.
         const outros = rival.filter((x) => x !== n && x.estado === 'oferta');
         let ganha = n, preco = n.oferta;
+        // Com % de futura venda acordada connosco, o leilão faz-se nas mesmas condições: cada um cede até ao seu máximo, e isso baixa o que paga.
+        const pv = vendeUtil ? Math.round(100 * (n.direitosPlano?.vendaFutura ?? 0)) : 0;
+        const cede = (x: Negocio) => (pv ? Math.min(pv, x === n ? pv : this.util!.maxVendaFutura(n.jogador, x.comprador, n.dia)) : 0), teto = (x: Negocio) => x.maximo * (1 - cede(x) * NEG_CLUBE.venda_futura_por_ponto);
         if (outros.length) {
           let ativos = [n, ...outros];
-          for (let k = 0; k < 60 && ativos.filter((x) => x.maximo >= preco * 1.05).length >= 2; k++) {
+          for (let k = 0; k < 60 && ativos.filter((x) => teto(x) >= preco * 1.05).length >= 2; k++) {
             preco *= 1.05;
-            ativos = ativos.filter((x) => x.maximo >= preco);
+            ativos = ativos.filter((x) => teto(x) >= preco);
           }
-          ganha = [n, ...outros].sort((a, b) => b.maximo - a.maximo)[0];
-          let final = Math.min(ganha.maximo, preco);
+          ganha = [n, ...outros].sort((a, b) => teto(b) - teto(a))[0];
+          if (pv) ganha.direitosPlano = { vendaFutura: cede(ganha) / 100, recompra: 0, anosRecompra: 0 };
+          let final = Math.min(teto(ganha), preco);
           // 27/12/2026: o leilão também respeita o tecto dos negócios muito caros (≥ 150 M€ só por quem o justifica).
           if (n.tipo === 'transferencia' && !vendeUtil) final = Math.min(final, ganha.comprador === this.util?.clube ? tectoCaroJogador(w, n.jogador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao), final) : tectoComprador(w, this, n.jogador, ganha.comprador, n.dia, valorMercado(w, n.jogador, n.dia, e.inflacao)));
           ganha.oferta = Math.round(Math.max(ganha.oferta, final) / 10000) * 10000;
           for (const x of [n, ...outros]) x.rondas.push({ dia: n.dia, texto: `leilão entre ${[n, ...outros].map((y) => w.clubes[y.comprador].nome).join(' e ')}: o preço sobe até ${M(ganha.oferta)}` });
         }
-        ganha.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} aceita ${M(ganha.oferta)} do ${w.clubes[ganha.comprador].nome}` });
+        ganha.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} aceita ${M(ganha.oferta)}${vendeUtil && ganha.direitosPlano?.vendaFutura ? ` e ${Math.round(100 * ganha.direitosPlano.vendaFutura)}% de futura venda` : ''} do ${w.clubes[ganha.comprador].nome}` });
         ganha.estado = 'termos';
         // Recompra: o titular é notificado e tem alguns dias para a exercer ao preço fixo.
         this.notificarRecompra(ganha, 'termos');
@@ -889,9 +895,12 @@ export class Mercado {
         return;
       }
       n.respostas = (n.respostas ?? 0) + 1;
+      // O que o comprador cede da futura venda baixa o que pode pagar agora, com a mesma regra por ponto das nossas compras.
+      const pedeV = typeof resp === 'object' && vendeUtil ? resp.vendaFutura ?? 0 : 0, cedeV = pedeV ? Math.min(pedeV, this.util!.maxVendaFutura(n.jogador, n.comprador, n.dia)) : 0;
+      const maxAgora = n.maximo * (1 - cedeV * NEG_CLUBE.venda_futura_por_ponto);
       // Prompt 18: táctica do comprador (IA) e estado do momento (prazo).
       const ef = e.ia.mente.efeitoTactica(n.tactica);
-      if (n.tactica === 'ultimato' && (resp === 'recusar' || resp.contra > n.maximo)) return this.falhar(n, `ultimato recusado: o ${cn} retira a oferta`);
+      if (n.tactica === 'ultimato' && (resp === 'recusar' || resp.contra > maxAgora || pedeV > cedeV)) return this.falhar(n, `ultimato recusado: o ${cn} retira a oferta`);
       const maisRondas = rondasNegociador(w, n.comprador);
       if (n.tactica && n.tactica !== 'ultimato' && n.respostas > N.rondas_max + maisRondas + ef.rondas + e.ia.mente.rondasExtra(n.comprador)) return this.falhar(n, 'negociação arrastada: o comprador desiste');
       if (!n.tactica && n.respostas > N.rondas_max + maisRondas) return this.falhar(n, 'negociação arrastada: o comprador desiste');
@@ -905,7 +914,8 @@ export class Mercado {
       // Recusa: o comprador aproxima-se do pedido (metade da distância, pelo menos +x%).
       if (resp === 'recusar') { n.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} recusa (pede ${M(n.pedido)})` }); return this.subir(n, Math.min(n.pedido, Math.max(n.oferta * (1 + N.subida * ef.subida), n.oferta + 0.5 * ef.subida * (n.pedido - n.oferta)))); }
       n.contra = resp.contra;
-      n.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} faz contra-proposta: ${M(resp.contra)}` });
+      n.rondas.push({ dia: n.dia, texto: `${w.clubes[n.vendedor].nome} faz contra-proposta: ${M(resp.contra)}${pedeV ? ` e ${pedeV}% de futura venda` : ''}` });
+      if (pedeV || n.contraVenda) return this.responderVendaFutura(n, resp.contra, pedeV, cedeV, maxAgora);
       return this.subir(n, resp.contra);
     }
     if (n.estado === 'recompra') return this.decidirRecompra(n, rng);
@@ -1025,6 +1035,20 @@ export class Mercado {
       salario: Math.round(this.salarioMercado(j, h, n.dia) / 1000) * 1000, estatuto: ordem < 11 ? 'titular' : ordem < 18 ? 'rotacao' : 'promessa', dia: n.dia, inicio: n.dia, deRecompra: true,
       rondas: [{ dia: n.dia, texto: `${w.clubes[h].nome} exerce a recompra de ${st.nomes[j]} por ${M(rc.preco)} (cláusula do contrato: o jogador não pode recusar)` }] };
     this.negocios.push(r);
+  }
+
+  /** Resposta do comprador a uma contra-proposta nossa com (ou que retira) % de futura venda: paga até ao que pode com a % que cede. Se não
+   *  melhora nada em relação ao que já oferecia, desiste. */
+  private responderVendaFutura(n: Negocio, contra: number, pede: number, cede: number, maxAgora: number) {
+    const cn = this.w.clubes[n.comprador].nome, antes = Math.round(100 * (n.direitosPlano?.vendaFutura ?? 0)), antesV = n.oferta;
+    const nova = Math.round(Math.min(contra, maxAgora) / 10000) * 10000;
+    if (cede === antes && nova <= antesV) return this.falhar(n, `${cn} desiste (máximo ${M(antesV)}${cede ? ` e ${cede}% de futura venda` : ''})`);
+    n.contraVenda = pede;
+    n.direitosPlano = cede ? { vendaFutura: cede / 100, recompra: 0, anosRecompra: 0 } : undefined;
+    n.oferta = nova;
+    const falta = [cede < pede ? `não passa dos ${cede}% de futura venda` : '', nova < Math.round(contra / 10000) * 10000 ? `${cede ? 'com essa percentagem ' : ''}não paga mais` : ''].filter(Boolean).join(' e ');
+    n.rondas.push({ dia: n.dia, texto: `${cn} propõe ${M(nova)}${cede ? ` e ${cede}% de futura venda` : ''}${falta ? `: ${falta}` : ''}` });
+    if (falta) this.util?.avisar(n.dia, `${cn} responde à tua contra-proposta por ${this.w.jogadores!.nomes[n.jogador]}: ${M(nova)}${cede ? ` e ${cede}% de futura venda` : ''} (${falta}).`);
   }
 
   private subir(n: Negocio, nova: number) {
@@ -1189,7 +1213,7 @@ export class Mercado {
       const dc = Math.max(n.dia, this.hoje);
       let ate = fimEmprestimo(w, para, dc, n.emprestimo?.meses);
       if (ate <= dc) ate = fimEmprestimo(w, para, dc);
-      k.emprestimo.set(j, { base: baseEmprestimo(w, j), ovr0: st.ovrNat(j), dono: de, ate, salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, chamar: !!n.emprestimo?.chamar, minutos: n.emprestimo?.minutos ? n.emprestimo.minutos : expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
+      k.emprestimo.set(j, { base: baseEmprestimo(w, j), ovr0: st.ovrNat(j), dono: de, ate, salarioReceptor: n.emprestimo?.salario ?? 1, opcao: n.emprestimo?.opcao ?? 0, obrigacao: !!n.emprestimo?.obrigacao, chamar: !!n.emprestimo?.chamar, ...(n.emprestimo?.opcao && n.emprestimo.vendaFutura ? { vendaFutura: n.emprestimo.vendaFutura } : {}), minutos: n.emprestimo?.minutos ? n.emprestimo.minutos : expD >= MIN.promessa_minima ? Math.round(expD * 100) / 100 : 0 });
       if (n.emprestimo?.taxa) { s.lancar(para, 'aquisicoes', n.emprestimo.taxa, 'taxa de empréstimo'); s.lancar(de, 'transferencias', n.emprestimo.taxa, 'taxa de empréstimo'); n.rondas.push({ dia: n.dia, texto: `taxa de empréstimo: ${M(n.emprestimo.taxa)}` }); }
       this.mover(j, de, para, n.dia);
       this.recalcularFolha(de); this.recalcularFolha(para);
@@ -1240,6 +1264,7 @@ export class Mercado {
           if (pl.vendaFutura > 0) {
             const d = this.direitos.criar(j, 'venda_futura', de, pl.vendaFutura, n.dia, fee, 0, para);
             if (d) n.rondas.push({ dia: n.dia, texto: `cláusula de venda futura: ${Math.round(100 * d.pct)}% da próxima venda pelo ${w.clubes[para].nome} para o ${w.clubes[de].nome}` });
+            if (d && de === this.util?.clube) this.util.avisar(n.dia, `Ficamos com ${Math.round(100 * d.pct)}% da próxima venda de ${st.nomes[j]} pelo ${w.clubes[para].nome}.`);
           }
           if (pl.recompra > 0) {
             const d = this.direitos.criar(j, 'recompra', de, fee * pl.recompra, n.dia, fee, pl.anosRecompra);
@@ -2034,6 +2059,7 @@ export class Mercado {
   comprarEmprestado(j: number, c: number, em: Emprestimo, dia: number, accao: string, rng: Rng, acordo?: { termos: TermosUtilizador; salario: number; estatuto: Negocio['estatuto'] }): Negocio {
     const w = this.w, st = w.jogadores!;
     const n: Negocio = { id: ++this.seq, tipo: 'transferencia', jogador: j, vendedor: em.dono, comprador: c, estado: 'registo', oferta: em.opcao, pedido: em.opcao, maximo: em.opcao, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [{ dia, texto: `${w.clubes[c].nome} ${accao} de compra (${M(em.opcao)})` }] };
+    if (em.vendaFutura) n.direitosPlano = { vendaFutura: em.vendaFutura / 100, recompra: 0, anosRecompra: 0 };
     if (acordo) { n.util = acordo.termos; n.salario = acordo.salario; n.estatuto = acordo.estatuto; }
     this.contratos.emprestimo.delete(j);
     st.clube[j] = em.dono; w.plantel[c] = w.plantel[c].filter((x) => x !== j); w.plantel[em.dono].push(j);

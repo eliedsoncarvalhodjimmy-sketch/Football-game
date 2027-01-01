@@ -23,6 +23,7 @@ import { ESCALOES, LIMITES_JUVENIS } from '../config/academia.ts';
 import { valorMercado, precoPedido } from '../mercado/valor.ts';
 import { salarioPedido } from '../mercado/decisaoJogador.ts';
 import { termosEmprestimoTexto, type NegUtilizador, type EventoMercado } from '../mercado/mercadoUtilizador.ts';
+import type { Negocio } from '../mercado/mercado.ts';
 import { partilhaVenda, type PartilhaVista } from './partilhaVenda.ts';
 import { linhaJogador, type LinhaJogador } from './vistas.ts';
 import { generatePlayerFace } from '../players/faceGenerator.ts';
@@ -60,6 +61,8 @@ export function linhaMercado(w: World, c: number, j: number, dia: number): Linha
 export interface OfertaRecebida { negocio: number; jogador: string; nome: string; pos: string; comprador: string; cores: [string, string]; tipo: string; oferta: number; valor: number; aguarda: boolean; estado: string; rondas: string[];
   /** Outros clubes com % desta venda (ou da opção de compra, num empréstimo). */
   partilha?: PartilhaVista;
+  /** % de futura venda (pontos): a que esta oferta já inclui (ou a da opção de compra) e as que podemos pedir ([0] = já não a podemos ter). */
+  vendaFutura: number; opcoesVenda: number[];
   /** O jogador quer sair e pressiona para ser vendido (19/12/2026). */
   pressao?: boolean;
   /** Pedido de empréstimo (17/12/2026): termos pedidos e durações possíveis com o contrato do jogador. */
@@ -118,9 +121,11 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   }).sort(ordenar).slice(0, LIMITE_LISTA);
   const shortlist = (u?.shortlist ?? []).map((j) => linhaMercado(w, c, j, dia));
   const conhecidos = sc.conhecidos(c).filter((j) => fora(j) && st.clube[j] >= 0 && sc.nivel(c, j, dia) >= 25).map((j) => linhaMercado(w, c, j, dia)).sort(ordenar).slice(0, 250);
+  // Num empréstimo só se mostram as que o clube aceita: lá, um termo a mais faz cair o negócio.
+  const opcoesVenda = (n: Negocio) => { const max = n.aguardaUtilizador && u ? u.maxVendaFutura(n.jogador, n.comprador, n.dia) : 0; return !max ? [0] : n.tipo === 'emprestimo' ? NEG_CLUBE.venda_futura_opcoes.filter((x) => x <= max) : NEG_CLUBE.venda_futura_opcoes; };
   const recebidas: OfertaRecebida[] = m.negocios.filter((n) => n.vendedor === c && n.estado !== 'concluido' && n.estado !== 'falhou').map((n) => ({
     negocio: n.id, jogador: st.ids[n.jogador], nome: st.nomes[n.jogador], pos: POSICOES[st.posNat[n.jogador]], comprador: w.clubes[n.comprador].nome, cores: w.clubes[n.comprador].cores,
-    tipo: n.tipo, oferta: n.oferta, valor: valorMercado(w, n.jogador, dia, e.inflacao), aguarda: !!n.aguardaUtilizador, ...(n.pressao ? { pressao: true } : {}),
+    tipo: n.tipo, oferta: n.oferta, valor: valorMercado(w, n.jogador, dia, e.inflacao), aguarda: !!n.aguardaUtilizador, vendaFutura: n.emprestimo?.vendaFutura ?? Math.round(100 * (n.direitosPlano?.vendaFutura ?? 0)), opcoesVenda: opcoesVenda(n), ...(n.pressao ? { pressao: true } : {}),
     estado: n.aguardaUtilizador ? 'à espera da tua resposta' : n.estado === 'oferta' ? 'oferta' : n.estado === 'termos' ? 'termos com o jogador' : n.estado === 'exames' ? 'exames médicos' : 'registo',
     ...((p) => (p ? { partilha: p } : {}))(n.tipo === 'emprestimo' && !n.emprestimo?.opcao ? null : partilhaVenda(w, n.jogador, c, n.comprador)),
     rondas: n.rondas.slice(-4).map((r) => `${dataPt(r.dia)} · ${r.texto}`),
@@ -130,7 +135,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   // Concluídos recentes com jogadores do utilizador (vendas e saídas).
   for (const n of m.concluidos.slice(-200)) if (n.vendedor === c && dia - n.dia <= 60) recebidas.push({
     negocio: n.id, jogador: st.ids[n.jogador], nome: st.nomes[n.jogador], pos: POSICOES[st.posNat[n.jogador]], comprador: w.clubes[n.comprador].nome, cores: w.clubes[n.comprador].cores,
-    tipo: n.tipo, oferta: n.oferta, valor: 0, aguarda: false, estado: n.estado === 'concluido' ? 'concluído' : `falhou: ${n.motivo ?? ''}`, rondas: n.rondas.slice(-2).map((r) => `${dataPt(r.dia)} · ${r.texto}`),
+    tipo: n.tipo, oferta: n.oferta, valor: 0, aguarda: false, vendaFutura: Math.round(100 * (n.direitosPlano?.vendaFutura ?? 0)), opcoesVenda: [0], estado: n.estado === 'concluido' ? 'concluído' : `falhou: ${n.motivo ?? ''}`, rondas: n.rondas.slice(-2).map((r) => `${dataPt(r.dia)} · ${r.texto}`),
   });
   const FASE: Record<string, string> = { clube: 'a negociar com o clube', jogador: 'a negociar com o jogador', registo: 'exames e registo', concluida: 'concluída', rompeu: 'o clube rompeu', rompeu_jogador: 'o jogador recusou', desistiu: 'terminaste', falhou: 'falhou' };
   const feitas: ResumoNeg[] = (u?.negs ?? []).slice().reverse().slice(0, 30).map((n) => ({

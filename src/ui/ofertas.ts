@@ -22,7 +22,9 @@ const facto = (rot: string, v: string, cor = '') => `<div><small>${rot}</small><
 /** Contra-proposta: o preço (com o que nos fica) ou, num empréstimo, a duração, o salário e a cláusula de compra. */
 function painelContra(o: Oferta): string {
   const id = o.negocio, t = o.emprestimo;
-  if (!t) return `<div class="of-contra"><label>Quanto pedes<input class="inp-eur" data-contra-val="${id}" inputmode="numeric" value="${fE(contraSugerida(o))}"></label>
+  const venda = o.opcoesVenda.length > 1 ? `<label>% de futura venda<select data-contra-vf="${id}">${o.opcoesVenda.map((x) => `<option value="${x}" ${x === o.vendaFutura ? 'selected' : ''}>${x ? `${x}%` : 'Sem percentagem'}</option>`).join('')}</select></label>` : '';
+  if (!t) return `<div class="of-contra ${venda ? 'of-2' : ''}"><label>Quanto pedes<input class="inp-eur" data-contra-val="${id}" inputmode="numeric" value="${fE(contraSugerida(o))}"></label>${venda}
+    ${venda ? '<p class="rot">Recebes essa parte quando o voltarem a vender. Quanto maior for, menos pagam agora.</p>' : ''}
     ${o.partilha ? `<p class="rot" aria-live="polite">Ficas com <b data-contra-fica="${id}" data-f="${1 - o.partilha.total}">${fM(ficaPartilha(o.partilha, contraSugerida(o)))}</b>.</p>` : ''}
     <button class="btn prim" data-resp="${id}:contra">Enviar contra-proposta</button></div>`;
   const opc = <T extends string | number>(vals: T[], sel: T, txt: (x: T) => string) => vals.map((x) => `<option value="${x}" ${x === sel ? 'selected' : ''}>${txt(x)}</option>`).join('');
@@ -30,7 +32,8 @@ function painelContra(o: Oferta): string {
   return `<div class="of-contra of-2"><label>Duração<select data-emp-meses="${id}">${opc(t.duracoes, meses, duracaoTxt)}</select></label>
     <label>Salário que eles pagam<select data-emp-sal="${id}">${opc([0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], Math.min(1, Math.round(t.salario * 10) / 10), (x) => `${Math.round(x * 100)}%`)}</select></label>
     <label>Cláusula de compra<select data-emp-cl="${id}">${opc(['sem', 'opcional', 'obrigatoria'], !t.opcao ? 'sem' : t.obrigacao ? 'obrigatoria' : 'opcional', (x) => (x === 'sem' ? 'Sem cláusula' : x === 'opcional' ? 'Opção' : 'Obrigação'))}</select></label>
-    <label>Valor da cláusula<input class="inp-eur" data-emp-op="${id}" inputmode="numeric" value="${fE(t.opcao || Math.round(o.valor * 1.2 / 1e5) * 1e5)}"></label>
+    <label>Valor da cláusula<input class="inp-eur" data-emp-op="${id}" inputmode="numeric" value="${fE(t.opcao || Math.round(o.valor * 1.2 / 1e5) * 1e5)}"></label>${venda}
+    ${venda ? '<p class="rot">A percentagem só conta se comprarem o jogador. Quanto maior for, menor tem de ser o valor da cláusula.</p>' : ''}
     <button class="btn prim" data-resp="${id}:contra-emp" ${t.duracoes.length ? '' : 'disabled title="O contrato do jogador acaba antes"'}>Enviar contra-proposta</button></div>`;
 }
 
@@ -38,9 +41,10 @@ function cartao(o: Oferta, aberta: boolean): string {
   const t = o.emprestimo, emp = o.tipo === 'emprestimo', dif = o.valor ? Math.round(100 * (o.oferta / o.valor - 1)) : 0;
   const falhou = o.estado.startsWith('falhou'), preco = emp ? t?.opcao ?? 0 : o.oferta;
   const sub = emp ? (t?.opcao ? `opção ${fM(t.opcao)}` : '') : o.partilha && !falhou ? `ficas com ${fM(ficaPartilha(o.partilha, o.oferta))}` : '';
+  const vf = o.vendaFutura && !falhou ? `+ ${o.vendaFutura}% de futura venda` : '';
   const cab = `<button class="of-cab" data-of-abrir="${o.negocio}" aria-expanded="${aberta}">${escudo(o.cores, 34)}
     <span class="of-quem"><b>${esc(o.nome)}</b><small>${esc(o.comprador)}${emp || o.tipo === 'transferencia' ? '' : ` · ${TIPO[o.tipo] ?? o.tipo}`}</small>${o.pressao && o.aguarda ? '<small class="of-sair">Quer sair</small>' : ''}</span>
-    <span class="of-val">${emp ? '<b class="of-emp">Empréstimo</b>' : `<b>${fM(o.oferta)}</b>`}${sub ? `<small>${sub}</small>` : ''}</span><i class="of-seta">${svg('seta')}</i></button>`;
+    <span class="of-val">${emp ? '<b class="of-emp">Empréstimo</b>' : `<b>${fM(o.oferta)}</b>`}${sub ? `<small>${sub}</small>` : ''}${vf ? `<small>${vf}</small>` : ''}</span><i class="of-seta">${svg('seta')}</i></button>`;
   if (!aberta) return `<article class="of">${cab}</article>`;
   const factos = emp && t ? facto('Duração', t.meses ? duracaoTxt(t.meses) : 'Até ao fim da época') + facto('Salário pago', `${Math.round(100 * t.salario)}%`) + facto(t.obrigacao ? 'Obrigação de compra' : 'Opção de compra', t.opcao ? fM(t.opcao) : 'Não')
     : o.valor ? facto('Valor de mercado', fM(o.valor)) + facto('A oferta está', dif === 0 ? 'no valor' : `${Math.abs(dif)}% ${dif > 0 ? 'acima' : 'abaixo'}`, dif >= 0 ? 'pj-bom' : 'pj-mau') : '';

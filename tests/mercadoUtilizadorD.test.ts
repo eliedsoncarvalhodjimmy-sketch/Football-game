@@ -136,4 +136,76 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     expect(msg.linhas.join(' ')).toContain(`20% da venda é do ${nT}`);
     expect(msg.linhas.join(' ')).toMatch(/Faltam 3 parcelas/);
   }, 180000);
+
+  it('contra-proposta com % de futura venda: o comprador aceita, propõe menos ou desiste; a cláusula nasce na venda e paga-se na seguinte', async () => {
+    const a = new Sessao(fonte());
+    const paises = await a.novoMundo(2026);
+    a.comecar(paises.find((p) => p.id === 'por')!.ligas[0].clubes[2].id, { nome: 'Teste', perfilDono: 'dono-banca' });
+    ateJulho(a);
+    const w = a.w!, st = w.jogadores!, m = w.mercado!, u = m.util!, c = a.clube, dia = a.hoje, rng = () => Rng.de(5, 'vf');
+    const comp = w.ligaPorId('ENG1').clubes[3], outro = w.ligaPorId('ENG1').clubes[4], pl = m.plantel(c).sort((x, y) => st.ovrNat(y) - st.ovrNat(x));
+    let id = 8e6;
+    const oferta = (j: number, x: Partial<Negocio> = {}) => { const n: Negocio = { id: ++id, tipo: 'transferencia', jogador: j, vendedor: c, comprador: comp, estado: 'oferta', oferta: 20e6, pedido: 0, maximo: 30e6, salario: st.salario[j], estatuto: 'rotacao', dia, inicio: dia, rondas: [], aguardaUtilizador: true, interesseVisto: true, ...x }; m.negocios.push(n); return n; };
+    const resp = (n: Negocio, resposta: object) => a.comando({ tipo: 'responderOferta', negocio: n.id, resposta: resposta as never });
+    const j = pl[8], lim = u.maxVendaFutura(j, comp, dia), pct = (n: Negocio) => Math.round(100 * (n.direitosPlano?.vendaFutura ?? 0));
+    expect(lim).toBeGreaterThanOrEqual(10); expect(lim % 5).toBe(0);
+    // Cabe no que o comprador pode pagar: aceita os dois termos e o negócio segue.
+    const n = oferta(j);
+    expect(() => resp(n, { contra: 21e6, vendaFutura: 7 })).toThrow(/inválida/);
+    expect(() => resp(n, { contra: 20e6 })).toThrow(/mais dinheiro/);
+    resp(n, { contra: 20e6, vendaFutura: 10 }); // o mesmo dinheiro, mais a percentagem
+    m.ronda(n, rng());
+    expect([n.oferta, pct(n), n.estado]).toEqual([20e6, 10, 'oferta']);
+    const v = vistaMercado(w, c, dia).recebidas.find((x) => x.negocio === n.id)!;
+    expect(v.vendaFutura).toBe(10);
+    expect(u.eventos(dia).some((e) => e.ref === n.id)).toBe(false); // não volta a perguntar
+    m.ronda(n, rng());
+    expect(n.estado).toBe('termos');
+    // Fecha: a cláusula é nossa, e a venda seguinte desse clube paga-a.
+    n.estado = 'registo'; m.concluir(n, rng());
+    expect(m.direitos.de(j).map((d) => [d.tipo, d.clube, d.pct, d.devedor])).toEqual([['venda_futura', c, 0.1, comp]]);
+    expect(u.avisos.at(-1)!.texto).toContain('Ficamos com 10% da próxima venda');
+    const antes = w.economia!.clubes.conta(c, 'venda_futura'), rev: Negocio = { ...n, id: ++id, vendedor: comp, comprador: outro, estado: 'registo', oferta: 40e6, direitosPlano: undefined, rondas: [], util: { parcelas: 'vista', vendaFutura: 0, troca: null, premio: 0, agente: 0, anos: 3, clausula: 0, bonus: null } };
+    m.concluir(rev, rng());
+    expect(w.economia!.clubes.conta(c, 'venda_futura') - antes).toBeCloseTo(4e6, 0);
+    // Quem já recebeu por ele não volta a poder pedi-la.
+    expect(u.maxVendaFutura(j, comp, dia)).toBe(0);
+
+    // No máximo do comprador: cede a percentagem, mas paga menos; volta a perguntar. Sem a percentagem, volta ao preço inteiro.
+    const j2 = pl[9], n2 = oferta(j2, { oferta: 30e6 });
+    resp(n2, { contra: 30e6, vendaFutura: 10 }); m.ronda(n2, rng());
+    expect([n2.oferta, pct(n2)]).toEqual([28.8e6, 10]);
+    m.ronda(n2, rng()); expect(n2.aguardaUtilizador).toBe(true);
+    resp(n2, { contra: 30e6 }); m.ronda(n2, rng()); expect([n2.oferta, pct(n2)]).toEqual([30e6, 0]);
+    m.ronda(n2, rng()); expect(n2.estado).toBe('termos');
+    // Percentagem acima do que ele aceita: fica pelo máximo dele; insistir sem ceder nada faz cair o negócio.
+    const j3 = pl[10], n3 = oferta(j3), l3 = u.maxVendaFutura(j3, comp, dia);
+    resp(n3, { contra: 22e6, vendaFutura: 50 }); m.ronda(n3, rng());
+    expect([n3.oferta, pct(n3)]).toEqual([22e6, l3]);
+    m.ronda(n3, rng()); expect(n3.aguardaUtilizador).toBe(true);
+    resp(n3, { contra: 22e6, vendaFutura: 50 }); m.ronda(n3, rng()); expect(n3.estado).toBe('falhou');
+
+    // Leilão: o outro interessado entra nas condições acordadas, e o preço não passa do que pode pagar com elas.
+    const jL = pl[13], nA = oferta(jL, { direitosPlano: { vendaFutura: 0.1, recompra: 0, anosRecompra: 0 } }), nB = oferta(jL, { comprador: outro, maximo: 40e6 });
+    resp(nA, 'aceitar' as never); m.ronda(nA, rng());
+    expect([nA.estado, nB.estado, pct(nB)]).toEqual(['falhou', 'termos', 10]);
+    expect(nB.oferta).toBeGreaterThan(20e6); expect(nB.oferta).toBeLessThanOrEqual(38.4e6);
+
+    // Empréstimo com opção: a percentagem fica no acordo e só vale se comprarem.
+    const j4 = pl[11]; st.fimContrato[j4] = dia + 3 * 365;
+    const n4 = oferta(j4, { tipo: 'emprestimo', oferta: 0, emprestimo: { salario: 1, opcao: 0, obrigacao: false, meses: 12 } });
+    resp(n4, { emprestimo: { salario: 1, meses: 12, opcao: 1e5, vendaFutura: 10 } }); m.ronda(n4, rng());
+    expect(n4.estado).toBe('termos');
+    m.concluir(n4, rng());
+    const em = m.contratos.emprestimo.get(j4)!; expect(em.vendaFutura).toBe(10); expect(m.direitos.de(j4)).toEqual([]);
+    m.comprarEmprestado(j4, comp, em, dia, 'exerce a opção', rng());
+    expect(m.direitos.de(j4).map((d) => [d.clube, d.pct])).toEqual([[c, 0.1]]);
+
+    // Ecrã: a escolha da percentagem na contra-proposta e a que a oferta já traz.
+    const n5 = oferta(pl[12], { direitosPlano: { vendaFutura: 0.15, recompra: 0, anosRecompra: 0 } });
+    UI_OFERTA.aberta = n5.id; UI_OFERTA.contra = true;
+    const html = htmlMercado(vistaMercado(w, c, dia), { tab: 'ofertas', pesquisa: '', pos: '', idade: '', liga: '', conh: '' });
+    UI_OFERTA.aberta = null; UI_OFERTA.contra = false;
+    for (const x of [`data-contra-vf="${n5.id}"`, '<option value="15" selected>15%', '+ 15% de futura venda']) expect(html).toContain(x);
+  }, 180000);
 });

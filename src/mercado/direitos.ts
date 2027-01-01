@@ -96,6 +96,9 @@ export class Direitos {
     return d;
   }
 
+  /** Quem já recebeu uma % de venda futura por este jogador não pode voltar a tê-la. */
+  podeTer(j: number, clube: number): boolean { return !this.recebeu.has(`${j}|${clube}`); }
+
   /** O que `liquidar` pagaria se o jogador saísse agora com preço (só lê; para mostrar durante a negociação). */
   previsao(j: number, vendedor: number, comprador: number): Partilha[] {
     return this.de(j).filter((d) => d.tipo === 'venda_futura' && !this.extintos.has(d.id) && d.clube !== comprador && d.clube !== vendedor

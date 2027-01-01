@@ -42,8 +42,8 @@ export interface EventoMercado { tipo: 'oferta' | 'recompra' | 'aviso'; dia: num
 export interface PropostaClube { valor: number; vendaFutura: number; parcelas: string; troca: number | null }
 /** Termos de um empréstimo (17/12/2026): % do salário paga por quem recebe, cláusula de compra (0 = sem; obrigatória ou
  *  opcional) e duração em meses (6 a 24; sem ela, até ao fim da época). */
-export interface PropostaEmprestimo { salario: number; opcao: number; obrigacao?: boolean; meses?: number }
-export type RespostaOferta = 'aceitar' | 'recusar' | { contra: number } | { emprestimo: PropostaEmprestimo };
+export interface PropostaEmprestimo { salario: number; opcao: number; obrigacao?: boolean; meses?: number; /** % de futura venda se comprarem (pontos; 01/01/2027). */ vendaFutura?: number }
+export type RespostaOferta = 'aceitar' | 'recusar' | { contra: number; /** % de futura venda que pedimos (pontos; 01/01/2027). */ vendaFutura?: number } | { emprestimo: PropostaEmprestimo };
 export interface Bonus { tipo: (typeof NJ.bonus_tipos)[number]; modo: (typeof NJ.bonus_modos)[number]; n: number; valor: number }
 export interface PropostaJogador { papel: Papel; anos: number; salario: number; premio: number; agente: number; clausula: number; bonus: Bonus | null }
 
@@ -101,9 +101,9 @@ export interface NegUtilizador {
 }
 
 /** Termos de um empréstimo numa frase (duração, % do salário, cláusula de compra). */
-export function termosEmprestimoTexto(t: { salario: number; opcao: number; obrigacao?: boolean; meses?: number; taxa?: number; minutos?: number; chamar?: boolean } | undefined | null): string {
+export function termosEmprestimoTexto(t: { salario: number; opcao: number; obrigacao?: boolean; meses?: number; taxa?: number; minutos?: number; chamar?: boolean; vendaFutura?: number } | undefined | null): string {
   if (!t) return 'até ao fim da época';
-  return `${t.meses ? `${t.meses} meses` : 'até ao fim da época'} · paga ${Math.round(t.salario * 100)}% do salário${t.opcao ? ` · ${t.obrigacao ? 'obrigação' : 'opção'} de compra de ${fE(t.opcao)}` : ''}${t.taxa ? ` · taxa de ${fE(t.taxa)}` : ''}${t.minutos ? ` · ${Math.round(100 * t.minutos)}% dos minutos` : ''}${t.chamar ? ' · podes chamá-lo em Janeiro' : ''}`;
+  return `${t.meses ? `${t.meses} meses` : 'até ao fim da época'} · paga ${Math.round(t.salario * 100)}% do salário${t.opcao ? ` · ${t.obrigacao ? 'obrigação' : 'opção'} de compra de ${fE(t.opcao)}${t.vendaFutura ? ` com ${t.vendaFutura}% de futura venda` : ''}` : ''}${t.taxa ? ` · taxa de ${fE(t.taxa)}` : ''}${t.minutos ? ` · ${Math.round(100 * t.minutos)}% dos minutos` : ''}${t.chamar ? ' · podes chamá-lo em Janeiro' : ''}`;
 }
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -292,13 +292,24 @@ export class MercadoUtilizador {
     return Math.min(1, NE.salario_base + (top.includes(j) ? NE.salario_titular : 0) + NE.salario_por_ano_extra * Math.max(0, meses - 12) / 12);
   }
 
+  /** % de futura venda (pontos) que o comprador aceita dar-nos por j, no máximo; 0 se já não a podemos ter. */
+  maxVendaFutura(j: number, comprador: number, dia: number): number {
+    const V = NC.venda_futura_comprador, st = this.st, idade = st.idade(j, dia);
+    if (!this.m.direitos.podeTer(j, this.clube)) return 0;
+    const x = V.base + (V.arquetipo[this.w.economia!.ia?.arquetipo[comprador] ?? ''] ?? 0)
+      + (idade <= V.jovem_idade && st.pot[j] - st.ovrNat(j) >= V.jovem_margem ? V.jovem : 0) + (idade >= V.veterano_idade ? V.veterano : 0);
+    return Math.max(V.minimo, Math.min(V.maximo, x));
+  }
+
   /** Contra-proposta do utilizador a um pedido de empréstimo recebido: porque o clube que pede a recusa (null = aceita). */
   recusaContraEmprestimo(n: Negocio, t: PropostaEmprestimo): string | null {
     const ofereceu = n.emprestimo?.salario ?? 1;
     if (t.salario > Math.min(1, ofereceu + NE.contra_salario_margem) + 1e-9) return `paga no máximo ${Math.round(Math.min(1, ofereceu + NE.contra_salario_margem) * 100)}% do salário`;
     if (t.opcao > 0) {
       const valor = valorMercado(this.w, n.jogador, n.dia, this.w.economia!.inflacao);
-      const max = (t.obrigacao ? NE.contra_obrigacao_maxima : NE.contra_opcao_maxima) * valor;
+      const vf = t.vendaFutura ?? 0, lim = this.maxVendaFutura(n.jogador, n.comprador, n.dia);
+      if (vf > lim) return `aceita no máximo ${lim}% de futura venda`;
+      const max = (t.obrigacao ? NE.contra_obrigacao_maxima : NE.contra_opcao_maxima) * valor * (1 - vf * NC.venda_futura_por_ponto);
       if (t.opcao > max) return `a ${t.obrigacao ? 'obrigação' : 'opção'} de compra vai no máximo a ${fE(r4(max))}`;
       if (t.obrigacao && this.w.economia!.clubes.caixa[n.comprador] < t.opcao) return 'não tem dinheiro para a obrigação de compra';
     }
@@ -915,7 +926,7 @@ export class MercadoUtilizador {
     const out: EventoMercado[] = [];
     for (const n of m.negocios) if (n.vendedor === this.clube && n.aguardaUtilizador && n.estado === 'oferta') out.push({
       tipo: 'oferta', dia: n.dia, ref: n.id, decisoes: ['aceitar', 'recusar', 'contra'],
-      texto: n.tipo === 'emprestimo' ? `O ${w.clubes[n.comprador].nome} pede ${st.nomes[n.jogador]} emprestado (${termosEmprestimoTexto(n.emprestimo)}).` : `O ${w.clubes[n.comprador].nome} oferece ${M(n.oferta)} por ${st.nomes[n.jogador]}.${this.parteDeOutros(n)}`,
+      texto: n.tipo === 'emprestimo' ? `O ${w.clubes[n.comprador].nome} pede ${st.nomes[n.jogador]} emprestado (${termosEmprestimoTexto(n.emprestimo)}).` : `O ${w.clubes[n.comprador].nome} oferece ${M(n.oferta)} por ${st.nomes[n.jogador]}${n.direitosPlano?.vendaFutura ? ` e ${Math.round(100 * n.direitosPlano.vendaFutura)}% de futura venda` : ''}.${this.parteDeOutros(n)}`,
     });
     for (const p of this.recomprasPendentes()) out.push({
       tipo: 'recompra', dia, ref: p.negocio, decisoes: ['exercer', 'recusar'],
@@ -960,12 +971,15 @@ export class MercadoUtilizador {
   responder(id: number, r: RespostaOferta) {
     const n = this.m.negocios.find((x) => x.id === id && x.vendedor === this.clube && x.estado === 'oferta');
     if (!n) throw new Error('A oferta já não está activa.');
+    const vf = typeof r === 'object' ? ('emprestimo' in r ? r.emprestimo.vendaFutura : r.vendaFutura) ?? 0 : 0;
+    if (!NC.venda_futura_opcoes.includes(vf)) throw new Error('Percentagem de futura venda inválida.');
+    if (vf && !this.m.direitos.podeTer(n.jogador, this.clube)) throw new Error('Já recebemos uma percentagem da venda deste jogador: não podemos voltar a tê-la.');
     if (typeof r === 'object' && 'emprestimo' in r) {
       if (n.tipo !== 'emprestimo') throw new Error('Não é um pedido de empréstimo.');
       const t = r.emprestimo;
       if (!(t.salario >= 0 && t.salario <= 1) || (t.meses !== undefined && !NE.duracoes.includes(t.meses)) || !(t.opcao >= 0)) throw new Error('Termos do empréstimo inválidos.');
       if (this.st.fimContrato[n.jogador] < fimEmprestimo(this.w, n.comprador, n.dia, t.meses)) throw new Error('O contrato do jogador acaba antes do fim do empréstimo: escolhe uma duração mais curta.');
-    } else if (typeof r === 'object' && !(r.contra > n.oferta)) throw new Error('A contra-proposta tem de ser maior do que a oferta.');
+    } else if (typeof r === 'object' && !(r.contra > n.oferta || (r.contra > 0 && vf > Math.round(100 * (n.direitosPlano?.vendaFutura ?? 0))))) throw new Error('A contra-proposta tem de pedir mais dinheiro ou uma percentagem de futura venda maior.');
     this.respostas.set(id, r);
     n.aguardaUtilizador = false;
   }
