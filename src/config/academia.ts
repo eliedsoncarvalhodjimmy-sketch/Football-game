@@ -291,8 +291,8 @@ export const CHEFE_JUVENIL = {
   contrato: { anos_menor: 3, ate_idade: 23, minimo: 2, anos: 4 },
   /** Abordagem de outro clube: dias para decidir, quantas ao mesmo tempo, intervalo entre avisos; probabilidade de o jovem
    *  assinar connosco = base − por ponto de reputação a mais do outro clube − por ponto de ambição acima de 10 + chefe (e −1..1). */
-  /** Sondagens: todos os meses, neste dia, a probabilidade de um clube se preparar para abordar um dos nossos jovens com futuro que
+  /** Sondagens: todos os meses, neste dia, a probabilidade de um clube se preparar para abordar um dos nossos jovens que lhe serve e que
    *  esteja sem contrato profissional ou nos últimos 6 meses dele; o clube tem reputação ≥ a nossa − margem; peso de um destaque. */
-  sondagem: { dia: 12, chance: 0.3, margem_reputacao: 4, peso_destaque: 3 },
+  sondagem: { dia: 12, chance: 0.35, margem_reputacao: 12, peso_destaque: 3 },
   abordagem: { prazo_dias: 7, maximo: 3, intervalo_dias: 5, base: 0.9, por_reputacao: 0.008, por_ambicao: 0.015, por_chefe: 0.08, minimo: 0.3, maximo_p: 0.97, /** A partir daqui «deve assinar»; abaixo do 2.º «inclina-se a sair». */ nivel: [0.75, 0.5] as [number, number], registo: 30 },
 };

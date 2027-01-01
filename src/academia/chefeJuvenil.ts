@@ -171,15 +171,17 @@ export function sondagens(w: World, c: number, dia: number): Abordagem | null {
   const rng = Rng.de(w.semente, 'sondagem', c, dia);
   if (!rng.chance(S.chance)) return null;
   const livre = (j: number) => !(st.salario[j] > 0) || (st.fimContrato[j] > dia && (st.fimContrato[j] - dia) / 30 <= CONTRATO_J.pre_contrato_meses);
-  const js = ac.jovens(c).filter((j) => nosso(w, j, c) && st.idade(j, dia) >= AL.idade[0] && livre(j) && !m.util?.activa(j) && interessa(w, j, c, dia)).sort((a, b) => a - b);
+  // Conta servirem ao clube que os quer, mesmo que aqui não tenham futuro (aí o chefe aconselha a deixar ir).
+  const pais = w.clubes[c].pais, alvo = new Map<number, number>();
+  for (let i = 0; i < w.clubes.length; i++) if (i !== c && w.liga[i] >= 0 && w.reputacao[i] >= w.reputacao[c] - S.margem_reputacao && !proibicaoContratar(e, i)) alvo.set(i, ovrAlvoClube(w, i) - AL.margem_potencial);
+  // Menor de 18 anos: só um clube do mesmo país (regra da FIFA para menores).
+  const quer = (i: number, j: number) => st.pot[j] >= alvo.get(i)! && (w.clubes[i].pais === pais || st.idade(j, dia) >= 18);
+  const js = ac.jovens(c).filter((j) => nosso(w, j, c) && st.idade(j, dia) >= AL.idade[0] && livre(j) && !m.util?.activa(j) && [...alvo.keys()].some((i) => quer(i, j))).sort((a, b) => a - b);
   const peso = (j: number) => (1 + Math.max(0, st.pot[j] - ac.potencialEsperado(c, dia))) * (ac.destaques.has(j) ? S.peso_destaque : 1);
   let x = rng.next() * js.reduce((t, j) => t + peso(j), 0);
   const j = js.find((k) => (x -= peso(k)) <= 0);
   if (j === undefined) return null;
-  // Menor de 18 anos: só um clube do mesmo país (regra da FIFA para menores).
-  const pais = w.clubes[c].pais, menor = st.idade(j, dia) < 18;
-  const cs = w.clubes.map((_, i) => i).filter((i) => i !== c && w.liga[i] >= 0 && w.reputacao[i] >= w.reputacao[c] - S.margem_reputacao && (!menor || w.clubes[i].pais === pais)
-    && st.pot[j] >= ovrAlvoClube(w, i) - AL.margem_potencial && !proibicaoContratar(e, i) && elegivel(w, i, j));
+  const cs = [...alvo.keys()].filter((i) => quer(i, j) && elegivel(w, i, j));
   return cs.length ? avisarAbordagem(w, j, cs[rng.int(0, cs.length - 1)], dia, st.salario[j] > 0 ? 'fim_contrato' : 'sem_contrato') : null;
 }
 
