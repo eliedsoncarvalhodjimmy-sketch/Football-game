@@ -8,6 +8,8 @@ import { cargaEm, interpolar, limiteMinutos } from './carga.ts';
 import { pesarCandidato } from './onze.ts';
 import { sector } from './criterio.ts';
 import type { PlayerStore } from '../players/store.ts';
+import { pesoJuventude } from './juventude.ts';
+import { JUVENTUDE_ONZE } from '../config/juventudeOnze.ts';
 import type { Lado } from './rapido.ts';
 import type { World } from '../engine/world.ts';
 
@@ -135,6 +137,12 @@ export function frasesCarga(w: World, meu: Lado, adv: Lado, dia: number, golos: 
     if (v) out.push(`A viagem de ${Math.round(v.km).toLocaleString('pt-PT')} km${v.fusos > 2 ? ` e ${v.fusos} fusos` : ''} pesou: começámos com ${pct(ef)}% a menos de rendimento.`);
     if (out.length < F.maximo && (c < LEITURA.verde || !v)) out.push(ritmo ? `Faltou ritmo de jogo a ${xs.filter((q) => q.x.r < EF.ritmo[EF.ritmo.length - 1][0]).length} titulares: −${pct(ef)}% de rendimento.` : c < LEITURA.verde ? `Entrámos cansados, com condição média de ${Math.round(c)}${v ? '' : ` (−${pct(ef)}% de rendimento)`}; ${st.nomes[pior.j]} foi quem mais sentiu (${Math.round(pior.x.c)}).`
       : `A equipa sente a carga das últimas semanas: −${pct(ef)}% de rendimento.`);
+  }
+  // Onze muito jovem sem líderes (01/01/2027): explica-se quando o dia correu mal.
+  const jv = meu.parcelas.juventude ?? 0;
+  if (out.length < F.maximo && -jv / JUVENTUDE_ONZE.rendimento >= JUVENTUDE_ONZE.avisa && golos[0] < golos[1] && (meu.parcelas.consistencia ?? 0) < 0) {
+    const p = pesoJuventude(st, meu.escolha.onze.jogadores, dia);
+    out.push(`A equipa foi irregular: ${p.jovens} titulares até aos ${JUVENTUDE_ONZE.idade} anos e ${p.lider >= 0 ? 'pouca liderança à volta deles' : 'ninguém experiente a guiá-los'}.`);
   }
   const ea = adv.parcelas.carga ?? 0;
   if (out.length < F.maximo && ea <= -F.minimo && ea <= ef - F.diferenca && golos[0] >= golos[1]) out.push(adv.viagem ? 'O adversário acusou a viagem distante.' : 'O adversário chegou mais cansado do que nós.');

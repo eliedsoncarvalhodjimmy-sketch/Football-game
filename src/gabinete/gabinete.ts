@@ -23,6 +23,8 @@ import { FASES_CT } from '../config/match2d/ct.ts';
 import { ATRIBUTOS, IDX, N_ATR } from '../config/atributos.ts';
 import { chamados } from '../match/criterio.ts';
 import { orientacaoCompleta } from '../match/rapido.ts';
+import { pesoJuventude } from '../match/juventude.ts';
+import { JUVENTUDE_ONZE } from '../config/juventudeOnze.ts';
 import { avisosCarga } from '../match/avisosCarga.ts';
 import { avisar } from '../match/registoCarga.ts';
 import { AVISOS_CARGA } from '../config/profundidade.ts';
@@ -445,6 +447,8 @@ export class Gabinete {
     if (cx.viagem) linhas.push(`Viagem distante: ${Math.round(cx.viagem.km).toLocaleString('pt-PT')} km até ${nomePais(cx.viagem.para)}${cx.viagem.fusos >= 1 ? ` (${Math.round(cx.viagem.fusos)} fuso${Math.round(cx.viagem.fusos) === 1 ? '' : 's'})` : ''}, ${NIVEIS_VIAGEM[cx.viagem.nivel].nome.toLowerCase()}.`);
     const jovem = onze.find((x) => st.idade(x, dia) <= 20);
     if (jovem !== undefined) linhas.push(`${st.nomes[jovem]} (${Math.floor(st.idade(jovem, dia))} anos) merece a oportunidade.`);
+    const jv = pesoJuventude(st, onze, dia);
+    if (jv.peso >= JUVENTUDE_ONZE.avisa) linhas.push(`Temos ${jv.jovens} titulares até aos ${JUVENTUDE_ONZE.idade} anos e ${jv.lider >= 0 ? 'pouca liderança experiente ao lado deles' : 'ninguém experiente ao lado deles'}: contem com mais altos e baixos. Um ou dois jogadores com ${JUVENTUDE_ONZE.experiente} anos ou mais e boa Liderança ajudavam a dar regularidade.`);
     // Prompt 31: preparação por fase, o que a análise encontrou e quem está em risco.
     const sf = staffDoJogo(w, { clube: c, escolha: e, mod: 0 } as unknown as Lado, adv, dia, j.casa === c);
     if (sf) {

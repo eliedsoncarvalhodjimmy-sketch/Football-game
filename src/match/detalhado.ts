@@ -20,6 +20,7 @@ import type { PlayerStore } from '../players/store.ts';
 import type { Lado } from './rapido.ts';
 import { COMPOSICAO_DETALHADO, LANCAMENTO_LONGO_MINIMO } from '../config/accoes.ts';
 import { valorAccao, escolherMarcador, type CacheAccoes } from './accoes.ts';
+import { JUVENTUDE_ONZE } from '../config/juventudeOnze.ts';
 import { factorFaltas, desvioConsistencia, factorImportante, factorDeterminacao, factorLideranca, factorComunicacao, probErro, probSocar, factorCriatividade, perdaCriatividade, factorExcentricidade } from './efeitos.ts';
 import type { IdAccao } from '../config/accoes.ts';
 
@@ -144,11 +145,14 @@ function actores(st: PlayerStore, lado: Lado, mod: number, casa: boolean, rng: R
   // Liderança do capitão (o maior do onze): todos jogam um pouco acima (ou abaixo).
   const lid = factorLideranca(Math.max(...e.onze.jogadores.map((j) => st.atr[j * N_ATR + IDX.lid])));
   const C = COMPOSICAO_DETALHADO;
+  // Onze muito jovem sem líderes experientes (01/01/2027): como no modo rápido (src/match/juventude.ts).
+  const pj = -(lado.parcelas.juventude ?? 0) / JUVENTUDE_ONZE.rendimento, jovens = new Set(pj ? lado.jovens : []);
+  const grupo = pj ? (lado.parcelas.juventude ?? 0) + rng.normal(0, JUVENTUDE_ONZE.desvio_grupo * pj) : 0;
   return e.onze.jogadores.map((j, s) => {
     const papel = e.onze.papeis[s];
     const l = e.onze.formacao.lugares[s];
     // Consistência (rendimento do dia) e jogos importantes (finais, derbies), por jogador.
-    const dia = 1 + rng.normal(0, desvioConsistencia(st.oculto(j, 'cst'))) + (importante ? factorImportante(st.oculto(j, 'jim')) : 0);
+    const dia = 1 + grupo + rng.normal(0, desvioConsistencia(st.oculto(j, 'cst')) * (jovens.has(j) ? 1 + JUVENTUDE_ONZE.desvio_jovem * pj : 1)) + (importante ? factorImportante(st.oculto(j, 'jim')) : 0);
     const f = lado.ratings.factores[s] * (1 + mod) * (1 + lid) * dia;
     const c = CONTRIBUICAO[PAPEIS[papel].id] ?? {};
     const v = (x: number) => x * f + bonus;

@@ -38,6 +38,8 @@ import { escolherOnze, tendenciaRodar, type EscolhaOnze, type OrientacaoOnze, ty
 import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import { pontuacao, type RatingsEquipa } from './ratings.ts';
 import { valorAccao } from './accoes.ts';
+import { pesoJuventude } from './juventude.ts';
+import { JUVENTUDE_ONZE } from '../config/juventudeOnze.ts';
 import { factorFaltas, factorRiscoLesao, factorDuracaoLesao, factorLideranca, factorImportante, factorAdaptabilidade, desvioConsistencia } from './efeitos.ts';
 import { POSICOES as POS_IDX } from '../config/papeis.ts';
 import type { PlayerStore } from '../players/store.ts';
@@ -60,6 +62,8 @@ export interface Lado {
   /** Prompt 32: viagem distante, próximo jogo e limites de minutos deste lado. */
   /** Prompt 35: público do jogo face ao habitual em casa (multiplica pouco os golos da casa; 1 = o habitual). */
   ambiente?: number;
+  /** Jovens de um onze muito jovem sem líderes experientes: variam mais (src/match/juventude.ts). */
+  jovens?: number[];
   viagem?: ViagemClube | null; proximos?: readonly ProximoJogo[]; importancia?: number; limite?: (j: number) => number; perfil?: string;
   /** O que pesou na escolha e quem podia ser escolhido (para explicar as alterações). */
   orient?: OrientacaoOnze; convocaveis?: readonly number[];
@@ -142,10 +146,14 @@ export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia, viagem);
   const corr = w.motor!.correcao[c] ?? 0;
   // Consistência (Prompt 13): o rendimento do onze varia de jogo para jogo (média dos desvios ÷ √11), média 1.
-  const dc = escolha.onze.jogadores.reduce((x, j) => x + desvioConsistencia(st.oculto(j, 'cst')), 0) / escolha.onze.jogadores.length / Math.sqrt(escolha.onze.jogadores.length);
+  // Onze muito jovem sem líderes experientes (01/01/2027): cada jovem varia mais e o grupo inteiro pode ter um dia mau.
+  const jv = pesoJuventude(st, escolha.onze.jogadores, dia), nJ = escolha.onze.jogadores.length;
+  const dInd = escolha.onze.jogadores.reduce((x, j) => x + desvioConsistencia(st.oculto(j, 'cst')) * (jv.peso && st.idade(j, dia) < JUVENTUDE_ONZE.idade + 1 ? 1 + JUVENTUDE_ONZE.desvio_jovem * jv.peso : 1), 0) / nJ / Math.sqrt(nJ);
+  const dc = jv.peso ? Math.hypot(dInd, JUVENTUDE_ONZE.desvio_grupo * jv.peso) : dInd;
   parcelas.consistencia = clamp(rng.normal(0, dc), -3 * dc, 3 * dc);
-  const f = (1 + total) * (1 + parcelas.forma_epoca) * (1 + parcelas.consistencia);
-  return { clube: c, escolha, ratings, mod: total, parcelas, forcaAtaque: (ratings.forcaAtaque + corr) * f, forcaDefesa: (ratings.forcaDefesa + corr) * f, viagem, proximos, importancia, limite: orient.limite, perfil: t.perfil, orient, convocaveis: plantel };
+  if (jv.peso) parcelas.juventude = -JUVENTUDE_ONZE.rendimento * jv.peso;
+  const f = (1 + total) * (1 + parcelas.forma_epoca) * (1 + parcelas.consistencia) * (1 + (parcelas.juventude ?? 0));
+  return { clube: c, escolha, ratings, mod: total, parcelas, ...(jv.peso ? { jovens: escolha.onze.jogadores.filter((j) => st.idade(j, dia) < JUVENTUDE_ONZE.idade + 1) } : {}), forcaAtaque: (ratings.forcaAtaque + corr) * f, forcaDefesa: (ratings.forcaDefesa + corr) * f, viagem, proximos, importancia, limite: orient.limite, perfil: t.perfil, orient, convocaveis: plantel };
 }
 
 /** Prepara os dois lados de um jogo e aplica os estilos tácticos (adequação e neutralização). */
@@ -410,6 +418,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
   // Os suspensos que não jogaram cumprem um jogo de castigo.
   const jogaram = new Set(parts.map((p) => p.j));
   for (const L of [w.plantel[lado.clube], w.academia?.sub21[lado.clube], w.academia?.sub18[lado.clube]]) if (L) for (const j of L) if (st.suspensao[j] > 0 && !jogaram.has(j) && !r.vermelhos.includes(j)) st.suspensao[j]--;
+  const pesoJ = -(lado.parcelas.juventude ?? 0) / JUVENTUDE_ONZE.rendimento;
   // Lesões, condição, notas, moral, forma, entrosamento, estatísticas.
   const res = golos > sofridos ? 1 : golos < sofridos ? -1 : 0;
   // Moral (Prompt 31): a gestão de pessoas abranda as quedas, a motivação apressa o regresso ao normal; a palestra pode correr bem ou mal.
@@ -455,7 +464,7 @@ export function registarLado(w: World, lado: Lado, golos: number, sofridos: numb
     let nota = 6.6 + 0.3 * res + 0.9 * nGol + 0.5 * nAss;
     if (defensivo) nota += sofridos === 0 ? (p.pos === 'GR' ? 0.6 : 0.4) : -0.2 * sofridos * (p.pos === 'GR' ? 1.5 : 1);
     if (r.vermelhos.includes(j)) nota -= 1.5;
-    nota += rng.normal(0, 0.6 * (1.3 - (st.oculto(j, 'cst') / 20) * 0.6));
+    nota += rng.normal(0, 0.6 * (1.3 - (st.oculto(j, 'cst') / 20) * 0.6) * (pesoJ && st.idade(j, dia) < JUVENTUDE_ONZE.idade + 1 ? 1 + JUVENTUDE_ONZE.nota * pesoJ : 1));
     nota = clamp(nota, 3, 10);
     // Jogo 2D (17/12/2026): a nota é a do jogo, a mesma que o centro de jogo mostrou.
     const nd = d?.notas?.find((x) => x[0] === j);
