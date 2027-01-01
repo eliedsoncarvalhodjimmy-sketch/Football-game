@@ -15,8 +15,8 @@ beforeAll(async () => { w = await mundo(); m = w.mercado!; m.direitos.verificar 
 /** Clube de uma liga pela posição na reputação (0 = o maior). */
 const clube = (liga: string, k: number) => [...w.ligaPorId(liga).clubes].sort((a, b) => w.reputacao[b] - w.reputacao[a])[k];
 const jovem = (c: number) => m.plantel(c).filter((j) => w.jogadores!.idade(j, dia0) <= 21).sort((a, b) => w.jogadores!.ovrNat(b) - w.jogadores!.ovrNat(a))[0];
-/** Recebido por um clube (rubrica de transferências) mais o que ainda lhe chega em parcelas. */
-const recebido = (c: number) => w.economia!.clubes.conta(c, 'transferencias') + m.parcelas.filter((p) => p.recebedor === c).reduce((a, p) => a + p.valor, 0);
+/** Recebido por um clube (transferências e % de vendas futuras, que desde 01/01/2027 têm rubrica própria) mais o que ainda lhe chega em parcelas. */
+const recebido = (c: number) => w.economia!.clubes.conta(c, 'transferencias') + w.economia!.clubes.conta(c, 'venda_futura') + m.parcelas.filter((p) => p.recebedor === c).reduce((a, p) => a + p.valor, 0);
 const VISTA: TermosUtilizador = { parcelas: 'vista', vendaFutura: 0, troca: null, premio: 0, agente: 0, anos: 3, clausula: 0, bonus: null };
 let seq = 9e6;
 /** Uma venda concluída (sem sorteios: à vista, ou com os termos dados). */
@@ -69,6 +69,9 @@ describe('direitos futuros (Prompt 6, Bloco A)', () => {
     expect(pT.length).toBe(3);
     expect(pT.map((p) => p.dia)).toEqual(pV.map((p) => p.dia));
     for (let k = 0; k < 3; k++) expect(pT[k].valor / pV[k].valor).toBeCloseTo(0.2 / 0.8, 6);
+    // 01/01/2027: a parte do beneficiário vai para «% Venda de Jogador», com o nome do jogador e a parcela.
+    expect(pT.map((p) => p.vf)).toEqual([1, 2, 3].map((k) => ({ nome: w.jogadores!.nomes[j], k, n: 3 }))); expect(pV.every((p) => !p.vf)).toBe(true);
+    expect(w.economia!.clubes.conta(titular, 'venda_futura')).toBeGreaterThan(0);
   });
 
   it('venda forçada, opção de compra de empréstimo e clube sem liga: todas pagam pela mesma liquidação', () => {

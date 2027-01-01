@@ -1859,3 +1859,9 @@ td.q { white-space: normal; }
 .abo-op.on { border-color: var(--bom); } .abo-op small { color: var(--suave); }
 .abo-op > i { position: absolute; top: 12px; right: 14px; font-style: normal; font-size: 11px; color: var(--bom); }
 .abo-j + .abo-j { border-top: 1px solid var(--linha); margin-top: 10px; padding-top: 10px; }
+/* Resumo do exercício (director financeiro). */
+.cts { display: grid; gap: 18px; margin: 12px 0; } .cts h4 { margin: 0 0 6px; font-size: 13px; }
+.cts-par { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.cts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .cts li { position: relative; padding-left: 20px; line-height: 1.45; }
+.cts li::before { position: absolute; left: 0; font-weight: 700; } .cts .bom li::before { content: '+'; color: var(--bom); } .cts .mau li::before { content: '−'; color: var(--mau); }
+.cts-par .bom h4, .cts b.bom { color: var(--bom); } .cts-par .mau h4, .cts b.mau { color: var(--mau); } .cts .linha-kv b { white-space: nowrap; }

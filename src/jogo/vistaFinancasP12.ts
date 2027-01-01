@@ -14,7 +14,7 @@ import { projectar, saldoEFolego, directivaVendas, type Projeccao } from '../eco
 import { capacidadeRestante } from '../club/financas.ts';
 
 export const NOME_CAT: Record<string, string> = {
-  tv: 'Direitos de TV', bilhetes_epoca: 'Bilhetes de época', quotas: 'Quotas de sócios', bilheteira: 'Bilheteira (avulsos)', hospitalidade: 'Hospitalidade', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', outras: 'Outras receitas',
+  tv: 'Direitos de TV', bilhetes_epoca: 'Bilhetes de época', quotas: 'Quotas de sócios', bilheteira: 'Bilheteira (avulsos)', hospitalidade: 'Hospitalidade', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', venda_futura: '% Venda de Jogador', outras: 'Outras receitas',
   salarios: 'Salários dos jogadores', staff: 'Treinador e equipa técnica', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Imposto sobre o lucro (10 de Junho)', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
   operacionais: 'Custos operacionais (energia, segurança, seguros, eventos, IT, marketing)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
   emprestimos: 'Empréstimos recebidos', capital: 'Capital e doações', amortizacao: 'Amortização de dívida', ajustes: 'Ajustes',

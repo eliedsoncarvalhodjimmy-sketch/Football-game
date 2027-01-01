@@ -1,5 +1,7 @@
 // Ecrã "Reuniões" (14/12/2026): a reunião de pré-temporada com o treinador (e o chefe de recrutamento) e as mensagens
 // do gabinete (antevisões, análises, pedidos, alvos, jovens, alertas).
+import { UI_ESCRITORIO } from './ecrasA4.ts';
+import type { ResumoFinanceiro } from '../economia/resumoFinanceiro.ts';
 import type { VistaAbordagem } from '../academia/chefeJuvenil.ts';
 import { entradaBilhetes, eventoBilhetes, htmlBilhetes, htmlResultado } from './cartaoBilhetes.ts';
 import { lerFreqFinais, mostrarFinais } from '../competicoes/finaisUefa/frequencia.ts';
@@ -28,10 +30,10 @@ export interface UiReunioes { rasc: LinhaRasc[] | null; chave: string; filtro: '
   nMsg?: number }
 export const uiReunioesInicial = (): UiReunioes => ({ rasc: null, chave: '', filtro: 'todas', obj: null, objChave: '', objArea: 'nacional' });
 
-interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irTactica: () => void }
+interface Ctx { UI: { vista: Vista | null; reunioes: UiReunioes }; comando: (c: Comando) => Promise<boolean>; carregarVista: () => Promise<void>; desenharVista: (alvo: HTMLElement) => void; irPara: (ecra: string) => void; irTactica: () => void }
 let X: Ctx;
 export function ligarReunioes(c: Ctx) { X = c; }
-export const SELECTOR_REU = ['abordar', 'ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-mais', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
+export const SELECTOR_REU = ['ver-balanco', 'abordar', 'ped-resp', 'ped-bonus', 'pre-tirar', 'pre-mais', 'pre-repor', 'pre-aprovar', 'reu-filtro', 'reu-mais', 'reu-aceitar', 'reu-alterar', 'reu-arq', 'reu-del', 'reu-arq-todas', 'reu-del-todas', 'obj-repor', 'obj-aprovar', 'obj-area', 'pm-foco', 'pm-aprovar', 'patroc', 'fincand', 'bilp', 'bilok'].map((k) => `[data-${k}]`).join(',');
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const av = (p: PessoaVista | null, t = 44) => !p ? '' : p.foto ? `<img class="avatar" src="${p.foto}" alt="" style="width:${t}px;height:${t}px;object-fit:cover">`
@@ -247,8 +249,18 @@ export function htmlAbordagem(a: VistaAbordagem): string {
   return `<div class="abo">${op('contrato', 'Oferecer contrato', a.contrato, `${esc(a.nome.split(' ').at(-1) ?? a.nome)} ${a.resposta}`)}${op('deixar', 'Deixar ir', `${a.compensacao} de compensação`, a.sai.charAt(0).toUpperCase() + a.sai.slice(1))}</div>`;
 }
 
+/** Resumo do exercício: o saldo, o que correu bem e mal, o que não se repete e o que foi para impostos; o botão abre o Balanço final. */
+export function htmlContas(r: ResumoFinanceiro): string {
+  const v = (x: number, sinal = false) => `<b class="num ${x < 0 ? 'mau' : sinal ? 'bom' : ''}">${x < 0 ? '−' : sinal && x > 0 ? '+' : ''}${fMi(Math.abs(x))}</b>`, linha = (n: string, x: string) => `<div class="linha-kv"><span>${n}</span>${x}</div>`;
+  const pontos = (t: string, cls: string, xs: string[], vazio: string) => `<section class="${cls}"><h4>${t}</h4>${xs.length ? `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="rot">${vazio}</p>`}</section>`;
+  return `<div class="cts"><div class="cts-par">${pontos('Pontos fortes', 'bom', r.fortes, 'Nenhum a destacar.')}${pontos('Pontos fracos', 'mau', r.fracos, 'Nada que preocupe.')}</div>
+    <section><h4>Receitas extraordinárias</h4>${r.extra.length ? r.extra.map((x) => linha(esc(x.nome), v(x.valor))).join('') + (r.extra.length > 1 ? linha('Total', v(r.extraTotal)) : '') : '<p class="rot">Não houve: tudo o que entrou é receita normal do clube.</p>'}${r.fora > 0 ? linha('Capital dos accionistas <small class="muted">(não conta para o lucro)</small>', v(r.fora)) : ''}</section>
+    <section><h4>Saldo final</h4>${linha('Resultado antes de impostos', v(r.antesImpostos))}${linha('Impostos pagos', v(r.impostos))}${linha('Resultado final', v(r.resultado, true))}${r.caixa === null ? '' : linha('Dinheiro em caixa', v(r.caixa))}${r.divida === null ? '' : linha('Dívida total', v(r.divida))}</section>
+    <p>${esc(r.conselho)}</p><div class="reu-accoes"><button class="btn prim" data-ver-balanco="${esc(r.epoca)}">Abrir o Balanço final</button></div></div>`;
+}
+
 function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
-  const quem = m.autor === 'jogador' ? m.quem : m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : m.autor === 'comercial' ? v.comercial : m.autor === 'juvenil' ? v.juvenil : m.autor === 'director' ? v.director : null;
+  const quem = m.autor === 'jogador' ? m.quem : m.autor === 'treinador' ? v.treinador : m.autor === 'recrutamento' ? v.recrutamento : m.autor === 'adjunto' ? v.adjunto : m.autor === 'comercial' ? v.comercial : m.autor === 'juvenil' ? v.juvenil : m.autor === 'director' ? v.director : m.autor === 'financeiro' ? v.financeiro : null;
   const cab = m.autor === 'reuniao' ? `<div class="reu-duo">${av(v.treinador, 34)}${av(v.recrutamento, 34)}</div>` : av(quem, 38);
   const grupos = [...new Set(m.jogadores.map((x) => x.grupo))];
   const jog = grupos.map((g) => `${g ? `<div class="rot" style="margin-top:8px"><b>${esc(g)}</b></div>` : ''}${m.jogadores.filter((x) => x.grupo === g).map((x) => `<div class="linha-kv clic" data-jogador="${x.id}"><span><b>${esc(x.nome)}</b> <span class="muted">${x.pos} · ${x.idade} anos${x.estimado !== null ? ` · ${x.rotulo} ${x.estimado}` : ''}</span><div class="rot">${esc(x.texto)}</div></span></div>`).join('')}`).join('');
@@ -262,6 +274,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     : m.tipo === 'opcao' && m.quem ? `<div class="reu-accoes"><button class="btn prim" data-negociar="${m.quem.id}:opcao">Exercer a opção</button><button class="btn" data-jogador="${m.quem.id}">Ver a ficha</button></div>`
     : m.tipo === 'equipa' ? `<div class="reu-accoes"><button class="btn prim" data-ir="staff">Responder no Staff</button></div>`
     : m.tipo === 'director' && v.director ? `<div class="reu-accoes"><button class="btn prim" data-membro-staff="dd:${esc(v.director.id)}">Abrir o trabalho do director</button></div>`
+    : m.contas ? htmlContas(m.contas)
     : m.abord ? htmlAbordagem(m.abord)
     : m.abordRes ? `<p class="abo-res">${esc(m.abordRes)}</p>`
     : m.cand ? htmlCandidatura(m.cand)
@@ -277,7 +290,7 @@ function htmlMensagem(m: MensagemVista, v: VistaReunioes): string {
     chip: responder ? '<span class="chip aviso">responder</span>' : `<span class="reu-data">${m.nova ? '<i aria-label="Nova"></i>' : ''}${m.data.replace(/^\D+ /, '')}</span>` });
 }
 
-const AUTOR: Record<Exclude<MensagemVista['autor'], 'jogador'>, string> = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', reuniao: 'Reunião', adjunto: 'Treinador adjunto', comercial: 'Direcção comercial', juvenil: 'Formação', director: 'Director desportivo' };
+const AUTOR: Record<Exclude<MensagemVista['autor'], 'jogador'>, string> = { treinador: 'Treinador', recrutamento: 'Chefe de recrutamento', reuniao: 'Reunião', adjunto: 'Treinador adjunto', comercial: 'Direcção comercial', juvenil: 'Formação', director: 'Director desportivo', financeiro: 'Director financeiro' };
 
 /** Mensagens que esperam por uma decisão do presidente. */
 const precisaResposta = (m: MensagemVista, v: VistaReunioes): boolean => m.pedido?.estado === 'aberto' || !!m.abord || !!m.patroc?.length || !!(m.cand && !m.cand.fechada && !m.cand.escolha) || !!(m.bil && !m.bil.evolucao)
@@ -317,7 +330,7 @@ function visiveis(v: VistaReunioes, ui: UiReunioes): MensagemVista[] {
   // Pedidos do balneário por responder nunca vão para o arquivo automático.
   if (ui.filtro === 'balneario') return v.mensagens.filter((m) => m.tipo === 'balneario' && (!m.arquivada || m.pedido?.estado === 'aberto'));
   const fq = lerFreqFinais();
-  return v.mensagens.filter((m) => mostrarFinais(m.fin, fq) && (!m.arquivada || m.pedido?.estado === 'aberto') && (ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' : m.autor !== 'treinador' && m.autor !== 'adjunto' && m.autor !== 'comercial' && m.autor !== 'juvenil')));
+  return v.mensagens.filter((m) => mostrarFinais(m.fin, fq) && (!m.arquivada || m.pedido?.estado === 'aberto') && (ui.filtro === 'todas' || (ui.filtro === 'treinador' ? m.autor !== 'recrutamento' && m.autor !== 'financeiro' : m.autor !== 'financeiro' && m.autor !== 'treinador' && m.autor !== 'adjunto' && m.autor !== 'comercial' && m.autor !== 'juvenil')));
 }
 
 const reu = () => (X.UI.vista?.ecra === 'reunioes' ? X.UI.vista.dados : null);
@@ -344,6 +357,7 @@ export async function eventoReunioes(el: HTMLElement, alvo: HTMLElement): Promis
     if (await X.comando({ tipo: 'responderPedido', pedido: Number(id), accao })) void X.carregarVista();
     return true;
   }
+  if (d.verBalanco) { Object.assign(UI_ESCRITORIO, { balanco: d.verBalanco, tab: 'geral', ir: true }); X.irPara('escritorio'); return true; }
   if (d.abordar) {
     const [id, decisao] = d.abordar.split(':');
     if (await X.comando({ tipo: 'jovemAbordagem', id: Number(id), decisao: decisao === 'contrato' ? 'contrato' : 'deixar' })) void X.carregarVista();

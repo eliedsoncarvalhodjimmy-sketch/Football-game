@@ -1397,7 +1397,7 @@ export class Sessao {
   marcasAtencao(): Map<string, AvisoDia> {
     const w = this.w!, c = this.clube, out = new Map<string, AvisoDia>();
     if (!w || c < 0) return out;
-    for (const m of w.gabinete?.mensagens ?? []) out.set(`g${m.id}`, { tipo: 'gabinete', texto: `${m.autor === 'recrutamento' ? 'Chefe de recrutamento' : m.autor === 'treinador' ? 'Treinador' : m.autor === 'juvenil' ? 'Formação' : 'Reunião'}: ${m.titulo}`, ecra: 'reunioes', dia: m.dia });
+    for (const m of w.gabinete?.mensagens ?? []) out.set(`g${m.id}`, { tipo: 'gabinete', texto: `${m.autor === 'recrutamento' ? 'Chefe de recrutamento' : m.autor === 'treinador' ? 'Treinador' : m.autor === 'juvenil' ? 'Formação' : m.autor === 'financeiro' ? 'Director financeiro' : 'Reunião'}: ${m.titulo}`, ecra: 'reunioes', dia: m.dia });
     const u = w.mercado?.util;
     if (u) {
       for (const e of u.eventos(this.hoje, 400)) out.set(e.tipo === 'aviso' ? `a${e.dia}|${e.texto}` : `${e.tipo}${e.ref}`, { tipo: 'mercado', texto: e.texto, ecra: 'mercado', dia: e.dia });

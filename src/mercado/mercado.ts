@@ -54,6 +54,7 @@ import type { MercadoUtilizador, TermosUtilizador } from './mercadoUtilizador.ts
 import { NEG_CLUBE } from '../config/negociacaoUtilizador.ts';
 import { PRESTIGIO } from '../config/premios.ts';
 import { Direitos, planearDireitos } from './direitos.ts';
+import { avisarParcelaVenda, avisarVendaFutura } from '../gabinete/financeiro.ts';
 import { DIREITOS, FIM_CONTRATO as FC } from '../config/contratosJogador.ts';
 import { aleatorio } from '../engine/decision/rng.ts';
 import { LIVRES_INICIAIS } from '../config/mundo.ts';
@@ -125,7 +126,8 @@ export interface Negocio {
   minOrigem?: number;
 }
 
-export interface Parcela { pagador: number; recebedor: number; valor: number; dia: number }
+export interface Parcela { pagador: number; recebedor: number; valor: number; dia: number;
+  /** Parcela de uma % de venda futura (01/01/2027): o jogador, qual é e de quantas. */ vf?: { nome: string; k: number; n: number } }
 
 const GRUPOS = ['GR', 'DEF', 'MED', 'AVA'] as const;
 /** Plantel mínimo (Prompt 3): o vendedor não vende abaixo disto. */
@@ -1200,10 +1202,10 @@ export class Mercado {
         // (o vendedor recebe o líquido), à vista e nas parcelas na mesma proporção; todas as cláusulas se extinguem.
         const partilhas = this.direitos.liquidar(j, de, para, fee, n.dia);
         const recebedores: [number, number][] = [[de, 1 - partilhas.reduce((a, p) => a + p.fraccao, 0)], ...partilhas.map((p) => [p.clube, p.fraccao] as [number, number])];
-        const receber = (valor: number) => { for (const [c, f] of recebedores) s.lancar(c, 'transferencias', valor * f); };
+        const receber = (valor: number) => recebedores.forEach(([c, f], i) => (i ? s.lancar(c, 'venda_futura', valor * f, st.nomes[j]) : s.lancar(c, 'transferencias', valor * f)));
         const parcelar = (resto: number, nP: number, dias: number) => {
           s.dividaParcelas[para] += resto;
-          for (let a = 1; a <= nP; a++) for (const [c, f] of recebedores) this.parcelas.push({ pagador: para, recebedor: c, valor: (resto / nP) * f, dia: n.dia + a * dias });
+          for (let a = 1; a <= nP; a++) recebedores.forEach(([c, f], i) => this.parcelas.push({ pagador: para, recebedor: c, valor: (resto / nP) * f, dia: n.dia + a * dias, ...(i ? { vf: { nome: st.nomes[j], k: a, n: nP } } : {}) }));
         };
         // Pagamento (Bloco D): à vista ou parcelado, os mesmos dois modos para o utilizador e para a IA (sem esquemas sorteados).
         const U = n.util, [VISTA, PARCELADO] = NEG_CLUBE.parcelas;
@@ -1215,8 +1217,8 @@ export class Mercado {
           parcelar(fee - vista, modo.n, modo.dias);
           n.rondas.push({ dia: n.dia, texto: `pagamento: ${M(vista)} à vista e ${modo.n} parcelas ${modo.dias >= 365 ? 'anuais' : 'semestrais'} de ${M((fee - vista) / modo.n)}` });
         } else n.rondas.push({ dia: n.dia, texto: `pagamento: ${M(fee)} à vista` });
-        // Avisos ao utilizador: a % de venda futura que recebe.
-        for (const p of partilhas) if (this.util && p.clube === this.util.clube) this.util.avisar(n.dia, `Recebes ${M(p.fraccao * fee)} (${Math.round(100 * p.fraccao)}% de venda futura) pela transferência de ${st.nomes[j]} do ${w.clubes[de].nome} para o ${w.clubes[para].nome}.`);
+        // O utilizador é sempre avisado da % que recebe (mensagem do director financeiro; 01/01/2027).
+        for (const p of partilhas) if (p.clube === this.util?.clube) avisarVendaFutura(w, n.dia, { j, de, para, preco: fee, pct: p.fraccao, vista: vista * p.fraccao, parcelas: vista < fee ? modo.n : 0, dias: modo.dias });
         for (const p of partilhas) n.rondas.push({ dia: n.dia, texto: `${M(p.fraccao * fee)} (${Math.round(100 * p.fraccao)}% de venda futura) para o ${w.clubes[p.clube].nome}, que perde o direito` });
         if (this.direitos.verificar) {
           const soma = recebedores.reduce((a, [, f]) => a + f, 0);
@@ -1350,7 +1352,8 @@ export class Mercado {
     this.parcelas = this.parcelas.filter((p) => {
       if (p.dia > segunda + 7) return true;
       s.lancar(p.pagador, 'aquisicoes', p.valor); s.dividaParcelas[p.pagador] = Math.max(0, s.dividaParcelas[p.pagador] - p.valor);
-      s.lancar(p.recebedor, 'transferencias', p.valor);
+      s.lancar(p.recebedor, p.vf ? 'venda_futura' : 'transferencias', p.valor, p.vf?.nome);
+      if (p.vf && p.recebedor === this.util?.clube) avisarParcelaVenda(w, segunda, p.vf, p.pagador, p.valor);
       w.economia!.ia.mente.mexerContraparte(p.pagador, CPT.parcela_paga);
       return false;
     });

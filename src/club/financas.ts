@@ -11,7 +11,7 @@ import { DONOS as DN, VENDA as VD, EVENTOS_RAROS as ER } from '../config/donos.t
 import { CONTRATOS as K } from '../config/economia.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
 import { INFRA, TIPOS_INFRA } from '../config/infraestruturas.ts';
-import { N_INFRA, type BalancoEpoca } from './store.ts';
+import { N_INFRA, receitaJogadores, type BalancoEpoca } from './store.ts';
 import { factorCustoInfra } from './controlador.ts';
 import { indiceRiqueza } from '../economia/contratos.ts';
 import { gerarDono, fortuna, capacidadeAnual, politicaDivida, objectivo, cumpriu, sortearTipo, type Dono } from '../donos/dono.ts';
@@ -290,8 +290,8 @@ export function squadCostClube(e: Economia, c: number, b: BalancoEpoca, dia: num
   const amortizacoes = Math.max(0, (e.w.mercado?.custoPlantel(c, dia) ?? 0) - e.clubes.folha[c]);
   const salarios = b.despesas.salarios ?? 0;
   const agentes = b.despesas.agentes ?? 0;
-  const receita = Math.max(1, b.receita - (b.receitas.transferencias ?? 0));
-  const lucro = S.lucro_fraccao_vendas * (b.receitas.transferencias ?? 0);
+  const receita = Math.max(1, b.receita - receitaJogadores(b.receitas));
+  const lucro = S.lucro_fraccao_vendas * receitaJogadores(b.receitas);
   return { ratio: squadCostRatio({ salarios, amortizacoes, agentes, receita, lucroJogadores: lucro }), salarios, amortizacoes, agentes, receita, lucro };
 }
 

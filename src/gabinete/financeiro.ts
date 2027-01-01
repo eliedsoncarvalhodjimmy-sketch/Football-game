@@ -1,0 +1,31 @@
+// Mensagens do director financeiro do clube do utilizador (01/01/2027): a % que recebemos quando um ex-jogador nosso é vendido (e cada parcela
+// dela) e o resumo do exercício, no fecho de 10 de Junho. Só lê o mundo; os números do resumo saem do balanço guardado.
+import type { World } from '../engine/world.ts';
+import type { BalancoAnual } from '../economia/balanco.ts';
+
+const M = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(v < 1e7 ? 2 : 1).replace('.', ',')} M€` : `${Math.round(v / 1e3).toLocaleString('pt-PT')} mil €`);
+const ONDE = 'No Balanço está em «% Venda de Jogador».';
+
+export interface VendaComPercentagem { j: number; de: number; para: number; preco: number; /** Fracção a que temos direito. */ pct: number; /** O que entra já; o resto em `parcelas`, de `dias` em `dias`. */ vista: number; parcelas: number; dias: number }
+
+/** Um clube vendeu um jogador de cuja venda futura tínhamos uma percentagem. */
+export function avisarVendaFutura(w: World, dia: number, v: VendaComPercentagem) {
+  const nome = w.jogadores!.nomes[v.j], total = v.pct * v.preco, resto = total - v.vista;
+  w.gabinete?.publicar({ dia, autor: 'financeiro', tipo: 'vendaFutura', titulo: `Recebemos ${M(total)} da venda de ${nome}`, linhas: [
+    `O ${w.clubes[v.de].nome} vendeu ${nome} ao ${w.clubes[v.para].nome} por ${M(v.preco)}. Tínhamos direito a ${Math.round(100 * v.pct)}% dessa venda: ${M(total)}.`,
+    v.parcelas ? `Entram já ${M(v.vista)}; o resto chega em ${v.parcelas} parcelas ${v.dias >= 365 ? 'anuais' : 'semestrais'} de ${M(resto / v.parcelas)}, e aviso a cada uma.` : 'O dinheiro já está na caixa do clube.',
+    `${ONDE} O direito fica cumprido: não voltamos a receber por vendas dele.`,
+  ], jogadores: [{ j: v.j, texto: `${Math.round(100 * v.pct)}% de ${M(v.preco)}` }] });
+}
+
+/** Chegou mais uma parcela dessa percentagem. */
+export function avisarParcelaVenda(w: World, dia: number, vf: { nome: string; k: number; n: number }, pagador: number, valor: number) {
+  w.gabinete?.publicar({ dia, autor: 'financeiro', tipo: 'vendaFutura', titulo: `Recebemos ${M(valor)} da venda de ${vf.nome}`, linhas: [
+    `O ${w.clubes[pagador].nome} pagou a parcela ${vf.k} de ${vf.n} da nossa percentagem na venda de ${vf.nome}: ${M(valor)}.${vf.k === vf.n ? ' Foi a última.' : ''}`, ONDE] });
+}
+
+/** Fecho do exercício: o texto de abertura; o resumo completo sai do balanço guardado (`contas`). */
+export function mensagemExercicio(w: World, dia: number, b: BalancoAnual) {
+  w.gabinete?.publicar({ dia, autor: 'financeiro', tipo: 'contas', contas: b.epoca, titulo: `Resumo financeiro de ${b.epoca}`, linhas: [
+    `Presidente, fechámos o exercício de ${b.epoca} com ${b.total >= 0 ? 'lucro' : 'prejuízo'} de ${M(Math.abs(b.total))}${b.impostos > 0 ? `, já pagos ${M(b.impostos)} de impostos` : ''}${b.caixa !== undefined ? `. Em caixa ficam ${b.caixa < 0 ? '−' : ''}${M(Math.abs(b.caixa))}` : ''}.`] });
+}

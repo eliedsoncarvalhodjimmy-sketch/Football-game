@@ -2,6 +2,7 @@ import { vistaBilhetes, type ResultadoBilhetes, type VistaBilhetes } from './vis
 import { opcoesCandidatura } from '../competicoes/finaisUefa/motor.ts';
 import { NOME_COMP_FINAL } from '../config/finais_uefa.ts';
 import { vistaAbordagem, type VistaAbordagem } from '../academia/chefeJuvenil.ts';
+import { resumoFinanceiro, type ResumoFinanceiro } from '../economia/resumoFinanceiro.ts';
 import { NOME_PATROC } from '../economia/patrociniosUtil.ts';
 // Vistas das reuniões (14/12/2026): pré-temporada com o treinador e o chefe de recrutamento.
 import type { World } from '../engine/world.ts';
@@ -105,13 +106,15 @@ export function vistaPretemporada(w: World, c: number, dia: number): VistaPretem
 
 export interface MensagemVista {
   id: number; data: string; /** Dias desde que chegou. */ ha: number; nova: boolean; arquivada: boolean;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador' | 'juvenil' | 'director';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador' | 'juvenil' | 'director' | 'financeiro';
   tipo: string; titulo: string; linhas: string[];
   /** Balneário (18/12/2026): o jogador que fala (capitão ou queixoso) e o pedido com as opções de resposta. */
   quem: (PessoaVista & { id: string; capitao: boolean }) | null;
   pedido: PedidoVista | null;
   /** Prompt 35: cartão dos preços (só a mensagem da época em decisão) e resultado das vendas. */
   bil: VistaBilhetes | null; bilRes: ResultadoBilhetes | null;
+  /** Resumo do exercício, tirado do balanço final guardado. */
+  contas: ResumoFinanceiro | null;
   /** Propostas de patrocínio ainda por fechar (21/12/2026). */
   patroc: { tipo: string; nome: string; escolha: number; recomendada: number; opcoes: { nome: string; valor: number; anos: number; texto: string }[] }[] | null;
   jogadores: { id: string; nome: string; pos: string; idade: number; clube: string; ovr: number | null; estimado: number | null; rotulo: string; texto: string; grupo: string }[];
@@ -227,9 +230,17 @@ export interface VistaReunioes {
   /** Chefe de desenvolvimento juvenil (relatório mensal; 18/12/2026, mensal desde 24/12); sem ele, o treinador do Sub-21. */
   juvenil: PessoaVista | null;
   director: (PessoaVista & { id: string }) | null;
+  /** Director financeiro (% de vendas e resumo do exercício); sem ele, o departamento. */
+  financeiro: PessoaVista;
   mensagens: MensagemVista[];
   /** Há uma sugestão táctica do presidente à espera do próximo jogo. */
   sugestaoPendente: boolean;
+}
+
+/** O resumo de um exercício, com o anterior para comparar. */
+function resumoDe(w: World, epoca?: string): ResumoFinanceiro | null {
+  const l = w.economia?.clubes.balancosEpoca ?? [], k = epoca ? l.findIndex((x) => x.epoca === epoca) : -1;
+  return k < 0 ? null : resumoFinanceiro(l[k], l[k - 1]);
 }
 
 export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?: Temporada): VistaReunioes {
@@ -256,6 +267,7 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?
       bil: m.bil !== undefined && m.bil === bil?.ano ? bil : null,
       abord: ((a) => (a ? vistaAbordagem(w, a, dia) : null))(m.abord !== undefined ? w.academia?.abordagens.find((a) => a.id === m.abord) : undefined),
       abordRes: m.abord !== undefined ? w.academia?.resolvidas.find((a) => a.id === m.abord)?.texto ?? null : null,
+      contas: resumoDe(w, m.contas),
       bilRes: m.bilRes !== undefined && w.economia?.resultadoBilhetes?.ano === m.bilRes ? w.economia.resultadoBilhetes : null,
       patroc: m.patroc !== undefined ? (w.economia?.patrocPropostas ?? []).filter((p) => p.ano === m.patroc).map((p) => ({ tipo: p.tipo, nome: NOME_PATROC[p.tipo], escolha: p.escolha ?? p.recomendada, recomendada: p.recomendada,
         opcoes: p.opcoes.map((o) => ({ nome: o.nome, valor: o.valor, anos: o.anos, texto: [o.ucl ? `+${Math.round(o.ucl * 100)}% Champions` : '', o.uel ? `+${Math.round(o.uel * 100)}% Liga Europa` : '', o.titulo ? `+${Math.round(o.titulo * 100)}% título` : ''].filter(Boolean).join(' · ') })) })) : null,
@@ -272,5 +284,6 @@ export function vistaReunioes(w: World, c: number, dia: number, lido: number, t?
   return { objectivos: vistaObjectivos(w, c, dia, t), planeamento: vistaPlaneamento(w, c, dia), pre, treinador: pre.treinador, recrutamento: pre.recrutamento, adjunto: pessoaStaff(w, c, 'treinador_assistente', 'Treinador adjunto'),
     director: ((d) => (d ? { id: d.id, nome: d.nome, cargo: 'Director desportivo', rosto: rostoPessoa(w, `dd:${d.nome}`, w.clubes[c].pais, d.idade, c) } : null))(w.economia?.direccao.dd(c)),
     comercial: pessoaStaff(w, c, 'diretor_comercial', 'Director comercial') ?? pessoaStaff(w, c, 'diretor_financeiro', 'Director financeiro'),
+    financeiro: pessoaStaff(w, c, 'diretor_financeiro', 'Director financeiro') ?? { nome: 'Departamento financeiro', cargo: 'Sem director financeiro' },
     juvenil: pessoaStaff(w, c, 'chefe_juvenil', 'Chefe de desenvolvimento juvenil') ?? pessoaStaff(w, c, 'treinador_sub21', 'Treinador do Sub-21'), mensagens: msgs, sugestaoPendente: !!w.motor?.sugestao };
 }

@@ -8,6 +8,8 @@
 import { DIRECTOR } from '../config/directorDesportivo.ts';
 import { mesChefeJuvenil } from '../academia/chefeJuvenil.ts';
 import { relatorioDirector, semanaDirector } from '../direccao/trabalho.ts';
+import { mensagemExercicio } from './financeiro.ts';
+import { RESUMO_FIN } from '../config/resumoFinanceiro.ts';
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
 import { escolherOnze } from '../match/onze.ts';
@@ -47,11 +49,11 @@ import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_I
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, necessidadeDaPosicao, nomeClubeDe, custoAlvo, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia' | 'equipa' | 'director';
+export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia' | 'equipa' | 'director' | 'vendaFutura' | 'contas';
 export interface Mensagem {
   id: number;
   dia: number;
-  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador' | 'juvenil' | 'director';
+  autor: 'treinador' | 'recrutamento' | 'reuniao' | 'adjunto' | 'comercial' | 'jogador' | 'juvenil' | 'director' | 'financeiro';
   tipo: TipoMensagem;
   /** Balneário (18/12/2026): pedido a que a mensagem responde e o jogador que fala (capitão ou queixoso). */
   pedido?: number;
@@ -69,6 +71,8 @@ export interface Mensagem {
   patroc?: number;
   /** Abordagem de outro clube a um jovem (01/01/2027): os botões e o resultado vêm da academia. */
   abord?: number;
+  /** Resumo do exercício (01/01/2027): época do balanço final de onde saem os números. */
+  contas?: string;
   /** Prompt 35: época dos preços por decidir (cartão) e época do resultado das vendas. */
   bil?: number;
   bilRes?: number;
@@ -101,6 +105,8 @@ export class Gabinete {
   /** Atributos do plantel no último relatório mensal (Prompt 31: quem evoluiu, em quê e com quem). */
   private atrPlantel = new Map<number, number[]>();
   private ultimoPedido = new Map<string, number>();
+  /** Época do último resumo do exercício já enviado. */
+  private ultimoExercicio = '';
   /** Dia da última proposta de saídas da academia já avisada (31/12/2026). */
   private ultimoExcedente = -1;
 
@@ -351,6 +357,13 @@ export class Gabinete {
     this.janelaAberta = !!this.w.mercado?.janelaAberta(this.c, segunda);
     if (this.janelaAberta) this.reuniaoJanela(segunda);
     this.antevisao(segunda, t);
+  }
+
+  /** Fim do exercício económico (10 de Junho): logo que o balanço final fica guardado, no fecho dessa semana, o director financeiro resume-o. */
+  exercicio(d: number) {
+    const b = this.w.economia?.clubes.balancosEpoca.at(-1);
+    if (!b || b.epoca === this.ultimoExercicio || d < b.dia || d - b.dia > RESUMO_FIN.prazo_dias) return;
+    this.ultimoExercicio = b.epoca; mensagemExercicio(this.w, d, b);
   }
 
   /** Fim de cada dia simulado (16/12/2026: no próprio dia, não à segunda-feira). `jogos` são os jogos do dia. */

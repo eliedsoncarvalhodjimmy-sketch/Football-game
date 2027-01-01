@@ -897,7 +897,7 @@ export class MercadoUtilizador {
     for (let d = 0; d < dias; d++) { const k = dia + d, inc = Math.floor(g * (k + 1)) - Math.floor(g * k); for (const j of this.shortlist) this.m.scouting.conhecer(c, j, inc, k, true); }
   }
 
-  /** Avisos do mercado (Bloco D): o que aconteceu sem decisão do utilizador (venda futura recebida, recompra exercida,
+  /** Avisos do mercado (Bloco D): o que aconteceu sem decisão do utilizador (recompra exercida,
    *  cláusula paga, opção de compra, direitos que vêm com um reforço). Reconstroem-se no replay dos comandos. */
   avisos: { dia: number; texto: string }[] = [];
   avisar(dia: number, texto: string) { this.avisos.push({ dia, texto }); if (this.avisos.length > 60) this.avisos.shift(); }

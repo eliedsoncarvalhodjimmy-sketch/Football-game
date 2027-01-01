@@ -71,6 +71,11 @@ describe('Época: estatísticas, condição, finanças e imprensa', () => {
     const fp = vistaFinancasP12(w, c, a.hoje, w.epoca, '');
     expect(fp.despesas.some((x) => x.cat === 'viagens')).toBe(true);
     if (s.receitaEpoca(c) > s.despesaEpoca(c)) expect(s.livro.some((x) => x.cat === 'impostos' && /lucro/.test(x.texto))).toBe(true);
+    // Fim do exercício (01/01/2027): uma mensagem do director financeiro, com os números do balanço guardado.
+    const bal = s.balancosEpoca.at(-1)!, rv = a.vista({ ecra: 'reunioes' }); if (rv.ecra !== 'reunioes') throw new Error();
+    const res = rv.dados.mensagens.filter((x) => x.contas);
+    expect(res.length).toBe(1); expect(res[0].autor).toBe('financeiro'); expect(rv.dados.financeiro.nome).toBeTruthy();
+    expect(res[0].contas).toMatchObject({ epoca: bal.epoca, resultado: bal.total, impostos: bal.impostos, caixa: bal.caixa }); expect(res[0].contas!.fortes.length + res[0].contas!.fracos.length).toBeGreaterThan(1);
     // Imprensa: os três âmbitos têm notícias.
     const it = w.imprensa!.itens, am = { nac: 0, int: 0, merc: 0 };
     for (const x of it) am[ambitoDe(x)]++;

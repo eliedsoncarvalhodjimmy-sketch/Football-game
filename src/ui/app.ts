@@ -31,7 +31,7 @@ import { ligarDobras } from './dobra.ts';
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
 import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.ts';
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
-import { htmlMembroStaff, htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, type UiStaff, type UiComp } from './ecrasA4.ts';
+import { htmlMembroStaff, htmlStaff, htmlInfra, htmlCompeticoes, htmlEscritorio, UI_ESCRITORIO, type UiStaff, type UiComp } from './ecrasA4.ts';
 import { htmlCarga, ligarGraficoCarga } from './ecraCarga.ts';
 import type { NivelViagem } from '../config/viagens.ts';
 import { htmlImpacto, htmlProcuraStaff, type UiProcura } from './ecraStaff.ts';
@@ -379,7 +379,7 @@ const UI: { plantel: UiPlantel; jogador: string | null; membroStaff?: string; pa
   imprensa: { tab: 'Nacionais', comp: '', ronda: null, janela: '', emprestimos: false },
   reunioes: uiReunioesInicial(),
 };
-ligarReunioes({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), irTactica: () => { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } });
+ligarReunioes({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), irPara: (e) => irPara(e), irTactica: () => { UI.plantel.tab = 'tactica'; E.ecra = 'plantel'; UI.voltar = 'plantel'; ecraJogo(); } });
 ligarA4({ UI, comando: (c) => comando(c), carregarVista: () => carregarVista(), desenharVista: (a) => desenharVista(a), verCerimonia: (ano) => abrirCerimoniaAno(ano, true).catch((e) => { registarErro('cerimónia', (e as Error).message); alert(`Não foi possível abrir a cerimónia: ${(e as Error).message}`); }), meuClube: () => E.resumo ? { nome: E.resumo.clube.nome, cores: E.resumo.clube.cores } : null,
   irPara: (ecra, membro) => { if (membro) UI.membroStaff = membro; E.ecra = ecra; ecraJogo(); document.getElementById('principal')?.scrollTo(0, 0); } });
 ligarA3({
@@ -870,7 +870,7 @@ function desenharVista(alvo: HTMLElement) {
   else if (v.ecra === 'financas') alvo.innerHTML = htmlFinancasP12(v.dados, UI.fin, UI.orcRasc);
   else if (v.ecra === 'infra') alvo.innerHTML = htmlInfra(v.dados);
   else if (v.ecra === 'competicoes') alvo.innerHTML = htmlCompeticoes(v.dados, UI.comp);
-  else if (v.ecra === 'escritorio') alvo.innerHTML = htmlEscritorio(v.dados);
+  else if (v.ecra === 'escritorio') { alvo.innerHTML = htmlEscritorio(v.dados); if (UI_ESCRITORIO.ir) { UI_ESCRITORIO.ir = false; requestAnimationFrame(() => document.getElementById('esc-balancos')?.scrollIntoView({ block: 'start' })); } }
   else if (v.ecra === 'mercado') alvo.innerHTML = htmlMercado(v.dados, UI.mercado);
   else if (v.ecra === 'negociacao') {
     if (!UI.rascNeg || UI.rascNegId !== v.dados.neg.id) { UI.rascNeg = rascunhoInicial(v.dados); UI.rascNegId = v.dados.neg.id; }

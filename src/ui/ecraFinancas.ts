@@ -1,5 +1,6 @@
 // Ecrã de Finanças (Prompt 12, Bloco 5): cinco separadores (visão geral, receitas e despesas, transacções, projecções,
 // dívidas) e o painel da Direcção. Gráficos em SVG desenhados aqui, sem bibliotecas. Funciona a 390 px e em tablet.
+import { premiosAbertos } from '../economia/balanco.ts';
 import { DIA_DE_JOGO } from '../club/store.ts';
 import { htmlBilhetes, htmlResultado } from './cartaoBilhetes.ts';
 import { htmlDivisao } from './divisaoOrcamento.ts';
@@ -219,7 +220,7 @@ export function tabelaBalanco(titulos: string[], receitas: { nome: string; v: nu
 function receitasDespesas(p: VistaFinancasP12): string {
   const rec = p.receitas.reduce((a, x) => a + x.valor, 0), b = p.balanco;
   const tabela = b ? tabelaBalanco(['Semana anterior', 'Total da época'],
-    b.receitas.filter((x) => x.epoca || x.semana || (x.id === 'premios' && b.receitas.some((y) => y.sub))).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca], sub: x.sub, cab: x.id === 'premios' && b.receitas.some((y) => y.sub) })),
+    b.receitas.filter((x) => x.epoca || x.semana || (x.id === 'premios' && premiosAbertos(b.receitas))).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca], sub: x.sub, cab: x.id === 'premios' && premiosAbertos(b.receitas) })),
     b.despesas.filter((x) => x.epoca || x.semana).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca] })),
     { rec: b.totalReceitas, desp: b.totalDespesas, sub: b.subtotal, imp: b.impostos, total: b.total }) : '<div class="rot">Sem livro de transacções.</div>';
   return `<div class="grelha">

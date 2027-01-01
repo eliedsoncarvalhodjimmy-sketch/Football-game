@@ -9,7 +9,7 @@ import { INFRA, OBRAS_IA, TIPOS_INFRA, CUSTO_INFRA_RIQUEZA, type TipoInfra } fro
 import { indiceRiqueza } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
-import { N_INFRA } from './store.ts';
+import { N_INFRA, receitaJogadores } from './store.ts';
 import { massaAlvo, capacidadeAnual } from '../donos/dono.ts';
 import { PARAMETROS, LIMITE_ORCAMENTOS } from '../config/arquetipos.ts';
 
@@ -101,7 +101,7 @@ export class ControladorIA implements ClubController {
    *  (25/12/2026). Sem balanço ainda (1.ª época), não limita. */
   private salariosSustentaveis(e: Economia, c: number): number {
     const S = F.salarios_sustentaveis, b = e.clubes.balancos[c]?.at(-1);
-    const receita = b ? b.receita - (b.receitas.transferencias ?? 0) : 0;
+    const receita = b ? b.receita - receitaJogadores(b.receitas) : 0;
     if (!b || receita <= 0) return Infinity;
     let fixos = 0;
     for (const r in b.despesas) if (!FORA_DO_CORRENTE.has(r)) fixos += b.despesas[r];

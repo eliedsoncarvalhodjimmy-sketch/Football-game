@@ -6,6 +6,7 @@ import { botaoObra, htmlObras } from './planoObras.ts';
 import { curtoPublico, htmlTabelaPublico } from './publico.ts';
 import type { VistaEntrosamento } from '../jogo/vistaEntrosamento.ts';
 import { tabelaBalanco } from './ecraFinancas.ts';
+import { premiosAbertos } from '../economia/balanco.ts';
 import { avatarPessoa } from './avatarPessoa.ts';
 import { htmlFilosofiaClube } from './ecraFilosofia.ts';
 import type { VistaFilosofia, VistaMembroStaff, VistaTrabalhoDD, VistaRenov, VistaStaff, VistaInfra, VistaCompeticoes, VistaEscritorio } from '../jogo/vistasA4.ts';
@@ -368,13 +369,13 @@ function htmlBalancos(v: VistaEscritorio): string {
   const b = v.balancos.find((x) => x.epoca === UI_ESCRITORIO.balanco) ?? v.balancos[0];
   const filtro = `<div class="seg" role="group">${v.balancos.map((x) => `<button data-esc-balanco="${esc(x.epoca)}" class="${x.epoca === b.epoca ? 'on' : ''}">${esc(x.epoca)}</button>`).join('')}</div>`;
   const rec = b.linhas.filter((x) => x.tipo === 'receita'), desp = b.linhas.filter((x) => x.tipo === 'despesa'), sub = b.receitas - b.despesas;
-  const tabela = tabelaBalanco(['Valores (€)'], rec.map((x) => ({ nome: x.nome, v: [x.valor], sub: x.sub, cab: x.id === 'premios' && rec.some((y) => y.sub) })), desp.map((x) => ({ nome: x.nome, v: [x.valor] })),
+  const tabela = tabelaBalanco(['Valores (€)'], rec.map((x) => ({ nome: x.nome, v: [x.valor], sub: x.sub, cab: x.id === 'premios' && premiosAbertos(rec) })), desp.map((x) => ({ nome: x.nome, v: [x.valor] })),
     { rec: [b.receitas], desp: [b.despesas], sub: [sub], imp: [b.impostos], total: [b.total] });
-  return `<section class="c s12"><h2>Balanços de fim de época <span class="chip info" style="margin-left:8px">Época ${esc(b.epoca)}</span></h2>${filtro}<div style="margin-top:10px">${tabela}</div><div class="rot" style="margin-top:6px">Fecho do ano económico a ${new Date(b.dia * 864e5).toLocaleDateString('pt-PT')}.</div></section>`;
+  return `<section class="c s12" id="esc-balancos"><h2>Balanços de fim de época <span class="chip info" style="margin-left:8px">Época ${esc(b.epoca)}</span></h2>${filtro}<div style="margin-top:10px">${tabela}</div><div class="rot" style="margin-top:6px">Fecho do ano económico a ${new Date(b.dia * 864e5).toLocaleDateString('pt-PT')}.</div></section>`;
 }
 
 /** Filtro do histórico de transferências do Escritório ('' = todas as épocas). */
-export const UI_ESCRITORIO: { epoca: string; balanco: string; tab: 'geral' | 'filosofia' | 'palmares' } = { epoca: '', balanco: '', tab: 'geral' };
+export const UI_ESCRITORIO: { epoca: string; balanco: string; tab: 'geral' | 'filosofia' | 'palmares'; /** Ao desenhar, desce até aos balanços (vindo do resumo do director financeiro). */ ir?: boolean } = { epoca: '', balanco: '', tab: 'geral' };
 
 const TIPO_HIST: Record<string, [string, string, string]> = { contratacao: ['Contratação', 'bom', 'De'], venda: ['Venda', 'mau', 'Para'], emp_chegada: ['Emprestado a nós', 'info', 'De'], emp_saida: ['Cedido', '', 'Para'] };
 export const SELO_BASCO = '<span class="chip selo-academia" title="Basco ou formado no País Basco: o Athletic Club pode contratá-lo">Basco</span>';

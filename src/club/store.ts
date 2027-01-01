@@ -8,12 +8,16 @@ import { N23 } from '../economia/infra23.ts';
 import type { BalancoAnual } from '../economia/balanco.ts';
 
 // Prompt 35: 'bilheteira' = bilhetes avulsos; os bilhetes de época, as quotas e a hospitalidade têm linhas próprias.
-export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras', 'bilhetes_epoca', 'quotas', 'hospitalidade'] as const;
+// 01/01/2027: 'venda_futura' = a % da venda de um jogador que já não era nosso (no balanço, «% Venda de Jogador»).
+export const RECEITAS = ['tv', 'bilheteira', 'comercial', 'premios', 'transferencias', 'outras', 'bilhetes_epoca', 'quotas', 'hospitalidade', 'venda_futura'] as const;
 /** Rubricas do dia de jogo (a soma é a antiga «bilheteira»). */
 export const DIA_DE_JOGO = ['bilhetes_epoca', 'quotas', 'bilheteira', 'hospitalidade'] as const;
 /** Total de dia de jogo de um balanço (os de antes do Prompt 35 têm tudo em «bilheteira»). */
 export const diaDeJogo = (r: Record<string, number>) => DIA_DE_JOGO.reduce((a, k) => a + (r[k] ?? 0), 0);
-const RECEITAS_ANTIGAS = 6;
+/** Recebido com jogadores: vendas directas e percentagens de vendas futuras (fora da receita corrente). */
+export const receitaJogadores = (r: Record<string, number>) => (r.transferencias ?? 0) + (r.venda_futura ?? 0);
+/** Receitas nas gravações antigas, por nº de rubricas de cada clube: com 23 já havia as nove do Prompt 35; antes, seis. */
+const RECEITAS_ANTIGAS = (rubricas: number) => (rubricas === 23 ? 9 : 6);
 // 24/12/2026: custos operacionais, outros salários, viagens e bónus (no fim, para as gravações antigas: `migrarRubricas`).
 export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes', 'operacionais', 'outros_salarios', 'viagens', 'bonus'] as const;
 export const RUBRICAS = [...RECEITAS, ...DESPESAS_R] as const;
@@ -150,13 +154,13 @@ export class ClubStore {
   }
 
   /** Gravações anteriores têm menos rubricas por clube: as contas passam ao passo novo (24/12/2026: despesas no fim; Prompt 35:
-   *  três receitas novas a seguir às seis de antes, por isso as despesas avançam). */
+   *  três receitas novas a seguir às seis de antes, por isso as despesas avançam; 01/01/2027: mais uma receita). */
   migrarRubricas() {
     if (!this.n) return;
     const por = this.contas.length / this.n;
     if (por === N_RUB || !Number.isInteger(por) || por > N_RUB) return;
-    const b = new Float64Array(this.n * N_RUB);
-    for (let c = 0; c < this.n; c++) for (let k = 0; k < por; k++) b[c * N_RUB + (k < RECEITAS_ANTIGAS ? k : k + RECEITAS.length - RECEITAS_ANTIGAS)] = this.contas[c * por + k];
+    const b = new Float64Array(this.n * N_RUB), rec = RECEITAS_ANTIGAS(por);
+    for (let c = 0; c < this.n; c++) for (let k = 0; k < por; k++) b[c * N_RUB + (k < rec ? k : k + RECEITAS.length - rec)] = this.contas[c * por + k];
     this.contas = b;
   }
 

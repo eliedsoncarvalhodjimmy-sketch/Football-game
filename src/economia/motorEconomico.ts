@@ -438,7 +438,8 @@ export class Economia {
     // Fecho do ano económico: o balanço da época do clube do utilizador fica no histórico (Escritório).
     if (s.livroClube >= 0) {
       const a = new Date(dia * 864e5).getUTCFullYear() - 1, ep = `${a}/${String((a + 1) % 100).padStart(2, '0')}`;
-      if (!s.balancosEpoca.some((x) => x.epoca === ep)) s.balancosEpoca.push(balancoAnual(balanco(s.livro, s.inicioLivro, dia, dia), ep, dia));
+      if (!s.balancosEpoca.some((x) => x.epoca === ep)) s.balancosEpoca.push({ ...balancoAnual(balanco(s.livro, s.inicioLivro, dia, dia), ep, dia), caixa: Math.round(s.caixa[s.livroClube]), divida: Math.round(s.divida(s.livroClube)),
+        capital: Math.round(s.livro.reduce((x, t) => x + (t.seq > s.inicioLivro && t.cat === 'capital' ? t.valor : 0), 0)) });
     }
   }
 
