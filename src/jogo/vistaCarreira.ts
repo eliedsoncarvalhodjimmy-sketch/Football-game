@@ -63,6 +63,11 @@ Object.assign(viva, { desde: x.desde, j: viva.j + x.j, v: viva.v + x.v, e: viva.
     const nova = { nome: x.equipa, ...(c ? { clube: c.id } : {}), ...(x.selecao ? { selecao: true as const } : {}), desde: x.desde, ate: x.ate ?? anoInicio, j: x.j, v: x.v, e: x.e, d: x.d, gm: x.gm ?? 0, gs: x.gs ?? 0, titulos, ...semGolos, ordem: inicio - 1e5 + k };
     linhas.push(nova); sabidas.add(nova);
   });
+  // A equipa com que começa o jogo e que a carreira real não traz é a mudança deste Verão: chegou depois da última passagem conhecida.
+  if (reais?.length) {
+    const ult = Math.max(...reais.map((x) => x.ate ?? anoInicio));
+    for (const l of linhas) if (l.ordem < inicio && !sabidas.has(l)) { l.desde = Math.max(l.desde ?? 0, ult); sabidas.add(l); }
+  }
   linhas.sort((a, b) => b.ordem - a.ordem);
   const total = { j: 0, v: 0, e: 0, d: 0, gm: 0, gs: 0, titulos: 0 };
   for (const l of linhas) { for (const k of ['j', 'v', 'e', 'd', 'gm', 'gs'] as const) total[k] += l[k]; total.titulos += l.titulos.reduce((s, x) => s + x.anos.length, 0); }

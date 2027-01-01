@@ -103,6 +103,9 @@ describe('carreira dos treinadores', () => {
       expect(v.total.j).toBe(310 + sem.total.j); expect(v.total.titulos).toBe(3 + sem.total.titulos);
       expect(v.contaDesde).toBeNull(); expect(v.semDados).not.toContain(w.clubes[c].nome);
       const h = htmlCarreiraTreinador(v); expect(h).toContain('2016, 2017'); expect(h).toContain('>–<'); expect(h).toContain('não se conhecem os golos');
+      // Mudou de equipa no Verão em que o jogo começa: a data de chegada não se sobrepõe à passagem anterior.
+      definirCarreirasReais({ [normNome(t.nome)]: [{ equipa: outro.nome, desde: 2019, ate: 2026, j: 50, v: 20, e: 10, d: 20, gm: 60, gs: 60 }] });
+      const m = vistaCarreiraTreinador(w, t); expect(m.linhas.map((l) => [l.nome, l.desde, l.ate])).toEqual([[w.clubes[c].nome, 2026, null], [outro.nome, 2019, 2026]]); expect(m.contaDesde).toBeNull();
       t.origem = 'gerado' as never; expect(vistaCarreiraTreinador(w, t).linhas.length).toBe(sem.linhas.length); // só para as pessoas reais
     } finally { t.origem = origem; definirCarreirasReais(null); }
   });
