@@ -267,13 +267,13 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   const bancos = (cfg.bancos ?? [[], []]).map((b) => [...b]);
   const max = RAPIDO.substituicoes_max;
   const plano = bancos.map((b, e) => {
-    const p = planoSubstituicoes(rng, b.length).sort((x, y) => x - y), n = Math.min(b.length, cfg.entram?.[e].length ?? 0), M = ORIENTACOES.aposta.minuto;
+    const p = planoSubstituicoes(rng, b.length).sort((x, y) => x - y), n = Math.min(b.length, cfg.entram?.[e].length ?? 0), M = ORIENTACOES.aposta.minuto - ORIENTACOES.aposta.antecipa;
     for (let k = 0; k < n; k++) p[k] = Math.min(p[k] ?? M, M);
     return p;
   });
   /** O próximo suplente prometido que ainda está no banco. */
   const prometido = (e: number) => (cfg.entram?.[e].length ? bancos[e].find((p) => cfg.entram![e].includes(p.id)) : undefined);
-  const feitas = [0, 0], pendentes: { e: 0 | 1; sai: string; lesao: boolean }[] = [];
+  const feitas = [0, 0], pendentes: { e: 0 | 1; sai: string; lesao: boolean; /** Tick do pedido. */ em: number }[] = [];
   const lesionados = new Set<string>(), entrou = new Map<string, number>(), saiu = new Map<string, number>();
   const subs: { e: 0 | 1; min: number; sai: string; entra: string; lesao: boolean; lugar: number }[] = [];
   const emCampo = () => s.jogadores.map((j) => j.id);
@@ -322,9 +322,13 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
   const passoTick = () => {
     m.passo();
     notas.ler(m.registo, emCampo);
-    // Substituições pendentes: só com a bola parada (e nunca num penálti).
-    if (pendentes.length && s.reposicao && s.reposicao.tipo !== 'penalti') {
+    // Substituições pendentes: só com a bola parada (e nunca num penálti). Excepção (01/01/2027): quem o treinador prometeu lançar não
+    // espera mais de `antecipa` minutos por uma paragem, desde que não saia quem tem a bola.
+    const parada = !!s.reposicao && s.reposicao.tipo !== 'penalti';
+    const jaChega = (x: (typeof pendentes)[number]) => !s.reposicao && !x.lesao && s.tick - x.em >= 600 * ORIENTACOES.aposta.antecipa && s.bola.dono !== x.sai && !!prometido(x.e);
+    if (pendentes.length && (parada || pendentes.some(jaChega))) {
       for (const x of pendentes.splice(0)) {
+        if (!parada && !jaChega(x)) { pendentes.push(x); continue; }
         const k = slots[x.e].indexOf(x.sai);
         if (k < 0 || !s.jogadores.some((j) => j.id === x.sai)) continue;
         const b = escolher(x.e, posSlot[x.e][k], x.lesao);
@@ -344,7 +348,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
         lesionados.add(j.id);
         const e = j.equipa, troca = minuto < 90 && feitas[e] + pendentes.filter((x) => x.e === e).length < max && bancos[e].length > pendentes.filter((x) => x.e === e).length;
         m.lesao(j.id, !troca);
-        if (troca) pendentes.push({ e, sai: j.id, lesao: true });
+        if (troca) pendentes.push({ e, sai: j.id, lesao: true, em: s.tick });
       }
       // Mudanças tácticas (18/12/2026): expulsão, a perder tarde (atacar) ou a ganhar tarde (fechar), pelo perfil do treinador.
       if (minuto < 90) for (const e of [0, 1] as const) {
@@ -368,7 +372,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
       // Minutos limitados (Prompt 32: regresso de lesão ou pedido do presidente): sai no seu limite, se houver banco.
       if (cfg.saida && minuto < 90) for (const j of [...s.jogadores]) {
         if (minuto < (cfg.saida[j.id]?.[2] ?? 90) || entrou.has(j.id) || pendentes.some((x) => x.sai === j.id) || !restam(j.equipa)) continue;
-        if (bancos[j.equipa].length > pendentes.filter((x) => x.e === j.equipa).length) { pendentes.push({ e: j.equipa, sai: j.id, lesao: false }); plano[j.equipa].shift(); }
+        if (bancos[j.equipa].length > pendentes.filter((x) => x.e === j.equipa).length) { pendentes.push({ e: j.equipa, sai: j.id, lesao: false, em: s.tick }); plano[j.equipa].shift(); }
       }
       // Substituições planeadas: o jogador de campo mais cansado (sem os já pedidos).
       for (const e of [0, 1] as const) {
@@ -376,7 +380,7 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
           plano[e].shift();
           const ja = new Set(pendentes.map((x) => x.sai));
           const c = maisCansado(e, s.jogadores.filter((j) => j.equipa === e && j.pos !== 'GR' && !ja.has(j.id) && !entrou.has(j.id)));
-          if (c && bancos[e].length > pendentes.filter((x) => x.e === e).length) pendentes.push({ e, sai: c.id, lesao: false });
+          if (c && bancos[e].length > pendentes.filter((x) => x.e === e).length) pendentes.push({ e, sai: c.id, lesao: false, em: s.tick });
         }
       }
     }

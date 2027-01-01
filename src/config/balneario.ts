@@ -15,11 +15,12 @@ export const ORIENTACOES = {
    *    `limiar` do jogo (importância baixa, normal, alta; a até `perto` pontos um jogo grande conta como normal). Se não, entra a meio.
    *  - grupo (jovens ou academia): quantos de início (menos os que já lá estão por mérito, e mais um nos jogos menores), quantos no banco e
    *    quantos entram; `margem`: a que distância do nível ainda são titulares; `potencial`: peso do que falta crescer na ordem.
-   *  - `forca`: quanto passa a valer na escolha quem o treinador decidiu pôr de início; `minuto`: entram até este minuto. */
+   *  - `forca`: quanto passa a valer na escolha quem o treinador decidiu pôr de início; `minuto`: entram até este minuto;
+   *    `antecipa`: no centro de jogo a troca é pedida estes minutos antes, porque só se faz com a bola parada. */
   aposta: {
     jogador: { quota: [[2, 0.8], [6, 0.7], [10, 0.55], [16, 0.4], [99, 0.25]] as [number, number][], parcial: 0.5, limiar: { baixa: 0.15, normal: 0.5, alta: 1 }, perto: 5 },
     grupo: { titulares: { aceita: 2, parcial: 1 }, banco: { aceita: 3, parcial: 2 }, entram: { aceita: 2, parcial: 1 }, margem: { baixa: 24, normal: 16, alta: 7 }, potencial: 0.15 },
-    max_titulares: 4, max_entram: 3, forca: 3, minuto: 65,
+    max_titulares: 4, max_entram: 3, forca: 3, minuto: 65, antecipa: 5,
   },
   /** Esquema táctico: aceite, joga sempre nele; em parte, entra nas opções do treinador com este bónus ao valor do plano. */
   formacao: { parcial_bonus: 0.03 },

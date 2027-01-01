@@ -54,6 +54,11 @@ describe('Apostas do treinador', () => {
       const cfg = configJogo2D(w, casa, fora, false, dia, 'aposta'), r = jogarCompleto(cfg);
       expect(cfg.entram![0].length).toBeGreaterThan(0); expect(cfg.entram![1].length).toBe(0);
       for (const id of cfg.entram![0]) { const e = r.entradas![0].find(([j]) => `j${j}` === id); expect(e, id).toBeTruthy(); expect(90 - e![2]).toBeLessThanOrEqual(A.minuto + 3); }
+      // E em qualquer jogo, mesmo sem paragens à hora da troca (01/01/2027).
+      for (const q of [3, 11, 21]) {
+        const g2 = configJogo2D(w, casa, fora, false, dia, `aposta${q}`), r2 = jogarCompleto(g2);
+        for (const id of g2.entram![0]) { const e = r2.entradas![0].find(([j]) => `j${j}` === id); expect(e, `${q} ${id}`).toBeTruthy(); expect(90 - e![2], `${q} ${id}`).toBeLessThanOrEqual(A.minuto + 3); }
+      }
       expect(casa.escolha.onze.jogadores.some((j) => doGrupo(w, c, dia, 'academia', j))).toBe(true);
       // Sem pedidos, nada muda na escolha.
       m.orientacoes = [];
