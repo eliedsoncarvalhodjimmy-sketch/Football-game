@@ -148,6 +148,20 @@ export const NEG_JOGADOR = {
      *  cláusula de no máximo z × o valor de mercado; uma cláusula acima do múltiplo aceite (clausula_multiplo) leva a
      *  pedir que saia ou desça. */
     clausula_ambicao: 14, clausula_reputacao: 80, clausula_pedida: 3,
+    /** Postura de cada jogador perante a cláusula (01/01/2027): `cede` (deixa-a cair, retirar ou subir), `negocia` (sobe-a
+     *  até um máximo e, sem ela ou acima disso, pede mais salário) ou `firme` (não abdica). Probabilidades de base; a
+     *  firmeza sobe `por_ambicao` por ponto de ambição acima de 10 e desce com o profissionalismo; ser da casa soma a ceder. */
+    postura: {
+      cede: 0.35, firme: 0.2, por_ambicao: 0.025, por_profissional: 0.01, da_casa: 0.15, minimo: 0.05,
+      /** Até x × a cláusula pedida ninguém se opõe. */
+      livre: 1.25,
+      /** Máximo aceite (× a pedida): quem negocia e quem é firme. */
+      sobe: [1.5, 2.5] as [number, number], sobe_firme: 1.25,
+      /** Aumento de salário para abdicar da cláusula (ou a subir sem limite) e mínimo a que desce; a cada recusa cede y da diferença. */
+      salario: [0.05, 0.18] as [number, number], salario_minimo: 0.03, cede_ronda: 0.4,
+      /** Quem prefere não ter cláusula aceita-a por z desse aumento. */
+      evita: 0.6,
+    },
     /** Pesos de cada tipo de contra-proposta (multiplicados pelo que se aplica). */
     pesos: { salario: 1, premio: 0.8, bonus: 0.6, clausula: 0.7 },
   },

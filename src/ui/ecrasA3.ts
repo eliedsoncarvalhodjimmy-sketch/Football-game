@@ -105,7 +105,8 @@ export function rascunhoInicial(v: VistaNegociacao): RascNeg {
   if (ct && exj) {
     if (exj.premio) ct.premio = Math.max(ct.premio, exj.premio);
     if (exj.bonus && !(ct.bonus && ct.bonus.tipo === exj.bonus.tipo && ct.bonus.modo === 'Por cada' && ct.bonus.valor >= exj.bonus.valor)) ct.bonus = { tipo: exj.bonus.tipo, modo: 'Por cada', n: 10, valor: exj.bonus.valor };
-    if (exj.clausula) ct.clausula = exj.clausula.obrigatoria ? (ct.clausula > 0 && ct.clausula <= exj.clausula.maximo ? ct.clausula : exj.clausula.maximo) : Math.min(ct.clausula, exj.clausula.maximo);
+    // Quem aceita trocar a cláusula por salário deixa a escolha ao utilizador: o campo fica como estava.
+    if (exj.clausula && !exj.clausula.sem) ct.clausula = exj.clausula.obrigatoria ? (ct.clausula > 0 && ct.clausula <= exj.clausula.maximo ? ct.clausula : exj.clausula.maximo) : Math.min(ct.clausula, exj.clausula.maximo);
   }
   return {
     valor: uc?.valor ?? Math.round(n.pedido * 0.9 / 1e4) * 1e4, vendaFutura: Math.max(uc?.vendaFutura ?? 0, ex?.vendaFutura ?? 0), parcelas, troca: null,
@@ -194,7 +195,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
       ${eur('agente', `Taxa do agente <small class="muted">(pede ${fE(pe.agente)})</small>`, ct.agente)}
       ${b ? `<div class="np-bonus"><span class="rot">Bónus (opcional, difícil de cumprir)</span><div class="np-bonus-l"><button class="btn" data-neg="bmodo">${b.modo}</button>${b.modo === 'Ao chegar a' ? `<button class="btn" data-neg="bn">${b.n}</button>` : ''}<button class="btn" data-neg="btipo">${b.tipo.toLowerCase()}</button></div>
         ${eur('bonus', b.modo === 'Por cada' ? `Valor por cada ${({ Golos: 'golo', Jogos: 'jogo', 'Assistências': 'assistência', 'Jogos sem sofrer golos': 'jogo sem sofrer golos' } as Record<string, string>)[b.tipo]}` : `Valor ao chegar a ${b.n} ${b.tipo.toLowerCase()}`, b.valor)}</div>` : ''}
-      ${pe.exige ? `<div class="np-l np-pad"><span>O agente exige</span><b>${esc(faltasJogador(pe.exige, { ...ct, premio: 0, clausula: pe.exige.clausula?.obrigatoria ? 0 : Infinity, bonus: null }).join(' · '))}</b></div>` : ''}
+      ${pe.exige ? `<div class="np-l np-pad"><span>O agente exige</span><b>${esc(faltasJogador(pe.exige, { ...ct, salario: 0, premio: 0, clausula: pe.exige.clausula?.obrigatoria ? 0 : Infinity, bonus: null }).join(' · '))}</b></div>` : ''}
       <div class="np-dica ${av.ok ? 'bom' : ''}" id="neg-dica">${av.bonusInvalido ? 'Jogos sem sofrer golos é só para guarda-redes e defesas.' : !av.agenteOk ? 'O agente não aceita uma taxa tão baixa.' : av.faltas.length ? `Falta: ${esc(av.faltas.join(' e '))}.` : av.ok ? 'O jogador deve aceitar.' : 'O jogador espera mais.'}</div>
     </aside></section>${hist}</div>`;
 }

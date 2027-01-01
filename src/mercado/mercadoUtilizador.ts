@@ -61,7 +61,7 @@ export interface TermosUtilizador {
 export interface ExigeClube { vendaFutura: number; vista: number; troca: number | null }
 /** Exigências do agente (18/12/2026): prémio de assinatura mínimo, bónus "por cada" mínimo, cláusula de rescisão
  *  (obrigatória até um máximo, ou só um máximo). */
-export interface ExigeJogador { premio?: number; bonus?: { tipo: Bonus['tipo']; valor: number }; clausula?: { obrigatoria: boolean; maximo: number } }
+export interface ExigeJogador { premio?: number; bonus?: { tipo: Bonus['tipo']; valor: number }; clausula?: { obrigatoria: boolean; maximo: number; /** Salário com que abdica da exigência (01/01/2027); ausente = não abdica. */ sem?: number } }
 
 const UNIDADE_BONUS: Record<string, string> = { Golos: 'golo', Jogos: 'jogo', 'Assistências': 'assistência', 'Jogos sem sofrer golos': 'jogo sem sofrer golos' };
 
@@ -72,8 +72,9 @@ export function faltasJogador(ex: ExigeJogador | undefined, p: PropostaJogador):
   if (ex.premio && p.premio < ex.premio - 1) f.push(`prémio de assinatura de ${fE(ex.premio)}`);
   if (ex.bonus && !(p.bonus && p.bonus.tipo === ex.bonus.tipo && p.bonus.modo === 'Por cada' && p.bonus.valor >= ex.bonus.valor - 1)) f.push(`bónus de ${fE(ex.bonus.valor)} por cada ${UNIDADE_BONUS[ex.bonus.tipo]}`);
   if (ex.clausula) {
-    const c = p.clausula, mx = ex.clausula.maximo;
-    if (ex.clausula.obrigatoria ? !(c > 0 && c <= mx + 1) : c > mx + 1) f.push(ex.clausula.obrigatoria ? `cláusula de rescisão de no máximo ${fE(mx)}` : mx > 0 ? `cláusula de rescisão retirada ou de no máximo ${fE(mx)}` : 'sem cláusula de rescisão');
+    const c = p.clausula, mx = ex.clausula.maximo, sem = ex.clausula.sem;
+    if ((ex.clausula.obrigatoria ? !(c > 0 && c <= mx + 1) : c > mx + 1) && !(sem && p.salario >= sem - 1)) f.push((ex.clausula.obrigatoria ? `cláusula de rescisão de no máximo ${fE(mx)}` : mx > 0 ? `cláusula de rescisão retirada ou de no máximo ${fE(mx)}` : 'sem cláusula de rescisão')
+      + (sem ? ` (ou ${fE(sem)} por ano ${ex.clausula.obrigatoria ? 'sem ela ou com uma mais alta' : 'para a incluir'})` : ''));
   }
   return f;
 }
@@ -667,27 +668,32 @@ export class MercadoUtilizador {
     if (!NJ.papeis.includes(p.papel) || !NJ.anos_opcoes.includes(p.anos)) throw new Error('Papel ou duração inválidos.');
     if (!(p.salario > 0)) throw new Error('Escreve o salário.');
     const st = this.st, nome = st.nomes[n.jogador];
-    // Cláusula de rescisão (21/12/2026): o agente pode preferir não a ter; se a sugeriu e o clube
-    // a recusa, metade das vezes deixa-a cair, na outra metade insiste.
+    // Cláusula de rescisão (01/01/2027): o agente pode preferir não a ter, ou tê-la sugerido e o clube querer retirá-la ou
+    // subi-la. Depende do jogador (`posturaClausula`): deixa cair, troca por salário ou faz questão.
     const exAtual = n.pede!.exige?.clausula;
     if (!exAtual) {
-      const chave = `${this.w.semente}|clausula-agente|${n.id}`;
-      if (p.clausula > 0 && !n.sugereClausula && this.m.preferenciaClausula(n.jogador, this.clube, dia) === 'evita' && aleatorio(chave) < 0.6) {
-        n.pede!.exige = { ...(n.pede!.exige ?? {}), clausula: { obrigatoria: false, maximo: 0 } };
+      const po = this.posturaClausula(n), X = NJ.exige.postura, pct = po.aumento;
+      if (p.clausula > 0 && !n.sugereClausula && this.m.preferenciaClausula(n.jogador, this.clube, dia) === 'evita' && po.tipo !== 'cede') {
+        const sem = po.tipo === 'negocia' ? r4(n.pede!.salario * (1 + pct * X.evita)) : undefined;
+        n.pede!.exige = { ...(n.pede!.exige ?? {}), clausula: { obrigatoria: false, maximo: 0, ...(sem ? { sem } : {}) } };
         n.ultimaJogador = p;
-        n.fala = `Agente: "Preferimos não incluir uma cláusula de rescisão no contrato."`;
+        n.fala = `Agente: "Preferimos não incluir uma cláusula de rescisão no contrato${sem ? `. Para a aceitar, ele quer ${fE(sem)} por ano` : ''}."`;
         n.historico.push({ dia, texto: `${nome} prefere um contrato sem cláusula de rescisão` });
         return n;
       }
-      if (!(p.clausula > 0) && n.sugereClausula) {
+      if (n.sugereClausula && (!(p.clausula > 0) || p.clausula > n.sugereClausula * X.livre)) {
         const s0 = n.sugereClausula; n.sugereClausula = 0;
-        if (aleatorio(chave) < 0.5) n.historico.push({ dia, texto: 'O agente deixa cair o pedido de cláusula de rescisão' });
+        if (po.tipo === 'cede') n.historico.push({ dia, texto: p.clausula > 0 ? 'O agente aceita a cláusula de rescisão mais alta' : 'O agente deixa cair o pedido de cláusula de rescisão' });
         else {
-          n.pede!.exige = { ...(n.pede!.exige ?? {}), clausula: { obrigatoria: true, maximo: s0 } };
+          const sem = po.tipo === 'negocia' ? r4(n.pede!.salario * (1 + pct)) : undefined, mx = r4(s0 * po.sobe);
+          n.pede!.exige = { ...(n.pede!.exige ?? {}), clausula: { obrigatoria: true, maximo: mx, ...(sem ? { sem } : {}) } };
+          // Já cumpre o que ele aceita (cláusula subida até ao máximo, ou salário que a compensa): a conversa segue.
+          if (faltasJogador({ clausula: n.pede!.exige.clausula }, p).length) {
           n.ultimaJogador = p;
-          n.fala = `Agente: "O meu cliente faz questão da cláusula de rescisão: no máximo ${fE(s0)}."`;
-          n.historico.push({ dia, texto: `${nome} insiste numa cláusula de rescisão` });
+          n.fala = sem ? `Agente: "Podemos subir a cláusula até ${fE(mx)}. Sem ela, ou com uma mais alta, ele quer ${fE(sem)} por ano."` : `Agente: "O meu cliente faz questão da cláusula de rescisão: no máximo ${fE(mx)}."`;
+          n.historico.push({ dia, texto: sem ? `${nome} troca a cláusula de rescisão por mais salário` : `${nome} insiste numa cláusula de rescisão` });
           return n;
+          }
         }
       }
     }
@@ -729,7 +735,7 @@ export class MercadoUtilizador {
         salario: W.salario,
         premio: !ex.premio && p.salario < pe.salario ? W.premio : 0,
         bonus: !ex.bonus && !p.bonus && p.salario < pe.salario ? W.bonus : 0,
-        clausula: !ex.clausula && ((ambicioso && p.clausula === 0) || clausulaAlta) ? W.clausula * (clausulaAlta ? 2 : 1) : 0,
+        clausula: !ex.clausula && ((ambicioso && p.clausula === 0 && this.posturaClausula(n).tipo !== 'cede') || clausulaAlta) ? W.clausula * (clausulaAlta ? 2 : 1) : 0,
       };
       const tot = op.salario + op.premio + op.bonus + op.clausula;
       let x = aleatorio(`${this.w.semente}|contra-agente|${n.id}|${n.jogador}|${n.ronda}`) * tot;
@@ -751,13 +757,22 @@ export class MercadoUtilizador {
         ex.clausula = { obrigatoria: false, maximo: r4(NJ.clausula_multiplo * valor) };
         fala = `Com essa cláusula ele fica preso. Retirem-na ou desçam-na para ${fE(ex.clausula.maximo)}.`;
       } else {
-        ex.clausula = { obrigatoria: true, maximo: r4(X.clausula_pedida * valor) };
-        fala = `${nome} quer crescer: só assina com uma cláusula de rescisão de no máximo ${fE(ex.clausula.maximo)}.`;
+        const po = this.posturaClausula(n), sem = po.tipo === 'negocia' ? r4(pe.salario * (1 + po.aumento)) : undefined;
+        ex.clausula = { obrigatoria: true, maximo: r4(X.clausula_pedida * valor), ...(sem ? { sem } : {}) };
+        fala = `${nome} quer crescer: ${sem ? 'quer' : 'só assina com'} uma cláusula de rescisão de no máximo ${fE(ex.clausula.maximo)}${sem ? `, ou ${fE(sem)} por ano sem ela` : ''}.`;
       }
       pe.salario = Math.max(minSal, r4(pe.salario * NJ.cede_salario + p.salario * (1 - NJ.cede_salario)));
       fala += ` O salário fica em ${fE(pe.salario)}.`;
     } else if (tipo === 'manter') {
-      fala = `Mantemos a nossa posição: ${fE(pe.salario)} por ano${av.faltas.length ? ` e ${av.faltas.join(', ')}` : ''}.`;
+      // Quem negoceia a cláusula aproxima-se a cada recusa (01/01/2027).
+      const cl = ex.clausula, P = X.postura, falta = av.faltas.length > 0;
+      let cedeu = false;
+      if (cl?.sem && !parado && p.salario < cl.sem) {
+        const novo = Math.max(r4(pe.salario * (1 + P.salario_minimo)), r4(cl.sem - P.cede_ronda * (cl.sem - p.salario)));
+        if (novo < cl.sem) { ex.clausula = { ...cl, sem: novo }; cedeu = true; }
+      }
+      const fs = falta ? faltasJogador(ex, p) : [];
+      fala = cedeu && falta ? `Fazemos um esforço: ${fE(pe.salario)} por ano${fs.length ? ` e ${fs.join(', ')}` : ''}.` : `Mantemos a nossa posição: ${fE(pe.salario)} por ano${falta ? ` e ${av.faltas.join(', ')}` : ''}.`;
     } else {
       pe.salario = Math.max(minSal, r4(pe.salario * NJ.cede_salario + p.salario * (1 - NJ.cede_salario)));
       pe.agente = Math.max(r3(p0.agente * NJ.minimo_agente), r4(pe.agente * NJ.cede_agente + p.agente * (1 - NJ.cede_agente)));
@@ -768,6 +783,16 @@ export class MercadoUtilizador {
     n.fala = `Agente: "${fala}"`;
     n.historico.push({ dia, texto: `${nome} recusa; ${tipo === 'premio' ? `pede ${fE(ex.premio!)} de prémio de assinatura` : tipo === 'bonus' ? `pede um bónus por ${UNIDADE_BONUS[tipoBonus]}` : tipo === 'clausula' ? (ex.clausula!.obrigatoria ? 'pede uma cláusula de rescisão' : 'pede que a cláusula desça ou saia') : tipo === 'manter' ? 'mantém a posição' : `pede agora ${fE(pe.salario)}/ano`}` });
     return n;
+  }
+
+  /** Postura do jogador perante a cláusula nesta negociação (01/01/2027): sorteio próprio de cada jogador e negócio, pela
+   *  ambição, profissionalismo e ligação ao clube. */
+  posturaClausula(n: NegUtilizador): { tipo: 'cede' | 'negocia' | 'firme'; aumento: number; sobe: number } {
+    const X = NJ.exige.postura, j = n.jogador, st = this.st, ch = `${this.w.semente}|postura-clausula|${j}|${n.inicio}`;
+    const firme = Math.max(X.minimo, X.firme + X.por_ambicao * (st.oculto(j, 'amb') - 10) - X.por_profissional * (st.oculto(j, 'prof') - 10));
+    const cede = Math.max(X.minimo, X.cede - X.por_ambicao * (st.oculto(j, 'amb') - 10) + (this.m.contratos.formadoClube[j] === this.clube ? X.da_casa : 0));
+    const x = aleatorio(ch), y = aleatorio(`${ch}|y`), tipo = x < firme ? 'firme' : x < firme + cede ? 'cede' : 'negocia';
+    return { tipo, aumento: X.salario[0] + (X.salario[1] - X.salario[0]) * y, sobe: tipo === 'firme' ? X.sobe_firme : X.sobe[0] + (X.sobe[1] - X.sobe[0]) * (1 - y) };
   }
 
   desistir(id: number, dia: number) {

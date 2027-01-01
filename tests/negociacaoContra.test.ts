@@ -64,7 +64,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
     expect(vistaNegociacao(w, c, n.id, a.sim!.segunda).trocas.some((t) => t.id === st.ids[mau])).toBe(false);
     a.comando({ tipo: 'propostaClube', id: n.id, valor: Math.ceil(n.pedido * 1.05), vendaFutura: 0, parcelas: 'vista', troca: st.ids[bom] });
     expect(n.fase).toBe('jogador');
-    const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: 0, bonus: null };
+    const boa = { papel: n.pede!.papel, anos: 3, salario: n.pede!.salario, premio: n.pede!.premio, agente: n.pede!.agente, clausula: n.clausulaInicial ?? 0, bonus: null };
     a.comando({ tipo: 'propostaJogador', id: n.id, proposta: boa });
     expect(n.fase).toBe('registo');
     expect(st.clube[bom]).toBe(outro);
@@ -82,7 +82,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
     b.comando({ tipo: 'negociar', jogador: st2.ids[alvo2], negocio: 'transferencia' });
     const n2 = u2.negs.at(-1)!;
     b.comando({ tipo: 'propostaClube', id: n2.id, valor: Math.ceil(n2.pedido * 1.05), vendaFutura: 0, parcelas: 'vista', troca: st2.ids[bom2] });
-    b.comando({ tipo: 'propostaJogador', id: n2.id, proposta: { papel: n2.pede!.papel, anos: 3, salario: n2.pede!.salario, premio: n2.pede!.premio, agente: n2.pede!.agente, clausula: 0, bonus: null } });
+    b.comando({ tipo: 'propostaJogador', id: n2.id, proposta: { papel: n2.pede!.papel, anos: 3, salario: n2.pede!.salario, premio: n2.pede!.premio, agente: n2.pede!.agente, clausula: n2.clausulaInicial ?? 0, bonus: null } });
     expect(st2.clube[bom2]).toBe(outro2);
     const neg = m2.negocios.find((x) => x.id === n2.negocio)!;
     m2.negocios.splice(m2.negocios.indexOf(neg), 1);
@@ -122,7 +122,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
       b.comando({ tipo: 'propostaClube', id: n2.id, valor: Math.ceil(n2.pedido * 1.05), vendaFutura: 0, parcelas: 'vista', troca: null });
       if (n2.fase !== 'jogador') continue;
       const s0 = n2.pede!.salario;
-      for (let k = 0; k < 3 && n2.fase === 'jogador'; k++) b.comando({ tipo: 'propostaJogador', id: n2.id, proposta: { papel: n2.pede!.papel, anos: 3, salario: Math.round(s0 * (0.8 + 0.01 * Math.min(k, 2)) / 1e3) * 1e3, premio: n2.pede!.premio * 0.8, agente: n2.pede!.agente, clausula: 0, bonus: null } });
+      for (let k = 0; k < 3 && n2.fase === 'jogador'; k++) b.comando({ tipo: 'propostaJogador', id: n2.id, proposta: { papel: n2.pede!.papel, anos: 3, salario: Math.round(s0 * (0.8 + 0.01 * Math.min(k, 2)) / 1e3) * 1e3, premio: n2.pede!.premio * 0.8, agente: n2.pede!.agente, clausula: n2.clausulaInicial ?? 0, bonus: null } });
       for (const h of n2.historico) {
         if (h.texto.includes('prémio de assinatura')) tiposAgente.add('premio');
         if (h.texto.includes('bónus')) tiposAgente.add('bonus');
@@ -135,7 +135,7 @@ describe('negociações: troca e contra-propostas (18/12/2026)', () => {
         const v = vistaNegociacao(w2, b.clube, n2.id, b.sim!.segunda);
         expect(htmlNegociacao(v, rascunhoInicial(v))).toContain('O agente exige');
         ecraAgente = true;
-        b.comando({ tipo: 'propostaJogador', id: n2.id, proposta: { papel: pe.papel, anos: 3, salario: pe.salario, premio: Math.max(pe.premio, ex.premio ?? 0), agente: pe.agente, clausula: ex.clausula?.obrigatoria ? ex.clausula.maximo : 0, bonus: ex.bonus ? { tipo: ex.bonus.tipo, modo: 'Por cada', n: 10, valor: ex.bonus.valor } : null } });
+        b.comando({ tipo: 'propostaJogador', id: n2.id, proposta: { papel: pe.papel, anos: 3, salario: pe.salario, premio: Math.max(pe.premio, ex.premio ?? 0), agente: pe.agente, clausula: ex.clausula?.obrigatoria ? ex.clausula.maximo : ex.clausula ? 0 : n2.sugereClausula || 0, bonus: ex.bonus ? { tipo: ex.bonus.tipo, modo: 'Por cada', n: 10, valor: ex.bonus.valor } : null } });
         expect(n2.fase).toBe('registo');
         fechouComExigencias = true;
       }
