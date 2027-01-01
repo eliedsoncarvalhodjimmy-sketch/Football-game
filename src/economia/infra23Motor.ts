@@ -1,6 +1,7 @@
 // Prompt 23: motor das infraestruturas realistas — ficha do estádio, desgaste, manutenção, projectos (novo, ampliação,
 // renovação, fecho de sectores) com risco e financiamento, obras dos blocos das instalações, licenciamento e a IA das obras.
 // Funções sobre a Economia (sem classe nova: o estado vive em `clubes.p23` e em dois mapas da Economia).
+import { proximaEntrada } from './calendario37.ts';
 import type { Economia } from './motorEconomico.ts';
 import { Rng } from '../core/rng.ts';
 import { MACRO_22 } from './ligasEconomia.ts';
@@ -482,7 +483,7 @@ export function cancelarObra(e: Economia, c: number, alvo: ObraEmCurso['alvo'], 
   const s = e.clubes, x = s.p23, o = k(c), q = obrasEmCurso(e, c, dia).find((y) => y.alvo === alvo && (alvo !== 'bloco' || y.bloco === bloco));
   if (!q) return 'Essa obra já não está em curso.';
   const { indemnizacao, devolver } = custoCancelar(e, c, q);
-  if (devolver > 0 && s.caixa[c] < devolver + indemnizacao) return `Para cancelar é preciso devolver ${M(devolver)} de apoios e adiantamentos, e a caixa não chega`;
+  if (devolver > 0 && s.paraPagar(c) < devolver + indemnizacao) return `Para cancelar é preciso devolver ${M(devolver)} de apoios e adiantamentos, e a caixa não chega.${proximaEntrada(e, c, dia)}`;
   if (indemnizacao > 0) s.lancar(c, 'obras', indemnizacao, `cancelamento da obra: ${q.nome}`);
   if (devolver > 0) s.mover(c, -devolver, 'capital', 'devolução dos apoios ao estádio');
   if (alvo === 'bloco') limparBloco(x, o, bloco);

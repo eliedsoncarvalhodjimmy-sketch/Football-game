@@ -111,11 +111,13 @@ describe('finanças', () => {
   it('o orçamento salarial deixa lugar aos outros custos correntes', () => {
     const e = w.economia!, s = e.clubes, k = w.ligaPorId('GER1').clubes[1], ia = new ControladorIA(), antes = s.balancos[k], orc = s.orcSalarios[k], ev = e.ia?.evento[k];
     s.orcSalarios[k] = 0;
-    const com = (outros: number) => { s.balancos[k] = [{ epoca: 2026, liga: 'GER1', posicao: 5, receitas: { tv: 100e6, transferencias: 50e6 }, despesas: { salarios: 50e6, operacionais: outros, aquisicoes: 40e6 }, receita: 150e6, despesa: 0, resultado: 0, massaSalarial: 0, caixa: 0, divida: 0, reputacao: 70 }]; return ia.orcamentos(w, e, k, 100e6).salarios / 100e6; };
-    const leve = com(10e6), pesado = com(45e6), enorme = com(90e6);
+    // Prompt 37: os custos operacionais, os outros salários e os encargos são os já fixados para esta época; os do último balanço são os restantes.
+    const R = s.receitaPrevista[k];
+    const com = (outros: number) => { s.balancos[k] = [{ epoca: 2026, liga: 'GER1', posicao: 5, receitas: { tv: R, transferencias: 0.5 * R }, despesas: { salarios: 0.5 * R, operacionais: 0.9 * R, manutencao: outros * R, aquisicoes: 0.4 * R }, receita: 1.5 * R, despesa: 0, resultado: 0, massaSalarial: 0, caixa: 0, divida: 0, reputacao: 70 }]; return ia.orcamentos(w, e, k, R).salarios / R; };
+    const leve = com(0.02), pesado = com(0.12), enorme = com(0.9);
     s.balancos[k] = antes; s.orcSalarios[k] = orc; if (e.ia && ev !== undefined) e.ia.evento[k] = ev;
     expect(pesado).toBeLessThan(leve);
-    expect(pesado).toBeLessThanOrEqual(1 - 0.45 - F.salarios_sustentaveis.margem + F.salarios_sustentaveis.risco + 1e-9);
+    expect(pesado).toBeLessThanOrEqual(1 - 0.12 - F.salarios_sustentaveis.margem + F.salarios_sustentaveis.risco + 1e-9);
     expect(enorme).toBeGreaterThanOrEqual(F.salarios_sustentaveis.minimo);
   });
 });

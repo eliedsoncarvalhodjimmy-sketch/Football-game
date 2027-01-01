@@ -5,6 +5,7 @@ import { HISTORICO_CLUBE } from '../config/economia.ts';
 import { DESCOBERTO } from '../config/divida.ts';
 import { N_F as N_P22 } from '../economia/adeptos22.ts';
 import { N23 } from '../economia/infra23.ts';
+import { A_PAGAR, N37, P as P37 } from '../economia/p37.ts';
 import type { BalancoAnual } from '../economia/balanco.ts';
 
 // Prompt 35: 'bilheteira' = bilhetes avulsos; os bilhetes de época, as quotas e a hospitalidade têm linhas próprias.
@@ -16,10 +17,12 @@ export const DIA_DE_JOGO = ['bilhetes_epoca', 'quotas', 'bilheteira', 'hospitali
 export const diaDeJogo = (r: Record<string, number>) => DIA_DE_JOGO.reduce((a, k) => a + (r[k] ?? 0), 0);
 /** Recebido com jogadores: vendas directas e percentagens de vendas futuras (fora da receita corrente). */
 export const receitaJogadores = (r: Record<string, number>) => (r.transferencias ?? 0) + (r.venda_futura ?? 0);
-/** Receitas nas gravações antigas, por nº de rubricas de cada clube: com 23 já havia as nove do Prompt 35; antes, seis. */
-const RECEITAS_ANTIGAS = (rubricas: number) => (rubricas === 23 ? 9 : 6);
+/** Receitas nas gravações antigas, por nº de rubricas de cada clube: 24 = antes dos encargos sociais (Prompt 37), com as dez de hoje; com 23
+ *  já havia as nove do Prompt 35; antes, seis. */
+const RECEITAS_ANTIGAS = (rubricas: number) => (rubricas === 24 ? 10 : rubricas === 23 ? 9 : 6);
+// Prompt 37: encargos sociais (Segurança Social) de jogadores e equipa técnica.
 // 24/12/2026: custos operacionais, outros salários, viagens e bónus (no fim, para as gravações antigas: `migrarRubricas`).
-export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes', 'operacionais', 'outros_salarios', 'viagens', 'bonus'] as const;
+export const DESPESAS_R = ['salarios', 'staff', 'agentes', 'manutencao', 'obras', 'juros', 'impostos', 'multas', 'indemnizacoes', 'aquisicoes', 'operacionais', 'outros_salarios', 'viagens', 'bonus', 'encargos'] as const;
 export const RUBRICAS = [...RECEITAS, ...DESPESAS_R] as const;
 export type Rubrica = (typeof RUBRICAS)[number];
 export const IDX_RUBRICA = Object.fromEntries(RUBRICAS.map((r, i) => [r, i])) as Record<Rubrica, number>;
@@ -48,8 +51,9 @@ export interface BalancoEpoca {
 export const CAT_FINANCIAMENTO = ['emprestimos', 'capital', 'amortizacao', 'ajustes'] as const;
 export type CatFinanciamento = (typeof CAT_FINANCIAMENTO)[number];
 
-/** Uma transacção do livro do clube do utilizador: valor com o sinal do efeito na caixa. */
-export interface Transaccao { seq: number; dia: number; cat: Rubrica | CatFinanciamento; valor: number; texto: string }
+/** Uma transacção do livro do clube do utilizador: valor com o sinal do efeito na caixa. Prompt 37: `d` = conta nas contas do ano mas o
+ *  dinheiro só mexe numa data marcada; esse pagamento é uma linha «calendario», que só mexe na caixa real. */
+export interface Transaccao { seq: number; dia: number; cat: Rubrica | CatFinanciamento | 'calendario'; valor: number; texto: string; d?: 1 }
 
 export class ClubStore {
   n = 0;
@@ -64,6 +68,8 @@ export class ClubStore {
   livro: Transaccao[] = [];
   /** Balanços de fim de época (24/12/2026): guardados a 10 de Junho, depois do imposto (clube do utilizador). */
   balancosEpoca: BalancoAnual[] = [];
+  /** Caixa ajustada (Prompt 37): a que o clube teria com tudo recebido e pago à semana. Decide crises, atrasos, juros, orçamentos e a IA. A
+   *  do ecrã, e a que paga na hora, é `caixaReal` (ver src/economia/p37.ts). */
   caixa = new Float64Array(0);
   dividaBanco = new Float64Array(0);
   dividaDono = new Float64Array(0);
@@ -135,6 +141,10 @@ export class ClubStore {
   p22 = new Float64Array(0);
   /** Prompt 23: ficha do estádio, pressão de lotação, projecto, licenciamento e blocos Q/C (N23 números por clube; ver src/economia/infra23.ts). */
   p23 = new Float64Array(0);
+  /** Prompt 37: custos fixos da época, encargos e calendário de pagamentos (N37 números por clube; ver src/economia/p37.ts). */
+  p37 = new Float64Array(0);
+  /** Prompt 37: TV, patrocínios, salários e custos fixos mexem na caixa real só nas datas marcadas (false: tudo à semana). */
+  calendario = true;
   /** Origem dos valores iniciais por clube ("gerado" ou "manual" se vier de financas.csv). */
   origem: string[] = [];
   /** Últimas 10 épocas fechadas de cada clube. */
@@ -145,7 +155,7 @@ export class ClubStore {
     for (const [k, v] of Object.entries(this)) {
       if (!ArrayBuffer.isView(v)) continue;
       const a = v as Float64Array;
-      const por = this.n ? a.length / this.n : k === 'infra' || k === 'obraFim' || k === 'obraSemanal' ? N_INFRA : k === 'contas' ? N_RUB : k === 'repHist' ? N_HIST : k === 'p22' ? N_P22 : k === 'p23' ? N23 : 1;
+      const por = this.n ? a.length / this.n : k === 'infra' || k === 'obraFim' || k === 'obraSemanal' ? N_INFRA : k === 'contas' ? N_RUB : k === 'repHist' ? N_HIST : k === 'p22' ? N_P22 : k === 'p23' ? N23 : k === 'p37' ? N37 : 1;
       const C = a.constructor as new (n: number) => Float64Array;
       const b = new C(novo * por);
       b.set(a);
@@ -184,6 +194,38 @@ export class ClubStore {
     return this.dividaBanco[c] + this.dividaDono[c] + this.dividaParcelas[c] + this.dividaOutros[c];
   }
 
+  /** Dinheiro que separa a caixa real da ajustada: por pagar + recebido adiantado − ganho por receber. */
+  diferido(c: number): number {
+    const x = this.p37, o = c * N37;
+    let s = x[o + P37.TV_SALDO] + x[o + P37.PAT_SALDO];
+    for (const k of A_PAGAR) s += x[o + k];
+    return s;
+  }
+
+  /** A caixa que o clube tem mesmo hoje. */
+  caixaReal(c: number): number { return this.caixa[c] + this.diferido(c); }
+
+  /** Dinheiro para pagar na hora: o clube do utilizador paga da caixa real; os outros, da ajustada (a que usam em todas as decisões). */
+  paraPagar(c: number): number { return c === this.livroClube ? this.caixaReal(c) : this.caixa[c]; }
+
+  /** Lança um movimento que entra já nas contas (e na caixa ajustada) mas só mexe na caixa real na data marcada (`k`: parcela de P37). */
+  lancarAdiado(c: number, r: Rubrica, valor: number, k: number, texto = '') {
+    if (!this.calendario) { this.lancar(c, r, valor, texto); return; }
+    if (!valor) return;
+    this.contas[c * N_RUB + IDX_RUBRICA[r]] += valor;
+    const efeito = IDX_RUBRICA[r] < RECEITAS.length ? valor : -valor;
+    this.caixa[c] += efeito;
+    this.p37[c * N37 + k] -= efeito;
+    if (c === this.livroClube) this.registar(r, efeito, texto, 1);
+  }
+
+  /** Dinheiro que entra (+) ou sai (−) numa data marcada, da parcela `k`: só mexe na caixa real. */
+  acertar(c: number, valor: number, k: number, texto: string) {
+    if (!valor) return;
+    this.p37[c * N37 + k] += valor;
+    if (c === this.livroClube) this.registar('calendario', valor, texto);
+  }
+
   /** Lança um movimento: soma à rubrica e mexe na caixa (receitas +, despesas −). */
   lancar(c: number, r: Rubrica, valor: number, texto = '') {
     if (!valor) return;
@@ -200,11 +242,11 @@ export class ClubStore {
     if (c === this.livroClube) this.registar(cat, valor, texto);
   }
 
-  private registar(cat: Transaccao['cat'], valor: number, texto: string) {
+  private registar(cat: Transaccao['cat'], valor: number, texto: string, d?: 1) {
     const u = this.livro.at(-1);
     // Junta movimentos iguais do mesmo dia (ex.: as prestações de vários contratos).
-    if (u && u.seq > Math.max(this.inicioLivro, this.inicioExercicio) && u.dia === this.diaLivro && u.cat === cat && u.texto === texto) { u.valor += valor; return; }
-    this.livro.push({ seq: ++this.seqLivro, dia: this.diaLivro, cat, valor, texto });
+    if (u && u.seq > Math.max(this.inicioLivro, this.inicioExercicio) && u.dia === this.diaLivro && u.cat === cat && u.texto === texto && u.d === d) { u.valor += valor; return; }
+    this.livro.push(d ? { seq: ++this.seqLivro, dia: this.diaLivro, cat, valor, texto, d } : { seq: ++this.seqLivro, dia: this.diaLivro, cat, valor, texto });
     if (this.livro.length > 6000) this.livro = this.livro.filter((t) => t.dia >= this.diaLivro - 3 * 365);
   }
 

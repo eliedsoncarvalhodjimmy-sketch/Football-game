@@ -62,7 +62,7 @@ if (a.relatorio) {
   const L: string[] = [];
   const p = (...x: string[]) => L.push(...x);
   p(`# Prompt 3 — Paragem A: o clube e as finanças (semente ${semente}, ${N} épocas)`, '');
-  p('> DADOS DE TESTE. Mundo fictício, valores em euros (escala real). Os valores iniciais são "gerado" (financas.csv editável por pacote). As despesas incluem 20–24% de impostos e outros custos operacionais.', '');
+  p('> DADOS DE TESTE. Mundo fictício, valores em euros (escala real). Os valores iniciais são "gerado" (financas.csv editável por pacote). Os custos operacionais, o pessoal administrativo e os encargos sociais seguem src/config/custos37.ts.', '');
   // 1. Seis clubes de ligas e níveis diferentes.
   const escolher = (id: string, pos: number) => { const cl = [...w.ligaPorId(id).clubes].sort((x, y) => w.reputacao[y] - w.reputacao[x]); return cl[Math.min(cl.length - 1, pos)]; };
   const seis = [escolher('ENG1', 0), escolher('ESP1', 7), escolher('POR1', 0), escolher('ENG2', 10), escolher('BRA1', 6), escolher('ENG4', 30)];

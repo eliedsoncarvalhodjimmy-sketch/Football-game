@@ -20,7 +20,7 @@ export const SALARIO = {
   /** Capacidade salarial de cada clube no arranque: massa = alvo × e^N(0, desvio) × receita prevista; limites. */
   clube: { desvio: 0.12, min: 0.3, max: 3 },
   /** Ajuste anual da capacidade salarial de cada clube (mercado salarial): × (alvo × receita / massa) ^ expoente, limitado a [min, max] por época. */
-  ajuste_anual: { expoente: 0.35, min: 0.92, max: 1.1 },
+  ajuste_anual: { expoente: 0.6, min: 0.86, max: 1.1 },
   /** Mínimo absoluto (€/ano). */
   minimo: 12_000,
   /** Factor por idade (pico entre 25 e 30). */
@@ -119,9 +119,6 @@ export const DESPESAS = {
   staff_fraccao_receita: 0.06,
   /** Manutenção do estádio por lugar e por ano (€), × factor de riqueza (expoente 0,3). */
   manutencao_por_lugar: 40,
-  /** Impostos e outros custos (fracção da receita), por país. */
-  outros_por_pais: { ENG: 0.2, ESP: 0.21, GER: 0.2, ITA: 0.22, FRA: 0.24, POR: 0.2, NED: 0.2, BRA: 0.23, ARG: 0.24 } as Record<string, number>,
-  outros_padrao: 0.2,
 };
 
 export const FINANCAS_INICIAIS = {
@@ -140,7 +137,7 @@ export const FINANCAS_INICIAIS = {
   /** Orçamento salarial que o clube aguenta (25/12/2026): 1 − os outros custos correntes da última época (operação, staff, manutenção,
    *  juros, viagens... em fracção da receita corrente) − a margem para reforços e obras; nunca abaixo do mínimo. Quem arrisca o
    *  fair play aceita mais `risco`. */
-  salarios_sustentaveis: { margem: 0.05, minimo: 0.42, risco: 0.07 },
+  salarios_sustentaveis: { margem: 0.12, minimo: 0.34, risco: 0.07 },
   /** Orçamento de transferências: fracção da caixa acima da reserva (só o valor; usado no Prompt 4). */
   transferencias_fraccao_caixa: 0.5,
   /** Reserva de caixa: meses de despesas. */
@@ -168,10 +165,8 @@ export const SAUDE = {
 export const HISTORICO_CLUBE = { anos: 10 };
 
 /**
- * Custos do clube mais detalhados (24/12/2026, pedido do utilizador). Os «impostos e outros custos» (fracção da receita
- * por país, `DESPESAS.outros_por_pais`) passam a repartir-se: `operacionais` (energia, segurança, limpeza, seguros, IT,
- * marketing, eventos) e `outros_salarios` (administração, comercial, loja, museu, bilheteira); o resto paga, em média,
- * as viagens, os bónus, as multas por incidentes e o imposto sobre o lucro, que agora têm regra própria:
+ * Custos do clube mais detalhados (24/12/2026, pedido do utilizador). Os custos operacionais e os outros salários passaram
+ * a ter regra própria no Prompt 37 (src/config/custos37.ts); aqui ficam os que dependem do que acontece:
  * - imposto sobre o lucro da época (receitas − despesas, se positivo) a `imposto.dia` de `imposto.mes` (10 de Junho;
  *   mês 0-based), à taxa do país;
  * - viagens (equipa visitante; nos jogos em campo neutro, as duas): base nacional/internacional × país grande × riqueza ×
@@ -182,10 +177,6 @@ export const HISTORICO_CLUBE = { anos: 10 };
  *   eliminar; valor entre `valor` × factor de riqueza; 70% das vezes ao clube da casa.
  */
 export const CUSTOS_CLUBE = {
-  operacionais: 0.75, outros_salarios: 0.1,
-  /** 25/12/2026: os clubes grandes têm lojas, digressões, museu, eventos e digital: os custos operacionais sobem com a receita
-   *  prevista, de ×1 (até receita[0]) a ×mult (a partir de receita[1]). */
-  porte: { receita: [150e6, 800e6] as [number, number], mult: 1.5 },
   imposto: { mes: 5, dia: 10, por_pais: { ENG: 0.25, ESP: 0.25, GER: 0.3, ITA: 0.24, FRA: 0.25, POR: 0.21, NED: 0.258, BRA: 0.34, ARG: 0.35, USA: 0.21, KSA: 0.2 } as Record<string, number>, padrao: 0.25 },
   viagens: {
     nacional: 45_000, internacional: 220_000, paises_grandes: ['BRA', 'USA', 'ARG', 'RUS', 'MEX', 'KSA', 'CHN'], factor_pais_grande: 2.2,

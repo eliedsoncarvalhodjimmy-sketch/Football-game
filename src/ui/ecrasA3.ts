@@ -1,5 +1,6 @@
 // Ecrãs da Parte A3 (desenho do protótipo, dados reais do motor): Mercado (com a negociação), Academia e Recrutamento.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
+import { linhaEncargos } from './encargosUi.ts';
 import { duracaoTxt, htmlOfertas, negociacoesFeitas } from './ofertas.ts';
 import { titularesPartilha } from './partilha.ts';
 import { htmlAbordagem } from './ecraReunioes.ts';
@@ -190,6 +191,7 @@ export function htmlNegociacao(v: VistaNegociacao, r: RascNeg) {
       ${ct.clausula ? eur('clausula', 'Cláusula de rescisão', ct.clausula) : ''}
       <div class="np-sec"><span class="np-ic">€</span>Financeiro</div>
       <label class="np-soma"><span>Salário por ano <small class="muted">(pede ${fE(pe.salario)})</small></span><input data-eur="salario" inputmode="numeric" autocomplete="off" value="${fE(ct.salario)}" aria-label="Salário anual em euros"><small class="np-sem">${fE(Math.round(ct.salario / 52 / 10) * 10)}/semana</small></label>
+      <div class="np-l np-pad"><span>Custa ao clube</span><b>${linhaEncargos(ct.salario)}</b></div>
       <div class="np-sec"><span class="np-ic">+</span>Condições adicionais</div>
       ${eur('premio', `Prémio de assinatura <small class="muted">(pede ${fE(pe.premio)})</small>`, ct.premio)}
       ${eur('agente', `Taxa do agente <small class="muted">(pede ${fE(pe.agente)})</small>`, ct.agente)}

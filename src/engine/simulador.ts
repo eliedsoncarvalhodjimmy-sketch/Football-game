@@ -5,6 +5,7 @@ import { filosofiaDia } from '../coaches/filosofia.ts';
 import { fecharTitulosTreinadores } from '../coaches/registo.ts';
 import { mesVagas } from '../players/vagas.ts';
 import { diaBilhetes } from '../economia/bilhetes35Motor.ts';
+import { pagamentosDia } from '../economia/calendario37.ts';
 import { mensagemBilhetes } from '../gabinete/bilhetes.ts';
 import { registoCarga } from '../match/registoCarga.ts';
 import { semanaCoesao } from '../equipa/entrosamento.ts';
@@ -131,6 +132,8 @@ export class Simulador {
     { const u = this.w.motor?.clubeUtilizador ?? -1; if (u >= 0 && this.w.jogadores) registoCarga(this.w).dia(this.w, u, this.segunda + d); }
     // Prompt 35: bilhetes de época e quotas (o dia que começa): preços a 15 de Junho, venda de todos os clubes a 15 de Julho.
     for (const q of diaBilhetes(this.w, this.segunda + d + 1, this.temporadas)) mensagemBilhetes(this.w, this.w.motor!.clubeUtilizador, this.segunda + d + 1, q);
+    // Prompt 37: TV, patrocínios, salários e custos fixos nas datas marcadas (o dia que começa).
+    if (this.w.economia) pagamentosDia(this.w.economia, this.segunda + d + 1);
     // Escalões jovens (31/12/2026): quem faz 19 anos sobe e os limites cumprem-se no próprio dia, em todos os clubes.
     this.w.academia?.acertarEscaloes(this.segunda + d);
     // Filosofia do clube (31/12/2026): quem aceitou a ordem do presidente acaba de mudar de ideias.

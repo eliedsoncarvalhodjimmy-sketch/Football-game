@@ -1,5 +1,6 @@
 // Ecrãs da Parte A4 (desenho do protótipo, dados reais do motor): Staff, Finanças e Conselho, Infraestruturas,
 // Competições e Escritório. Só HTML; os eventos são ligados em eventosA4.ts.
+import { maisEncargos } from './encargosUi.ts';
 import type { Par, ValoresStaff } from '../jogo/vistaFichaStaff.ts';
 import type { MembroVista, PainelStaff } from '../jogo/vistasA4.ts';
 import { botaoObra, htmlObras } from './planoObras.ts';
@@ -48,7 +49,7 @@ function htmlRenov(id: string, nome: string, salario: number, fim: number, r: Vi
   const ten = r.tensao ?? 0, corT = ten >= 70 ? 'var(--mau)' : ten >= 45 ? 'var(--aviso)' : 'var(--bom)';
   const acabou = r.estado === 'aceite' || r.estado === 'rompida';
   return `<section class="c s12 renov-box"><h2>Renovação de contrato — ${esc(nome)}</h2>
-    <div class="rot">Contrato actual: ${fM(salario)}/ano até ${fim}.${r.estado === 'aberta' || r.estado === null ? ` Pede <b>${fM(r.pedido.salario)}/ano</b>, <b>${r.pedido.anos} ${r.pedido.anos === 1 ? 'ano' : 'anos'}</b> e <b>${fM(r.pedido.premio)}</b> de prémio de assinatura (cada ano a mais ou a menos encarece o pedido; o prémio conta repartido pelos anos, por isso mais prémio compensa menos salário e vice-versa).` : ''}</div>
+    <div class="rot">Contrato actual: ${fM(salario)}/ano até ${fim}.${r.estado === 'aberta' || r.estado === null ? ` Pede <b>${fM(r.pedido.salario)}/ano</b>${maisEncargos(r.pedido.salario, 'tecnico')}, <b>${r.pedido.anos} ${r.pedido.anos === 1 ? 'ano' : 'anos'}</b> e <b>${fM(r.pedido.premio)}</b> de prémio de assinatura (cada ano a mais ou a menos encarece o pedido; o prémio conta repartido pelos anos, por isso mais prémio compensa menos salário e vice-versa).` : ''}</div>
     ${r.tensao !== null ? `<div class="renov-tensao" title="Tensão da negociação"><span>Tensão</span><div class="barra"><i style="width:${Math.min(100, ten)}%;background:${corT}"></i></div></div>` : ''}
     ${r.hist.length ? `<ul class="renov-hist">${r.hist.map((h) => `<li><span class="rot">${esc(h.dia)}</span> Proposta: ${fM(h.salario)}/ano, ${h.anos} ${h.anos === 1 ? 'ano' : 'anos'}, prémio ${fM(h.premio)}<br>${esc(FALA_RENOV[h.resposta](h.pedido, nome))}</li>`).join('')}</ul>` : ''}
     ${acabou ? `<div class="rot">${r.estado === 'aceite' ? 'Renovação fechada.' : esc(r.pode ?? 'Negociação rompida.')}</div><div class="filtros"><button class="btn" data-renov-fechar="1">Fechar</button></div>`
@@ -103,7 +104,7 @@ export function htmlMembroStaff(v: VistaMembroStaff, ui: UiStaff, clube: VistaSt
     tr ? kv('Reputação', String(tr.reputacao)) : dd ? kv('Reputação', String(dd.reputacao)) : '', t ? kv('Confiança do conselho', `${t.confianca}/100`) : '', t ? kv('Moral', `${t.moral}/100`) : '', v.ficha ? kv('Personalidade', esc(v.ficha.personalidade)) : ''].filter(Boolean).join('');
   const renov = ui.renovar === 'treinador' && t ? htmlRenov('treinador', t.nome, t.salario, t.fim, t.renov) : ui.renovar === m.id && m.renov ? htmlRenov(m.id, m.nome, m.salario, m.fim, m.renov) : '';
   const f = m.filosofia, formas = tr?.formacoes.slice(0, 3).join(', ');
-  const resumo = `${p ? `<section class="c s12"><h2>Proposta</h2><div class="st-factos">${kv(p.tipo === 'staff' ? 'Compensação ao clube' : 'Cláusula ou indemnização', p.custo ? fM(p.custo) : 'Nenhuma')}${kv('Salário pedido', `${fM(p.salario)}/ano`)}${kv('Probabilidade de aceitar', `${p.aceita}%`)}</div>${p.impedimento ? `<p class="st-imp">${esc(p.impedimento)}</p>` : ''}</section>` : ''}
+  const resumo = `${p ? `<section class="c s12"><h2>Proposta</h2><div class="st-factos">${kv(p.tipo === 'staff' ? 'Compensação ao clube' : 'Cláusula ou indemnização', p.custo ? fM(p.custo) : 'Nenhuma')}${kv('Salário pedido', `${fM(p.salario)}${maisEncargos(p.salario, 'tecnico')} por ano`)}${kv('Probabilidade de aceitar', `${p.aceita}%`)}</div>${p.impedimento ? `<p class="st-imp">${esc(p.impedimento)}</p>` : ''}</section>` : ''}
     ${v.traz?.length ? `<section class="c s12"><h2>Quem quer trazer</h2><p class="muted">Se o contratares, vai pedir-te estas pessoas para o corpo técnico. Decides nome a nome.</p><div class="st-lista">${v.traz.map((x) => `<button class="st-p st-traz" data-membro-staff="${esc(x.id)}"><span class="st-pn"><b>${esc(x.nome)}</b><small>${esc(x.cargo)} · ${esc(x.motivo)}</small></span></button>`).join('')}</div></section>` : ''}
     ${htmlMuda(v.muda)}
     ${f ? `<section class="c s6"><h2>Ideias de jogo</h2><b class="st-ideia">${esc(f.estilo)}</b><p class="st-p1">${esc(f.ideia)}</p>${formas || f.esquema ? `<div class="rot">Esquemas: ${esc(formas || f.esquema)}</div>` : ''}${f.encaixe ? `<div class="chip ${ENCAIXE[f.encaixe][0]}" style="margin-top:8px">${f.encaixe === 'mesmo' ? 'A filosofia do clube' : f.encaixe === 'proximo' ? 'Próxima da filosofia do clube' : 'Diferente da filosofia do clube'}</div>` : ''}</section>` : ''}
@@ -370,7 +371,7 @@ function htmlBalancos(v: VistaEscritorio): string {
   const b = v.balancos.find((x) => x.epoca === UI_ESCRITORIO.balanco) ?? v.balancos[0];
   const filtro = `<div class="seg" role="group">${v.balancos.map((x) => `<button data-esc-balanco="${esc(x.epoca)}" class="${x.epoca === b.epoca ? 'on' : ''}">${esc(x.epoca)}</button>`).join('')}</div>`;
   const rec = b.linhas.filter((x) => x.tipo === 'receita'), desp = b.linhas.filter((x) => x.tipo === 'despesa'), sub = b.receitas - b.despesas;
-  const tabela = tabelaBalanco(['Valores (€)'], rec.map((x) => ({ nome: x.nome, v: [x.valor], sub: x.sub, cab: x.id === 'premios' && premiosAbertos(rec) })), desp.map((x) => ({ nome: x.nome, v: [x.valor] })),
+  const tabela = tabelaBalanco(['Valores (€)'], rec.map((x) => ({ nome: x.nome, v: [x.valor], sub: x.sub, cab: x.id === 'premios' && premiosAbertos(rec) })), desp.map((x) => ({ nome: x.nome, v: [x.valor], sub: x.sub })),
     { rec: [b.receitas], desp: [b.despesas], sub: [sub], imp: [b.impostos], total: [b.total] });
   return `<section class="c s12" id="esc-balancos"><h2>Balanços de fim de época <span class="chip info" style="margin-left:8px">Época ${esc(b.epoca)}</span></h2>${filtro}<div style="margin-top:10px">${tabela}</div><div class="rot" style="margin-top:6px">Fecho do ano económico a ${new Date(b.dia * 864e5).toLocaleDateString('pt-PT')}.</div></section>`;
 }

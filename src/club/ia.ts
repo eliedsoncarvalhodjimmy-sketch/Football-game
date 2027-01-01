@@ -22,6 +22,7 @@ import { FILOSOFIA_JOGO as FJ, afinidadeEstilo, CARGOS_COM_ESTILO } from '../con
 import { PERFIS } from '../config/treinadores.ts';
 import { ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { NOME_CARGO } from '../config/staff.ts';
+import { orcTecnicos } from '../economia/custos37.ts';
 import { novaReputacao } from '../pessoas/evolucaoPessoas.ts';
 import type { Treinador } from '../coaches/store.ts';
 
@@ -261,7 +262,7 @@ export class IAClubes {
       for (const m of e.staff.reformar(c, dia, w.motor!.clubeUtilizador !== c, rng)) e.registar(dia, c, 'staff', `${m.nome} (${m.cargo}) reforma-se aos ${m.idade} anos`);
       // Staff: renovações e melhoria de um cargo.
       // Clube do utilizador: só renovações e idade (as contratações de staff são dele).
-      const novo = e.staff.epoca(c, dia, e.clubes.receitaPrevista[c], w.motor!.clubeUtilizador === c ? -Infinity : e.clubes.orcStaff[c] - e.custoTreinador(c), rng, (cl, v, origem) => {
+      const novo = e.staff.epoca(c, dia, e.clubes.receitaPrevista[c], w.motor!.clubeUtilizador === c ? -Infinity : orcTecnicos(e, c) - e.custoTreinador(c), rng, (cl, v, origem) => {
         e.clubes.lancar(cl, 'staff', v);
         if (origem !== undefined && origem >= 0) e.clubes.lancar(origem, 'outras', v);
       });

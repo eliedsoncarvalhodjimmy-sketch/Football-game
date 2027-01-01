@@ -11,12 +11,13 @@ import { aconselhar, estimarProbabilidade, MANDATO_PADRAO, type Mandato } from '
 import { aconselharLiquidacao, simularLiquidacao, penalizacaoLiquidacao } from '../economia/liquidacao.ts';
 import { doacaoMaxima } from '../economia/carteira.ts';
 import { projectar, saldoEFolego, directivaVendas, type Projeccao } from '../economia/projeccao.ts';
+import { proximosPagamentos } from '../economia/previsao37.ts';
 import { capacidadeRestante } from '../club/financas.ts';
 
 export const NOME_CAT: Record<string, string> = {
   tv: 'Direitos de TV', bilhetes_epoca: 'Bilhetes de época', quotas: 'Quotas de sócios', bilheteira: 'Bilheteira (avulsos)', hospitalidade: 'Hospitalidade', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', venda_futura: '% Venda de Jogador', outras: 'Outras receitas',
   salarios: 'Salários dos jogadores', staff: 'Treinador e equipa técnica', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Imposto sobre o lucro (10 de Junho)', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
-  operacionais: 'Custos operacionais (energia, segurança, seguros, eventos, IT, marketing)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
+  operacionais: 'Custos operacionais', encargos: 'Encargos sociais (Segurança Social)', calendario: 'Datas marcadas (TV, patrocínios, salários)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
   emprestimos: 'Empréstimos recebidos', capital: 'Capital e doações', amortizacao: 'Amortização de dívida', ajustes: 'Ajustes',
 };
 const GARANTIA: Record<string, string> = { tv: 'Receitas de TV', bilheteira: 'Bilheteira', estadio: 'Estádio', aval_dono: 'Aval do dono' };
@@ -48,6 +49,8 @@ export interface VistaFinancasP12 {
   livro: { dia: string; mes: string; cat: string; nome: string; valor: number; texto: string; receita: boolean }[];
   /** Projecções por combinação de cenários (chave: bits vender|bilhetes|semEuropa|renegociar). */
   projeccoes: Record<string, Projeccao>;
+  /** Prompt 37: os próximos 90 dias, com a caixa prevista depois de cada movimento. */
+  proximos: { caixa: number; aReceber: number; aPagar: number; entra: number; sai: number; min: number; diaMin: string; linhas: { dia: string; mes: boolean; texto: string; valor: number; saldo: number }[] };
   /** Mês de hoje (0 = Janeiro), para dar nome aos meses da projecção. */
   mesHoje: number;
   dividas: {
@@ -98,7 +101,7 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   })();
   const porMes = new Map<string, { receitas: number; despesas: number }>();
   for (const t of doLivro) {
-    if ((CAT_FINANCIAMENTO as readonly string[]).includes(t.cat)) continue;
+    if (t.cat === 'calendario' || (CAT_FINANCIAMENTO as readonly string[]).includes(t.cat)) continue;
     const m = mesDe(t.dia), x = porMes.get(m) ?? { receitas: 0, despesas: 0 };
     // Um reembolso (sócios que saíram, bilhetes devolvidos) abate na receita, como nas contas por rubrica.
     if (t.valor >= 0 || (RECEITAS as readonly string[]).includes(t.cat)) x.receitas += t.valor; else x.despesas -= t.valor;
@@ -116,7 +119,7 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
     const pend = g.pendente(c, k.id);
     const formas: Record<string, FormaUi[]> = {};
     if (!bloqueio && !pend) for (let r = R.reducao_min; r <= R.reducao_max + 1e-9; r += 0.05) {
-      formas[String(Math.round(100 * r))] = formasDeReduzir(k, r, ctx, Math.max(0, s.caixa[c])).map((f) => ({
+      formas[String(Math.round(100 * r))] = formasDeReduzir(k, r, ctx, Math.max(0, s.caixaReal(c))).map((f) => ({
         nome: f.nome, proposta: f.proposta, prestacao: Math.round(f.termos.prestacao), juro: f.termos.juro, meses: f.termos.meses, entrada: Math.round(f.termos.entrada), final: Math.round(f.termos.final), total: Math.round(f.termos.total),
         viavel: f.viavel && !f.termos.impossivel, nota: f.nota || f.termos.impossivel, prob: f.termos.impossivel ? null : estimarProbabilidade(e, c, k, f.proposta, dia),
       }));
@@ -138,8 +141,8 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   // Alertas.
   const alertas: VistaFinancasP12['geral']['alertas'] = [];
   const saude = e.calcularSaude(c);
-  if (s.emFaltaCaixa(c)) alertas.push({ nivel: 'mau', texto: 'Caixa abaixo do descoberto tolerado: se continuar assim no fim do mês, as prestações por pagar ficam em atraso e os credores avisam (no mês seguinte aplicam sanções).' });
-  else if (s.caixa[c] < 0) alertas.push({ nivel: 'aviso', texto: `Caixa negativa, dentro do descoberto tolerado (até ${(s.descoberto(c) / 1e6).toFixed(1).replace('.', ',')} M€): as prestações pagam-se e o negativo paga juros.` });
+  if (s.emFaltaCaixa(c)) alertas.push({ nivel: 'mau', texto: 'Contas do clube abaixo do descoberto tolerado: se continuar assim no fim do mês, as prestações por pagar ficam em atraso e os credores avisam (no mês seguinte aplicam sanções).' });
+  else if (s.caixa[c] < 0) alertas.push({ nivel: 'aviso', texto: `Contas do clube no negativo, dentro do descoberto tolerado (até ${(s.descoberto(c) / 1e6).toFixed(1).replace('.', ',')} M€): as prestações pagam-se e o negativo paga juros.` });
   else if (saude === 2) alertas.push({ nivel: 'mau', texto: 'Crise financeira: os credores aceitam pior as renegociações.' });
   else if (saude === 1) alertas.push({ nivel: 'aviso', texto: 'Finanças apertadas: pouca caixa ou dívida alta face à receita.' });
   if (folego !== null && folego < 6) alertas.push({ nivel: folego < 3 ? 'mau' : 'aviso', texto: `Fôlego de caixa de ${folego.toFixed(1).replace('.', ',')} meses ao ritmo actual.` });
@@ -159,17 +162,21 @@ export function vistaFinancasP12(w: World, c: number, dia: number, epoca: number
   for (let b = 0; b < 16; b++) projeccoes[String(b)] = projectar(e, c, dia, { vender: !!(b & 1), bilhetes: !!(b & 2), semEuropa: !!(b & 4), renegociar: !!(b & 8) });
   const wc = e.carteira && e.carteira.clube === c ? e.carteira : null;
   const d = e.donos[c];
+  const px = proximosPagamentos(e, c, dia);
   return {
+    proximos: { caixa: Math.round(px.caixa), aReceber: Math.round(px.aReceber), aPagar: Math.round(px.aPagar), entra: Math.round(px.entra), sai: Math.round(px.sai), min: Math.round(px.min), diaMin: data(px.diaMin),
+      linhas: px.linhas.map((x) => ({ dia: data(x.dia), mes: !!x.mes, texto: x.texto, valor: Math.round(x.valor), saldo: Math.round(x.saldo) })) },
     mesHoje: new Date(dia * 864e5).getUTCMonth(),
     geral: {
-      caixa: Math.round(s.caixa[c]), divida: Math.round(s.divida(c)), resultado: receitaEpoca - despesaEpoca, receitaEpoca, despesaEpoca, folego: folego === null ? null : Math.round(folego * 10) / 10, saldo90: Math.round(saldo90), alertas,
+      caixa: Math.round(s.caixaReal(c)), divida: Math.round(s.divida(c)), resultado: receitaEpoca - despesaEpoca, receitaEpoca, despesaEpoca, folego: folego === null ? null : Math.round(folego * 10) / 10, saldo90: Math.round(saldo90), alertas,
       director: dirM ? { nome: dirM.nome, val: valoresStaff(w, olharDe(w, c), dirM.id, c), modo, recomendacao: conselho.resumo, reputacao: Math.round(g.reputacaoDirector.get(dirM.id) ?? 50), confianca: Math.round(g.confiancaDirector.get(c) ?? 50) } : null,
     },
     receitas, despesas, premiosComp, financiamento,
     balanco: s.livroClube === c ? (() => { const seg = dia - ((new Date(dia * 864e5).getUTCDay() + 6) % 7); return balanco(s.livro, inicioBalanco(s), seg - 7, seg); })() : null,
     balancosEpoca: s.livroClube === c ? [...s.balancosEpoca].reverse() : [],
     meses: [...porMes].sort(([a], [b]) => a.localeCompare(b)).map(([mes, x]) => ({ mes, receitas: Math.round(x.receitas), despesas: Math.round(x.despesas) })),
-    livro: doLivro.slice().reverse().map((t) => ({ dia: data(t.dia), mes: mesDe(t.dia), cat: t.cat, nome: NOME_CAT[t.cat] ?? t.cat, valor: Math.round(t.valor * 100) / 100, texto: t.texto, receita: t.valor >= 0 })),
+    // Prompt 37: o que só se paga numa data marcada aparece nesse dia; o que se vai acumulando à semana fica de fora (está no balanço).
+    livro: doLivro.filter((t) => !t.d).reverse().map((t) => ({ dia: data(t.dia), mes: mesDe(t.dia), cat: t.cat, nome: NOME_CAT[t.cat] ?? t.cat, valor: Math.round(t.valor * 100) / 100, texto: t.texto, receita: t.valor >= 0 })),
     projeccoes,
     dividas: {
       porCredor, contratos,

@@ -1,3 +1,4 @@
+import { definirPais } from './encargosUi.ts';
 import { textoPrevisao } from './publico.ts';
 import { iniciarPacoteImagens } from './pacoteImagens.ts';
 declare const __FUTCEO_VERSAO__: string;
@@ -391,6 +392,7 @@ ligarA3({
 
 function ecraJogo() {
   const r = E.resumo!;
+  definirPais(r.clube.pais);
   document.documentElement.style.setProperty('--acento', r.clube.cores[0]);
   document.documentElement.style.setProperty('--acento-2', r.clube.cores[1]);
   document.documentElement.style.setProperty('--acento-txt', textoSobre(r.clube.cores[0], r.clube.cores[1]));

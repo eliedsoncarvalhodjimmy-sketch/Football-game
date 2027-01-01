@@ -35,7 +35,7 @@ export interface JogoR extends Jogo {
   /** Público: [bilhetes, lotação desse dia] (Prompt 35; decidido antes de se jogar). */
   pub?: [number, number];
   /** Receita do jogo em casa do utilizador: [avulsos, hospitalidade] (€). */
-  rec?: [number, number];
+  rec?: [number, number, number?];
   /** Fechado na carreira dos jogadores (contado uma vez; src/players/carreira.ts). */
   fechado?: 1;
 }

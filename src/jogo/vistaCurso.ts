@@ -110,7 +110,7 @@ export function licoesCurso(w: World, c: number): LicaoCurso[] {
     ] },
     { id: 'despesas', titulo: 'Para onde vai o dinheiro', resumo: 'Salários, custos fixos, juros e impostos.', atalho: { ecra: 'financas', nome: 'Finanças' }, pontos: [
       { t: 'Salários', d: `É a maior despesa. O custo do plantel não pode passar ${pct(FAIR_PLAY.GLOBAL.squad_cost_max)} das receitas, sob pena de multa e restrições no mercado.` },
-      { t: 'Custos operacionais', d: 'Energia, segurança, marketing, viagens e pessoal fora do futebol. Crescem com o tamanho do clube.' },
+      { t: 'Custos operacionais', d: 'Três partes. Funcionamento (energia, seguros, sistemas, serviços) e comercial e marketing ficam fixos no início da época: um prémio ou uma venda não os muda. O dia de jogo (segurança, limpeza, pessoal) depende do público e dos lugares. À parte pagas os encargos sociais: a Segurança Social dos salários, que muda de país para país.' },
       { t: 'Estádio e instalações', d: 'A manutenção paga-se sempre; adiá-la baixa o estado das instalações e sai mais caro depois.' },
       { t: 'Juros e prestações', d: 'Um clube grande financia-se mais barato do que um pequeno. Renegociar alivia o mês, mas aumenta o total a pagar.' },
       { t: 'Imposto sobre o lucro', d: `Paga-se a ${dm(T)}, no fecho do ano económico, só se houver lucro. No teu país são ${pct(T.por_pais[w.clubes[c]?.pais ?? ''] ?? T.padrao)}.` },

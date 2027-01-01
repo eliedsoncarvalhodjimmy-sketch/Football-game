@@ -31,11 +31,11 @@ export const IA_MERCADO = {
   /** Renovação: tendência a ficar quando o clube oferece o salário pedido (somada à ligação e ao salário). */
   renovacao_ficar: 1.0,
   /** Sem folga no orçamento salarial, renova-se na mesma se o pedido não passar de x × o salário actual. */
-  renovacao_aumento_sem_folga: 1.15,
+  renovacao_aumento_sem_folga: 1.05,
   /** Titulares sem folga salarial (25/12/2026): o clube oferece no máximo x × o salário actual (estrela de um grande: y). */
-  renovacao_titular_sem_folga: [1.12, 1.3] as [number, number],
+  renovacao_titular_sem_folga: [1.04, 1.15] as [number, number],
   /** A oferta de renovação é pelo menos x × o salário actual. */
-  renovacao_minimo_actual: 0.95,
+  renovacao_minimo_actual: 0.88,
   /** Peso do descontentamento na renovação: − descontentamento / x. */
   renovacao_descontentamento: 120,
   /** Livres: quantos se avaliam por tentativa (amostra) e quantos dias sem clube até deixarem o futebol. */

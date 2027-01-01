@@ -49,7 +49,7 @@ export function penalizacaoLiquidacao(k: ContratoDivida, capital: number): numbe
 
 /** Saldo disponível numa fonte. */
 export function disponivel(e: Economia, c: number, fonte: FonteLiquidacao): number {
-  if (fonte === 'caixa') return Math.max(0, e.clubes.caixa[c]);
+  if (fonte === 'caixa') return Math.max(0, e.clubes.paraPagar(c));
   const w = e.carteira && e.carteira.clube === c ? e.carteira : null;
   if (!w) return 0;
   return fonte === 'doacao' ? Math.min(w.saldo, doacaoMaxima(e, c)) : w.saldo;
@@ -117,7 +117,7 @@ export function aconselharLiquidacao(e: Economia, c: number, p: PedidoLiquidacao
   const k = e.dividas.de(c).find((x) => x.id === p.contrato);
   if (!k) return { compensa: false, texto: 'contrato inexistente', sim, reservaDepois: 0 };
   const reserva = (L.reserva_meses * e.despesaAnual(c)) / 12;
-  const caixaDepois = e.clubes.caixa[c] - (p.fonte === 'caixa' ? sim.custo : 0);
+  const caixaDepois = e.clubes.paraPagar(c) - (p.fonte === 'caixa' ? sim.custo : 0);
   const motivos: string[] = [];
   if (sim.jurosPoupados <= sim.penalizacao) motivos.push(`a penalização (${M(sim.penalizacao)}) come a poupança (${M(sim.jurosPoupados)})`);
   if (k.juro < L.juro_minimo) motivos.push(`o juro é baixo (${(100 * k.juro).toFixed(2).replace('.', ',')}%/mês): compensa mais guardar o dinheiro`);

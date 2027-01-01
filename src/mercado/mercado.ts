@@ -1006,7 +1006,7 @@ export class Mercado {
       // Prompt 35: ninguém (da IA) acaba com jogadores a mais para o mesmo lugar, por muitos negócios que tenha em curso.
       if (n.comprador !== this.util?.clube && this.w.plantel[n.comprador].filter((x) => st.clube[x] === n.comprador && st.posNat[x] === st.posNat[n.jogador]).length >= PLANO_PLANTEL.max_mesma_posicao) return this.falhar(n, `${w.clubes[n.comprador].nome} já tem jogadores a mais para a posição`);
       { const f = n.tipo === 'emprestimo' ? limiteFifa(this, n.jogador, n.vendedor, n.comprador, n.dia) : null; if (f) return this.falhar(n, f); }
-      if (n.tipo !== 'emprestimo' && n.tipo !== 'livre' && e.clubes.caixa[n.comprador] < n.oferta * NEG_CLUBE.parcelas[1].vista) { e.ia.mente.mexerContraparte(n.comprador, CPT.falha); return this.falhar(n, 'o comprador ficou sem orçamento'); }
+      if (n.tipo !== 'emprestimo' && n.tipo !== 'livre' && e.clubes.paraPagar(n.comprador) < n.oferta * NEG_CLUBE.parcelas[1].vista) { e.ia.mente.mexerContraparte(n.comprador, CPT.falha); return this.falhar(n, 'o comprador ficou sem orçamento'); }
       this.concluir(n, rng);
     }
   }

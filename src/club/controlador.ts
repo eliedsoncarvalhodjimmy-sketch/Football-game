@@ -10,6 +10,8 @@ import { indiceRiqueza } from '../economia/contratos.ts';
 import type { World } from '../engine/world.ts';
 import type { Economia } from '../economia/motorEconomico.ts';
 import { N_INFRA, receitaJogadores } from './store.ts';
+import { correntesPrevistos, custosPrevistos } from '../economia/custos37.ts';
+import { N37, P as P37 } from '../economia/p37.ts';
 import { massaAlvo, capacidadeAnual } from '../donos/dono.ts';
 import { PARAMETROS, LIMITE_ORCAMENTOS } from '../config/arquetipos.ts';
 
@@ -62,6 +64,9 @@ export function factorCustoInfra(indice: number): number {
 /** Despesas que não contam como custo corrente fixo: os próprios salários, os investimentos e o imposto sobre o lucro. */
 const FORA_DO_CORRENTE = new Set(['salarios', 'aquisicoes', 'obras', 'impostos', 'indemnizacoes', 'multas']);
 
+/** Prompt 37: os desta época já se sabem na abertura; contam em vez dos da última. */
+const PREVISTOS_37 = new Set(['operacionais', 'outros_salarios', 'encargos']);
+
 export class ControladorIA implements ClubController {
   readonly tipo = 'ia' as const;
 
@@ -97,14 +102,19 @@ export class ControladorIA implements ClubController {
     };
   }
 
-  /** Fracção da receita corrente que sobra para salários depois dos outros custos correntes da última época fechada
-   *  (25/12/2026). Sem balanço ainda (1.ª época), não limita. */
-  private salariosSustentaveis(e: Economia, c: number): number {
+  /** Fracção da receita corrente que sobra para salários depois dos outros custos correntes (25/12/2026): os da última época fechada e, na
+   *  1.ª época ou com uma regra de custos que mudou (Prompt 37), os previstos. */
+  salariosSustentaveis(e: Economia, c: number): number {
     const S = F.salarios_sustentaveis, b = e.clubes.balancos[c]?.at(-1);
-    const receita = b ? b.receita - receitaJogadores(b.receitas) : 0;
-    if (!b || receita <= 0) return Infinity;
+    const receita = b ? b.receita - receitaJogadores(b.receitas) : e.clubes.p37[c * N37 + P37.BASE];
+    if (receita <= 0) return Infinity;
     let fixos = 0;
-    for (const r in b.despesas) if (!FORA_DO_CORRENTE.has(r)) fixos += b.despesas[r];
+    if (!b) fixos = correntesPrevistos(e, c);
+    else {
+      for (const r in b.despesas) if (!FORA_DO_CORRENTE.has(r) && !PREVISTOS_37.has(r)) fixos += b.despesas[r];
+      const q = custosPrevistos(e, c);
+      fixos += q.funcionamento + q.comercial + q.diaDeJogo + q.antigos + q.outros + q.encargos;
+    }
     return Math.max(S.minimo, 1 - fixos / receita - S.margem);
   }
 

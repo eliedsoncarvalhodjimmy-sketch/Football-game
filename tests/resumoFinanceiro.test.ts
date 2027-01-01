@@ -33,11 +33,12 @@ describe('Resumo do exercício', () => {
 });
 
 describe('% Venda de Jogador', () => {
-  it('as contas das gravações com 23 rubricas passam para as 24 sem perder valores', () => {
-    const s = new ClubStore(); s.crescer(2);
-    const nomes = RUBRICAS.filter((r) => r !== 'venda_futura'), por = nomes.length, v = new Float64Array(s.n * por).map((_, i) => i + 1);
-    expect(por).toBe(23); s.contas = v; s.migrarRubricas(); expect(s.contas.length).toBe(s.n * N_RUB);
-    for (let c = 0; c < s.n; c++) for (const r of RUBRICAS) expect(s.conta(c, r), r).toBe(r === 'venda_futura' ? 0 : c * por + nomes.indexOf(r) + 1);
+  // Prompt 37: a rubrica «encargos» é a 25.ª; as gravações de 24 (sem ela) e de 23 (sem ela e sem «% venda») continuam a abrir.
+  it.each([[23, ['venda_futura', 'encargos']], [24, ['encargos']]] as const)('as contas das gravações com %i rubricas passam para as de hoje sem perder valores', (quantas, novas) => {
+    const s = new ClubStore(); s.crescer(2); const nova = (r: string) => (novas as readonly string[]).includes(r);
+    const nomes = RUBRICAS.filter((r) => !nova(r)), por = nomes.length, v = new Float64Array(s.n * por).map((_, i) => i + 1);
+    expect(por).toBe(quantas); s.contas = v; s.migrarRubricas(); expect(s.contas.length).toBe(s.n * N_RUB);
+    for (let c = 0; c < s.n; c++) for (const r of RUBRICAS) expect(s.conta(c, r), r).toBe(nova(r) ? 0 : c * por + nomes.indexOf(r) + 1);
   });
   it('à vista e em parcelas: o utilizador é avisado de cada valor e o balanço mostra a linha com o jogador', async () => {
     const a = new Sessao(fontePacotes()), ps = await a.novoMundo(2026);

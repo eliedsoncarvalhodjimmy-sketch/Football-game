@@ -8,7 +8,7 @@
 import { DIRECTOR } from '../config/directorDesportivo.ts';
 import { mesChefeJuvenil } from '../academia/chefeJuvenil.ts';
 import { relatorioDirector, semanaDirector } from '../direccao/trabalho.ts';
-import { mensagemExercicio } from './financeiro.ts';
+import { avisosCaixa37, mensagemExercicio } from './financeiro.ts';
 import { RESUMO_FIN } from '../config/resumoFinanceiro.ts';
 import { GABINETE as G } from '../config/gabinete.ts';
 import { Rng } from '../core/rng.ts';
@@ -51,7 +51,7 @@ import { prepararReuniao, aplicarObjectivos, validar, anoEpoca, naJanela, NOME_I
 import { NOME_CONT, NOME_TACA, pareceres, type EscolhaObjectivos } from './objectivosCalc.ts';
 import { necessidades, necessidadeDaPosicao, nomeClubeDe, custoAlvo, alvosPara, jovensTalentos, alertas, plantelUtil, mediaOnze, type Alvo } from './recrutamento.ts';
 
-export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia' | 'equipa' | 'director' | 'vendaFutura' | 'contas' | 'treinador';
+export type TipoMensagem = 'bilhetes' | 'objectivos' | 'juvenil' | 'plano' | 'conselhos' | 'antevisao' | 'analise' | 'pedidos' | 'janela' | 'jovens' | 'alertas' | 'pretemporada' | 'convocatoria' | 'carga' | 'emprestados' | 'camisolas' | 'balneario' | 'contrato' | 'patrocinio' | 'planeamento' | 'finais' | 'opcao' | 'filosofia' | 'equipa' | 'director' | 'vendaFutura' | 'contas' | 'caixa' | 'treinador';
 export interface Mensagem {
   id: number;
   dia: number;
@@ -384,6 +384,7 @@ export class Gabinete {
     if (new Date(d * 864e5).getUTCDay() === 1) { this.resumoConselhos(d); this.avisosDeCarga(d, t); semanaDirector(w, c, d); }
     if ((JN.relatorio.dias as readonly number[]).includes(dd)) { this.relatorioJuvenil(d); this.pedidosJuvenis(d); }
     this.avisoExcedente(d);
+    avisosCaixa37(w, c, d);
     if (dd === 1) this.reuniaoMensal(d);
     // 24/12/2026: o recrutamento fica com o resumo semanal (segunda) e um relatório mensal (alertas + jovens talentos).
     else if (dd === 8) this.mensalRecrutamento(d);

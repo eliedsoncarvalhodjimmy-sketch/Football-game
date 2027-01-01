@@ -34,7 +34,8 @@ export const STAFF = {
   compensacao: 0.5,
   melhoria_minima: 3,
   prob_melhoria: 0.25,
-  outros_fraccao: 0.027,
+  /** Folga do orçamento de staff dos clubes da IA para melhorar um cargo, em fracção da receita prevista (além dos 10%). */
+  folga_fraccao: 0.027,
 };
 
 /** Efeitos (fracção por ponto acima/abaixo de 10; limites). */

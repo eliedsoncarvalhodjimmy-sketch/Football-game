@@ -3,6 +3,7 @@ import type { World } from '../engine/world.ts';
 import type { JogoR } from '../engine/competitions/base.ts';
 import type { Temporada } from '../engine/season/temporada.ts';
 import { F, N_F } from '../economia/adeptos22.ts';
+import { custoDoJogo } from '../economia/custos37.ts';
 import { partesJogo } from '../economia/bilhetes35Motor.ts';
 import { previsaoPublico, publicoDoJogo, tipoDoJogo } from '../economia/publicoJogo.ts';
 
@@ -13,7 +14,7 @@ export interface PublicoVista {
   /** Antes do jogo: o intervalo do director comercial. */
   previsao: Pub | null; lotacao: number;
   /** Jogo em casa do utilizador: receita do dia (os titulares do bilhete de época já pagaram em Julho). */
-  receita: { avulsos: number; hospitalidade: number } | null;
+  receita: { avulsos: number; hospitalidade: number; /** Custo do dia de jogo (Prompt 37); nulo nos jogos de antes. */ custo: number | null } | null;
 }
 
 export function publicoVista(w: World, t: Temporada, j: JogoR, c: number): PublicoVista | null {
@@ -21,8 +22,9 @@ export function publicoVista(w: World, t: Temporada, j: JogoR, c: number): Publi
   if (!p) return null;
   const chave = `${t.ano}|${j.comp}|${j.ronda}|${j.casa}|${j.fora}`;
   if (!j.r) return { pub: null, portaFechada: p.portaFechada, previsao: previsaoPublico(w, p, chave), lotacao: p.lotacao, receita: null };
-  const meu = j.casa === c && !j.neutro, q = meu ? j.rec ?? ((r) => [r.avulsos, r.hospitalidade])(partesJogo(w.economia!, c, tipoDoJogo(t, j.comp) as 'liga', p.total, p.titulares)) : null;
-  return { pub: [p.total, p.lotacao], portaFechada: p.portaFechada, previsao: null, lotacao: p.lotacao, receita: q ? { avulsos: Math.round(q[0]), hospitalidade: Math.round(q[1]) } : null };
+  const e = w.economia!, meu = j.casa === c && !j.neutro;
+  const q: (number | undefined)[] | null = meu ? j.rec ?? ((r) => [r.avulsos, r.hospitalidade, ...(e.fase37 > 0 ? [e.fase37 * custoDoJogo(e, j, p.total, p.lotacao, r.hospitalidade)] : [])])(partesJogo(e, c, tipoDoJogo(t, j.comp) as 'liga', p.total, p.titulares)) : null;
+  return { pub: [p.total, p.lotacao], portaFechada: p.portaFechada, previsao: null, lotacao: p.lotacao, receita: q ? { avulsos: Math.round(q[0]!), hospitalidade: Math.round(q[1]!), custo: q[2] ? Math.round(q[2]) : null } : null };
 }
 
 export interface PublicoClube { id: string; clube: string; cores: [string, string]; meu: boolean; jogos: number; media: number | null; ocupacao: number | null; melhor: number | null; pior: number | null; anterior: number | null; titulares: number }

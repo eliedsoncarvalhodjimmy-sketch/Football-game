@@ -136,7 +136,7 @@ export class GestaoDividas {
     if (this.pendente(c, contrato)) return 'já há uma proposta à espera de resposta';
     const t = termos(k, proposta, this.contexto(c, dia));
     if (t.impossivel) return t.impossivel;
-    if (t.entrada > Math.max(0, this.e.clubes.caixa[c]) + 1) return `caixa insuficiente para a entrada: faltam ${Math.round(t.entrada - Math.max(0, this.e.clubes.caixa[c]))} €`;
+    if (t.entrada > Math.max(0, this.e.clubes.paraPagar(c)) + 1) return `caixa insuficiente para a entrada: faltam ${Math.round(t.entrada - Math.max(0, this.e.clubes.paraPagar(c)))} €`;
     const rng = Rng.de(this.e.w.semente, 'reneg-dias', this.e.w.clubes[c].id, contrato, dia, ronda);
     const p: Pedido = { id: ++this.seq, clube: c, contrato, proposta, enviado: dia, respostaDia: dia + diasResposta(k.credor, this.director(c)?.nivel ?? null, rng), ronda, origem, estado: 'pendente' };
     // Aviso grave do director que o utilizador ignora: prestação abaixo dos juros ou pagamento final acima do limite prudente.
@@ -189,7 +189,7 @@ export class GestaoDividas {
     if (!k) return 'contrato inexistente';
     const cp = p.resposta;
     if (decisao === 'aceitar') {
-      if (cp.termos.entrada > Math.max(0, this.e.clubes.caixa[p.clube]) + 1) return 'caixa insuficiente para a entrada';
+      if (cp.termos.entrada > Math.max(0, this.e.clubes.paraPagar(p.clube)) + 1) return 'caixa insuficiente para a entrada';
       this.fechar(p, k, cp.termos.entrada, cp.proposta, dia);
       this.evento(p.clube, dia, `Acordo com ${DEF_CREDOR[k.credor].nome}: prestação ${M(cp.termos.prestacao)}/mês, ${cp.termos.meses} meses`);
       return '';

@@ -1,4 +1,5 @@
 // Eventos dos ecrãs da A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório).
+import { maisEncargos } from './encargosUi.ts';
 import { UI_OBRAS, alternarObra, itensPlano, resumoPlano } from './planoObras.ts';
 import { mostrarExplicacao } from './ecraStaff.ts';
 import { UI_CURSO } from './ecraCurso.ts';
@@ -89,7 +90,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
     return true;
   }
   if (d.contratarFora) {
-    if (confirm(`Contratar ${d.nome}? Compensação ao clube: ${fE(Number(d.custo))} · salário ${fE(Number(d.sal))}/ano.`) && (await X.comando({ tipo: 'contratarStaffFora', membro: d.contratarFora }))) X.irPara('staff');
+    if (confirm(`Contratar ${d.nome}? Compensação ao clube: ${fE(Number(d.custo))} · salário ${fE(Number(d.sal))}${maisEncargos(Number(d.sal), 'tecnico')} por ano.`) && (await X.comando({ tipo: 'contratarStaffFora', membro: d.contratarFora }))) X.irPara('staff');
     return true;
   }
   // 31/12/2026: equipa técnica pedida pelo treinador e trabalho do director desportivo.

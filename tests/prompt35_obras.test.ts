@@ -58,7 +58,8 @@ describe('Prompt 35: obras em simultâneo', () => {
     s.caixa[c] = b0.entrada + b2.entrada * 0.5;
     const r = lancarObras(e, c, [TODAS[0], { alvo: 'bloco', bloco: 0, modo: 2 }, { alvo: 'bloco', bloco: 2, modo: 2 }], DIA);
     expect(r.feitas).toHaveLength(1);
-    expect(r.recusadas.map((q) => q.motivo)).toEqual(['só uma obra por bloco', 'Sem dinheiro para a primeira parcela']);
+    // Prompt 37: a falta de caixa diz também quando entra dinheiro.
+    expect(r.recusadas.map((q) => q.motivo)).toEqual(['só uma obra por bloco', expect.stringMatching(/^Sem dinheiro para a primeira parcela\./)]);
     expect(opcoesObra(e, c).find((q) => q.id === 'b0:2')!.bloqueio).toBe('Já está em obra');
     expect(opcoesObra(e, c).find((q) => q.id === 'b1:2')!.nome).toBeTruthy();
     expect(() => lancarObras(e, c, [{ alvo: 'bloco', bloco: 9, modo: 1 }], DIA)).toThrow();

@@ -235,7 +235,7 @@ export function fichaClube(w: World, id: string, _dia: number, ed?: EdicaoPlana)
     const fin: CampoFicha[] = [
       { k: 'orcTransferencias', rot: 'Orçamento de mercado (€)', tipo: 'dinheiro', valor: Math.round(s.orcTransferencias[c]), min: 0, max: L.dinheiro },
       { k: 'orcSalarios', rot: 'Orçamento salarial (€/época)', tipo: 'dinheiro', valor: Math.round(s.orcSalarios[c]), min: 0, max: L.dinheiro },
-      { k: 'caixa', rot: 'Caixa (€)', tipo: 'dinheiro', valor: Math.round(s.caixa[c]), min: -L.dinheiro, max: L.dinheiro },
+      { k: 'caixa', rot: 'Caixa (€)', tipo: 'dinheiro', valor: Math.round(s.caixaReal(c)), min: -L.dinheiro, max: L.dinheiro },
       { k: 'divida:banco', rot: 'Dívida à banca (€)', tipo: 'dinheiro', valor: Math.round(s.dividaBanco[c]), min: 0, max: L.dinheiro },
       { k: 'divida:dono', rot: 'Dívida ao dono (€)', tipo: 'dinheiro', valor: Math.round(s.dividaDono[c]), min: 0, max: L.dinheiro },
       { k: 'divida:outros', rot: 'Dívida a outros credores (€)', tipo: 'dinheiro', valor: Math.round(s.dividaOutros[c]), min: 0, max: L.dinheiro },
@@ -469,7 +469,7 @@ export function aplicarClube(w: World, id: string, e: EdicaoPlana, dia: number) 
       } else desconhecido(ch);
     }
     else if (ch === 'orcTransferencias' || ch === 'orcSalarios') { const n = num(v, 'Orçamento', 0, L.dinheiro); acoes.push(() => { s[ch][c] = n; }); }
-    else if (ch === 'caixa') { const n = num(v, 'Caixa', -L.dinheiro, L.dinheiro); acoes.push(() => { s.caixa[c] = n; }); }
+    else if (ch === 'caixa') { const n = num(v, 'Caixa', -L.dinheiro, L.dinheiro); acoes.push(() => { s.caixa[c] = n - s.diferido(c); }); }
     else if (ch === 'divida:banco' || ch === 'divida:dono') { const n = num(v, 'Dívida', 0, L.dinheiro); dividas = true; acoes.push(() => { (ch === 'divida:banco' ? s.dividaBanco : s.dividaDono)[c] = n; }); }
     else if (ch === 'divida:outros') {
       const n = num(v, 'Dívida', 0, L.dinheiro);

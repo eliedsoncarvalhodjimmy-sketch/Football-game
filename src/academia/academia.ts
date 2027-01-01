@@ -5,6 +5,8 @@
 import { diaTreinadores } from '../coaches/assedio.ts';
 import { avisarParteDeOutros, avisarVendaFutura } from '../gabinete/financeiro.ts';
 import { juizoCasa } from '../staff/efeitos.ts';
+import { encargo } from '../economia/encargos.ts';
+import { P as P37 } from '../economia/p37.ts';
 import { SCOUTING_STAFF } from '../config/staffEfeitos.ts';
 import { entradaJunior } from '../equipa/entrosamento.ts';
 import { nivelBloco23, fraccaoVizinhos } from '../economia/infra23Motor.ts';
@@ -961,6 +963,14 @@ export class Academia {
     return s;
   }
 
+  /** Encargos sociais por ano dos contratos dos juniores (Prompt 37). */
+  encargosJuniores(c: number): number {
+    const st = this.w.jogadores!, pais = this.w.clubes[c].pais;
+    let s = 0;
+    for (const j of this.jovens(c)) s += encargo(pais, st.salario[j]);
+    return s;
+  }
+
   /** Tecto de OVR dos 15 aos 18 (todos os jogadores, também os já promovidos): tira pontos aos atributos relevantes. */
   aplicarTeto(dia: number) {
     const st = this.w.jogadores!;
@@ -1183,7 +1193,7 @@ export class Academia {
     this.decisoesIA(dia);
     if (!e) return;
     // Salários dos juniores com contrato profissional.
-    for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) { const f = this.folhaJuniores(c); if (f) e.clubes.lancar(c, 'salarios', f / 12); }
+    for (let c = 0; c < w.clubes.length; c++) if (w.liga[c] >= 0) { const f = this.folhaJuniores(c); if (f) { e.clubes.lancarAdiado(c, 'salarios', f / 12, P37.AP_JOG); e.clubes.lancarAdiado(c, 'encargos', (e.fase37 * this.encargosJuniores(c)) / 12, P37.AP_ENC); } }
   }
 
   // ---------------------------------------------------------------- dados para a interface (Prompt 5)

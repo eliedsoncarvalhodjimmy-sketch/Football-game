@@ -1,5 +1,7 @@
 // Vistas da Parte A4 (Staff, Finanças e Conselho, Infraestruturas, Competições, Escritório): leituras do mundo para a
 // interface. Nada aqui muda o estado do motor.
+import { semCaixa } from '../economia/calendario37.ts';
+import { orcTecnicos } from '../economia/custos37.ts';
 import { comTecto } from '../coaches/assedio.ts';
 import { custoCancelar, obrasEmCurso, opcoesObra, saldoComObras, type ObraEmCurso, type OpcaoObra } from '../economia/obras35.ts';
 import { publicoClube, type Pub, type PublicoClube } from './vistaPublico.ts';
@@ -190,7 +192,7 @@ export function vistaStaff(w: World, c: number, dia: number, pesquisa?: string):
     treinador: { id: t.id, foto: fotoPessoa('treinador', t.id, t.exJogador) ?? fotoPorNome(t.nome, t.origem), rosto: rostoPessoa(w, t.id, t.pais, t.idade, c, t.exJogador), nome: t.nome, idade: t.idade ?? 50, reputacao: Math.round(t.reputacao ?? 50), estilo: estiloT(t.perfil), filosofia: vistaFilosofia(w, c, t.perfil, t.formacoes[0]), formacoes: t.formacoes, val: valoresStaff(w, olhar, t.id, c), atributos: principaisStaff(w, olhar, t.id, c), salario: Math.round(t.salario ?? 0), fim: anoDe(t.contratoFim ?? dia),
       confianca: Math.round(e.ia.confianca[c] ?? 60), moral: Math.round(t.moral ?? 70), indemnizacao: (t.provisorioAte ?? -1) >= dia ? 0 : Math.round(comTecto(Math.max(0, ((t.contratoFim ?? dia) - dia) / 365) * (t.salario ?? 0))), clausula: Math.round(comTecto(t.clausula ?? 0)), renov: vistaRenov(w, c, 'treinador', dia)!,
       ct: ((ct, mins, quedas) => FASES_CT.map((f) => ({ fase: NOME_FASE_CT[f], valor: ct[f], min: mins?.[f] ?? null, queda: quedas?.[f] ?? '' })))(ctClube(w, c) ?? ctTreinador(t), CT_MINIMO[t.perfil as IdEstilo], QUEDA_CT[t.perfil as IdEstilo]) },
-    custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(e.clubes.orcStaff[c]), livres, treinadoresLivres, vagas, ...(pesq ? { pesquisa: pesq } : {}),
+    custo: Math.round(sm.custo(c) + e.custoTreinador(c)), orcamento: Math.round(orcTecnicos(e, c)), livres, treinadoresLivres, vagas, ...(pesq ? { pesquisa: pesq } : {}),
     dd: ((dd) => (dd ? { ...dd, rosto: rostoPessoa(w, `dd:${dd.nome}`, w.clubes[c].pais, dd.idade, c) } : null))(vistaDireccao(w, c).dd),
     ddLivres: e.direccao.livres.filter((x) => x.reputacao <= w.reputacao[c] + DD_ACEITA).sort((a, b) => F.ovrDe(b.id) - F.ovrDe(a.id) || a.id.localeCompare(b.id)).slice(0, 12)
       .map((x) => ({ id: x.id, nome: x.nome, idade: x.idade, val: valoresStaff(w, olhar, x.id, -1), reputacao: x.reputacao, atributos: principaisStaff(w, olhar, x.id, -1) })),
@@ -216,7 +218,7 @@ function vistaEquipaPedida(w: World, c: number, dia: number, olhar: ReturnType<t
 const NOME_RUBRICA: Record<string, string> = {
   tv: 'Direitos de TV', bilhetes_epoca: 'Bilhetes de época', quotas: 'Quotas de sócios', bilheteira: 'Bilheteira (avulsos)', hospitalidade: 'Hospitalidade', comercial: 'Patrocínios e comercial', premios: 'Prémios', transferencias: 'Venda de jogadores', venda_futura: '% Venda de Jogador', outras: 'Outras receitas',
   salarios: 'Salários dos jogadores', staff: 'Treinador e equipa técnica', agentes: 'Agentes', manutencao: 'Manutenção', obras: 'Obras', juros: 'Juros', impostos: 'Imposto sobre o lucro (10 de Junho)', multas: 'Multas', indemnizacoes: 'Indemnizações', aquisicoes: 'Compra de jogadores',
-  operacionais: 'Custos operacionais (energia, segurança, seguros, eventos, IT, marketing)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
+  operacionais: 'Custos operacionais', encargos: 'Encargos sociais (Segurança Social)', outros_salarios: 'Outros salários (administração, comercial, loja, museu)', viagens: 'Viagens', bonus: 'Bónus aos jogadores (vitórias e títulos)',
 };
 const OBJECTIVO: Record<string, string> = { título: 'Ser campeão', 'competições europeias': 'Apurar para as competições europeias', 'metade de cima': 'Acabar na metade de cima da tabela', manutenção: 'Garantir a manutenção', subida: 'Subir de divisão' };
 /** «top N» (reunião de objectivos, 19/12/2026). */
@@ -269,14 +271,14 @@ export function vistaFinancas(w: World, c: number, dia: number, epoca: string, a
   } : null;
   return {
     saude: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável', fairPlay: receita > 0 ? Math.round((massa / receita / e.limiteFairPlay(c)) * 100) : null,
-    caixa: Math.round(s.caixa[c]), divida: { banco: Math.round(s.dividaBanco[c]), dono: Math.round(s.dividaDono[c]), parcelas: Math.round(s.dividaParcelas[c]), total: Math.round(s.divida(c)), juro: r1(s.juroBanco[c] * 100) },
+    caixa: Math.round(s.caixaReal(c)), divida: { banco: Math.round(s.dividaBanco[c]), dono: Math.round(s.dividaDono[c]), parcelas: Math.round(s.dividaParcelas[c]), total: Math.round(s.divida(c)), juro: r1(s.juroBanco[c] * 100) },
     receitaPrevista: Math.round(receita), despesaPrevista: Math.round(e.despesaAnual(c)),
     rubricas,
     orcamentos: [
       { nome: 'Salários', usado: Math.round(massa), total: Math.round(s.orcSalarios[c]) },
       { nome: 'Transferências (disponível)', usado: Math.round(conta(RUBRICAS.indexOf('aquisicoes'))), total: Math.round(s.orcTransferencias[c] + conta(RUBRICAS.indexOf('aquisicoes'))) },
       { nome: 'Infraestruturas', usado: Math.round(conta(RUBRICAS.indexOf('obras')) + obras), total: Math.round(s.orcInfra[c]) },
-      { nome: 'Staff', usado: Math.round(custoStaff), total: Math.round(s.orcStaff[c]) },
+      { nome: 'Staff', usado: Math.round(custoStaff), total: Math.round(orcTecnicos(e, c)) },
     ],
     orcTransferencias: Math.round(s.orcTransferencias[c]), orcSalarios: Math.round(s.orcSalarios[c]),
     objectivo: textoObjectivo(e.objectivos[c]) ?? '', objectivoFalhado: s.objectivoFalhado[c],
@@ -340,7 +342,7 @@ export function vistaInfra(w: World, c: number, dia: number): VistaInfra {
   const lugAmp = Math.round((cap * 1.2) / 100) * 100, lugNovo = Math.round((cap * 1.4) / 500) * 500;
   const kr = c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento'), qr = s.infra[kr];
   return {
-    tamanho: cap < 15000 ? 1 : cap < 35000 ? 2 : 3, caixa: Math.round(s.caixa[c]), orcamento: Math.round(s.orcInfra[c]),
+    tamanho: cap < 15000 ? 1 : cap < 35000 ? 2 : 3, caixa: Math.round(s.caixaReal(c)), orcamento: Math.round(s.orcInfra[c]),
     infra: TIPOS_INFRA.map((tipo, k) => {
       const nivel = s.infra[c * N_INFRA + k];
       const p = proximaObra(e, c, tipo), em = obraEmCurso(e, c, tipo, dia);
@@ -349,7 +351,7 @@ export function vistaInfra(w: World, c: number, dia: number): VistaInfra {
       return {
         tipo, nome: tipo === 'recrutamento' ? 'Departamento de Scouting' : t.nome, nivel, efeito: efeito[tipo](nivel), custo: Math.round(custo), semanas, manutencao: Math.round(fc * t.manutencao * t.base * Math.pow(t.crescimento, nivel)),
         obra: em && tipo === 'recrutamento' ? { fim: dataPt(s.obraFim[kr]), semanas: Math.ceil((s.obraFim[kr] - dia) / 7) } : em ? { fim: '', semanas: 0 } : null,
-        pode: !p ? 'Nível máximo' : em ? 'Obra em curso' : s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * custo ? 'Sem caixa para arrancar' : null,
+        pode: !p ? 'Nível máximo' : em ? 'Obra em curso' : s.paraPagar(c) < OBRAS_UTILIZADOR.caixa_minima * custo ? semCaixa(e, c, 'Sem caixa para arrancar.', dia) : null,
       };
     }),
     estadio: { ...est, fimTxt: est.projecto ? dataPt(est.projecto.fim) : '', prazoTxt: est.licenca.prazo ? dataPt(est.licenca.prazo) : '',
@@ -702,7 +704,7 @@ export function vistaMembroStaff(w: World, c: number, id: string, dia: number, t
       break;
     }
     case 'diretor_financeiro':
-      paineis.push({ titulo: 'Finanças do clube', texto: `Caixa ${Math.round(e.clubes.caixa[c] / 1e5) / 10} M€ · receita prevista ${Math.round(e.clubes.receitaPrevista[c] / 1e5) / 10} M€/época${mb.contactosTipo ? ` · contactos fortes: ${mb.contactosTipo}` : ''}. Ajuda nas renegociações de dívida e nas projecções (Finanças).` });
+      paineis.push({ titulo: 'Finanças do clube', texto: `Caixa ${Math.round(e.clubes.paraPagar(c) / 1e5) / 10} M€ · receita prevista ${Math.round(e.clubes.receitaPrevista[c] / 1e5) / 10} M€/época${mb.contactosTipo ? ` · contactos fortes: ${mb.contactosTipo}` : ''}. Ajuda nas renegociações de dívida e nas projecções (Finanças).` });
       break;
     case 'diretor_comercial':
       paineis.push({ titulo: 'Receitas comerciais', texto: `Receita prevista do clube ${Math.round(e.clubes.receitaPrevista[c] / 1e5) / 10} M€/época. A negociação pesa nos patrocínios; o marketing no merchandising, na bilheteira e nos adeptos.` });
@@ -773,7 +775,7 @@ export function propostaTreinador(w: World, c: number, id: string): PropostaPess
   const mt = w.economia!.mercadoT, actual = w.motor!.treinadores[c];
   const custo = Math.round(comTecto(a.selecao ? (a.t.salario ?? 0) * SELECCIONADORES.indemnizacao_anos : a.clube >= 0 ? a.t.clausula ?? 0 : 0));
   const aceita = Math.round(mt.probAceitar(a.t, c) * 100);
-  const impedimento = a.clube === c ? 'Já é o teu treinador.' : aceita < 50 ? `${a.t.nome} não aceita vir para o clube.` : w.economia!.clubes.caixa[c] < custo ? 'Não há caixa para a indemnização.' : null;
+  const impedimento = a.clube === c ? 'Já é o teu treinador.' : aceita < 50 ? `${a.t.nome} não aceita vir para o clube.` : w.economia!.clubes.paraPagar(c) < custo ? semCaixa(w.economia!, c, 'Não há caixa para a indemnização.') : null;
   return { tipo: 'treinador', custo, salario: Math.round(mt.salario(a.t, c)), aceita, impedimento, substitui: actual?.nome };
 }
 

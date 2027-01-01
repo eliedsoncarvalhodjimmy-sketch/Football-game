@@ -3,9 +3,10 @@
 // contratos reais (juros e capital, pagamentos finais incluídos). Também o painel da Direcção: directiva de vendas e
 // pedido de verba extra ao accionista de referência.
 import { BILHETES } from '../config/bilhetesEpoca.ts';
-import { F, N_F } from './adeptos22.ts';
+import { fimDoMes } from './calendario37.ts';
+import { acumular, anoPrevisto, pagarPrestacoes, preverItens, proximosPagamentos, type AjustesPrevisao } from './previsao37.ts';
 import { adeptosActivos } from './adeptos.ts';
-import { CUSTOS_CLUBE, DESPESAS as DP } from '../config/economia.ts';
+import { CUSTOS_CLUBE } from '../config/economia.ts';
 import { ECRA_FINANCAS as EF, DIRECCAO as DR, ANGARIACAO as AG, ACCOES_CRISE as AC, ATRASOS as ATR } from '../config/dividas.ts';
 import { Rng } from '../core/rng.ts';
 import { PARAMETROS } from '../config/arquetipos.ts';
@@ -26,24 +27,6 @@ export interface Projeccao {
 
 const M = (x: number) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2).replace('.', ',')} M€` : `${Math.round(x / 1e3)} mil €`);
 const copia = (k: ContratoDivida): ContratoDivida => ({ ...k, garantias: [...k.garantias] });
-
-/** Prestações de um mês (juros + capital) sobre cópias dos contratos, como em Dividas.pagarMes. */
-function pagarMes(ks: ContratoDivida[]): number {
-  let t = 0;
-  for (const k of ks) {
-    if (k.meses <= 0) continue;
-    const juros = k.capital * k.juro;
-    let pago: number;
-    if (k.carencia > 0) { pago = juros; k.carencia--; }
-    else if (k.meses === 1) pago = k.capital + juros;
-    else pago = k.prestacao;
-    k.capital = Math.max(0, k.capital - (pago - juros));
-    k.meses--;
-    if (k.meses === 0) { k.capital = 0; k.final = 0; }
-    t += pago;
-  }
-  return t;
-}
 
 /** Jogador mais valioso do plantel (para o cenário de venda). */
 export function maisValioso(e: Economia, c: number, dia: number): { j: number; nome: string; valor: number; salario: number } | null {
@@ -73,28 +56,17 @@ function receitaEuropa(e: Economia, c: number): number {
   return e.europaUltima.get(c) ?? 0;
 }
 
-/** Mês da projecção (1–12) em que cai a venda de 15 de Julho. */
-function mesDaVenda(dia: number): number {
-  const a = new Date(dia * 864e5).getUTCFullYear(), [mm, dd] = BILHETES.datas.resultado, d = (y: number) => Date.UTC(y, mm - 1, dd) / 864e5;
-  const q = d(a) > dia ? d(a) : d(a + 1);
-  return Math.min(12, Math.floor((q - dia) / (365 / 12)) + 1);
-}
-
+/** Projecção do ecrã: 12 meses (e 3 épocas), com as datas em que o dinheiro entra e sai (Prompt 37). `mes` 1 = o mês em curso, até ao fim. */
 export function projectar(e: Economia, c: number, dia: number, cen: Cenarios = {}): Projeccao {
-  const s = e.clubes;
-  // Custos operacionais + outros salários (CUSTOS_CLUBE) e, em média, viagens, bónus, multas e imposto sobre o lucro.
-  const imposto = (DP.outros_por_pais[e.w.clubes[c].pais] ?? DP.outros_padrao) * (1 + CUSTOS_CLUBE.operacionais * (e.porteOperacional(c) - 1));
-  let receitaAno = s.receitaPrevista[c] + receitaEuropa(e, c);
-  let despesaAno = e.despesaAnual(c) - e.dividas.jurosAnuais(c);
-  let caixa = s.caixa[c];
-  const notas: string[] = [];
-  const ks = e.dividas.de(c).map(copia);
+  const s = e.clubes, notas: string[] = [], ks = e.dividas.de(c).map(copia);
+  const aj: AjustesPrevisao = { contratos: ks, vendas: true };
+  let caixa = s.caixaReal(c);
   if (cen.vender) {
     const v = maisValioso(e, c, dia);
-    if (v) { caixa += EF.cenario_venda * v.valor; despesaAno -= v.salario; notas.push(`Vender ${v.nome}: +${M(EF.cenario_venda * v.valor)} já e −${M(v.salario)}/ano de salário.`); }
+    if (v) { caixa += EF.cenario_venda * v.valor; aj.salariosAno = -v.salario; notas.push(`Vender ${v.nome}: +${M(EF.cenario_venda * v.valor)} já e −${M(v.salario)}/ano de salário.`); }
   }
-  if (cen.bilhetes) { const x = extraBilhetes(e, c); receitaAno += x; notas.push(`Bilhetes +${Math.round(100 * (EF.cenario_bilhetes - 1))}%: ${x >= 0 ? '+' : '−'}${M(Math.abs(x))}/ano (com a ocupação a descer).`); }
-  if (cen.semEuropa) { const x = receitaEuropa(e, c); receitaAno -= x; notas.push(x ? `Falhar a Europa: −${M(x)}/ano (prémios da época passada).` : 'Falhar a Europa: sem receita europeia na época passada.'); }
+  if (cen.bilhetes) { const x = extraBilhetes(e, c); aj.receitaAno = x; notas.push(`Bilhetes +${Math.round(100 * (EF.cenario_bilhetes - 1))}%: ${x >= 0 ? '+' : '−'}${M(Math.abs(x))}/ano (com a ocupação a descer).`); }
+  if (cen.semEuropa) { const x = receitaEuropa(e, c); aj.semEuropa = true; notas.push(x ? `Falhar a Europa: −${M(x)}/ano (prémios da época passada).` : 'Falhar a Europa: sem receita europeia na época passada.'); }
   if (cen.renegociar) {
     const a = aconselhar(e, c, dia);
     for (const r of a.recomendacoes) {
@@ -107,29 +79,37 @@ export function projectar(e: Economia, c: number, dia: number, cen: Cenarios = {
     }
     if (!a.recomendacoes.length) notas.push(e.gestaoDividas.director(c) ? 'Renegociar: o director não recomenda nenhuma renegociação.' : 'Renegociar: sem Director Financeiro não há recomendação.');
   }
-  // Prompt 35: bilhetes de época e quotas entram de uma vez a 15 de Julho (gravações de antes: ao mês até lá).
-  const x = s.p22, o = c * N_F, lote = Math.min(receitaAno, x[o + F.LA] * x[o + F.P_LA] + x[o + F.SOC] * x[o + F.QUOTA]) * (1 - imposto), mLote = mesDaVenda(dia);
-  const receitaMes = (receitaAno * (1 - imposto) - lote) / 12, despesaMes = despesaAno / 12;
-  const meses: MesProjectado[] = [];
-  const epocas: Projeccao['epocas'] = [];
-  let acR = 0, acD = 0, acP = 0;
+  const fins: number[] = [];
+  for (let m = 0, d = dia; m < 36; m++) fins.push((d = fimDoMes(d + (m ? 1 : 0))));
+  const itens = acumular(caixa, preverItens(e, c, dia, fins[35], aj));
+  const meses: MesProjectado[] = [], epocas: Projeccao['epocas'] = [];
+  let i = 0, acR = 0, acD = 0, acP = 0;
   for (let m = 1; m <= 36; m++) {
-    const p = pagarMes(ks);
-    const rm = receitaMes + (m % 12 === mLote % 12 ? lote : 0);
-    caixa += rm - despesaMes - p;
-    acR += rm; acD += despesaMes; acP += p;
-    if (m <= 12) meses.push({ mes: m, receita: Math.round(rm), despesa: Math.round(despesaMes), prestacoes: Math.round(p), saldo: Math.round(caixa) });
+    let rm = 0, dm = 0, p = 0;
+    for (; i < itens.length && itens[i].dia <= fins[m - 1]; i++) { const v = itens[i].valor; caixa = itens[i].saldo; if (itens[i].tipo === 'divida') p -= v; else if (v > 0) rm += v; else dm -= v; }
+    acR += rm; acD += dm; acP += p;
+    if (m <= 12) meses.push({ mes: m, receita: Math.round(rm), despesa: Math.round(dm), prestacoes: Math.round(p), saldo: Math.round(caixa) });
     if (m % 12 === 0) { epocas.push({ epoca: m / 12, receita: Math.round(acR), despesa: Math.round(acD), prestacoes: Math.round(acP), saldo: Math.round(caixa) }); acR = acD = acP = 0; }
   }
   return { meses, epocas, notas };
 }
 
+/** Projecção das decisões (directiva de vendas, fôlego, perigo no aviso): da caixa ajustada e com o ano repartido por igual, para ninguém
+ *  ser julgado pelas datas dos pagamentos. Saldo no fim de cada um dos 12 meses. */
+export function projectarAjustada(e: Economia, c: number, dia: number): number[] {
+  const A = anoPrevisto(e, c), ks = e.dividas.de(c).map(copia), m = BILHETES.datas.resultado, t = CUSTOS_CLUBE.imposto;
+  // Os bilhetes de época e as quotas entram na caixa ajustada no dia em que se pagam (15 de Julho).
+  const receita = A.receita + A.vendas + A.europa, custos = A.salarios + A.fixos + A.jogos + A.manutencao;
+  const imposto = (t.por_pais[e.w.clubes[c].pais] ?? t.padrao) * Math.max(0, receita - custos - e.dividas.jurosAnuais(c));
+  const a = new Date(dia * 864e5).getUTCFullYear(), d = (y: number) => Date.UTC(y, m[0] - 1, m[1]) / 864e5, q = d(a) > dia ? d(a) : d(a + 1), mLote = Math.min(12, Math.floor((q - dia) / (365 / 12)) + 1);
+  let caixa = e.clubes.caixa[c];
+  return Array.from({ length: 12 }, (_, k) => (caixa += (receita - A.lote - custos - imposto) / 12 + (k + 1 === mLote ? A.lote : 0) - pagarPrestacoes(ks)));
+}
+
 /** Saldo projectado a N dias (sem cenários) e fôlego de caixa em meses (caixa ÷ consumo mensal; null = a caixa cresce). */
 export function saldoEFolego(e: Economia, c: number, dia: number): { saldo90: number; folego: number | null } {
-  const p = projectar(e, c, dia);
-  const meses = EF.dias_saldo / 30;
-  const a = p.meses[Math.floor(meses) - 1]?.saldo ?? e.clubes.caixa[c];
-  const consumo = (e.clubes.caixa[c] - (p.meses[11]?.saldo ?? e.clubes.caixa[c])) / 12;
+  const a = proximosPagamentos(e, c, dia, EF.dias_saldo).linhas.at(-1)?.saldo ?? e.clubes.caixaReal(c);
+  const consumo = (e.clubes.caixa[c] - projectarAjustada(e, c, dia)[11]) / 12;
   const folego = consumo <= 0 ? null : Math.min(EF.folego_max, Math.max(0, e.clubes.caixa[c]) / consumo);
   return { saldo90: a, folego };
 }
@@ -137,8 +117,7 @@ export function saldoEFolego(e: Economia, c: number, dia: number): { saldo90: nu
 /** Directiva de vendas da Direcção (pela saúde e pelo défice projectado). */
 export function directivaVendas(e: Economia, c: number, dia: number): { nivel: 'livre' | 'equilibrar' | 'obrigatoria'; valor: number; texto: string } {
   const saude = e.calcularSaude(c);
-  const p = projectar(e, c, dia);
-  const defice = Math.max(0, (e.clubes.caixa[c] - (p.meses[11]?.saldo ?? 0)) / 12);
+  const defice = Math.max(0, (e.clubes.caixa[c] - projectarAjustada(e, c, dia)[11]) / 12);
   if (saude === 0) return { nivel: 'livre', valor: 0, texto: 'Sem obrigação de vender: as vendas ficam ao teu critério.' };
   const meses = saude >= 2 ? DR.vendas_meses_crise : DR.vendas_meses_apertado;
   const valor = Math.round(defice * meses + Math.max(0, -e.clubes.caixa[c]));

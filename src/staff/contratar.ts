@@ -1,5 +1,6 @@
 // Contratar e despedir staff no clube do utilizador: as contas e a passagem de um clube para o outro (31/12/2026: juntas aqui
 // para servirem também a equipa técnica que o treinador pede).
+import { semCaixa } from '../economia/calendario37.ts';
 import { Rng } from '../core/rng.ts';
 import { comTecto } from '../coaches/assedio.ts';
 import { STAFF as S } from '../config/staff.ts';
@@ -48,7 +49,7 @@ export function propostaStaff(w: World, c: number, id: string, troca = false, se
   const aceita = Math.round(100 / (1 + Math.exp(-x)));
   const impedimento = semLugar ? 'O teu staff não tem lugar para essa função.' : mb.cargo === 'olheiro' && nivel > tectoOlheiro(qd, w.reputacao[c]) ? `O Departamento de Scouting (qualidade ${qd}) não atrai olheiros deste nível.`
     : !max ? 'O clube não tem lugar para esse cargo.' : !troca && tem >= max ? `Já tens ${max} no cargo: despede primeiro.`
-    : e.clubes.caixa[c] < custo ? 'Não há caixa para a compensação.' : aceita < 50 ? `${mb.nome} não quer deixar o clube actual.` : null;
+    : e.clubes.paraPagar(c) < custo ? semCaixa(e, c, 'Não há caixa para a compensação.') : aceita < 50 ? `${mb.nome} não quer deixar o clube actual.` : null;
   return { tipo: 'staff', custo, salario, aceita, impedimento };
 }
 

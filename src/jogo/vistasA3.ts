@@ -146,7 +146,7 @@ export function vistaMercado(w: World, c: number, dia: number): VistaMercado {
   const ligas = [...new Set([...listados, ...emprestimos, ...conhecidos].map((x) => x.liga).filter(Boolean))].sort();
   return {
     janela: janela(w, c, dia),
-    orcamento: { transferencias: Math.round(e.clubes.orcTransferencias[c]), salarialLivre: Math.round(e.clubes.orcSalarios[c] - e.clubes.folha[c]), caixa: Math.round(e.clubes.caixa[c]) },
+    orcamento: { transferencias: Math.round(e.clubes.orcTransferencias[c]), salarialLivre: Math.round(e.clubes.orcSalarios[c] - e.clubes.folha[c]), caixa: Math.round(e.clubes.paraPagar(c)) },
     listados, emprestimos, livres, shortlist, conhecidos, recebidas, feitas, meus, noMercado: vistaAnuncios(w, dia), ligas, eventos: u?.eventos(dia) ?? [], restricoes: restricoesMercado(w, c),
   };
 }

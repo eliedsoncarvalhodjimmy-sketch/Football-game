@@ -250,7 +250,7 @@ export class Balneario {
     const sal = pl.map((x) => st.salario[x]).sort((a, b) => b - a).slice(0, 16);
     const semanal = sal.reduce((s, v) => s + v, 0) / Math.max(1, sal.length) / 52;
     const ex = Math.max(500, Math.round((semanal * (B.por_importancia[Math.min(4, imp.pontos)] ?? 0.5)) / 100) * 100), ey = Math.round((ex * B.reservas) / 100) * 100;
-    const maximo = Math.max(B.minimo_total, Math.round(Math.max(0, e.clubes.caixa[c]) * B.caixa));
+    const maximo = Math.max(B.minimo_total, Math.round(Math.max(0, e.clubes.paraPagar(c)) * B.caixa));
     const adv = j.casa === c ? j.fora : j.casa;
     const nome = `${w.clubes[j.casa].nome} – ${w.clubes[j.fora].nome}`;
     this.abrir({ dia: d, tipo: 'bonus', j: cap, prazo: prox.dia - 1, jogo: { casa: j.casa, fora: j.fora, comp: j.comp, ronda: j.ronda, dia: prox.dia, nome }, ex, ey, maximo, reservas: Math.max(0, pl.length - 11) },

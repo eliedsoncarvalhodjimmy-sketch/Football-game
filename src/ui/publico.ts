@@ -14,7 +14,8 @@ export function curtoPublico(p: Pub | null | undefined): string {
   return p[0] ? `<small class="pub" title="${textoPublico(p)}">${nAdeptos(p[0])} adeptos${p[0] >= p[1] ? ' · esgotado' : ''}</small>` : '<small class="pub">porta fechada</small>';
 }
 const fMe = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(2).replace('.', ',')} M€` : `${nAdeptos(x / 1e3)} mil €`);
-export const textoReceita = (r: PublicoVista['receita']) => (r ? `Receita: ${fMe(r.avulsos + r.hospitalidade)} (avulsos ${fMe(r.avulsos)} · hospitalidade ${fMe(r.hospitalidade)})` : '');
+export const textoReceita = (r: PublicoVista['receita']) => (r ? `Receita: ${fMe(r.avulsos + r.hospitalidade)} (avulsos ${fMe(r.avulsos)} · hospitalidade ${fMe(r.hospitalidade)})${r.custo ? `. Custo do dia de jogo: ${fMe(r.custo)}. ${sobra(r.avulsos + r.hospitalidade - r.custo)}` : ''}` : '');
+const sobra = (v: number) => (v >= 0 ? `Sobrou: ${fMe(v)}` : `Faltaram: ${fMe(-v)} (os bilhetes de época já foram pagos em Julho)`);
 export function textoPrevisao(v: PublicoVista): string {
   if (v.portaFechada) return 'Jogo à porta fechada';
   return v.previsao ? `Previsão de público: ${v.previsao[0] === v.previsao[1] ? nAdeptos(v.previsao[0]) : `${nAdeptos(v.previsao[0])} a ${nAdeptos(v.previsao[1])}`} (lotação ${nAdeptos(v.lotacao)})` : '';

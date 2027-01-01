@@ -18,6 +18,10 @@ import { INFLACAO } from '../config/valor.ts';
 import { balanco, balancoAnual, epocaExercicio, inicioBalanco, textoClassificacao } from './balanco.ts';
 import { provasDaEpoca, type ProvasDaEpoca } from '../engine/season/rollover.ts';
 import { CUSTOS_CLUBE as CC } from '../config/economia.ts';
+import { custoDoJogo, custosAntigos, encargosAno, encargosDaReceita, fixarCustos, outrosSalariosAno, registarEuropa, semanaCustos, tecnicosAno } from './custos37.ts';
+import { abrirTV, acertarPatrocinios, patrociniosAno } from './calendario37.ts';
+import { N37, P as P37 } from './p37.ts';
+import { CUSTOS37 } from '../config/custos37.ts';
 import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, HISTORICO_CLUBE, CONTRATOS as K } from '../config/economia.ts';
 import { RECEITAS_CLUBE as RC } from '../config/receitas.ts';
 import { LIGAS_ECONOMIA, COMPONENTES_FIXOS, calcularDistribuicao, renegociarContrato, paraquedasDescida, poolParaquedas, factorAjusteSalarial, arredondarSalario, AJUSTE_SALARIAL, type EntradaDistribuicao, type LigaEconomia } from './ligasEconomia.ts';
@@ -31,7 +35,7 @@ import { custoViagem } from '../viagens/clubes.ts';
 import { nomePais } from '../viagens/geo.ts';
 import { NIVEIS_VIAGEM } from '../config/viagens.ts';
 import { TIPOS_INFRA, INFRA, EFEITOS_INFRA as EI, NIVEIS_INICIAIS, INFRA_REAIS } from '../config/infraestruturas.ts';
-import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica } from '../club/store.ts';
+import { ClubStore, N_INFRA, RECEITAS, DESPESAS_R, N_RUB, IDX_RUBRICA, type BalancoEpoca, type Rubrica, receitaJogadores } from '../club/store.ts';
 import { IA, custoObra, factorCustoInfra, type ClubController } from '../club/controlador.ts';
 import { atrasosMes } from './atrasos.ts';
 import { gerirMes, fecharEpocaFinancas, abrirEpocaFinancas, racioDivida, solvenciaMes, type EventoClube } from '../club/financas.ts';
@@ -40,7 +44,6 @@ import { Direccao } from '../direccao/direccao.ts';
 import { MercadoTreinadores } from '../coaches/mercado.ts';
 import { dispersarExteriores, fecharAnoStaff, reverJaneiro, reverLivres, revisaoFim } from '../staff/revisao.ts';
 import { StaffMundo, aplicarStaffCsv } from '../staff/staff.ts';
-import { STAFF } from '../config/staff.ts';
 import { MERCADO_TREINADORES } from '../config/mercadoTreinadores.ts';
 import { gerarDono, donoDeCsv, type Dono } from '../donos/dono.ts';
 import { Dividas, prestacao } from './dividas.ts';
@@ -117,6 +120,15 @@ export class Economia {
   gestaoDividas: GestaoDividas = new GestaoDividas(this);
   private dividasCsv = new Map<string, LinhaFinancas[]>();
   private arquetiposCsv = new Map<string, string>();
+  /** Prompt 37: parte da regra nova dos custos em vigor (1 em jogos novos; nas gravações de antes sobe por passos, a partir de Julho). */
+  fase37 = 1;
+  /** Prompt 37: dia em que o calendário de pagamentos começa (gravações de antes: dia 1 do mês seguinte; Infinity = tudo à semana). */
+  calendarioDesde = 0;
+  /** Dia em que uma gravação de antes recebeu a regra (mensagem por enviar; 0 = nada) e mês da última previsão avisada. */
+  migracao37 = 0;
+  /** O dia em curso (para dizer quando entra a próxima parte da TV ou dos patrocínios). */
+  hoje37 = 0;
+  aviso37 = 0;
   /** Índice de inflação de valores e salários (Prompt 4: 2% a cada 2 anos). */
   inflacao = 1;
   /** Prompt 20, Bloco 2.16: multiplicador do contrato de TV de cada liga (renegociado por ciclos de 3 ou 5 anos) e ano
@@ -292,7 +304,7 @@ export class Economia {
   /** Orçamento de staff: treinador + staff técnico + outros (departamentos), com 10% de folga para melhorar um cargo. */
   custoStaffPrevisto(c: number, receita: number): number {
     if (!this.w.motor || !this.staff?.porClube[c]) return DP.staff_fraccao_receita * receita;
-    return 1.1 * (this.custoTreinador(c) + this.staff.custo(c)) + STAFF.outros_fraccao * receita;
+    return 1.1 * (this.custoTreinador(c) + this.staff.custo(c)) + outrosSalariosAno(this, c);
   }
 
   /** Regista um evento do clube (finanças, treinadores, staff, filosofia). */
@@ -381,21 +393,19 @@ export class Economia {
     return clamp((tem ? this.staff.factorTaxaLesao(c) : 1) * rec * inst, 1 - TECTOS.fora_total, 1 + TECTOS.fora_total);
   }
 
-  /** Custos operacionais dos clubes grandes (25/12/2026): × 1 a CUSTOS_CLUBE.porte.mult pela receita prevista. */
-  porteOperacional(c: number): number {
-    const P = CC.porte, [a, b] = P.receita;
-    return 1 + (P.mult - 1) * Math.min(1, Math.max(0, (this.clubes.receitaPrevista[c] - a) / (b - a)));
-  }
-
   receber(c: number, r: Rubrica, valor: number, texto = '') {
     if (valor <= 0) return;
     const s = this.clubes;
     s.lancar(c, r, valor, texto);
-    // 24/12/2026: os «impostos e outros custos» repartem-se em custos operacionais e outros salários (CUSTOS_CLUBE); o
-    // imposto sobre o lucro paga-se uma vez por ano (10 de Junho).
-    const f = valor * (DP.outros_por_pais[this.w.clubes[c].pais] ?? DP.outros_padrao);
-    s.lancar(c, 'operacionais', f * CC.operacionais * this.porteOperacional(c));
-    s.lancar(c, 'outros_salarios', f * CC.outros_salarios);
+    // Prompt 37: nenhuma receita traz custos; só as gravações de antes, enquanto a regra nova não entra por inteiro.
+    custosAntigos(this, c, valor);
+  }
+
+  /** Receita ganha à semana mas paga numa data marcada (TV fixa, contratos comerciais): `k` é a parcela de P37. */
+  private receberAdiado(c: number, r: Rubrica, valor: number, k: number) {
+    if (valor <= 0) return;
+    this.clubes.lancarAdiado(c, r, valor, k);
+    custosAntigos(this, c, valor);
   }
 
   /** Viagens, bónus por vitória e multas por incidentes de um jogo (24/12/2026; CUSTOS_CLUBE). */
@@ -442,7 +452,7 @@ export class Economia {
     // Fecho do ano económico: o balanço da época do clube do utilizador fica no histórico (Escritório).
     if (s.livroClube >= 0) {
       const ep = epocaExercicio(new Date(dia * 864e5).getUTCFullYear() - 1), ini = inicioBalanco(s);
-      if (!s.balancosEpoca.some((x) => x.epoca === ep)) s.balancosEpoca.push({ ...balancoAnual(balanco(s.livro, ini, dia, dia), ep, dia), caixa: Math.round(s.caixa[s.livroClube]), divida: Math.round(s.divida(s.livroClube)),
+      if (!s.balancosEpoca.some((x) => x.epoca === ep)) s.balancosEpoca.push({ ...balancoAnual(balanco(s.livro, ini, dia, dia), ep, dia), caixa: Math.round(s.caixaReal(s.livroClube)), divida: Math.round(s.divida(s.livroClube)),
         capital: Math.round(s.livro.reduce((x, t) => x + (t.seq > ini && t.cat === 'capital' ? t.valor : 0), 0)) });
     }
   }
@@ -588,6 +598,7 @@ export class Economia {
     this.dividas.gerarClube(s, c, w.semente, w.clubes[c].id, dia, curto);
     this.dividas.aplicarCsv(s, c, this.dividasCsv.get(w.clubes[c].id) ?? [], dia);
     if (!this.dividasCsv.get(w.clubes[c].id)?.length) this.servirDividaInicialPorRacio(c);
+    fixarCustos(this, c);
     this.definirOrcamentos(c);
     this.tvFixa[c] = this.tvFixaPrevista(c);
   }
@@ -919,13 +930,14 @@ export class Economia {
     for (let c = 0; c < s.n; c++) {
       if (w.liga[c] < 0) continue;
       const ind = indiceRiqueza(w, c);
-      s.lancar(c, 'salarios', s.folha[c] / 52);
+      s.lancarAdiado(c, 'salarios', s.folha[c] / 52, P37.AP_JOG);
       if (this.w.motor && this.staff.porClube[c]) {
         // Treinador e staff (contratos) + outros custos de pessoal (cortados em crise).
         // 24/12/2026: os outros custos de pessoal (fora do futebol) passam à rubrica «outros salários».
-        s.lancar(c, 'staff', (this.custoTreinador(c) + this.staff.custo(c)) / 52);
-        s.lancar(c, 'outros_salarios', ((s.emFaltaCaixa(c) ? CORTES_CRISE.staff : 1) * STAFF.outros_fraccao * s.receitaPrevista[c]) / 52);
-      } else s.lancar(c, 'staff', (s.emFaltaCaixa(c) ? CORTES_CRISE.staff : 1) * s.orcStaff[c] / 52);
+        s.lancarAdiado(c, 'staff', (this.custoTreinador(c) + this.staff.custo(c)) / 52, P37.AP_TEC);
+      } else s.lancarAdiado(c, 'staff', (s.emFaltaCaixa(c) ? CORTES_CRISE.staff : 1) * tecnicosAno(this, c) / 52, P37.AP_TEC);
+      // Prompt 37: funcionamento, comercial e marketing, outros salários e encargos sociais.
+      semanaCustos(this, c);
       // Prompt 23: manutenção do estádio (fracção do custo de reposição) ou renda, instalações, projectos e obras dos blocos.
       semana23(this, c, segunda, factorCustoInfra(ind));
       // Departamento de Scouting (o único com o mecanismo de obra antigo: Qualidade +1 ao fim de 3–6 meses).
@@ -936,12 +948,15 @@ export class Economia {
         s.lancar(c, 'obras', v, 'obra: Departamento de Scouting'); s.p23[oS + G23.SC_PAGO] += v;
         if (acaba) { s.p23[oS + G23.SC_INI] = s.p23[oS + G23.SC_CUSTO] = s.p23[oS + G23.SC_PAGO] = 0; s.obraSemanal[ir] = 0; s.obraFim[ir] = 0; s.infra[ir] = Math.min(10, s.infra[ir] + 1); }
       }
-      this.receber(c, 'tv', this.tvFixa[c] / 52);
+      this.receberAdiado(c, 'tv', this.tvFixa[c] / 52, P37.TV_SALDO);
       // Camisolas (17/12/2026): detalhe semanal por jogador do clube do utilizador (os royalties pagam-se por mês, Prompt 22).
       if (c === util && w.jogadores) this.camisolas.semana(w, c, segunda);
       // Contratos comerciais (Prompt 22, Bloco 7): principal, secundários, equipamento e outros, pagos por semana.
-      const o = c * N_F;
-      this.receber(c, 'comercial', ((s.patrocinio[c] + s.p22[o + F.SEC] + s.p22[o + F.KIT] + s.p22[o + F.OUTROS] + s.p23[c * N23 + G23.NAMING]) / 52) * (1 + (marcaPremios?.get(c) ?? 0)));
+      // Prompt 37: o dinheiro entra em duas partes adiantadas; o efeito dos jogadores premiados continua a pagar-se à semana.
+      const pat = patrociniosAno(this, c) / 52;
+      this.receberAdiado(c, 'comercial', pat, P37.PAT_SALDO);
+      this.receber(c, 'comercial', pat * (marcaPremios?.get(c) ?? 0));
+      acertarPatrocinios(this, c, segunda + 6);
       const apoio = this.apoioClube(c);
       if (apoio) this.receber(c, 'outras', apoio / 52);
     }
@@ -971,7 +986,10 @@ export class Economia {
       const total = j.pub ? j.pub[0] : lot * this.ocupacaoJogo(j.casa, j.fora, tipo, diaJ), r = partesJogo(this, j.casa, tipo, total, s.p22[oJ + F.LA]);
       this.receber(j.casa, 'bilheteira', r.avulsos);
       this.receber(j.casa, 'hospitalidade', r.hospitalidade);
-      if (j.casa === w.motor?.clubeUtilizador) j.rec = [Math.round(r.avulsos), Math.round(r.hospitalidade)];
+      // Prompt 37: segurança, limpeza e pessoal do estádio (porta fechada: só os lugares).
+      const custoJ = this.fase37 * custoDoJogo(this, j, total, j.pub?.[1] ?? lot, r.hospitalidade);
+      s.lancar(j.casa, 'operacionais', custoJ, 'Dia de jogo');
+      if (j.casa === w.motor?.clubeUtilizador) j.rec = [Math.round(r.avulsos), Math.round(r.hospitalidade), Math.round(custoJ)];
       if (this.portaFechada.has(j.casa)) { const k = this.portaFechada.get(j.casa)! - 1; if (k > 0) this.portaFechada.set(j.casa, k); else this.portaFechada.delete(j.casa); }
       if (r.lugares > 0 && s.p22[oJ + F.MENSAL]) this.receber(j.casa, 'bilhetes_epoca', r.lugares);
       if (tipo === 'liga' && j.casa < s.n) {
@@ -1365,13 +1383,13 @@ export class Economia {
     return out;
   }
 
-  /** Despesa anual estimada (salários, staff, manutenção, juros). */
+  /** Despesa anual estimada (salários, encargos, staff, manutenção, juros). */
   despesaAnual(c: number): number {
     const s = this.clubes;
     const fora = Math.max(0, s.dividaBanco[c] - this.dividas.soma(c, (k) => k.credor === 'banco')) * s.juroBanco[c];
     const presidente = this.carteira?.clube === c ? this.carteira.salarioAnual : 0;
     const x23 = s.p23, o23 = c * N23;
-    return s.folha[c] + s.orcStaff[c] + presidente + this.dividas.jurosAnuais(c) + fora + (x23[o23 + G23.RENDA] || ESTADIO23.manutencao * x23[o23 + G23.REPOS]);
+    return s.folha[c] + s.orcStaff[c] + this.fase37 * encargosAno(this, c) + presidente + this.dividas.jurosAnuais(c) + fora + (x23[o23 + G23.RENDA] || ESTADIO23.manutencao * x23[o23 + G23.REPOS]);
   }
 
   calcularSaude(c: number): number {
@@ -1480,6 +1498,7 @@ export class Economia {
     if (t.grupo === 'ago_mai') for (const [c, h] of this.coefHist) { h.push(pontosEpoca.get(c) ?? 0); if (h.length > COEFICIENTE_UEFA.janela_anos) h.shift(); }
     this.europaUltima.clear();
     for (let c = 0; c < s.n; c++) { const v = s.contas[c * N_RUB + iP] - antesEuropa[c]; if (v > 0) this.europaUltima.set(c, v); }
+    for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) if (c < s.n) registarEuropa(this, c, this.europaUltima.get(c) ?? 0);
   }
 
   /** Imposto e balanço do ano económico `ano`/`ano+1`, uma só vez (gravações antigas: o balanço guardado diz se já se fez). */
@@ -1549,8 +1568,10 @@ export class Economia {
     for (const [c] of posicao) {
       const b = s.balancos[c].at(-1);
       if (!b || b.massaSalarial <= 0 || b.receita <= 0) continue;
-      const alvo = Math.min(SALARIO.alvo_massa_receita.nivel1, this.limiteFairPlay(c) - 0.05);
-      s.escalaClube[c] = clamp((s.escalaClube[c] || 1) * clamp(Math.pow((alvo * b.receita) / b.massaSalarial, A.expoente), s.emFaltaCaixa(c) ? CORTES_CRISE.ajuste_min : A.min, A.max), SALARIO.clube.min, SALARIO.clube.max);
+      // Prompt 37: nunca acima do que os outros custos deixam pagar, sobre a receita sem vendas de jogadores (essas não se repetem todos os anos).
+      const alvo = Math.min(SALARIO.alvo_massa_receita.nivel1, this.limiteFairPlay(c) - 0.05, IA.salariosSustentaveis(this, c));
+      const corrente = Math.max(0.5 * b.receita, b.receita - receitaJogadores(b.receitas));
+      s.escalaClube[c] = clamp((s.escalaClube[c] || 1) * clamp(Math.pow((alvo * corrente) / b.massaSalarial, A.expoente), s.emFaltaCaixa(c) ? CORTES_CRISE.ajuste_min : A.min, A.max), SALARIO.clube.min, SALARIO.clube.max);
     }
     // Prompt 22: adeptos, sócios, lugares anuais, camisolas e contratos comerciais (cláusulas, bónus e renovações).
     // Prompt 23: pressão, desgaste, naming, crises e decisões de obra do estádio (lê a ocupação antes do fecho do P22).
@@ -1694,6 +1715,8 @@ export class Economia {
 
   private fecharBalanco(c: number, ano: number, pos?: [string, number]) {
     const w = this.w, s = this.clubes;
+    // Brasil e Argentina: os encargos sobre a receita que entrou desde a última semana, antes de as contas recomeçarem.
+    { const v = encargosDaReceita(this, c); if (this.fase37 > 0) s.lancarAdiado(c, 'encargos', this.fase37 * v, P37.AP_ENC); }
     const receitas: Record<string, number> = {}, despesas: Record<string, number> = {};
     RECEITAS.forEach((r, k) => (receitas[r] = s.contas[c * N_RUB + k]));
     DESPESAS_R.forEach((r, k) => (despesas[r] = s.contas[c * N_RUB + RECEITAS.length + k]));
@@ -1706,7 +1729,7 @@ export class Economia {
     h.push(b);
     if (h.length > HISTORICO_CLUBE.anos) h.shift();
     s.registarReputacao(c, w.reputacao[c]);
-    s.contas.fill(0, c * N_RUB, (c + 1) * N_RUB);
+    s.contas.fill(0, c * N_RUB, (c + 1) * N_RUB); s.p37[c * N37 + P37.ENC_REC] = 0;
     if (c === s.livroClube) s.inicioLivro = s.seqLivro;
   }
 
@@ -1715,6 +1738,8 @@ export class Economia {
     const w = this.w, s = this.clubes;
     this.garantir(w.clubes.length);
     const dia = t.base;
+    // Prompt 37: numa gravação de antes, os custos novos entram em três passos, um por época.
+    if (t.grupo === 'ago_mai') this.fase37 = CUSTOS37.passos.find((x) => x > this.fase37) ?? 1;
     for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) {
       if (w.jogadores) s.folha[c] = garantirContratos(w, c, dia, Rng.de(w.semente, 'contratos', w.clubes[c].id, t.ano), true, this.escala(c));
       // Receita prevista: metade da última época (sem prémios), metade da estimativa pela fórmula.
@@ -1722,6 +1747,8 @@ export class Economia {
       const est = this.estimarReceita(c);
       s.receitaPrevista[c] = ult ? 0.5 * (ult.receita - (ult.receitas.premios ?? 0)) + 0.5 * est : est;
       this.tvFixa[c] = this.tvFixaPrevista(c);
+      abrirTV(this, c);
+      fixarCustos(this, c);
     }
     if (this.w.motor && this.w.jogadores) this.ia.abrirEpoca(t);
     abrirEpocaFinancas(this, t);

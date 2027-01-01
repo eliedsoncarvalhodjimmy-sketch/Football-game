@@ -1,5 +1,6 @@
 // Equipa técnica do treinador (31/12/2026, pedido do utilizador): quem chega ao clube do utilizador diz com quem quer trabalhar
 // no corpo técnico principal; o presidente aceita ou recusa nome a nome. Escolhe entre os livres e a gente do último clube dele.
+import { semCaixa } from '../economia/calendario37.ts';
 import { hash32 } from '../core/rng.ts';
 import { EQUIPA_TECNICA as ET } from '../config/equipaTecnica.ts';
 import { CARGOS_DO_GRUPO } from '../config/staffOvr.ts';
@@ -78,7 +79,7 @@ export function decidirEquipa(w: World, c: number, membros: string[], aceitar: b
   if (aceitar) {
     let custo = 0;
     for (const x of itens) { const q = propostaPedido(w, c, x!); if (!q) throw new Error(`${x!.nome} já não está disponível.`); if (q.impedimento) throw new Error(`${x!.nome}: ${q.impedimento}`); custo += q.custo; }
-    if (custo > w.economia!.clubes.caixa[c]) throw new Error('Não há caixa para as compensações todas.');
+    if (custo > w.economia!.clubes.paraPagar(c)) throw new Error(semCaixa(w.economia!, c, 'Não há caixa para as compensações todas.'));
   }
   for (const x of itens as PedidoStaff[]) {
     if (aceitar) {

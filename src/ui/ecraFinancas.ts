@@ -52,7 +52,7 @@ function anel(itens: { nome: string; valor: number }[], titulo: string): string 
   }).join('');
   return `<div class="anel"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(titulo)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--cartao-2)" stroke-width="20"/>${arcos}
     <text x="70" y="66" text-anchor="middle" class="anel-t">${fM(total)}</text><text x="70" y="84" text-anchor="middle" class="anel-r">total</text></svg>
-    <ul class="legenda">${itens.map((x, i) => `<li><i style="background:${PALETA[i % PALETA.length]}"></i><span>${esc(x.nome)}</span><b>${fM(x.valor)}</b><small>${Math.round((100 * Math.max(0, x.valor)) / total)}%</small></li>`).join('')}</ul></div>`;
+    <ul class="legenda">${itens.map((x, i) => `<li><i style="background:${PALETA[i % PALETA.length]}"></i><span>${esc(x.nome.replace(/ \(.*\)$/, ''))}</span><b>${fM(x.valor)}</b><small>${Math.round((100 * Math.max(0, x.valor)) / total)}%</small></li>`).join('')}</ul></div>`;
 }
 
 /** Barras por mês (receitas e despesas lado a lado). */
@@ -80,7 +80,7 @@ function cascata(rec: number, despesas: { nome: string; valor: number }[]): stri
   const lo = Math.min(0, ...lin.map((l) => l.de)), hi = Math.max(1, ...lin.map((l) => l.ate));
   const x = (v: number) => `${((100 * (v - lo)) / (hi - lo)).toFixed(2)}%`;
   const corT: Record<string, string> = { r: 'var(--bom)', d: 'var(--mau)', l: 'var(--bom)', p: 'var(--mau)' };
-  return `<div class="cascata">${lin.map((l) => `<div class="cs-l ${l.tipo === 'l' || l.tipo === 'p' ? 'cs-fim' : ''}"><span class="cs-n">${esc(l.nome)}</span><div class="cs-t"><i style="left:${x(l.de)};width:calc(${x(l.ate)} - ${x(l.de)});background:${corT[l.tipo]}"></i>${lo < 0 ? `<b style="left:${x(0)}"></b>` : ''}</div><span class="num cs-v">${l.tipo === 'd' ? '−' : l.tipo === 'p' ? '−' : ''}${fM(l.ate - l.de)}</span></div>`).join('')}</div>`;
+  return `<div class="cascata">${lin.map((l) => `<div class="cs-l ${l.tipo === 'l' || l.tipo === 'p' ? 'cs-fim' : ''}"><span class="cs-n">${esc(l.nome.replace(/ \(.*\)$/, ''))}</span><div class="cs-t"><i style="left:${x(l.de)};width:calc(${x(l.ate)} - ${x(l.de)});background:${corT[l.tipo]}"></i>${lo < 0 ? `<b style="left:${x(0)}"></b>` : ''}</div><span class="num cs-v">${l.tipo === 'd' ? '−' : l.tipo === 'p' ? '−' : ''}${fM(l.ate - l.de)}</span></div>`).join('')}</div>`;
 }
 
 const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -114,10 +114,23 @@ export function barrasFluxo(caixa: number, pts: number[], base: number[] | null,
   const iMin = pts.reduce((a, v, i) => (v < pts[a] ? i : a), 0), vMin = pts[iMin];
   const fim = pts[pts.length - 1], dif = fim - caixa;
   const resumo = `<div class="sal-res"><div><span class="rot">Saldo hoje</span><b class="num">${fM(caixa)}</b></div>
-    <div><span class="rot">Ponto mais baixo</span><b class="num" style="color:${vMin < 0 ? 'var(--mau)' : 'inherit'}">${fM(vMin)}</b><small class="muted">${MES3[(mes0 + iMin + 1) % 12]}</small></div>
+    <div><span class="rot">Mínimo</span><b class="num" style="color:${vMin < 0 ? 'var(--mau)' : 'inherit'}">${fM(vMin)}</b><small class="muted">${MES3[(mes0 + iMin + 1) % 12]}</small></div>
     <div><span class="rot">Daqui a 12 meses</span><b class="num" style="color:${fim < 0 ? 'var(--mau)' : 'inherit'}">${fM(fim)}</b><small style="color:${dif >= 0 ? 'var(--bom)' : 'var(--mau)'}">${dif >= 0 ? '▲' : '▼'} ${fM(Math.abs(dif))}</small></div></div>`;
   return `${resumo}<svg viewBox="0 0 ${W} ${H}" class="grafico" role="img" aria-label="Fluxo de caixa mensal projectado a 12 meses">${eixo}${fantasma}${barras}<line x1="${e}" x2="${W - d}" y1="${y0}" y2="${y0}" class="g-base"/>${meses}</svg>
     <div class="g-leg"><span><i style="background:var(--info)"></i>Mês positivo</span><span><i style="background:var(--mau)"></i>Mês negativo</span>${base ? '<span><i style="background:none;border:1px dashed var(--suave)"></i>Sem cenários</span>' : ''}</div>`;
+}
+/** Próximos pagamentos (Prompt 37): 90 dias, o que entra e sai, e a caixa prevista depois de cada um. */
+export function htmlProximos(x: VistaFinancasP12['proximos']): string {
+  const dt = (d: string) => `${+d.slice(8)} ${MES3[+d.slice(5, 7) - 1]}`;
+  const linha = (l: (typeof x.linhas)[number]) => `<div class="pp-l"><span class="pp-d">${l.mes ? MES3[+l.dia.slice(5, 7) - 1] : dt(l.dia)}</span><span class="pp-t">${esc(l.texto)}</span><span class="pp-v num"><b style="color:${cor(l.valor)}">${sinal(l.valor)}</b><small class="${l.saldo < 0 ? 'neg' : ''}">caixa ${fM(l.saldo)}</small></span></div>`;
+  const N = 10;
+  return `<section class="c s12" id="fin-proximos"><h2>Próximos pagamentos <span class="rot" style="text-transform:none;letter-spacing:0">90 dias</span></h2>
+    <div class="sal-res"><div><span class="rot">Entra</span><b class="num" style="color:var(--bom)">${fM(x.entra)}</b></div><div><span class="rot">Sai</span><b class="num" style="color:var(--mau)">${fM(x.sai)}</b></div>
+      <div><span class="rot">Mínimo</span><b class="num" style="color:${x.min < 0 ? 'var(--mau)' : 'inherit'}">${fM(x.min)}</b><small class="muted">${dt(x.diaMin)}</small></div></div>
+    <div class="linha-kv"><span class="muted">A receber (já ganho, por entrar)</span><span>${fM(x.aReceber)}</span></div>
+    <div class="linha-kv"><span class="muted">A pagar no fim do mês (já devido)</span><span>${fM(x.aPagar)}</span></div>
+    <div class="pp">${x.linhas.slice(0, N).map(linha).join('')}${x.linhas.length > N ? `<details><summary>Ver os outros ${x.linhas.length - N}</summary>${x.linhas.slice(N).map(linha).join('')}</details>` : ''}</div>
+    <div class="rot" style="margin-top:8px">É tudo automático. As linhas só com o mês são estimativas repartidas por esse mês.</div></section>`;
 }
 const n0 = (x: number) => x.toLocaleString('pt-PT');
 function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null): string {
@@ -125,13 +138,14 @@ function geral(v: VistaFinancas, p: VistaFinancasP12, transfRasc: number | null)
   const pb = Math.round((a.precoFactor - 1) * 100);
   const kpi = (t: string, val: string, sub: string, c = '') => `<section class="c fin-kpi"><h2>${t}</h2><div class="num grande" ${c ? `style="color:${c}"` : ''}>${val}</div><div class="rot">${sub}</div></section>`;
   return `<div class="fin-kpis">
-      ${kpi('Caixa', fM(g.caixa), 'saldo actual', g.caixa < 0 ? 'var(--mau)' : '')}
+      ${kpi('Caixa', fM(g.caixa), 'dinheiro que há hoje', g.caixa < 0 ? 'var(--mau)' : '')}
       ${kpi('Dívida total', fM(g.divida), `${p.dividas.contratos.length} contrato(s)`)}
       ${kpi('Resultado da época', sinal(g.resultado), `receitas ${fM(g.receitaEpoca)} · despesas ${fM(g.despesaEpoca)}`, cor(g.resultado))}
       ${kpi('Fôlego de caixa', g.folego === null ? 'Estável' : `${String(g.folego).replace('.', ',')} meses`, g.folego === null ? 'a caixa não desce ao ritmo actual' : 'até a caixa acabar ao ritmo actual', g.folego !== null && g.folego < 6 ? 'var(--aviso)' : '')}
-      ${kpi('Saldo a 90 dias', fM(g.saldo90), 'projecção sem cenários', g.saldo90 < 0 ? 'var(--mau)' : '')}
+      ${kpi('Saldo a 90 dias', fM(g.saldo90), 'previsto, com as datas reais', g.saldo90 < 0 ? 'var(--mau)' : '')}
     </div>
     <div class="grelha" style="margin-top:14px">
+      ${htmlProximos(p.proximos)}
       <section class="c s7"><h2>Alertas</h2>${g.alertas.length ? `<ul class="alertas">${g.alertas.map((x) => `<li class="${x.nivel}"><span class="pt"></span>${esc(x.texto)}</li>`).join('')}</ul>` : '<div class="rot">Sem alertas: as contas estão em ordem.</div>'}</section>
       <section class="c s5"><h2>Director Financeiro${g.director ? `<span class="chip ${g.director.modo === 'delegar' ? 'info' : ''}" style="margin-left:auto">${g.director.modo === 'delegar' ? 'Delegado' : 'Faço eu'}</span>` : ''}</h2>
         ${g.director ? `<div class="dir-cab"><b>${esc(g.director.nome)}</b>${valStaff(g.director.val)}</div>
@@ -201,7 +215,7 @@ function htmlCamisolas(v: VistaFinancas): string {
 }
 
 /** Tabela do balanço (24/12/2026): receitas, despesas, subtotal, impostos e total; `cols` = colunas de valores. */
-export function tabelaBalanco(titulos: string[], receitas: { nome: string; v: number[]; sub?: boolean; cab?: boolean }[], despesas: { nome: string; v: number[] }[], tot: { rec: number[]; desp: number[]; sub: number[]; imp: number[]; total: number[] }): string {
+export function tabelaBalanco(titulos: string[], receitas: { nome: string; v: number[]; sub?: boolean; cab?: boolean }[], despesas: { nome: string; v: number[]; sub?: boolean }[], tot: { rec: number[]; desp: number[]; sub: number[]; imp: number[]; total: number[] }): string {
   const f = (x: number) => `${x < 0 ? '−' : ''}${fE(Math.abs(x))}`;
   const cel = (v: number[], cls = '') => v.map((x) => `<td class="r num ${cls}">${f(x)}</td>`).join('');
   const n = titulos.length + 1;
@@ -210,7 +224,7 @@ export function tabelaBalanco(titulos: string[], receitas: { nome: string; v: nu
     ${receitas.map((x) => `<tr class="rec ${x.sub ? 'bal-sub' : ''}"><td>${x.sub ? '— ' : ''}${esc(x.nome)}</td>${x.cab ? `<td colspan="${n - 1}"></td>` : cel(x.v)}</tr>`).join('')}
     <tr class="bal-tot rec"><td>Total de receitas</td>${cel(tot.rec)}</tr>
     <tr class="bal-cab desp"><td colspan="${n}">Despesas</td></tr>
-    ${despesas.map((x) => `<tr class="desp"><td>${esc(x.nome)}</td>${cel(x.v)}</tr>`).join('')}
+    ${despesas.map((x) => `<tr class="desp ${x.sub ? 'bal-sub' : ''}"><td>${x.sub ? '— ' : ''}${esc(x.nome)}</td>${cel(x.v)}</tr>`).join('')}
     <tr class="bal-tot desp"><td>Total de despesas</td>${cel(tot.desp)}</tr>
     <tr class="bal-subt"><td>Subtotal</td>${cel(tot.sub)}</tr>
     <tr><td>Impostos</td>${cel(tot.imp)}</tr>
@@ -221,7 +235,7 @@ function receitasDespesas(p: VistaFinancasP12): string {
   const rec = p.receitas.reduce((a, x) => a + x.valor, 0), b = p.balanco;
   const tabela = b ? tabelaBalanco(['Semana anterior', 'Total da época'],
     b.receitas.filter((x) => x.epoca || x.semana || (x.id === 'premios' && premiosAbertos(b.receitas))).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca], sub: x.sub, cab: x.id === 'premios' && premiosAbertos(b.receitas) })),
-    b.despesas.filter((x) => x.epoca || x.semana).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca] })),
+    b.despesas.filter((x) => x.epoca || x.semana).map((x) => ({ nome: x.nome, v: [x.semana, x.epoca], sub: x.sub })),
     { rec: b.totalReceitas, desp: b.totalDespesas, sub: b.subtotal, imp: b.impostos, total: b.total }) : '<div class="rot">Sem livro de transacções.</div>';
   return `<div class="grelha">
     <section class="c s12"><h2>Balanço</h2>${tabela}
@@ -286,12 +300,12 @@ function projeccoes(p: VistaFinancasP12, cen: number): string {
   const nomes = ['Vender o jogador mais valioso', 'Subir os bilhetes 10%', 'Falhar a Europa', 'Renegociar como o director aconselha'];
   return `<div class="filtros cenarios" role="group" aria-label="Cenários">${nomes.map((n, i) => `<button class="chip-cen ${cen & (1 << i) ? 'on' : ''}" data-fin-cen="${1 << i}" aria-pressed="${!!(cen & (1 << i))}">${n}</button>`).join('')}</div>
     <div class="grelha">
-      <section class="c s12"><h2>Fluxo de caixa — próximos 12 meses</h2>${barrasFluxo(p.geral.caixa, pr.meses.map((m) => m.saldo), base ? base.meses.map((m) => m.saldo) : null, p.mesHoje)}
-        ${pr.notas.length ? `<ul class="notas">${pr.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<div class="rot">Sem cenários: receitas e despesas correntes, prestações dos contratos tal como estão.</div>'}</section>
+      <section class="c s12"><h2>Fluxo de caixa — próximos 12 meses</h2>${barrasFluxo(p.geral.caixa, pr.meses.map((m) => m.saldo), base ? base.meses.map((m) => m.saldo) : null, (p.mesHoje + 11) % 12)}
+        ${pr.notas.length ? `<ul class="notas">${pr.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<div class="rot">Com as datas reais: TV em Setembro, Dezembro, Março e Junho; patrocínios em Julho e Janeiro; bilhetes de época a 15 de Julho; salários e custos fixos no fim do mês. Uma barra vermelha não é, por si só, um problema: olha para o saldo.</div>'}</section>
       <section class="c s7"><h2>Mês a mês</h2><div class="tab-wrap"><table><thead><tr><th>Mês</th><th class="r so-l">Receitas</th><th class="r so-l">Despesas</th><th class="r">Prestações</th><th class="r">Saldo</th></tr></thead><tbody>
-        ${pr.meses.map((m) => `<tr><td>+${m.mes}</td><td class="r so-l">${fM(m.receita)}</td><td class="r so-l">${fM(m.despesa)}</td><td class="r">${fM(m.prestacoes)}</td><td class="r"><b style="color:${m.saldo < 0 ? 'var(--mau)' : 'inherit'}">${fM(m.saldo)}</b></td></tr>`).join('')}</tbody></table></div></section>
+        ${pr.meses.map((m) => `<tr><td>${MES3[(p.mesHoje + m.mes - 1) % 12]}</td><td class="r so-l">${fM(m.receita)}</td><td class="r so-l">${fM(m.despesa)}</td><td class="r">${fM(m.prestacoes)}</td><td class="r"><b style="color:${m.saldo < 0 ? 'var(--mau)' : 'inherit'}">${fM(m.saldo)}</b></td></tr>`).join('')}</tbody></table></div></section>
       <section class="c s5"><h2>Próximas 3 épocas</h2>${pr.epocas.map((e) => `<div class="ep-proj"><b>Época +${e.epoca}</b><div class="linha-kv"><span class="muted">Receitas</span><span>${fM(e.receita)}</span></div><div class="linha-kv"><span class="muted">Despesas</span><span>${fM(e.despesa)}</span></div><div class="linha-kv"><span class="muted">Prestações da dívida</span><span>${fM(e.prestacoes)}</span></div><div class="linha-kv"><span class="muted">Caixa no fim</span><span style="color:${e.saldo < 0 ? 'var(--mau)' : 'var(--bom)'}"><b>${fM(e.saldo)}</b></span></div></div>`).join('')}
-        <div class="rot">Sem prémios, vendas nem compras (a não ser nos cenários). Receitas e despesas constantes.</div></section>
+        <div class="rot">Conta com metade das vendas de jogadores e com os prémios europeus da última época. Sem compras novas. Receitas e despesas constantes.</div></section>
     </div>`;
 }
 

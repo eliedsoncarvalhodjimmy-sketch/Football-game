@@ -31,9 +31,9 @@ export const inicioBalanco = (s: { inicioExercicio: number; inicioLivro: number 
 /** «Prémios» é só um título quando há linhas por competição. */
 export const premiosAbertos = (l: readonly { id: string }[]) => l.some((x) => x.id.startsWith('premios:'));
 const DESPESAS: [string, string][] = [
-  ['salarios', 'Salários dos jogadores'], ['bonus', 'Prémios de jogo e de títulos aos jogadores'], ['staff', 'Treinador e equipa técnica'],
+  ['salarios', 'Salários dos jogadores'], ['bonus', 'Prémios de jogo e de títulos aos jogadores'], ['staff', 'Treinador e equipa técnica'], ['encargos', 'Encargos sociais (Segurança Social)'],
   ['outros_salarios', 'Outros salários (administração, comercial, loja)'], ['aquisicoes', 'Aquisições de jogadores'], ['agentes', 'Agentes e intermediários'],
-  ['manutencao', 'Manutenção do estádio e instalações'], ['obras', 'Obras'], ['operacionais', 'Custos operacionais (energia, segurança, seguros, marketing)'],
+  ['manutencao', 'Manutenção do estádio e instalações'], ['obras', 'Obras'], ['operacionais', 'Custos operacionais'],
   ['viagens', 'Viagens e alojamento'], ['juros', 'Juros'], ['multas', 'Multas'], ['indemnizacoes', 'Indemnizações'],
 ];
 
@@ -50,7 +50,14 @@ export function balanco(livro: readonly Transaccao[], inicioSeq: number, s0: num
     const partes = [...new Set(ep.filter((t) => t.cat === id).map((t) => t.texto || SEM_TEXTO))];
     for (const x of partes.sort((a, b) => soma(ep, id, b) - soma(ep, id, a))) receitas.push({ id: `${id}:${x}`, nome: x, semana: r(soma(sem, id, x)), epoca: r(soma(ep, id, x)), sub: true });
   }
-  const despesas: LinhaBalanco[] = DESPESAS.map(([id, nome]) => ({ id, nome, semana: r(-soma(sem, id)), epoca: r(-soma(ep, id)) }));
+  const despesas: LinhaBalanco[] = [];
+  for (const [id, nome] of DESPESAS) {
+    despesas.push({ id, nome, semana: r(-soma(sem, id)), epoca: r(-soma(ep, id)) });
+    // Prompt 37: os custos operacionais por parte (funcionamento, dia de jogo, comercial e marketing).
+    if (id !== 'operacionais') continue;
+    const partes = [...new Set(ep.filter((t) => t.cat === id && t.texto).map((t) => t.texto))].sort((a, b) => soma(ep, id, a) - soma(ep, id, b));
+    for (const x of partes) despesas.push({ id: `${id}:${x}`, nome: x, semana: r(-soma(sem, id, x)), epoca: r(-soma(ep, id, x)), sub: true });
+  }
   const tot = (l: LinhaBalanco[]): [number, number] => [l.filter((x) => !x.sub).reduce((a, x) => a + x.semana, 0), l.filter((x) => !x.sub).reduce((a, x) => a + x.epoca, 0)];
   const tr = tot(receitas), td = tot(despesas);
   const sub: [number, number] = [tr[0] - td[0], tr[1] - td[1]];
@@ -62,7 +69,7 @@ export function balanco(livro: readonly Transaccao[], inicioSeq: number, s0: num
 export function balancoAnual(b: Balanco, epoca: string, dia: number): BalancoAnual {
   const linhas = [
     ...b.receitas.filter((x) => x.epoca || (x.id === 'premios' && premiosAbertos(b.receitas.filter((y) => y.epoca)))).map((x) => ({ id: x.id, nome: x.nome, valor: x.epoca, sub: x.sub, tipo: 'receita' as const })),
-    ...b.despesas.filter((x) => x.epoca).map((x) => ({ id: x.id, nome: x.nome, valor: x.epoca, tipo: 'despesa' as const })),
+    ...b.despesas.filter((x) => x.epoca).map((x) => ({ id: x.id, nome: x.nome, valor: x.epoca, ...(x.sub ? { sub: true } : {}), tipo: 'despesa' as const })),
   ];
   return { epoca, dia, linhas, receitas: b.totalReceitas[1], despesas: b.totalDespesas[1], impostos: b.impostos[1], total: b.total[1] };
 }

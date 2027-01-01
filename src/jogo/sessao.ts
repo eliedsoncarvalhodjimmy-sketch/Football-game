@@ -7,6 +7,8 @@ import { cancelarObra, lancarObras, type ItemObra } from '../economia/obras35.ts
 import { publicoDoJogo } from '../economia/publicoJogo.ts';
 import { publicoVista, type Pub, type PublicoVista } from './vistaPublico.ts';
 import { fecharDecisao, migrar35 } from '../economia/bilhetes35Motor.ts';
+import { migrar37 } from '../economia/custos37.ts';
+import { semCaixa } from '../economia/calendario37.ts';
 import { migrarPassagens } from '../players/passagens.ts';
 import { ENTRADA } from '../config/entrada.ts';
 import { siglaTv } from '../config/marcadores.ts';
@@ -349,7 +351,7 @@ export interface Resumo {
   data: string;
   dia: number;
   epoca: string;
-  clube: { id: string; nome: string; cores: [string, string]; liga: string; ligaNome: string; caixa: number | null; reputacao: number };
+  clube: { id: string; nome: string; /** País do clube (encargos sociais). */ pais: string; cores: [string, string]; liga: string; ligaNome: string; caixa: number | null; reputacao: number };
   posicao: number | null;
   tabela: { pos: number; clube: string; cores: [string, string]; meu: boolean; j: number; v: number; e: number; d: number; dg: number; pts: number; zona: Zona }[];
   proximo: (JogoResumo & { dias: number; formaMeu: string[]; formaAdv: string[] }) | null;
@@ -485,7 +487,7 @@ export class Sessao {
   /** Países, ligas e clubes para o ecrã de escolha do clube. */
   paises(): PaisEscolha[] {
     const w = this.w!;
-    const caixa = (c: number) => (w.economia ? Math.round(w.economia.clubes.caixa[c]) : null), cartoes = cartoesClubes(w);
+    const caixa = (c: number) => (w.economia ? Math.round(w.economia.clubes.paraPagar(c)) : null), cartoes = cartoesClubes(w);
     return w.pacotes.map((p) => ({
       id: p.manifest.id, nome: p.manifest.nome,
       ligas: p.ligas.map((li) => {
@@ -963,7 +965,7 @@ export class Sessao {
         if (novo && mt.probAceitar(novo, c) < 0.5) throw new Error(`${novo.nome} não aceita vir para o clube.`);
         if (deClube) {
           const cl = Math.round(comTecto(deClube.t.clausula ?? 0));
-          if (e.clubes.caixa[c] < cl) throw new Error('Não há caixa para pagar a cláusula.');
+          if (e.clubes.paraPagar(c) < cl) throw new Error(semCaixa(e, c, 'Não há caixa para pagar a cláusula.', this.hoje));
           e.clubes.lancar(c, 'indemnizacoes', cl); e.clubes.lancar(deClube.clube, 'outras', cl);
           mt.sair(deClube.clube, deClube.t, dia, 'saiu_para_outro', false);
           e.registar(dia, deClube.clube, 'treinador_sai', `${deClube.t.nome} sai para o ${w.clubes[c].nome} (cláusula de ${(cl / 1e6).toFixed(1)} M€)`, cl);
@@ -980,7 +982,7 @@ export class Sessao {
         if (obraEmCurso(e, c, cmd.infra, hoje)) throw new Error('Já há uma obra em curso nesta infraestrutura.');
         const p = proximaObra(e, c, cmd.infra);
         if (!p) throw new Error('Já está no nível máximo.');
-        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * p.custo) throw new Error('Não há caixa para arrancar esta obra.');
+        if (s.paraPagar(c) < OBRAS_UTILIZADOR.caixa_minima * p.custo) throw new Error(semCaixa(e, c, 'Não há caixa para arrancar esta obra.', this.hoje));
         lancarObra(e, c, cmd.infra, hoje, 1);
         break;
       }
@@ -988,7 +990,7 @@ export class Sessao {
         const e = w.economia!, s = e.clubes;
         if (!(cmd.bloco >= 0 && cmd.bloco < 6) || (cmd.modo !== 1 && cmd.modo !== 2)) throw new Error('Obra inválida.');
         const orc = orcamentoBloco(e, c, cmd.bloco, cmd.modo);
-        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * orc.custo) throw new Error('Não há caixa para arrancar esta obra.');
+        if (s.paraPagar(c) < OBRAS_UTILIZADOR.caixa_minima * orc.custo) throw new Error(semCaixa(e, c, 'Não há caixa para arrancar esta obra.', this.hoje));
         if (!obraBloco(e, c, cmd.bloco, cmd.modo, hoje)) throw new Error(cmd.modo === 1 ? 'Já há obra nesta instalação ou a qualidade está no máximo.' : 'Já há obra nesta instalação.');
         break;
       }
@@ -1010,7 +1012,7 @@ export class Sessao {
         const cap = s.capacidade[c];
         if (cmd.projecto !== 3 && !(cmd.lugares > cap && cmd.lugares <= 120000)) throw new Error('Capacidade inválida para o projecto.');
         const orc = orcamentoProjecto(e, c, cmd.projecto, cmd.projecto === 3 ? cap : Math.round(cmd.lugares));
-        if (s.caixa[c] < OBRAS_UTILIZADOR.caixa_minima * orc.custo * 0.2) throw new Error('Não há caixa para arrancar este projecto (são precisos 20% do orçamento × a margem de segurança).');
+        if (s.paraPagar(c) < OBRAS_UTILIZADOR.caixa_minima * orc.custo * 0.2) throw new Error('Não há caixa para arrancar este projecto (são precisos 20% do orçamento × a margem de segurança).');
         iniciarProjecto(e, c, cmd.projecto, cmd.projecto === 3 ? cap : Math.round(cmd.lugares), hoje, 1);
         break;
       }
@@ -1356,7 +1358,7 @@ export class Sessao {
     // Prompt 32: gravações sem a carga física ganham o estado de partida.
     if (w.jogadores) { if (migrarCarga(w.jogadores, this.hoje)) w.economia?.actualizarCondicao(this.hoje); w.jogadores.clubeAmigaveis = this.clube; }
     // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.
-    if (w.economia) { w.economia.clubes.migrarRubricas(); reconciliar23(w.economia); migrar35(w.economia, this.hoje); }
+    if (w.economia) { w.economia.clubes.migrarRubricas(); reconciliar23(w.economia); migrar35(w.economia, this.hoje); migrar37(w.economia, this.hoje); }
     // Prompt 24: gravações antigas não têm as classes juvenis; os jogadores existentes ficam com os defaults (formação =
     // nacionalidade, PA equivalente ao potencial) — nada se apaga.
     if (w.academia && !w.academia.juventude) w.academia.juventude = new Juventude(w, w.academia);
@@ -1610,12 +1612,12 @@ export class Sessao {
     else if (m?.ultimaDecisao) tarefas.unshift({ tipo: 'treinador', texto: `O treinador ${({ aceita: 'aceitou', parcial: 'aceitou em parte', ignora: 'ignorou' } as const)[m.ultimaDecisao.decisao]} a tua última sugestão`, detalhe: `${m.ultimaDecisao.aplicadas} de ${m.ultimaDecisao.pedidas} alterações` });
     return {
       data: dataPt(dia), dia, epoca: t ? rotuloEpoca({ grupo: t.grupo, epoca: t.ano }) : '',
-      clube: { id: w.clubes[c].id, nome: w.clubes[c].nome, cores: w.clubes[c].cores, liga: ligaId, ligaNome: l >= 0 ? w.ligas[l].regras.nome : '', caixa: w.economia ? Math.round(w.economia.clubes.caixa[c]) : null, reputacao: Math.round(w.reputacao[c]) },
+      clube: { id: w.clubes[c].id, nome: w.clubes[c].nome, pais: w.clubes[c].pais, cores: w.clubes[c].cores, liga: ligaId, ligaNome: l >= 0 ? w.ligas[l].regras.nome : '', caixa: w.economia ? Math.round(w.economia.clubes.caixaReal(c)) : null, reputacao: Math.round(w.reputacao[c]) },
       posicao: pos >= 0 ? pos + 1 : null,
       tabela: tab.map((x, i) => ({ pos: i + 1, clube: w.clubes[x.clube].nome, cores: w.clubes[x.clube].cores, meu: x.clube === c, j: x.pj, v: x.v, e: x.e, d: x.d, dg: x.gm - x.gs, pts: x.pts, zona: zonas[i] ?? '' })),
       proximo: prox && proximo ? { ...prox, dias: prox.dia - dia, formaMeu: forma(c), formaAdv: forma(proximo.casa === c ? proximo.fora : proximo.casa) } : null,
       objectivo: e?.objectivos[c] ?? '',
-      financas: e && s ? { estado: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável', caixa: Math.round(s.caixa[c]), transferencias: Math.round(s.orcTransferencias[c]), massa: Math.round(massa), orcSalarios: Math.round(s.orcSalarios[c]), divida: Math.round(s.divida(c)), receita: Math.round(receita), fairPlay: receita > 0 ? Math.round((massa / receita / e.limiteFairPlay(c)) * 100) : null } : null,
+      financas: e && s ? { estado: saude === 2 ? 'Crise' : saude === 1 ? 'Apertada' : 'Saudável', caixa: Math.round(s.caixaReal(c)), transferencias: Math.round(s.orcTransferencias[c]), massa: Math.round(massa), orcSalarios: Math.round(s.orcSalarios[c]), divida: Math.round(s.divida(c)), receita: Math.round(receita), fairPlay: receita > 0 ? Math.round((massa / receita / e.limiteFairPlay(c)) * 100) : null } : null,
       destaques: { jogos: top((j) => pelo(j)?.jogos ?? 0), golos: top((j) => pelo(j)?.golos ?? 0), assist: top((j) => pelo(j)?.assist ?? 0) },
       tarefas,
       diaSemana: sim.diaSemana,

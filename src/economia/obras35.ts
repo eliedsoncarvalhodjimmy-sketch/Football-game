@@ -1,5 +1,6 @@
 // Prompt 35, secção 4: plano de obras do presidente. Cada opção traz custo, prazo e parcela por mês; várias confirmam-se de uma
 // vez. O limite é o dinheiro: quem não paga a primeira parcela fica de fora; o resto avisa-se com o saldo dos 12 meses.
+import { semCaixa } from './calendario37.ts';
 import { OBRAS_UTILIZADOR } from '../config/negociacaoUtilizador.ts';
 import { TIPOS_INFRA } from '../config/infraestruturas.ts';
 import { INSTALACOES, BLOCOS, NOME_BLOCO } from '../config/infraestruturas/instalacoes.ts';
@@ -33,7 +34,7 @@ export function itemDeId(id: string, lugares?: number): ItemObra {
 const MES = 52 / 12, pc = (x: number) => `${Math.round(100 * x)}%`;
 
 /** Opção de um item com o bloqueio próprio (já em obra, no máximo, sem dinheiro para a primeira parcela). */
-export function opcaoObra(e: Economia, c: number, i: ItemObra, caixa = e.clubes.caixa[c]): OpcaoObra {
+export function opcaoObra(e: Economia, c: number, i: ItemObra, caixa = e.clubes.paraPagar(c)): OpcaoObra {
   const s = e.clubes, x = s.p23, o = c * N23;
   if (i.alvo === 'estadio') {
     const cap = s.capacidade[c], lug = i.projecto === 3 ? cap : Math.round(i.lugares ?? (i.projecto === 2 ? Math.round((cap * 1.2) / 100) * 100 : Math.round((cap * 1.4) / 500) * 500));
@@ -48,11 +49,11 @@ export function opcaoObra(e: Economia, c: number, i: ItemObra, caixa = e.clubes.
     const k = c * N_INFRA + TIPOS_INFRA.indexOf('recrutamento'), q = s.infra[k], b = custoObra('recrutamento', q, indiceRiqueza(e.w, c)), [m0, m1] = SCOUTING_DEP.prazo_meses;
     const semanas = Math.round(Math.max((m0 * 30) / 7, Math.min((m1 * 30) / 7, b.semanas))), mensal = (b.custo / semanas) * MES;
     return { id: 'sc', grupo: 'sc', nome: 'Departamento de Scouting', modo: 'Melhorar', custo: b.custo, semanas, mensal, espera: 0, entrada: mensal, risco: 'preço e prazo fechados',
-      bloqueio: s.obraFim[k] > 0 && s.obraSemanal[k] > 0 ? 'Já está em obra' : q >= 10 ? 'Já está no máximo' : caixa < mensal ? 'Sem dinheiro para a primeira parcela' : null };
+      bloqueio: s.obraFim[k] > 0 && s.obraSemanal[k] > 0 ? 'Já está em obra' : q >= 10 ? 'Já está no máximo' : caixa < mensal ? semCaixa(e, c, 'Sem dinheiro para a primeira parcela.') : null };
   }
   const q = orcamentoBloco(e, c, i.bloco, i.modo), mensal = (q.custo / q.semanas) * MES;
   return { id: idItem(i), grupo: `b${i.bloco}`, nome: NOME_BLOCO[BLOCOS[i.bloco]], modo: i.modo === 1 ? 'Melhorar' : 'Renovar', custo: q.custo, semanas: q.semanas, mensal, espera: 0, entrada: mensal, risco,
-    bloqueio: x[o + G.BO_FIM + i.bloco] ? 'Já está em obra' : i.modo === 1 && x[o + G.Q + i.bloco] >= 10 ? 'Já está no máximo' : caixa < mensal ? 'Sem dinheiro para a primeira parcela' : null };
+    bloqueio: x[o + G.BO_FIM + i.bloco] ? 'Já está em obra' : i.modo === 1 && x[o + G.Q + i.bloco] >= 10 ? 'Já está no máximo' : caixa < mensal ? semCaixa(e, c, 'Sem dinheiro para a primeira parcela.') : null };
 }
 
 /** Todas as opções do clube. */
@@ -71,9 +72,7 @@ export function parcelas(o: { custo: number; mensal: number; espera: number }, n
 
 /** Saldo de caixa previsto nos 12 meses com as obras já em curso (sem as novas). */
 export function saldoComObras(e: Economia, c: number, dia: number): number[] {
-  const l = obrasEmCurso(e, c, dia).map((q) => parcelas({ custo: q.custo - q.pago, mensal: q.semanal * MES, espera: Math.max(0, Math.round((q.primeira - dia) / 30)) }));
-  let soma = 0;
-  return projectar(e, c, dia).meses.map((m, i) => { soma += l.reduce((a, p) => a + p[i], 0); return Math.round(m.saldo - soma); });
+  return projectar(e, c, dia).meses.map((m) => m.saldo); // as obras em curso já entram na projecção (Prompt 37)
 }
 
 /** Junta as parcelas das opções escolhidas ao saldo previsto. */
@@ -87,7 +86,7 @@ export function saldoCom(base: number[], escolhidas: { custo: number; mensal: nu
  *  razão. Um item por bloco e um só projecto do estádio. */
 export function lancarObras(e: Economia, c: number, itens: ItemObra[], dia: number): { feitas: string[]; recusadas: { nome: string; motivo: string }[] } {
   const feitas: string[] = [], recusadas: { nome: string; motivo: string }[] = [], grupos = new Set<string>();
-  let livre = e.clubes.caixa[c];
+  let livre = e.clubes.paraPagar(c);
   for (const i of itens) {
     const ok = i.alvo === 'scouting' || (i.alvo === 'bloco' ? i.bloco >= 0 && i.bloco < BLOCOS.length && Number.isInteger(i.bloco) && (i.modo === 1 || i.modo === 2)
       : [1, 2, 3].includes(i.projecto) && (i.projecto === 3 || i.lugares === undefined || (i.lugares > e.clubes.capacidade[c] && i.lugares <= 120000)));
