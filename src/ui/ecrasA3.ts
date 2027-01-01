@@ -1,6 +1,7 @@
 // Ecrãs da Parte A3 (desenho do protótipo, dados reais do motor): Mercado (com a negociação), Academia e Recrutamento.
 // Só HTML; os eventos são ligados em app.ts (delegação por atributos data-*).
-import { ficaPartilha, htmlPartilha, titularesPartilha } from './partilha.ts';
+import { duracaoTxt, htmlOfertas, negociacoesFeitas } from './ofertas.ts';
+import { titularesPartilha } from './partilha.ts';
 import { htmlAbordagem } from './ecraReunioes.ts';
 import { botoesDobras, dobra, dobraAberta } from './dobra.ts';
 import { htmlListados } from './listados.ts';
@@ -85,44 +86,13 @@ export function htmlMercado(v: VistaMercado, ui: UiMercado) {
     <section class="c s12">${painel('livre', 'Jogadores livres', 'Contratar sem custo de transferência', `${v.livres.length} jogadores`)}${tabelaLivres(v.livres.slice(0, 5))}</section>
     <section class="c s6">${painel('troca', 'Transferências', 'Listados por outros clubes', `${v.listados.length} jogadores`)}${curta(v.listados, 'Preço')}<button class="btn" style="margin-top:10px" data-tabm="transf">Ver todas as transferências</button></section>
     <section class="c s6">${painel('troca', 'Empréstimos', 'Disponíveis para empréstimo', `${v.emprestimos.length} jogadores`)}${curta(v.emprestimos, 'Salário')}<button class="btn" style="margin-top:10px" data-tabm="empr">Ver todos os empréstimos</button></section>
-    ${negociacoesFeitas(v)}
+    ${negociacoesFeitas(v, 'As tuas negociações', 's12')}
   </div>`;
-}
-
-function negociacoesFeitas(v: VistaMercado) {
-  return `<section class="c s12"><h2>As tuas negociações</h2>${v.feitas.length ? v.feitas.map((n) => `<div class="linha-kv clic" data-neg-abrir="${n.id}"><span><b>${esc(n.nome)}</b> <span class="muted">${esc(n.clube)} · ${({ transferencia: 'compra', emprestimo: 'empréstimo', livre: 'livre', clausula: 'cláusula', renovacao: 'renovação', pre_contrato: 'pré-contrato', opcao: 'opção de compra', novo_contrato: 'novo contrato' } as Record<string, string>)[n.tipo]}</span></span><span class="chip ${n.fase === 'concluida' ? 'bom' : ['rompeu', 'rompeu_jogador', 'falhou', 'desistiu'].includes(n.fase) ? 'mau' : 'aviso'}">${n.texto}</span></div>`).join('') : '<div class="rot">Ainda não negociaste nenhum jogador. Abre a ficha de um jogador ou usa as listas acima.</div>'}</section>`;
-}
-
-/** Contra-proposta a um pedido de empréstimo (17/12/2026): duração, % do salário e cláusula de compra. */
-function contraEmprestimo(o: VistaMercado['recebidas'][number]) {
-  const t = o.emprestimo!, id = o.negocio;
-  const meses = t.meses ?? (t.duracoes.includes(12) ? 12 : t.duracoes[0] ?? 12);
-  const opc = (vals: (number | string)[], sel: number | string, txt: (x: never) => string) => vals.map((x) => `<option value="${x}" ${x === sel ? 'selected' : ''}>${txt(x as never)}</option>`).join('');
-  const sal = Math.min(1, Math.round(t.salario * 10) / 10);
-  const cl = !t.opcao ? 'sem' : t.obrigacao ? 'obrigatoria' : 'opcional';
-  return `<span class="contra-emp"><select data-emp-meses="${id}" aria-label="Duração">${opc(t.duracoes, meses, (m: number) => duracaoTxt(m))}</select><select data-emp-sal="${id}" aria-label="Salário pago por eles">${opc([0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], sal, (x: number) => `pagam ${Math.round(x * 100)}%`)}</select><select data-emp-cl="${id}" aria-label="Cláusula de compra">${opc(['sem', 'opcional', 'obrigatoria'], cl, (x: string) => x === 'sem' ? 'sem cláusula' : x === 'opcional' ? 'opção de compra' : 'obrigação de compra')}</select><input class="inp-eur" data-emp-op="${id}" inputmode="numeric" value="${fE(t.opcao || Math.round(o.valor * 1.2 / 1e5) * 1e5)}" aria-label="Valor da cláusula de compra"><button class="btn" data-resp="${id}:contra-emp" ${t.duracoes.length ? '' : 'disabled'}>Contra-proposta</button></span>`;
-}
-
-const contraSugerida = (o: VistaMercado['recebidas'][number]) => Math.round(Math.max(o.oferta * 1.2, o.valor) / 1e5) * 1e5;
-
-function htmlOfertas(v: VistaMercado) {
-  const tipo: Record<string, string> = { transferencia: 'compra', emprestimo: 'empréstimo', clausula: 'cláusula de rescisão', pre_contrato: 'pré-contrato', livre: 'livre', formacao: 'formação' };
-  return `<div class="grelha"><section class="c s6"><h2>Recebidas</h2>${v.recebidas.length ? v.recebidas.map((o) => `<div class="oferta">
-      <div class="linha-kv"><span>${escudo(o.cores, 18)} <b>${esc(o.comprador)}</b> · ${tipo[o.tipo] ?? o.tipo}${o.tipo === 'emprestimo' ? (o.emprestimo ? ` · <b>${esc(o.emprestimo.texto)}</b>` : '') : ` · <b>${fM(o.oferta)}</b>`} por <span class="clic" data-jogador="${o.jogador}"><b>${esc(o.nome)}</b></span> <span class="muted">${o.pos}${o.valor ? ` · valor ${fM(o.valor)}` : ''}</span></span><span class="chip ${o.aguarda ? 'mau' : o.estado === 'concluído' ? 'bom' : ''}">${esc(o.estado)}</span></div>
-      ${o.pressao && o.aguarda ? `<div class="rot"><span class="chip aviso">Quer sair</span> ${esc(o.nome)} quer ir para o ${esc(o.comprador)} e pressiona para ser vendido: recusar baixa-lhe a moral.</div>` : ''}
-      ${o.estado.startsWith('falhou') ? '' : htmlPartilha(o.partilha, o.tipo === 'emprestimo' ? o.emprestimo?.opcao ?? 0 : o.oferta, o.tipo === 'emprestimo' ? 'Opção de compra' : 'Oferta')}
-      ${o.aguarda && o.partilha && o.tipo !== 'emprestimo' ? `<div class="rot parte-contra" aria-live="polite">Com a contra-proposta ficas com <b data-contra-fica="${o.negocio}" data-f="${1 - o.partilha.total}">${fM(ficaPartilha(o.partilha, contraSugerida(o)))}</b>.</div>` : ''}
-      ${o.aguarda ? `<div class="oferta-acoes"><button class="btn" data-resp="${o.negocio}:recusar">Recusar</button>${o.tipo !== 'emprestimo' ? `<input class="inp-eur" data-contra-val="${o.negocio}" inputmode="numeric" value="${fE(contraSugerida(o))}" aria-label="Contra-proposta em euros"><button class="btn" data-resp="${o.negocio}:contra">Contra-proposta</button>` : o.emprestimo ? contraEmprestimo(o) : ''}<button class="btn prim" data-resp="${o.negocio}:aceitar">Aceitar</button></div>` : ''}
-      ${o.rondas.length ? `<div class="rot">${o.rondas.map(esc).join('<br>')}</div>` : ''}</div>`).join('') : '<div class="rot">Nenhuma oferta por jogadores teus. As ofertas esperam pela tua resposta até 2 semanas.</div>'}</section>
-    ${negociacoesFeitas(v).replace('c s12', 'c s6').replace('As tuas negociações', 'Feitas')}</div>`;
 }
 
 // ---------------------------------------------------------------- Negociação
 
 export interface RascNeg { valor: number; vendaFutura: number; parcelas: string; troca: string | null; salarioEmp: number; opcao: number; obrigacao: boolean; meses: number; contrato: PropostaJogador | null }
-
-/** Duração de um empréstimo em texto (6 meses, 1 ano, 18 meses, 2 anos). */
-export function duracaoTxt(meses: number) { return meses === 12 ? '1 ano' : meses === 24 ? '2 anos' : `${meses} meses`; }
 
 export function rascunhoInicial(v: VistaNegociacao): RascNeg {
   const n = v.neg;

@@ -10,5 +10,5 @@ export const ficaPartilha = (p: PartilhaVista | undefined | null, preco: number)
 export function htmlPartilha(p: PartilhaVista | undefined | null, preco: number, rotulo: string): string {
   if (!p) return '';
   return `<div class="parte"><div><span>${esc(rotulo)}</span><b>${fM(preco)}</b></div>${p.clubes.map((c) => `<div><span>${pc(c.pct)} de futura venda · ${esc(c.nome)}</span><b class="pj-mau">−${fM(preco * c.pct)}</b></div>`).join('')}
-    <div class="parte-tot"><span>Ficas com</span><b>${fM(ficaPartilha(p, preco))}</b></div><small>Se pagarem em parcelas, ${p.clubes.length > 1 ? 'eles recebem a parte deles' : 'o clube recebe a parte dele'} à medida que nós recebemos: ${pc(p.total)} de cada uma.</small></div>`;
+    <div class="parte-tot"><span>Ficas com</span><b>${fM(ficaPartilha(p, preco))}</b></div><small>Em parcelas, cada uma reparte-se assim: só lhes pagamos quando recebemos.</small></div>`;
 }

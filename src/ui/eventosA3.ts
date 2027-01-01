@@ -1,6 +1,7 @@
 // Eventos dos ecrãs da A3 (Mercado, negociação, Academia e Recrutamento). O estado e as acções da app chegam por ligarA3.
 import { UI_LISTA, lerCondicoes } from './listados.ts';
 import { pedir } from './motor.ts';
+import { UI_OFERTA } from './ofertas.ts';
 import { ficaPartilha, titularesPartilha } from './partilha.ts';
 import { fM } from './ecras.ts';
 import { NEG_CLUBE, NEG_JOGADOR, NEG_EMPRESTIMO } from '../config/negociacaoUtilizador.ts';
@@ -26,7 +27,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA3(c: Contexto) { X = c; }
 
-export const SELECTOR = ['ordem-um', 'chefe-juv', 'ls-abrir', 'ls-cond', 'ls-sug', 'ls-mar', 'ls-ofe', 'ls-dir', 'ls-chamar', 'jogador', 'ori-add', 'ori-tirar', 'treino', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
+export const SELECTOR = ['ordem-um', 'chefe-juv', 'ls-abrir', 'ls-cond', 'ls-sug', 'ls-mar', 'ls-ofe', 'ls-dir', 'ls-chamar', 'of-abrir', 'of-contra', 'jogador', 'ori-add', 'ori-tirar', 'treino', 'carga-pedir', 'carga-tirar', 'nivel-viagem', 'papel-ficha', 'selecao', 'selecoes-livres', 'selecoes-aba', 'selecoes-comp', 'ir', 'tabp', 'filtro', 'promover', 'despromover', 'ver-nomeacoes', 'voltar', 'estilo', 'form', 'instr', 'titular', 'repor', 'cancelar', 'enviar',
   'tabm', 'short', 'negociar', 'neg-abrir', 'neg', 'resp', 'listar', 'emprestar', 'rescindir', 'devolver', 'mudar-numero', 'oferta', 'ala', 'tabacad', 'escj', 'tabj', 'cad', 'mpais', 'zoom', 'missao-enviar', 'contratar-jovem', 'observar-jovem', 'exc-decidir', 'ligas-gravar', 'eliminar-missao', 'ver-tr', 'eliminar-conselho', 'cons-abrir', 'cons-item', 'cons-mais']
   .map((k) => `[data-${k}]`).join(',');
 
@@ -47,6 +48,8 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
   const d = el.dataset, U = X.UI;
   if (d.tabm) { U.mercado.tab = d.tabm; if (X.ecra() !== 'mercado') X.irPara('mercado'); else X.desenharVista(alvo); return true; }
   // Prompt 35: jogadores no mercado (interessados, condições, oferecer a clubes, chamar em Janeiro).
+  if (d.ofAbrir) { const id = Number(d.ofAbrir), on = X.UI.vista?.ecra === 'mercado' && alvo.querySelector(`[data-of-abrir="${id}"]`)?.getAttribute('aria-expanded') === 'true'; UI_OFERTA.aberta = on ? -1 : id; UI_OFERTA.contra = false; X.desenharVista(alvo); return true; }
+  if (d.ofContra) { UI_OFERTA.contra = !UI_OFERTA.contra; X.desenharVista(alvo); return true; }
   if (d.lsAbrir) {
     const fora = X.ecra() !== 'mercado' || U.mercado.tab !== 'vender';
     UI_LISTA.aberto = !fora && UI_LISTA.aberto === d.lsAbrir ? '' : d.lsAbrir; UI_LISTA.oferecer = null; UI_LISTA.sel = [];
@@ -100,14 +103,14 @@ export async function eventoA3(el: HTMLElement, alvo: HTMLElement): Promise<bool
       const q = (k: string) => alvo.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-emp-${k}="${id}"]`)?.value ?? '';
       const cl = q('cl'), op = cl === 'sem' ? 0 : euros(q('op'));
       const emprestimo = { salario: Number(q('sal')), meses: Number(q('meses')), opcao: op, obrigacao: cl === 'obrigatoria' && op > 0 };
-      if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: { emprestimo } })) void X.carregarVista();
+      if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: { emprestimo } })) { UI_OFERTA.aberta = null; UI_OFERTA.contra = false; void X.carregarVista(); }
       return true;
     }
     const contra = acao === 'contra' ? euros(alvo.querySelector<HTMLInputElement>(`[data-contra-val="${id}"]`)?.value ?? '') : 0;
     const of = X.UI.vista?.ecra === 'mercado' ? X.UI.vista.dados.recebidas.find((x) => x.negocio === Number(id)) : undefined;
     const parte = of?.partilha && of.tipo !== 'emprestimo' ? ` Da venda, ${titularesPartilha(of.partilha)}: ficas com ${fE(ficaPartilha(of.partilha, of.oferta))}.` : '';
     if (acao === 'aceitar' && !confirm(`Aceitar a oferta?${parte} O jogador ainda tem de acertar o contrato com o outro clube.`)) return true;
-    if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: acao === 'contra' ? { contra } : (acao as 'aceitar' | 'recusar') })) void X.carregarVista();
+    if (await X.comando({ tipo: 'responderOferta', negocio: Number(id), resposta: acao === 'contra' ? { contra } : (acao as 'aceitar' | 'recusar') })) { UI_OFERTA.aberta = null; UI_OFERTA.contra = false; void X.carregarVista(); }
     return true;
   }
   if (d.neg && U.vista?.ecra === 'negociacao' && U.rascNeg) {

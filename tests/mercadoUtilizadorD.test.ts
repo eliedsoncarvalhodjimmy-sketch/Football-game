@@ -10,6 +10,7 @@ import { Rng } from '../src/core/rng.ts';
 import { NEG_CLUBE } from '../src/config/negociacaoUtilizador.ts';
 import { vistaMercado } from '../src/jogo/vistasA3.ts';
 import { htmlMercado } from '../src/ui/ecrasA3.ts';
+import { UI_OFERTA } from '../src/ui/ofertas.ts';
 import type { Negocio } from '../src/mercado/mercado.ts';
 import { ateJulho } from './helpers.ts';
 
@@ -103,8 +104,16 @@ describe('mercado do utilizador (Prompt 6, Bloco D)', () => {
     const v = vistaMercado(w, c, dia);
     expect(v.recebidas.find((x) => x.negocio === n.id)!.partilha!.total).toBeCloseTo(0.2);
     expect(v.eventos.find((x) => x.ref === n.id)!.texto).toContain(`20% é do ${nT}: ficas com €${(24e6).toLocaleString('pt-PT')}`);
+    // Cartão aberto: as contas e os botões; a contra-proposta só aparece quando se pede.
+    UI_OFERTA.aberta = n.id;
     const html = htmlMercado(v, { ...ui, tab: 'ofertas' });
-    for (const x of ['20% de futura venda', '−6,0 M€', '24,0 M€', 'à medida que nós recebemos', 'data-contra-fica']) expect(html).toContain(x);
+    for (const x of ['20% de futura venda', '−6,0 M€', 'ficas com 24,0 M€', 'só lhes pagamos quando recebemos', `data-resp="${n.id}:aceitar"`, `data-resp="${n.id}:recusar"`]) expect(html).toContain(x);
+    expect(html).not.toContain('data-contra-val');
+    UI_OFERTA.contra = true;
+    for (const x of ['data-contra-val', 'data-contra-fica', `data-resp="${n.id}:contra"`]) expect(htmlMercado(v, { ...ui, tab: 'ofertas' })).toContain(x);
+    UI_OFERTA.contra = false; UI_OFERTA.aberta = -1;
+    expect(htmlMercado(v, { ...ui, tab: 'ofertas' })).not.toContain('data-resp');
+    UI_OFERTA.aberta = null;
     // Se o comprador for o titular, não se paga a si próprio.
     expect(m.direitos.previsao(j, c, titular)).toEqual([]);
     // Só para ver não gasta o direito, e a previsão é o que a liquidação paga.

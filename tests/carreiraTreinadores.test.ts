@@ -107,6 +107,9 @@ describe('carreira dos treinadores', () => {
       definirCarreirasReais({ [normNome(t.nome)]: [{ equipa: 'Terra Antiga', desde: 2012, ate: 2014, j: null, v: null, e: null, d: null, gm: null, gs: null }, { equipa: outro.nome, desde: 2015, ate: 2018, j: 100, v: 50, e: 30, d: 20, gm: 150, gs: 90 }] });
       const q = vistaCarreiraTreinador(w, t), hq = htmlCarreiraTreinador(q); expect(q.total.j).toBe(100 + sem.total.j); expect(q.linhas.at(-1)).toMatchObject({ nome: 'Terra Antiga', semJogos: true, j: 0 });
       expect(hq.split('>–<').length - 1).toBe(6); expect(hq).toContain('não se conhecem os números');
+      // Sem golos conhecidos em nenhuma passagem, o total também leva traço (e não zero).
+      const so = { j: 10, v: 5, e: 3, d: 2, gm: 0, gs: 0 };
+      expect(htmlCarreiraTreinador({ linhas: [{ nome: 'Terra Antiga', desde: 2012, ate: 2014, ...so, titulos: [], semGolos: true }], total: { ...so, titulos: 0 }, contaDesde: null, semDados: [] }).split('>–<').length - 1).toBe(4);
       // Mudou de equipa no Verão em que o jogo começa: a data de chegada não se sobrepõe à passagem anterior.
       definirCarreirasReais({ [normNome(t.nome)]: [{ equipa: outro.nome, desde: 2019, ate: 2026, j: 50, v: 20, e: 10, d: 20, gm: 60, gs: 60 }] });
       const m = vistaCarreiraTreinador(w, t); expect(m.linhas.map((l) => [l.nome, l.desde, l.ate])).toEqual([[w.clubes[c].nome, 2026, null], [outro.nome, 2019, 2026]]); expect(m.contaDesde).toBeNull();

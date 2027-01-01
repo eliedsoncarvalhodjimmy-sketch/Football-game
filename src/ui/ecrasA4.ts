@@ -72,7 +72,7 @@ export function htmlCarreiraTreinador(k: CarreiraTreinador) {
     ? `<tr class="car-tit"><td colspan="7">${l.titulos.map((t) => `<div><span class="car-taca">${svg('taca')}</span><b>${t.anos.length > 1 ? `${t.anos.length}× ` : ''}${esc(t.comp)}</b> <span class="rot">${t.anos.join(', ')}</span></div>`).join('')}</td></tr>` : ''}`).join('');
   const n = k.total.titulos;
   return `<section class="c s12"><h2>Carreira</h2><div class="tab-wrap"><table class="carreira-tr"><thead><tr><th>Clube</th><th class="r" title="Jogos">J</th><th class="r" title="Vitórias">V</th><th class="r" title="Empates">E</th><th class="r" title="Derrotas">D</th><th class="r" title="Golos marcados">GM</th><th class="r" title="Golos sofridos">GS</th></tr></thead><tbody>${linhas}</tbody>
-    <tfoot><tr><td><b>Total</b><div class="rot">${n ? `${n} ${n === 1 ? 'título' : 'títulos'}` : k.semDados.length ? '' : 'Sem títulos'}</div></td>${nums(k.total)}</tr></tfoot></table></div>
+    <tfoot><tr><td><b>Total</b><div class="rot">${n ? `${n} ${n === 1 ? 'título' : 'títulos'}` : k.semDados.length ? '' : 'Sem títulos'}</div></td>${nums({ ...k.total, ...(parcial || semNumeros ? { semGolos: true as const } : {}), ...(semNumeros ? { semJogos: true as const } : {}) })}</tr></tfoot></table></div>
     ${parcial || semNumeros ? `<div class="rot" style="margin-top:8px">Nas passagens com «–» não se conhecem os ${semNumeros ? 'números' : 'golos'}: o total soma só os conhecidos.</div>` : ''}
     ${k.contaDesde ? `<div class="rot" style="margin-top:8px">Os jogos e os golos contam desde ${esc(k.contaDesde)}, quando começou a tua carreira.${k.semDados.length ? ` Não há dados dos títulos anteriores: ${esc(k.semDados.join(', '))}.` : ''}</div>` : ''}</section>`;
 }
