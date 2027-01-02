@@ -28,7 +28,7 @@ export function htmlFinais(v: VistaFinais): string {
   return `<div class="topo"><h1>Sedes das finais</h1><span class="sub">Finais da UEFA em campo neutro</span><div class="direita"><button class="btn" data-ir="classificacao">‹ Competições</button></div></div>
   <div class="grelha">
     ${v.caminhos.map((p) => `<section class="c s12"><h2>Caminho para ${esc(p.cidade)} — ${esc(p.comp)} ${p.ano}</h2><div class="rot">${esc(p.estadio)}</div><div style="display:flex;gap:12px;flex-wrap:wrap">${cartao(p.a)}${p.b ? cartao(p.b) : ''}</div></section>`).join('')}
-    <section class="c s12"><h2>Próximas finais</h2><div class="tabela-scroll"><table class="tab">${cab}<tbody>${futuras.map(linha).join('')}</tbody></table></div>
+    <section class="c s12"><h2>Próximas finais</h2><div class="tabela-scroll"><table class="tab tab-sedes">${cab}<tbody>${futuras.map(linha).join('')}</tbody></table></div>
       <div class="rot">A UEFA nomeia as sedes com pelo menos 3 épocas de antecedência. Sedes reais até 2029 (fonte: UEFA).</div></section>
     ${cc ? `<section class="c s6"><h2>Concurso em curso</h2><div>${esc(FASE[cc.fase] ?? cc.fase)}</div><div class="rot">${esc(cc.finais.join(' · '))}</div>
       <div class="rot">Abertura ${cc.abertura} · interesse ${cc.interesse} · dossiers ${cc.dossiers} · decisão ${cc.decisao}</div>
@@ -37,7 +37,7 @@ export function htmlFinais(v: VistaFinais): string {
     ${e ? `<section class="c s6"><h2>Finais UEFA — ${esc(e.nome)}</h2><div>${n(e.capacidade)} lugares · categoria UEFA ${e.categoria} · estado ${e.estado}/100</div>
       ${e.perfis.map((p) => `<div class="rot">${p.ok ? '✓' : '✗'} ${esc(p.comp)}</div>`).join('')}
       <h3>Finais recebidas</h3>${e.recebidas.length ? e.recebidas.map((r) => `<div>${esc(r.comp)} ${r.ano}${r.organizacao !== null ? ` · organização ${r.organizacao}/100` : ''}</div>`).join('') : '<div class="rot">Ainda nenhuma.</div>'}</section>` : ''}
-    <section class="c s12"><h2>Finais anteriores</h2><div class="tabela-scroll"><table class="tab">${cab}<tbody>${passadas.map(linha).join('')}</tbody></table></div></section>
+    <section class="c s12"><h2>Finais anteriores</h2><div class="tabela-scroll"><table class="tab tab-sedes">${cab}<tbody>${passadas.map(linha).join('')}</tbody></table></div></section>
   </div>`;
 }
 

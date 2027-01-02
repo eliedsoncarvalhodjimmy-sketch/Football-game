@@ -29,6 +29,7 @@ import { htmlSelecoes, type UiSelecoes } from './ecraSelecoes.ts';
 import { htmlInicio, htmlPlantel, cabecalhoPlantel, htmlJogador, htmlTactica, tabelaLiga, caixasRascunho, UI_ORDENS, type UiPlantel, type Rascunho } from './ecras.ts';
 import { htmlMercado, htmlNegociacao, htmlAcademia, htmlScouting, rascunhoInicial, type UiMercado, type UiAcademia, type RascNeg } from './ecrasA3.ts';
 import { ligarDobras } from './dobra.ts';
+import { prepararTabelas } from './tabelasPequenas.ts';
 import { htmlImprensa, SELECTOR_IMP, type UiImprensa, type TabImprensa } from './ecraImprensa.ts';
 import { eventoA3, mudancaA3, entradaA3, SELECTOR, ligarA3 } from './eventosA3.ts';
 import { htmlFinancasP12, uiFinInicial, type UiFin } from './ecraFinancas.ts';
@@ -858,7 +859,8 @@ async function carregarVista() {
 }
 
 /** Desenha a vista em memória (sem pedir de novo ao worker: filtros, separadores, rascunhos). */
-function desenharVista(alvo: HTMLElement) {
+function desenharVista(alvo: HTMLElement) { desenharEcra(alvo); prepararTabelas(alvo); }
+function desenharEcra(alvo: HTMLElement) {
   const v = UI.vista, x = UI.extra;
   if (!v) return;
   if (v.ecra === 'reunioes') alvo.innerHTML = htmlReunioes(v.dados, UI.reunioes);
@@ -1127,7 +1129,7 @@ function ligarConteudo(alvo: HTMLElement) {
     if (t.id !== 'f-pesq') return;
     UI.plantel.pesquisa = t.value;
     if (UI.vista?.ecra === 'plantel') {
-      alvo.innerHTML = htmlPlantel(UI.vista.dados, UI.plantel);
+      alvo.innerHTML = htmlPlantel(UI.vista.dados, UI.plantel); prepararTabelas(alvo);
       const f = alvo.querySelector<HTMLInputElement>('#f-pesq')!;
       f.focus(); f.setSelectionRange(f.value.length, f.value.length);
     }

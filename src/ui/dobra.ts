@@ -25,9 +25,12 @@ export interface OpcoesDobra {
 
 export const dobraAberta = (id: string, omissao = false) => estado.get(id) ?? omissao;
 
+/** O texto de um pedaço de HTML: uma etiqueta comprida passa para baixo do título no telemóvel. */
+const textoDe = (h = '') => h.replace(/<[^>]*>/g, '').trim();
+
 /** `titulo` e `resumo` em texto simples; `corpo` em HTML. */
 export function dobra(id: string, titulo: string, corpo: string, o: OpcoesDobra = {}): string {
-  return `<details class="dobra ${o.classe ?? 'c s12'}" data-dobra="${esc(id)}" ${dobraAberta(id, o.aberta) ? 'open' : ''}><summary>${o.antes ?? ''}<span class="dobra-t"><b>${esc(titulo)}</b>${o.resumo ? `<small>${esc(o.resumo)}</small>` : ''}</span>${o.chip ?? ''}<i class="dobra-s" aria-hidden="true"></i></summary><div class="dobra-c">${corpo}</div></details>`;
+  return `<details class="dobra ${o.classe ?? 'c s12'}${textoDe(o.chip).length > 7 ? ' chip-longo' : ''}" data-dobra="${esc(id)}" ${dobraAberta(id, o.aberta) ? 'open' : ''}><summary>${o.antes ?? ''}<span class="dobra-t"><b>${esc(titulo)}</b>${o.resumo ? `<small>${esc(o.resumo)}</small>` : ''}</span>${o.chip ?? ''}<i class="dobra-s" aria-hidden="true"></i></summary><div class="dobra-c">${corpo}</div></details>`;
 }
 
 /** Botões «Abrir tudo» e «Fechar tudo» para os blocos cujo id começa por `prefixo`. */
