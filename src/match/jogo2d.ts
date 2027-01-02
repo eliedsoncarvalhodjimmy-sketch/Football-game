@@ -372,7 +372,12 @@ export function iniciarJogoCompleto(cfg: ConfigJogo2D, emitir?: { cabecalho(c: C
       // Minutos limitados (Prompt 32: regresso de lesão ou pedido do presidente): sai no seu limite, se houver banco.
       if (cfg.saida && minuto < 90) for (const j of [...s.jogadores]) {
         if (minuto < (cfg.saida[j.id]?.[2] ?? 90) || entrou.has(j.id) || pendentes.some((x) => x.sai === j.id) || !restam(j.equipa)) continue;
-        if (bancos[j.equipa].length > pendentes.filter((x) => x.e === j.equipa).length) { pendentes.push({ e: j.equipa, sai: j.id, lesao: false, em: s.tick }); plano[j.equipa].shift(); }
+        if (bancos[j.equipa].length > pendentes.filter((x) => x.e === j.equipa).length) {
+          pendentes.push({ e: j.equipa, sai: j.id, lesao: false, em: s.tick });
+          // O guarda-redes não dá o lugar a um suplente prometido: gasta a troca seguinte, e não a dele (02/01/2027).
+          if (j.pos === 'GR' && prometido(j.equipa)) plano[j.equipa].splice(bancos[j.equipa].filter((p) => cfg.entram![j.equipa].includes(p.id)).length, 1);
+          else plano[j.equipa].shift();
+        }
       }
       // Substituições planeadas: o jogador de campo mais cansado (sem os já pedidos).
       for (const e of [0, 1] as const) {

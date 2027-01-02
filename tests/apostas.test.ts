@@ -59,6 +59,13 @@ describe('Apostas do treinador', () => {
         const g2 = configJogo2D(w, casa, fora, false, dia, `aposta${q}`), r2 = jogarCompleto(g2);
         for (const id of g2.entram![0]) { const e = r2.entradas![0].find(([j]) => `j${j}` === id); expect(e, `${q} ${id}`).toBeTruthy(); expect(90 - e![2], `${q} ${id}`).toBeLessThanOrEqual(A.minuto + 3); }
       }
+      // Nem quando o guarda-redes tem os minutos limitados: a troca dele não gasta a do jovem (02/01/2027).
+      for (const q of [22, 40, 51]) {
+        const g3 = configJogo2D(w, casa, fora, false, dia, `aposta${q}`), gr = g3.equipas[0].jogadores.find((p) => p.pos === 'GR')!;
+        g3.saida = { ...g3.saida, [gr.id]: [1, 1, 45] };
+        const r3 = jogarCompleto(g3);
+        for (const id of g3.entram![0]) { const e = r3.entradas![0].find(([j]) => `j${j}` === id); expect(e, `${q} ${id}`).toBeTruthy(); expect(90 - e![2], `${q} ${id}`).toBeLessThanOrEqual(A.minuto + 3); }
+      }
       expect(casa.escolha.onze.jogadores.some((j) => doGrupo(w, c, dia, 'academia', j))).toBe(true);
       // Sem pedidos, nada muda na escolha.
       m.orientacoes = [];

@@ -56,10 +56,12 @@ describe('Projecção da classificação', () => {
     // A folha salarial mostrada é a actual; a projecção não muda com ela.
     const t = sim.temporadas.get('ago_mai')!;
     const c0 = p.linhas[0].c;
+    // Compara-se com a folha do próprio dia: entre 1 de Agosto e 3 de Setembro o clube pode vender ou comprar.
+    const antes = vistaCompeticoes(w, c0, t, sim.historico, 'POR1', diaDe('2026-09-03')).tabela!.find((x) => x.id === w.clubes[c0].id)!.folha;
     for (const j of w.plantel[c0]) w.jogadores!.salario[j] *= 2;
     const v = vistaCompeticoes(w, c0, t, sim.historico, 'POR1', diaDe('2026-09-03'));
     const linha = v.tabela!.find((x) => x.id === w.clubes[c0].id)!;
-    expect(linha.folha).toBeGreaterThan(p.linhas[0].folha * 1.9);
+    expect(linha.folha).toBeGreaterThan(antes * 1.9);
     expect(linha.proj!.pos).toBe(1);
     expect(v.projecao).toEqual({ data: '1 ago 2026', feita: true, europa: false });
     const h = htmlCompeticoes(v, ui({ vistaTab: 'proj', projDet: w.clubes[c0].id }));
