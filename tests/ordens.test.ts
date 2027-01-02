@@ -68,7 +68,9 @@ describe('Ordens ao treinador', () => {
     expect(hab.length).toBe(11); expect(hab.filter((j) => st.posNat[j] === IDX_POS.GR).length).toBe(1);
     expect(fora.length).toBeGreaterThanOrEqual(R.alteracoes.grande); expect(fora.length).toBeLessThanOrEqual(R.alteracoes.normal + 1);
     const desc = e.descansam!, med = (js: number[]) => js.reduce((a, j) => a + st.ovrNat(j), 0) / js.length, ficam = hab.filter((j) => !desc.includes(j) && st.posNat[j] !== IDX_POS.GR);
-    expect(desc.length).toBeGreaterThan(3); expect(med(desc)).toBeGreaterThan(med(ficam) - 1);
+    // Um titular habitual que não pode jogar (lesão, castigo) já conta como alteração: descansam os que faltam.
+    const semPoder = hab.filter((j) => !l.convocaveis!.includes(j) || !disponivel(st, j, dia)).length;
+    expect(desc.length + semPoder).toBeGreaterThan(3); expect(med(desc)).toBeGreaterThan(med(ficam) - 1);
     // Cada um joga numa posição que conhece, e quem descansa não está no banco se há outros.
     e.onze.jogadores.forEach((j, k) => expect(st.fam[j * N_POS + IDX_POS[e.onze.formacao.lugares[k].pos]], `${POSICOES[st.posNat[j]]} a ${e.onze.formacao.lugares[k].pos}`).toBeGreaterThanOrEqual(8));
     expect(e.banco.filter((j) => desc.includes(j)).length).toBeLessThanOrEqual(3);
