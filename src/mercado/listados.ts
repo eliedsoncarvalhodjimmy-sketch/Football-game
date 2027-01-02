@@ -9,6 +9,7 @@ import { DECISAO, INTERESSE_VENDA as IV } from '../config/decisaoJogador.ts';
 import { FAMILIARIDADE, POSICOES } from '../config/papeis.ts';
 import { Rng, hash32, hashCom } from '../core/rng.ts';
 import { folgaFinanciamento } from '../club/financas.ts';
+import { reservaDefice, saudePlano } from '../economia/aperto37.ts';
 import { proibicaoContratar } from '../club/proibicao.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
@@ -168,7 +169,7 @@ export function avaliar(m: Mercado, j: number, d: number, modo: ModoLista, cond:
     if (pedido > disposto) return nao('preco', calado ? '' : `acha caro: vai até ${M(disposto)} e pedimos ${M(pedido)}`, papel);
     if (!x.reserva.has(d)) x.reserva.set(d, (IA.reserva_meses / 12) * e.despesaAnual(d));
     const PC = m.poderCompra(d);
-    const orc = Math.min(PC.negocio * R, (PC.tecto * R - (m.gastoJanela.get(d) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[d])] ?? 0), Math.max(0, s.caixa[d] - x.reserva.get(d)!) + folgaFinanciamento(e, d));
+    const orc = Math.min(PC.negocio * R, (PC.tecto * R - (m.gastoJanela.get(d) ?? 0)) * (IA.prudencia_saude[saudePlano(e, d)] ?? 0), Math.max(0, Math.max(0, s.caixa[d] - x.reserva.get(d)!) + folgaFinanciamento(e, d) - reservaDefice(e, d)));
     if (orc < pedido) return nao('orcamento', calado ? '' : `só tem ${M(Math.max(0, orc))} para gastar`, papel);
     disposto = Math.min(disposto, orc);
   } else if (cond.taxa && cond.taxa > Math.max(0.004 * R, 0.12 * valorMercado(w, j, dia, e.inflacao))) return nao('preco', `não paga ${M(cond.taxa)} de taxa`, papel);

@@ -1355,6 +1355,7 @@ export class Sessao {
     // Prompt 30: gravações anteriores ganham as fichas do staff (as edições à mão ficam).
     garantirFichas(w, this.hoje, new Set([...Object.keys(r.edicoes?.treinador ?? {}), ...Object.keys(r.edicoes?.staff ?? {}), ...(r.comandos ?? []).flatMap((x) => (x.dados.tipo === 'editarEntidade' && x.dados.alvo !== 'clube' ? [x.dados.id] : []))]));
     libertarStaffFm();
+    w.jogadores?.separarRepetidos();
     // Prompt 32: gravações sem a carga física ganham o estado de partida.
     if (w.jogadores) { if (migrarCarga(w.jogadores, this.hoje)) w.economia?.actualizarCondicao(this.hoje); w.jogadores.clubeAmigaveis = this.clube; }
     // Prompt 23: gravações antigas (sem a ficha do estádio e os blocos) migram aqui.

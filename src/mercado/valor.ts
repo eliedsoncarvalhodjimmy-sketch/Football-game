@@ -11,6 +11,7 @@ import { VALOR_MERCADO, type Curva } from '../config/valorMercado.ts';
 import { PLANO_PLANTEL } from '../config/negociacao.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
+import { aperto, saudePlano } from '../economia/aperto37.ts';
 
 const GRUPO: Record<string, string> = { GR: 'GR', DC: 'DEF', DD: 'DEF', DE: 'DEF', ALD: 'DEF', ALE: 'DEF', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'AVA', EE: 'AVA', PL: 'AVA' };
 export const grupoPos = (pos: number) => GRUPO[POSICOES[pos]];
@@ -87,10 +88,10 @@ export function precoPedido(w: World, m: Mercado, j: number, comprador: number, 
   const vend = st.clube[j];
   const valor = valorMercado(w, j, dia, e.inflacao);
   const f: Record<string, number> = {};
-  f.necessidade = P.necessidade[e.clubes.saude[vend]] ?? 1;
+  f.necessidade = P.necessidade[saudePlano(e, vend)] ?? 1;
   if (m.contratos.listado[j] === 3) f.necessidade = Math.min(f.necessidade, P.necessidade[3]);
   // Excedente do plano à venda: mais barato, e ainda mais nas últimas semanas da janela (vender antes de rescindir).
-  if (m.contratos.listado[j] === 1 && m.planos.excedente(vend, j)) {
+  if (m.contratos.listado[j] === 1 && (m.planos.excedente(vend, j) || aperto(e, vend) === 2)) {
     const D = PLANO_PLANTEL.excedente_desconto;
     const x = m.fimJanela(vend, dia) - dia <= D.semanas_finais * 7 ? D.final : D.normal;
     f.excedente = x;

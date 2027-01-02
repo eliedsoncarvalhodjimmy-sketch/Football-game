@@ -18,6 +18,7 @@ import { eJoia } from './bomSenso.ts';
 import { BOM_SENSO as BS } from '../config/bomSenso.ts';
 import { PROFUNDIDADE as PF } from '../config/profundidade.ts';
 import { campoNecessario, castigo, distribuir, jogosPrevistos, jovemPronto } from './profundidade.ts';
+import { saudePlano } from '../economia/aperto37.ts';
 
 const N_POS = POSICOES.length;
 const ZONA: Record<Posicao, 'GR' | 'DEF' | 'LAT' | 'MED' | 'EXT' | 'PL'> = { GR: 'GR', DC: 'DEF', DD: 'LAT', DE: 'LAT', ALD: 'LAT', ALE: 'LAT', MDC: 'MED', MC: 'MED', MO: 'MED', ED: 'EXT', EE: 'EXT', PL: 'PL' };
@@ -197,7 +198,7 @@ export class PlanosPlantel {
     // Um clube abaixo do nível da sua liga (luta pela permanência) aceita mais uma necessidade.
     const extraRico = m.poderCompra(c).necessidades;
     // 25/12/2026: o número de alvos depende do arquétipo, da riqueza, da ambição, do treinador, das finanças e das saídas.
-    const A = P.alvos, saude = Math.min(3, e.clubes.saude[c]);
+    const A = P.alvos, saude = saudePlano(e, c);
     const saidas = Math.floor(saidasEpoca(m, c, dia) / A.saidas);
     const chegou = t?.carreira?.at(-1)?.desde;
     const novoTreinador = chegou !== undefined && dia - chegou < A.treinador_novo ? 1 : 0;

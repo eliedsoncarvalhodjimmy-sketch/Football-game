@@ -25,6 +25,8 @@ import { DESVIOS, CONTEXTO as CTX, RELACOES as REL, CONTRAPARTE as CPT, NOME_TAC
 import type { Contextos } from '../club/desvios.ts';
 import { Conselhos } from '../scouting/conselhos.ts';
 import { folgaFinanciamento, cobrirFalta } from '../club/financas.ts';
+import { aperto, reservaDefice, saudePlano } from '../economia/aperto37.ts';
+import { APERTO37 } from '../config/custos37.ts';
 import { CONTRATO, EMPRESTIMOS, ESTATUTOS, type Estatuto } from '../config/contratosJogador.ts';
 import { CLAUSULAS as CL } from '../config/clausulas.ts';
 import { NEGOCIACAO as N, IA_MERCADO as IA, PLANO_PLANTEL, GIGANTES, RIVAL_DIRECTO } from '../config/negociacao.ts';
@@ -1553,6 +1555,17 @@ export class Mercado {
       const nucleo = (j: number) => eEstrela(w, this, j, dia) || eJoia(w, this, j, dia);
       if (!doUtilizador) for (const x of plano.excedentes) if (!this.contratos.listado[x.j] && !nucleo(x.j)) this.contratos.listado[x.j] = 1;
       if (!doUtilizador) for (const j of e.controlador(c).listarParaVenda?.(w, e, c) ?? []) if (st.clube[j] === c && !this.contratos.listado[j] && !nucleo(j)) this.contratos.listado[j] = 1;
+      // Prompt 37: com as contas do ano por fechar, põe à venda quem mais pesa na folha fora dos melhores (os titulares só no caso grave).
+      const ap = doUtilizador ? 0 : aperto(e, c);
+      if (ap > 0) {
+        const aVenda = pl.reduce((t, j) => t + (this.contratos.listado[j] ? 1 : 0), 0);
+        let falta = Math.min(APERTO37.venda_mes[ap], pl.length - APERTO37.plantel_minimo - aVenda);
+        for (const j of [...pl.slice(APERTO37.protegidos)].sort((a, b) => st.salario[b] - st.salario[a] || a - b)) {
+          if (falta <= 0) break;
+          if (this.contratos.listado[j] || this.contratos.emprestimo.has(j) || st.clube[j] !== c || nucleo(j) || (ap < 2 && plano.lugar.get(j)?.titular)) continue;
+          this.contratos.listado[j] = 1; falta--;
+        }
+      }
       // Clube-vendedor (Prompt 18, Bloco 3): antes da janela de Verão põe à venda o jovem de potencial mais valioso fora dos
       // melhores do plantel (faz montra e vende). Só o plantel do próprio clube, uma vez por ano. O formador faz o mesmo com
       // o jovem que não cabe no onze.
@@ -1581,6 +1594,7 @@ export class Mercado {
         let quer = (plano.lugar.has(j) && !plano.excedentes.some((x) => x.j === j)) || (st.idade(j, dia) <= 23 && st.pot[j] >= st.ovrNat(j) + 5);
         const EG = IA.estrela_grande, grande = w.reputacao[c] >= EG.reputacao && i < EG.top && st.idade(j, dia) <= EG.idade_max;
         if (grande) quer = true;
+        else if (ap === 2 && !plano.lugar.get(j)?.titular && st.idade(j, dia) > 23) quer = false;
         // Prompt 18: renova quem o plano dispensava (euforia, título) ou deixa sair quem queria (crise).
         if (!grande && st.idade(j, dia) <= 34 && i < 25) {
           const mt = e.ia.mente, ctx = mt.contextos(c, dia);
@@ -1771,7 +1785,7 @@ export class Mercado {
         // Orçamento da janela: o maior entre o da caixa e uma fracção da receita (pela ambição), mais as vendas da janela, até ao tecto.
         const amb = e.ia?.ambicao[c] ?? 0.5;
         const PC = this.poderCompra(c), R = s.receitaPrevista[c];
-        let orc = (Math.min(PC.tecto * R, Math.max(s.orcTransferencias[c], PC.janela * (0.5 + amb) * R) + (this.vendasJanela.get(c) ?? 0)) - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[c])] ?? 0) * fPres;
+        let orc = (Math.min(PC.tecto * R, Math.max(s.orcTransferencias[c], PC.janela * (0.5 + amb) * R) + (this.vendasJanela.get(c) ?? 0)) - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[saudePlano(e, c)] ?? 0) * fPres;
         // Prompt 20, Bloco 6: restrição de mercado do fair play (reincidência grave): só gasta o que vender.
         const mffp = this.margemRestricaoFfp(c);
         if (mffp !== null) orc = Math.min(orc, mffp);
@@ -1782,12 +1796,12 @@ export class Mercado {
         // Dinheiro: pagável com a caixa acima da reserva, o que o dono ainda pode injectar e a folga de dívida bancária
         // (o pagamento é à vista ou parcelado; a falta de caixa cobre-se logo a seguir à compra).
         const livreCaixa = Math.max(0, s.caixa[c] - (IA.reserva_meses / 12) * e.despesaAnual(c));
-        const pagavel = livreCaixa + folgaFinanciamento(e, c);
+        const pagavel = Math.max(0, livreCaixa + folgaFinanciamento(e, c) - reservaDefice(e, c));
         // Limite tipo PSR: salários + amortizações (+ o reforço) ≤ x × a receita (mais margem para donos ricos).
         const dn = e.donos[c];
         const limitePSR = (IA.psr.custo_plantel_max + (dn ? IA.psr.bonus_dono[dn.tipo] ?? 0 : 0)) * R;
         const custoPl = this.custoPlantel(c, segunda);
-        const orcN = Math.min(PC.negocio * R, pagavel, n.estrela ? Math.max(orc, PC.tecto * R - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[Math.min(3, s.saude[c])] ?? 0) : orc);
+        const orcN = Math.min(PC.negocio * R, pagavel, n.estrela ? Math.max(orc, PC.tecto * R - (this.gastoJanela.get(c) ?? 0)) * (IA.prudencia_saude[saudePlano(e, c)] ?? 0) : orc);
         const PD = BOM_SENSO.profundidade, tectoPlantel = n.motivo === 'profundidade' && n.urgencia < PLANO_PLANTEL.urgencia.titular_em_falta && R >= PD.receita ? Math.max(PD.base, PD.maximo * R) : Infinity;
         let alvoMin = n.nivelMin, alvoMax = n.nivelMin + (n.estrela ? E.faixa : 10);
         let [i0, i1] = n.idade;
@@ -1899,14 +1913,14 @@ export class Mercado {
   private grandeGolpe(c: number, segunda: number, plano: PlanoClube, pl: number[]) {
     const w = this.w, st = w.jogadores!, e = w.economia!, s = e.clubes, K = PRECO.caro, G = K.golpe, R = s.receitaPrevista[c];
     const mes = new Date(segunda * 864e5).getUTCMonth(), ano = new Date(segunda * 864e5).getUTCFullYear();
-    if (c === this.util?.clube || mes < 5 || mes > 7 || R < K.grande.receita || s.saude[c] > 0 || this.margemRestricaoFfp(c) !== null) return;
+    if (c === this.util?.clube || mes < 5 || mes > 7 || R < K.grande.receita || saudePlano(e, c) > 0 || this.margemRestricaoFfp(c) !== null) return;
     if (!K.arquetipos.includes(e.ia?.arquetipo[c] ?? '') && R < K.grande.receita_topo) return;
     const rng = Rng.de(w.semente, 'golpe', w.clubes[c].id, ano);
     if (!rng.chance(G.chance)) return;
     const caros = this.registo.filter((r) => r.fee >= K.limiar && r.dia > segunda - 330);
     if (caros.length >= G.max_epoca || caros.some((r) => r.para === c)) return;
     if (this.negocios.some((n) => n.comprador === c && n.golpe && n.estado !== 'falhou' && n.estado !== 'concluido')) return;
-    const pagavel = Math.max(0, s.caixa[c] - (IA.reserva_meses / 12) * e.despesaAnual(c)) + folgaFinanciamento(e, c), PC = this.poderCompra(c);
+    const pagavel = Math.max(0, Math.max(0, s.caixa[c] - (IA.reserva_meses / 12) * e.despesaAnual(c)) + folgaFinanciamento(e, c) - reservaDefice(e, c)), PC = this.poderCompra(c);
     const max = Math.min(G.negocio * R, pagavel, PC.tecto * R - (this.gastoJanela.get(c) ?? 0));
     if (max < K.limiar) return;
     const dn = e.donos[c], limitePSR = (IA.psr.custo_plantel_max + (dn ? IA.psr.bonus_dono[dn.tipo] ?? 0 : 0)) * R, custoPl = this.custoPlantel(c, segunda);
@@ -2033,12 +2047,14 @@ export class Mercado {
     const ocupado = new Set(this.negocios.filter((n) => n.estado !== 'falhou' && n.estado !== 'concluido').map((n) => n.jogador));
     const ritmo = O.prob * this.ritmoInverno(segunda);
     for (const c of emJogo) {
-      if (!this.diasDeJanela(c, segunda) || !rng.chance(ritmo)) continue;
+      // Prompt 37: quem tem o dinheiro a acabar mexe-se todas as semanas e mostra mais jogadores.
+      const grave = aperto(e, c) === 2, sorte = rng.chance(ritmo);
+      if (!this.diasDeJanela(c, segunda) || (!sorte && !grave)) continue;
       // O clube-vendedor mostra também os jovens com futuro que pôs à venda (nos outros, os novos a mais emprestam-se).
       const VM = PRECO.vendedor_montra, montra = e.ia?.arquetipo[c] === 'vendedor' ? (j: number) => st.idade(j, segunda) < VM.idade + 1 && st.pot[j] >= st.ovrNat(j) + VM.margem : () => false;
       const lista = this.plantel(c).filter((j) => this.contratos.listado[j] > 0 && !ocupado.has(j) && !this.contratos.emprestimo.has(j) && (this.contratos.listado[j] === 2 || st.idade(j, segunda) > P.colocar_idade_excedente || montra(j)));
-      let novas = L35.ia_por_semana, feitos = 0;
-      while (feitos < O.por_semana && lista.length) {
+      let novas = L35.ia_por_semana * (grave ? APERTO37.oferecer : 1), feitos = 0;
+      while (feitos < O.por_semana * (grave ? APERTO37.oferecer : 1) && lista.length) {
         const j = lista.splice(rng.int(0, lista.length - 1), 1)[0], ordem = this.ordem.get(j) ?? 99;
         if (!podeSair(w, this, j, -1, segunda)) continue; // o próprio clube não o pode largar agora
         const tinha = this.procuraIA.get(j);

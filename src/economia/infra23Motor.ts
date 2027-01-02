@@ -1,6 +1,7 @@
 // Prompt 23: motor das infraestruturas realistas — ficha do estádio, desgaste, manutenção, projectos (novo, ampliação,
 // renovação, fecho de sectores) com risco e financiamento, obras dos blocos das instalações, licenciamento e a IA das obras.
 // Funções sobre a Economia (sem classe nova: o estado vive em `clubes.p23` e em dois mapas da Economia).
+import { reservaDefice } from './aperto37.ts';
 import { proximaEntrada } from './calendario37.ts';
 import type { Economia } from './motorEconomico.ts';
 import { Rng } from '../core/rng.ts';
@@ -505,7 +506,7 @@ export function decidirObraIA(e: Economia, c: number, dia: number): ObraIA | nul
   if (emCurso >= OBRAS_IA.simultaneas) return null;
   const receita = Math.max(1, s.receitaPrevista[c]);
   const reserva = (FI.reserva_meses / 12) * receita;
-  const pode = (custo: number) => s.caixa[c] - custo >= reserva && custo <= 1.5 * Math.max(s.orcInfra[c], 1);
+  const pode = (custo: number) => s.caixa[c] - custo >= reserva + reservaDefice(e, c) && custo <= 1.5 * Math.max(s.orcInfra[c], 1);
   const amb = 0.5 + ((e.donos[c]?.atributos.ambicao ?? 10) / 20 + w.reputacao[c] / 100) / 2;
   // 1) Condição baixa (ou exigida pela licença): renovar.
   const exige = x[o + G.LIC_MOTIVO] & MOTIVO.INSTALACOES && w.liga[c] >= 0 ? licencaClube(e, c).condicao_instalacoes : 0;
@@ -693,7 +694,7 @@ export function decidirEstadioIA(e: Economia, c: number, ano: number, dia: numbe
   // Estado: renovar quando muito baixo (ou baixo, com alguma probabilidade).
   const est = x[o + G.ESTADO], minLic = licencaClube(e, c).estado;
   const renovar = est < Math.max(IAO.estado_critico, minLic + 5) || (est < IAO.estado_renovar && rng.chance(IAO.prob_renovar));
-  const podeCusto = (custo: number, mult = 1) => custo <= IAO.custo_receita * mult * receita && s.caixa[c] >= IAO.caixa_custo * custo && s.divida(c) <= IAO.divida_receita * receita;
+  const podeCusto = (custo: number, mult = 1) => custo <= IAO.custo_receita * mult * receita && s.caixa[c] >= IAO.caixa_custo * custo + reservaDefice(e, c) && s.divida(c) <= IAO.divida_receita * receita;
   if (renovar) {
     const orc = orcamentoProjecto(e, c, PROJECTO.RENOVACAO, s.capacidade[c]);
     if (podeCusto(orc.custo, 1) || est < IAO.estado_critico - 10) { iniciarProjecto(e, c, PROJECTO.RENOVACAO, s.capacidade[c], dia, 0); return; }

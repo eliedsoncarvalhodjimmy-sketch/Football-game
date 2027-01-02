@@ -137,7 +137,7 @@ export const FINANCAS_INICIAIS = {
   /** Orçamento salarial que o clube aguenta (25/12/2026): 1 − os outros custos correntes da última época (operação, staff, manutenção,
    *  juros, viagens... em fracção da receita corrente) − a margem para reforços e obras; nunca abaixo do mínimo. Quem arrisca o
    *  fair play aceita mais `risco`. */
-  salarios_sustentaveis: { margem: 0.12, minimo: 0.34, risco: 0.07 },
+  salarios_sustentaveis: { margem: 0.14, minimo: 0.33, risco: 0.07 },
   /** Orçamento de transferências: fracção da caixa acima da reserva (só o valor; usado no Prompt 4). */
   transferencias_fraccao_caixa: 0.5,
   /** Reserva de caixa: meses de despesas. */

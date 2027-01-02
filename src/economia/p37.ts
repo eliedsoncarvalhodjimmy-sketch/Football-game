@@ -21,7 +21,11 @@ export const P = {
   ENC_REC: 20,
   /** Prémios continentais das últimas épocas (a mais recente primeiro) e quantas há. */
   EUR: 21, EUR_N: 24,
+  /** Aperto previsto pela IA (0 a 2; ver src/economia/aperto37.ts). */
+  APERTO: 25,
+  /** Défice anual previsto de um clube da IA, que guarda para fechar as contas antes de comprar ou fazer obras. */
+  DEFICE: 26,
 } as const;
-export const N37 = 25;
+export const N37 = 27;
 /** Parcelas por pagar no fim do mês. */
 export const A_PAGAR = [P.AP_JOG, P.AP_TEC, P.AP_OUT, P.AP_ENC, P.AP_FUN, P.AP_COM] as const;

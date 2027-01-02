@@ -22,6 +22,7 @@ import { custoDoJogo, custosAntigos, encargosAno, encargosDaReceita, fixarCustos
 import { abrirTV, acertarPatrocinios, patrociniosAno } from './calendario37.ts';
 import { N37, P as P37 } from './p37.ts';
 import { CUSTOS37 } from '../config/custos37.ts';
+import { actualizarAperto } from './aperto37.ts';
 import { SALARIO, BILHETEIRA as B, COMERCIAL as CM, ADEPTOS as AD, DESPESAS as DP, FINANCAS_INICIAIS as FI, SAUDE as SA, HISTORICO_CLUBE, CONTRATOS as K } from '../config/economia.ts';
 import { RECEITAS_CLUBE as RC } from '../config/receitas.ts';
 import { LIGAS_ECONOMIA, COMPONENTES_FIXOS, calcularDistribuicao, renegociarContrato, paraquedasDescida, poolParaquedas, factorAjusteSalarial, arredondarSalario, AJUSTE_SALARIAL, type EntradaDistribuicao, type LigaEconomia } from './ligasEconomia.ts';
@@ -1028,6 +1029,7 @@ export class Economia {
       if (w.liga[c] < 0) continue;
       if (trimestre && s.paraquedasAnos[c]) this.receber(c, 'tv', s.paraquedas[c] / 4);
       s.saude[c] = Math.max(s.saude[c] === 3 ? 3 : 0, this.calcularSaude(c));
+      actualizarAperto(this, c);
       // Em crise de caixa (abaixo do descoberto tolerado) suspende as obras em curso.
       if (s.emFaltaCaixa(c)) { for (let k = 0; k < N_INFRA; k++) if (s.obraSemanal[c * N_INFRA + k]) { s.obraSemanal[c * N_INFRA + k] = 0; s.obraFim[c * N_INFRA + k] = 0; } suspenderBlocos(this, c); }
       const ob = this.controlador(c).obra(w, this, c, dia);
@@ -1752,6 +1754,7 @@ export class Economia {
     }
     if (this.w.motor && this.w.jogadores) this.ia.abrirEpoca(t);
     abrirEpocaFinancas(this, t);
+    for (let c = 0; c < this.w.clubes.length; c++) actualizarAperto(this, c);
     this.direccao.garantir(t.base);
     for (const p of t.pacotes) for (const li of p.ligas) for (const c of w.ligas[li].clubes) this.definirOrcamentos(c);
   }

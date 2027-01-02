@@ -71,3 +71,7 @@ export const CALENDARIO_PAGAMENTOS = {
 
 /** Próximos pagamentos e aviso do director financeiro. */
 export const PREVISAO37 = { dias: 90, /** Aviso: caixa prevista abaixo destes meses de salários. */ aviso_meses_salarios: 1, /** Dia do mês em que o director olha para a previsão. */ dia_aviso: 1 } as const;
+
+/** A IA antecipa a falta de dinheiro: défice anual previsto a partir do qual conta (fracção da receita), anos que a caixa e o crédito
+ *  aguentam (abaixo do 1.º = grave; abaixo do 2.º = aperto), a saúde com que planeia em cada caso e quantos jogadores põe à venda por mês. */
+export const APERTO37 = { /** Parte do défice anual previsto que a IA guarda antes de comprar ou fazer obras. */ reserva: 1, /** Parte das vendas da época passada com que conta este ano. */ conta_vendas: 0.5, defice_minimo: 0.03, anos: [1.5, 3] as [number, number], saude: [0, 1, 2], venda_mes: [0, 1, 3], /** No caso grave, oferece x vezes mais jogadores por semana de janela. */ oferecer: 2, plantel_minimo: 22, protegidos: 5 } as const;

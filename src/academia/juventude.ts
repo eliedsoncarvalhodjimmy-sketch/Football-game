@@ -159,6 +159,8 @@ export const LIVRE = { fora: 0, livre: 1, assinou: 2 } as const;
 /** Um jovem por descobrir: país, ano da classe e lugar nela; em texto «BRA:2027:12». */
 export interface RefJovem { pais: string; ano: number; k: number }
 export const chaveJovem = (r: RefJovem) => `${r.pais}:${r.ano}:${r.k}`;
+/** Identificador do jogador em que este jovem se torna. */
+const idJovem = (r: RefJovem) => `p36_${r.ano}_${r.pais}_${r.k}`;
 export const refJovem = (t: string): RefJovem | null => { const m = /^([^:]+):(\d{4}):(\d+)$/.exec(t); return m ? { pais: m[1], ano: Number(m[2]), k: Number(m[3]) } : null; };
 /** Índice compacto dentro de um país: ano da classe e lugar. */
 const compor = (ano: number, k: number) => (ano - 2000) * 65536 + k;
@@ -562,8 +564,10 @@ export class Juventude {
     const pos = (slot === 'ED|EE' ? (lado ? 'ED' : 'EE') : slot) as Posicao, nome = h.nomeOrigem && h.o1 ? nomeOrigem(h.o1, rng) : nomePessoa(r.pais, rng);
     const nasc = this.nascimento(r), idade = (dia - nasc) / 365.25, jv = this.ac.jovemDoModelo(-1, pa * factorRealizacao(0.5), rng);
     const ovr = clamp(Math.round(jv.pot - (jv.pot - jv.ovr18) * Math.exp(0.2 * (18 - idade))), 8, Math.min(jv.pot, this.ac.teto));
-    return { id: `p36_${r.ano}_${r.pais}_${r.k}`, h, pos, nome, nasc, idade, ovr, rng };
+    return { id: idJovem(r), h, pos, nome, nasc, idade, ovr, rng };
   }
+  /** Já há um jogador com esta identidade (cada jovem da classe só nasce uma vez). */
+  private jaExiste(r: RefJovem): boolean { return this.w.jogadores!.idx(idJovem(r)) !== undefined; }
   /** Entra na PlayerStore: potencial realizado pela formação do clube que o recebe (c < 0: sem academia). */
   private criarDaClasse(r: RefJovem, pa: number, c: number, dia: number): number {
     const { j, f, x } = this.gerarDaClasse(this.w.jogadores!, r, pa, c, dia);
@@ -585,6 +589,7 @@ export class Juventude {
   assinar(r: RefJovem, c: number, dia: number): number {
     const cl = this.classeLivres(r);
     if (!cl || cl.est[r.k] !== LIVRE.livre) return -1;
+    if (this.jaExiste(r)) { cl.est[r.k] = LIVRE.assinou; return -1; }
     const pa = cl.pa[r.k], j = this.criarDaClasse(r, pa, c, dia);
     cl.est[r.k] = LIVRE.assinou;
     this.ac.receberExterno(j, c, dia);
@@ -616,10 +621,12 @@ export class Juventude {
   }
 
   /** Início do jogo e gravações antigas: cria uma vez os por descobrir das três idades actuais, a partir do agregado de
-   *  cada classe (histograma, se a houve) e dentro da sua raridade. Não tira jovens a nenhum clube. */
+   *  cada classe (histograma, se a houve) e dentro da sua raridade. Não tira jovens a nenhum clube.
+   *  02/01/2027: só uma vez. No primeiro Junho refazia-se a lista toda e quem já tinha assinado voltava a estar livre: o mesmo jovem nascia
+   *  em dois clubes, com o mesmo identificador. */
   garantirLivres(dia: number) {
     const mes = new Date(dia * 864e5).getUTCMonth(), y = anoDe(dia);
-    const ano = this.ultimoAno === y ? y : mes > 5 || (mes === 5 && this.ultimoAno < 0) ? y : y - 1;
+    const ano = this.ultimoAno === y ? y : mes > 5 || (mes === 5 && this.ultimoAno < 0 && this.anoLivres < 0) ? y : y - 1;
     if (this.anoLivres >= ano) return;
     this.livres.clear(); this.anoLivres = ano;
     const org = this.organizacoes(), H0 = J.classe.histograma;
@@ -663,7 +670,7 @@ export class Juventude {
       while (cs.length && !cs[0].est.includes(LIVRE.livre) && dia - diaDe(cs[0].ano, 5, 15) > 730) cs.shift();
     }
     ext.sort((a, b) => b.v - a.v || (chaveJovem(a.r) < chaveJovem(b.r) ? -1 : 1));
-    for (const x of ext.slice(0, J.exterior.maximo_ano)) this.materializarExterno(x.r, x.pa, dia);
+    for (const x of ext.slice(0, J.exterior.maximo_ano)) if (!this.jaExiste(x.r)) this.materializarExterno(x.r, x.pa, dia);
   }
 
   /** Factores da aceitação de um jovem do país `pais` pelo clube (secção 5.4). */

@@ -286,6 +286,20 @@ export class PlayerStore {
     return i;
   }
 
+  /** Gravações de antes de 02/01/2027: o mesmo jovem podia existir duas vezes com o mesmo identificador, e uma ordem dada sobre um ia parar
+   *  ao outro. Um deles ganha um identificador novo; nenhum jogador se perde. Devolve quantos mudaram. */
+  separarRepetidos(): number {
+    let n = 0;
+    for (let i = 0; i < this.n; i++) {
+      const id = this.ids[i], dono = this.porId.get(id);
+      if (dono === i) continue;
+      if (dono === undefined || this.ids[dono] !== id) { this.porId.set(id, i); continue; }
+      let k = 2; while (this.porId.has(`${id}_${k}x`)) k++;
+      this.ids[i] = `${id}_${k}x`; this.porId.set(this.ids[i], i); n++;
+    }
+    return n;
+  }
+
   /** Limpa a linha de um lugar vago (tudo a zero, como num lugar novo). */
   private reaproveitar(i: number) {
     for (const v of Object.values(this)) {
