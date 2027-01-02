@@ -22,6 +22,16 @@ qualquer publicação do jogo.**
 | `mus_gestao_8.mp3` | Jay-Z & Beyoncé — '03 Bonnie & Clyde (Prompt 11B) | sem licença — uso privado | Jay-Z & Beyoncé | — |
 | `mus_gestao_9.mp3` | Tems — Higher (ao vivo, Open Mic) (Prompt 11B) | sem licença — uso privado | Tems | — |
 | `mus_gestao_10.mp3` | Tems — Me & U (Prompt 11B) | sem licença — uso privado | Tems | — |
+| `mus_gestao_11.mp3` | Anselmo Ralph — Estás no Ponto (02/01/2027, só no aparelho) | sem licença — uso privado | Anselmo Ralph | — |
+| `mus_gestao_12.mp3` | Anselmo Ralph — Única Mulher (02/01/2027, só no aparelho) | sem licença — uso privado | Anselmo Ralph | — |
+| `mus_gestao_13.mp3` | Força Suprema — Deixa o Clima Rolar feat. Deezy (02/01/2027, só no aparelho) | sem licença — uso privado | Força Suprema | — |
+| `mus_gestao_14.mp3` | Deezy — D1Luv feat. Monsta (02/01/2027, só no aparelho) | sem licença — uso privado | Deezy | — |
+| `mus_gestao_15.mp3` | Deezy — Single (02/01/2027, só no aparelho) | sem licença — uso privado | Deezy | — |
+| `mus_gestao_16.mp3` | NGA x T-Rex x Van Sophie — Duas no Cubico (02/01/2027, só no aparelho) | sem licença — uso privado | NGA x T-Rex x Van Sophie | — |
+| `mus_gestao_17.mp3` | NGA — Quando o Kumbu Cair (02/01/2027, só no aparelho) | sem licença — uso privado | NGA | — |
+| `mus_gestao_18.mp3` | NGA — Really feat. Força Suprema (02/01/2027, só no aparelho) | sem licença — uso privado | NGA | — |
+| `mus_gestao_19.mp3` | Omah Lay — Holy Ghost (02/01/2027, só no aparelho) | sem licença — uso privado | Omah Lay | — |
+| `mus_gestao_20.mp3` | Fábio Brazza e Péricles — Só Uma Noite (02/01/2027, só no aparelho) | sem licença — uso privado | Fábio Brazza e Péricles | — |
 | `cut_champions.mp4` (som do vídeo) | "UEFA Champions League 2026/27 Short Intro" (Prompt 11B) | sem licença — uso privado (oficial/comercial) | UEFA | — |
 
 Em falta do catálogo fixo (ver `scripts/audio/preparar.ts`): `amb_estadio_vazio`, `amb_estadio_tensao`,

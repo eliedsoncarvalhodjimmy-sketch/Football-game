@@ -29,3 +29,7 @@ data/validacao/
 # Música da cerimónia (Prompt 27): extraída do protótipo, sem licença conhecida — só no aparelho, fora do repositório.
 public/audio/cut_cerimonia.mp3
 __pycache__/
+# Músicas de gestão acima da 10 (02/01/2027): comerciais, uso privado — só no aparelho, fora do repositório e da versão publicada.
+public/audio/mus_gestao_1[1-9].mp3
+public/audio/mus_gestao_[2-9][0-9].mp3
+public/audio/audio_privado.json

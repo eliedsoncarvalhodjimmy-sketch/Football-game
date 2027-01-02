@@ -233,6 +233,19 @@ describe('catálogo real (Prompt 10, Bloco 2)', () => {
       globalThis.fetch = original;
     }
   });
+  it('músicas só do aparelho: juntam-se ao catálogo quando existem; sem elas fica o normal e a versão publicada nem as pede', async () => {
+    const original = globalThis.fetch, pedidos: string[] = [], item = (id: string) => ({ id, ficheiro: `${id}.mp3`, categoria: 'musica', duracao: 10, loop: true, volumeBase: 1 });
+    let ha = true;
+    // @ts-expect-error -- simula os dois manifestos sem um servidor a sério.
+    globalThis.fetch = (u: string) => { pedidos.push(u); return Promise.resolve(u.includes('privado') ? { ok: ha, json: () => Promise.resolve([item('mus_gestao_11')]) } : { ok: true, json: () => Promise.resolve([item('mus_gestao_1')]) }); };
+    try {
+      expect((await carregarCatalogoReal('', true)).ids!()).toEqual(['mus_gestao_1', 'mus_gestao_11']);
+      ha = false; expect((await carregarCatalogoReal('', true)).ids!()).toEqual(['mus_gestao_1']);
+      pedidos.length = 0; await carregarCatalogoReal('', false); expect(pedidos).toEqual(['audio/audio.json']);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
   it('manifesto válido: resolve os ids, com o caminho do ficheiro prefixado por baseUrl', async () => {
     const original = globalThis.fetch;
     const itens: ItemCatalogo[] = [{ id: 'mus_menu', ficheiro: 'mus_menu.mp3', categoria: 'musica', duracao: 10, loop: true, volumeBase: 1 }];

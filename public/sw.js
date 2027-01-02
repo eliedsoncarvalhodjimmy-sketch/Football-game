@@ -3,7 +3,7 @@ const CACHE = 'futceo-v1';
 // Prompt 10, Bloco 5: o áudio fica numa cache à parte, cache-first (não volta a pedir à rede uma vez guardado) e
 // com limite e limpeza — nunca pré-cacheia o pacote todo na instalação, só `mus_menu` (o resto só quando é usado).
 const CACHE_AUDIO = 'futceo-audio-v1';
-const LIMITE_AUDIO_BYTES = 60 * 1024 * 1024; // Prompt 11B: 10 músicas de gestão
+const LIMITE_AUDIO_BYTES = 100 * 1024 * 1024; // 20 músicas de gestão (02/01/2027)
 // Prompt 11B: o vídeo da Champions numa cache própria — nunca na instalação; guardado na véspera de um dia de
 // Champions (ou pelo "Descarregar pacote de áudio") e servido daí em diante sem rede, com pedidos de intervalo (Range).
 const CACHE_VIDEO = 'futceo-video-v1';

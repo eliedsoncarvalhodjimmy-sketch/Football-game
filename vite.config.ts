@@ -261,9 +261,22 @@ function soLocal(): Plugin {
   return { name: 'futceo-so-local', apply: 'build', transformIndexHtml: (html) => (process.env.FUTCEO_APK === '1' ? html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`) : html) };
 }
 
+/** Versão sem dados reais (02/01/2027): as músicas que só existem no aparelho não vão no pacote. */
+function semMusicasPrivadas(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'futceo-sem-musicas-privadas', apply: 'build',
+    configResolved(c) { outDir = c.build.outDir; },
+    closeBundle() {
+      const d = resolve(__dirname, outDir, 'audio');
+      if (!FM27_ACTIVO && existsSync(d)) for (const n of readdirSync(d)) if (n === 'audio_privado.json' || /^mus_gestao_(1[1-9]|[2-9]\d)\.mp3$/.test(n)) rmSync(resolve(d, n));
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [logosLocais(), fotosJornalista(), fotosPrivadas('premios'), fotosPrivadas('entrada'), fotosEditadas(), rostosFm27(), pacoteImagens(), dadosApk(), listaAssets(), soLocal()],
+  plugins: [logosLocais(), fotosJornalista(), fotosPrivadas('premios'), fotosPrivadas('entrada'), fotosEditadas(), rostosFm27(), pacoteImagens(), dadosApk(), semMusicasPrivadas(), listaAssets(), soLocal()],
   // Prompt 13/14: no modo gerado (publicável), ou sem a importação, nenhum ficheiro de packs-fm27/ entra no pacote.
   resolve: { alias: [
     ...(FM27_ACTIVO ? [] : [{ find: /^\.\/globFm27\.ts$/, replacement: resolve(__dirname, 'src/data/globFm27Vazio.ts') }]),

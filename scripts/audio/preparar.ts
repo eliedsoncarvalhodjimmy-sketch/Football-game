@@ -10,6 +10,9 @@ import { execFileSync } from 'node:child_process';
 const ORIGEM = process.argv[2] ?? new URL('../../assets/audio-fonte/', import.meta.url).pathname;
 const DESTINO = new URL('../../public/audio/', import.meta.url).pathname;
 const MANIFESTO = `${DESTINO}audio.json`;
+/** Faixas de gestão acima da 10 (02/01/2027): só no aparelho, fora do repositório e da versão publicada; têm manifesto próprio. */
+const MANIFESTO_PRIVADO = `${DESTINO}audio_privado.json`;
+const privada = (id: string) => Number(/^mus_gestao_(\d+)$/.exec(id)?.[1] ?? 0) > 10;
 const TEMP = new URL('../../public/audio/.tmp/', import.meta.url).pathname;
 
 type Categoria = 'ambiente' | 'musica' | 'cutscene';
@@ -33,7 +36,7 @@ const CATALOGO: Record<string, Definicao> = {
 const DEF_GESTAO: Definicao = { categoria: 'musica', loop: true, lufs: -16, pesoMaximo: 5 * 1024 * 1024 };
 const RE_GESTAO = /^mus_gestao_\d+$/;
 const definicao = (id: string): Definicao | undefined => CATALOGO[id] ?? (RE_GESTAO.test(id) ? DEF_GESTAO : undefined);
-const PESO_TOTAL_MAXIMO = 50 * 1024 * 1024; // Prompt 11B: 10 músicas de gestão (era 30 MB com 4)
+const PESO_TOTAL_MAXIMO = 100 * 1024 * 1024; // 20 músicas de gestão (02/01/2027); em audio.json, até 50 MB (Prompt 11B)
 const EXT = /\.(mp3|wav|m4a|aac|ogg|flac)$/i;
 const FADE_LOOP_S = 0.2; // ~200 ms: fade nas duas pontas de um loop, para não dar estalido ao repetir.
 
@@ -95,9 +98,8 @@ const ficheiros = existsSync(ORIGEM) ? readdirSync(ORIGEM, { withFileTypes: true
 // Prompt 11B: o manifesto acumula — os sons já tratados que não vêm agora na pasta de origem (e cujo .mp3 ainda está
 // em public/audio/) ficam como estavam; só os ficheiros presentes na origem são (re)tratados.
 const idsOrigem = new Set(ficheiros.map((f) => f.name.replace(/\.[^.]+$/, '')));
-const anteriores: ManifestoItem[] = (() => {
-  try { return JSON.parse(readFileSync(MANIFESTO, 'utf8')) as ManifestoItem[]; } catch { return []; }
-})().filter((m) => !idsOrigem.has(m.id) && existsSync(`${DESTINO}${m.ficheiro}`));
+const ler = (f: string): ManifestoItem[] => { try { return JSON.parse(readFileSync(f, 'utf8')) as ManifestoItem[]; } catch { return []; } };
+const anteriores: ManifestoItem[] = [...ler(MANIFESTO), ...ler(MANIFESTO_PRIVADO)].filter((m) => !idsOrigem.has(m.id) && existsSync(`${DESTINO}${m.ficheiro}`));
 const manifesto: ManifestoItem[] = [...anteriores];
 const desconhecidos: string[] = [];
 let falhas = 0;
@@ -113,7 +115,8 @@ for (const f of ficheiros) {
 
 rmSync(TEMP, { recursive: true, force: true });
 manifesto.sort((a, b) => a.id.localeCompare(b.id, 'pt', { numeric: true }));
-writeFileSync(MANIFESTO, `${JSON.stringify(manifesto, null, 2)}\n`);
+writeFileSync(MANIFESTO, `${JSON.stringify(manifesto.filter((m) => !privada(m.id)), null, 2)}\n`);
+if (manifesto.some((m) => privada(m.id))) writeFileSync(MANIFESTO_PRIVADO, `${JSON.stringify(manifesto.filter((m) => privada(m.id)), null, 2)}\n`);
 
 const pesoTotal = manifesto.reduce((s, m) => s + m.peso, 0);
 const emFalta = Object.keys(CATALOGO).filter((id) => !manifesto.some((m) => m.id === id));
