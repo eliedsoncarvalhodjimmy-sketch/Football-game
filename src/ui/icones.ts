@@ -35,6 +35,18 @@ export const ICON: Record<string, string> = {
   cont: '<path d="M12 2l2.9 6.2 6.6.6-5 4.5 1.5 6.6L12 16.6 6 19.9l1.5-6.6-5-4.5 6.6-.6z"/>',
   mais: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   som: '<path d="M4 9v6h4l5 5V4L8 9z"/><path d="M17 8.5a5 5 0 0 1 0 7"/><path d="M19.5 6a8 8 0 0 1 0 12"/>',
+  // Curso de Gestor (02/01/2027).
+  recibo: '<path d="M5 3h14v18l-2.3-1.6L14.3 21 12 19.4 9.7 21l-2.4-1.6L5 21z"/><path d="M9 8h6M9 12h6"/>',
+  bilhete: '<path d="M3 7h18v3.2a2 2 0 0 0 0 3.6V17H3v-3.2a2 2 0 0 0 0-3.6z"/><path d="M14 7v2M14 11v2M14 15v2"/>',
+  contrato: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6"/><path d="M9 17c1-1.6 2-1.6 2.6 0s1.8 1 3.4-.4"/>',
+  apito: '<circle cx="9" cy="14" r="5.5"/><path d="M9 8.5h12v4h-6.7"/><circle cx="9" cy="14" r="1.6"/><path d="M12 5V3M15.5 5.5L17 4"/>',
+  bateria: '<rect x="2" y="7.5" width="17" height="9" rx="2"/><path d="M22 10.5v3M6 10.8v2.4M9.5 10.8v2.4"/>',
+  coracao: '<path d="M12 20.5C5.5 16 3 12.6 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.6-2.5 7-9 11.5z"/>',
+  lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+  camisola: '<path d="M8 3l-6 4 2.5 4L7 9.5V21h10V9.5l2.5 1.5L22 7l-6-4a4 4 0 0 1-8 0z"/>',
+  bussola: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  estadio: '<ellipse cx="12" cy="8" rx="9.5" ry="4"/><path d="M2.5 8v7c0 2.2 4.2 4 9.5 4s9.5-1.8 9.5-4V8"/><path d="M8 11.6v6.9M16 11.6v6.9"/>',
+  certo: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   somMudo: '<path d="M4 9v6h4l5 5V4L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
 };
 

@@ -347,7 +347,7 @@ export function htmlEscritorio(v: VistaEscritorio) {
   <div class="tabs-fin" role="group" aria-label="Secções do Escritório">${([['geral', 'Visão geral'], ['filosofia', 'Filosofia'], ['palmares', 'Palmarés']] as const).map(([id, t]) => `<button data-esc-tab="${id}" class="${UI_ESCRITORIO.tab === id ? 'on' : ''}" aria-pressed="${UI_ESCRITORIO.tab === id}">${t}</button>`).join('')}</div>`;
   if (UI_ESCRITORIO.tab === 'filosofia') return topo + htmlFilosofiaClube(v.filosofia);
   if (UI_ESCRITORIO.tab === 'palmares') return topo + htmlPalmaresEscritorio(v.palmares, v.clube);
-  return `${topo}<div class="curso-topo"><button class="btn prim" data-ir="curso">Curso de Gestor</button><span class="rot">Datas importantes, finanças, mercado e tudo o que deves saber para gerir o clube.</span></div>
+  return `${topo}<button class="cu-entrada" data-ir="curso"><i class="cu-ic">${svg('academia')}</i><span class="cu-tx"><b>Curso de Gestor</b><small>As datas da época e lições curtas de finanças, mercado, equipa e clube</small></span><i class="cu-ir">${svg('seta')}</i></button>
   <div class="grelha">
     <section class="c s12"><h2>Resultados</h2><div class="car-res">${kpi(svg('classificacao'), 'Jogos', k?.jogos ?? 0)}${kpi('V', 'Vitórias', k?.v ?? 0, `${pctV}%`)}${kpi('E', 'Empates', k?.e ?? 0)}${kpi('D', 'Derrotas', k?.d ?? 0)}${kpi(svg('taca'), 'Títulos', v.palmares.noJogo, v.palmares.noJogo ? 'vê quais no Palmarés' : 'ainda à espera do primeiro')}</div>
       ${k ? `<div class="rot" style="margin-top:8px">Golos: ${k.gm} marcados, ${k.gs} sofridos${k.maiorVitoria ? ` · maior vitória: ${esc(k.maiorVitoria.texto)}` : ''}</div>` : ''}</section>

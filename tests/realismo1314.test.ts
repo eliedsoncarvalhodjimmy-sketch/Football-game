@@ -20,6 +20,9 @@ import { prepararLado } from '../src/match/rapido.ts';
 import { plantelLiga } from '../src/regras/listaLiga.ts';
 import { Rng } from '../src/core/rng.ts';
 import { htmlCurso, UI_CURSO } from '../src/ui/ecraCurso.ts';
+import { ICON } from '../src/ui/icones.ts';
+import { BILHETES } from '../src/config/bilhetesEpoca.ts';
+import { existsSync } from 'node:fs';
 
 let w: World, sim: Simulador, c: number, dia: number;
 beforeAll(async () => {
@@ -148,6 +151,36 @@ describe('Curso de Gestor', () => {
     expect(htmlCurso(v)).toContain('De onde vem o dinheiro');
     UI_CURSO.tab = 'datas';
     expect(htmlCurso(v)).not.toMatch(/undefined|NaN/);
+  });
+
+  it('tem as regras novas (pagamentos, bilhetes, ordens, viagens, olheiros, staff) e cada lição abre completa', () => {
+    const v = vistaCurso(w, c, dia, sim.temporadas.get('ago_mai')!), dia5 = (t: string) => v.datas.filter((d) => d.titulo === t).map((d) => new Date(d.dia * 864e5).toISOString().slice(5, 10)).sort();
+    expect(dia5('Entram os patrocínios')).toEqual(['01-02', '07-01']);
+    if (w.economia!.tvFixa[c] > 0) expect(dia5('Entram os direitos de TV')).toEqual(['03-05', '06-05', '09-05', '12-05']);
+    expect(dia5('Resultado dos bilhetes de época')).toContain('07-15');
+    expect(v.licoes.map((l) => l.id)).toEqual(expect.arrayContaining(['pagamentos', 'bilhetes', 'vendas', 'ordens', 'carga', 'olheiros', 'staff', 'filosofia']));
+    expect(new Set(v.licoes.map((l) => l.id)).size).toBe(v.licoes.length);
+    for (const l of v.licoes) {
+      expect(ICON[l.icone], l.icone).toBeTruthy();
+      UI_CURSO.tab = 'licoes'; UI_CURSO.licao = l.id;
+      const h = htmlCurso(v);
+      expect(h).toContain(l.titulo); expect(h).toContain('data-curso-voltar'); expect(h).not.toMatch(/undefined|NaN|Infinity/);
+      for (const n of l.numeros ?? []) expect(`${n.v} ${n.t}`).not.toMatch(/undefined|NaN|Infinity/);
+      for (const m of h.matchAll(/src="\.\/(img\/[^"]+)"/g)) expect(existsSync(`public/${m[1]}`), m[1]).toBe(true);
+    }
+    UI_CURSO.licao = '';
+    expect(htmlCurso(v).match(/data-curso-licao=/g)!.length).toBe(v.licoes.length); // todas têm módulo
+    UI_CURSO.tab = 'datas';
+  });
+
+  it('numa liga de ano civil os bilhetes contam-se para trás do arranque da época', () => {
+    const regras = w.ligas[w.liga[c]].regras.epoca as { calendario: string }, antes = regras.calendario, t = sim.temporadas.get('ago_mai')!;
+    regras.calendario = 'ano_civil';
+    try {
+      const v = vistaCurso(w, c, t.base, t);
+      expect(v.datas.filter((d) => d.titulo === 'Resultado dos bilhetes de época').map((d) => d.dia)).toEqual([t.base + 364 - BILHETES.ano_civil.resultado]);
+      expect(v.licoes.find((l) => l.id === 'bilhetes')!.numeros![0].v).toBe(`${BILHETES.ano_civil.pedido} dias`);
+    } finally { regras.calendario = antes; }
   });
 });
 

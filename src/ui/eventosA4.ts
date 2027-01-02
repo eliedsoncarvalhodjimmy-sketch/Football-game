@@ -2,7 +2,7 @@
 import { maisEncargos } from './encargosUi.ts';
 import { UI_OBRAS, alternarObra, itensPlano, resumoPlano } from './planoObras.ts';
 import { mostrarExplicacao } from './ecraStaff.ts';
-import { UI_CURSO } from './ecraCurso.ts';
+import { abrirLicao, UI_CURSO } from './ecraCurso.ts';
 import { UI_DIVISAO, actualizarDivisao, fixarLado, lerValorOrc, mexerLado, type LadoOrc } from './divisaoOrcamento.ts';
 import type { Comando, Vista } from '../jogo/sessao.ts';
 import { UI_ESCRITORIO, type UiStaff, type UiComp } from './ecrasA4.ts';
@@ -28,7 +28,7 @@ interface Contexto {
 let X: Contexto;
 export function ligarA4(c: Contexto) { X = c; }
 
-export const SELECTOR_A4 = ['staff-tab', 'st-perfil', 'ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'dd-renovar', 'dd-colocar', 'dd-auto', 'equipa-sim', 'equipa-nao', 'pedir-equipa', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'fil-escolher', 'fil-impor', 'esc-balanco', 'curso-tab', 'curso-tema', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
+export const SELECTOR_A4 = ['staff-tab', 'st-perfil', 'ob-sel', 'ob-lug', 'ob-ok', 'ob-canc', 'ir-impacto', 'procurar-area', 'foco-treino', 'explica', 'titular-staff', 'abrir-procura', 'tab-procura', 'fproc-limpar', 'membro-staff', 'ir-staff', 'promover-staff', 'treino-pos', 'renov-abrir', 'renov-enviar', 'renov-desistir', 'renov-fechar', 'trocar-treinador', 'motivo', 'contratar-tr', 'despedir-staff', 'contratar-staff', 'contratar-fora', 'contratar-dd', 'despedir-dd', 'dd-renovar', 'dd-colocar', 'dd-auto', 'equipa-sim', 'equipa-nao', 'pedir-equipa', 'bil', 'orc-aplicar', 'orc-cancelar', 'orc-mexe', 'orc-passo', 'obra', 'obra-bloco', 'proj-est', 'fechar-sect', 'tabc', 'rank-amb', 'rank-per', 'esc-epoca', 'esc-tab', 'fil-escolher', 'fil-impor', 'esc-balanco', 'curso-tab', 'curso-tema', 'curso-licao', 'curso-voltar', 'fasec', 'vtab', 'jornada', 'calcomp', 'proj-det', 'premio', 'ver-cerimonia', 'fin-tab', 'fin-ancora', 'fin-cen', 'fin-reneg', 'fin-liq', 'fin-fechar', 'fin-red', 'fin-enviar', 'fin-lmodo', 'fin-lfonte', 'fin-liquidar', 'fin-modo', 'fin-mobj', 'fin-delegar', 'fin-aprovar', 'fin-recusar', 'fin-contra', 'fin-cart', 'fin-prazo', 'fin-verba']
   .map((k) => `[data-${k}]`).join(',');
 
 const fE = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
@@ -169,6 +169,7 @@ export async function eventoA4(el: HTMLElement, alvo: HTMLElement): Promise<bool
   }
   if (await eventoFin(el, alvo)) return true;
   if (d.tabc) { U.comp.tab = d.tabc; U.comp.jornada = ''; if (d.tabc === 'Rankings') void X.carregarVista(); else X.desenharVista(alvo); return true; }
+  if (d.cursoLicao || d.cursoVoltar !== undefined) { abrirLicao(d.cursoLicao ?? ''); X.desenharVista(alvo); document.getElementById('principal')?.scrollTo(0, 0); return true; }
   if (d.cursoTab) { UI_CURSO.tab = d.cursoTab as typeof UI_CURSO.tab; X.desenharVista(alvo); return true; }
   if (d.cursoTema !== undefined) { UI_CURSO.tema = d.cursoTema; X.desenharVista(alvo); return true; }
   if (d.filEscolher) {
