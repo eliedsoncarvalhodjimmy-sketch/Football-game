@@ -206,8 +206,9 @@ export class MercadoTreinadores {
     // Seleccionadores (15/12/2026): os clubes grandes também tentam contratar um seleccionador (a federação recebe a
     // indemnização e contrata outro).
     if (w.selecoes && w.reputacao[c] >= MT.roubar_reputacao && w.selecoes.podeSairParaIA(dia)) for (const t of w.selecoes.candidatosClube(w.reputacao[c]).slice(0, 6)) cand.push({ t, v: this.pontuar(t, c) - MT.penalidade_seleccionador, origem: -2 });
-    cand.sort((a, b) => b.v - a.v);
-    for (const x of cand.slice(0, 12)) {
+    // Quem já chegou à idade da reforma obrigatória não é contratado (no fecho da época, escapava à reforma ao mudar de clube).
+    const activos = cand.filter((x) => (x.t.idade ?? 50) < idadeLimite(w.semente, x.t.id, x.t.reputacao)).sort((a, b) => b.v - a.v);
+    for (const x of activos.slice(0, 12)) {
       if (!rng.chance(this.probAceitar(x.t, c))) continue;
       if (x.origem === -2) {
         this.e.clubes.lancar(c, 'staff', w.selecoes!.saiParaClube(x.t, c, dia)); // compensação à federação (não é indemnização de despedimento)

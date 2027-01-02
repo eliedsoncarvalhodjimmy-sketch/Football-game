@@ -8,7 +8,7 @@ import { CARGO_POR_ID, AREAS_COACH, type AtributoStaff } from '../config/cargos.
 import { ESTILOS_IDS, ESTILO_POR_ID, type IdEstilo } from '../config/estilos.ts';
 import { FILOSOFIA_JOGO as FJ, CARGOS_COM_ESTILO } from '../config/filosofiaJogo.ts';
 import { nomePessoa } from '../players/nomesPessoas.ts';
-import { reformaSe } from '../pessoas/carreira.ts';
+import { idadeLimite, reformaSe } from '../pessoas/carreira.ts';
 import { ATRIBUTOS_FM, AREA_COACH, DERIVA_STAFF, GRUPO_DO_CARGO, MERCADO_STAFF } from '../config/staffOvr.ts';
 import { AREAS, EVOLUCAO_STAFF_JOGADORES as EVJ, PROCURA_IA } from '../config/staffEfeitos.ts';
 import type { AtributoFM } from '../config/staffOvr.ts';
@@ -280,15 +280,16 @@ export class StaffMundo {
     const fraco = ms.filter((m) => m.cargo === cargo).sort((a, b) => nv(a) - nv(b) || F.ovrDe(a.id) - F.ovrDe(b.id))[0];
     if (!fraco) return null;
     let melhor: { m: MembroStaff; origem: number } | null = null;
+    const podeVir = (m: MembroStaff) => m.idade < idadeLimite(this.w.semente, m.id); // quem se vai reformar não muda de clube
     const val = (m: MembroStaff) => nv(m) + this.bonusEstilo(c, m) + pp * (nivelDoOvr(F.potDe(m.id)) - nivelDoOvr(F.ovrDe(m.id)));
     const minimo = nv(fraco) + S.melhoria_minima;
-    for (const m of this.livres) if (m.cargo === fraco.cargo && nv(m) >= minimo && (!melhor || val(m) > val(melhor.m))) melhor = { m, origem: -1 };
+    for (const m of this.livres) if (m.cargo === fraco.cargo && nv(m) >= minimo && podeVir(m) && (!melhor || val(m) > val(melhor.m))) melhor = { m, origem: -1 };
     if (!melhor && rng.chance(0.3)) {
       // Staff de um clube mais pequeno (amostra).
       for (let k = 0; k < 40; k++) {
         const o = rng.int(0, this.porClube.length - 1);
         if (o === c || this.w.reputacao[o] > rep - 5) continue;
-        const m = (this.porClube[o] ?? []).find((x) => x.cargo === fraco.cargo && nv(x) >= minimo);
+        const m = (this.porClube[o] ?? []).find((x) => x.cargo === fraco.cargo && nv(x) >= minimo && podeVir(x));
         if (m && (!melhor || val(m) > val(melhor.m))) melhor = { m, origem: o };
       }
     }

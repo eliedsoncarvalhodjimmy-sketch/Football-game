@@ -71,4 +71,13 @@ describe('reforma de treinadores e staff', () => {
     expect(exS.some((m) => m.cargo === 'treinador_gr' || m.cargo === 'coach' || m.cargo === 'treinador_assistente')).toBe(true);
     expect(new Set([...exT, ...exS].map((p) => p.id)).size).toBe(exT.length + exS.length);
   }, 120000);
+
+  it('quem já chegou à idade da reforma não é contratado por outro clube (escapava à reforma no fecho da época)', async () => {
+    const w = await mundo(), mt = w.economia!.mercadoT, ts = w.motor!.treinadores, dia = Date.UTC(2027, 5, 20) / 864e5;
+    const c = [...Array(w.clubes.length).keys()].filter((k) => w.liga[k] >= 0).sort((a, b) => w.reputacao[b] - w.reputacao[a])[0];
+    // Toda a gente no mercado e nos outros clubes está no limite: só pode vir alguém novo.
+    for (const t of [...mt.livres, ...ts]) t.idade = R.fim + R.especial_adiamento;
+    const todos = new Set([...mt.livres, ...ts]);
+    for (let k = 0; k < 5; k++) { const t = mt.procurar(c, dia, Rng.de(1, 'velhos', k)); expect(t.idade ?? 0).toBeLessThan(R.fim); expect(todos.has(t)).toBe(false); }
+  }, 120000);
 });
