@@ -109,6 +109,7 @@ export function licoesCurso(w: World, c: number): LicaoCurso[] {
       numeros: [{ v: `${NEG_CLUBE.venda_futura_comprador.maximo}%`, t: 'de futura venda, no máximo' }, { v: `${fifa.cedidos} + ${fifa.recebidos}`, t: 'empréstimos para fora e de fora, por época' }], pontos: [
         { t: 'Contra-proposta', d: 'Numa oferta recebida podes pedir mais dinheiro, uma percentagem de futura venda, ou as duas. Num jovem com margem para crescer, a percentagem pode valer mais do que a venda.' },
         { t: 'A parte dos outros', d: 'Se outro clube tem direito a uma percentagem do jogador, a negociação mostra com quanto ficas. Numa venda às parcelas, ele recebe à medida que tu recebes.' },
+        { t: 'Quem quer subir', d: 'Fora das cinco ligas principais, os teus melhores jogadores estão à vista dos clubes dessas ligas, e muitos querem ir. Prepara o substituto antes da venda. Aos rivais, ninguém vende uma figura.' },
         { t: 'Excedentes', d: 'Quem não joga desvaloriza e fica descontente. Põe-no à venda cedo ou oferece-o directamente aos clubes.' },
         { t: 'Empréstimos', d: `Define minutos, salário e opção ou obrigação de compra. Há limites da FIFA entre países: ${fifa.cedidos} cedidos, ${fifa.recebidos} recebidos e ${fifa.mesmo_par} entre os mesmos dois clubes.` },
         { t: 'Opção de compra', d: 'Num jogador que tens emprestado, decides tu quando a usar. Primeiro acertas o contrato com ele; só pagas se houver acordo.' },

@@ -49,6 +49,8 @@ import { regrasDoPais, maxEstrangeirosLista } from '../regras/inscricao.ts';
 import { valorMercado, valorBruto, precoPedido, grupoPos, escalaReal, tectoCaroJogador, tectoComprador } from './valor.ts';
 import { saoRivais } from '../match/rapido.ts';
 import { BOM_SENSO } from '../config/bomSenso.ts';
+import { grandeLiga, montra } from './montra.ts';
+import { estatutoClube } from '../club/estatuto.ts';
 import { eEstrela, eJoia, gosto, idadeRenovar, naoEmpresta, naoVende, precoMinimo } from './bomSenso.ts';
 import { aceita, minutosEsperados, salarioPedido, actualizarDescontentamento, pontuarProposta } from './decisaoJogador.ts';
 import { salarioMercado, indiceRiqueza, fimDeEpoca, fimEmprestimo, emprestimoAMeio, tectoSalario } from '../economia/contratos.ts';
@@ -610,6 +612,14 @@ export class Mercado {
     const st = this.w.jogadores!, sc = this.scouting, rng = Rng.de(this.w.semente, 'procura', this.w.clubes[c].id, n.pos, dia);
     let faltam = CONHECIMENTO.procura.find((x) => this.w.reputacao[c] >= x[0])![1] * (n.substituir || (n.pos === 'GR' && n.urgencia >= PLANO_PLANTEL.urgencia.profundidade) ? BOM_SENSO.procura_urgente : 1);
     const conf = CONFEDERACAO_PAIS[this.w.clubes[c].pais], F = CONHECIMENTO.procura_fora;
+    // As figuras dos clubes fortes de fora das cinco ligas estão à vista de quem lá joga (02/01/2027).
+    if (grandeLiga(this.w, c)) {
+      const p = IDX_POS[n.pos], serve = montra(this.w, dia).filter((j) => { const id = st.idade(j, dia), o = st.ovrNat(j); return st.clube[j] >= 0 && st.clube[j] !== c && id >= i0 && id <= i1 && o >= a && o <= b && st.fam[j * POS_NOMES.length + p] >= FAMILIARIDADE.natural; });
+      for (let k = 0; k < CONHECIMENTO.montra.nomes && serve.length; k++) {
+        const j = serve.splice(rng.int(0, serve.length - 1), 1)[0], nv = sc.nivel(c, j, dia);
+        if (nv < CONHECIMENTO.minimo_alvo + 5) sc.conhecer(c, j, CONHECIMENTO.minimo_alvo + 5 - nv, dia, true);
+      }
+    }
     for (const j of this.amostra(g, a, b, faltam * 8, rng)) {
       if (faltam <= 0) break;
       const d = st.clube[j], id = st.idade(j, dia);
@@ -858,7 +868,7 @@ export class Mercado {
         // Oferta de desrespeito (muito abaixo do pedido): a relação piora uma vez.
         if (!n.desrespeito && n.oferta < REL.desrespeito_fraccao * n.pedido) { n.desrespeito = true; e.ia.mente.mexerRelacao(n.vendedor, n.comprador, REL.desrespeito); }
         // Gigantes: um titular do plano só sai muito acima do valor (salvo crise grave do clube).
-        const G = GIGANTES, rv = w.reputacao[n.vendedor];
+        const G = GIGANTES, rv = estatutoClube(w, n.vendedor);
         if (this.contratos.listado[n.jogador] !== 3 && rv >= G.reputacao_min && pv?.lugar.get(n.jogador)?.titular && e.clubes.saude[n.vendedor] < G.crise_saude) {
           const mult = 1 + (G.multiplo_max - 1) * Math.min(1, (rv - G.reputacao_min) / (G.reputacao_max - G.reputacao_min));
           n.pedido = Math.min(PRECO.preco_maximo, Math.max(n.pedido, Math.round(valorMercado(w, n.jogador, n.dia, e.inflacao) * mult / 10000) * 10000));
@@ -1104,7 +1114,7 @@ export class Mercado {
     // O que o clube comprador desperta (sem o salário e a ligação ao clube actual, que se tratam nos termos pessoais).
     const clube = IV.parcelas_clube.reduce((a, k) => a + (pp.parcelas[k] ?? 0), 0) - penJovem + casa;
     // A mudança de sonho é para um clube maior, e não para um rival (01/01/2027).
-    const sonho = actual < 0 || (w.reputacao[comprador] >= w.reputacao[actual] + BOM_SENSO.sonho_reputacao && !saoRivais(w, actual, comprador));
+    const sonho = actual < 0 || (estatutoClube(w, comprador) >= estatutoClube(w, actual) + BOM_SENSO.sonho_reputacao && !saoRivais(w, actual, comprador));
     const quer = this.contratos.descontentamento[j] >= DECISAO.pede_saida || this.contratos.listado[j] === 2 || (sonho && total >= DECISAO.limiar + IV.margem_quer_ir);
     return { total, clube, semEspaco: esc > 0 || estatuto === 'suplente', quer, parcelas: pp.parcelas };
   }
@@ -1845,6 +1855,9 @@ export class Mercado {
         // Compra: candidatos que servem a posição, na faixa de nível e de idade da necessidade, dentro do orçamento.
         const possivel = (x: { j: number }) => serve(x.j, n) && this.cabePosicao(c, x.j) && !falhouHaPouco(this, c, x.j, segunda) && podeSair(w, this, x.j, c, segunda) && gosto(w, c, x.j, segunda) !== null;
         const cand = this.alvos(c, g, alvoMin, alvoMax, i0, i1, segunda, rng);
+        // As figuras da montra à frente: são as que o clube foi ver (02/01/2027).
+        const naMontra = grandeLiga(w, c) ? new Set(montra(w, segunda)) : null;
+        if (naMontra) cand.sort((x, y) => (naMontra.has(y.j) ? 1 : 0) - (naMontra.has(x.j) ? 1 : 0));
         // Plano de recrutamento (18/12/2026): os do perfil planeado para a posição primeiro (ordem estável, sem sorteios).
         const prio = this.recrutamento.prioridade(c, n.pos);
         if (prio) { const dentro = (j: number) => { const a = st.idade(j, segunda); return a >= prio.idade[0] && a <= prio.idade[1] ? 1 : 0; }; cand.sort((x, y) => dentro(y.j) - dentro(x.j)); }
@@ -1864,7 +1877,7 @@ export class Mercado {
           if (custo > Math.min(orcN, tectoPlantel) || custoPl + this.salarioMercado(j, c, segunda) + custo / CONTRATO.anos(st.idade(j, segunda))[1] > limitePSR) continue;
           // A estrela escolhe-se pelo nível (o custo só desempata); as outras pelo nível face ao custo.
           const v = est + (gosto(w, c, j, segunda) ?? 0) - n.nivelMin - descontoCarga(w, j, plano.jogos ?? 0) - custo / Math.max(1, orcN) * (n.estrela ? 0.5 : 3) + (this.contratos.listado[j] || this.oferecidoAgente.has(j) ? 2 : 0) + (natural(j, n) ? bNatural : 0)
-            + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0) + (w.academia?.destaques.has(j) ? JUNIORES.destaques.interesse : 0);
+            + (custo < pp.valor ? EFEITO_DD.pechincha_bonus * Math.max(0, dN('rede')) : 0) + (st.idade(j, segunda) <= EFEITO_DD.jovens_idade ? EFEITO_DD.jovens_bonus * dN('jovens') : 0) + (w.nxgn?.naLista(j) ? NXGN.interesse : 0) + (naMontra?.has(j) ? CONHECIMENTO.montra.interesse : 0) + (w.academia?.destaques.has(j) ? JUNIORES.destaques.interesse : 0);
           if (v > mv) { mv = v; melhor = j; mp = custo; }
         } };
         avaliar(cand);
@@ -1930,7 +1943,7 @@ export class Mercado {
     let melhor = -1, mv = 0, mp = 0;
     for (let j = 0; j < st.n; j++) {
       const t = titular.get(st.posNat[j]), v = st.clube[j];
-      if (t === undefined || v < 0 || v === c || w.liga[v] < 0 || w.reputacao[v] > w.reputacao[c] + G.acima || st.ovrNat(j) < t + G.melhoria || st.idade(j, segunda) > 29 || !elegivel(w, c, j) || this.contratos.emprestimo.has(j)) continue;
+      if (t === undefined || v < 0 || v === c || w.liga[v] < 0 || estatutoClube(w, v) > estatutoClube(w, c) + G.acima || st.ovrNat(j) < t + G.melhoria || st.idade(j, segunda) > 29 || !elegivel(w, c, j) || this.contratos.emprestimo.has(j)) continue;
       const valor = valorMercado(w, j, segunda, e.inflacao);
       if (valor < K.valor_min * (1 + K.folga) || v === this.util?.clube || falhouHaPouco(this, c, j, segunda) || !podeSair(w, this, j, c, segunda)) continue;
       const preco = precoEsperado(w, this, j, c, segunda, this.ordem.get(j) ?? 99).preco;

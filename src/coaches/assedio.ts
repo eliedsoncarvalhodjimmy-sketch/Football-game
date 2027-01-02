@@ -1,5 +1,6 @@
 // Treinadores cobiçados e treinadores que querem sair (01/01/2027): destaque por épocas seguidas acima do esperado, cláusula
 // com tecto, assédio entre clubes da IA no fim da época e, no clube do utilizador, uma abordagem com prazo para decidir.
+import { estatutoClube } from '../club/estatuto.ts';
 import { ASSEDIO as A, CLAUSULA_TREINADOR as CL, DESTAQUE_TREINADOR as D } from '../config/assedio.ts';
 import { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
@@ -36,7 +37,7 @@ export function reverClausula(t: Treinador, dia: number) {
 /** Vontade de trocar o clube dele pelo clube `c` (0–1). */
 export function vontade(w: World, t: Treinador, c: number): number {
   const V = A.vontade, f = w.fichas, i = f.linha(t.id), tr = (k: 'loyalty' | 'ambition') => (i < 0 ? 10 : f.traco(i, k)) - 10;
-  return sig((w.reputacao[c] - w.reputacao[t.clube] - V.neutro) / V.escala + V.moral * (60 - (t.moral ?? 70)) - V.traco * tr('loyalty') + V.traco * tr('ambition') + (t.querSair ? V.pediu : 0));
+  return sig((estatutoClube(w, c) - estatutoClube(w, t.clube) - V.neutro) / V.escala + V.moral * (60 - (t.moral ?? 70)) - V.traco * tr('loyalty') + V.traco * tr('ambition') + (t.querSair ? V.pediu : 0));
 }
 
 /** Clube da IA que o quer e tem o lugar em aberto, ou −1. Os clubes vêm por ordem do que ele ganha com a troca. */
@@ -44,7 +45,7 @@ export function pretendente(w: World, t: Treinador, dia: number, rng: Rng, fora:
   const e = w.economia!, o = t.clube, ts = w.motor!.treinadores, eu = w.motor!.clubeUtilizador, L = A.lugar;
   const cl = t.clausula ?? 0, cand: { c: number; v: number }[] = [];
   for (let c = 0; c < w.clubes.length; c++) {
-    const dr = w.reputacao[c] - w.reputacao[o], a = ts[c];
+    const dr = estatutoClube(w, c) - estatutoClube(w, o), a = ts[c];
     if (c === o || c === eu || w.liga[c] < 0 || fora.has(c) || dr < A.salto[0] || dr > A.salto[1] || !a || a.clube !== c) continue;
     if (cl > A.receita * e.clubes.receitaPrevista[c] || cl > e.clubes.caixa[c]) continue;
     const k = e.ia.confianca[c] ?? 60, desde = a.carreira?.at(-1)?.desde ?? 0;

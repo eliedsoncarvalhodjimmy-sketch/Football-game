@@ -18,6 +18,7 @@ import { IDX, N_ATR } from '../config/atributos.ts';
 import { IDX_PAPEL, PAPEIS_DA_POSICAO, POSICOES } from '../config/papeis.ts';
 import { PESO_ASSIST_PAPEL, AUTORES, PESO_MARCADOR_PAPEL } from '../config/motor.ts';
 import { MODIFICADORES as M } from '../config/ratings.ts';
+import { correcaoDeriva } from '../players/deriva.ts';
 import { ESTADO as E } from '../config/estado.ts';
 import { LESOES_CARGA as LC, RITMO } from '../config/cargaFisica.ts';
 import { ROTACAO, SUBS_CARGA } from '../config/rotacao.ts';
@@ -33,7 +34,7 @@ import { N_CAT, N_CAT_COMP } from '../players/store.ts';
 import { passagens } from '../players/passagens.ts';
 import { inspiracao, revelacao } from './autores.ts';
 import { golosEsperados, sortearGolos } from '../engine/match/quickSim.ts';
-import { GOLOS_LIGA, SIMULACAO_ONZE } from '../config/simulacao.ts';
+import { GOLOS_LIGA, RITMO_LIGAS, SIMULACAO_ONZE } from '../config/simulacao.ts';
 import { escolherOnze, tendenciaRodar, type EscolhaOnze, type OrientacaoOnze, type ProximoJogo } from './onze.ts';
 import { orientacaoOnze } from '../balneario/orientacoes.ts';
 import { pontuacao, type RatingsEquipa } from './ratings.ts';
@@ -144,7 +145,7 @@ export function prepararLado(w: World, c: number, dia: number, rng: Rng, plantel
   const escolha = sug ? sug.escolha : escolherOnze(st, plantel, t, dia, rng, undefined, w.motor!.cache, orient);
   const ratings = w.motor!.cache.obter(c, st, escolha.onze);
   const { total, parcelas } = modificadores(w, st, c, t, escolha, dia, viagem);
-  const corr = w.motor!.correcao[c] ?? 0;
+  const corr = correcaoDeriva(w, c);
   // Consistência (Prompt 13): o rendimento do onze varia de jogo para jogo (média dos desvios ÷ √11), média 1.
   // Onze muito jovem sem líderes experientes (01/01/2027): cada jovem varia mais e o grupo inteiro pode ter um dia mau.
   const jv = pesoJuventude(st, escolha.onze.jogadores, dia), nJ = escolha.onze.jogadores.length;
@@ -169,10 +170,19 @@ export function saoRivais(w: World, a: number, b: number): boolean {
   return w.clubes[a].rivais.includes(w.clubes[b].id);
 }
 
+/** Factor da força de `c` contra `adv`: quem vem de uma liga bem menos exigente sente a diferença (RITMO_LIGAS). */
+export function ritmoLigas(w: World, c: number, adv: number): number {
+  const a = w.liga[c], b = w.liga[adv];
+  if (a < 0 || b < 0 || w.clubes[c].pais === w.clubes[adv].pais) return 1;
+  const d = w.ligas[b].regras.forca_desportiva - w.ligas[a].regras.forca_desportiva - RITMO_LIGAS.folga;
+  return d > 0 ? 1 - Math.min(RITMO_LIGAS.maximo, (RITMO_LIGAS.por_10 * d) / 10) : 1;
+}
+
 /** Golos esperados de um jogo entre dois lados preparados. */
 export function xgJogo(w: World, casa: Lado, fora: Lado, neutro: boolean, rng: Rng): [number, number] {
   const sc = casa.staff, sf = fora.staff;
-  let [l, m] = golosEsperados(casa.forcaAtaque * (1 + (sc?.atq ?? 0)), casa.forcaDefesa * (1 + (sc?.def ?? 0)), fora.forcaAtaque * (1 + (sf?.atq ?? 0)), fora.forcaDefesa * (1 + (sf?.def ?? 0)), neutro, SIMULACAO_ONZE);
+  const rc = ritmoLigas(w, casa.clube, fora.clube), rf = ritmoLigas(w, fora.clube, casa.clube);
+  let [l, m] = golosEsperados(rc * casa.forcaAtaque * (1 + (sc?.atq ?? 0)), rc * casa.forcaDefesa * (1 + (sc?.def ?? 0)), rf * fora.forcaAtaque * (1 + (sf?.atq ?? 0)), rf * fora.forcaDefesa * (1 + (sf?.def ?? 0)), neutro, SIMULACAO_ONZE);
   // Bolas paradas e guarda-redes (Prompt 31): mexem nos golos, não na força.
   l *= (sc?.golos ?? 1) * (sf?.sofridos ?? 1); m *= (sf?.golos ?? 1) * (sc?.sofridos ?? 1);
   l *= comRevelacao(w, casa); m *= comRevelacao(w, fora);

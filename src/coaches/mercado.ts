@@ -1,4 +1,5 @@
 // Mercado de treinadores (Prompt 3, Bloco C): contratos, reserva de livres, contratação, despedimentos, reforma.
+import { estatutoClube } from '../club/estatuto.ts';
 import { NOVOS_STAFF as NV } from '../config/staffOvr.ts';
 import { pedirEquipa } from '../staff/equipaTecnica.ts';
 import { aplicarEstiloReal, desdeReal, nivelReal } from '../engine/arranqueReal.ts';
@@ -190,7 +191,7 @@ export class MercadoTreinadores {
       const ts = w.motor!.treinadores;
       for (let k = 0; k < 40; k++) {
         const o = rng.int(0, ts.length - 1);
-        if (o === c || o === eu || w.liga[o] < 0 || w.reputacao[o] > w.reputacao[c] - MT.roubar_diferenca || !cobicavel(w, ts[o], c, dia)) continue;
+        if (o === c || o === eu || w.liga[o] < 0 || estatutoClube(w, o) > estatutoClube(w, c) - MT.roubar_diferenca || !cobicavel(w, ts[o], c, dia)) continue;
         cand.push({ t: ts[o], v: this.pontuar(ts[o], c) - 0.3, origem: o });
       }
     }
@@ -199,7 +200,7 @@ export class MercadoTreinadores {
     const V = ASSEDIO.vaga, mes = new Date(dia * 864e5).getUTCMonth(), fE = mes >= 4 && mes <= 6 ? 1 : V.epoca, jaCand = new Set(cand.map((x) => x.t));
     w.motor!.treinadores.forEach((t, o) => {
       if (!t || t.clube !== o || o === c || o === eu || w.liga[o] < 0 || jaCand.has(t)) return;
-      const dr = w.reputacao[c] - w.reputacao[o], d = Math.max(destaque(t), t.querSair ? 0.5 : 0);
+      const dr = estatutoClube(w, c) - estatutoClube(w, o), d = Math.max(destaque(t), t.querSair ? 0.5 : 0);
       if (!d || dr < V.diferenca || dr > V.maximo || (t.clausula ?? 0) > ASSEDIO.receita * this.e.clubes.receitaPrevista[c] || !cobicavel(w, t, c, dia) || !rng.chance(d * fE)) return;
       cand.push({ t, v: this.pontuar(t, c) - 0.3 + V.soma * d + (w.clubes[c].pais === w.clubes[o].pais || t.pais === w.clubes[c].pais ? ASSEDIO.mesmo_pais : 0), origem: o });
     });

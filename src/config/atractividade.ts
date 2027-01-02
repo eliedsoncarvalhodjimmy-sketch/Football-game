@@ -75,3 +75,7 @@ export const METAS_FLUXOS = {
    *  Champions (aprovado 1,5×; descido com o utilizador). */
   perda_vs_manteve: 1.4,
 };
+
+/** Estatuto de um clube para jogadores e treinadores (02/01/2027, pedido do utilizador): a reputação menos `por_ponto` por cada ponto
+ *  de força desportiva da liga abaixo de `liga` (a mais fraca das cinco principais), até `maximo`. Decide se uma mudança é subir ou descer. */
+export const ESTATUTO = { liga: 76, por_ponto: 1.3, maximo: 15 };

@@ -6,6 +6,7 @@ import { PROMOCAO } from '../config/academia.ts';
 import { PRECO } from '../config/valor.ts';
 import { grupoPos, precoPedido, valorMercado } from './valor.ts';
 import { naoVende, precoMinimo } from './bomSenso.ts';
+import { estatutoClube } from '../club/estatuto.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
 
@@ -88,9 +89,9 @@ export function precoEsperado(w: World, m: Mercado, j: number, c: number, dia: n
   const plano = m.planos.porClube.get(v), titular = !!plano?.lugar.get(j)?.titular;
   let mult = 0;
   if (plano?.insubstituiveis.has(j) || (titular && m.planos.abaixoDaLiga(v))) mult = P.insubstituivel_multiplo;
-  const G = GIGANTES, rv = w.reputacao[v];
+  const G = GIGANTES, rv = estatutoClube(w, v);
   if (titular && rv >= G.reputacao_min && w.economia!.clubes.saude[v] < G.crise_saude) mult = Math.max(mult, 1 + (G.multiplo_max - 1) * Math.min(1, (rv - G.reputacao_min) / (G.reputacao_max - G.reputacao_min)));
-  if (ordem < RIVAL_DIRECTO.top && w.liga[v] === w.liga[c] && w.reputacao[c] >= rv - RIVAL_DIRECTO.margem_reputacao) mult = Math.max(mult, RIVAL_DIRECTO.multiplo);
+  if (ordem < RIVAL_DIRECTO.top && w.liga[v] === w.liga[c] && w.reputacao[c] >= w.reputacao[v] - RIVAL_DIRECTO.margem_reputacao) mult = Math.max(mult, RIVAL_DIRECTO.multiplo);
   const valor = valorMercado(w, j, dia, w.economia!.inflacao), min = Math.max(Math.round(valor * mult / 10000) * 10000, precoMinimo(w, m, j, dia, valor));
   return min ? { valor: pp.valor, preco: Math.min(PRECO.preco_maximo, Math.max(pp.preco, min)) } : pp;
 }

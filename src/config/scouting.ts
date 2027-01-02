@@ -31,6 +31,10 @@ export const CONHECIMENTO = {
   procura: [[75, 4], [60, 3], [0, 1]] as [number, number][],
   /** Os clubes de fora da Europa procuram os jovens (até `idade`) no seu continente; um de outro só o descobrem com esta probabilidade. */
   procura_fora: { idade: 23, prob: 0.25 },
+  /** Montra (02/01/2027): os `por_clube` melhores (até `idade` anos) dos clubes com esta reputação fora das cinco ligas principais. Um clube
+   *  dessas ligas com uma necessidade vê por semana até `nomes` deles que sirvam, além da procura normal, e dá-lhes `interesse` pontos
+   *  na escolha (já provaram na Europa). */
+  montra: { reputacao: 66, por_clube: 6, idade: 29, nomes: 3, interesse: 2 },
 };
 
 export const SCOUTS = {

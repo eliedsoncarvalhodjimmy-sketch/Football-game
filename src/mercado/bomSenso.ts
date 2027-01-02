@@ -1,8 +1,9 @@
 // Bom senso do mercado da IA (src/config/bomSenso.ts). Só leitura do estado: as respostas saem de sorteios estáveis por janela.
 import { BOM_SENSO as B } from '../config/bomSenso.ts';
-import { GIGANTES } from '../config/negociacao.ts';
+import { GIGANTES, RIVAL_DIRECTO } from '../config/negociacao.ts';
 import { POSICOES } from '../config/papeis.ts';
 import { hash32 } from '../core/rng.ts';
+import { estatutoClube } from '../club/estatuto.ts';
 import { saoRivais } from '../match/rapido.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
@@ -44,12 +45,17 @@ export function eUnicoGR(w: World, j: number): boolean {
   return c >= 0 && st.posNat[j] === GR && !w.plantel[c].some((x) => x !== j && st.clube[x] === c && st.posNat[x] === GR && st.ovrNat(x) >= st.ovrNat(j) - B.guarda_redes.margem);
 }
 
-/** Porque é que o clube (da IA) não vende `j` a `comprador` nesta janela, ou null. A venda forçada e a crise passam por cima. */
+/** Um dos melhores do clube ou o único guarda-redes: a um rival histórico nunca se vende. */
+const figura = (w: World, c: number, j: number) => melhores(w, c, j, () => true) < RIVAL_DIRECTO.top || eUnicoGR(w, j);
+
+/** Porque é que o clube (da IA) não vende `j` a `comprador` nesta janela, ou null. A venda forçada e a crise passam por cima, menos
+ *  para um rival histórico (02/01/2027): quem precisa de dinheiro vende a outro clube. */
 export function naoVende(w: World, m: Mercado, j: number, comprador: number, dia: number): string | null {
   const st = w.jogadores!, c = st.clube[j], k = m.contratos;
-  if (c < 0 || k.listado[j] === 3 || w.economia!.clubes.saude[c] >= GIGANTES.crise_saude) return null;
+  if (c < 0) return null;
   const nome = st.nomes[j], plano = m.planos.porClube.get(c);
-  if (comprador >= 0 && saoRivais(w, c, comprador) && sorte(w, 'rival', j, comprador, dia) < (plano?.lugar.has(j) ? B.rival.plano : B.rival.outros)) return `não vende ${nome} a um rival`;
+  if (comprador >= 0 && saoRivais(w, c, comprador) && (figura(w, c, j) || sorte(w, 'rival', j, comprador, dia) < (plano?.lugar.has(j) ? B.rival.plano : B.rival.outros))) return `não vende ${nome} a um rival`;
+  if (k.listado[j] === 3 || w.economia!.clubes.saude[c] >= GIGANTES.crise_saude) return null;
   const pediu = k.listado[j] === 2, ultimo = st.fimContrato[j] > 0 && st.fimContrato[j] - dia < 365;
   const fica = (p: number, tipo: string) => sorte(w, tipo, j, c, dia) < p;
   if (eEstrela(w, m, j, dia)) {
@@ -60,7 +66,7 @@ export function naoVende(w: World, m: Mercado, j: number, comprador: number, dia
     const J = B.joia, vende = J.arquetipos_vendem.includes(w.economia!.ia?.arquetipo[c] ?? '') && w.reputacao[c] < J.reputacao_sempre;
     if (fica((vende ? J.fica_vendem : J.fica) - (pediu ? J.pediu : 0) - (ultimo ? J.pediu : 0), 'joia')) return `conta com ${nome} para o futuro`;
   }
-  const R = B.guarda_redes, maior = comprador >= 0 && w.reputacao[comprador] >= w.reputacao[c] + R.maior;
+  const R = B.guarda_redes, maior = comprador >= 0 && estatutoClube(w, comprador) >= estatutoClube(w, c) + R.maior;
   if (eUnicoGR(w, j) && fica((maior ? R.fica_maior : R.fica) - (ultimo && janelaDe(dia) % 2 ? R.ultimo_ano : 0), 'gr')) return `não tem outro guarda-redes à altura de ${nome}`;
   return null;
 }

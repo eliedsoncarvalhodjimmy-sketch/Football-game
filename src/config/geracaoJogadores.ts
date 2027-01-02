@@ -103,8 +103,11 @@ export const AFINACAO_PLANTEL = {
  * Sem transferências, os plantéis afastam-se da força-alvo do clube (evolução, reformas, reposição) e
  * os domínios fixam-se. No início de cada época, cada clube recebe uma correcção de força igual a uma
  * fracção da distância entre a força-alvo e a força do seu onze, limitada. Desliga-se com reversao 0.
+ * 02/01/2027: só no modo gerado. Com os dados reais a força-alvo vem da reputação e dava até +6 pontos, todas as épocas, aos
+ * clubes com muito nome em ligas menos fortes (o plantel deles vale menos do que o nome).
  */
 export const DERIVA_PLANTEL = {
+  modos: ['gerado'] as readonly string[],
   reversao: 0.5,
   /** Limite da correcção (pontos de força). */
   limite: 6,

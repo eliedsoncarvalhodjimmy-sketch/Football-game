@@ -47,3 +47,8 @@ export const SIMULACAO_ONZE = { ...SIMULACAO, base: 1.32, casa: 1.17, rho: 0, em
 /** Golos por liga (25/12/2026): a Bundesliga tem mais golos do que as outras e a LaLiga menos (10 697 jogos reais das cinco
  *  grandes ligas, 2019/20 a 2024/25). Multiplica os golos esperados dos jogos entre dois clubes da mesma liga. */
 export const GOLOS_LIGA: Record<string, number> = { ENG1: 1.007, ESP1: 0.93, ITA1: 0.997, GER1: 1.21, FRA1: 0.997 };
+
+/** Ritmo competitivo (02/01/2027, pedido do utilizador): num jogo entre clubes de países diferentes, quem joga o ano todo numa liga
+ *  menos exigente rende um pouco menos. Os primeiros `folga` pontos de diferença entre as ligas (força desportiva, 0–100) não contam;
+ *  daí para cima, a força desce `por_10` por cada 10 pontos, até `maximo`. Calibrado com a fase de liga da UEFA de 2024/25 e 2025/26. */
+export const RITMO_LIGAS = { folga: 15, por_10: 0.02, maximo: 0.06 };

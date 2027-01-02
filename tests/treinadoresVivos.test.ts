@@ -1,3 +1,4 @@
+import { estatutoClube } from '../src/club/estatuto.ts';
 import { fontePacotes } from '../src/data/fonteNode.ts';
 // 01/01/2027: treinadores em destaque cobiçados, pedidos de saída e cláusulas com tecto; onze muito jovem sem líderes
 // menos consistente; cláusula pedida pelo jogador negociável conforme o jogador.
@@ -152,7 +153,8 @@ describe('numa carreira', () => {
     assedioAnual(w, dia);
     const levados = alvos.filter((t) => t.carreira!.some((x) => x.clube === de.get(t.id) && x.ate === dia && x.saida === 'saiu_para_outro'));
     expect(levados.length).toBeGreaterThan(0.1 * alvos.length);
-    for (const t of levados) expect(w.reputacao[t.clube]).toBeGreaterThan(w.reputacao[de.get(t.id)!]);
+    // Maior, contando com a liga (02/01/2027): um clube das cinco ligas principais pode ter menos nome e ser um passo acima.
+    for (const t of levados) expect(estatutoClube(w, t.clube)).toBeGreaterThan(estatutoClube(w, de.get(t.id)!));
     ts.forEach((t, k) => { if (w.liga[k] >= 0) expect(t.clube).toBe(k); });
   });
 });

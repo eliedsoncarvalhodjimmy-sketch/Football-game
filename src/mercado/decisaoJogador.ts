@@ -6,6 +6,7 @@ import { CONTRATO } from '../config/contratosJogador.ts';
 import { IDADE_DECISAO } from '../config/scouting.ts';
 import { MINUTOS as MIN } from '../config/minutos.ts';
 import { ATRACTIVIDADE as ATR } from '../config/atractividade.ts';
+import { estatutoClube } from '../club/estatuto.ts';
 import type { Rng } from '../core/rng.ts';
 import type { World } from '../engine/world.ts';
 import type { Mercado } from './mercado.ts';
@@ -23,7 +24,7 @@ export function pontuarProposta(w: World, m: Mercado, j: number, p: PropostaJoga
   const st = w.jogadores!, e = w.economia!;
   const actual = st.clube[j];
   const amb = st.oculto(j, 'amb'), prof = st.oculto(j, 'prof');
-  const rep = (c: number) => (c >= 0 ? w.reputacao[c] : 0);
+  const rep = (c: number) => (c >= 0 ? estatutoClube(w, c) : 0);
   const fd = (c: number) => (c >= 0 && w.liga[c] >= 0 ? w.ligas[w.liga[c]].regras.forca_desportiva : 0);
   // Prompt 18, Bloco 3: peso continental (Champions > Liga Europa > Conference; apurado ou provável), calculado no mês.
   const at = m.atractividade;
@@ -71,12 +72,12 @@ export function aceita(w: World, m: Mercado, j: number, p: PropostaJogador, dia:
 function descida(w: World, m: Mercado, j: number, p: PropostaJogador, dia: number, salAct: number): number {
   const st = w.jogadores!, G = GIGANTES, Dd = G.descida;
   const actual = st.clube[j];
-  if (actual < 0 || w.reputacao[actual] < G.reputacao_min) return 0;
-  const dif = w.reputacao[actual] - w.reputacao[p.clube];
+  if (actual < 0 || estatutoClube(w, actual) < G.reputacao_min) return 0;
+  const dif = estatutoClube(w, actual) - estatutoClube(w, p.clube);
   if (dif < Dd.diferenca) return 0;
   if (!m.planos.porClube.get(actual)?.lugar.get(j)?.titular) return 0;
   if (p.salario >= Dd.salario_enorme * salAct || st.idade(j, dia) >= Dd.idade_fim || m.contratos.descontentamento[j] >= Dd.descontente) return 0;
-  const importancia = Math.min(1, (w.reputacao[actual] - G.reputacao_min) / (G.reputacao_max - G.reputacao_min));
+  const importancia = Math.min(1, (estatutoClube(w, actual) - G.reputacao_min) / (G.reputacao_max - G.reputacao_min));
   return -Dd.peso * (dif / 10) * (0.5 + 0.5 * importancia);
 }
 
